@@ -4,6 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useTeacherUsage, TOOL_TO_FEATURE, FEATURE_LABELS } from '../../../hooks/useTeacherUsage'
 import { resolveUsageReminder } from '../lib/usageReminderLogic'
 import { capture } from '../../../utils/analytics'
+import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 
 // UsageReminderBanner — the SOFT reminder shown before a teacher hits a
 // limit (~80% of an allowance used), so the contextual paywall never arrives
@@ -27,7 +28,7 @@ function isDismissed(scope) {
 }
 
 export default function UsageReminderBanner({ tool = null, className = '' }) {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const { data } = useTeacherUsage(currentUser?.uid)
   const navigate = useNavigate()
   // Local bump so dismissing re-renders without a storage listener.
@@ -55,6 +56,17 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
     setDismissTick((n) => n + 1)
   }
 
+  // A teacher who has never had the trial can start it from here; it opens
+  // My Subscription, where the trial card's confirm step starts it on a tap.
+  const trialOffered = userProfile?.role === 'teacher'
+    && userProfile?.teacherTrialOffer?.status === 'available'
+    && resolveTeacherPlan(userProfile) === 'free'
+
+  function startTrial() {
+    capture('usage_reminder_start_trial', { scope: reminder.scope, tool })
+    navigate('/teacher/subscription')
+  }
+
   function viewPlans() {
     capture('usage_reminder_view_plans', { scope: reminder.scope, tool })
     navigate('/pricing')
@@ -69,8 +81,22 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-black text-slate-900">{reminder.title}</p>
         <p className="text-xs text-gray-600">{reminder.body}</p>
+        {trialOffered && (
+          <p className="mt-0.5 text-xs font-bold text-gray-700">
+            Or try Teacher Pro free for {TEACHER_TRIAL_DAYS} days. It starts only when you tap.
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
+        {trialOffered && (
+          <button
+            type="button"
+            onClick={startTrial}
+            className="rounded-xl bg-[#C65A24] px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#B14F1E]"
+          >
+            Start free trial
+          </button>
+        )}
         <button
           type="button"
           onClick={viewPlans}

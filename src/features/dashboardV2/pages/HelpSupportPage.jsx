@@ -58,7 +58,7 @@ const FAQS = [
     // Built from the plan constants the server mirrors, so the answer cannot
     // drift from what the meter enforces. It used to say "Lesson Plan Studio
     // only" while Free carried worksheets, homework, tests and schemes too.
-    a: `Every month the Free plan includes ${PLAN_LIMITS.free.lesson_plan} lesson plans, ${PLAN_LIMITS.free.worksheet} worksheets, ${PLAN_LIMITS.free.homework} homework sets, ${PLAN_LIMITS.free.assessment} short tests (up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions) and a ${FREE_PREVIEW_LIMITS.schemePreviewWeeks}-week scheme of work preview. Studios not on Free show read-only samples. New teachers also get a ${TEACHER_TRIAL_DAYS}-day Pro trial, and upgrading unlocks every studio and full-length papers.`,
+    a: `Every month the Free plan includes ${PLAN_LIMITS.free.lesson_plan} lesson plans, ${PLAN_LIMITS.free.worksheet} worksheets, ${PLAN_LIMITS.free.homework} homework sets, ${PLAN_LIMITS.free.assessment} short tests (up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions) and a ${FREE_PREVIEW_LIMITS.schemePreviewWeeks}-week scheme of work preview. Studios not on Free show read-only samples. New teachers can also start a ${TEACHER_TRIAL_DAYS}-day Pro trial whenever they choose (it starts only when you tap Start Free Trial), and upgrading unlocks every studio and full-length papers.`,
   },
   {
     id: 'pay',

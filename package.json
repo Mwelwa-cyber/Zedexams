@@ -332,6 +332,8 @@
     "test:teacher-plan": "node scripts/test-teacher-plan-resolution.mjs",
     "test:teacher-trial": "node functions/teacherTrial/teacherTrialCore.test.js",
     "test:existing-teacher-trial-offer": "node functions/teacherTrial/existingTeacherOffer.test.js",
+    "test:learner-trial": "node functions/learnerTrial/learnerTrialCore.test.js",
+    "test:learner-trial-client": "node scripts/test-learner-trial-client.mjs",
     "test:image-enhance": "node scripts/test-image-enhance.mjs",
     "test:schemas-domain": "node scripts/test-quiz-attempt-schemas.mjs",
     "test:sba-config": "node scripts/test-sba-config.mjs",

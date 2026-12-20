@@ -30,7 +30,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { PLAN_STATUS, useEntitlements } from '../../../services/entitlements'
+import { PLAN_STATUS, isLearnerTrialOffered, useEntitlements } from '../../../services/entitlements'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
 import { SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -115,6 +115,9 @@ export default function PlanReminder() {
     shouldRemind,
   })
   if (!reminder) return null
+  // A learner who can still start the free trial sees that offer
+  // (LearnerTrialCard) instead of the plain "free plan" card: one ask, not two.
+  if (reminder.tone === 'free' && isLearnerTrialOffered(userProfile)) return null
 
   function hideForToday() {
     try { localStorage.setItem(DISMISS_KEY, localDayKey()) } catch { /* private mode: hides for this visit only */ }

@@ -1,8 +1,17 @@
 "use strict";
 
 /**
- * teacherTrialOnUserCreatedHandler — grants the free teacher trial once, on
+ * teacherTrialOnUserCreatedHandler — OFFERS the free teacher trial once, on
  * the creation of users/{uid}.
+ *
+ * Until 2026-12-20 this granted the trial itself (teacherPlan 'trial' plus a
+ * 3-day teacherTrialEndsAt) the moment the account was made, so a teacher's
+ * trial started without them choosing it. Operator decision, 2026-12-20: the
+ * trial is opt-in. This trigger now only stamps
+ * users/{uid}.teacherTrialOffer = {status: 'available', ...}, the same marker
+ * the existing-teacher backfill writes, and the dashboard card's "Start free
+ * trial" (activateExistingTeacherTrialOffer) starts the 3 days on the tap.
+ * Teachers already mid-trial are untouched.
  *
  * Only the HANDLER BODY lives here; the trigger is built in
  * functions/index.js (`onDocumentCreated({document: "users/{uid}", region:
@@ -24,9 +33,14 @@
  * degrades to "no trial", never to an unintended one.
  */
 
-const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
-const {resolveTeacherTrialGrant, schoolTrialKey} = require("./teacherTrialCore");
+const {
+  EXISTING_TEACHER_OFFER_SOURCE,
+  TEACHER_TRIAL_OFFER_STATUS,
+  resolveTeacherTrialGrant,
+  schoolTrialKey,
+} = require("./teacherTrialCore");
 
 /**
  * Has another teacher account at this school already had the free trial?
@@ -63,19 +77,22 @@ async function teacherTrialOnUserCreatedHandler(event) {
     // school starts on Free (an admin can still grant a trial by hand).
     const key = schoolTrialKey(user.school);
     if (await schoolAlreadyTrialled(key, snap.id)) {
-      console.log("[teacherTrialOnUserCreated] no trial: school already had one", {uid: snap.id});
+      console.log("[teacherTrialOnUserCreated] no offer: school already had a trial", {uid: snap.id});
       return;
     }
 
+    // An offer, not a grant: no teacherPlan, no dates. The school key is
+    // stamped (and re-checked) when the teacher actually starts the trial.
     await snap.ref.set({
-      teacherPlan: grant.teacherPlan,
-      teacherTrialEndsAt: Timestamp.fromMillis(grant.teacherTrialEndsAtMs),
-      teacherTrialStartedAt: FieldValue.serverTimestamp(),
-      ...(key ? {teacherTrialSchoolKey: key} : {}),
+      teacherTrialOffer: {
+        status: TEACHER_TRIAL_OFFER_STATUS.AVAILABLE,
+        offeredAt: FieldValue.serverTimestamp(),
+        source: EXISTING_TEACHER_OFFER_SOURCE,
+      },
     }, {merge: true});
   } catch (err) {
     console.error("[teacherTrialOnUserCreated] failed:", err);
   }
 }
 
-module.exports = {teacherTrialOnUserCreatedHandler};
+module.exports = {teacherTrialOnUserCreatedHandler, schoolAlreadyTrialled};

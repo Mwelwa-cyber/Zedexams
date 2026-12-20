@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { DAILY_LIMITS, PLAN_LIMITS, resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 import { activateExistingTeacherTrialOffer } from '../services/existingTeacherTrialOfferService'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
@@ -26,6 +26,28 @@ function toDate(value) {
 function daysLeft(expiryMs, now = Date.now()) {
   if (!Number.isFinite(expiryMs)) return null
   return Math.max(0, Math.ceil((expiryMs - now) / DAY_MS))
+}
+
+// "Wed 23 Dec at 09:15" — 24-hour, the teacher's own clock.
+function formatStartEnd(ms) {
+  const d = new Date(ms)
+  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${day} at ${time}`
+}
+
+// What the trial gives, read from the plan catalogue (never typed in), so the
+// confirm step can't drift from the limits the server enforces.
+function trialRows() {
+  const t = PLAN_LIMITS.trial || {}
+  return [
+    ['Lesson plans', `${t.lesson_plan ?? 0}`],
+    ['Scheme of work (full term)', `${t.scheme_of_work ?? 0}`],
+    ['Worksheets / Homework', `${t.worksheet ?? 0} / ${t.homework ?? 0}`],
+    ['Tests and quizzes', `${t.assessment ?? 0} / ${t.quiz ?? 0}`],
+    ['Notes / Slides', `${t.notes ?? 0} / ${t.slide_notes ?? 0}`],
+    ['Generations a day', `${DAILY_LIMITS.trial ?? 0}`],
+  ]
 }
 
 function formatExpiry(expiryMs) {
@@ -68,6 +90,10 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
   // onSnapshot round-trip. The live profile value (once it arrives) always
   // wins — see effectiveExpiryMs below — so this is only ever a bridge.
   const [justActivated, setJustActivated] = useState(null)
+  // Since 2026-12-20 the trial never starts by itself: "Start Free Trial"
+  // opens this confirm step, and only "Start my free trial" there calls the
+  // backend.
+  const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
     if (!dismissible) return
@@ -204,6 +230,65 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
     )
   }
 
+  // ── Confirm step ────────────────────────────────────────────────────
+  if (confirming) {
+    const endsPreview = Date.now() + TEACHER_TRIAL_DAYS * DAY_MS
+    return (
+      <section
+        role="region"
+        aria-label="Start your Teacher Pro trial"
+        className={`${wrapperClass} border-[#F0D8C4] bg-[#FFF4ED]`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C65A24] text-white">
+            <Icon as={Sparkles} size="md" strokeWidth={2.1} />
+          </div>
+          <h2 className="text-lg font-black text-slate-900">Start your {TEACHER_TRIAL_DAYS}-day Teacher Pro trial?</h2>
+        </div>
+        <p className="mt-3 text-xs font-black uppercase tracking-widest text-[#C65A24]">Your trial includes</p>
+        <dl className="mt-1">
+          {trialRows().map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 border-t border-[#F0D8C4] py-1.5 text-sm">
+              <dt className="font-semibold text-slate-700">{label}</dt>
+              <dd className="font-black text-slate-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 flex items-center gap-1.5 text-sm font-black text-slate-900">
+          <Icon as={Clock} size="sm" className="text-[#C65A24]" />
+          Starts when you tap, ends {formatStartEnd(endsPreview)}
+        </p>
+        <p className="mt-1.5 text-xs font-bold text-slate-600">
+          No payment and no card. After {TEACHER_TRIAL_DAYS} days you go back to Free by yourself. One free trial per school.
+        </p>
+        {error && (
+          <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+            {error}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={start}
+            disabled={activating}
+            aria-busy={activating || undefined}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E] disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {activating ? (<><Icon as={RotateCw} size="sm" className="animate-spin" />Starting trial…</>) : 'Start my free trial'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setConfirming(false); setError('') }}
+            disabled={activating}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-2xl px-4 py-3 text-sm font-black text-[#8A5A2B] transition-colors hover:bg-[#F3D9C4] disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            Not now
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   // ── Offer body ──────────────────────────────────────────────────────
   return (
     <section
@@ -238,7 +323,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       </p>
       <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-500">
         <Icon as={Clock} size="xs" />
-        No payment required &bull; No automatic charge
+        No payment &bull; No card &bull; Nothing is charged
       </p>
 
       {error && (
@@ -250,22 +335,11 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
-          onClick={start}
-          disabled={activating}
-          aria-busy={activating || undefined}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E] disabled:cursor-not-allowed disabled:opacity-70"
+          onClick={() => { setConfirming(true); capture('existing_teacher_trial_offer_confirm_opened') }}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E]"
         >
-          {activating ? (
-            <>
-              <Icon as={RotateCw} size="sm" className="animate-spin" />
-              Starting trial…
-            </>
-          ) : (
-            <>
-              Start Free Trial
-              <Icon as={ArrowRight} size="xs" />
-            </>
-          )}
+          Start Free Trial
+          <Icon as={ArrowRight} size="xs" />
         </button>
         {dismissible ? (
           <button

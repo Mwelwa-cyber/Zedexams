@@ -72,6 +72,17 @@ export function activeTeacherTrialEndsAt(profile, now = new Date()) {
   return ends && ends > now ? ends : null
 }
 
+/**
+ * Is this a learner inside the opt-in learner free trial
+ * (functions/learnerTrial/)? Server-written learnerTrialEndsAt is the whole
+ * test; the trial writes no paid flags, so it is never read as a lapse.
+ */
+export function activeLearnerTrialEndsAt(profile, now = new Date()) {
+  if (profile?.role === 'teacher') return null
+  const ends = toDate(profile?.learnerTrialEndsAt)
+  return ends && ends > now ? ends : null
+}
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 /**
@@ -214,7 +225,7 @@ export function resolvePlanState(profile, opts = {}) {
   const expiresAt = toDate(profile?.subscriptionExpiry) || toDate(profile?.teacherPlanExpiresAt)
   const paid = hasPaidFlag(profile)
   const lifetime = profile?.subscriptionLifetime === true
-  const trialEndsAt = activeTeacherTrialEndsAt(profile, now)
+  const trialEndsAt = activeTeacherTrialEndsAt(profile, now) || activeLearnerTrialEndsAt(profile, now)
 
   // Staff and lifetime grants are permanently active with no expiry to fade
   // from. Everyone else: paid + unexpired is active; paid-but-lapsed enters
@@ -338,7 +349,15 @@ export function graceDaysLeft(planState, now = new Date()) {
   return Math.max(1, Math.ceil((ends.getTime() - from.getTime()) / MS_PER_DAY))
 }
 
-/** Whole days of the teacher trial remaining, rounded up like graceDaysLeft. */
+/** Whole hours of a trial remaining, rounded up; for the last day of a trial. */
+export function trialHoursLeft(planState, now = new Date()) {
+  const ends = toDate(planState?.trialEndsAt)
+  if (!ends) return null
+  const from = toDate(now) || new Date()
+  return Math.max(1, Math.ceil((ends.getTime() - from.getTime()) / (60 * 60 * 1000)))
+}
+
+/** Whole days of the trial remaining, rounded up like graceDaysLeft. */
 export function trialDaysLeft(planState, now = new Date()) {
   const ends = toDate(planState?.trialEndsAt)
   if (!ends) return null
@@ -356,6 +375,8 @@ export function trialDaysLeft(planState, now = new Date()) {
 export function planChipLabel(planState, now = new Date()) {
   if (!planState) return ''
   if (planState.plan === 'trial') {
+    const hours = trialHoursLeft(planState, now)
+    if (hours != null && hours < 24) return `Trial · ${hours} ${hours === 1 ? 'hour' : 'hours'} left`
     const days = trialDaysLeft(planState, now)
     return days == null ? 'Trial' : `Trial · ${days} ${days === 1 ? 'day' : 'days'} left`
   }
@@ -390,6 +411,9 @@ export function planChipHint(planState, now = new Date()) {
     if (!Number.isFinite(cap) || cap <= 0) return ''
     const left = quotaLeft({ ...planState, unlocked: false }, 'aiGenerationsThisMonth')
     return ` On the free plan you have ${left} of ${cap} AI generations left this month.`
+  }
+  if (planState.plan === 'trial' && planState.role !== 'teacher') {
+    return 'Free trial: every past paper, note and result for your grade is open. After that you go back to the free plan unless you choose one.'
   }
   if (planState.plan === 'trial') {
     const days = trialDaysLeft(planState, now)
