@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react'
  * successful Firestore write or page navigation, so a brief misread
  * just briefly hides the banner.
  *
- * Used by <OfflineBanner />. Could also gate any future "send"
+ * Used by LearnerShell's back-online note. Could also gate any future "send"
  * actions that should obviously fail offline.
  */
 export function useNetworkStatus() {
