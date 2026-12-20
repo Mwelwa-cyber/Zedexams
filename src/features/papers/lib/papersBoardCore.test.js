@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {
   rankEntries, splitBoard, podiumOrder, papersText, pointsText, ordinal,
   weekRange, weekLine, endsLine, youCard, cardLine, initialOf,
+  msUntilLusakaMidnight, EXAM_POINTS_LINE,
 } from './papersBoardCore.js'
 
 let failures = 0
@@ -85,8 +86,22 @@ test('your week: where you stand and what next, never a guessed place', () => {
 
 test('the Papers card line', () => {
   assert.equal(cardLine({ grade: 7, entry: E[0], rank: 6 }), 'You are 6th in Grade 7 this week')
-  assert.equal(cardLine({ grade: 7 }), 'Finish a paper to join Grade 7 this week')
+  assert.equal(cardLine({ grade: 7 }), 'Finish a whole paper in exam mode to join Grade 7 this week')
   assert.equal(cardLine({ grade: 7, entry: { points: 88 } }), 'You have 88 points this week')
+})
+
+test('the page re-reads the week at the next Lusaka midnight', () => {
+  // 21:59:00 UTC on a Sunday is 23:59:00 in Lusaka: one minute to go.
+  assert.equal(msUntilLusakaMidnight(new Date('2026-12-20T21:59:00Z')), 60_000)
+  // 22:00:00 UTC is Lusaka midnight exactly: a whole day to the next one.
+  assert.equal(msUntilLusakaMidnight(new Date('2026-12-20T22:00:00Z')), 86_400_000)
+  assert.equal(msUntilLusakaMidnight('nope'), 86_400_000)
+})
+
+test('the points line says exam mode and the whole paper, with no price', () => {
+  assert.match(EXAM_POINTS_LINE, /whole paper in exam mode/)
+  assert.match(EXAM_POINTS_LINE, /free plan/)
+  assert.doesNotMatch(EXAM_POINTS_LINE, /K\d|kwacha|ZMW/i)
 })
 
 if (failures) { console.error(`papers board — ${failures} failed`); process.exit(1) }

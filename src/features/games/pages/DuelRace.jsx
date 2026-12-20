@@ -36,6 +36,7 @@ import {
   duelVerdict,
   maxScoreAfter,
   pickDuelSource,
+  raceLine,
   roundResult,
   zedFinalScore,
   zedPlan,
@@ -173,7 +174,7 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
         {source.game.subject ? ` · ${String(source.game.subject).toUpperCase()}` : ''}
       </div>
       <div className="lhx-quiz-q">{question.question}</div>
-      <div className="lhx-quiz-help">Keep your lead over Zed!</div>
+      <div className="lhx-quiz-help">{raceLine(score, zedScore)}</div>
       <div className="lhx-opts">
         {question.options.map((option, i) => {
           const revealed = picked !== null

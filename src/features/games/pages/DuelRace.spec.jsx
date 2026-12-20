@@ -135,6 +135,21 @@ describe('DuelRace', () => {
     }
   })
 
+  it('does not tell a learner to keep a lead they do not have', async () => {
+    // One fixed line, "Keep your lead over Zed!", used to show at 0–0.
+    vi.useFakeTimers()
+    try {
+      renderDuel()
+      await throughCountdown()
+      const strip = screen.getByLabelText('Race scores')
+      expect(within(strip).getAllByText('0')).toHaveLength(2)
+      expect(screen.getByText('You and Zed are level. Take the lead!')).toBeInTheDocument()
+      expect(screen.queryByText('Keep your lead over Zed!')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('scores 20 × combo on correct answers and shows the verdict colours', async () => {
     vi.useFakeTimers()
     try {

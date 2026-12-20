@@ -8,14 +8,21 @@
  * hand. On a phone the card shows the next row not yet done, with "See all 3"
  * to open the rest, so the plan never pushes Home past two screens.
  *
+ * Under the three rows, "From your timetable" lists today's study slots from
+ * the learner's own My timetable (`slots`, from useTimetableToday). They carry
+ * NO tick and are not counted in "N of 3 done" or the minutes: a slot is a
+ * time the learner planned, and nothing records whether they studied in it.
+ * On a phone the closed card shows only the slot that is on now or next.
+ *
  * STUDY TOOLS are doors to screens that exist today. The mockup's My
  * timetable and Focus room are their own builds and join this grid when they
  * ship; until then the tools are Study a topic (Notes), Take a quiz, the
  * Study Plan and the exam timetable.
  */
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { capture } from '../../../utils/analytics'
+import { formatTime } from '../../studyTimetable'
 
 const ArrowIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -50,7 +57,33 @@ function PlanRow({ row, isNext, onStart }) {
   )
 }
 
-export function TodayPlanCard({ rows }) {
+function TimetableSlots({ slots, subjectLabel }) {
+  if (!Array.isArray(slots) || slots.length === 0) return null
+  return (
+    <div className="zs-plan-tt">
+      <h3 className="zs-plan-tt-title">From your timetable</h3>
+      <ul className="zs-plan-tt-list">
+        {slots.map((slot) => {
+          const label = subjectLabel ? subjectLabel(slot.subject) : slot.subject
+          const time = `${formatTime(slot.start)} to ${formatTime(slot.end)}`
+          const marker = slot.when === 'now' ? 'Now' : slot.when === 'next' ? 'Next' : null
+          return (
+            <li key={`${slot.id}-${slot.start}`} className={`zs-plan-tt-row is-${slot.when}`}>
+              <span className="zs-plan-tt-time">{time}</span>
+              <span className="zs-plan-tt-subject">
+                {label}{slot.topic ? <span className="zs-plan-tt-topic"> · {slot.topic}</span> : null}
+              </span>
+              {marker && <span className="zs-plan-tt-when">{marker}</span>}
+            </li>
+          )
+        })}
+      </ul>
+      <Link className="zs-plan-tt-link" to="/study-timetable">Open My timetable</Link>
+    </div>
+  )
+}
+
+export function TodayPlanCard({ rows, slots = [], subjectLabel = null }) {
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
   const list = Array.isArray(rows) ? rows : []
@@ -90,6 +123,7 @@ export function TodayPlanCard({ rows }) {
         ))}
       </ul>
       {allDone && <p className="zs-plan-alldone">All {list.length} done today. Well done!</p>}
+      <TimetableSlots slots={slots} subjectLabel={subjectLabel} />
     </section>
   )
 }

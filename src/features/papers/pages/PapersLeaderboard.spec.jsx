@@ -6,7 +6,7 @@
  * from below the top ten, the week switch, and the signed-out panel.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
@@ -87,5 +87,25 @@ describe('PapersLeaderboard', () => {
     expect(await screen.findByText('Natasha B.')).toBeInTheDocument()
     expect(screen.getByText(/Last week, .*Final scores\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Last week' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('says points need a whole paper in exam mode, which the free plan cannot sit', () => {
+    mount()
+    expect(screen.getByText(/Points come only from finishing a whole paper in exam mode/)).toBeInTheDocument()
+    expect(screen.getByText(/sitting the whole paper as an exam needs a paid plan/)).toBeInTheDocument()
+  })
+
+  it('moves to the new week at Monday 00:00 Lusaka without a reload', () => {
+    vi.useFakeTimers()
+    // Sunday 20 December 2026, 23:59 in Lusaka (UTC+2).
+    vi.setSystemTime(new Date('2026-12-20T21:59:00Z'))
+    try {
+      mount()
+      expect(screen.getByText(/This week, 14 to 20 December/)).toBeInTheDocument()
+      act(() => { vi.advanceTimersByTime(2 * 60 * 1000) })
+      expect(screen.getByText(/This week, 21 to 27 December/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

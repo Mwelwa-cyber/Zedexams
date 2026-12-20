@@ -144,6 +144,8 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
   const [marks, setMarks] = useState(null)
   const [firstRight, setFirstRight] = useState(null)
   const [overSlot, setOverSlot] = useState(null)
+  // A phone's own choice, off until asked for: the whole picture comes first.
+  const [zoomed, setZoomed] = useState(false)
   const drag = useRef(null)
   // A drag ends in a pointerup that some browsers follow with a click on the
   // name; that click must not also select it. A time window rather than a
@@ -243,42 +245,63 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
       </div>
 
       {diagram.kind === 'map' && <MapKey />}
-      <div className={`lhx-li-fig ${diagram.kind === 'map' ? 'is-map' : ''}`}>
-        {diagram.kind === 'map' ? (
-          <ZambiaLabelMap mapData={mapData} items={items} ariaLabel={diagram.alt} />
-        ) : (
-          <img src={diagram.src} width={diagram.width} height={diagram.height} alt={diagram.alt} draggable={false} />
-        )}
-        {items.map((item) => {
-          const inBox = placed[item.id]
-          const mark = marks?.[item.id]
-          const cls = [
-            'lhx-li-slot',
-            inBox ? 'is-filled' : '',
-            mark === 'ok' ? 'is-ok' : '',
-            mark === 'no' ? 'is-no' : '',
-            overSlot === item.id ? 'is-over' : '',
-            selected ? 'is-armed' : '',
-            `mark-${layout.boxes[item.id].markSide}`,
-          ].filter(Boolean).join(' ')
-          const markWord = mark === 'ok' ? ', correct' : mark === 'no' ? ', wrong' : ''
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-slot={item.id}
-              className={cls}
-              style={boxStyle(layout, item.id)}
-              aria-label={inBox ? `Box holding ${byId[inBox].label}${markWord}` : 'Empty box'}
-              onClick={() => tapSlot(item.id)}
-            >
-              {mark === 'ok' && <span className="lhx-li-mark" aria-hidden="true">✓</span>}
-              {mark === 'no' && <span className="lhx-li-mark" aria-hidden="true">✗</span>}
-              {inBox ? byId[inBox].label : ''}
-            </button>
-          )
-        })}
+      {/* The frame a phone slides the bigger picture inside. It does nothing
+          until `is-in`, and nothing at all on a wide screen. */}
+      <div className={`lhx-li-zoom ${zoomed ? 'is-in' : ''}`}>
+        <div className={`lhx-li-fig ${diagram.kind === 'map' ? 'is-map' : ''}`}>
+          {diagram.kind === 'map' ? (
+            <ZambiaLabelMap mapData={mapData} items={items} ariaLabel={diagram.alt} />
+          ) : (
+            <img src={diagram.src} width={diagram.width} height={diagram.height} alt={diagram.alt} draggable={false} />
+          )}
+          {items.map((item) => {
+            const inBox = placed[item.id]
+            const mark = marks?.[item.id]
+            const cls = [
+              'lhx-li-slot',
+              inBox ? 'is-filled' : '',
+              mark === 'ok' ? 'is-ok' : '',
+              mark === 'no' ? 'is-no' : '',
+              overSlot === item.id ? 'is-over' : '',
+              selected ? 'is-armed' : '',
+              `mark-${layout.boxes[item.id].markSide}`,
+            ].filter(Boolean).join(' ')
+            const markWord = mark === 'ok' ? ', correct' : mark === 'no' ? ', wrong' : ''
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-slot={item.id}
+                className={cls}
+                style={boxStyle(layout, item.id)}
+                aria-label={inBox ? `Box holding ${byId[inBox].label}${markWord}` : 'Empty box'}
+                onClick={() => tapSlot(item.id)}
+              >
+                {mark === 'ok' && <span className="lhx-li-mark" aria-hidden="true">✓</span>}
+                {mark === 'no' && <span className="lhx-li-mark" aria-hidden="true">✗</span>}
+                {inBox ? byId[inBox].label : ''}
+              </button>
+            )
+          })}
+        </div>
       </div>
+
+      {/* PHONES ONLY (the stylesheet hides both on a wide screen). On a 360px
+          phone the boxes on a busy picture are about 17px tall with 9px
+          names: readable, and hard for a finger. They cannot simply be made
+          bigger, because where each box sits is fixed by the lines drawn on
+          the picture. So the PICTURE is made bigger, and slides sideways. */}
+      <button
+        type="button"
+        className="lhx-li-zoom-btn"
+        aria-pressed={zoomed}
+        onClick={() => setZoomed((z) => !z)}
+      >
+        {zoomed ? 'See the whole picture' : 'Make the picture bigger'}
+      </button>
+      {zoomed && (
+        <p className="lhx-li-zoom-hint" role="status">Slide the picture sideways to see the rest of it.</p>
+      )}
 
       <div className="lhx-li-bank" role="group" aria-label="Names to place">
         {bank.length ? (

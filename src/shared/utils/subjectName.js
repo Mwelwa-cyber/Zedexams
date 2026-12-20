@@ -41,5 +41,23 @@ export function cleanSubjectName(key) {
     return canonicalMathsScienceLabel(strand) || strand
   }
   const name = s.replace(/\s*Syllab(?:us|i)\s*\([^)]*\)\s*$/i, '').trim() || s
+  if (isPrimaryScience(s, name)) return PRIMARY_SCIENCE_NAME
   return canonicalMathsScienceLabel(name) || name
+}
+
+/**
+ * Primary-school science is taught and examined as "Integrated Science", so
+ * that is the name a teacher reads, even where the CBC syllabus document for
+ * Grades 4-6 is titled plain "Science Syllabus (Grades 4-6)". The KEY is
+ * untouched (lookups still use it); only the printed name changes. A science
+ * syllabus for forms or senior grades keeps its own name.
+ */
+export const PRIMARY_SCIENCE_NAME = 'Integrated Science'
+
+function isPrimaryScience(key, name) {
+  if (!/^science$/i.test(name)) return false
+  const range = /\(\s*grades?\s*(\d+)\s*(?:[-–]\s*(\d+))?/i.exec(key)
+  if (!range) return false
+  const top = Number(range[2] || range[1])
+  return top >= 1 && top <= 7
 }

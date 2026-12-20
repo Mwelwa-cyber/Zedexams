@@ -53,12 +53,10 @@ const SCOPED = [
  * invert. A saturated fill under white text (`bg-green-600`) does not,
  * which is why the list is specific rather than "any Tailwind colour".
  *
- * `QuizList` is deliberately absent: it renders inside
- * `.force-light-theme`, whose Midnight remap DOES cover its vocabulary
- * (`gamesDarkSurface.test.js` is what holds that end up, and requires
- * the container to stay). Migrating it onto `.quiz-proto` means moving
- * its literals first — until then it is correct where it is, and adding
- * it here would fail for a page that is not broken.
+ * `QuizList` is deliberately absent: since 2026-12 it renders inside the
+ * learner shell and paints itself from the `.lhx` tokens in
+ * `features/quiz/quizList.css`, with no Tailwind colour literals left to
+ * check here.
  */
 const MUST_NOT_APPEAR = [
   /\bbg-orange-50\b/, /\bbg-orange-100\b/,

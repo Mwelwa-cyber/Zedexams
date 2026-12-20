@@ -191,6 +191,29 @@ describe('RegisterPaperPreview', () => {
     expect(srcdoc()).toContain('TERM ATTENDANCE SUMMARY')
   })
 
+  it('heads the sheet with the school on the teacher account when there is no school profile and the class names none', async () => {
+    getSchoolProfile.mockResolvedValueOnce(null)
+    renderPreview({
+      register: { ...register, school: null },
+      fallbackSchoolName: 'Twalumba Primary',
+    })
+    await openPreview()
+    expect(srcdoc()).toContain('<h1>TWALUMBA PRIMARY</h1>')
+    expect(srcdoc()).not.toContain('<h1>SCHOOL</h1>')
+  })
+
+  it('still prefers the school profile, then the class, over the account fallback', () => {
+    const base = {
+      teacherName: 'Mr M. Chisenga', termInfo, daysWithRecords: [], roster, printedOn: TODAY,
+      fallbackSchoolName: 'Twalumba Primary',
+    }
+    const name = (school, reg) => buildRegisterExportModel({ ...base, school, register: reg }).school.name
+    expect(name({ schoolName: 'Jemareen Academy' }, { ...register, school: 'Other' })).toBe('Jemareen Academy')
+    expect(name(null, { ...register, school: 'Class School' })).toBe('Class School')
+    expect(name(null, { ...register, school: null })).toBe('Twalumba Primary')
+    expect(buildRegisterExportModel({ ...base, fallbackSchoolName: '', school: null, register: { ...register, school: null } }).school.name).toBe('School')
+  })
+
   it('remembers that it was left open', async () => {
     const { unmount } = renderPreview()
     await openPreview()

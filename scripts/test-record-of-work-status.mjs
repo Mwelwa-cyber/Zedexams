@@ -36,6 +36,13 @@ test('a past year is fully due; a future year not yet due', () => {
   eq(currentWeekForRecord({ term: 3, year: '2025' }, NOW), Infinity)
   eq(currentWeekForRecord({ term: 1, year: '2027' }, NOW), 0)
 })
+test('holidays before the record\'s term opens → nothing due yet (Week 1 is "Not yet due")', () => {
+  const HOLIDAY = { year: 2027, termNumber: 1, weekNumber: 1, inTerm: false }
+  const cw = currentWeekForRecord({ term: 1, year: '2027' }, HOLIDAY)
+  eq(cw, 0)
+  eq(weekComparisonStatus({ week: '1', coverage: '' }, cw), 'future')
+  eq(currentWeekForRecord({ term: 1, year: '2027' }, { ...HOLIDAY, inTerm: true }), 1)
+})
 test('no calendar context → null (no date-derived states, never Week 1)', () => {
   eq(currentWeekForRecord({ term: 2, year: '2026' }, null), null)
   eq(currentWeekForRecord({ term: '', year: '' }, NOW), null)

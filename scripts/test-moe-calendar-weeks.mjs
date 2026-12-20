@@ -77,6 +77,7 @@ test('getCurrentForecastWeek points at the live week inside a term', () => {
   assert(wk.year === 2026 && wk.termNumber === 1, `wrong term ${wk?.year}/${wk?.termNumber}`)
   assert(wk.weekNumber === 2, `expected week 2, got ${wk.weekNumber}`)
   assert(wk.beginning === '2026-01-19', `wrong beginning ${wk.beginning}`)
+  assert(wk.inTerm === true, 'a live term week is flagged as in term')
 })
 
 test('getCurrentForecastWeek rolls to the next term during the holidays', () => {
@@ -84,6 +85,7 @@ test('getCurrentForecastWeek rolls to the next term during the holidays', () => 
   assert(wk, 'expected the next upcoming term')
   assert(wk.termNumber === 2 && wk.weekNumber === 1, `expected T2 wk1, got T${wk?.termNumber} wk${wk?.weekNumber}`)
   assert(wk.beginning === '2026-05-11', `wrong beginning ${wk.beginning}`)
+  assert(wk.inTerm === false, 'a holiday week is flagged as not in term')
 })
 
 /* ── getMostRecentTerm — the learner's term through a holiday ────────── */

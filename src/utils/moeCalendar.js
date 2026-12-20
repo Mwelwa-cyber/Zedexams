@@ -508,6 +508,7 @@ export function getTermWeeks(year, termNumber) {
  * The calendar week to default a weekly forecast to: the live week of the
  * active term, or week 1 of the next term during the holidays. Returns the
  * pieces the forecast header needs, or null when no term data covers today.
+ * `inTerm` tells the two apart (false = the term hasn't opened yet).
  */
 export function getCurrentForecastWeek(date = _today()) {
   const active = getActiveTerm(date);
@@ -529,6 +530,8 @@ export function getCurrentForecastWeek(date = _today()) {
     ending: wk.ending,
     beginningLabel: wk.beginningLabel,
     endingLabel: wk.endingLabel,
+    // false in the holidays, when this is week 1 of a term that hasn't opened.
+    inTerm: Boolean(active),
   };
 }
 

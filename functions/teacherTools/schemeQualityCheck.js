@@ -139,7 +139,7 @@ function buildSchemeQualityChecks(scheme) {
   if (!obc) {
     const ok = weeks.some((w) => !isExamWeek(w) && mentionsClassTest(w));
     add("class_tests", "Class tests are scheduled at the end of subtopic blocks",
-        ok, "No week notes \"CLASS TEST administered\" — add tests every ~2 weeks.");
+        ok, "No week has a class test — add a \"Class test on …\" activity every ~2 weeks.");
   }
 
   // 6. Revision week(s) present before the exam.

@@ -1402,10 +1402,27 @@ and busy times (a kind from a FIXED list, start, end, days), so no free text is
 stored. One document per learner, `studyTimetables/{uid}`: `uid`, `slots`
 (at most 40), `busy` (at most 20), `updatedAt` = server time. Owner-only read
 and write, admin read and delete (`validStudyTimetableFields`, emulator +
-text tests); account deletion removes it. Reminders and the ringtone are not
-built: they would send notifications, a separate decision. Rules in
+text tests); account deletion removes it. Rules in
 `lib/studyTimetableCore.js` (`test:study-timetable`). Home's Study tools open
 it as "My timetable"; the Study Plan stays on My progress and Today's plan.
+The page opens scrolled to today's card (Lusaka), once, without moving focus;
+Add/Edit opens the form INSIDE the tapped day and moves focus to it; times are
+a 24-hour hour + quarter picker (05:00 to 22:45) with −/+ for one step.
+**Home's Today's plan lists today's slots** under the three rows ("From your
+timetable", `hooks/useTimetableToday` through the feature's front door
+`index.js`, one read) with no tick, not counted in "N of 3 done" or the
+minutes: nothing records studying in a slot. **Reminders are in-page only
+(2026-12).** `components/SlotReminders.jsx`, mounted once in App.jsx (lazy,
+learners with a grade only), checks every 20 s and at a slot's start (a 5-min
+window, once per slot per Lusaka day, `dueReminders` / `reminderKey`) plays a
+short Web Audio sound and shows a card with Open; a browser Notification only
+when the page is in the background, the learner turned "Browser notifications"
+on (permission is asked only then) and the browser allows it. The Reminders
+switches are device settings (`lib/reminderPrefs.js`, `zs:tt:reminders`, fired
+keys `zs:tt:fired`; `test:study-timetable-reminders`). Nothing is sent from the
+server, so nothing reminds a learner while ZedExams is closed, and the Android
+app announces nothing while it is in the background. Real phone notifications
+would need FCM push from a scheduled function reading `studyTimetables`.
 
 **Z-Study Past papers (2026-12).** `/papers` (`PastPapersHub`) is the
 Z-Study mockup's "Past papers, shorter path": the papers show on the first
@@ -1449,11 +1466,16 @@ emulator and text suites.
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers
 Plain, School doodles, Maths and Zambia, the mockup's line drawings as SVG data
 in `shared/styles/zStudyBackgrounds.css` (fainter white lines in Night). The
-learner shell puts `zs-bg zs-bg-<id>` on its `.lhx` root ONLY on Home and the
-Background screen (`backgroundFor` in `shared/utils/learnerBackground.js`,
-`test:learner-background`); questions, quizzes, papers and notes stay plain.
-Text straight on the page (`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`) gets
-the page colour behind it so no line runs through a word. The choice is saved
+learner shell puts `zs-bg zs-bg-<id>` on its `.lhx` root on EVERY learner page
+(`backgroundClass` in `shared/utils/learnerBackground.js`,
+`test:learner-background`; Mahenga asked for this on 2026-12-20, it used to be
+Home only): full strength on Home and the Background screen, and `zs-bg-soft`
+everywhere else, which lays a 60% wash of the page colour over the lines
+(`--zs-bg-wash`, a plain rgba, not color-mix) so they stay faint behind
+questions, notes and games. Cards stay solid on top. A page that paints its
+own full-page background still covers it. Text straight on the page
+(`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`, `.lhx-back-title`) gets the
+page colour behind it so no line runs through a word. The choice is saved
 on the device (`zs:bg`), not on the account.
 
 **Z-Study menu colour (2026-12).** Settings > Menu colour
@@ -1499,31 +1521,51 @@ timetable" choices wait for the learner's own timetable.
 (`features/papers/takeQuiz/TakeQuizPage.jsx`, inside the learner shell) is
 Home's "Take a quiz" tool: pick a subject (its picture), a topic (the
 learner's own quiz score beside it from `data.progress.topicScores`, under 60%
-marked "Needs work", a premium-only topic shown locked) and 5, 10 or 20
-questions (only lengths the topic can fill), then one question at a time.
-The questions are the topic quizzes' own (`topicQuizIndex`, the free set
-holds), drawn by `pickTopicQuestions` and shown by the paper quiz's
-`QuestionCard` with raised answers and round A–D badges. An answer locks at
-once: Z pops up with what was picked, the right answer (always green) and the
-approved explanation only (`resolveCoaching`), then Next; only forward. Aa
-(Normal, Large, Largest) and Report this question (`surface: 'topic_quiz'`)
-sit above the question. Results: the score, "N to look at again" with each
-missed question's right answer, and up to two weak topics that have a quiz
-here (`weakTopicLinks`, linking `/take-quiz?subject=&topic=`). Marked in the
-browser by `markPaper`; nothing is written to the server, as with /topics, so
-the mockup's "topic went up from X% to Y%" is left out. `/quizzes` renders
-the same page (the old Navbar's Quizzes tab, Home's plan row and every "more
-quizzes" link land there); the authored quiz library (`QuizList`, still on the
-legacy Navbar) moved to `/quizzes/all`, a link at the foot of step 1, and the
-quiz runner and results go back to it. Rules: `takeQuizCore.js`
-(`test:take-quiz`); styles `takeQuiz.css` under `.lhx .zs-tq`.
+marked "Needs work") and 5, 10 or 20 questions (only lengths the topic can
+fill), then one question at a time. **The topic list is the grade's published
+notes merged with the topic catalog** (`shared/utils/notesTopics.js`,
+`test:notes-topics`): one topic per note, the label is the note title with its
+section number dropped ("4.3 Ratio" → "Ratio"), the key is `topicKey(label)`,
+and "How to Study & Exam Tips" / exam-skills notes are not topics. Catalog
+counts join a note topic with the same key; a catalog-only topic stays. A
+topic with enough tagged questions (`topicQuizIndex`, the free set holds)
+draws those via `pickTopicQuestions`. **A notes topic with none tagged, or too
+few free ones, is a MIXED run** (`topicRows` → `mixed: true`, never locked):
+`mixedQuestionsService.js` draws up to the chosen count from that subject's
+published past-paper quizzes for the grade (at most four papers, each paper's
+free set unless premium, self-contained MCQs only by `mixedEligible`), and the
+screen says "Mixed questions from {subject} past papers. Questions on this
+topic are being added." over setup and every question. It reads only what the
+paper quiz already reads; nothing is tagged or saved to a paper. Questions
+show in the paper quiz's `QuestionCard` with raised answers and round A–D
+badges. An answer locks at once: Z pops up with what was picked, the right
+answer (always green) and the approved explanation only (`resolveCoaching`),
+then Next; only forward. Aa (Normal, Large, Largest) and Report this question
+(`surface: 'topic_quiz'`) sit above the question. Results: the score, "N to
+look at again" with each missed question's right answer, and up to two weak
+topics to practise (`weakTopicLinks`). **A finished run is saved through
+`saveResult`** (`resultPayload`: `quizType: 'topic_quiz'`, no `quizId`), so it
+counts for the streak, XP and week; a topic run files `topicScores
+{label: {correct, total}}`, which is what My progress and Study a topic read
+as the topic's score, and a mixed run files none. No rules change: `results`
+validates only the score fields. Known gap: such a result has no quiz to
+reopen, so a results-list link to it may not open one. The mockup's "topic
+went up from X% to Y%" is still left out. `/quizzes` renders the same page;
+the authored quiz library (`QuizList`) is at `/quizzes/all`, a link at the
+foot of step 1, and the quiz runner and results go back to it. **`/quizzes/all`
+is in the learner shell with the Z-Study look** (`features/quiz/quizList.css`,
+`.lhx .zs-ql`, light and Night) and no longer mounts the legacy Navbar or
+`.force-light-theme`. Rules: `takeQuizCore.js` (`test:take-quiz`); styles
+`takeQuiz.css` under `.lhx .zs-tq`.
 
 **Z-Study study goals (2026-12).** `/study-topic`
 (`features/learnerProgress/pages/StudyTopicPage.jsx`) is Home's "Study a
 topic" tool. Without `?subject=&topic=` it is a picker (the grade's subjects
-and the topic-quiz catalog's topics, each with the learner's quiz score); with
-them it shows the topic, its subject and term, the learner's score, Read notes
-(the subject page) and Take a quiz (on that topic), and Set as goal: a target
+and their topics, notes merged with the catalog as in Take a quiz, each with
+the learner's quiz score); with them it shows the topic, its subject and term,
+the learner's score, Read notes (the topic's own note at `/notes/:id` when it
+has one, else the subject page) and Take a quiz (on that topic), and Set as
+goal: a target
 of 70, 80 or 90% and a date (in two weeks, the term's mid-term break
 `eceMidStart`, its close; past dates left out), then Save goal, Change goal,
 Remove goal. Goals live in `studyGoals/{uid}`: `uid`, `goals` (at most 10,
@@ -1532,7 +1574,9 @@ typed name) and `updatedAt` = server time. Owner-only read and write, admin
 read and delete (`validStudyGoalsFields`, emulator + text tests); account
 deletion removes it. My progress's My goals card draws each goal as a bar
 filling from the topic's quiz score (`topicScore` in
-`shared/utils/topicQuizLinks.js`) with a dark line at the target. Rules:
+`shared/utils/topicQuizLinks.js`) with a dark line at the target; a goal on a
+notes topic the catalog does not list is named from its key and its subject
+from the curriculum. Rules:
 `lib/studyGoalsCore.js` (`test:study-goals`); styles `studyTopic.css` and
 `zStudyProgress.css`.
 

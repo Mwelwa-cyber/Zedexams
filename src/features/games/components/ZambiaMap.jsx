@@ -90,6 +90,9 @@ export default function ZambiaMap({
     return parts.length === 4 && parts.every(Number.isFinite) ? parts : [0, 0, 100, 81.5]
   }, [viewBox])
   const viewWidth = bounds[2] || 100
+  // Width over height, handed to the stylesheet so it can cap the drawing by
+  // the HEIGHT of the screen without letterboxing it (see `.lhx-kz-svg`).
+  const viewRatio = (viewWidth / (bounds[3] || 81.5)).toFixed(4)
 
   // Measured, not assumed — and re-measured when the window changes, which is
   // what a rotated phone does.
@@ -141,7 +144,14 @@ export default function ZambiaMap({
 
   return (
     <div className="lhx-kz-map">
-      <svg ref={svgRef} className="lhx-kz-svg" viewBox={viewBox} role="group" aria-label={ariaLabel}>
+      <svg
+        ref={svgRef}
+        className="lhx-kz-svg"
+        viewBox={viewBox}
+        role="group"
+        aria-label={ariaLabel}
+        style={{ '--kz-ratio': viewRatio }}
+      >
         <defs>
           <pattern id="lhx-kz-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="3" height="3" fill="#fbe3d2" />

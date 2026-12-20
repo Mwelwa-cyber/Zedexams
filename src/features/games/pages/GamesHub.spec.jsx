@@ -15,6 +15,7 @@
  * has no layout engine, so they belong in the Chromium harness,
  * `npm run smoke:games-hub`.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -573,4 +574,30 @@ describe('GamesHub', () => {
     })
   })
 
+  /*
+   * PAINT, NOT MARKUP (the 2026-12-20 size check, on a 360px phone). The
+   * grade pill was in the markup, and every case above finds it there: what
+   * the screen showed was "GRADI", because the eyebrow is one unwrapping row
+   * with `overflow: hidden` and the label plus the pill are wider than the
+   * room between the avatar and the Play button. jsdom has no layout, so
+   * the rule that lets the pill drop to its own line is what is asserted.
+   */
+  describe('the grade pill on a narrow phone', () => {
+    const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
+    const rule = (selector) => {
+      const at = css.indexOf(`\n${selector} {`)
+      return at < 0 ? '' : css.slice(at, css.indexOf('}', at))
+    }
+
+    it('wraps under the label instead of being cut off', () => {
+      const eyebrow = rule('.lhx-gh-hero-eyebrow')
+      expect(eyebrow).toMatch(/display: flex;/)
+      expect(eyebrow).toMatch(/flex-wrap: wrap;/)
+      // The pill never shrinks or breaks inside itself, so wrapping is the
+      // only thing left for it to do.
+      const pill = rule('.lhx-gh-hero-grade')
+      expect(pill).toMatch(/flex: none;/)
+      expect(pill).toMatch(/white-space: nowrap;/)
+    })
+  })
 })

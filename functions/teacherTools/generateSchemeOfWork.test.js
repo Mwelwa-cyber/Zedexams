@@ -263,7 +263,8 @@ Module._load = function (request, ...rest) {
   return origLoad.call(this, request, ...rest);
 };
 
-const {runSchemeOfWork, createGenerateSchemeOfWork} = require("./generateSchemeOfWork");
+const {runSchemeOfWork, createGenerateSchemeOfWork, sanitizeInputs} =
+  require("./generateSchemeOfWork");
 
 const INPUTS = {grade: "G7", subject: "mathematics", term: 2, numberOfWeeks: 12};
 const IDK = "22222222-2222-4222-8222-222222222222";
@@ -529,6 +530,15 @@ function reset() {
     const res2 = await runSchemeOfWork({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
     ok("resume-flagged: no second provider call", calls.claude.length === claudeAfterFirst);
     ok("resume-flagged: carries the review warning", res2.resumed === true && /review/i.test(res2.warning || ""));
+  }
+
+  // 17. "What your school has" — a known level passes through; anything else
+  //     is dropped to "" (the prompt then adds no resource lines).
+  {
+    ok("resources: basic kept", sanitizeInputs({resourceLevel: "basic"}).resourceLevel === "basic");
+    ok("resources: case-insensitive", sanitizeInputs({resourceLevel: "LOW"}).resourceLevel === "low");
+    ok("resources: unknown dropped", sanitizeInputs({resourceLevel: "lab"}).resourceLevel === "");
+    ok("resources: absent → empty", sanitizeInputs({}).resourceLevel === "");
   }
 
   Module._load = origLoad;

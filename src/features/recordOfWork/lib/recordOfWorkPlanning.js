@@ -215,3 +215,37 @@ export function buildRecordOfWorkFromPlan({
   const conflictWeeks = [...plannedByWeek.values()].filter((p) => p.conflict).map((p) => p.week).sort((a, b) => a - b)
   return { weeks, plannedCount, preservedCount: preservedWeeks.size, conflictWeeks }
 }
+
+/**
+ * Fill each row's blank "Week ending" from the School Calendar week with the
+ * same week number (the scheme build carries none). A date the teacher already
+ * typed is kept; rows whose week falls outside the term stay blank.
+ *
+ * @param weeks      record week rows
+ * @param termWeeks  getTermWeeks() → [{ weekNumber, ending, endingLabel }]
+ * @returns new rows (the input is not mutated)
+ */
+export function fillWeekEndingsFromCalendar(weeks = [], termWeeks = []) {
+  const byNumber = new Map(
+    (Array.isArray(termWeeks) ? termWeeks : []).map((w) => [Number(w.weekNumber), w]),
+  )
+  return (Array.isArray(weeks) ? weeks : []).map((row) => {
+    if (String(row?.weekEnding || '').trim()) return row
+    const cal = byNumber.get(Number(row?.week))
+    const ending = cal ? (cal.endingLabel || cal.ending || '') : ''
+    return ending ? { ...row, weekEnding: ending } : row
+  })
+}
+
+/**
+ * The example shown in an empty "Week ending" box: that week's own Friday from
+ * the School Calendar when the term is known, else the term's first Friday,
+ * else a neutral example with no year.
+ */
+export function weekEndingPlaceholder(termWeeks = [], weekNumber) {
+  const list = Array.isArray(termWeeks) ? termWeeks : []
+  const own = list.find((w) => Number(w.weekNumber) === Number(weekNumber))
+  const pick = own || list[0]
+  const label = pick ? (pick.endingLabel || pick.ending || '') : ''
+  return label ? `e.g. ${label}` : 'e.g. Friday’s date'
+}

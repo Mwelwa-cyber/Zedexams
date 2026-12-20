@@ -535,7 +535,7 @@ export default function TimedQuizGame({ game }) {
     : null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" ref={showRoundTop}>
       <RoundBar at={questionNo + 1} total={roundLength} pct={pct} />
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -587,7 +587,7 @@ export default function TimedQuizGame({ game }) {
           // Outside both option grids on purpose: the rows above stay the
           // only buttons in them. The colours are ones the `.lhx-tq` bridge
           // in gamesProto.css already remaps, so Night follows the tokens.
-          <div className="zx-card mt-5 rounded-[14px] bg-rose-100 p-4 text-slate-900">
+          <div ref={showMissNote} className="zx-card mt-5 rounded-[14px] bg-rose-100 p-4 text-slate-900">
             <div role="status">
               <p className="font-display text-lg font-bold text-rose-900">Not quite</p>
               {rightAnswer && (
@@ -637,6 +637,37 @@ export default function TimedQuizGame({ game }) {
   }
 }
 
+/* ── Keeping the next tap on the screen ─────────────────────────────
+ *
+ * Both are ref callbacks with a stable identity, so React calls each ONCE,
+ * when its node mounts — not on every render. That matters: a learner who
+ * scrolls back up to re-read the question must not be dragged down again by
+ * the next re-render.
+ *
+ * `scrollIntoView` is optional-called because jsdom does not implement it.
+ */
+
+/**
+ * The "Not quite" note and its button. On a phone the four answers fill the
+ * screen, so the note mounted below it: the round sat waiting for a "Next
+ * question" tap the learner could not see. `nearest` does nothing when the
+ * note is already in view, which is every laptop.
+ */
+function showMissNote(node) {
+  node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+}
+
+/**
+ * The top of the round. A learner who scrolled the ready card to reach
+ * "Start round" kept that scroll position into the round, with the progress
+ * bar and the score above the screen. Only when the top really is off the
+ * screen — a round that already fits is left exactly where it is.
+ */
+function showRoundTop(node) {
+  if (!node?.scrollIntoView || !node.getBoundingClientRect) return
+  if (node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: 'start' })
+}
+
 /* ── Sub-components ─────────────────────────────────────────────── */
 
 function ReadyCard({ game, roundLength, onStart }) {
@@ -644,21 +675,19 @@ function ReadyCard({ game, roundLength, onStart }) {
   return (
     <div className="zx-card rounded-[22px] bg-white p-8 sm:p-10 text-center">
       <MascotGreeting game={game} intro={`Ready for ${game.title}?`} />
-      <span className="mx-auto grid h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-orange-100 text-slate-900">
+      {/* Decoration, and 80px of it: dropped on a phone so the button below
+          is on the first screen. */}
+      <span className="mx-auto hidden h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-orange-100 text-slate-900 sm:grid">
         <BoltIcon className="h-8 w-8" />
       </span>
       <h2 className="font-display text-3xl font-bold mb-2 mt-4 text-slate-900">{game.title}</h2>
-      <p className="text-slate-700 max-w-md mx-auto mb-6">
+      <p className="text-slate-700 max-w-md mx-auto mb-5">
         {game.description}
       </p>
-      <ul className="text-sm text-slate-700 max-w-sm mx-auto text-left mb-7 space-y-1.5">
-        <li><b>{roundLength} questions</b> — no clock, take your time</li>
-        <li><b>+{game.points}</b> per correct answer, plus streak bonus points</li>
-        <li>Small penalties apply for wrong answers</li>
-        {currentUser
-          ? <li>Your score saves automatically to the leaderboard</li>
-          : <li>Sign in to save your score and climb the leaderboard</li>}
-      </ul>
+      {/* START COMES BEFORE THE RULES. It used to be the last thing on the
+          card, under the four rule lines: on a phone that put the one button
+          the screen exists for below the fold, and on a laptop on its bottom
+          edge. The rules are still here for whoever wants them, under it. */}
       <button
         type="button"
         onClick={onStart}
@@ -667,6 +696,14 @@ function ReadyCard({ game, roundLength, onStart }) {
         <BoltIcon className="h-4 w-4" />
         Start round
       </button>
+      <ul className="text-sm text-slate-700 max-w-sm mx-auto text-left mt-6 space-y-1.5">
+        <li><b>{roundLength} questions</b> — no clock, take your time</li>
+        <li><b>+{game.points}</b> per correct answer, plus streak bonus points</li>
+        <li>Small penalties apply for wrong answers</li>
+        {currentUser
+          ? <li>Your score saves automatically to the leaderboard</li>
+          : <li>Sign in to save your score and climb the leaderboard</li>}
+      </ul>
       <p className="mt-5 text-xs text-slate-500">Tip: tap the answer or use the A / B / C / D keys.</p>
     </div>
   )

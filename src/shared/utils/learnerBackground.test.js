@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
-  BACKGROUNDS, BACKGROUND_PATHS, normalizeBackground, backgroundName, backgroundFor,
+  BACKGROUNDS, FULL_BACKGROUND_PATHS, normalizeBackground, backgroundName, backgroundFor,
+  backgroundStrength, backgroundClass,
   readBackground, writeBackground,
 } from './learnerBackground.js'
 
@@ -20,14 +21,26 @@ test('an unknown stored value reads as Plain', () => {
   assert.equal(backgroundName('nope'), 'Plain')
 })
 
-test('it shows on Home and the Background screen only', () => {
-  assert.deepEqual([...BACKGROUND_PATHS], ['/dashboard', '/settings/background'])
-  assert.equal(backgroundFor('/dashboard', 'doodle'), 'doodle')
-  assert.equal(backgroundFor('/dashboard/', 'doodle'), 'doodle')
-  assert.equal(backgroundFor('/settings/background', 'maths'), 'maths')
-  // Questions, quizzes, papers and notes stay plain.
-  for (const p of ['/quiz/abc', '/papers', '/notes/n1', '/daily', '/progress', '/focus', '/settings']) {
-    assert.equal(backgroundFor(p, 'zambia'), 'plain', p)
+test('it shows on every learner page: full on Home and Background, soft elsewhere', () => {
+  assert.deepEqual([...FULL_BACKGROUND_PATHS], ['/dashboard', '/settings/background'])
+  for (const p of ['/dashboard', '/dashboard/', '/settings/background']) {
+    assert.equal(backgroundFor(p, 'doodle'), 'doodle', p)
+    assert.equal(backgroundStrength(p), 'full', p)
+    assert.equal(backgroundClass(p, 'doodle'), 'zs-bg zs-bg-doodle', p)
+  }
+  // Every other page shows the same choice, washed soft so it never gets in
+  // the way of a question, a note or a game.
+  for (const p of ['/quiz/abc', '/papers', '/notes/n1', '/daily', '/progress', '/focus', '/settings', '/games', '/study-timetable']) {
+    assert.equal(backgroundFor(p, 'zambia'), 'zambia', p)
+    assert.equal(backgroundStrength(p), 'soft', p)
+    assert.equal(backgroundClass(p, 'zambia'), 'zs-bg zs-bg-zambia zs-bg-soft', p)
+  }
+})
+
+test('Plain, or an unknown choice, draws nothing anywhere', () => {
+  for (const p of ['/dashboard', '/papers', '/focus']) {
+    assert.equal(backgroundClass(p, 'plain'), '', p)
+    assert.equal(backgroundClass(p, 'space'), '', p)
   }
 })
 

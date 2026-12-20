@@ -42,7 +42,7 @@ const EXPECTED_SURFACE = [
   'createLesson', 'createQuiz', 'deleteAssessment', 'deleteLesson', 'deleteQuestion',
   'deleteQuiz', 'findUserByEmail', 'getActivePremiumCount', 'getAllLearners', 'getAllLessons', 'getAllPayments', 'getAllQuizzes', 'getAllResults',
   'getAllUsers', 'getAssessmentById', 'getAssessmentQuestions', 'getDashboardCounts',
-  'getLessonById', 'getLessons', 'getMyAssessments', 'getMyLessons', 'getMyPayments',
+  'getLessonById', 'getLessons', 'getMyAssessments', 'getMyAssessmentsFromDevice', 'getMyLessons', 'getMyPayments',
   'getMyQuizzes', 'getPendingApprovals', 'getPendingPayments', 'getQuestions',
   'getQuizById', 'getQuizzes', 'getQuizzesByTeacher', 'getRecentConfirmedPayments',
   'getRecentResults', 'getResultById', 'getResultsForQuiz', 'getResultsInWindow',

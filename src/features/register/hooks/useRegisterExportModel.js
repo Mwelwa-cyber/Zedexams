@@ -23,6 +23,7 @@ export default function useRegisterExportModel({
   policy,
   range = null,
   enabled = true,
+  fallbackSchoolName = '',
 }) {
   const { roster, termInfo, daysWithRecords, todayIso } = registerHook
   const [school, setSchool] = useState(null)
@@ -48,8 +49,9 @@ export default function useRegisterExportModel({
       policy,
       range,
       printedOn: todayIso,
+      fallbackSchoolName,
     })
-  }, [enabled, register, school, teacherName, termInfo, daysWithRecords, roster, policy, range, todayIso])
+  }, [enabled, register, school, teacherName, termInfo, daysWithRecords, roster, policy, range, todayIso, fallbackSchoolName])
 
   return { model, school }
 }

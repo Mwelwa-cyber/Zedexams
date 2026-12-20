@@ -16,6 +16,16 @@ describe('cleanSubjectName', () => {
     expect(cleanSubjectName('English')).toBe('English')
   })
 
+  it('names primary-school science "Integrated Science", even from the CBC "Science" syllabus', () => {
+    expect(cleanSubjectName('Science Syllabus (Grades 4-6)')).toBe('Integrated Science')
+    expect(cleanSubjectName('Integrated Science Syllabus (Grades 1-7, 2013)')).toBe('Integrated Science')
+  })
+
+  it('keeps a secondary science syllabus name as it is', () => {
+    expect(cleanSubjectName('Science Syllabus (Grades 10-12)')).toBe('Science')
+    expect(cleanSubjectName('Science Syllabus (Forms 1-4)')).toBe('Science')
+  })
+
   it('is null/undefined safe', () => {
     expect(cleanSubjectName(null)).toBe('')
     expect(cleanSubjectName(undefined)).toBe('')
