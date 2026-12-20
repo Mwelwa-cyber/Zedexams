@@ -53,6 +53,7 @@ import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays } from './protoGameChrome'
+import GameTools from './GameTools'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
 import { Frac } from '../../../shared/components/Fraction'
@@ -748,6 +749,14 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
         </div>
         {composed.review.includes(question.id) && <div className="lhx-nt-best">One you missed before</div>}
       </div>
+
+      <GameTools
+        gameId={game?.id}
+        questionKey={question.id}
+        questionText={question.prompt}
+        questionNumber={state.index + 1}
+        context={stageTags.join(' · ')}
+      />
 
       {retrying && (
         <div className="lhx-fl-retry" role="status">

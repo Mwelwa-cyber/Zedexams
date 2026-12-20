@@ -47,6 +47,7 @@ import {
   storageKey,
 } from '../lib/vocabularyCore'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, QLine, ZSays } from './protoGameChrome'
+import GameTools from './GameTools'
 
 function loadProgress(uid) {
   try {
@@ -86,7 +87,7 @@ function hearSentence(entry) {
 
 /* ── One round ─────────────────────────────────────────────────── */
 
-function PlayScreen({ words, onExit, onAnswer, onEnd }) {
+function PlayScreen({ gameId, words, onExit, onAnswer, onEnd }) {
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState(null)
   const [score, setScore] = useState(0)
@@ -160,6 +161,15 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
         )}
       </div>
 
+      <GameTools
+        gameId={gameId}
+        questionKey={entry.word}
+        questionText={`What does the word "${entry.word}" mean?`}
+        options={choices.map((choice) => choice.text)}
+        questionNumber={index + 1}
+        chosenIndex={answered ? picked : null}
+        context="Word Power"
+      />
       <QLine n={index + 1}>What does this word mean?</QLine>
 
       <div className="lhx-pn-opts is-after-q" role="group" aria-label="Choose the meaning">
@@ -261,7 +271,7 @@ export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () =
     <div className="lhx lhx-bare">
       <div className="lhx-page">
         {screen === 'play' && (
-          <PlayScreen words={words} onExit={() => navigate('/games')} onAnswer={onAnswer} onEnd={endRound} />
+          <PlayScreen gameId={game?.id} words={words} onExit={() => navigate('/games')} onAnswer={onAnswer} onEnd={endRound} />
         )}
         {screen === 'win' && (
           <WinScreen
