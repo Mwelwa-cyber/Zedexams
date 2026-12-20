@@ -1424,7 +1424,26 @@ For a signed-in account the page makes three owner-only, equality-only reads
 once (`listMyPaperRecord` in `quiz/services/paperQuizHistory.js`: submitted and
 in-progress `paperQuizAttempts`, `practiceProgress`), folded by
 `summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "New".
-A signed-out visitor makes no read. The mockup's leaderboard card is not built.
+A signed-out visitor makes no read.
+
+**Past papers leaderboard (2026-12).** `/papers/leaderboard`
+(`PapersLeaderboard`, inside LearnerLayout, public with a sign-in panel) is the
+Z-Study mockup's weekly board, opened from a card on the Papers list ("You are
+6th in Grade 7 this week"). A learner's FIRST on-time exam attempt at a paper
+earns 20 points plus 1 per percent; practice, a retake, an expired attempt and
+an attempt that started offline (`unverifiedTiming`) earn nothing. The ONE
+writer is `submitAttemptHandler`, after marking, calling
+`functions/papersLeaderboard/rollup.js` best effort (a failure never loses the
+paper): `papersLeaderboards/{grade}/weeks/{weekId}/entries/{uid}` with
+`points`, `papers` and `paperIds` (which makes a retried write idempotent).
+Who may appear and the printed name reuse the games board's rules
+(`resolveBoardEligibility`, `publicLearnerName`): guardian consent, the
+privacy setting, staff, the learner's profile grade. Weeks are Lusaka ISO
+weeks, so Monday 00:00 starts a new path. Rules: signed-in read, no client
+write; deletion through the collection group `entries`. Game points stay on
+the games board. Tests: `test:papers-leaderboard`, `test:papers-board`,
+`PapersLeaderboard.spec.jsx`, the `papersLeaderboards` arms in the rules
+emulator and text suites.
 
 **Z-Study backgrounds (2026-12).** Settings > Background
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers

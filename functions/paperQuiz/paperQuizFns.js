@@ -401,6 +401,18 @@ exports.submitAttemptHandler = async (request) => {
     marking,
   });
 
+  // The past papers weekly board (Z-Study, 2026-12): a learner's FIRST
+  // on-time exam attempt at a paper earns 20 points plus 1 per percent. Best
+  // effort, like the topic stats above — the paper is already submitted, and
+  // the board is a view of it. Required lazily so the plain-node tests of
+  // this file need nothing new.
+  try {
+    const {boardPaperAttempt} = require("../papersLeaderboard/rollup");
+    await boardPaperAttempt({db: store, attempt: {...attempt, ...update}, attemptId});
+  } catch (err) {
+    console.error("[paperQuiz] papers board update failed:", err?.message || err);
+  }
+
   return buildResult({
     attempt: {...attempt, ...update},
     questions,

@@ -221,9 +221,10 @@ const FIELD_QUERY_COLLECTIONS = [
 // group. Listed separately because a `db.collection(name)` query cannot see
 // these at all — the top-level name does not exist.
 const COLLECTION_GROUP_COLLECTIONS = [
-  // BOTH weekly boards:
+  // ALL THREE weekly boards:
   //   leaderboards/{grade}/weeks/{weekId}/entries/{uid}       (Daily Quiz)
   //   gamesLeaderboards/{grade}/weeks/{weekId}/entries/{uid}  (Games)
+  //   papersLeaderboards/{grade}/weeks/{weekId}/entries/{uid} (Past papers)
   // Each row carries the learner's DISPLAY NAME and their score, so it is
   // their data and it goes. One entry covers both because both name the
   // subcollection `entries` and key it on `uid` — that naming is deliberate

@@ -47,6 +47,10 @@ vi.mock('../quiz/services/paperQuizHistory', () => ({
     return Promise.resolve(mockRecord.value)
   },
 }))
+vi.mock('../services/papersBoardService', () => ({
+  getMyPapersEntry: () => Promise.resolve(null),
+  getMyPapersRank: () => Promise.resolve(null),
+}))
 
 import PastPapersHub from './PastPapersHub'
 

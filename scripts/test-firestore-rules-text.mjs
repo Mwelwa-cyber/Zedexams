@@ -840,6 +840,16 @@ test('the games weekly board is server-written and signed-in-read', () => {
   assert(block.includes('allow write: if false'), 'board writes must be server-only')
 })
 
+test('the past papers weekly board is server-written and signed-in-read', () => {
+  // Points are the server's: a first on-time exam attempt, marked by
+  // submitAttempt. A client write would make the board a number it chose.
+  const start = rules.indexOf('match /papersLeaderboards/{grade}/weeks/{weekId}/entries/{entryUid}')
+  assert(start >= 0, 'papers weekly board block not found')
+  const block = rules.slice(start, rules.indexOf('}', rules.indexOf('allow write', start)))
+  assert(block.includes('allow read: if isVerified()'), 'board reads must require a verified account')
+  assert(block.includes('allow write: if false'), 'board writes must be server-only')
+})
+
 test('the games board rows stay reachable by the account-deletion purge', () => {
   // accountDeletion.js purges by COLLECTION GROUP `entries` on field `uid`.
   // Renaming either half of that leaves a child's name on a public board

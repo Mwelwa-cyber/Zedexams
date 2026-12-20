@@ -237,6 +237,9 @@ const COVERED = [
   // a child and a whole grade of them ranked by name is not something an
   // anonymous visitor with a URL gets to read.
   'gamesLeaderboards',
+  // The PAST PAPERS weekly board: same model as the games board above,
+  // written only by submitAttempt's rollup.
+  'papersLeaderboards',
   // The guardian↔learner link's server-only collections. Covered by the
   // deny-both-directions tests in test-firestore-rules-emulator.mjs — worth
   // real emulator coverage rather than an acknowledgement because
