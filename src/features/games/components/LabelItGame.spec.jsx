@@ -258,7 +258,7 @@ describe('LabelItGame bigger picture', () => {
   it('is a phone-only control: hidden, and the zoom with it, on a wide screen', () => {
     const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
     expect(css).toContain('.lhx-li-zoom-btn, .lhx-li-zoom-hint { display: none; }')
-    const phone = /@media \(max-width: 599px\) \{\n  \.lhx-li-zoom\.is-in \{[\s\S]*?\n\}\n/.exec(css)?.[0] || ''
+    const phone = /@media \(max-width: 599px\) \{\n {2}\.lhx-li-zoom\.is-in \{[\s\S]*?\n\}\n/.exec(css)?.[0] || ''
     expect(phone).toMatch(/\.lhx-li-zoom\.is-in \{[^}]*overflow-x: auto;/)
     expect(phone).toMatch(/\.lhx-li-zoom\.is-in > \.lhx-li-fig \{ width: 170%; max-width: none; margin-top: 0; \}/)
     expect(phone).toMatch(/\.lhx-li-zoom-btn \{[^}]*display: flex;[^}]*min-height: 44px;/)
