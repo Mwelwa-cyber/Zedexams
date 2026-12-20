@@ -2291,7 +2291,7 @@ export default function QuizRunnerV2() {
 
       <div className="zx-hero-strip zx-quiz-top quiz-topbar sticky top-0 z-30">
         <div className="mx-auto max-w-5xl px-3 py-3 sm:px-4">
-          <div className="flex items-center gap-3">
+          <div className="quiz-top-row flex items-center gap-3">
             {/* A way out you can see. Before, leaving was the phone's back
                 button only; it opens the same "Leave this quiz?" check. */}
             <button type="button" onClick={() => setShowLeave(true)} className="quiz-leave" aria-label="Leave quiz">
@@ -2300,7 +2300,7 @@ export default function QuizRunnerV2() {
               </svg>
               <span className="quiz-leave-label">Leave quiz</span>
             </button>
-            <div className="min-w-0 flex-1">
+            <div className="quiz-top-progress min-w-0 flex-1">
               <p className="quiz-top-count">{positionLabel}</p>
               <div
                 className="quiz-top-track"
@@ -2313,7 +2313,7 @@ export default function QuizRunnerV2() {
                 <div className="quiz-top-fill" style={{ width: `${progress}%` }} />
               </div>
             </div>
-            <div className="flex flex-shrink-0 items-center gap-2">
+            <div className="quiz-top-tools flex flex-shrink-0 items-center gap-2">
               {/* Exam mode is OPT-IN — practice is the default and has no clock
                   at all — so this one keeps its countdown. Where a clock stays
                   it is shown calmly (`zx-timer-warn` is amber, not a pulsing

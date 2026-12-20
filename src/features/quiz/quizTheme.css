@@ -236,6 +236,19 @@
   background: linear-gradient(90deg, #ff9057, #ff5c39);
   transition: width 400ms ease;
 }
+/* On a phone the four tool buttons leave too little room beside the count,
+   so "Question 3 of 10" and its line drop to a full-width row of their own. */
+@media (max-width: 639px) {
+  .quiz-proto .quiz-top-row { flex-wrap: wrap; row-gap: 10px; }
+  .quiz-proto .quiz-top-tools { margin-left: auto; }
+  .quiz-proto .quiz-top-progress { order: 3; flex: 1 0 100%; }
+}
+/* The reading-theme and reading-settings buttons in the bar drop their
+   near-black edge and hard shadow too. */
+.quiz-proto .quiz-topbar .quiz-top-tools button { box-shadow: none; }
+.quiz-proto .quiz-topbar .quiz-top-tools .border-slate-900 { border-color: var(--border); }
+.quiz-proto .quiz-topbar .quiz-top-tools .border-2 { border-width: 1.5px; }
+.quiz-proto .quiz-topbar .quiz-top-tools .rth-trigger { border: 1.5px solid var(--border); box-shadow: none; }
 .quiz-proto .quiz-top-meta { font-size: 12px; }
 .quiz-proto .quiz-subject-chip,
 .quiz-proto .quiz-mode-chip {
@@ -321,14 +334,15 @@
 .quiz-proto .quiz-zed-face { width: 44px; height: auto; flex-shrink: 0; }
 .quiz-proto .quiz-zed-bubble {
   margin: 0 0 6px; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
-  background: var(--info-bg); color: var(--text);
+  background: var(--card); color: var(--text); border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   font-size: 14px; font-weight: 700; line-height: 1.4;
 }
 
 /* Bottom bar: soft buttons in place of the hard-edged ones. */
 .quiz-proto .zx-quiz-bottom .zx-sb {
   border: 1.5px solid var(--border); box-shadow: none; border-radius: 16px;
-  min-height: 46px; background: var(--card); color: var(--text);
+  min-height: 46px; background: var(--card); color: var(--text); white-space: nowrap;
 }
 .quiz-proto .zx-quiz-bottom .zx-sb:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-sm); }
 .quiz-proto .zx-quiz-bottom .zx-sb:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
