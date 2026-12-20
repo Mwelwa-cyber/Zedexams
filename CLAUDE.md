@@ -1414,9 +1414,14 @@ picker, a "Papers from" switch (All, ECZ, then each mock publisher) and the
 subject chips, with a "Saved" chip for papers bookmarked in the viewer. My
 attempts, the ECZ exam timetable (only for an account that can open
 `/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
-are in `features/papers/lib/papersListCore.js` (`test:papers-list`). The
-mockup's leaderboard card and the per-paper "Best 68%" / "Question 12" pills
-are not built: the list reads no attempts.
+are in `features/papers/lib/papersListCore.js` (`test:papers-list`). Each
+paper row ends in a pill: "Best 68%" (best finished exam attempt), "Question
+12" (a practice run or live exam to carry on), "Read only" (no quiz) or "New".
+For a signed-in account the page makes three owner-only, equality-only reads
+once (`listMyPaperRecord` in `quiz/services/paperQuizHistory.js`: submitted and
+in-progress `paperQuizAttempts`, `practiceProgress`), folded by
+`summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "New".
+A signed-out visitor makes no read. The mockup's leaderboard card is not built.
 
 **Z-Study backgrounds (2026-12).** Settings > Background
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers

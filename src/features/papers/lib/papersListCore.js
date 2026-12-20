@@ -163,3 +163,61 @@ export function carryOnPaper(recentIds, papers) {
   }
   return null
 }
+
+/**
+ * The learner's own record on each paper, from three reads the Papers list
+ * makes once (2026-12, the Z-Study mockup's pills):
+ *
+ *   submitted  their finished exam attempts (`paperQuizAttempts`, submitted)
+ *   practice   their practice resume cursors (`practiceProgress`)
+ *   live       their exam attempts still under way (`paperQuizAttempts`,
+ *              in_progress); one past its `expiresAtMs` is over, not live
+ *
+ * Returns plain maps keyed by paper id: `best` (highest percent) and `progress`
+ * (the question to carry on from). Bad rows are skipped rather than thrown on,
+ * because a pill is a hint, never a reason to break the list.
+ */
+export function summarizeMyPapers({ submitted = [], practice = [], live = [] } = {}, nowMs = Date.now()) {
+  const best = {}
+  for (const a of Array.isArray(submitted) ? submitted : []) {
+    const id = a?.paperId
+    const pct = Number(a?.score?.percent)
+    if (!id || !Number.isFinite(pct)) continue
+    const rounded = Math.max(0, Math.min(100, Math.round(pct)))
+    if (best[id] === undefined || rounded > best[id]) best[id] = rounded
+  }
+  const progress = {}
+  const note = (id, n) => {
+    if (!id || !Number.isFinite(n) || n < 1) return
+    if (progress[id] === undefined || n > progress[id]) progress[id] = Math.floor(n)
+  }
+  for (const p of Array.isArray(practice) ? practice : []) {
+    const answered = p?.answered && typeof p.answered === 'object' ? Object.keys(p.answered).length : 0
+    if (answered === 0) continue
+    const cursor = Number(p?.lastQuestionN)
+    note(p?.paperId, Number.isFinite(cursor) && cursor > 0 ? cursor : answered + 1)
+  }
+  for (const a of Array.isArray(live) ? live : []) {
+    const expires = Number(a?.expiresAtMs)
+    if (Number.isFinite(expires) && expires <= nowMs) continue
+    const answered = a?.answers && typeof a.answers === 'object' ? Object.keys(a.answers).length : 0
+    note(a?.paperId, answered + 1)
+  }
+  return { best, progress }
+}
+
+/**
+ * The pill at the end of a paper row: "Best 68%", "Question 12", "Read only"
+ * or "New". A finished score wins over a run in progress (the Carry on card
+ * already points at the run), and a paper with no quiz is read only whatever
+ * the learner has done with it.
+ */
+export function paperStatus(paper, mine = {}) {
+  const id = paper?.id
+  if (!paperQuizIsAttached(paper)) return { kind: 'read', text: 'Read only' }
+  const best = mine?.best?.[id]
+  if (Number.isFinite(best)) return { kind: 'best', text: `Best ${best}%` }
+  const at = mine?.progress?.[id]
+  if (Number.isFinite(at)) return { kind: 'progress', text: `Question ${at}` }
+  return { kind: 'new', text: 'New' }
+}
