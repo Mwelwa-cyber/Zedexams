@@ -350,7 +350,7 @@ const AUTH_MESSAGES_SHARED = {
   // e.g. reCAPTCHA Enterprise timed out or crashed. About the device check,
   // not the credentials, so it must never collapse into the generic
   // "Login failed" fallback that reads as a wrong password.
-  'appcheck/unattested': "We couldn't verify this device just now. Please check your connection and try again in a moment.",
+  'appcheck/unattested': "We couldn't verify this device just now. Please check your connection and try again. If it keeps happening, reload the page.",
 }
 
 /**

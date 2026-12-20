@@ -259,3 +259,110 @@ export async function resilientGetToken(innerGetToken, {
     clearTimer(timer)
   }
 }
+
+// ── Don't throw away a token that arrives late ───────────────────────────────
+//
+// WHY THIS EXISTS — the sign-in "couldn't verify this device" refusals
+// (2026-12). With enforcement ON for Firebase Authentication, sign-in is gated
+// on a GENUINE token (assertAuthAttested in config.js). On a cold /login on a
+// slow phone connection the first token is the expensive one: download
+// Google's reCAPTCHA Enterprise script, run it, then exchange its result with
+// App Check — routinely more than APPCHECK_TOKEN_TIMEOUT_MS. resilientGetToken
+// rightly gives up waiting at 5s and issues a placeholder, but the real fetch
+// keeps running, and when it finished a beat later its token was simply
+// DROPPED: nothing held on to it. The gate's forced refresh then started a
+// SECOND reCAPTCHA run from scratch, which on the same slow connection timed
+// out the same way, and the teacher was told the device couldn't be verified —
+// on a device that was about to be verified seconds later.
+//
+// createInflightTokenSource wraps the provider's real getToken so that:
+//   • while a real fetch is still running, every caller joins THAT fetch
+//     instead of starting another (no duplicate reCAPTCHA runs on a slow
+//     line, which only made each one slower);
+//   • a real token that arrives AFTER its caller had already been handed a
+//     placeholder is KEPT, and the very next call returns it at once;
+//   • a token delivered on time is marked as delivered (`delivered(res)`) so
+//     it isn't handed out a second time — the SDK caches it itself.
+//
+// It never rejects on its own account: errors pass straight through to
+// resilientGetToken, which turns them into a placeholder exactly as before.
+// Bot protection is untouched — a kept token is a real token the backend
+// issued for this page, and a device that cannot get one still gets none.
+
+/** Minimum life a kept late token must still have to be worth handing out. */
+export const LATE_TOKEN_MIN_REMAINING_MS = 60_000
+
+/**
+ * A real fetch still unsettled after this long is treated as hung (a broken
+ * reCAPTCHA render never settles — see config.js) and is no longer joined, so
+ * a later call, or the re-initialise recovery in config.js, gets a fresh run.
+ */
+export const INFLIGHT_MAX_AGE_MS = 60_000
+
+/**
+ * @param {() => Promise<{token:string, expireTimeMillis:number}>} innerGetToken
+ * @param {object} [opts]
+ * @param {() => number} [opts.now]
+ * @returns {{
+ *   get: () => Promise<{token:string, expireTimeMillis:number}>,
+ *   delivered: (res: {token:string}) => void,
+ *   peekLate: () => ({token:string, expireTimeMillis:number} | null),
+ *   isFetching: () => boolean,
+ *   reset: () => void,
+ * }}
+ */
+export function createInflightTokenSource(innerGetToken, { now = Date.now } = {}) {
+  let inflight = null
+  let inflightStartedAt = 0
+  let late = null
+
+  const inflightLive = () => Boolean(inflight) && now() - inflightStartedAt < INFLIGHT_MAX_AGE_MS
+
+  const usable = (res) => Boolean(res && res.token)
+    && res.token !== APPCHECK_PLACEHOLDER_TOKEN
+    && (!Number.isFinite(res.expireTimeMillis)
+      || res.expireTimeMillis - now() > LATE_TOKEN_MIN_REMAINING_MS)
+
+  function get() {
+    if (late) {
+      const kept = late
+      late = null
+      if (usable(kept)) return Promise.resolve(kept)
+    }
+    if (!inflightLive()) {
+      // `Promise.resolve().then(...)` so a synchronous throw in the provider
+      // becomes a rejection the caller's own catch handles.
+      const run = Promise.resolve().then(innerGetToken)
+      inflight = run
+      inflightStartedAt = now()
+      // Settled-handlers are attached to `run` itself, so they fire BEFORE
+      // any caller (who awaits `run` through at least one more promise) sees
+      // the result: by then `inflight` is cleared and a late token is kept.
+      run.then(
+        (res) => {
+          if (inflight === run) inflight = null
+          // Held until someone reports it delivered. If the caller that
+          // started this fetch already gave up (placeholder), the next call
+          // picks it up instead of starting over.
+          if (usable(res)) late = res
+        },
+        () => { if (inflight === run) inflight = null },
+      )
+    }
+    return inflight
+  }
+
+  function delivered(res) {
+    if (res && late && late.token === res.token) late = null
+  }
+
+  return {
+    get,
+    delivered,
+    peekLate: () => late,
+    isFetching: inflightLive,
+    // Forget any running fetch and any kept token — used when config.js
+    // re-initialises a stuck reCAPTCHA, whose old fetch will never settle.
+    reset: () => { inflight = null; inflightStartedAt = 0; late = null },
+  }
+}

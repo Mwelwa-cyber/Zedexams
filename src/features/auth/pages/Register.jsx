@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { assertAuthAttested } from '../../../firebase/config'
+import { assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
 import { getRoleLandingPath } from '../../../utils/navigation'
 import { captureReferralFromUrl } from '../../../utils/referrals'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
@@ -119,6 +119,10 @@ export default function Register() {
   // there. localStorage survives the OAuth round-trip if Google sign-in
   // bounces through accounts.google.com.
   const [referralCode, setReferralCode] = useState(null)
+  // Start the device check (App Check) in the background once the form has
+  // painted, so a real token is usually ready before "Create account" is
+  // pressed (see warmAuthAttestation in firebase/config.js).
+  useEffect(() => { warmAuthAttestation() }, [])
   useEffect(() => {
     const captured = captureReferralFromUrl(searchParams)
     if (captured) setReferralCode(captured)

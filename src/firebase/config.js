@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, CustomProvider, getToken } from 'firebase/app-check'
-import { resilientGetToken, APPCHECK_PLACEHOLDER_TOKEN, APPCHECK_PLACEHOLDER_TTL_MS, setAttestationArmed, setAttestationExpected } from './appCheckResilient'
+import { resilientGetToken, createInflightTokenSource, APPCHECK_PLACEHOLDER_TOKEN, APPCHECK_PLACEHOLDER_TTL_MS, APPCHECK_TOKEN_TIMEOUT_MS, setAttestationArmed, setAttestationExpected } from './appCheckResilient'
 import { capture } from '../utils/analytics'
 import { resolveWriteAttestation, WRITE_BLOCKED_MESSAGE } from './appCheckWriteGate'
 import {
@@ -245,6 +245,21 @@ function reportPlaceholder(surface) {
 // Capacitor plugin handle.
 let jsAppCheck = null
 let nativeAppCheck = null
+// The web reCAPTCHA token source (createInflightTokenSource in
+// appCheckResilient.js). Null until the web path of initAppCheck() runs.
+// ensureAuthAttestation() reads it to tell "reCAPTCHA is still working on a
+// token" apart from "reCAPTCHA failed", so a slow first token on a slow line
+// is waited for instead of refused.
+let webTokenSource = null
+// While a person is waiting on a sign-in/sign-up button, the provider may wait
+// for a real token until this time (ms since epoch) instead of the usual
+// APPCHECK_TOKEN_TIMEOUT_MS. Null the rest of the time, so background Auth /
+// Firestore requests keep the short fail-open wait.
+let attestationPatienceUntil = 0
+function providerTokenTimeoutMs() {
+  const remaining = attestationPatienceUntil - Date.now()
+  return remaining > APPCHECK_TOKEN_TIMEOUT_MS ? remaining : APPCHECK_TOKEN_TIMEOUT_MS
+}
 // One-shot guard. A second initializeAppCheck() (or a second reCAPTCHA render)
 // makes Google's reCAPTCHA SDK throw "reCAPTCHA placeholder element must be
 // empty" ASYNCHRONOUSLY — outside the try/catch below — which surfaces as an
@@ -445,6 +460,11 @@ async function initAppCheck() {
     let recaptchaInitAt = 0
     let consecutivePlaceholders = 0
     let recoveryAttempts = 0
+    // One real reCAPTCHA fetch at a time, and a token that lands after its
+    // caller timed out is kept for the next caller instead of being dropped
+    // (see createInflightTokenSource for the sign-in failure this fixes).
+    const tokenSource = createInflightTokenSource(() => recaptcha.getToken())
+    webTokenSource = tokenSource
     const provider = new CustomProvider({
       getToken: async () => {
         if (!recaptchaInitialized) {
@@ -453,10 +473,12 @@ async function initAppCheck() {
           removeStaleRecaptchaContainers()
           try { recaptcha.initialize(app) } catch { /* redundant init is harmless */ }
         }
-        const res = await resilientGetToken(() => recaptcha.getToken(), {
+        const res = await resilientGetToken(tokenSource.get, {
+          timeoutMs: providerTokenTimeoutMs(),
           onPlaceholder: reportPlaceholder('recaptcha-enterprise'),
         })
         if (res.token !== APPCHECK_PLACEHOLDER_TOKEN) {
+          tokenSource.delivered(res)
           consecutivePlaceholders = 0
           return res
         }
@@ -472,6 +494,9 @@ async function initAppCheck() {
           recoveryAttempts += 1
           recaptchaInitAt = Date.now()
           consecutivePlaceholders = 0
+          // The old fetch belongs to the broken render and will never settle;
+          // don't let later calls keep joining it.
+          tokenSource.reset()
           removeStaleRecaptchaContainers()
           try { recaptcha.initialize(app) } catch { /* same guard as first init */ }
         }
@@ -580,7 +605,7 @@ export async function assertStorageWriteAttested() {
  * wrong password when the request never had a chance to succeed.
  */
 export const AUTH_ATTESTATION_BLOCKED_MESSAGE =
-  "We couldn't verify this device just now. Please check your connection and try again in a moment."
+  "We couldn't verify this device just now. Please check your connection and try again. If it keeps happening, reload the page."
 
 /**
  * Gate an Auth call (sign-in, sign-up, Google) on GENUINE attestation — the
@@ -623,10 +648,84 @@ export async function ensureAuthAttestation() {
         return (res && res.token) || ''
       }
       if (!jsAppCheck) return ''
-      const res = await getToken(jsAppCheck, Boolean(forceRefresh))
-      return (res && res.token) || ''
+      const mint = async (force) => {
+        const res = await getToken(jsAppCheck, Boolean(force))
+        return (res && res.token) || ''
+      }
+      if (!forceRefresh) return mint(false)
+      return mintWithPatience(mint)
     },
   })
+}
+
+/**
+ * How long a sign-in/sign-up button may wait for reCAPTCHA to finish a real
+ * token, on top of the readiness wait. A person is watching a spinner, so this
+ * is bounded — but it is well past APPCHECK_TOKEN_TIMEOUT_MS, because the first
+ * token on a cold page over a slow phone connection (script download + run +
+ * App Check exchange) regularly takes longer than 5s, and refusing then told
+ * real teachers their device "couldn't be verified" seconds before it would
+ * have been.
+ */
+export const AUTH_ATTESTATION_PATIENCE_MS = 12_000
+
+/**
+ * The forced-refresh step of ensureAuthAttestation(), web only.
+ *
+ * Opens a patience window so the provider waits for the real reCAPTCHA token
+ * instead of giving up at 5s, then forces a refresh. A forced refresh can JOIN
+ * a fetch the SDK already had running under the ordinary 5s wait (the warm-up
+ * started on page load, or an Auth request) and come back with a placeholder
+ * while reCAPTCHA is still working; when the token source says a real fetch is
+ * still running, or one has just landed, ask again — within the same window and
+ * at most a couple of times. A device that genuinely cannot get a token (no
+ * reCAPTCHA, a failed exchange) has nothing running and nothing kept, so it is
+ * refused exactly as before: the protection is not loosened, only waited for.
+ *
+ * @param {(force:boolean) => Promise<string>} mint
+ * @returns {Promise<string>}
+ */
+async function mintWithPatience(mint) {
+  attestationPatienceUntil = Date.now() + AUTH_ATTESTATION_PATIENCE_MS
+  try {
+    let token = await mint(true)
+    for (let extra = 0; extra < 2; extra += 1) {
+      if (token && token !== APPCHECK_PLACEHOLDER_TOKEN) break
+      const stillWorking = webTokenSource
+        && (webTokenSource.isFetching() || webTokenSource.peekLate())
+      if (!stillWorking || Date.now() >= attestationPatienceUntil) break
+      token = await mint(true)
+    }
+    return token
+  } finally {
+    attestationPatienceUntil = 0
+  }
+}
+
+/**
+ * Start minting an App Check token in the background as soon as the sign-in
+ * or sign-up page has painted, so the token is usually ready by the time the
+ * person has typed their details and pressed the button. Without this the
+ * whole reCAPTCHA download + run + exchange started only on the button press,
+ * on a signed-out cold page, which is exactly where it is slowest.
+ *
+ * Waits for the first idle moment (capped) so it stays off the first paint —
+ * the reason App Check init is deferred at all. Never throws, never blocks,
+ * and is safe to call more than once: init is one-shot and the token source
+ * joins a fetch already running.
+ */
+export function warmAuthAttestation() {
+  if (typeof window === 'undefined') return
+  const go = () => {
+    whenAppCheckReady()
+      .then(() => getAppCheckToken())
+      .catch(() => { /* best effort — the button press tries again */ })
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(go, { timeout: 1500 })
+  } else {
+    setTimeout(go, 500)
+  }
 }
 
 /**
