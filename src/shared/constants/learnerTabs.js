@@ -59,13 +59,22 @@
  * the learner shell, so the bar is drawn for teachers, guardians and
  * signed-out visitors as well as learners — see `resolveLearnerTabs`.
  */
-/** @type {ReadonlyArray<{id: string, to: string, end: boolean, labelKey: string, label: string, learnerOnly: boolean}>} */
+/**
+ * `shortLabel` / `shortLabelKey` (optional): the word the PHONE bars show.
+ * The owner renamed three tabs for learners (2026-12): Notes → "Study
+ * notes", Games → "Educational games", Progress → "My progress". The full
+ * names are what the computer sidebar, the page headings and the link's
+ * accessible name say; a five-tab phone bar has about 55px a tab, where
+ * "Educational games" cannot fit, so the phone bars keep the short word.
+ * A tab without one shows its `label` everywhere.
+ */
+/** @type {ReadonlyArray<{id: string, to: string, end: boolean, labelKey: string, label: string, shortLabelKey?: string, shortLabel?: string, learnerOnly: boolean}>} */
 export const LEARNER_TABS = Object.freeze([
   { id: 'home', to: '/dashboard', end: true, labelKey: 'nav.dashboard', label: 'Home', learnerOnly: true },
   { id: 'papers', to: '/papers', end: false, labelKey: 'nav.papers', label: 'Papers', learnerOnly: false },
-  { id: 'notes', to: '/notes', end: false, labelKey: 'nav.notes', label: 'Notes', learnerOnly: true },
-  { id: 'games', to: '/games', end: false, labelKey: 'nav.games', label: 'Games', learnerOnly: false },
-  { id: 'progress', to: '/progress', end: false, labelKey: 'nav.progress', label: 'Progress', learnerOnly: true },
+  { id: 'notes', to: '/notes', end: false, labelKey: 'nav.notes', label: 'Study notes', shortLabelKey: 'nav.notesShort', shortLabel: 'Notes', learnerOnly: true },
+  { id: 'games', to: '/games', end: false, labelKey: 'nav.games', label: 'Educational games', shortLabelKey: 'nav.gamesShort', shortLabel: 'Games', learnerOnly: false },
+  { id: 'progress', to: '/progress', end: false, labelKey: 'nav.progress', label: 'My progress', shortLabelKey: 'nav.progressShort', shortLabel: 'Progress', learnerOnly: true },
 ].map(Object.freeze))
 
 /**
