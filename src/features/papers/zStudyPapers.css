@@ -1,6 +1,10 @@
 /*
  * Z-Study "Past papers, shorter path" (2026-12) — the owner's Z-Study mockup
- * ("Papers" and "PapersPhone", light and Night). Scoped under `.lhx .zs-pp`
+ * ("Papers" and "PapersPhone", light and Night). Since 2026-12-20 the list is
+ * the owner's two chosen looks ("Past papers screen: three new looks"): on a
+ * phone Look A, a clear list by year (`.zs-pp-rows`); on a computer
+ * (`.zs-pp.is-computer`, from the shell's 1000px line) Look B, paper covers
+ * (`.zs-pp-covers`). Scoped under `.lhx .zs-pp`
  * and drawn from the learner tokens in shared/styles/learnerTheme.css; the
  * few colours the mockup adds are tokens here, with their Night values in the
  * one Night block at the foot. papersTheme.css still dresses the brand row a
@@ -61,7 +65,7 @@
   background: var(--zs-orange-wash); border: 2px solid var(--zs-orange); color: var(--lhx-ink); text-decoration: none;
 }
 .lhx .zs-pp-carry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx .zs-pp-carry-k { font-size: 13.5px; font-weight: 900; color: var(--zs-orange-ink); }
+.lhx .zs-pp-carry-k { font-size: 13px; font-weight: 900; color: var(--zs-prog-ink); text-transform: uppercase; letter-spacing: 0.04em; }
 .lhx .zs-pp-carry-v { font-size: 15.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lhx .zs-pp-carry-sub { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-pp-carry-go {
@@ -70,6 +74,10 @@
   box-shadow: 0 8px 18px rgba(194, 65, 12, 0.30);
 }
 .lhx .zs-pp-carry:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+/* Carry on and the leaderboard: stacked on a phone, side by side on a
+   computer (Look B). */
+.lhx .zs-pp-cards { display: flex; flex-direction: column; gap: 12px; }
 
 /* ── Search, year, chips ────────────────────────────────────────── */
 .lhx .zs-pp-filters { display: flex; flex-direction: column; gap: 10px; }
@@ -101,39 +109,13 @@
 .lhx .zs-pp-yearhead { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
 .lhx .zs-pp-yearhead h2 { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-pp-yearhead span { font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .zs-pp-subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lhx .zs-pp-subject-btn {
-  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; min-height: 56px; padding: 10px 12px; border-radius: 18px;
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow);
-  color: var(--lhx-ink); text-align: left; font: inherit; text-decoration: none; cursor: pointer;
-}
-.lhx .zs-pp-subject.is-open .zs-pp-subject-btn { border-color: var(--zs-orange); }
-.lhx .zs-pp-subject-btn:focus-visible, .lhx .zs-pp-paper:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
 .lhx .zs-pp-ic { width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.lhx .zs-pp-subject-txt, .lhx .zs-pp-paper-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx .zs-pp-subject-name { font-size: 15.5px; font-weight: 900; line-height: 1.25; }
-.lhx .zs-pp-subject-meta {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  font-size: 13.5px; font-weight: 700; color: var(--lhx-muted);
-}
-.lhx .zs-pp-subject-chev { color: var(--lhx-muted); flex-shrink: 0; transition: transform 0.15s ease; }
-.lhx .zs-pp-subject.is-open .zs-pp-subject-chev { transform: rotate(90deg); }
-.lhx .zs-pp-papers { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.lhx .zs-pp-paper {
-  display: flex; align-items: center; gap: 10px; margin-left: 16px; min-height: 52px; box-sizing: border-box; padding: 10px 12px; border-radius: 16px;
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); color: var(--lhx-ink); text-decoration: none;
-}
-.lhx .zs-pp-paper:hover, .lhx .zs-pp-subject-btn:hover { border-color: var(--zs-orange); }
 .lhx .zs-pp-src {
   flex: 0 0 auto; display: inline-block; padding: 2px 8px; border-radius: 9px;
   font-size: 13px; font-weight: 900; line-height: 1.4; white-space: nowrap;
 }
 .lhx .zs-pp-src.is-ecz { background: var(--zs-ecz-bg); color: var(--zs-ecz-ink); }
 .lhx .zs-pp-src.is-mock { background: var(--zs-mock-bg); color: var(--zs-mock-ink); }
-.lhx .zs-pp-paper-name {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14.5px; font-weight: 900;
-}
-.lhx .zs-pp-paper-meta { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-pp-chev { color: var(--lhx-muted); flex-shrink: 0; }
 /* The learner's own record on the paper (mockup pills). */
 .lhx .zs-pp-st {
@@ -151,32 +133,98 @@
 .lhx .zs-pp-empty p { margin: 0; }
 .lhx .zs-pp-empty button { min-height: 44px; border: 0; background: transparent; color: var(--zs-link); font: inherit; font-size: 14.5px; font-weight: 900; cursor: pointer; }
 
+/* ── Look A (phone): one row per paper ─────────────────────────── */
+.lhx .zs-pp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lhx .zs-pp-row {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow); color: var(--lhx-ink);
+}
+.lhx .zs-pp-row:hover { border-color: var(--zs-orange); }
+.lhx .zs-pp-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.lhx .zs-pp-row-name { font-size: 15.5px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); text-decoration: none; }
+/* The name's hit area covers the whole row, so a tap anywhere but the button
+   opens the paper; the button sits above it (z-index). */
+.lhx .zs-pp-row-name::after, .lhx .zs-pp-cover-name::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.lhx .zs-pp-row-name:focus-visible, .lhx .zs-pp-cover-name:focus-visible { outline: none; }
+.lhx .zs-pp-row-name:focus-visible::after, .lhx .zs-pp-cover-name:focus-visible::after { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.lhx .zs-pp-row-meta {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 13.5px; font-weight: 700; color: var(--lhx-muted);
+}
+.lhx .zs-pp-row .zs-pp-st { margin-top: 2px; }
+.lhx .zs-pp-st.is-run { background: var(--zs-orange-wash); color: var(--zs-prog-ink); }
+
+/* The card's one button: Start / Carry on (filled), Try again / Read paper. */
+.lhx .zs-pp-act {
+  position: relative; z-index: 1; flex: 0 0 auto; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px;
+  border-radius: 12px; border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink);
+  font-size: 14px; font-weight: 900; white-space: nowrap; text-decoration: none;
+}
+.lhx .zs-pp-act:hover { border-color: var(--zs-orange); }
+.lhx .zs-pp-act.is-primary {
+  border-color: transparent; color: #fff;
+  background: linear-gradient(120deg, var(--zs-btn-from) 0%, var(--zs-btn-to) 100%);
+}
+.lhx .zs-pp-act:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+/* ── Look B (computer): paper covers ───────────────────────────── */
+.lhx .zs-pp-covers {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px;
+}
+.lhx .zs-pp-cover {
+  position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow); color: var(--lhx-ink);
+}
+.lhx .zs-pp-cover:hover { border-color: var(--zs-orange); }
+/* The top takes the subject's tint (paperVisuals' tile classes, which the app
+   repaints for Night in index.css). */
+.lhx .zs-pp-cover-top { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 10px; }
+.lhx .zs-pp-cover-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.lhx .zs-pp-cover-year { min-height: 34px; font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+.lhx .zs-pp-cover-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
+.lhx .zs-pp-cover-name { font-size: 15.5px; font-weight: 900; line-height: 1.2; color: var(--lhx-ink); text-decoration: none; }
+.lhx .zs-pp-cover-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-bar { display: block; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--zs-soft); overflow: hidden; }
+.lhx .zs-pp-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--zs-outline); }
+.lhx .zs-pp-bar.is-best > span { background: var(--zs-best-ink); }
+.lhx .zs-pp-bar.is-run > span { background: var(--zs-orange); }
+.lhx .zs-pp-cover-st { font-size: 13px; font-weight: 900; color: var(--zs-read-ink); }
+.lhx .zs-pp-cover-st.is-best { color: var(--zs-best-ink); }
+.lhx .zs-pp-cover-st.is-run { color: var(--zs-prog-ink); }
+.lhx .zs-pp-cover-foot { margin-top: auto; padding-top: 4px; }
+.lhx .zs-pp-cover-foot .zs-pp-act { width: 100%; }
+
+/* The computer page: the shell's wide column, the search beside the title,
+   Carry on beside the leaderboard, and year chips in place of the picker. */
+.lhx .zs-pp.is-computer .zs-pp-main { max-width: none; padding: 4px 24px 32px; gap: 16px; }
+.lhx .zs-pp.is-computer .zs-pp-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lhx .zs-pp.is-computer .zs-pp-h1 { font-size: 28px; }
+.lhx .zs-pp.is-computer .zs-pp-lead { font-size: 15px; }
+.lhx .zs-pp.is-computer .zs-pp-top .zs-pp-search { flex: 0 1 320px; }
+.lhx .zs-pp.is-computer .zs-pp-cards { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: stretch; }
+.lhx .zs-pp.is-computer .zs-pp-cards > :only-child { grid-column: 1 / -1; }
+.lhx .zs-pp.is-computer .zs-pp-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.lhx .zs-pp.is-computer .zs-pp-yearhead h2 { font-size: 20px; }
+
 /* ── Quiet links ────────────────────────────────────────────────── */
 .lhx .zs-pp-quiet { display: flex; gap: 16px; flex-wrap: wrap; }
 .lhx .zs-pp-quiet a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 900; color: var(--zs-link); text-decoration: none; }
 .lhx .zs-pp-quiet a:hover { text-decoration: underline; }
 
-/* Narrow phones (320–399px): the pill drops under the name so the name keeps
-   the row's width instead of ~80px of it. */
+/* Narrow phones (320–399px): a smaller icon and button so the paper's name
+   keeps the row's width. */
 @media (max-width: 399px) {
-  .lhx .zs-pp-paper, .lhx .zs-pp-subject.is-single .zs-pp-subject-btn { flex-wrap: wrap; }
-  .lhx .zs-pp-paper .zs-pp-paper-txt { flex: 1 1 calc(100% - 40px); }
-  .lhx .zs-pp-paper .zs-pp-chev { order: 2; }
-  .lhx .zs-pp-paper .zs-pp-st { order: 3; margin-left: 0; }
-  .lhx .zs-pp-subject.is-single .zs-pp-subject-txt { flex: 1 1 calc(100% - 96px); }
-  .lhx .zs-pp-subject.is-single .zs-pp-subject-chev { order: 2; }
-  .lhx .zs-pp-subject.is-single .zs-pp-st { order: 3; margin-left: 54px; }
-  .lhx .zs-pp-paper { margin-left: 8px; }
+  .lhx .zs-pp-row { gap: 10px; padding: 10px; }
+  .lhx .zs-pp-row > .zs-pp-ic { width: 36px; height: 36px; border-radius: 12px; }
+  .lhx .zs-pp-row .zs-pp-act { padding: 0 12px; }
 }
 
 /* The page's own brand row is for a visitor on a phone. From 1000px the
    shell's sidebar carries the ZedExams logo (learnerTheme.css). */
 @media (min-width: 1000px) {
   .lhx .zs-pp-brandrow { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lhx .zs-pp-subject-chev { transition: none; }
 }
 
 /* ── Night ──────────────────────────────────────────────────────── */
