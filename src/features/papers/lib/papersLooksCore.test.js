@@ -131,7 +131,8 @@ test('paperCard joins the record: best from the summary, Carry on only from a re
   assert.equal(cards.e25.title, 'English 2025')
   assert.deepEqual(cards.e25.source, { text: 'ECZ', official: true })
   assert.equal(cards.m25.action.label, 'Carry on')
-  assert.equal(cards.m25.action.href, '/papers/m25/quiz?mode=exam')
+  // Carry on opens the paper first, carrying the run's mode (owner, 2026-12-20).
+  assert.equal(cards.m25.action.href, '/papers/m25?carryOn=exam')
   assert.equal(cards.m25.text, 'Question 3 of 50')
   assert.equal(cards.m25b.action.label, 'Open')
   assert.equal(cards.m25b.action.href, cards.m25b.readHref)

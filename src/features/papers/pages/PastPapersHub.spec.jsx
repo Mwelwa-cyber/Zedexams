@@ -18,7 +18,8 @@
  * the learner can continue; a paper with no ready quiz never offers Start.
  * Open (a paper not started yet) opens the paper itself, never its quiz, on a
  * phone and on a computer (owner, 2026-12-20: Start went straight into the
- * quiz; "it's supposed to open the past paper").
+ * quiz; "it's supposed to open the past paper"). Carry on opens the paper too,
+ * with ?carryOn= naming the run, and the paper's quiz card leads back into it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
@@ -249,12 +250,13 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     }
     mount()
     const carry = await screen.findByRole('link', { name: /Carry on where you left off/ })
-    expect(carry).toHaveAttribute('href', '/papers/m25/quiz?mode=exam')
+    expect(carry).toHaveAttribute('href', '/papers/m25?carryOn=exam')
     expect(carry).toHaveTextContent('Mathematics · ECZ 2025 · Paper 1')
     expect(carry).toHaveTextContent('Exam · question 3 of 50 · last opened today')
     // The row: a run under way wins over an older score.
     const rowButton = within(year('2025')).getByRole('link', { name: 'Carry on: Mathematics 2025, ECZ' })
-    expect(rowButton).toHaveAttribute('href', '/papers/m25/quiz?mode=exam')
+    // Carry on opens the paper first; its quiz card leads back into the run.
+    expect(rowButton).toHaveAttribute('href', '/papers/m25?carryOn=exam')
     expect(rowButton.closest('li')).toHaveTextContent('Question 3 of 50')
     // Every other paper opens fresh.
     expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Open')
@@ -271,9 +273,9 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     }
     mount()
     const carry = await screen.findByRole('link', { name: /Carry on where you left off/ })
-    expect(carry).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(carry).toHaveAttribute('href', '/papers/m23?carryOn=practice')
     expect(carry).toHaveTextContent('Practice · question 12')
-    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23?carryOn=practice')
     expect(card('2023', 'Mathematics 2023, ECZ')).toHaveTextContent('Question 12 of 50')
     expect(within(year('2025')).queryByRole('link', { name: /^Carry on:/ })).not.toBeInTheDocument()
   })
@@ -363,7 +365,7 @@ describe('PastPapersHub list on a computer (Look B)', () => {
     mount()
     expect(await within(await screen.findByRole('region', { name: '2025' })).findByText('Best 81%')).toBeInTheDocument()
     expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Try again')
-    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23?carryOn=practice')
     expect(screen.getByRole('link', { name: /Carry on where you left off/ })).toBeInTheDocument()
   })
 })

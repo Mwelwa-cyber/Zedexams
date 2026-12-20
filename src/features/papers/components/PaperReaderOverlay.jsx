@@ -37,6 +37,8 @@ export default function PaperReaderOverlay({
   downloading = false,
   saved = false,
   onStartQuiz = null,
+  // "Carry on quiz" when the paper was opened from a Carry on button.
+  startQuizLabel = 'Start Quiz',
   children,
 }) {
   const overlayRef = useRef(null)
@@ -142,7 +144,7 @@ export default function PaperReaderOverlay({
               onClick={onStartQuiz}
               className="papers-reader-quiz flex-[1.35] inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-[13px] font-black active:scale-95 transition"
             >
-              <PencilLine size={15} strokeWidth={2.4} /> Start Quiz ▸
+              <PencilLine size={15} strokeWidth={2.4} /> {startQuizLabel} ▸
             </button>
           )}
         </div>

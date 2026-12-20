@@ -17,6 +17,7 @@ import { resolveExamSpec } from '../../../../utils/paperExamSpec'
 import {
   PAPER_QUIZ_STATE, PAPER_QUIZ_STATE_COPY, paperTimeLabel,
 } from '../../lib/paperQuizReady'
+import { carryOnHref } from '../../lib/carryOnCore'
 import InfoRow from './InfoRow'
 import { formatDuration, formatUpdated } from './paperFormat'
 
@@ -37,8 +38,13 @@ export function paperExamSpec(paper, quizCheck) {
  * quiz document was read as this visitor and is published with questions in
  * it. Every other state says what is true and offers no way in, because a
  * button that leads to "Quiz not available" is worse than no button.
+ *
+ * `carryOnMode` ('exam' | 'practice') is set when the page was opened from a
+ * Carry on button on the Papers list (`?carryOn=`): the button then reads
+ * "Carry on quiz" and opens the quiz in that run's mode, where Start picks the
+ * run up. Without it the button is "Start quiz", as before.
  */
-export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCheck }) {
+export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCheck, carryOnMode = null }) {
   const examSpec = paperExamSpec(paper, quizCheck)
   const questionCount = quizCheck?.questionCount || examSpec.declaredQuestionCount || null
   const time = paperTimeLabel(examSpec)
@@ -66,8 +72,8 @@ export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCh
             </div>
           ) : null}
         </dl>
-        <Link to={`/papers/${paperId}/quiz`} className="zs-paper-start">
-          <PencilLine size={18} strokeWidth={2.4} /> Start quiz
+        <Link to={carryOnMode ? carryOnHref(paperId, carryOnMode) : `/papers/${paperId}/quiz`} className="zs-paper-start">
+          <PencilLine size={18} strokeWidth={2.4} /> {carryOnMode ? 'Carry on quiz' : 'Start quiz'}
         </Link>
       </section>
     )
@@ -105,7 +111,7 @@ export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCh
 }
 
 function PaperPanels({
-  paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true,
+  paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true, carryOnMode = null,
   subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizTaken,
 }) {
   const examSpec = paperExamSpec(paper, quizCheck)
@@ -119,6 +125,7 @@ function PaperPanels({
           quizState={quizState}
           quizCheck={quizCheck}
           onRetryCheck={onRetryCheck}
+          carryOnMode={carryOnMode}
         />
       )}
 

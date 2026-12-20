@@ -10,7 +10,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useDataSaver } from '../../../contexts/DataSaverContext'
 import { whenAppCheckReady } from '../../../firebase/config'
@@ -36,6 +36,7 @@ import {
   sourcePaths,
 } from '../lib/paperOfflineStore'
 import { siblingPapers } from '../lib/paperNav'
+import { carryOnHref, carryOnModeFromSearch } from '../lib/carryOnCore'
 import { isOfficialSource, paperNumberLabel, paperSourceLabel } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../components/PaperTitle'
 import { subjectMeta } from '../lib/paperVisuals'
@@ -84,6 +85,11 @@ export default function PastPaperViewer() {
   const { currentUser, isAdmin } = useAuth()
   const { dataSaver } = useDataSaver()
   const navigate = useNavigate()
+  // Opened from a Carry on button on the Papers list: the quiz card leads
+  // back into that run (`?carryOn=exam|practice`, lib/carryOnCore.js).
+  const [searchParams] = useSearchParams()
+  const carryOnMode = carryOnModeFromSearch(searchParams)
+  const quizHref = carryOnMode ? carryOnHref(paperId, carryOnMode) : `/papers/${paperId}/quiz`
   const [paper, setPaper] = useState(null)
   const [loading, setLoading] = useState(true)
   // Kept apart on purpose. `notFound` means the read succeeded and the
@@ -772,6 +778,7 @@ export default function PastPaperViewer() {
             quizState={quizState}
             quizCheck={quizCheck}
             onRetryCheck={retryQuizCheck}
+            carryOnMode={carryOnMode}
           />
         </div>
 
@@ -984,6 +991,7 @@ export default function PastPaperViewer() {
               quizState={quizState}
               quizCheck={quizCheck}
               onRetryCheck={retryQuizCheck}
+              carryOnMode={carryOnMode}
               subjectLabel={subjectLabel}
               totalPages={totalPages}
               timedExamAvailable={timedExamAvailable}
@@ -1036,7 +1044,8 @@ export default function PastPaperViewer() {
             saved={savedOffline}
             /* Close first so the overlay's throwaway history entry is
                unwound before navigating to the quiz. */
-            onStartQuiz={quizReady ? () => { closeReader(); navigate(`/papers/${paperId}/quiz`) } : null}
+            onStartQuiz={quizReady ? () => { closeReader(); navigate(quizHref) } : null}
+            startQuizLabel={carryOnMode ? 'Carry on quiz' : 'Start Quiz'}
           >
             {previewSource.kind === 'pdf' && (
               paperUrlError ? (

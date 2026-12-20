@@ -23,8 +23,10 @@
  *     paper's own quiz card (owner, 2026-12-20, after Start went straight
  *     into the quiz). Try again opens the quiz. Carry on shows only on a
  *     paper with a run the learner can actually continue
- *     (`../lib/carryOnCore`'s `carryOnRuns`) and opens the quiz in that
- *     run's mode. A paper whose quiz is not ready (or is switched off: the
+ *     (`../lib/carryOnCore`'s `carryOnRuns`) and, like Open, opens the paper
+ *     first; the paper's quiz card then says "Carry on quiz" and opens the
+ *     quiz in that run's mode (owner, 2026-12-20). So does the Carry on card
+ *     above the list. A paper whose quiz is not ready (or is switched off: the
  *     index publishes it as pending, functions/pastPapersIndexHelpers.js)
  *     says "Read only, quiz coming soon" and offers the paper to read.
  *   - Above the list: Carry on (the newest such run), the leaderboard card,

@@ -8,9 +8,11 @@
  *   - an exam attempt still under way (its clock has not run out), or
  *   - a practice run with answers in it and questions still to go,
  *
- * on a paper whose quiz is ready, and it opens the quiz in that run's mode,
- * where Start picks the run up at the first question not yet answered. With
- * nothing to continue there is no card — never a guess.
+ * on a paper whose quiz is ready. It opens the PAPER first (owner,
+ * 2026-12-20: Carry on should open the paper, like Open), with `?carryOn=`
+ * naming the run's mode, so the paper's quiz card offers "Carry on quiz" in
+ * that mode; there Start picks the run up at the first question not yet
+ * answered. With nothing to continue there is no card — never a guess.
  *
  * Reads the same three lists the list's pills come from
  * (`listMyPaperRecord`: finished attempts, live attempts, practice cursors).
@@ -18,7 +20,7 @@
  * Pure: no React, no Firebase. `test:papers-rows` runs it under node.
  */
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus.js'
-import { quizPath } from './paperNav.js'
+import { quizPath, viewPath } from './paperNav.js'
 
 export const RUN_MODE = Object.freeze({ EXAM: 'exam', PRACTICE: 'practice' })
 
@@ -43,6 +45,32 @@ function countOf(map) {
 export function carryOnHref(paperId, mode) {
   const m = mode === RUN_MODE.PRACTICE ? RUN_MODE.PRACTICE : RUN_MODE.EXAM
   return `${quizPath(paperId)}?mode=${m}`
+}
+
+function runMode(mode) {
+  return mode === RUN_MODE.PRACTICE ? RUN_MODE.PRACTICE : RUN_MODE.EXAM
+}
+
+/**
+ * Where a Carry on button goes: the paper's own page, carrying the run's mode
+ * so its quiz card can lead back into the run (`carryOnModeFromSearch`).
+ */
+export function carryOnPaperHref(paper, mode) {
+  return `${viewPath(paper)}?carryOn=${runMode(mode)}`
+}
+
+/**
+ * The run a paper page was opened to carry on, from its `?carryOn=` query:
+ * 'exam', 'practice', or null when the page was opened any other way.
+ */
+export function carryOnModeFromSearch(search) {
+  try {
+    const params = search instanceof URLSearchParams ? search : new URLSearchParams(String(search || ''))
+    const v = params.get('carryOn')
+    return v === RUN_MODE.PRACTICE || v === RUN_MODE.EXAM ? v : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -70,7 +98,9 @@ function newestFirst(x, y) {
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
- * @returns {Map<string, {paper, mode, question, total, href, at}>}
+ * @returns {Map<string, {paper, mode, question, total, href, quizHref, at}>}
+ *   `href` opens the paper page (where the learner carries on); `quizHref`
+ *   is the quiz in the run's mode.
  */
 export function carryOnRuns(record, papers, nowMs = Date.now()) {
   const byId = new Map((Array.isArray(papers) ? papers : []).filter((p) => p?.id).map((p) => [p.id, p]))
@@ -130,7 +160,9 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
   candidates.sort(newestFirst)
   const runs = new Map()
   for (const c of candidates) {
-    if (!runs.has(c.paper.id)) runs.set(c.paper.id, { ...c, href: carryOnHref(c.paper.id, c.mode) })
+    if (!runs.has(c.paper.id)) {
+      runs.set(c.paper.id, { ...c, href: carryOnPaperHref(c.paper, c.mode), quizHref: carryOnHref(c.paper.id, c.mode) })
+    }
   }
   return runs
 }
@@ -140,7 +172,7 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
- * @returns {null | {paper, mode, question, total, href, at}}
+ * @returns {null | {paper, mode, question, total, href, quizHref, at}}
  */
 export function carryOnRun(record, papers, nowMs = Date.now()) {
   const runs = [...carryOnRuns(record, papers, nowMs).values()]
