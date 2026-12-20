@@ -189,7 +189,7 @@ export default function LearnerProfilePage() {
               style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
               onClick={() => navigate('/progress')}
             >
-              📈&nbsp; My Progress
+              📈&nbsp; My progress
             </button>
             <div style={{ height: 10 }} />
             <button

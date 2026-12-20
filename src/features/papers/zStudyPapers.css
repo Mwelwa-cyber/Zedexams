@@ -23,8 +23,13 @@
   --zs-best-bg: #dcfce7;
   --zs-best-ink: #15803d;
   --zs-read-ink: #5f6592;
-  /* Darker than --zs-orange-ink: 12px words on the orange wash need it to reach 4.5:1. */
+  /* Darker than --zs-orange-ink: small words on the orange wash need it to reach 4.5:1. */
   --zs-prog-ink: #9a3412;
+  /* Filled orange buttons (Continue). White text needs a darker orange than
+     the brand #f06122 to reach 4.5:1: #c2410c is 5.2:1, #9a3412 7.3:1. The
+     same in Night, where the button sits on a dark page. */
+  --zs-btn-from: #c2410c;
+  --zs-btn-to: #9a3412;
   background: transparent;
 }
 
@@ -56,12 +61,13 @@
   background: var(--zs-orange-wash); border: 2px solid var(--zs-orange); color: var(--lhx-ink); text-decoration: none;
 }
 .lhx .zs-pp-carry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx .zs-pp-carry-k { font-size: 12.5px; font-weight: 900; color: var(--zs-orange-ink); }
+.lhx .zs-pp-carry-k { font-size: 13.5px; font-weight: 900; color: var(--zs-orange-ink); }
 .lhx .zs-pp-carry-v { font-size: 15.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx .zs-pp-carry-sub { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-pp-carry-go {
   flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 16px;
-  background: linear-gradient(120deg, #ff8a3d 0%, var(--zs-orange) 70%); color: #fff; font-size: 14.5px; font-weight: 900;
-  box-shadow: 0 8px 18px rgba(240, 97, 34, 0.30);
+  background: linear-gradient(120deg, var(--zs-btn-from) 0%, var(--zs-btn-to) 100%); color: #fff; font-size: 14.5px; font-weight: 900;
+  box-shadow: 0 8px 18px rgba(194, 65, 12, 0.30);
 }
 .lhx .zs-pp-carry:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
 
@@ -97,37 +103,42 @@
 .lhx .zs-pp-yearhead span { font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-pp-subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lhx .zs-pp-subject-btn {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 18px;
+  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; min-height: 56px; padding: 10px 12px; border-radius: 18px;
   background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow);
-  color: var(--lhx-ink); text-align: left; font: inherit; cursor: pointer;
+  color: var(--lhx-ink); text-align: left; font: inherit; text-decoration: none; cursor: pointer;
 }
 .lhx .zs-pp-subject.is-open .zs-pp-subject-btn { border-color: var(--zs-orange); }
 .lhx .zs-pp-subject-btn:focus-visible, .lhx .zs-pp-paper:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
 .lhx .zs-pp-ic { width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .lhx .zs-pp-subject-txt, .lhx .zs-pp-paper-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lhx .zs-pp-subject-name { font-size: 15.5px; font-weight: 900; line-height: 1.25; }
-.lhx .zs-pp-subject-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-subject-meta {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 13.5px; font-weight: 700; color: var(--lhx-muted);
+}
 .lhx .zs-pp-subject-chev { color: var(--lhx-muted); flex-shrink: 0; transition: transform 0.15s ease; }
 .lhx .zs-pp-subject.is-open .zs-pp-subject-chev { transform: rotate(90deg); }
 .lhx .zs-pp-papers { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .lhx .zs-pp-paper {
-  display: flex; align-items: center; gap: 10px; margin-left: 16px; padding: 10px 12px; border-radius: 16px;
+  display: flex; align-items: center; gap: 10px; margin-left: 16px; min-height: 52px; box-sizing: border-box; padding: 10px 12px; border-radius: 16px;
   background: var(--lhx-card); border: 1.5px solid var(--zs-outline); color: var(--lhx-ink); text-decoration: none;
 }
 .lhx .zs-pp-paper:hover, .lhx .zs-pp-subject-btn:hover { border-color: var(--zs-orange); }
 .lhx .zs-pp-src {
-  flex: 0 0 auto; min-width: 52px; text-align: center; padding: 4px 8px; border-radius: 9px;
-  font-size: 12px; font-weight: 900; white-space: nowrap;
+  flex: 0 0 auto; display: inline-block; padding: 2px 8px; border-radius: 9px;
+  font-size: 13px; font-weight: 900; line-height: 1.4; white-space: nowrap;
 }
 .lhx .zs-pp-src.is-ecz { background: var(--zs-ecz-bg); color: var(--zs-ecz-ink); }
 .lhx .zs-pp-src.is-mock { background: var(--zs-mock-bg); color: var(--zs-mock-ink); }
-.lhx .zs-pp-paper-name { font-size: 14.5px; font-weight: 900; }
-.lhx .zs-pp-paper-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-paper-name {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14.5px; font-weight: 900;
+}
+.lhx .zs-pp-paper-meta { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-pp-chev { color: var(--lhx-muted); flex-shrink: 0; }
 /* The learner's own record on the paper (mockup pills). */
 .lhx .zs-pp-st {
   flex: 0 0 auto; padding: 4px 10px; border-radius: 999px;
-  font-size: 12px; font-weight: 900; white-space: nowrap;
+  font-size: 13px; font-weight: 900; white-space: nowrap;
 }
 .lhx .zs-pp-st.is-best { background: var(--zs-best-bg); color: var(--zs-best-ink); }
 .lhx .zs-pp-st.is-progress { background: var(--zs-orange-wash); color: var(--zs-prog-ink); }
@@ -144,6 +155,25 @@
 .lhx .zs-pp-quiet { display: flex; gap: 16px; flex-wrap: wrap; }
 .lhx .zs-pp-quiet a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 900; color: var(--zs-link); text-decoration: none; }
 .lhx .zs-pp-quiet a:hover { text-decoration: underline; }
+
+/* Narrow phones (320–399px): the pill drops under the name so the name keeps
+   the row's width instead of ~80px of it. */
+@media (max-width: 399px) {
+  .lhx .zs-pp-paper, .lhx .zs-pp-subject.is-single .zs-pp-subject-btn { flex-wrap: wrap; }
+  .lhx .zs-pp-paper .zs-pp-paper-txt { flex: 1 1 calc(100% - 40px); }
+  .lhx .zs-pp-paper .zs-pp-chev { order: 2; }
+  .lhx .zs-pp-paper .zs-pp-st { order: 3; margin-left: 0; }
+  .lhx .zs-pp-subject.is-single .zs-pp-subject-txt { flex: 1 1 calc(100% - 96px); }
+  .lhx .zs-pp-subject.is-single .zs-pp-subject-chev { order: 2; }
+  .lhx .zs-pp-subject.is-single .zs-pp-st { order: 3; margin-left: 54px; }
+  .lhx .zs-pp-paper { margin-left: 8px; }
+}
+
+/* The page's own brand row is for a visitor on a phone. From 1000px the
+   shell's sidebar carries the ZedExams logo (learnerTheme.css). */
+@media (min-width: 1000px) {
+  .lhx .zs-pp-brandrow { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .lhx .zs-pp-subject-chev { transition: none; }

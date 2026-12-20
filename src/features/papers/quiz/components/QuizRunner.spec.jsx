@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, act, cleanup } from '@testing-library/react'
+import { render, screen, act, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -152,6 +152,35 @@ describe('QuizRunner — the clock', () => {
     // A second tick must not fire a second submission.
     act(() => { vi.advanceTimersByTime(3000) })
     expect(props.onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('a time-up hand-in that could not be marked says so on the exam screen, and Try again resubmits', () => {
+    const start = new Date('2026-08-20T10:00:00Z').getTime()
+    vi.setSystemTime(start)
+    const onSubmit = vi.fn()
+    const base = {
+      mode: QUIZ_MODE.EXAM, questions: STRIPPED,
+      attempt: { attemptId: 'a1', expiresAtMs: start + 2000 },
+      clockOffsetMs: 0, answers: { q1: 1 }, flags: {}, revealed: {}, strictForward: false,
+      currentIndex: 0, resumed: false, readAloud: { enabled: false }, submitting: false,
+      onChoose: vi.fn(), onNavigate: vi.fn(), onToggleFlag: vi.fn(), onSubmit,
+      onAbandon: vi.fn(), onSwitchToPractice: vi.fn(), onExit: vi.fn(),
+    }
+    const { rerender } = render(<MemoryRouter><QuizRunner {...base} /></MemoryRouter>)
+    act(() => { vi.setSystemTime(start + 3000); vi.advanceTimersByTime(1000) })
+    expect(onSubmit).toHaveBeenCalledWith({ reason: 'timeup' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    // The page hands the failure back; the clock will not fire again.
+    rerender(<MemoryRouter><QuizRunner {...base} submitError="We could not reach the server to mark your paper. Your answers are safe." /></MemoryRouter>)
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not reach the server/)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onSubmit).toHaveBeenCalledTimes(2)
+    expect(onSubmit).toHaveBeenLastCalledWith({ reason: 'timeup' })
+
+    // While it is marking, the button cannot be pressed twice.
+    rerender(<MemoryRouter><QuizRunner {...base} submitting submitError="x" /></MemoryRouter>)
+    expect(screen.getByRole('button', { name: 'Marking…' })).toBeDisabled()
   })
 
   it('practice has no clock at all', () => {

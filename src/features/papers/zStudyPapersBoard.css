@@ -14,6 +14,10 @@
   --zs-pb-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
   --zs-pb-av-bg: #e0ecfc;
   --zs-pb-av-ink: #0c62ab;
+  /* Filled buttons: white text on #c2410c is 5.2:1 and on #9a3412 7.3:1; the
+     brand orange #f06122 was ~3:1. Unchanged in Night (a dark page around it). */
+  --zs-pb-btn-from: #c2410c;
+  --zs-pb-btn-to: #9a3412;
   max-width: 1040px; margin: 0 auto; padding: 4px 16px 24px; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 12px; color: var(--lhx-ink);
 }
@@ -41,8 +45,8 @@
 .lhx .zs-pb-panel p { margin: 0; }
 .lhx .zs-pb-btn {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 14px;
-  background: linear-gradient(120deg, #ff8a3d 0%, var(--zs-pb-orange) 70%); color: #fff;
-  font-weight: 900; text-decoration: none;
+  background: linear-gradient(120deg, var(--zs-pb-btn-from) 0%, var(--zs-pb-btn-to) 100%); color: #fff;
+  font-size: 14.5px; font-weight: 900; text-decoration: none;
 }
 
 /* Podium: second, first, third, gold in the middle and tallest. */
@@ -73,7 +77,7 @@
   background: var(--zs-pb-av-bg); color: var(--zs-pb-av-ink); font-size: 16px; font-weight: 900;
 }
 .lhx .zs-pb-av.is-me { background: linear-gradient(135deg, #ff8a3d, var(--zs-pb-orange)); color: #fff; }
-.lhx .zs-pb-sub { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pb-sub { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-pb-row.is-me .zs-pb-sub, .lhx .zs-pb-step.is-me .zs-pb-sub { color: var(--zs-pb-orange-ink); font-weight: 900; }
 
 .lhx .zs-pb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -102,7 +106,8 @@
   flex: 0 0 auto; min-width: 40px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
   background: var(--zs-pb-orange-wash); color: var(--zs-pb-orange-ink); font-weight: 900; font-size: 13px;
 }
-.lhx .zs-pb-small { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pb-how-note { margin: 12px 0 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-pb-small { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 
 /* The card on the Papers list that opens the board. */
 .lhx .zs-pp-board {

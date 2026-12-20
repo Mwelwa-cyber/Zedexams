@@ -140,6 +140,80 @@ test("switching to practice finalises the exam rather than continuing it underne
   assert.equal(d.finalize.attemptId, "a1", "the exam's answers are never discarded");
 });
 
+test("a live PRACTICE run resumes, however long ago it was left (practice has no clock)", () => {
+  // The bug this pins: a practice attempt stores expiresAtMs: null, Number(null)
+  // is 0, and every practice run read as "expired at the epoch" — the next
+  // Start closed it and handed back a blank run.
+  const PRACTICE = {attemptId: "p1", status: "in_progress", mode: "practice", startedAtMs: 1000, expiresAtMs: null};
+  [5000, 9e12].forEach((nowMs) => {
+    const d = core.decideStart({existing: PRACTICE, nowMs, mode: "practice"});
+    assert.equal(d.action, "resume", `resumes at ${nowMs}`);
+    assert.equal(d.attempt.attemptId, "p1");
+  });
+  const noField = {...PRACTICE};
+  delete noField.expiresAtMs;
+  assert.equal(core.decideStart({existing: noField, nowMs: 9e12, mode: "practice"}).action, "resume");
+  assert.equal(core.attemptClockHasRunOut(PRACTICE, 9e12), false);
+  assert.equal(core.attemptClockHasRunOut(LIVE, 100_001), true);
+  assert.equal(core.attemptClockHasRunOut(LIVE, 100_000), false);
+  // Starting an exam over a live practice run still closes the practice run.
+  assert.equal(core.decideStart({existing: PRACTICE, nowMs: 5000, mode: "exam"}).action, "finalize_other");
+});
+
+test("an exam the learner never handed in is MARKED on what it holds, and stays expired", () => {
+  const marked = {right: 3, total: 5, percent: 60, bySection: [{name: "The paper", right: 3, total: 5}], weakTopics: [{topicId: "t"}]};
+  const u = core.staleFinalizeUpdate({attempt: LIVE, action: "expire", nowMs: 200_000, marked});
+  assert.equal(u.status, "expired", "never submitted: the papers board counts submitted only, so it is unchanged");
+  assert.deepEqual(u.score, {right: 3, total: 5, percent: 60});
+  assert.equal(u.bySection.length, 1);
+  assert.equal(u.weakTopics.length, 1);
+  assert.equal(u.submittedAtMs, 200_000);
+  // Without marking (a failed read), nothing is scored rather than a fake 0.
+  const bare = core.staleFinalizeUpdate({attempt: LIVE, action: "expire", nowMs: 200_000});
+  assert.equal("score" in bare, false);
+  // A live attempt in the other mode is closed with no score, as before.
+  const other = core.staleFinalizeUpdate({attempt: LIVE, action: "finalize_other", nowMs: 5000, marked});
+  assert.equal(other.status, "abandoned");
+  assert.equal("score" in other, false);
+  // Practice is never scored by this path.
+  const practice = core.staleFinalizeUpdate({attempt: {...LIVE, mode: "practice"}, action: "expire", nowMs: 5000, marked});
+  assert.equal("score" in practice, false);
+});
+
+test("the board note is said only for a hand-in that was not the first full try", () => {
+  assert.equal(core.boardNoteFor({written: false, reason: "not-first-try"}), "not-first-try");
+  ["not-exam", "not-submitted", "unverified-timing", "already-counted", "lookup-failed", "write-failed"].forEach((reason) => {
+    assert.equal(core.boardNoteFor({written: false, reason}), null, reason);
+  });
+  assert.equal(core.boardNoteFor({written: true, points: 80}), null);
+  assert.equal(core.boardNoteFor(null), null);
+});
+
+test("practice progress: a current client replaces the run; an older build still merges", () => {
+  const questionIds = ["q1", "q2", "q3"];
+  const fresh = core.practiceProgressWrite({
+    uid: "u", paperId: "p", questionIds,
+    data: {answered: {q1: 0, q2: 1, stray: 2}, lastQuestionN: 2, replace: true},
+  });
+  assert.equal(fresh.merge, false);
+  assert.deepEqual(fresh.doc, {learnerId: "u", paperId: "p", lastQuestionN: 2, answered: {q1: 0, q2: 1}, finished: false});
+  const done = core.practiceProgressWrite({
+    uid: "u", paperId: "p", questionIds,
+    data: {answered: {q1: 0, q2: 1, q3: 0}, lastQuestionN: 9, replace: true, finished: true},
+  });
+  assert.equal(done.doc.finished, true);
+  assert.equal(done.doc.lastQuestionN, 3, "capped at the paper's length");
+  const legacy = core.practiceProgressWrite({uid: "u", paperId: "p", questionIds, data: {answered: {q3: 1}, lastQuestionN: 3}});
+  assert.equal(legacy.merge, true);
+  assert.equal("finished" in legacy.doc, false, "an older build cannot say finished, so the field is left alone");
+});
+
+test("the resume summary says when an answer last reached the server", () => {
+  const ts = {toMillis: () => 123_456};
+  assert.equal(core.attemptSummary({...LIVE, updatedAt: ts}, {serverNowMs: 1}).updatedAtMs, 123_456);
+  assert.equal(core.attemptSummary(LIVE, {serverNowMs: 1}).updatedAtMs, null);
+});
+
 test("the terminal statuses are exactly the three that mean over", () => {
   assert.deepEqual([...core.TERMINAL_STATUSES].sort(), ["abandoned", "expired", "submitted"]);
   assert.equal(core.TERMINAL_STATUSES.includes("in_progress"), false);

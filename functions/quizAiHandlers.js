@@ -141,7 +141,72 @@ exports.buildQuizAiHandlers = (deps) => {
       }
       const subject = cleanAiString(request.data?.subject, LIMITS.subject);
       const grade = cleanAiString(request.data?.grade, LIMITS.grade);
+      const notesOnly = request.data?.notesOnly === true;
+
+      // Notes-only (the subject tagging page): the topic list is the
+      // published notes' topics, read HERE rather than taken from the caller,
+      // for the paper's grade and every lower primary grade that has notes.
+      // Read before the daily limit is charged: a subject with no notes is a
+      // refusal, not a used suggestion.
+      let noteTopics = null;
+      if (notesOnly) {
+        const label = normalizeSubject(subject);
+        const grades = topicSuggest.noteGradesFor(grade);
+        if (!label || !grades.length) {
+          throw new HttpsError("invalid-argument", "Pick a grade and a subject first.");
+        }
+        const notes = [];
+        try {
+          for (const g of grades) {
+            const snap = await getFirestore().collection("lessons")
+                .where("isPublished", "==", true)
+                .where("grade", "==", g)
+                .where("subject", "==", label)
+                .limit(150)
+                .get();
+            for (const doc of snap.docs) notes.push({grade: g, title: doc.get("title")});
+          }
+        } catch (err) {
+          console.warn("[suggestQuestionTopics] notes unreadable:", err?.message || err);
+          throw new HttpsError("unavailable", "The notes could not be read just now. Please try again.");
+        }
+        noteTopics = topicSuggest.topicsFromNotes(notes, grades);
+        if (!noteTopics.length) {
+          throw new HttpsError(
+              "failed-precondition",
+              `There are no published ${label} notes for grade ${grade} or below yet, so there are no topics to pick from.`,
+          );
+        }
+      }
       await assertDailyLimit(request.auth.uid, role, "suggestQuestionTopics");
+
+      if (notesOnly) {
+        const known = noteTopics.map((t) => t.label);
+        const built = topicSuggest.buildSuggestMessages({subject, grade, questions, noteTopics});
+        const rawNotes = await callAnthropic(getAnthropicApiKey(anthropicApiKey), {
+          systemPrompt: built.systemPrompt,
+          messages: built.messages,
+          maxTokens: 1500,
+          temperature: 0.1,
+          json: true,
+          track: {uid: request.auth.uid, tool: "suggestQuestionTopics"},
+        });
+        let fromNotes;
+        try {
+          fromNotes = topicSuggest.parseSuggestions(rawNotes, {
+            ids: questions.map((q) => q.id),
+            knownTopics: known,
+            onlyKnown: true,
+          });
+        } catch {
+          throw new HttpsError("internal", "The AI reply could not be read. Please try again.");
+        }
+        return {
+          suggestions: fromNotes,
+          knownTopicCount: known.length,
+          noteTopics: noteTopics.map((t) => ({label: t.label, grade: t.grade})),
+        };
+      }
 
       let indexTopics = [];
       const docId = indexDocId(grade, normalizeSubject(subject));
