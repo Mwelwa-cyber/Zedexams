@@ -78,10 +78,6 @@ const STILL_ON_LEGACY_CHROME = new Set([
   '/results/:resultId',  // ditto, same quiz surface
   '/search',             // no replacement yet
   '/lessons/:lessonId',  // no back control of its own; needs a real migration
-  // Reached through <OfflineRoute />, which gives a TEACHER the teacher shell
-  // (that arm is done) and everyone else the legacy Navbar. Still listed
-  // because a learner still gets it — the entry is the learner work left.
-  '/offline',
 ])
 
 /* ── Resolve one hop: local route wrappers ───────────────────────────── */
@@ -200,17 +196,21 @@ assert.ok(/<Route\s+path="([^"]+)"/.test(probe) && /<Navbar\s*\/>/.test(probe),
   'the Navbar detection no longer matches a route line that mounts it')
 
 // …and that the hop works, which is the half the line-only parser missed.
-// `/offline` is the live case: its route line names <OfflineRoute /> and
-// carries no <Navbar /> of its own, so a parser that stopped at the line
-// would report it clean while a learner still gets the retired header.
+// `/offline` was the live case until 2026-12-20, when its learner arm moved
+// into the learner shell; a synthetic wrapper keeps the hop proven, because a
+// parser that stopped at the route line would report every wrapper clean.
+{
+  const fixture = '\nfunction ProbeRoute() {\n  return <><Navbar /><ProbePage /></>\n}\n'
+  const body = localComponents(fixture).get('ProbeRoute')
+  assert.ok(body && /<Navbar\s*\/>/.test(body) && !LEARNER_ARM.test(body),
+    'the one-hop resolution no longer sees <Navbar /> inside a local wrapper')
+}
+// /offline itself: its route line names <OfflineRoute />, and the wrapper no
+// longer reaches <Navbar /> for anyone.
+assert.ok(COMPONENTS.has('OfflineRoute'), 'OfflineRoute disappeared from App.jsx')
 assert.ok(
-  !/<Navbar\s*\/>/.test(app.split('\n').find((l) => l.includes('<Route path="/offline"'))),
-  'fixture drift: /offline mounts <Navbar /> on its own line again, so it no longer '
-  + 'exercises the one-hop resolution',
-)
-assert.ok(
-  mountsNavbar.has('/offline'),
-  'the one-hop resolution stopped seeing <Navbar /> inside OfflineRoute',
+  !/<Navbar\s*\/>/.test(COMPONENTS.get('OfflineRoute')) && !mountsNavbar.has('/offline'),
+  '/offline must not reach <Navbar />: a learner gets Downloads and storage in the learner shell',
 )
 // And that the learner-arm exclusion is real rather than vacuous: both of
 // these DO reach <Navbar />, for an admin, and must not be counted.
@@ -222,5 +222,5 @@ assert.ok(
 console.log(
   `learner-chrome: ok — ${mountsNavbar.size} learner route(s) still on the legacy chrome`
   + ` (10 → 9 when /notes/:id came off, 9 → 5 when the four superseded`
-  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell), /notes/:id is clean.`,
+  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, then /offline moved into the shell), /notes/:id is clean.`,
 )
