@@ -7,8 +7,10 @@
  * Plain node script, throws on assertion failure — repo test convention.
  */
 import {
+  ALPHABET,
   FALLBACK_WORDS,
   ROUND_WORDS,
+  alphabetTiles,
   guessFrom,
   pickListenMode,
   playableWords,
@@ -93,6 +95,22 @@ assert(ROUND_WORDS === 8, 'a round is eight words — the fixed set that replace
 {
   assert(pickListenMode(false, () => 0) === false, 'no TTS → never listen mode')
   assert(pickListenMode(true, () => 0.2) === true && pickListenMode(true, () => 0.8) === false, 'with TTS it is the prototype coin flip')
+}
+
+/* ── The full alphabet board (a hard Spelling stage) ───────────── */
+{
+  const board = alphabetTiles()
+  assert(board.length === 26 && ALPHABET.length === 26, 'the board is all 26 letters')
+  assert(board.map((t) => t.letter).join('') === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'in alphabetical order, so a letter is always in the same place')
+  assert(board.every((t) => t.used === false && t.decoy === false), 'no tile starts used, and none is a decoy')
+  assert(alphabetTiles() !== board && alphabetTiles()[0] !== board[0], 'each word gets its own board')
+  // A word may need a letter twice. The guess is read off the placed tile
+  // positions, so tapping the same tile again must spell the letter again.
+  const at = (letter) => ALPHABET.indexOf(letter)
+  assert(guessFrom(['L', 'E', 'T', 'T', 'E', 'R'].map(at), board) === 'LETTER', 'one tile can be placed as often as the word needs it')
+  for (const { word } of FALLBACK_WORDS) {
+    assert(guessFrom(word.split('').map(at), board) === word, `the board can spell ${word}`)
+  }
 }
 
 /* ── useGameFinish result mapping ──────────────────────────────── */
