@@ -36,14 +36,30 @@ const msg = {to: "x@example.com", subject: "s"};
 const merged = {...supportMailHeaders("login@zedexams.com", msg), ...msg};
 ok("spreading keeps from, replyTo and envelope", merged.from.includes(SUPPORT_ADDRESS) && merged.envelope.from === "login@zedexams.com");
 
-// Receipts (invoiceGenerator.js) used their own From: the SMTP login, with a
-// `sender` header that showed it again. Both sends must use the helper.
+// Every email a learner, parent or teacher receives must use the helper.
+// These files each set their own From (the SMTP login) and a `sender` header
+// that showed it again, until December 2026. Admin-only mail (opsAlert,
+// Vigil, the AI cost summary, Dawn) is deliberately not on this list.
 const fs = require("node:fs");
 const path = require("node:path");
-const invoiceSrc = fs.readFileSync(path.join(__dirname, "invoiceGenerator.js"), "utf8");
-ok("both receipt emails use supportMailHeaders",
-    (invoiceSrc.match(/\.\.\.supportMailHeaders\(/g) || []).length === 2);
-ok("receipt emails set no From, Sender or Reply-To of their own",
-    !/\b(from|sender|replyTo):\s*[`'"$a-zA-Z]/.test(invoiceSrc.replace(/envelope[^\n]*/g, "")));
+const CUSTOMER_MAIL = {
+  "invoiceGenerator.js": 2,
+  "messagingHandlers.js": 1,
+  "guardianConsent/index.js": 1,
+  "guardianLink/index.js": 1,
+  "guardianControls/index.js": 1,
+  "guardianUnlock/index.js": 1,
+  "deletionFlow/index.js": 1,
+  "notifications/planEndingEmails.js": 1,
+  "teacherTrial/expiryReminder.js": 1,
+  "emailAgent/index.js": 1,
+};
+for (const [file, sends] of Object.entries(CUSTOMER_MAIL)) {
+  const src = fs.readFileSync(path.join(__dirname, file), "utf8");
+  ok(`${file}: every send uses supportMailHeaders`,
+      (src.match(/\.\.\.supportMailHeaders\(/g) || []).length === sends);
+  ok(`${file}: no From, Sender or Reply-To of its own`,
+      !/^\s*(from|sender|replyTo):\s*(`|senderEmail|smtpUser|user\b)/m.test(src));
+}
 
 console.log(`mailIdentity: ${passed} checks passed`);

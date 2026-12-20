@@ -624,6 +624,7 @@ const batch2HandlerDeps = {
   runSuggestQuizAnswers,
   runVex,
   screenLearnerMessage,
+  supportMailHeaders: require("./mailIdentity").supportMailHeaders,
   toAnthropicShape,
 };
 
