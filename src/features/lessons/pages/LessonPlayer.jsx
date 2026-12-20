@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Volume2, Eye, EyeOff } from '../../../shared/components/icons'
+import { useParams } from 'react-router-dom'
+import '../../../shared/styles/learnerTheme.css'
+import '../lessonPlayer.css'
+import { ChevronLeft, ChevronRight, Maximize2, Volume2, Eye, EyeOff } from '../../../shared/components/icons'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useAuth } from '../../../contexts/AuthContext'
 import SlideRenderer from '../components/SlideRenderer'
@@ -10,32 +12,33 @@ import { convertQuickLessonToSlides } from '../lib/quickLessonConverter'
 import { ensureEndSlide, getSlideAnswers } from '../lib/lessonConstants'
 import { slideToSpeechText } from '../lib/slideSpeech'
 import useLessonResume from '../lib/lessonResume'
-import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useToast } from '../../../shared/components/Toast'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 
 function AnswersPanel({ answers }) {
   if (!answers.length) {
     return (
-      <div className="surface rounded-radius-lg p-5 text-center">
-        <p className="font-black theme-text">No activity answers have been added yet.</p>
-        <p className="mt-1 text-sm font-bold theme-text-muted">The teacher can add answers inside question/activity slides.</p>
+      <div className="lhx-card zs-lp-answers">
+        <p className="zs-lp-answers-h">No activity answers have been added yet.</p>
+        <p className="zs-lp-sub">The teacher can add answers inside question and activity slides.</p>
       </div>
     )
   }
 
   return (
-    <div className="surface rounded-radius-lg p-5">
-      <h2 className="text-xl font-black theme-text">Activity Answers</h2>
-      <div className="mt-4 space-y-3">
+    <div className="lhx-card zs-lp-answers">
+      <h2 className="zs-lp-answers-h">Activity answers</h2>
+      <div className="zs-lp-answer-list">
         {answers.map((answer, index) => (
-          <div key={answer.id || answer.slideId || index} className="surface--tight rounded-radius-md p-4 bg-info-subtle">
-            <p className="text-xs font-black uppercase tracking-wide text-info">Activity {index + 1}</p>
-            <p className="mt-2 text-sm font-black theme-text">{answer.prompt}</p>
-            <p className="mt-3 text-sm font-bold text-success"><span className="font-black">Answer:</span> {answer.answer}</p>
-            {answer.explanation && <p className="mt-2 text-sm font-bold leading-relaxed theme-text-muted">{answer.explanation}</p>}
+          <div key={answer.id || answer.slideId || index} className="zs-lp-answer">
+            <p className="zs-lp-answer-k">Activity {index + 1}</p>
+            <p className="zs-lp-answer-q">{answer.prompt}</p>
+            <p className="zs-lp-answer-a"><strong>Answer:</strong> {answer.answer}</p>
+            {answer.explanation && <p className="zs-lp-sub">{answer.explanation}</p>}
           </div>
         ))}
       </div>
@@ -45,7 +48,7 @@ function AnswersPanel({ answers }) {
 
 export default function LessonPlayer() {
   const { lessonId } = useParams()
-  const navigate = useNavigate()
+  const goBack = useGoBack('/notes')
   const deckRef = useRef(null)
   const { getLessonById } = useFirestore()
   const { currentUser } = useAuth()
@@ -234,30 +237,27 @@ export default function LessonPlayer() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
+      <div className="lhx lhx-bare zs-lp">
         <SeoHelmet title="Lesson" path={`/lessons/${lessonId}`} noIndex />
-        <Skeleton height={32} width="66%" className="rounded-xl" />
-        <Skeleton height={520} className="rounded-3xl" />
+        <div className="lhx-page zs-lp-page">
+          <Skeleton height={32} width="66%" className="rounded-xl" />
+          <Skeleton height={420} className="rounded-3xl" />
+        </div>
       </div>
     )
   }
 
   if (!lesson) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center px-4">
+      <div className="lhx lhx-bare zs-lp">
         <SeoHelmet title="Lesson not found" path={`/lessons/${lessonId}`} noIndex />
-        <div className="text-center">
-          <h1 className="text-display-xl text-gray-900">Lesson not found</h1>
-          <div className="mt-4 inline-flex">
-            <Button
-              as={Link}
-              to="/lessons"
-              variant="primary"
-              size="md"
-              leadingIcon={<Icon as={ArrowLeft} size="sm" />}
-            >
-              Back to Lessons
-            </Button>
+        <div className="lhx-page zs-lp-page">
+          <div className="lhx-back-row">
+            <LearnerBackButton label="Back to Notes" onClick={goBack} />
+          </div>
+          <div className="lhx-card zs-lp-missing">
+            <h1 className="zs-lp-h1">Lesson not found</h1>
+            <p className="zs-lp-sub">This lesson may have been moved or taken down. Your notes are still on the Notes tab.</p>
           </div>
         </div>
       </div>
@@ -273,60 +273,41 @@ export default function LessonPlayer() {
     )
   }
 
+  const facts = [lesson.subject, lesson.topic].filter(Boolean).join(' · ')
+  const isLast = index >= slides.length - 1 && !complete
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="lhx lhx-bare zs-lp">
       <SeoHelmet title={lesson.title || 'Lesson'} path={`/lessons/${lessonId}`} noIndex />
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="mb-2 inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate('/lessons')}
-                leadingIcon={<Icon as={ArrowLeft} size="sm" />}
-              >
-                Back to Lessons
-              </Button>
-            </div>
-            <p className="text-eyebrow">Lesson</p>
-            <h1 className="text-display-xl text-gray-900 mt-1">{lesson.title}</h1>
-            <p className="text-body-sm font-bold text-gray-500 mt-1">Grade {lesson.grade} · {lesson.subject} · {lesson.topic}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setTeacherMode(value => !value)}
-            >
-              {teacherMode ? 'Learner Mode' : 'Teacher Mode'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleReadAloud}
-              aria-pressed={speaking}
-              leadingIcon={<Icon as={Volume2} size="sm" />}
-            >
-              {speaking ? 'Stop' : 'Read Aloud'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={toggleFullscreen}
-              leadingIcon={<Icon as={Maximize2} size="sm" />}
-            >
-              Full Screen
-            </Button>
-          </div>
+      <div className="lhx-page zs-lp-page">
+        <div className="lhx-back-row">
+          <LearnerBackButton label="Back to Notes" onClick={goBack} />
         </div>
 
-        <div ref={deckRef} className="rounded-[2rem] bg-gray-950 p-3 shadow-sm">
-          <div className="mb-3 flex items-center justify-between gap-3 px-2">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-emerald-400 transition-all duration-300" style={{ width: `${progress}%` }} />
+        <header className="zs-lp-head">
+          {facts && <p className="zs-lp-kicker">{facts}</p>}
+          <h1 className="zs-lp-h1">{lesson.title}</h1>
+          {lesson.grade && <p className="zs-lp-sub">Grade {lesson.grade}</p>}
+        </header>
+
+        <div className="zs-lp-tools">
+          <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-white" onClick={handleReadAloud} aria-pressed={speaking}>
+            <Icon as={Volume2} size="sm" /> {speaking ? 'Stop reading' : 'Read aloud'}
+          </button>
+          <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-white" onClick={toggleFullscreen}>
+            <Icon as={Maximize2} size="sm" /> Full screen
+          </button>
+          <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-white" onClick={() => setTeacherMode(value => !value)} aria-pressed={teacherMode}>
+            {teacherMode ? 'Hide teacher notes' : 'Teacher notes'}
+          </button>
+        </div>
+
+        <div ref={deckRef} className="lhx-card zs-lp-deck">
+          <div className="zs-lp-progress">
+            <div className="zs-lp-track" aria-hidden="true">
+              <div className="zs-lp-fill" style={{ width: `${progress}%` }} />
             </div>
-            <span className="text-xs font-black text-white">{complete ? 'Complete' : `${index + 1} / ${slides.length}`}</span>
+            <span className="zs-lp-count">{complete ? 'Done' : `Slide ${index + 1} of ${slides.length}`}</span>
           </div>
 
           {complete ? (
@@ -339,42 +320,28 @@ export default function LessonPlayer() {
             <div className="animate-fade-in">
               <SlideRenderer lesson={lesson} slide={activeSlide} index={index} total={slides.length} showAnswer={showAnswers} />
               {teacherMode && activeSlide?.teacherNotes && (
-                <div className="mt-3 surface--tight rounded-radius-md p-4">
-                  <p className="text-xs font-black uppercase tracking-wide theme-text-muted">Teacher notes</p>
-                  <p className="mt-1 text-sm font-bold leading-relaxed theme-text">{activeSlide.teacherNotes}</p>
+                <div className="zs-lp-notes">
+                  <p className="zs-lp-notes-h">Teacher notes</p>
+                  <p className="zs-lp-notes-p">{activeSlide.teacherNotes}</p>
                 </div>
               )}
             </div>
           )}
 
-          <div className="mt-3 surface--tight flex flex-wrap items-center justify-between gap-3 rounded-radius-md p-3">
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={goPrevious}
-              disabled={!complete && index === 0}
-              leadingIcon={<Icon as={ChevronLeft} size="sm" />}
-            >
-              Previous
-            </Button>
+          <div className="zs-lp-nav">
+            <button type="button" className="lhx-btn lhx-btn-white" onClick={goPrevious} disabled={!complete && index === 0}>
+              <Icon as={ChevronLeft} size="sm" /> Back
+            </button>
             {!complete && activeSlide?.type === 'question' && (
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => setShowAnswers(value => !value)}
-                leadingIcon={<Icon as={showAnswers ? EyeOff : Eye} size="sm" />}
-              >
-                {showAnswers ? 'Hide Answer' : 'Check This Answer'}
-              </Button>
+              <button type="button" className="lhx-btn lhx-btn-soft" onClick={() => setShowAnswers(value => !value)}>
+                <Icon as={showAnswers ? EyeOff : Eye} size="sm" /> {showAnswers ? 'Hide answer' : 'Check answer'}
+              </button>
             )}
-            <Button
-              variant="primary"
-              size="md"
-              onClick={goNext}
-              trailingIcon={<Icon as={ChevronRight} size="sm" />}
-            >
-              {index >= slides.length - 1 && !complete ? 'Finish Lesson' : 'Next'}
-            </Button>
+            {!complete && (
+              <button type="button" className="lhx-btn lhx-btn-primary" onClick={goNext}>
+                {isLast ? 'Finish lesson' : 'Next'} <Icon as={ChevronRight} size="sm" />
+              </button>
+            )}
           </div>
         </div>
 

@@ -1,0 +1,43 @@
+/*
+ * The slide-lesson player (/lessons/:lessonId) on the learner look
+ * (2026-12-20, the owner's pick from the "old look" mockup). The page is a
+ * full-screen reading surface like the note reader, so it renders its own
+ * `.lhx .lhx-bare` root instead of the learner shell, and no longer sits
+ * under the legacy Navbar. Slides keep their own artwork (SlideRenderer);
+ * only the frame, header and controls change. Colours are `--lhx-*` tokens.
+ */
+
+.lhx .zs-lp-page { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
+.lhx .zs-lp-head { display: flex; flex-direction: column; gap: 4px; }
+.lhx .zs-lp-kicker { margin: 0; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-lp-h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); }
+@media (min-width: 1000px) { .lhx .zs-lp-h1 { font-size: 28px; } }
+.lhx .zs-lp-sub { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--lhx-muted); }
+
+.lhx .zs-lp-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.lhx .zs-lp-tools .lhx-btn-white { color: var(--lhx-indigo-text); }
+.lhx .zs-lp-tools .lhx-btn[aria-pressed='true'] { background: var(--lhx-indigo-soft); }
+
+.lhx .zs-lp-deck { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.lhx .zs-lp-deck:fullscreen { border-radius: 0; overflow: auto; background: var(--lhx-bg); }
+.lhx .zs-lp-progress { display: flex; align-items: center; gap: 12px; padding: 2px 4px 0; }
+.lhx .zs-lp-track { flex: 1; height: 8px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; }
+.lhx .zs-lp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2)); transition: width 0.3s; }
+.lhx .zs-lp-count { font-size: 12.5px; font-weight: 900; color: var(--lhx-muted); white-space: nowrap; }
+
+.lhx .zs-lp-notes { margin-top: 10px; background: var(--lhx-indigo-soft); border-radius: 16px; padding: 12px 14px; }
+.lhx .zs-lp-notes-h { margin: 0; font-size: 12px; font-weight: 900; color: var(--lhx-indigo-text); }
+.lhx .zs-lp-notes-p { margin: 4px 0 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }
+
+.lhx .zs-lp-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.lhx .zs-lp-nav .lhx-btn { flex: 1 1 140px; }
+.lhx .zs-lp-nav .lhx-btn-white { color: var(--lhx-indigo-text); box-shadow: none; border: 1.5px solid var(--lhx-line); }
+
+.lhx .zs-lp-missing { display: flex; flex-direction: column; gap: 8px; }
+.lhx .zs-lp-answers { display: flex; flex-direction: column; gap: 10px; }
+.lhx .zs-lp-answers-h { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-lp-answer-list { display: flex; flex-direction: column; gap: 10px; }
+.lhx .zs-lp-answer { background: var(--lhx-indigo-soft); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.lhx .zs-lp-answer-k { margin: 0; font-size: 12px; font-weight: 900; color: var(--lhx-indigo-text); }
+.lhx .zs-lp-answer-q { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-lp-answer-a { margin: 0; font-size: 14px; font-weight: 700; color: var(--lhx-green-dark); }

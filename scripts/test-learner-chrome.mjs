@@ -22,11 +22,11 @@
  *
  * ## Why a list rather than a ban
  *
- * Some of these routes cannot simply drop the Navbar: `LessonPlayer`
- * renders a bare `min-h-screen bg-gray-50` with no back control of its
- * own, so removing its chrome would strand a learner on the page. Those
- * need a real migration, not a deletion, and until then they are honest
- * entries here rather than a rule bent to accommodate them.
+ * Some of these routes cannot simply drop the Navbar: a page with no back
+ * control of its own would strand a learner. Those need a real migration,
+ * not a deletion (as `LessonPlayer` got on 2026-12-20: its own `.lhx` page
+ * and a Back to Notes control), and until then they are honest entries here
+ * rather than a rule bent to accommodate them.
  *
  * ## The two directions
  *
@@ -75,7 +75,8 @@ const app = readFileSync(resolve(root, 'src/app/App.jsx'), 'utf8')
  * `LearnerLayout`, or brings its own chrome the way the note reader does.
  */
 const STILL_ON_LEGACY_CHROME = new Set([
-  '/lessons/:lessonId',  // no back control of its own; needs a real migration
+  // Empty since 2026-12-20: every learner route is off the legacy Navbar.
+  // Keep it empty — rule 1 below fails on any route that mounts it again.
 ])
 
 /* ── Resolve one hop: local route wrappers ───────────────────────────── */
@@ -220,5 +221,5 @@ assert.ok(
 console.log(
   `learner-chrome: ok — ${mountsNavbar.size} learner route(s) still on the legacy chrome`
   + ` (10 → 9 when /notes/:id came off, 9 → 5 when the four superseded`
-  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, 3 → 2 when /offline moved into the shell, then quiz results brought their own back row), /notes/:id is clean.`,
+  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, 3 → 2 when /offline moved into the shell, 2 → 1 when the lesson player brought its own chrome, 1 → 0 when quiz results brought their own back row), /notes/:id is clean.`,
 )
