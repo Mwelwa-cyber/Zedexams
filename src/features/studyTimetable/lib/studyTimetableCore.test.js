@@ -140,7 +140,7 @@ test("today's slots say now, next, later or earlier, and never done", () => {
   const t = { slots: [maths, english], busy: [] }
   const at = (minutes) => slotsForToday(t, { day: 3, minutes }).map((s) => `${s.id}:${s.when}`)
   assert.deepEqual(at(900), ['s1:next', 's2:later'])
-  assert.deepEqual(at(970), ['s1:now', 's2:later'])
+  assert.deepEqual(at(970), ['s1:now', 's2:next'])
   assert.deepEqual(at(1010), ['s1:earlier', 's2:next'])
   assert.deepEqual(at(1200), ['s1:earlier', 's2:earlier'])
   assert.equal(slotsForToday(t, { day: 3, minutes: 900 })[0].end, 1005)

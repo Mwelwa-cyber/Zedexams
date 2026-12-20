@@ -278,7 +278,6 @@ export function slotsForToday(timetable, { day, minutes }) {
     if (minutes >= end) when = 'earlier'
     else if (minutes >= s.start) when = 'now'
     else if (!nextSeen) { when = 'next'; nextSeen = true }
-    if (when === 'now') nextSeen = true
     return { ...s, end, when }
   })
 }
