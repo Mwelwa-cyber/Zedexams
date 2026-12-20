@@ -118,8 +118,10 @@ function LessonPlanViewV3({ plan }) {
       )}
 
       <Section title="Lesson Evaluation (fill in after teaching)">
-        <div className="text-sm theme-text-secondary italic">
-          — Successes (competences achieved) · Challenges (competences not achieved and why) · Way forward (including remedial work if applicable)
+        <div className="space-y-5 pt-3" aria-label="Blank lines for the lesson evaluation">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="border-b theme-border" />
+          ))}
         </div>
       </Section>
     </article>

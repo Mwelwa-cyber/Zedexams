@@ -209,6 +209,10 @@ check('one ruled line per field, no underscore runs', () => {
   // about a third of a page for three fields.
   assert.doesNotMatch(evalBlock, /_{20,}/)
 })
+check('the CBC evaluation is blank lines only, with no printed prompts', () => {
+  const evalBlock = render().slice(render().indexOf('LESSON EVALUATION'))
+  assert.doesNotMatch(evalBlock, /Successes|Challenges|Way forward/)
+})
 check('the evaluation can be switched off entirely', () => {
   const html = render(CBC_PLAN, {
     lessonFormat: resolveLessonFormat({ pageBudget: '2', sections: { lessonEvaluation: false } }),

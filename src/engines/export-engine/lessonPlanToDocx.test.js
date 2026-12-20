@@ -191,7 +191,8 @@ assert(cbcXml.includes('<w:tblHeader/>'), '§4.1: the progression header row rep
 assert((cbcXml.match(/LESSON PROGRESSION/g) || []).length === 1, '§4.1: the progression block is emitted once')
 // §4.5 — one ruled line per evaluation field, no underscore runs.
 assert(!/_{20,}/.test(cbcXml), '§4.5: no 60-underscore evaluation rows')
-assert(cbcXml.includes('Successes') && cbcXml.includes('Way forward'), '§4.5: CBC evaluation fields present')
+assert(cbcXml.includes('LESSON EVALUATION'), '§4.5: CBC evaluation heading present')
+assert(!cbcXml.includes('Successes') && !cbcXml.includes('Way forward'), '§4.5: CBC evaluation is blank lines only, no printed prompts')
 // §2.3 — an unselected environment prints nothing, and never "Not applicable".
 const naDoc = buildLessonPlanDocument(
   { ...cbcPlan, learningEnvironment: { natural: 'Not applicable for this lesson.', artificial: 'Classroom with chalkboard.', technological: 'N/A' } },
