@@ -968,7 +968,22 @@
   background: #fff; border-radius: 18px; padding: 8px;
   margin: 10px 12px 0;
 }
-.lhx-kz-svg { width: 100%; display: block; touch-action: manipulation; overflow: visible; }
+/* THE WHOLE MAP ON ONE SCREEN. At full column width the drawing is ~600px
+ * tall, which is taller than a laptop screen: the names to place, the
+ * question and the journey strip all sat below the fold, and a learner had
+ * to scroll down to pick a name and back up to place it. So the drawing is
+ * capped by the screen's HEIGHT as well — 300px is the header, the card's
+ * own padding and the row under the map. The cap is on the WIDTH, worked
+ * back through the view box's own ratio (`--kz-ratio`, set by ZambiaMap),
+ * rather than a `max-height`: an SVG held shorter than its ratio letterboxes,
+ * and ZambiaMap sizes every name from the measured width, so a letterboxed
+ * map would print them too small. 240px keeps it usable on a phone held
+ * sideways. A tall phone never meets the cap. */
+.lhx-kz-svg {
+  width: 100%; display: block; touch-action: manipulation; overflow: visible;
+  max-width: calc(max(240px, 100vh - 300px) * var(--kz-ratio, 1.227));
+  margin-inline: auto;
+}
 
 .lhx-kz-prov {
   fill: #d7dff2; stroke: #fff; stroke-width: .5;
