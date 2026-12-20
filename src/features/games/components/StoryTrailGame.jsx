@@ -50,6 +50,7 @@ import {
   applySecondLook,
   applyStageRound,
   buildTrailMap,
+  highlightedRuns,
   leavingEndsFirstPlay,
   normalizeProgress,
   numberedStages,
@@ -63,6 +64,8 @@ import {
   textRuns,
   wordCount,
 } from '../lib/storyTrailCore'
+import { stopName } from '../lib/storyTrailStopNames'
+import { useGameTextSizeOnPage } from '../lib/gameTextSize'
 
 // What the stage map says around the trail (the games mockup's header line,
 // "Next up" chips and "How to play" card).
@@ -85,22 +88,30 @@ const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points
 // Asked when ✕ is tapped on a first play after an answer has been shown.
 const LEAVE_NOTE = 'You keep the points you have so far, and this stage\'s points end here. Playing it again later is for stars only.'
 
-/** A line of pack text, with the paper's underlines and bold kept. */
-function Marked({ text }) {
-  return textRuns(text).map((run, i) => {
+/**
+ * A line of pack text, with the paper's underlines and bold kept. `proofs`
+ * are the words that show a question's right answer: once the question is
+ * answered the text shows them in yellow, so the learner sees WHERE the
+ * answer was, not only what it was.
+ */
+function Marked({ text, proofs = null }) {
+  const runs = proofs && proofs.length ? highlightedRuns(text, proofs) : textRuns(text)
+  return runs.map((run, i) => {
     let node = run.text
     if (run.underline) node = <u>{node}</u>
     if (run.bold) node = <strong>{node}</strong>
+    if (run.hit) node = <mark className="lhx-st-hl">{node}</mark>
     return <Fragment key={i}>{node}</Fragment>
   })
 }
 
-function Passage({ stage, id }) {
+function Passage({ stage, id, proofs = null }) {
   return (
     <article className="lhx-st-text" id={id} aria-label={`The text: ${stage.source}`}>
+      {stage.title && <h3 className="lhx-st-text-title">{stage.title}</h3>}
       <p className="lhx-st-text-src">{stage.source} · {wordCount(stage)} words</p>
       {stage.paragraphs.map((p, i) => (
-        <p key={i} className="lhx-st-para"><Marked text={p} /></p>
+        <p key={i} className="lhx-st-para"><Marked text={p} proofs={proofs} /></p>
       ))}
     </article>
   )
@@ -133,19 +144,25 @@ function ProofLine({ question }) {
 /* ── Read screen ───────────────────────────────────────────────── */
 
 function ReadScreen({ stage, replay, onBack, onStart }) {
+  // No top bar on this screen, so it carries the learner's text size itself.
+  useGameTextSizeOnPage()
   return (
     <div className="lhx-st-read">
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to the trail" onClick={onBack} />
         <div>
-          <div className="lhx-back-title">📚 Stage {stage.number}</div>
+          <div className="lhx-back-title">📚 Stage {stage.number}{stage.title ? `: ${stage.title}` : ''}</div>
           <div className="lhx-back-sub">Read it first, then answer 5 questions</div>
         </div>
       </div>
-      <aside className="lhx-st-tip" aria-label="Study tip">
-        <span className="lhx-st-tip-lab">Tip before you read</span>
-        <p className="lhx-st-tip-text">{stage.tip}</p>
-      </aside>
+      <ZSays tone="say">
+        <aside className="lhx-st-tip" aria-label="Study tip">
+          <span className="lhx-st-tip-lab">Z&apos;s tip before you read</span>
+          <p className="lhx-st-tip-text">{stage.tip}</p>
+        </aside>
+      </ZSays>
+      {/* Only the Aa button here: there is no question to report yet. */}
+      <GameTools />
       <Passage stage={stage} />
       {replay && <p className="lhx-path-note">{PRACTICE_NOTE}</p>}
       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-st-go" onClick={onStart}>
@@ -282,7 +299,7 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
           >
             {showText ? 'Hide the text ▴' : '📖 Read the text again ▾'}
           </button>
-          <Passage stage={item.stage} id={textId} />
+          <Passage stage={item.stage} id={textId} proofs={picked ? proofLines(question) : null} />
         </div>
 
         <div className="lhx-st-q">
@@ -351,7 +368,10 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
 export default function StoryTrailGame({ game }) {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
-  const stages = useMemo(() => numberedStages(STORY_TRAIL_STAGES, STORY_TRAIL_CHAPTERS), [])
+  const stages = useMemo(
+    () => numberedStages(STORY_TRAIL_STAGES, STORY_TRAIL_CHAPTERS).map((s) => ({ ...s, title: stopName(s.id) })),
+    [],
+  )
   const [progress, setProgress] = useState(() => normalizeProgress(readJson(progressKey(game?.id)), stages.length))
   const [screen, setScreen] = useState('map')
   const [stage, setStage] = useState(null)
@@ -418,6 +438,12 @@ export default function StoryTrailGame({ game }) {
 
   const practice = mode !== 'stage'
   const missedNow = outcome ? outcome.answers.filter((a) => !a.rightFirstTime).length : 0
+  // The questions this round saved for Second look, by their own words, and
+  // whether the next stage can be opened straight from the end screen.
+  const missedQuestions = outcome && mode !== 'review' && stage
+    ? outcome.answers.filter((a) => !a.rightFirstTime).map((a) => stage.questions[a.index]).filter(Boolean)
+    : []
+  const canGoOn = mode === 'stage' && !!stage && stage.number < stages.length
 
   const winSub = () => {
     if (!outcome) return ''
@@ -479,8 +505,33 @@ export default function StoryTrailGame({ game }) {
             score={outcome.score}
             xp={practice ? 0 : outcome.score}
             saveNote={practice ? PRACTICE_NOTE : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={() => setScreen('map')}
-          />
+            extra={mode === 'review' ? null : (
+              <>
+                <p className="lhx-win-rule">All {outcome.total} right first time gets 3 stars.</p>
+                {missedQuestions.length > 0 && (
+                  <div className="lhx-st-win-saved">
+                    <span className="lhx-st-win-saved-lab">Saved for your Second look stop</span>
+                    <ul>
+                      {missedQuestions.map((q, i) => <li key={q.n ?? i}>{plainText(q.question)}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+            continueLabel={canGoOn ? 'Next stage ▸' : 'Back to the map'}
+            onContinue={canGoOn ? () => openStage(stage.number + 1) : () => setScreen('map')}
+          >
+            {mode !== 'review' && (
+              <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-win-b" onClick={() => openStage(stage.number)}>
+                Play again
+              </button>
+            )}
+            {canGoOn && (
+              <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-win-b" onClick={() => setScreen('map')}>
+                Back to the map
+              </button>
+            )}
+          </WinScreen>
         )}
       </div>
       <BadgePop badges={newBadges} />

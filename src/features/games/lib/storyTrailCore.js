@@ -74,6 +74,60 @@ export function textRuns(line) {
   return runs.filter((r) => r.text)
 }
 
+/**
+ * A line of pack text as runs (see textRuns), with `hit: true` on the part
+ * that is one of `proofs`: the words that show a question's right answer.
+ * This is what the text shows in yellow once a question is answered.
+ *
+ * A proof is looked for in THIS line only, by its words: spaces are compared
+ * loosely (a pack line may be wrapped or double-spaced), and the paper's
+ * underline and bold marks are ignored, so a proof that runs across an
+ * underlined word is still found. A proof that is not in this line marks
+ * nothing here.
+ */
+export function highlightedRuns(line, proofs = []) {
+  const runs = textRuns(line)
+  const plain = runs.map((r) => r.text).join('')
+  // The line with each run of spaces as one space, and where each of its
+  // characters sits in `plain`.
+  const at = []
+  let flat = ''
+  let gap = true
+  for (let i = 0; i < plain.length; i += 1) {
+    if (/\s/.test(plain[i])) {
+      if (!gap) { flat += ' '; at.push(i); gap = true }
+    } else {
+      flat += plain[i]; at.push(i); gap = false
+    }
+  }
+  const hit = new Array(plain.length).fill(false)
+  for (const proof of Array.isArray(proofs) ? proofs : []) {
+    const needle = String(proof ?? '').replace(/\s+/g, ' ').trim()
+    if (!needle) continue
+    const found = flat.indexOf(needle)
+    if (found < 0) continue
+    const end = at[found + needle.length - 1] + 1
+    for (let i = at[found]; i < end; i += 1) hit[i] = true
+  }
+  const out = []
+  let pos = 0
+  for (const run of runs) {
+    let text = ''
+    let on = hit[pos]
+    for (let k = 0; k < run.text.length; k += 1) {
+      if (hit[pos + k] !== on) {
+        if (text) out.push({ ...run, text, hit: on })
+        text = ''
+        on = hit[pos + k]
+      }
+      text += run.text[k]
+    }
+    if (text) out.push({ ...run, text, hit: on })
+    pos += run.text.length
+  }
+  return out
+}
+
 /** The same line with its marks taken off — for word counts and screen readers. */
 export function plainText(line) {
   return textRuns(line).map((r) => r.text).join('')
@@ -245,6 +299,8 @@ export function buildTrailMap(progress, stages = [], chapters = []) {
       kind: 'stage',
       id: s.id,
       stage: s.number,
+      // The stop's short name, when the engine gave the stage one.
+      title: s.title || '',
       state: s.number <= p.completed ? 'done' : s.number === current ? 'current' : 'locked',
       stars: p.stars[s.number] || 0,
     }))
