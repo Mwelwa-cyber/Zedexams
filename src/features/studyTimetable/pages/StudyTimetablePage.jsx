@@ -15,8 +15,10 @@
  * its start time with a short sound and a card (components/SlotReminders,
  * mounted once in App.jsx), and, if the learner turns it on and the browser
  * allows it, a browser notification. The switches live on this page and are
- * saved on the device (lib/reminderPrefs). Nothing reminds the learner while
- * ZedExams is closed: that would need phone notifications sent by the server.
+ * saved on the device (lib/reminderPrefs). On the website nothing reminds the
+ * learner while ZedExams is closed. In the Android app (2026-12) the learner
+ * can turn on "Ring on this phone": the phone sets each reminder itself and
+ * rings until tapped, even with ZedExams closed (lib/phoneRing).
  *
  * The add/edit form opens inside the card of the day that was tapped, the
  * time picker jumps by hour and quarter, and the page opens on today's card.
@@ -42,6 +44,9 @@ import {
 } from '../lib/studyTimetableCore'
 import { loadStudyTimetable, saveStudyTimetable } from '../lib/studyTimetableService'
 import { readReminderPrefs, writeReminderPrefs } from '../lib/reminderPrefs'
+import {
+  askPhoneNotifications, openOnTimeSettings, openPhoneNotificationSettings, phoneRingAvailable, phoneRingStatus,
+} from '../lib/phoneRing'
 import { isNativePlatform } from '../../../utils/runtime.js'
 
 const STEP = 15
@@ -250,8 +255,39 @@ function RemindersCard() {
   const [note, setNote] = useState('')
   const native = isNativePlatform()
   const canNotify = !native && typeof window !== 'undefined' && 'Notification' in window
+  // Android app with the phone-ringing plugin; false on the website.
+  const canRing = native && phoneRingAvailable()
+  const [ringStatus, setRingStatus] = useState(null)
+  const [blocked, setBlocked] = useState(false)
 
   const save = (next) => setPrefs(writeReminderPrefs(next))
+
+  // Read the phone's settings now and again when the learner comes back from
+  // the phone's Settings page.
+  useEffect(() => {
+    if (!canRing) return undefined
+    let live = true
+    const read = () => phoneRingStatus().then((s) => { if (live) setRingStatus(s) })
+    read()
+    const onVisible = () => { if (document.visibilityState === 'visible') read() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { live = false; document.removeEventListener('visibilitychange', onVisible) }
+  }, [canRing])
+
+  const toggleRing = async () => {
+    setNote('')
+    setBlocked(false)
+    if (prefs.ring) { save({ ...prefs, ring: false }); return }
+    let status = await phoneRingStatus()
+    if (status && status.notifications !== 'granted') status = await askPhoneNotifications()
+    setRingStatus(status)
+    if (status && status.notifications === 'granted') {
+      save({ ...prefs, on: true, ring: true })
+    } else {
+      setNote('Notifications are turned off for ZedExams on this phone. Turn them on in the phone’s settings, then try again.')
+      setBlocked(true)
+    }
+  }
 
   const toggleNotify = async () => {
     setNote('')
@@ -281,9 +317,44 @@ function RemindersCard() {
           <span className="zs-tt-switch-track" aria-hidden="true"><i /></span>
         </button>
       </div>
-      <p className="zs-tt-cap">
-        When a study slot starts, ZedExams plays a short sound and shows a reminder, while it is open on this device. It can’t remind you when it is closed.
-      </p>
+      {canRing ? (
+        <p className="zs-tt-cap">
+          When a study slot starts, ZedExams plays a short sound and shows a reminder while it is open. Turn on ringing below so this phone reminds you even when ZedExams is closed.
+        </p>
+      ) : (
+        <p className="zs-tt-cap">
+          When a study slot starts, ZedExams plays a short sound and shows a reminder, while it is open on this device. It can’t remind you when it is closed.
+        </p>
+      )}
+      {prefs.on && canRing && (
+        <>
+          <div className="zs-tt-rem-row">
+            <span className="zs-tt-rem-label">Ring on this phone, even when ZedExams is closed, until you tap it</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={prefs.ring}
+              aria-label="Ring on this phone"
+              className="zs-tt-switch"
+              onClick={toggleRing}
+            >
+              <span className="zs-tt-switch-word">{prefs.ring ? 'On' : 'Off'}</span>
+              <span className="zs-tt-switch-track" aria-hidden="true"><i /></span>
+            </button>
+          </div>
+          {prefs.ring && ringStatus?.onTimeSetting && ringStatus.onTime === false && (
+            <div className="zs-tt-rem-row">
+              <span className="zs-tt-rem-label">
+                To ring right on time, allow “Alarms &amp; reminders” for ZedExams. Without it, a reminder can come a few minutes late.
+              </span>
+              <button type="button" className="zs-tt-rem-btn" onClick={() => openOnTimeSettings()}>Allow</button>
+            </div>
+          )}
+          {prefs.ring && (
+            <p className="zs-tt-cap">Silent mode and Do Not Disturb can still keep it quiet.</p>
+          )}
+        </>
+      )}
       {prefs.on && canNotify && (
         <div className="zs-tt-rem-row">
           <span className="zs-tt-rem-label">Also as a browser notification, when ZedExams is in the background</span>
@@ -301,6 +372,9 @@ function RemindersCard() {
         </div>
       )}
       {note && <p className="zs-tt-clash" role="status">{note}</p>}
+      {blocked && (
+        <button type="button" className="zs-tt-rem-btn" onClick={() => openPhoneNotificationSettings()}>Open phone settings</button>
+      )}
     </section>
   )
 }

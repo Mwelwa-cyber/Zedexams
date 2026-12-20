@@ -133,6 +133,11 @@
 .lhx .zs-tt-rem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--zs-grey-wash); }
 .lhx .zs-tt-rem-label { font-size: 13px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-tt-rem-btn {
+  flex-shrink: 0; min-height: 44px; padding: 0 16px; margin-top: 8px; border: 0; border-radius: 99px;
+  background: var(--zs-orange); color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.lhx .zs-tt-rem-row .zs-tt-rem-btn { margin-top: 0; }
 .lhx .zs-tt-switch {
   display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 44px;
   border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer;

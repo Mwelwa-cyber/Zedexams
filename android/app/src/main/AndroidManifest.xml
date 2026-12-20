@@ -51,6 +51,26 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@mipmap/ic_launcher" />
+
+        <!-- My timetable study reminders, set by the phone itself (see
+             StudyReminderScheduler). The alarm receiver is private to the app;
+             the restore receiver is exported only because the system sends it
+             these protected broadcasts (restart, update, clock change, and
+             "Alarms & reminders" being allowed). -->
+        <receiver
+            android:name=".StudyReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".StudyReminderRestoreReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- Permissions -->
@@ -61,6 +81,15 @@
          requestPermissions() prompts for it; declaring it here is what makes
          that prompt (and all FCM push delivery) possible. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- My timetable study reminders (StudyReminderScheduler). The phone sets
+         each reminder itself, so it needs to set them again after a restart,
+         and may ring on the minute only if the learner allows "Alarms &
+         reminders" for ZedExams. SCHEDULE_EXACT_ALARM is the one the learner
+         grants in Settings; USE_EXACT_ALARM (granted without asking) is for
+         alarm-clock and calendar apps only and is deliberately NOT declared,
+         and neither is USE_FULL_SCREEN_INTENT. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Google Play Billing (subscriptions). The Play Billing Library AAR merges
          this in anyway; declared explicitly so Play Console billing detection and
          reviewers can see it in the source manifest. -->
