@@ -21,7 +21,7 @@ export default function SessionRestorationLoader({ forcedStage = null, showDashb
   const { currentUser, userProfile, profileIssue, retrySession, logout } = useAuth()
   const navigate = useNavigate()
 
-  const { stage, error, retrying, onRetry } = useSessionRestoration({
+  const { stage, error, retrying, slow, onRetry } = useSessionRestoration({
     currentUser,
     userProfile,
     profileIssue,
@@ -43,6 +43,7 @@ export default function SessionRestorationLoader({ forcedStage = null, showDashb
       stage={stage}
       error={error}
       retrying={retrying}
+      slow={slow}
       onRetry={onRetry}
       onReturnToSignIn={onReturnToSignIn}
       showDashboardSkeleton={showDashboardSkeleton}

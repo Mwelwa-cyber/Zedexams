@@ -27,7 +27,6 @@ import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration } from '../lib/r
 import { currentWeekForRecord, weekComparisonStatus, WEEK_STATUS_META, recordAttentionSummary } from '../../../utils/recordOfWorkStatus'
 import { weekWithVarianceField, weekHasVariance } from '../lib/recordOfWorkVariance'
 import { readActiveAssignmentSeed } from '../../../utils/activeAssignmentSeed'
-import { downloadRecordOfWorkDocx } from '../../../engines/export-engine/recordOfWorkToDocx'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import {
   listMyGenerations, titleForGeneration, saveRecordOfWorkGeneration, isFreePlanTeacher, getGeneration,
@@ -373,6 +372,10 @@ export default function RecordOfWorkStudio() {
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Record of Work', grade: header.grade, subject: header.subject, term: header.term })
     try {
+      // Loaded on the click, not with the page: the Word runtime (docx-vendor,
+      // ~240 kB and not in the offline precache) used to be downloaded before
+      // the studio could paint at all.
+      const { downloadRecordOfWorkDocx } = await import('../../../engines/export-engine/recordOfWorkToDocx')
       await downloadRecordOfWorkDocx(artifact, name, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
       toast.success('Record of work downloaded.')
     } catch (err) {
