@@ -294,6 +294,8 @@ const COVERED = [
   'spellingProgress', 'spellingWords', 'spellingSentences',
   // The learner's own study timetable (Z-Study): owner-only, bounded lists.
   'studyTimetables',
+  // The learner's own study goals (Z-Study): owner-only, bounded list.
+  'studyGoals',
 ]
 
 /**

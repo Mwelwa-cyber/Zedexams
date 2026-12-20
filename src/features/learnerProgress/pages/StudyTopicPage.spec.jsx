@@ -1,0 +1,121 @@
+/**
+ * Study a topic with Set as goal. The rules are node-tested in
+ * lib/studyGoalsCore.test.js; what needs a DOM is the screen's promise: a
+ * topic shows the learner's own score, Take a quiz opens that topic, and Save
+ * goal stores only the topic, the target and the date, then says it is saved.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
+vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: { grade: 7 } }),
+}))
+
+const saveStudyGoals = vi.fn()
+let mockGoals
+vi.mock('../lib/studyGoalsService', () => ({
+  loadStudyGoals: () => Promise.resolve(mockGoals),
+  saveStudyGoals: (...a) => saveStudyGoals(...a),
+}))
+vi.mock('../../../utils/topicQuizCatalog.js', () => ({
+  getTopicCatalog: () => Promise.resolve({
+    grades: [{
+      grade: '7',
+      subjects: [{
+        slug: 'mathematics',
+        subject: 'Mathematics',
+        topics: [
+          { key: 'fractions', label: 'Fractions: dividing', count: 10, freeCount: 10 },
+          { key: 'decimals', label: 'Decimals', count: 6, freeCount: 6 },
+        ],
+      }],
+    }],
+  }),
+}))
+
+let mockDash
+vi.mock('../../learnerHome', () => ({
+  useLearnerDashboard: () => mockDash,
+  subjectPictureForSlug: () => null,
+}))
+
+import StudyTopicPage from './StudyTopicPage'
+
+// 19 Dec 2026 is in the holiday before Term 1 2027 (11 Jan to 9 Apr,
+// mid-term break from 22 Feb).
+vi.useFakeTimers({ toFake: ['Date'] })
+vi.setSystemTime(new Date('2026-12-19T09:00:00'))
+
+function mount(path) {
+  return render(<MemoryRouter initialEntries={[path]}><StudyTopicPage /></MemoryRouter>)
+}
+
+beforeEach(() => {
+  mockGoals = []
+  saveStudyGoals.mockReset().mockResolvedValue(undefined)
+  mockDash = {
+    loading: false,
+    error: null,
+    data: {
+      progress: { topicScores: [{ subject: 'mathematics', subjectLabel: 'Mathematics', topic: 'Fractions', correct: 9, total: 20 }] },
+    },
+  }
+})
+
+describe('StudyTopicPage', () => {
+  it('without a topic, lists the subjects and topics with the learner\'s score', async () => {
+    mount('/study-topic')
+    expect(await screen.findByRole('button', { name: 'Mathematics' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Fractions: dividing/ }))
+      .toHaveAttribute('href', '/study-topic?subject=mathematics&topic=fractions')
+    expect(screen.getByRole('link', { name: /Decimals/ })).toHaveTextContent('Not tried yet')
+  })
+
+  it('shows the topic, its score, and Take a quiz on it', async () => {
+    mount('/study-topic?subject=mathematics&topic=fractions')
+    expect(await screen.findByRole('heading', { name: 'Fractions: dividing' })).toBeInTheDocument()
+    expect(screen.getByText('45%')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Take a quiz' }))
+      .toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=fractions')
+  })
+
+  it('saves a goal as the topic, target and date only, then says so', async () => {
+    mount('/study-topic?subject=mathematics&topic=fractions')
+    await screen.findByRole('heading', { name: 'Set as goal' })
+    expect(screen.getByRole('button', { name: /In 2 weeks/ })).toHaveTextContent('2 Jan')
+    expect(screen.getByRole('button', { name: /Mid-term/ })).toHaveTextContent('22 Feb')
+    fireEvent.click(screen.getByRole('button', { name: /90%/ }))
+    fireEvent.click(screen.getByRole('button', { name: /End of term/ }))
+    expect(screen.getByText('Aim for 90% by 9 Apr. You are at 45% now.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save goal' }))
+
+    await waitFor(() => expect(saveStudyGoals).toHaveBeenCalled())
+    expect(saveStudyGoals).toHaveBeenCalledWith('u1', [
+      { subject: 'mathematics', topic: 'fractions', target: 90, by: '2027-04-09' },
+    ])
+    expect(await screen.findByText(/Goal saved\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change goal' })).toBeInTheDocument()
+  })
+
+  it('puts the goal back and says so when it cannot be saved', async () => {
+    saveStudyGoals.mockRejectedValue(new Error('offline'))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mount('/study-topic?subject=mathematics&topic=fractions')
+    fireEvent.click(await screen.findByRole('button', { name: 'Save goal' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t save/)
+    expect(screen.getByRole('button', { name: 'Save goal' })).toBeInTheDocument()
+  })
+
+  it('an existing goal shows as saved, and can be removed', async () => {
+    mockGoals = [{ subject: 'mathematics', topic: 'fractions', target: 80, by: '2027-02-22' }]
+    mount('/study-topic?subject=mathematics&topic=fractions')
+    expect(await screen.findByText('Goal saved. Aim for 80% by 22 Feb. You are at 45% now.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove goal' }))
+    await waitFor(() => expect(saveStudyGoals).toHaveBeenCalledWith('u1', []))
+    expect(await screen.findByRole('heading', { name: 'Set as goal' })).toBeInTheDocument()
+  })
+})

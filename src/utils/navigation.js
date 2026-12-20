@@ -74,6 +74,8 @@ export const LEARNER_ONLY_SEGMENTS = Object.freeze([
   'search',
   'setup',
   'study-plan',
+  // Z-Study "Study a topic" with Set as goal (/study-topic).
+  'study-topic',
   // Z-Study "Take a quiz" (/take-quiz).
   'take-quiz',
   // The learner's own study timetable (/study-timetable), Z-Study.

@@ -2547,6 +2547,19 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
     }
 
+    // studyGoals: the learner's own study goals (Z-Study, 2026-12). Each goal
+    // is a topic (the topic-quiz catalog's subject slug and topic key), a
+    // target from a fixed list and a date; no free text. The list is bounded
+    // here as well as in the client (studyGoalsCore MAX_GOALS).
+    function validStudyGoalsFields(userId) {
+      return incoming().keys().hasOnly(['uid', 'goals', 'updatedAt'])
+        && incoming().keys().hasAll(['uid', 'goals', 'updatedAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().uid == userId
+        && incoming().goals is list && incoming().goals.size() <= 10
+        && incoming().updatedAt == request.time;
+    }
+
     function validStudyPlanProgressFields(userId) {
       return incoming().keys().hasOnly([
           'userId', 'dateKey', 'weekKey', 'completedTaskKeys',
@@ -2666,6 +2679,17 @@ service cloud.firestore {
     match /studyTimetables/{userId} {
       allow read:           if isVerified() && (isOwner(userId) || isAdmin());
       allow create, update: if isVerified() && isOwner(userId) && validStudyTimetableFields(userId);
+      allow delete:         if isAdmin();
+    }
+
+    // ── studyGoals (the learner's own study goals) ──
+    // One doc per learner, doc id = uid. Owner-only: the learner reads and
+    // writes their own; nobody else may read it (not another learner, not a
+    // teacher, not a parent account). Admin may read for support and is the
+    // only one who may delete (account deletion also removes it).
+    match /studyGoals/{userId} {
+      allow read:           if isVerified() && (isOwner(userId) || isAdmin());
+      allow create, update: if isVerified() && isOwner(userId) && validStudyGoalsFields(userId);
       allow delete:         if isAdmin();
     }
 

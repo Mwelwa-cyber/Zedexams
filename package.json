@@ -17,6 +17,7 @@
     "test:zstudy-home": "node src/features/learnerHome/lib/zStudyHomeCore.test.js",
     "test:focus-room": "node src/features/focusRoom/lib/focusRoomCore.test.js",
     "test:take-quiz": "node src/features/papers/takeQuiz/takeQuizCore.test.js",
+    "test:study-goals": "node src/features/learnerProgress/lib/studyGoalsCore.test.js",
     "test:learner-calendar": "node scripts/test-learner-calendar.mjs",
     "test:subject-progress": "node scripts/test-subject-progress.mjs",
     "test:learner-chrome": "node scripts/test-learner-chrome.mjs",

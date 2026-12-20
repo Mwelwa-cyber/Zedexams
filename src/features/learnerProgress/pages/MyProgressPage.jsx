@@ -14,10 +14,11 @@
  *     An empty week is a gap, never 0%.
  *   • Topics to work on / You're strong in — topic scores from quiz results.
  *
- * WHAT THE MOCKUP HAS AND THIS DOES NOT: "My goals" (a target per topic) —
- * the app stores no goals yet, so the card is left out rather than shown
- * empty or with sample goals. No minutes or hours either: the app records no
- * time, so a time figure would be an invented number shown to a child.
+ *   • My goals — the learner's own goals, set from Study a topic, each bar
+ *     filling from their quiz score on that topic (components/MyGoalsCard).
+ *
+ * WHAT THE MOCKUP HAS AND THIS DOES NOT: no minutes or hours: the app records
+ * no time, so a time figure would be an invented number shown to a child.
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -32,6 +33,7 @@ import {
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildWeekMessage } from '../../../shared/utils/parentShare'
+import MyGoalsCard from '../components/MyGoalsCard'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import {
   finishedThisWeek, weeklyScoreAverages, practiceDestination,
@@ -313,6 +315,7 @@ export default function MyProgressPage() {
           />
           <div className="zs-prog-cols">
             <div className="zs-prog-main">
+              <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} />
               <SubjectsCard subjects={subjects} term={termNumber} />
               <ScoresCard scoreMarks={scoreMarks} />
             </div>
