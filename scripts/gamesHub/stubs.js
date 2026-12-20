@@ -106,6 +106,8 @@ export const STUBS = {
     export const AUTH_ATTESTATION_BLOCKED_MESSAGE = ''
     export const ensureAuthAttestation = async () => {}
     export const assertAuthAttested = async () => {}
+    export const warmAuthAttestation = () => {}
+    export const AUTH_ATTESTATION_PATIENCE_MS = 0
     export const getAppCheckClientState = () => ({})
     export const whenAppCheckReady = async () => {}
     export const messaging = Promise.resolve(null)

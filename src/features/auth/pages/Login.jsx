@@ -4,7 +4,7 @@ import { fetchSignInMethodsForEmail, signOut } from 'firebase/auth'
 import { Mail, Eye, EyeOff } from 'lucide-react'
 import { ArrowLeft } from '../../../shared/components/icons'
 import { useAuth, SESSION_EXPIRED_KEY, hasAuthSessionHint } from '../../../contexts/AuthContext'
-import { auth, assertAuthAttested } from '../../../firebase/config'
+import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
 import { resolvePostAuthPath } from '../../../utils/navigation'
 import { isWithinVerificationGrace, needsEmailVerification as userNeedsVerification } from '../../../utils/verification'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
@@ -92,6 +92,12 @@ export default function Login() {
   // owns the role correction, so a teacher whose stashed `from` is a
   // learner-only path lands on /teacher rather than being bounced.
   const postLoginPath = (profile) => resolvePostAuthPath(profile, fromPath, '/dashboard')
+
+  // Start the device check (App Check) in the background once the form has
+  // painted, so a real token is usually ready before the button is pressed.
+  // Waiting until the press put the whole reCAPTCHA download + run on the
+  // critical moment, on a cold page — the slowest place for it.
+  useEffect(() => { warmAuthAttestation() }, [])
 
   // A user who is ALREADY signed in has no business on the login form —
   // this is what makes the "bounced to /login while Firebase was still

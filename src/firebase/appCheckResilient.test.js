@@ -23,6 +23,9 @@ import {
   resetAttestationState,
   setAttestationArmed,
   setAttestationExpected,
+  createInflightTokenSource,
+  LATE_TOKEN_MIN_REMAINING_MS,
+  INFLIGHT_MAX_AGE_MS,
 } from './appCheckResilient.js'
 
 let passed = 0
@@ -234,6 +237,117 @@ async function run() {
     ok('and that delay is the documented ~1 minute',
       delayMs === APPCHECK_PLACEHOLDER_TTL_MS - APPCHECK_SDK_REFRESH_BUFFER_MS)
     ok('which is between 30s and 5min', delayMs >= 30_000 && delayMs <= 5 * 60_000)
+  }
+
+
+  // ── createInflightTokenSource: a late real token is kept, not dropped ────
+  // The sign-in "couldn't verify this device" refusals: the first reCAPTCHA
+  // token on a slow line arrived after the 5s race, and was thrown away.
+  {
+    let clock = 1_000_000
+    const now = () => clock
+    let calls = 0
+    let release
+    const inner = () => { calls += 1; return new Promise((r) => { release = r }) }
+    const src = createInflightTokenSource(inner, { now })
+
+    // A caller races the fetch and loses (placeholder after the timeout).
+    const res1 = await resilientGetToken(src.get, {
+      timeoutMs: 5000, now,
+      // The 5s timeout fires "now", before the slow fetch settles.
+      setTimer: (fn) => setTimeout(fn, 0), clearTimer: (h) => clearTimeout(h),
+    })
+    ok('slow first fetch → caller gets a placeholder', res1.token === APPCHECK_PLACEHOLDER_TOKEN)
+    ok('the real fetch is still running', src.isFetching())
+
+    // A second caller while it is still running JOINS it — no second run.
+    const joined = src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    ok('a caller during the fetch does not start another one', calls === 1)
+
+    // The real token lands late.
+    release({ token: 'real-late', expireTimeMillis: clock + 60 * 60_000 })
+    const joinedRes = await joined
+    ok('the joined caller gets the real token', joinedRes.token === 'real-late')
+    ok('fetch settled', !src.isFetching())
+    ok('the late token is kept', src.peekLate() && src.peekLate().token === 'real-late')
+
+    // delivered() for the joiner clears it, so it isn't handed out twice.
+    src.delivered(joinedRes)
+    ok('delivered() clears the kept token', src.peekLate() === null)
+  }
+
+  {
+    // Nobody was waiting when it landed: the NEXT call returns it at once.
+    let clock = 5_000_000
+    const now = () => clock
+    let calls = 0
+    let release
+    const inner = () => { calls += 1; return new Promise((r) => { release = r }) }
+    const src = createInflightTokenSource(inner, { now })
+    src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    release({ token: 'kept', expireTimeMillis: clock + 30 * 60_000 })
+    await new Promise((r) => setTimeout(r, 0))
+    const next = await src.get()
+    ok('next call returns the kept token without a new fetch', next.token === 'kept' && calls === 1)
+    ok('and it is handed out only once', src.peekLate() === null)
+
+    // A kept token too close to expiry is not handed out — a fresh fetch runs.
+    src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    release({ token: 'stale', expireTimeMillis: clock + 30 * 60_000 })
+    await new Promise((r) => setTimeout(r, 0))
+    clock += 30 * 60_000 - LATE_TOKEN_MIN_REMAINING_MS + 1
+    src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    ok('a nearly-expired kept token starts a fresh fetch instead', calls === 3)
+  }
+
+  {
+    // Placeholders and empty results are never kept.
+    const src = createInflightTokenSource(async () => ({ token: APPCHECK_PLACEHOLDER_TOKEN, expireTimeMillis: Date.now() + 600_000 }))
+    await src.get()
+    ok('a placeholder is never kept as a late token', src.peekLate() === null)
+    const src2 = createInflightTokenSource(async () => ({ token: '', expireTimeMillis: 0 }))
+    await src2.get()
+    ok('an empty result is never kept', src2.peekLate() === null)
+  }
+
+  {
+    // Errors pass through, and the next call starts a fresh fetch.
+    let calls = 0
+    const src = createInflightTokenSource(async () => { calls += 1; throw new Error('exchange 403') })
+    let threw = false
+    try { await src.get() } catch { threw = true }
+    ok('a provider error reaches the caller (resilientGetToken turns it into a placeholder)', threw)
+    try { await src.get() } catch { /* expected */ }
+    ok('after an error the next call fetches again', calls === 2)
+    const viaRace = await resilientGetToken(src.get, { timeoutMs: 50 })
+    ok('through resilientGetToken an error is still a placeholder', viaRace.token === APPCHECK_PLACEHOLDER_TOKEN)
+  }
+
+  {
+    // A fetch that never settles (a broken reCAPTCHA render) is abandoned
+    // after INFLIGHT_MAX_AGE_MS, and reset() drops it at once.
+    let clock = 9_000_000
+    const now = () => clock
+    let calls = 0
+    const src = createInflightTokenSource(() => { calls += 1; return new Promise(() => {}) }, { now })
+    src.get()
+    src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    ok('joins while young', calls === 1)
+    clock += INFLIGHT_MAX_AGE_MS
+    ok('a hung fetch past the max age no longer counts as running', !src.isFetching())
+    src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    ok('and the next call starts a fresh one', calls === 2)
+    src.reset()
+    ok('reset() forgets the running fetch', !src.isFetching())
+    src.get()
+    await new Promise((r) => setTimeout(r, 0))
+    ok('so the call after reset() starts a fresh one', calls === 3)
   }
 
   console.log(`\n✓ appCheckResilient: ${passed} assertions passed`)

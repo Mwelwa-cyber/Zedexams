@@ -23,6 +23,7 @@ vi.mock('../../../firebase/config', () => ({
   db: {},
   googleProvider: {},
   whenAppCheckReady: vi.fn(() => Promise.resolve({ initialized: true })),
+  warmAuthAttestation: vi.fn(),
   assertAuthAttested: vi.fn(() => Promise.resolve({ ok: true, reason: 'attested' })),
 }))
 vi.mock('firebase/auth', () => ({
