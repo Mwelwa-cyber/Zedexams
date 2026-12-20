@@ -58,6 +58,7 @@ import { fetchLearnerNotes } from '../../notes'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/notesTopics.js'
 import { loadMixedQuestions } from './mixedQuestionsService'
+import PaperOutline from '../components/viewer/PaperOutline'
 import {
   subjectsForGrade, topicRows, countChoices, pickCount, startLine, scoreLabel,
   zSays, resultHeading, resultCounts, readPreselect, weakTopicLinks,
@@ -306,7 +307,7 @@ export default function TakeQuizPage() {
       {(step === STEP.SETUP || step === STEP.LOADING) && (
         <div className="zs-tq-setup">
           {catalogFailed && !subjects.length && listsReady && <p className="zs-tq-note" role="status">We could not load the quizzes just now. Please try again.</p>}
-          {!listsReady && !subjects.length && <p className="zs-tq-note" role="status">Loading…</p>}
+          {!listsReady && !subjects.length && <PaperOutline kind="list" label="Loading…" />}
           {listsReady && !catalogFailed && !subjects.length && (
             <p className="zs-tq-note" role="status">Quizzes by topic for your grade are coming soon.</p>
           )}
