@@ -10,6 +10,7 @@ import {
 } from './AssessmentQuestionEditors'
 import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue } from '../lib/assessmentQuestionTypes'
 import { QuestionBlock } from './AssessmentQuestionBlock'
+import PictureCropModal from './PictureCropModal'
 import { QUIZ_DOCUMENT_ACCEPT } from '../../../services/quizImport/documentQuizImporter'
 import {
   ASSESSMENT_TYPE_LABELS,
@@ -916,6 +917,8 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
   const passageText = toEditableText(passage.passageText)
   const wordCount = plainTextWordCount(passage.passageText)
   const fileInputRef = useRef(null)
+  // The picked picture, waiting for its crop step before it is uploaded.
+  const [cropFile, setCropFile] = useState(null)
 
   const PASSAGE_KIND_META = {
     comprehension: { icon: 'comprehension', label: 'Comprehension Passage' },
@@ -1059,7 +1062,7 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
                     style={{ display: 'none' }}
                     onChange={e => {
                       const file = e.target.files?.[0]
-                      if (file && onUploadPassageImage) onUploadPassageImage(sectionIndex, file)
+                      if (file && onUploadPassageImage) setCropFile(file)
                       e.target.value = ''
                     }}
                   />
@@ -1239,6 +1242,15 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
         onConfirm={() => { setConfirmDeleteOpen(false); onRemoveSection(sectionIndex) }}
         onCancel={() => setConfirmDeleteOpen(false)}
       />
+
+      {cropFile && (
+        <PictureCropModal
+          file={cropFile}
+          subject={isMap ? 'this map' : 'this passage'}
+          onUse={file => { setCropFile(null); onUploadPassageImage?.(sectionIndex, file) }}
+          onCancel={() => setCropFile(null)}
+        />
+      )}
     </>
   )
 }
