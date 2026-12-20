@@ -3,14 +3,14 @@
   "family": "docx",
   "copy": "paper",
   "identity": "docx/libreoffice-24.2.7.2",
-  "sourceCommit": "c2ce15d566b96e4324eeb1b53bfb094a32352112",
-  "source": "#2826",
-  "reason": "puppeteer 25.18.1 rolls its pinned Chrome from 151.0.7922.47 to 157.0.8103.78. Every fixture is re-rendered by a different browser build: the browser-print targets change baseline identity to chromium-157.0.8103.78, and the docx targets move because the docx stage rasterises library SVG figures through Chromium. No paper content, layout code or export rule changed in this PR - the renderer did.",
+  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
+  "source": "3236",
+  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
     "libreoffice": "24.2.7.2",
-    "os": "Linux 7.0.0-1014-aws",
+    "os": "Linux 7.0.0-1020-azure",
     "osFamily": "Linux",
     "platform": "linux-x64",
     "node": "v22.23.5",
@@ -51,14 +51,14 @@
     "timeZone": "Africa/Lusaka",
     "fixedDate": "2026-01-15"
   },
-  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-007-szC5dz/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-007-szC5dz /tmp/visual-vr-007-szC5dz/vr-007.docx",
+  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-007-UOEcn6/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-007-UOEcn6 /tmp/visual-vr-007-UOEcn6/vr-007.docx",
   "pageCount": 1,
   "anchors": {
     "question_1": 1,
     "header": 1
   },
   "inkByPage": {
-    "1": 0.016262368043550225
+    "1": 0.016663294957148637
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -80,8 +80,8 @@
     }
   },
   "hashes": {
-    "environment.json": "d6753e700e135f88557110fb7f5907b6f945b2d8f8816a3b18a52bbeacbfe8d2",
-    "layout.json": "a406e71142c1de0bf64544df6cdb0a70f0eec7adcf00ba3dec42c4f03a869cba",
-    "page-01.png": "75d61fec17711d5d0f0dfc09dd12a3966b8fcea933cb7719ef4c53ded22397b1"
+    "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
+    "layout.json": "3ec699f3531cfc62bc185a08366fcaf95a868004eaa70209d5613a9881a13c07",
+    "page-01.png": "0cb73f7f4406ec22234b34e90cc43ce20957f718ad2a6150a57d57e90e2a9cb8"
   }
 }

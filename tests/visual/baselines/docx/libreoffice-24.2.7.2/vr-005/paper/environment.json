@@ -2,7 +2,7 @@
   "chromium": "157.0.8103.78",
   "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
   "libreoffice": "24.2.7.2",
-  "os": "Linux 7.0.0-1014-aws",
+  "os": "Linux 7.0.0-1020-azure",
   "osFamily": "Linux",
   "platform": "linux-x64",
   "node": "v22.23.5",
