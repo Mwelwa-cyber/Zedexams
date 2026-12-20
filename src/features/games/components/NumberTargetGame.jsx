@@ -299,14 +299,19 @@ function PlayScreen({ level, best, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={round.current.matches} total={LEVEL_TARGETS} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={round.current.matches}
+          total={LEVEL_TARGETS}
+          score={score}
+          label={`Target ${Math.min(LEVEL_TARGETS, round.current.matches + 1)} of ${LEVEL_TARGETS}`}
+          tags={['Number Path', `Level ${level}`]}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">MAKE THIS NUMBER</div>
           <div className="lhx-nt-goal-num">{target}</div>
         </div>
-        <div className="lhx-nt-best">
-          Target {Math.min(LEVEL_TARGETS, round.current.matches + 1)} of {LEVEL_TARGETS} · your best: {best}
-        </div>
+        <div className="lhx-nt-best">your best: {best}</div>
       </div>
       <div className="lhx-nt-sum" aria-live="polite">
         {sel.length ? <>Your total: <b>{total}</b> / {target}</> : <>Combine tiles to make <b>{target}</b></>}

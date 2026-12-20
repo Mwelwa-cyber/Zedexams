@@ -150,7 +150,8 @@ describe('NumberTargetGame', () => {
     expect(screen.getByText('MAKE THIS NUMBER')).toBeInTheDocument()
     // 16 tiles + the ✕ control.
     expect(document.querySelectorAll('.lhx-nt-tile')).toHaveLength(16)
-    expect(screen.getByText(/Target 1 of 8 · your best: 0/)).toBeInTheDocument()
+    expect(screen.getByText('Target 1 of 8')).toBeInTheDocument()
+    expect(screen.getByText('your best: 0')).toBeInTheDocument()
   })
 
   it('✕ leaves the round back to the path without saving anything', () => {

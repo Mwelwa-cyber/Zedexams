@@ -144,14 +144,18 @@ function PlayScreen({ game, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={round.current.answered} total={ROUND_ITEMS} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={round.current.answered}
+          total={ROUND_ITEMS}
+          score={score}
+          label={`Sentence ${Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))} of ${ROUND_ITEMS}`}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">TAP THE CORRECTLY PUNCTUATED SENTENCE</div>
           {item.prompt && <div className="lhx-wb-clue">{item.prompt}</div>}
         </div>
-        <div className="lhx-nt-best">
-          Sentence {Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))} of {ROUND_ITEMS} · combo ×{round.current.combo}
-        </div>
+        <div className="lhx-nt-best">combo ×{round.current.combo}</div>
       </div>
 
       <div className="lhx-pn-opts">

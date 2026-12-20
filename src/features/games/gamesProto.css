@@ -566,33 +566,48 @@
 
 /* ── Number Target: play screen ────────────────────────────────── */
 
-.lhx-nt-head {
-  background: linear-gradient(150deg, #7c8bf5, #4a4fc9); color: #fff;
-  margin: -12px -18px 0; padding: 16px 16px 20px;
-  border-radius: 0 0 28px 28px;
-  box-shadow: 0 10px 24px rgba(81, 88, 208, 0.3);
-}
-.lhx-nt-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+/* The round's top bar, as the games mock-up draws it: a thin orange bar on
+   the page's own background. This used to be a tall indigo band with white
+   text; it took a third of a phone screen to say three things, and it is why
+   every colour below is now the page's ink, not white. */
+.lhx-nt-head { color: var(--lhx-ink); margin: 0; padding: 2px 0 12px; }
+.lhx-nt-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .lhx-nt-x {
-  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.18); color: #fff;
-  font-size: 18px; font-weight: 900;
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  border: 1.5px solid var(--lhx-line);
+  font-size: 18px; font-weight: 900; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center;
 }
-/* The mute control shares the ✕'s square; the glyph is an emoji, so it
-   sizes a step down to sit level with the ✕. */
-.lhx-nt-mute { font-size: 15px; }
-/* Round progress, not a countdown — it FILLS as the fixed set is worked
-   through (PROMPT 7b removed every solo-game clock). Starts empty, so the
-   0%-width rule replaces the countdown bar's 100%. */
-.lhx-nt-progressbar { flex: 1; height: 11px; background: rgba(255, 255, 255, 0.22); border-radius: 99px; overflow: hidden; }
-.lhx-nt-progressbar i { display: block; height: 100%; width: 0; background: #ffd25f; border-radius: 99px; transition: width 0.35s ease-out; }
+.lhx-nt-mid { flex: 1; min-width: 0; }
+/* "Question 3 of 10", over the bar. One line: a long label is cut with an
+   ellipsis before it can push the points badge off a small phone. */
+.lhx-nt-label {
+  font-size: 13.5px; font-weight: 900; margin-bottom: 7px; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Round progress, not a countdown: it FILLS as the fixed set is worked
+   through (PROMPT 7b removed every solo-game clock). Starts empty. */
+.lhx-nt-progressbar { height: 10px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
+.lhx-nt-progressbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8a3d, #f06122); border-radius: 99px; transition: width 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .lhx-nt-progressbar i { transition: none; } }
-.lhx-nt-score { font-weight: 900; font-size: 15px; min-width: 56px; text-align: right; }
+.lhx-nt-score {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 56px; height: 44px; padding: 0 12px; border-radius: 99px;
+  background: var(--lhx-amber-wash); color: var(--lhx-amber-ink);
+  font-weight: 900; font-size: 15px; white-space: nowrap;
+}
+/* Which game, which stage: the chips under the bar. */
+.lhx-nt-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.lhx-nt-tag {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px;
+  border-radius: 99px; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  font-size: 12.5px; font-weight: 900; white-space: nowrap;
+}
 .lhx-nt-goal { text-align: center; }
-.lhx-nt-goal-lab { font-size: 11px; font-weight: 900; letter-spacing: 1.4px; opacity: 0.85; }
+.lhx-nt-goal-lab { font-size: 11px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-muted); }
 .lhx-nt-goal-num { font-size: 44px; font-weight: 900; line-height: 1.1; }
-.lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; opacity: 0.9; }
+.lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-nt-sum { text-align: center; font-weight: 900; font-size: 15px; color: var(--lhx-muted); margin: 14px 0 10px; min-height: 22px; }
 .lhx-nt-sum b { color: var(--lhx-indigo2); }
 .lhx-nt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; padding-bottom: 24px; }
@@ -1156,7 +1171,7 @@
  * component in `src/shared/styles/fraction.css`, because notes and quizzes
  * are meant to read it too and a games stylesheet is not reachable from there.
  */
-.lhx-nt-title { font-weight: 900; font-size: 16px; color: #fff; }
+.lhx-nt-title { font-weight: 900; font-size: 16px; color: var(--lhx-ink); }
 
 .lhx-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

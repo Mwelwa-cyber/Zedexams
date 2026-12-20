@@ -236,12 +236,15 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
   return (
     <div className="lhx-st-play">
       <div className="lhx-nt-head">
-        <GameTopBar onExit={askToLeave} done={at + (picked ? 1 : 0)} total={items.length} score={score} />
+        <GameTopBar
+          onExit={askToLeave}
+          done={at + (picked ? 1 : 0)}
+          total={items.length}
+          score={score}
+          label={`Question ${at + 1} of ${items.length}`}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">{title}</div>
-        </div>
-        <div className="lhx-nt-best">
-          Question {at + 1} of {items.length}
         </div>
       </div>
 

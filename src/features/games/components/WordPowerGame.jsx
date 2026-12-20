@@ -142,11 +142,16 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={index + (answered ? 1 : 0)} total={words.length} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={index + (answered ? 1 : 0)}
+          total={words.length}
+          score={score}
+          label={`Word ${index + 1} of ${words.length}`}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">WHAT DOES IT MEAN?</div>
         </div>
-        <div className="lhx-nt-best">Word {index + 1} of {words.length}</div>
       </div>
 
       <div className="lhx-wp-card">

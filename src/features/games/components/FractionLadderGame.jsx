@@ -625,6 +625,13 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
     return <div className="lhx-fl-empty">This stage has no questions yet.</div>
   }
 
+  // Which game and which stage, under the top bar.
+  const levelOrder = levelById(levelId)?.order
+  const stageTags = [
+    game?.title || 'Fraction Ladder',
+    levelOrder ? `Level ${levelOrder} · Stage ${stageNumber}` : `Stage ${stageNumber}`,
+  ]
+
   if (state.phase === 'intro') {
     return (
       <>
@@ -655,7 +662,14 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
     return (
       <>
         <div className="lhx-nt-head">
-          <GameTopBar onExit={onExit} done={state.answered.length} total={questions.length} score={state.score} />
+          <GameTopBar
+            onExit={onExit}
+            done={state.answered.length}
+            total={questions.length}
+            score={state.score}
+            label={`Question ${state.index + 1} of ${questions.length}`}
+            tags={stageTags}
+          />
         </div>
         <FractionWorking
           question={question}
@@ -721,14 +735,18 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={state.answered.length} total={questions.length} score={state.score} />
+        <GameTopBar
+          onExit={onExit}
+          done={state.answered.length}
+          total={questions.length}
+          score={state.score}
+          label={`Question ${state.index + 1} of ${questions.length}`}
+          tags={stageTags}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">{(stage?.title || levelById(levelId)?.name || '').toUpperCase()}</div>
         </div>
-        <div className="lhx-nt-best">
-          Question {state.index + 1} of {questions.length}
-          {composed.review.includes(question.id) && ' · one you missed before'}
-        </div>
+        {composed.review.includes(question.id) && <div className="lhx-nt-best">One you missed before</div>}
       </div>
 
       {retrying && (
