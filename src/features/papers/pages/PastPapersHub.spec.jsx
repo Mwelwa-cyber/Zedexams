@@ -11,11 +11,14 @@
  *
  * The list (2026-12-20, the owner's two chosen looks): papers grouped by year,
  * newest first. On a phone (Look A) one row per paper with one button —
- * Start, Carry on or Try again — and on a computer (Look B, from the learner
+ * Open, Carry on or Try again — and on a computer (Look B, from the learner
  * shell's 1000px line) the same papers as covers. The source switch, the year
  * (picker on a phone, chips on a computer) and the subject chips narrow it.
  * Carry on, on the card at the top and on a paper's own row, offers only a run
  * the learner can continue; a paper with no ready quiz never offers Start.
+ * Open (a paper not started yet) opens the paper itself, never its quiz, on a
+ * phone and on a computer (owner, 2026-12-20: Start went straight into the
+ * quiz; "it's supposed to open the past paper").
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
@@ -132,18 +135,20 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(years.map((h) => h.textContent)).toEqual(['2025', '2023'])
     expect(screen.getByRole('status')).toHaveTextContent('4 papers · Grade 7 · newest first')
     expect(within(year('2025')).getByText('3 papers')).toBeInTheDocument()
-    // Each paper is a row: its name opens the paper, its button the quiz.
+    // Each paper is a row: its name opens the paper, and so does Open.
     expect(hrefs('2025')).toEqual([
-      '/papers/e25', '/papers/e25/quiz',
-      '/papers/m25', '/papers/m25/quiz',
+      '/papers/e25', '/papers/e25',
+      '/papers/m25', '/papers/m25',
       '/papers/m25p', '/papers/m25p',
     ])
     const english = card('2025', 'English 2025, ECZ')
     expect(english).toHaveTextContent('ECZ')
     expect(english).toHaveTextContent('60 questions')
     expect(english).toHaveTextContent('Not started')
-    expect(action('2025', 'English 2025, ECZ')).toHaveAccessibleName('Start: English 2025, ECZ')
-    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz')
+    expect(action('2025', 'English 2025, ECZ')).toHaveAccessibleName('Open: English 2025, ECZ')
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Open')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23')
+    expect(within(year('2025')).queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument()
   })
 
   it('shows the paper number only where a subject has two papers from one source', async () => {
@@ -154,10 +159,10 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(card('2025', 'English 2025, ECZ')).not.toHaveTextContent('Paper 1')
-    const ecz = within(year('2025')).getAllByRole('link', { name: /^Start: Mathematics 2025, ECZ/ })
+    const ecz = within(year('2025')).getAllByRole('link', { name: /^Open: Mathematics 2025, ECZ/ })
     expect(ecz.map((a) => a.getAttribute('aria-label'))).toEqual([
-      'Start: Mathematics 2025, ECZ, Paper 1',
-      'Start: Mathematics 2025, ECZ, Paper 2',
+      'Open: Mathematics 2025, ECZ, Paper 1',
+      'Open: Mathematics 2025, ECZ, Paper 2',
     ])
   })
 
@@ -251,8 +256,8 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     const rowButton = within(year('2025')).getByRole('link', { name: 'Carry on: Mathematics 2025, ECZ' })
     expect(rowButton).toHaveAttribute('href', '/papers/m25/quiz?mode=exam')
     expect(rowButton.closest('li')).toHaveTextContent('Question 3 of 50')
-    // Every other paper starts fresh.
-    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Start')
+    // Every other paper opens fresh.
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Open')
   })
 
   it('carries on a practice run in practice mode, and never one on a paper with no ready quiz', async () => {
@@ -333,7 +338,11 @@ describe('PastPapersHub list on a computer (Look B)', () => {
     const cover = card('2025', 'Mathematics 2025, ECZ')
     expect(cover).toHaveTextContent('ECZ')
     expect(cover).toHaveTextContent('50 questions')
-    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
+    // Open on a cover opens the paper itself, not its quiz.
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveTextContent('Open')
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25')
+    expect(action('2025', 'English 2025, ECZ')).toHaveAttribute('href', '/papers/e25')
+    expect(within(year('2025')).queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument()
     // A read-only paper is a cover too, and still offers no Start.
     expect(within(year('2025')).getByRole('link', { name: 'Read paper: Mathematics 2025, PRISCA mock' })).toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2023' }))

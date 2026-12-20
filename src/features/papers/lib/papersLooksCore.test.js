@@ -82,12 +82,16 @@ test('a paper with no ready quiz says read only and offers the paper, never a St
   assert.equal(cardState({ ...M25, quizId: '' }).kind, CARD_KIND.READ)
 })
 
-test('a quiz paper the learner has not touched starts its quiz', () => {
+test('a quiz paper the learner has not touched offers Open, which opens the paper, not its quiz', () => {
+  // Owner, 2026-12-20: Start on the list went straight into the quiz; it is
+  // supposed to open the past paper. The quiz starts from the paper's page.
   const s = cardState(M25)
   assert.equal(s.kind, CARD_KIND.NEW)
   assert.equal(s.text, 'Not started')
   assert.equal(s.percent, 0)
-  assert.deepEqual(s.action, { label: 'Start', href: '/papers/m25/quiz', primary: true })
+  assert.deepEqual(s.action, { label: 'Open', href: '/papers/m25', primary: true })
+  assert.ok(!s.action.href.includes('/quiz'))
+  assert.notEqual(s.action.label, 'Start')
 })
 
 test('a best score shows with Try again, and fills the bar to the score', () => {
@@ -129,7 +133,8 @@ test('paperCard joins the record: best from the summary, Carry on only from a re
   assert.equal(cards.m25.action.label, 'Carry on')
   assert.equal(cards.m25.action.href, '/papers/m25/quiz?mode=exam')
   assert.equal(cards.m25.text, 'Question 3 of 50')
-  assert.equal(cards.m25b.action.label, 'Start')
+  assert.equal(cards.m25b.action.label, 'Open')
+  assert.equal(cards.m25b.action.href, cards.m25b.readHref)
   assert.equal(cards.m25p.kind, CARD_KIND.READ)
   assert.equal(cards.m25p.source.official, false)
   assert.equal(cards.m25.readHref, '/papers/m25')

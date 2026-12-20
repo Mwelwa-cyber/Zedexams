@@ -6,7 +6,7 @@
  *
  *   - On a phone, Look A, "clear list": the papers grouped by year, one row
  *     per paper ("Mathematics 2025", its source badge, "50 questions · 60
- *     min", the learner's record) with a Start, Carry on or Try again button
+ *     min", the learner's record) with an Open, Carry on or Try again button
  *     at the end of the row.
  *   - On a computer, Look B, "paper covers": the same papers as covers, the
  *     subject's colour on top with the year written large, the record as a
@@ -21,9 +21,11 @@
  *   - Carry on, only for a run `carryOnRuns` (./carryOnCore.js) finds the
  *     learner can actually continue, opening the quiz in that run's mode;
  *   - else their best finished score, with Try again;
- *   - else Not started, with Start, which opens the paper's quiz;
+ *   - else Not started, with Open, which opens the paper itself (not its
+ *     quiz: the quiz starts from the paper's own quiz card, so a learner
+ *     sees the paper first — owner, 2026-12-20);
  *   - and a paper whose quiz is not ready says so and offers the paper to
- *     read, never a Start.
+ *     read.
  *
  * Pure: no React, no Firebase. `test:papers-looks` runs it under node.
  */
@@ -149,7 +151,10 @@ export function cardState(paper, { best = null, run = null } = {}) {
     const pct = clampPercent(score)
     return { kind: CARD_KIND.BEST, text: `Best ${pct}%`, percent: pct, action: { label: 'Try again', href: quizPath(paper.id), primary: false } }
   }
-  return { kind: CARD_KIND.NEW, text: 'Not started', percent: 0, action: { label: 'Start', href: quizPath(paper.id), primary: true } }
+  // Not started: Open, which opens the paper itself. The quiz is started from
+  // the paper's own quiz card (owner, 2026-12-20: Start on the list went
+  // straight into the quiz; "it's supposed to open the past paper").
+  return { kind: CARD_KIND.NEW, text: 'Not started', percent: 0, action: { label: 'Open', href: viewPath(paper), primary: true } }
 }
 
 /**
@@ -171,8 +176,8 @@ export function paperCard(entry, { best = {}, runs = null } = {}) {
     paper,
     subject: entry?.subject ?? paper.subject,
     title,
-    // What the card is called to a screen reader, for its button ("Start:
-    // Mathematics 2025, ECZ, Paper 2"): many rows share the word Start.
+    // What the card is called to a screen reader, for its button ("Open:
+    // Mathematics 2025, ECZ, Paper 2"): many rows share the word Open.
     name: [title, source.text, number && number !== 'Mock paper' ? number : ''].filter(Boolean).join(', '),
     subjectName: entry?.label || 'Paper',
     year: yearOf(paper),
