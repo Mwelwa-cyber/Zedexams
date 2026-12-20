@@ -835,7 +835,10 @@ export default function LibraryItemDetail() {
 
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-          <div className="flex-1 min-w-0">
+          {/* flex-basis keeps the title at least ~22rem wide: when the action
+              buttons don't fit beside it, they wrap below instead of squeezing
+              the title into a narrow column. */}
+          <div className="flex-1 min-w-0" style={{ flexBasis: '22rem' }}>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-2xl" aria-hidden="true">{meta.icon}</span>
               <span className="text-[10px] font-black uppercase tracking-wide" style={{ color: '#d97757', letterSpacing: '1.2px' }}>
