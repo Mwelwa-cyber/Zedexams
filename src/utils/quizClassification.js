@@ -1,7 +1,8 @@
 // Single source of truth for how a quiz is classified when it becomes
-// published. Both the admin "publish / make practice" flow
-// (components/admin/ManageContent.jsx) and the in-editor Publish button
-// (components/quiz/EditQuizV2.jsx) MUST use this so the two paths cannot
+// published. Both the admin Content Library's Publish and Unassign
+// (features/adminContent, through lib/contentQuizClassification.js) and the
+// in-editor Publish button (features/quizEditor/pages/EditQuizV2.jsx) MUST use
+// this so the two paths cannot
 // drift apart — the drift produced "orphan" quizzes that were
 // isPublished:true but had no quizType, so getQuizzes (which filters on
 // quizType == 'practice') silently hid them from every learner.
