@@ -29,6 +29,7 @@ import {
 } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../firebase/config'
+import { getDocsPreferCache } from '../hooks/firestore/fastRead.js'
 import { capture } from './analytics'
 import {
   classRegisterWriteSchema,
@@ -42,8 +43,24 @@ const deleteClassRegisterCallable = httpsCallable(
   getFunctions(app, 'us-central1'), 'deleteClassRegister', { timeout: 120_000 },
 )
 
-/** List the registers a teacher owns (active by default, newest first). */
-export async function listTeacherRegisters(teacherUid, { status = 'active', limit = 100 } = {}) {
+/**
+ * How long the Class List waits on the server before showing the copy of the
+ * list this device already has. See getDocsPreferCache (fastRead.js).
+ */
+export const CLASS_LIST_CACHE_WAIT_MS = 1500
+
+/**
+ * List the registers a teacher owns (active by default, newest first).
+ *
+ * `preferCache` is for the read-only Class List only: when the server has not
+ * answered within `CLASS_LIST_CACHE_WAIT_MS` and this device already holds the
+ * list, the cached list is returned instead of waiting. A plain getDocs waits
+ * for the server whenever the SDK thinks it is online, and on a stalled
+ * connection it only falls back to the cache after Firestore's own 10-second
+ * watchdog — which is the ten seconds of skeleton bars a teacher saw. Editors
+ * and anything that writes back must keep the default (server first).
+ */
+export async function listTeacherRegisters(teacherUid, { status = 'active', limit = 100, preferCache = false } = {}) {
   const filters = [where('teacherUid', '==', teacherUid)]
   if (status) filters.push(where('status', '==', status))
   const q = query(
@@ -52,7 +69,9 @@ export async function listTeacherRegisters(teacherUid, { status = 'active', limi
     orderBy('updatedAt', 'desc'),
     fsLimit(limit),
   )
-  const snap = await getDocs(q)
+  const snap = preferCache
+    ? await getDocsPreferCache(q, { waitMs: CLASS_LIST_CACHE_WAIT_MS })
+    : await getDocs(q)
   return snap.docs.map((d) => ({ id: d.id, ...coerceClassRegister(d.data()) }))
 }
 

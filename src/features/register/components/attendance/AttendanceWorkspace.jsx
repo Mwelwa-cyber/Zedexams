@@ -308,6 +308,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
           register={register}
           uid={uid}
           teacherName={userProfile?.displayName || ''}
+          fallbackSchoolName={userProfile?.school || ''}
           policy={policy}
           monthKey={monthKey}
         />
@@ -343,6 +344,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
           register={register}
           uid={uid}
           teacherName={userProfile?.displayName || ''}
+          fallbackSchoolName={userProfile?.school || ''}
           policy={policy}
         />
       )}
