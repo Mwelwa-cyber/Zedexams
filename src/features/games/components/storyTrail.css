@@ -60,6 +60,22 @@
 .lhx .lhx-st-leave-go { margin-top: 10px; }
 .lhx .lhx-st-saved { margin: 8px 0 0; color: var(--lhx-muted); font-weight: 800; font-size: 14px; }
 
+/* "The text says": the proof line under the verdict. */
+.lhx .lhx-st-proof {
+  margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: var(--lhx-card); border: 2px solid var(--lhx-line);
+  border-left: 4px solid var(--lhx-yellow);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.lhx .lhx-st-proof-lab {
+  color: var(--lhx-muted); font-size: 12px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
+}
+.lhx .lhx-st-proof-line { color: var(--lhx-ink); font-weight: 700; font-size: 15px; line-height: 1.5; }
+.lhx .lhx-st-proof.is-know {
+  display: block; margin: 10px 0 0; padding: 0; background: none; border: none;
+  color: var(--lhx-muted); font-weight: 800; font-size: 14px; line-height: 1.45;
+}
+
 /* Wide screens: the text stays beside the questions, as on a paper. */
 @media (min-width: 900px) {
   .lhx .lhx-page.lhx-st-wide { max-width: 1120px; }

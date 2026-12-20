@@ -79,6 +79,20 @@ export function plainText(line) {
   return textRuns(line).map((r) => r.text).join('')
 }
 
+/**
+ * The proof lines for a question: the words from the text that show its right
+ * answer (`says` in the pack), as a list. Empty when the question asks what the
+ * learner already knows rather than what the text says (`says: null`).
+ */
+export function proofLines(question) {
+  const says = question?.says
+  if (typeof says === 'string') return says.trim() ? [says.trim()] : []
+  if (Array.isArray(says)) return says.map((s) => String(s ?? '').trim()).filter(Boolean)
+  return []
+}
+
+const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
+
 /** How many words a stage's text runs to. */
 export function wordCount(stage) {
   return (stage?.paragraphs || [])
@@ -323,6 +337,14 @@ export function packProblems({ stages = [], chapters = [] } = {}, { minWords = 1
       if (new Set(options).size !== options.length) problems.push(`${where}: an option is repeated`)
       const a = q?.answer
       if (!Number.isInteger(a) || a < 0 || a >= options.length) problems.push(`${where}: answer ${a} is not one of its options`)
+      // Every question decides its proof line: words from the text, or null
+      // for one the text does not answer. A line must be the text's own words,
+      // or the game would show a learner a quotation that is not there.
+      if (q?.says === undefined) problems.push(`${where}: no proof line (says), not even null`)
+      const text = squash((stage?.paragraphs || []).map(plainText).join(' '))
+      for (const line of proofLines(q)) {
+        if (!text.includes(squash(line))) problems.push(`${where}: the proof line "${line}" is not in the text`)
+      }
     })
   }
   return problems
