@@ -6124,6 +6124,30 @@ body.data-saver [data-bg-gradient] {
 /* ── Safe-area bottom padding (iOS/Android notch) ───────────── */
 .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
+/* ── Phone keyboard up ──────────────────────────────────────────
+   `html.zx-kb-open` is set by src/utils/keyboardAvoidance.js while a typing
+   box has focus and the on-screen keyboard is showing (phones and the Android
+   app only; a computer never gets the class). Bottom tab bars and floating
+   buttons would otherwise ride up on top of the keyboard and cover the box
+   being typed in, so they step aside until the keyboard goes. Bars that hold
+   the page's own buttons (quiz Next, a studio's Generate) stay; the scroll
+   logic keeps the box clear of them instead. Below 1000px only: from there
+   `.lhx-nav` is the learner sidebar, not a bottom bar. */
+@media (max-width: 999.98px) {
+  html.zx-kb-open .lhx-nav,
+  html.zx-kb-open .tdv2m-dockbar,
+  html.zx-kb-open .zx-hide-on-keyboard {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  /* The lesson plan Teaching Kit bar sits on the teacher dock; with the dock
+     tucked away it drops to the keyboard's edge instead of floating 72px up. */
+  html.zx-kb-open .lps-game { bottom: 0 !important; }
+  /* Same for the Class Register "Saved · Undo" bar (dashboardV2.css). */
+  html.zx-kb-open .reg-savebar { bottom: 10px !important; }
+}
+
 /* ── Rich Editor (Tiptap) ───────────────────────────────────── */
 .rich-editor-prose {
   outline: none;
