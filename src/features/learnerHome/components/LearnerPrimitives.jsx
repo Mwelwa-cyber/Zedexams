@@ -3,7 +3,7 @@
  * empty / error states every section is required to have (spec §20).
  * No fake values ever — callers pass real numbers or render EmptyState.
  */
-import { RefreshCw, WifiOff } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import LearnerIcon from './LearnerIcon'
 
 export function ProgressBar({ percent, label, tone = '', white = false }) {
@@ -84,15 +84,6 @@ export function SectionSkeleton({ lines = 3, height = 14 }) {
       {Array.from({ length: lines }, (_, i) => (
         <div key={i} className="lhx-skel" style={{ height, width: i === lines - 1 ? '60%' : '100%' }} />
       ))}
-    </div>
-  )
-}
-
-export function OfflineBadge() {
-  return (
-    <div className="lhx-offline" role="status">
-      <WifiOff size={18} aria-hidden="true" />
-      You’re offline — showing saved data. Progress will sync when you reconnect.
     </div>
   )
 }
