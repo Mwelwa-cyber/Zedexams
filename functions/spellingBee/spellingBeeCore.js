@@ -26,7 +26,8 @@
  *   the other learner.
  * - Clients never read the collections directly (the rules deny it). They
  *   get a VIEW built here, and `buildView` leaves the other player's score
- *   and answers out until both have played.
+ *   out until both have played, and their answers and word-by-word marks
+ *   out always: the result is the two scores and who won, nothing more.
  *
  * ── Points ───────────────────────────────────────────────────────────────
  *
@@ -396,10 +397,12 @@ function buildView(id, c, viewer, nowMs) {
       myCorrect: Number(mine.correct) || 0,
       theirCorrect: Number(theirs.correct) || 0,
       points: totalPointsFor(viewer, c.winner, draw),
+      // The learner's OWN marks only. Which words the other player got
+      // wrong is theirs: the result says who won and by how many, never
+      // their word-by-word marks or spellings (owner, 20 Dec 2026).
       perWord: words.map((w, i) => ({
         word: w.word,
         me: !!(mine.perWord || [])[i],
-        them: !!(theirs.perWord || [])[i],
       })),
     };
   }

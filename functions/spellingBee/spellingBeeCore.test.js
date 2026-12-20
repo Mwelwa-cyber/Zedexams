@@ -181,6 +181,22 @@ test("buildView never carries a uid; names are race nicknames", () => {
   assert.equal(v.result.perWord.length, 10);
 });
 
+test("the result never shows the other player's word-by-word marks or spellings", () => {
+  const theirAnswers = WORDS.map((w) => `zz${w.word}`);
+  const c = challenge({
+    state: "done", winner: "a", draw: false,
+    rounds: {
+      a: {correct: 3, perWord: WORDS.map((_, i) => i < 3), answers: theirAnswers},
+      b: {correct: 2, perWord: WORDS.map((_, i) => i < 2), answers: WORDS.map((w) => w.word)},
+    },
+  });
+  const v = core.buildView("id1", c, "b", NOW + 1);
+  for (const row of v.result.perWord) assert.deepEqual(Object.keys(row).sort(), ["me", "word"]);
+  const text = JSON.stringify(v);
+  for (const a of theirAnswers) assert.equal(text.includes(a), false, "no answer of theirs in the view");
+  assert.equal(v.result.theirCorrect, 3, "their score still shows");
+});
+
 test("buildView reads an open, timed-out challenge as closed", () => {
   const v = core.buildView("id1", challenge(), "b", NOW + core.BEE_TTL_MS + 1);
   assert.equal(v.state, "closed");

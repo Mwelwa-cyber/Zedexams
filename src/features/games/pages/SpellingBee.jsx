@@ -364,16 +364,17 @@ function Result({ view }) {
         </div>
         <div className="bee-points"><b>+{r.points} points</b><span>Added to this week’s games leaderboard</span></div>
       </div>
+      {/* Your own words only. The other player's marks and spellings are
+          theirs, so the result shows their score and nothing word by word. */}
       <div className="bee-card">
-        <div className="bee-label">Word by word</div>
+        <div className="bee-label">Your words</div>
         <table className="bee-table">
-          <thead><tr><th scope="col">Word</th><th scope="col">You</th><th scope="col">{view.theirName.split(' ').slice(-1)[0]}</th></tr></thead>
+          <thead><tr><th scope="col">Word</th><th scope="col">You</th></tr></thead>
           <tbody>
             {r.perWord.map((w, i) => (
               <tr key={w.word}>
                 <td>{i + 1}. {w.word}</td>
                 <td className={w.me ? 'bee-yes' : 'bee-no'}>{w.me ? '✓' : '✗'}<span className="sr-only">{w.me ? ' right' : ' missed'}</span></td>
-                <td className={w.them ? 'bee-yes' : 'bee-no'}>{w.them ? '✓' : '✗'}<span className="sr-only">{w.them ? ' right' : ' missed'}</span></td>
               </tr>
             ))}
           </tbody>

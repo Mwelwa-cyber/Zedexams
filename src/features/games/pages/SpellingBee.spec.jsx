@@ -139,13 +139,15 @@ describe('Spelling Bee challenge screens', () => {
       ...BASE, state: 'done', iPlayed: true, theyPlayed: true, myCorrect: 2,
       result: {
         outcome: 'won', myCorrect: 2, theirCorrect: 1, points: 30,
-        perWord: [{ word: 'library', me: true, them: true }, { word: 'separate', me: true, them: false }],
+        perWord: [{ word: 'library', me: true }, { word: 'separate', me: true }],
       },
     }
     mount('/games/bee/c1')
     expect(await screen.findByText('You won the bee!')).toBeTruthy()
     expect(screen.getByText('+30 points')).toBeTruthy()
     expect(screen.getByText('2. separate')).toBeTruthy()
+    expect(screen.queryByText('Word by word')).toBe(null)
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Word', 'You'])
     fireEvent.click(screen.getByRole('button', { name: 'Challenge Swift Kudu again' }))
     await waitFor(() => expect(svc.sent).toEqual([{ mode: 'rematch', id: 'c1' }]))
   })
