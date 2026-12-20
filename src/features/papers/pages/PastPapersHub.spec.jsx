@@ -387,11 +387,14 @@ describe('PastPapersHub cover pictures (computer only)', () => {
     expect(img).not.toBeNull()
     expect(img).toHaveAttribute('src', COVER)
     expect(cover.querySelector('.zs-pp-cover-year')).toBeNull()
+    // The subject is on the picture, so the card is marked for the smaller name.
+    expect(cover).toHaveClass('has-pic')
     // The source badge stays; a paper with no picture keeps its band and year.
     expect(cover).toHaveTextContent('ECZ')
     const english = card('2025', 'English 2025, ECZ')
     expect(english.querySelector('img.zs-pp-cover-pic')).toBeNull()
     expect(english.querySelector('.zs-pp-cover-year')).toHaveTextContent('2025')
+    expect(english).not.toHaveClass('has-pic')
   })
 
   it('falls back to the band if the picture will not load', async () => {

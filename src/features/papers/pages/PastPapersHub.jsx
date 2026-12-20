@@ -217,8 +217,11 @@ function PaperCover({ card, onOpen, showCover = false }) {
   const { Icon, tile } = subjectMeta(card.subject)
   const [broken, setBroken] = useState(false)
   const picture = showCover && card.coverUrl && !broken
+  // With a picture the subject is already printed on it, so the name under it
+  // is smaller (owner, 2026-12-20: "let's make them smaller"). A card with no
+  // picture keeps the name at its full size: it is the only place it shows.
   return (
-    <li className="zs-pp-cover">
+    <li className={`zs-pp-cover${picture ? ' has-pic' : ''}`}>
       {picture ? (
         <span className={`zs-pp-cover-top has-pic ${tile}`}>
           <img
