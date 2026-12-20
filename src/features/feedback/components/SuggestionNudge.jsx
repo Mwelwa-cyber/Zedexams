@@ -68,7 +68,7 @@ export default function SuggestionNudge({ source = 'dashboard' }) {
         <div
           role="dialog"
           aria-label="Have an idea or a request?"
-          className="fixed bottom-20 right-3 left-3 z-40 sm:left-auto sm:right-6 sm:bottom-6 sm:w-80 lg:bottom-6 animate-scale-in"
+          className="zx-hide-on-keyboard fixed bottom-20 right-3 left-3 z-40 sm:left-auto sm:right-6 sm:bottom-6 sm:w-80 lg:bottom-6 animate-scale-in"
         >
           <div className="theme-card theme-border relative overflow-hidden rounded-2xl border-2 shadow-elev-xl">
             <button
