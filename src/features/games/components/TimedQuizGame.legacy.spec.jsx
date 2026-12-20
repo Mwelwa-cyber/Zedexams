@@ -55,6 +55,8 @@ vi.mock('../../../utils/dailyChallengeService', () => ({
 vi.mock('../lib/gameSounds', () => ({
   playCorrect: vi.fn(), playWrong: vi.fn(), playWin: vi.fn(),
   playStreak: vi.fn(), primeSounds: vi.fn(),
+  // The round's top bar (GameTopBar) has the sound switch.
+  isMuted: vi.fn(() => false), toggleMute: vi.fn(() => true),
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
@@ -105,7 +107,8 @@ function mountGame() {
 const startRound = () => fireEvent.click(screen.getByRole('button', { name: /start round/i }))
 const optionCard = () => document.querySelector('.grid.grid-cols-1.sm\\:grid-cols-2')
 const options = () => within(optionCard()).getAllByRole('button')
-const scoreValue = () => screen.getByText('Score').parentElement.querySelector('.font-display').textContent
+// The score is in the round's top bar now ("⭐ 15"), where every game shows it.
+const scoreValue = () => document.querySelector('.lhx-nt-score').textContent.replace('⭐ ', '')
 const wrongValue = () => screen.getByText('Wrong').parentElement.querySelector('.font-display').textContent
 
 const questionText = () => screen.getByRole('heading', { level: 2 }).textContent
@@ -445,7 +448,7 @@ describe('TimedQuizGame — the legacy path, after the reducer extraction', () =
       next.click()
     })
     expect(questionText()).toBe('8 x 4')
-    expect(screen.getByText('2/3')).toBeTruthy()
+    expect(screen.getByText('Question 2 of 3')).toBeTruthy()
   })
 
   it('a RIGHT answer still moves on by itself after the beat, with no wait', async () => {

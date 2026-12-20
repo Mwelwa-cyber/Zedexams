@@ -1121,6 +1121,35 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
  * longer draws — keep the press readable with the lhx scale idiom. */
 .lhx-tq .zx-sticker-btn:active { transform: scale(0.97); }
 
+/* The quiz games' own pieces of the shared game look. The round's top bar is
+   the same one every other game draws; these place the Q badge beside the
+   question, tag the rows after an answer, and let the Aa button reach the
+   question and its answers. */
+.lhx-tq-top .lhx-nt-top { margin-bottom: 8px; }
+.lhx-tq-top .lhx-nt-tags { margin-bottom: 0; }
+.lhx-tq .lhx-tools { margin-top: 0; margin-bottom: 12px; }
+.lhx-tq-qrow { display: flex; align-items: flex-start; gap: 10px; }
+.lhx-tq-qrow .lhx-qbadge { margin-top: 3px; }
+.lhx-tq-qrow h2 { flex: 1; min-width: 0; margin: 0; }
+.lhx-tq-tag {
+  flex: none; align-self: center; padding: 3px 9px; border-radius: 99px;
+  font-size: 12px; font-weight: 900; line-height: 1.3; white-space: nowrap;
+  background: var(--lhx-card);
+}
+.lhx-tq-tag.is-right { color: var(--lhx-green-dark); }
+.lhx-tq-tag.is-yours { color: var(--lhx-red); }
+.lhx-tq .lhx-win-z { display: block; }
+.lhx-tq .lhx-win-stars { margin-bottom: 8px; }
+.lhx-tq .lhx-win-points { margin-bottom: 14px; }
+html[data-lhx-text='1'] .lhx .lhx-tq-qrow h2 { font-size: 27px; }
+html[data-lhx-text='2'] .lhx .lhx-tq-qrow h2 { font-size: 30px; }
+html[data-lhx-text='1'] .lhx .lhx-tq-opt { font-size: 20px; }
+html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
+@media (min-width: 640px) {
+  html[data-lhx-text='1'] .lhx .lhx-tq-qrow h2 { font-size: 33px; }
+  html[data-lhx-text='2'] .lhx .lhx-tq-qrow h2 { font-size: 36px; }
+}
+
 /* Wider game column on desktop — the prototype widens the play views. */
 /* `width: 100%` is the fix, and the reason is the PARENT: `.lhx-page` is a
  * flex column, and a flex item with auto side margins and no width of its
