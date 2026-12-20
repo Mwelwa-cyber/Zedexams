@@ -565,6 +565,7 @@
     "migrate:paper-sources": "node scripts/migratePaperSources.js",
     "migrate:paper-sources:apply": "node scripts/migratePaperSources.js --apply",
     "test:paper-quiz-status": "node src/utils/pastPaperQuizStatus.test.js",
+    "test:paper-quiz-ready": "node src/features/papers/lib/paperQuizReady.test.js",
     "test:assessment-format-extract": "node functions/teacherTools/assessmentFormatExtractHelpers.test.js",
     "test:docx-archive-guard": "node functions/teacherTools/docxArchiveGuard.test.js",
     "test:docx-archive-inspect": "node functions/teacherTools/docxArchiveInspect.test.js",
