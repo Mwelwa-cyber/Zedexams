@@ -219,7 +219,7 @@ export async function listPublishedPapersCached(opts = {}) {
 }
 
 // Single denormalised doc maintained server-side (pastPapersIndexOnWrite
-// trigger + 6-hourly cron). Holds only the lightweight fields the hub
+// trigger + hourly cron). Holds only the lightweight fields the hub
 // renders, so reading it is one tiny doc fetch instead of pulling every
 // pastPapers doc with its heavy assets[] array.
 const INDEX_DOC_PATH = ['pastPapersIndex', 'published']

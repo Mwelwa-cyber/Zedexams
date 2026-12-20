@@ -234,6 +234,11 @@ const RETAINED = new Map([
     "the past papers weekly board's `{grade}/weeks/{weekId}/entries/{uid}` " +
     "rows (uid + public display name) ARE purged by the collection-group " +
     "`entries` entry in COLLECTION_GROUP_COLLECTIONS"],
+  ["studyHistory",
+    "The Focus room study history (Z-Study). The TOP-LEVEL doc is never " +
+    "written; the rows live at `studyHistory/{uid}/entries/{sessionId}`, " +
+    "each carrying `uid`, so they ARE purged by the collection-group " +
+    "`entries` entry in COLLECTION_GROUP_COLLECTIONS"],
   ["opsIncidents",
     "A payment problem spotted by paymentIncidentWatch: when it started, " +
     "counts, the most common failure reasons and the ADMIN who closed it. " +

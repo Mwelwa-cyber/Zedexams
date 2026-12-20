@@ -294,7 +294,7 @@ export default function MyProgressPage() {
 
   return (
     <div className="lhx-prog zs-prog">
-      <SeoHelmet title="My Progress" path="/progress" noIndex />
+      <SeoHelmet title="My progress" path="/progress" noIndex />
       <div className="zs-prog-top">
         <h1 className="zs-prog-h1">My progress</h1>
         {sub && <div className="zs-prog-sub">{sub}</div>}

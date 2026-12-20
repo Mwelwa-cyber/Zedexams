@@ -176,7 +176,7 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByRole('heading', { name: 'Explore' })).toBeNull()
     const nav = screen.getByRole('navigation', { name: 'Learner navigation' })
     const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent)
-    for (const tab of ['Papers', 'Notes', 'Games']) {
+    for (const tab of ['Papers', 'Study notes', 'Educational games']) {
       expect(labels.some((l) => l.includes(tab))).toBe(true)
     }
   })
@@ -578,8 +578,8 @@ describe('LearnerHomePage', () => {
   it('bottom navigation has the five tabs and no Profile', () => {
     renderHome()
     const nav = screen.getByRole('navigation', { name: 'Learner navigation' })
-    const labels = Array.from(nav.querySelectorAll('a.lhx-nav-item')).map((a) => a.textContent)
-    expect(labels).toEqual(['Home', 'Papers', 'Notes', 'Games', 'Progress'])
+    const labels = Array.from(nav.querySelectorAll('a.lhx-nav-item')).map((a) => a.getAttribute('aria-label'))
+    expect(labels).toEqual(['Home', 'Papers', 'Study notes', 'Educational games', 'My progress'])
     expect(labels).not.toContain('Profile')
     // Learn and Practice tabs are gone (locked scope); their routes stay
     // reachable elsewhere until step 5 retires them.

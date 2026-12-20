@@ -83,7 +83,7 @@ describe('back, against the real router', () => {
   it('a tour of every tab leaves one step back to Home', async () => {
     render(<App />)
     const start = readHistoryIdx()
-    tapTab('Papers'); tapTab('Notes'); tapTab('Games')
+    tapTab('Papers'); tapTab('Study notes'); tapTab('Educational games')
     expect(where()).toBe('/games')
     // Three tabs visited, ONE entry added.
     expect(readHistoryIdx()).toBe(start + 1)
@@ -95,7 +95,7 @@ describe('back, against the real router', () => {
   it('tapping Home from a tab pops back instead of stacking a second Home', async () => {
     render(<App />)
     const start = readHistoryIdx()
-    tapTab('Papers'); tapTab('Games')
+    tapTab('Papers'); tapTab('Educational games')
     tapTab('Home')
     await waitFor(() => expect(where()).toBe('/dashboard'))
     expect(readHistoryIdx()).toBe(start)
@@ -103,7 +103,7 @@ describe('back, against the real router', () => {
 
   it('Notes → note → "‹" pops, so hardware back does not return into the note', async () => {
     render(<App />)
-    tapTab('Notes')
+    tapTab('Study notes')
     const atNotes = readHistoryIdx()
     fireEvent.click(screen.getByText('open-note'))
     expect(where()).toBe('/notes/n1')
@@ -127,12 +127,12 @@ describe('back, against the real router', () => {
 
   it('tapping the tab you are on scrolls to the top and adds no history', () => {
     render(<App />)
-    tapTab('Notes')
+    tapTab('Study notes')
     const atNotes = readHistoryIdx()
     const keyBefore = window.history.state?.key
     window.scrollTo(0, 900)
     window.scrollTo.mockClear()
-    tapTab('Notes')
+    tapTab('Study notes')
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
     expect(where()).toBe('/notes')
     expect(readHistoryIdx()).toBe(atNotes)
@@ -155,12 +155,12 @@ describe('back, against the real router', () => {
 
   it('tapping the active tab on a filtered list returns to the plain tab, in the same entry', async () => {
     render(<App />)
-    tapTab('Notes')
+    tapTab('Study notes')
     const atNotes = readHistoryIdx()
     fireEvent.click(screen.getByText('filter-notes'))
     await waitFor(() => expect(window.location.search).toBe('?subject=science'))
     expect(readHistoryIdx()).toBe(atNotes)
-    tapTab('Notes')
+    tapTab('Study notes')
     await waitFor(() => expect(window.location.search).toBe(''))
     expect(where()).toBe('/notes')
     expect(readHistoryIdx()).toBe(atNotes)
@@ -171,7 +171,7 @@ describe('back, against the real router', () => {
     expect(declaredPageParent()).toBeNull() // Home: nowhere up
     tapTab('Papers')
     expect(declaredPageParent()).toBe('/dashboard')
-    tapTab('Notes')
+    tapTab('Study notes')
     fireEvent.click(screen.getByText('open-note'))
     expect(declaredPageParent()).toBe('/notes') // the note's own arrow, not the nav
   })
@@ -179,7 +179,7 @@ describe('back, against the real router', () => {
   it('a new page opens at the top; going back restores the saved position', async () => {
     const scrollTo = window.scrollTo
     render(<App />)
-    tapTab('Notes')
+    tapTab('Study notes')
     // The learner scrolls the list…
     Object.defineProperty(window, 'scrollY', { value: 900, configurable: true })
     fireEvent.scroll(window)

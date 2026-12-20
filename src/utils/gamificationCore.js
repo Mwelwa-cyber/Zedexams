@@ -188,6 +188,7 @@ export function displayStreak(stats, todayKey) {
 //   • a quiz finished            15  (+6 / +12 / +20 at 60% / 75% / 90%)
 //   • today's Daily Quiz         25  (+ the same score bonus)
 //   • a game round               8
+//   • a Focus room study session 15  (key focus:{sessionId}:{day})
 //   • the first thing of a day   +10 (+15 from a 7-day streak)
 //
 // Two limits keep it honest, because the client writes this document:
@@ -199,9 +200,9 @@ export function displayStreak(stats, todayKey) {
 export const XP_DAILY_CAP = 150
 export const XP_KEYS_KEPT = 60
 
-export const LEARNING_KINDS = ['note', 'quiz', 'daily_quiz', 'game']
+export const LEARNING_KINDS = ['note', 'quiz', 'daily_quiz', 'game', 'focus']
 
-const XP_BASE = { note: 20, quiz: 15, daily_quiz: 25, game: 8 }
+const XP_BASE = { note: 20, quiz: 15, daily_quiz: 25, game: 8, focus: 15 }
 
 function scoreBonus(percentage) {
   const pct = Number(percentage)
