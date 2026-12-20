@@ -4,6 +4,7 @@ import App from './app/App'
 import AppProviders from './app/providers/AppProviders'
 import ErrorBoundary from './shared/components/ErrorBoundary'
 import { initNativeShell } from './utils/nativeShell'
+import { initKeyboardAvoidance } from './utils/keyboardAvoidance'
 import { initSentry } from './utils/sentry'
 import { initAnalytics, capture as captureAnalytics } from './utils/analytics'
 import { initClientErrorReporting, reportClientError } from './utils/clientErrorReporting'
@@ -19,6 +20,8 @@ import './index.css'
 import './shared/styles/zxLoading.css'
 
 initNativeShell()
+// Phones and the Android app: keep the box being typed in above the keyboard.
+initKeyboardAvoidance()
 // Sentry is a support-triage error sink, not part of first paint, so its
 // ~130 KiB chunk has no business loading on the critical path — when it
 // did, PageSpeed flagged it as a long main-thread task (~106 ms) firing
