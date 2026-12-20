@@ -13,15 +13,12 @@ export default function ProtectedRoute({ children, requiredRole }) {
   const { currentUser, userProfile, loading, authReady, profileIssue, needsEmailVerification } = useAuth()
   const location = useLocation()
 
-  // Branded session-restoration screen (progressive stages + offline/timeout/
-  // retry/error recovery) while the session + profile resolve on a cold start /
-  // reload, so a returning user never sees a blank white page and is never
+  // The welcome back card (with offline/timeout/retry/error recovery) while
+  // the session + profile resolve on a cold start / reload, so a returning user never sees a blank white page and is never
   // stuck without an action. Firebase restores the persisted session
   // asynchronously — currentUser is null on the first frames even for a
   // signed-in user — so we must never redirect to /login while `loading` is
-  // still true. The skeleton is shown only for the teacher workspace and only
-  // once auth has resolved (handled inside the screen), so a signed-out visitor
-  // can't glimpse an authenticated layout.
+  // still true.
   //
   // `authReady` is the gate, and `loading` alone is NOT: the restoration
   // watchdog drops `loading` after its window WITHOUT knowing who the user is,
@@ -31,7 +28,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
   // left them there. Until Firebase has actually emitted, this guard decides
   // nothing and navigates nowhere.
   if (!authReady || loading) {
-    return <SessionRestorationLoader showDashboardSkeleton={requiredRole === 'teacher'} />
+    return <SessionRestorationLoader />
   }
   // Genuinely signed out — Firebase said so, rather than a timer having given
   // up. Carry the requested URL so Login can send the user back to the page
@@ -61,10 +58,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
   if (profileIssue) return <MissingProfileRecovery />
   if (requiredRole && !userProfile) {
     return (
-      <SessionRestorationLoader
-        forcedStage="loading-dashboard"
-        showDashboardSkeleton={requiredRole === 'teacher'}
-      />
+      <SessionRestorationLoader forcedStage="loading-dashboard" />
     )
   }
 
