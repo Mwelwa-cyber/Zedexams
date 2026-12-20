@@ -3,7 +3,7 @@
  * Guards: first person, topics only, no raw numbers or names, safe encoding.
  */
 import assert from 'node:assert/strict'
-import { buildResultMessage, buildWeekMessage, whatsappShareUrl } from '../src/shared/utils/parentShare.js'
+import { buildResultMessage, buildStudyMessage, buildWeekMessage, whatsappShareUrl } from '../src/shared/utils/parentShare.js'
 
 // A count beats a percentage when the screen shows one.
 const a = buildResultMessage({ subject: 'Maths', correct: 8, total: 10, weakTopic: 'Fractions' })
@@ -40,5 +40,15 @@ assert.match(buildWeekMessage({ daysPlayed: 99 }), /7 out of 7/)
 // URL: no phone number (the learner picks the contact), text fully encoded.
 const url = whatsappShareUrl('Hi & bye\nzedexams.com')
 assert.equal(url, 'https://wa.me/?text=Hi%20%26%20bye%0Azedexams.com')
+
+// Focus room study history: minutes, sessions and the PICKED topics only.
+const st = buildStudyMessage({ weekMinutes: 135, sessions: 3, topics: [{ topic: 'Fractions' }, 'fractions', 'Pollination', 'Maps', 'Debate'] })
+assert.match(st, /studied for 2 h 15 min in the ZedExams Focus room \(3 sessions\)\. 🎉/)
+assert.match(st, /I studied: Fractions, Pollination, Maps\./)
+assert.ok(!st.includes('Debate'))
+assert.match(buildStudyMessage({ weekMinutes: 45, sessions: 1 }), /for 45 minutes .*\(1 session\)\.$/m)
+assert.match(buildStudyMessage({ weekMinutes: 60 }), /for 1 hour in/)
+assert.match(buildStudyMessage({}), /getting ready to study in the ZedExams Focus room/)
+assert.ok(!/NaN|undefined|null/.test(buildStudyMessage({ weekMinutes: 'x', topics: [null, {}] })))
 
 console.log('parent-share: all checks passed')

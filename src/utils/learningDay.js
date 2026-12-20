@@ -1,7 +1,7 @@
 /**
  * learningDay — records that the learner FINISHED something: a quiz
- * (`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`)
- * or the Daily Quiz. One transaction on `learnerStats/{uid}` counts the day
+ * (`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`),
+ * the Daily Quiz or a Focus room study session (features/focusRoom). One transaction on `learnerStats/{uid}` counts the day
  * towards the streak (one missed day a week is forgiven) AND awards the XP.
  * The rules are `computeLearning` in gamificationCore (pure, node-tested).
  *
@@ -35,7 +35,7 @@ export function learningKey(kind, id, todayKey) {
 }
 
 /**
- * @param {{kind: 'note'|'quiz'|'daily_quiz'|'game', id?: string|null,
+ * @param {{kind: 'note'|'quiz'|'daily_quiz'|'game'|'focus', id?: string|null,
  *   percentage?: number|null, now?: Date}} event
  * @returns {Promise<{ok: boolean, skipped?: string, envelope?: object}>}
  */

@@ -502,11 +502,11 @@ function SubjectListShell({ grade, children }) {
   const goUp = useGoUp('/dashboard')
   return (
     <>
-      <SeoHelmet title="Notes" path="/notes" noIndex />
+      <SeoHelmet title="Study notes" path="/notes" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Home" onClick={goUp} />
         <div>
-          <div className="lhx-back-title">Notes</div>
+          <div className="lhx-back-title">Study notes</div>
           <div className="lhx-back-sub">Quick revision{grade ? ` · Grade ${grade}` : ''}</div>
         </div>
       </div>
@@ -527,8 +527,8 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
     <>
       <SeoHelmet title={`${section.label} notes`} path="/notes" noIndex />
       <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Notes" onClick={goUp} />
-        <div className="lhx-back-sub">Notes</div>
+        <LearnerBackButton label="Back to Study notes" onClick={goUp} />
+        <div className="lhx-back-sub">Study notes</div>
       </div>
 
       {/* The subject's card: where this term stands at a glance. */}

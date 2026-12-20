@@ -1061,6 +1061,14 @@
   transition: color 0.18s var(--lhx-ease), background-color 0.18s var(--lhx-ease);
 }
 .lhx-nav-item svg { flex-shrink: 0; }
+/* A renamed tab (learnerTabs.js `shortLabel`): the full name in the
+   computer sidebar, the short word in the phone bar, where five tabs leave
+   about 55px each and "Educational games" cannot fit. */
+.lhx-nav-item > .lhx-nav-label-long { display: none; }
+@media (min-width: 1000px) {
+  .lhx-nav-item > .lhx-nav-label-long { display: inline; }
+  .lhx-nav-item > .lhx-nav-label-short { display: none; }
+}
 /* The active tab is a coral chip under coral ink — the wash is what
    makes the state visible at a glance before the label is read, and it
    is the darker of the two grounds the ink has to survive, so it is the

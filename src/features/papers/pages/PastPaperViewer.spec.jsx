@@ -38,12 +38,19 @@ vi.mock('../../../firebase/config', () => ({
 const mockGetPaper = vi.fn()
 vi.mock('../../../utils/pastPapers', () => ({
   getPaper: (...a) => mockGetPaper(...a),
-  getLinkedQuizMeta: vi.fn().mockResolvedValue(null),
   listMyPaperAttempts: vi.fn().mockResolvedValue([]),
   listPublishedPapers: vi.fn().mockResolvedValue([]),
   recordPaperEvent: vi.fn().mockResolvedValue(undefined),
   resolvePaperUrl: vi.fn().mockResolvedValue(''),
 }))
+
+// The one read of the linked quiz document (services/paperQuizCheck.js).
+// Default: a published quiz this visitor can open.
+const mockCheckPaperQuiz = vi.fn()
+vi.mock('../services/paperQuizCheck', () => ({
+  checkPaperQuiz: (...a) => mockCheckPaperQuiz(...a),
+}))
+const READABLE_QUIZ = { outcome: 'ok', isPublished: true, questionCount: 50 }
 
 let mockAuth = { currentUser: { uid: 'learner-1' }, isAdmin: false }
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }))
@@ -84,6 +91,7 @@ function renderViewer() {
 beforeEach(() => {
   vi.clearAllMocks()
   mockAuth = { currentUser: { uid: 'learner-1' }, isAdmin: false }
+  mockCheckPaperQuiz.mockResolvedValue(READABLE_QUIZ)
 })
 
 describe('PastPaperViewer — load states', () => {
@@ -205,8 +213,9 @@ describe('PastPaperViewer — optional quiz (quizStatus)', () => {
     mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
     renderViewer()
     expect(await findHeader()).toBeInTheDocument()
-    expect(screen.getAllByText('Quiz Available').length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Quiz available')).length).toBeGreaterThan(0)
     expect(quizLinks().length).toBeGreaterThan(0)
+    expect(mockCheckPaperQuiz).toHaveBeenCalledWith('q1')
   })
 
   it('shows "Quiz coming soon" and no quiz link when the quiz is pending', async () => {
@@ -215,8 +224,10 @@ describe('PastPaperViewer — optional quiz (quizStatus)', () => {
     // The paper is live and readable — only the quiz launcher is withheld.
     expect(await findHeader()).toBeInTheDocument()
     expect(screen.getAllByText(/Quiz coming soon/i).length).toBeGreaterThan(0)
-    expect(screen.queryByText('Quiz Available')).not.toBeInTheDocument()
+    expect(screen.queryByText('Quiz available')).not.toBeInTheDocument()
     expect(quizLinks()).toHaveLength(0)
+    // Nothing to check: a pending paper's quiz is never read.
+    expect(mockCheckPaperQuiz).not.toHaveBeenCalled()
   })
 
   it('never links to the draft quiz a pending paper is still carrying', async () => {
@@ -235,7 +246,7 @@ describe('PastPaperViewer — optional quiz (quizStatus)', () => {
     mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'legacy-q' }))
     renderViewer()
     expect(await findHeader()).toBeInTheDocument()
-    expect(screen.getAllByText('Quiz Available').length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Quiz available')).length).toBeGreaterThan(0)
     expect(quizLinks().length).toBeGreaterThan(0)
   })
 
@@ -245,6 +256,101 @@ describe('PastPaperViewer — optional quiz (quizStatus)', () => {
     expect(await findHeader()).toBeInTheDocument()
     expect(screen.getAllByText(/Quiz coming soon/i).length).toBeGreaterThan(0)
     expect(quizLinks()).toHaveLength(0)
+  })
+})
+
+describe('PastPaperViewer — a switched-off quiz is shown honestly (2026-12-20)', () => {
+  // Grade 7 Social Studies 2018: the paper is attached to a quiz that is
+  // switched off (its document cannot be read). The page used to say "Quiz
+  // Available", "Questions —" and offer three start buttons, all leading to
+  // "Quiz not available".
+  function quizLinks() {
+    return screen.queryAllByRole('link')
+      .filter((el) => el.getAttribute('href')?.endsWith('/quiz'))
+  }
+
+  it('says the quiz is not available and offers no way in when it cannot be read', async () => {
+    mockCheckPaperQuiz.mockResolvedValue({ outcome: 'unavailable' })
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q-off', quizStatus: 'attached' }))
+    renderViewer()
+    expect((await screen.findAllByText('Quiz not available yet')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Quiz available')).not.toBeInTheDocument()
+    expect(screen.queryByText('Questions')).not.toBeInTheDocument()
+    expect(quizLinks()).toHaveLength(0)
+  })
+
+  it('offers no way in for an unpublished quiz, even to an admin who can read it', async () => {
+    mockAuth = { currentUser: { uid: 'admin-1' }, isAdmin: true }
+    mockCheckPaperQuiz.mockResolvedValue({ outcome: 'ok', isPublished: false, questionCount: 50 })
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q-draft', quizStatus: 'attached' }))
+    renderViewer()
+    expect((await screen.findAllByText('Quiz not available yet')).length).toBeGreaterThan(0)
+    expect(quizLinks()).toHaveLength(0)
+  })
+
+  it('shows no start button while the quiz is still being checked', async () => {
+    mockCheckPaperQuiz.mockReturnValue(new Promise(() => {}))
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    renderViewer()
+    expect((await screen.findAllByText('Checking the quiz…')).length).toBeGreaterThan(0)
+    expect(quizLinks()).toHaveLength(0)
+  })
+
+  it('says it could not check, and checks again on "Try again"', async () => {
+    mockCheckPaperQuiz.mockResolvedValueOnce({ outcome: 'failed' })
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    renderViewer()
+    expect((await screen.findAllByText("Couldn't check the quiz")).length).toBeGreaterThan(0)
+    expect(quizLinks()).toHaveLength(0)
+    screen.getAllByRole('button', { name: 'Try again' })[0].click()
+    expect((await screen.findAllByText('Quiz available')).length).toBeGreaterThan(0)
+    expect(mockCheckPaperQuiz).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('PastPaperViewer — one way into the quiz', () => {
+  it('has no Quiz pill in the top bar and no floating Take Quiz button', async () => {
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    renderViewer()
+    expect((await screen.findAllByText('Quiz available')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: /^Quiz$/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Take the quiz/i })).not.toBeInTheDocument()
+    // Every start button says the same thing. jsdom renders both the phone
+    // card and the desktop rail (CSS hides one); each holds exactly one.
+    const starts = screen.getAllByRole('link', { name: /Start quiz/ })
+    expect(starts).toHaveLength(2)
+    expect(starts.every((a) => a.getAttribute('href') === '/papers/paper-1/quiz')).toBe(true)
+  })
+
+  it('puts the phone quiz card above the paper, not below it', async () => {
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    renderViewer()
+    await screen.findAllByText('Quiz available')
+    const firstStart = screen.getAllByRole('link', { name: /Start quiz/ })[0]
+    const tab = screen.getByRole('tab', { name: /Question Paper/ })
+    // DOCUMENT_POSITION_FOLLOWING: the tab comes after the start button.
+    expect(firstStart.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('PastPaperViewer — the paper\'s time, from the shared resolver', () => {
+  it('states a recorded time plainly', async () => {
+    mockGetPaper.mockResolvedValue(publishedPaper({
+      subject: 'social-studies', durationMinutes: 60, quizId: 'q1', quizStatus: 'attached',
+    }))
+    renderViewer()
+    await screen.findAllByText('Quiz available')
+    expect(screen.getAllByText('60 min').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/about 60 min/)).not.toBeInTheDocument()
+  })
+
+  it('says "about" for the ECZ length when the paper records none', async () => {
+    mockGetPaper.mockResolvedValue(publishedPaper({
+      subject: 'social-studies', quizId: 'q1', quizStatus: 'attached',
+    }))
+    renderViewer()
+    await screen.findAllByText('Quiz available')
+    expect(screen.getAllByText('about 75 min').length).toBeGreaterThan(0)
   })
 })
 
