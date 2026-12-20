@@ -109,7 +109,7 @@ function completeStep2() {
 }
 
 const placeCard = (name) =>
-  within(screen.getByRole('group', { name: 'Where will the lesson happen' })).getByRole('button', { name })
+  within(screen.getByRole('group', { name: 'Learning environment' })).getByRole('button', { name })
 
 // Walk the whole wizard to the Check and generate step.
 function walkToCheck() {
@@ -243,7 +243,8 @@ describe('LessonPlanWizard — per-step validation', () => {
     renderWizard()
     completeStep1(); next()
     completeStep2()
-    expect(screen.getByRole('heading', { name: 'Where will the lesson happen?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Learning environment' })).toBeInTheDocument()
+    expect(screen.getByText(/Where will the lesson happen\?/)).toBeInTheDocument()
     expect(placeCard(/^Classroom/)).toHaveAttribute('aria-pressed', 'true')
     expect(placeCard(/^Outdoors/)).toHaveAttribute('aria-pressed', 'false')
     expect(placeCard(/^With technology/)).toHaveAttribute('aria-pressed', 'false')

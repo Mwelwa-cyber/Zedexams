@@ -44,7 +44,7 @@ export function EnvironmentCards({ learningEnvironments = [], onToggle, disabled
     <div
       className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
       role="group"
-      aria-label="Where will the lesson happen"
+      aria-label="Learning environment"
     >
       {ENVIRONMENTS.map(({ value, label, description, Icon }) => {
         const checked = learningEnvironments.includes(value)
@@ -111,8 +111,8 @@ export function LessonContextStep({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]">
-        <h3 className="text-[15px] font-extrabold text-ink">Where will the lesson happen?</h3>
-        <p className="mb-3 mt-0.5 text-[12.5px] text-ink-muted">You can pick more than one.</p>
+        <h3 className="text-[15px] font-extrabold text-ink">Learning environment</h3>
+        <p className="mb-3 mt-0.5 text-[12.5px] text-ink-muted">Where will the lesson happen? You can pick more than one.</p>
         <EnvironmentCards
           learningEnvironments={learningEnvironments}
           onToggle={onToggleEnvironment}
