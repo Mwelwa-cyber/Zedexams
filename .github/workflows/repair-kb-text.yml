@@ -1,0 +1,124 @@
+name: Repair KB text (manual)
+
+# Runs scripts/repair-kb-text.mjs against production Firestore: it rewrites the
+# PDF glyph damage (Û/Ü for fi/ff, Î for a dash, È for "…", Ò/Ó for quotes)
+# stored in cbcKnowledgeBase/{version}/topics/**, which is what Cala's weekly
+# audit printed as "diÛerent" and "School Î pupils".
+#
+# Started by hand only. "dry" (the default) changes nothing and lists every
+# field it would rewrite. "live" writes, after backing each document up to
+# backups/kb_text_repair/docs/, and bumps cbcKnowledgeBase/_meta.cacheBust.
+# Choosing "live" in the dispatch form is the confirmation, so the script runs
+# with --yes. Run "dry" first and read its log.
+#
+# Credentials: the deploy service account (FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON).
+# If that account has no Firestore access, the first read fails with
+# PERMISSION_DENIED and nothing is written.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry = list changes only, live = write them'
+        required: true
+        type: choice
+        default: dry
+        options: [dry, live]
+      grade:
+        description: 'Only this grade, e.g. G3 (blank = all)'
+        required: false
+        type: string
+        default: ''
+      subject:
+        description: 'Only this subject key, e.g. english (blank = all)'
+        required: false
+        type: string
+        default: ''
+      version:
+        description: 'KB version (blank = the active one)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repair-kb-text
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    name: Repair KB text (${{ inputs.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Inputs reach the shell through env and are checked against a strict
+      # pattern, so nothing typed into the form is ever run as shell.
+      - name: Check inputs
+        env:
+          MODE: ${{ inputs.mode }}
+          GRADE: ${{ inputs.grade }}
+          SUBJECT: ${{ inputs.subject }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$MODE" in dry|live) ;; *) echo "::error::mode must be dry or live"; exit 1 ;; esac
+          for name in GRADE SUBJECT VERSION; do
+            value="${!name}"
+            if [ -n "$value" ] && ! [[ "$value" =~ ^[A-Za-z0-9_.-]{1,64}$ ]]; then
+              echo "::error::$name may contain only letters, digits, '.', '_' and '-'"
+              exit 1
+            fi
+          done
+
+      - name: Set up credentials
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SA_JSON:-}" ]; then
+            echo "::error::FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON is not set."
+            exit 1
+          fi
+          creds="$RUNNER_TEMP/kb-repair-sa.json"
+          printf '%s' "$SA_JSON" > "$creds"
+          chmod 600 "$creds"
+          client_email=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("client_email",""))' "$creds") || {
+            echo "::error::FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON is not valid JSON."
+            exit 1
+          }
+          [ -n "$client_email" ] || { echo "::error::The key has no client_email."; exit 1; }
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$creds" >> "$GITHUB_ENV"
+          echo "Running as service account: $client_email"
+
+      - name: Run the repair
+        env:
+          MODE: ${{ inputs.mode }}
+          GRADE: ${{ inputs.grade }}
+          SUBJECT: ${{ inputs.subject }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$GRADE" ] && args+=("--grade=$GRADE")
+          [ -n "$SUBJECT" ] && args+=("--subject=$SUBJECT")
+          [ -n "$VERSION" ] && args+=("--version=$VERSION")
+          if [ "$MODE" = "live" ]; then
+            args+=(--live --yes)
+          fi
+          node scripts/repair-kb-text.mjs "${args[@]}"
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kb-repair-sa.json"
