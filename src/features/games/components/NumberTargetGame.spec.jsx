@@ -18,6 +18,7 @@
  * the path was harder because a child had less time to think, not
  * because the sums were harder. The "no clock" test pins the removal.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -467,5 +468,58 @@ describe('NumberTargetGame', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+/*
+ * PAINT, NOT MARKUP (the 2026-12-20 size check, on the live site). Both of
+ * these were invisible to every rendering test above: the markup was right
+ * and the boxes were wrong, and jsdom has no boxes. So the stylesheet rules
+ * themselves are what is asserted, from the numbers they are built from.
+ */
+describe('Number Path sizes', () => {
+  const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
+  const rule = (selector) => {
+    const at = css.indexOf(`\n${selector} {`)
+    return at < 0 ? '' : css.slice(at, css.indexOf('}', at))
+  }
+  const px = (text, re) => Number(re.exec(text)?.[1])
+
+  it('stands the START bubble above the level node, not across its number', () => {
+    // The bubble is anchored at the node's CENTRE. It used to be lifted by
+    // 130% of its own ~30px height (39px), and the node's top edge is 34px
+    // up: "START ▸" was printed across the "1" it points at.
+    const node = rule('.lhx-node')
+    const ring = rule('.lhx-node.is-current::before')
+    const bubble = rule('.lhx-start-bubble')
+    const radius = px(node, /height: (\d+)px/) / 2
+    const pulse = px(ring, /inset: -(\d+)px/)
+    const lift = px(bubble, /transform: translate\(-50%, calc\(-100% - (\d+)px\)\)/)
+    expect(radius).toBe(34)
+    expect(pulse).toBe(9)
+    // Its whole height, plus at least the node's radius and its pulse ring.
+    expect(lift).toBeGreaterThanOrEqual(radius + pulse)
+    expect(bubble).not.toMatch(/-130%/)
+  })
+
+  it('leaves room above the first node for that bubble', () => {
+    // The first node's centre is 60px down the path. The bubble's ~30px box
+    // ends `lift` above that, and bobs 6px.
+    const lift = px(rule('.lhx-start-bubble'), /calc\(-100% - (\d+)px\)/)
+    const room = px(rule('.lhx-path-wrap'), /margin-top: (\d+)px/)
+    expect(60 - lift - 30 - 6 + room).toBeGreaterThanOrEqual(0)
+  })
+
+  it('gives the desktop tile board a real width, so it is not shrunk to its numbers', () => {
+    // `.lhx-page` is a flex column: an item with auto side margins and no
+    // width shrinks to its content. The cap alone collapsed the board to
+    // sixteen ~40px tiles.
+    const desktop = /@media \(min-width: 1000px\) \{\s*\.lhx-nt-grid \{([^}]*)\}/.exec(css)?.[1] || ''
+    expect(desktop).toMatch(/width: 100%;/)
+    expect(desktop).toMatch(/margin: 0 auto;/)
+    // Square board, so the cap follows the screen's height too.
+    expect(desktop).toMatch(/max-width: clamp\(280px, calc\(100vh - 290px\), 560px\);/)
+    const page = readFileSync('src/shared/styles/learnerTheme.css', 'utf8')
+    expect(/\n\.lhx-page \{[^}]*display: flex;[^}]*flex-direction: column;/.test(page)).toBe(true)
   })
 })
