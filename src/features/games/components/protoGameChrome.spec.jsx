@@ -141,7 +141,9 @@ describe('every game has Z say the answer feedback', () => {
     it(`${file}`, () => {
       const source = readFileSync(`src/features/games/components/${file}`, 'utf8')
       const drawn = (source.match(blocks) || []).length
-      const wrapped = (source.match(/<ZSays /g) || []).length
+      // Z also says things that are not answer feedback (Story Trail's tip
+      // before reading, tone "say"); those are not what is counted here.
+      const wrapped = (source.match(/<ZSays (?!tone="say")/g) || []).length
       expect(drawn).toBeGreaterThan(0)
       expect(wrapped).toBe(drawn)
     })

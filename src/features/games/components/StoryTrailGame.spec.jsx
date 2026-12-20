@@ -134,9 +134,12 @@ describe('StoryTrailGame', () => {
     const first = FIRST.questions[0]
     answer(first, true)
     const proof = proofLines(first)
+    // Looked for in the proof block itself: the same words are also in the
+    // text, where they are now marked in yellow.
+    const quoted = () => [...document.querySelectorAll('.lhx-st-proof .lhx-st-proof-line')].map((n) => n.textContent)
     if (proof.length) {
       expect(screen.getByText('The text says')).toBeInTheDocument()
-      for (const line of proof) expect(screen.getByText(line)).toBeInTheDocument()
+      expect(quoted()).toEqual(proof)
     } else {
       expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
     }
@@ -144,7 +147,7 @@ describe('StoryTrailGame', () => {
     const second = FIRST.questions[1]
     answer(second, false)
     const proof2 = proofLines(second)
-    if (proof2.length) expect(screen.getByText(proof2[0])).toBeInTheDocument()
+    if (proof2.length) expect(quoted()).toEqual(proof2)
     else expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
   })
 
