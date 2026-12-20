@@ -5,17 +5,21 @@
  *     exists, and every question's answer is one of its options
  *   - the map questions' answers agree with the map that is drawn
  *   - the rules in src/features/games/lib/labelItCore.js: placing a name,
- *     taking it back, marking, and what a round scores.
+ *     taking it back, marking, and what a round scores
+ *   - the boxes on a phone: laid out as the CSS lays them out, for pictures
+ *     280px (a 320px phone) to 580px wide, no two boxes overlap, none leaves
+ *     the picture, and every name fits every box.
  *
  * Run: node scripts/test-label-it.mjs
  * Plain node script, throws on assertion failure — repo test convention.
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { LABEL_DIAGRAMS, MAP_VIEWBOX } from '../src/data/labelDiagramBank.js'
 import { ZAMBIA_FACTS, ZAMBIA_PHYSICAL, ZAMBIA_PROVINCES_GEO } from '../src/data/zambiaGeography.js'
 import {
   POINTS_PER_ANSWER,
+  SLOT,
   allPlaced,
   bankOrder,
   boxPercent,
@@ -27,7 +31,9 @@ import {
   markPlacement,
   placeLabel,
   roundResult,
+  slotLayout,
   starsFor,
+  textEm,
   unplacedItems,
 } from '../src/features/games/lib/labelItCore.js'
 
@@ -69,6 +75,97 @@ for (const item of map.items) {
   const [x, y] = featurePoint(item.at, DATA)
   assert(x >= MAP_VIEWBOX.x && x <= MAP_VIEWBOX.x + MAP_VIEWBOX.w, `"${item.label}" is off the map sideways`)
   assert(y >= MAP_VIEWBOX.y && y <= MAP_VIEWBOX.y + MAP_VIEWBOX.h, `"${item.label}" is off the map up or down`)
+}
+
+/* ── the boxes fit on a phone ──────────────────────────────────── */
+
+// A picture's real size, read from its PNG or JPEG header.
+function imageSize(file) {
+  const b = readFileSync(file)
+  if (b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) }
+  let i = 2
+  while (i < b.length) {
+    const marker = b[i + 1]
+    const len = b.readUInt16BE(i + 2)
+    // SOF0–SOF15, less DHT (C4), JPG (C8) and DAC (CC), hold the size.
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { width: b.readUInt16BE(i + 7), height: b.readUInt16BE(i + 5) }
+    }
+    i += 2 + len
+  }
+  throw new Error(`no size in ${file}`)
+}
+
+// The pixel sizes in gamesProto.css that slotLayout counts on.
+const css = readFileSync(new URL('../src/features/games/gamesProto.css', import.meta.url), 'utf8')
+const slotRule = css.match(/\.lhx-li-slot \{([^}]*)\}/)?.[1] || ''
+const markRule = css.match(/\.lhx-li-mark \{([^}]*)\}/)?.[1] || ''
+assert(slotRule.includes(`border: ${SLOT.border}px dashed`), 'the box border in the CSS is SLOT.border')
+assert(slotRule.includes(`padding: 0 ${SLOT.padX}px;`), 'the box padding in the CSS is SLOT.padX')
+assert(slotRule.includes(`line-height: ${SLOT.lineHeight};`), 'the box line height in the CSS is SLOT.lineHeight')
+assert(!/min-height|transform/.test(slotRule), 'a box has no min-height or centring transform of its own')
+assert(markRule.includes(`width: ${SLOT.mark}px; height: ${SLOT.mark}px;`), 'the ✓ / ✗ disc in the CSS is SLOT.mark')
+assert(css.includes(`.lhx-li-slot.mark-left .lhx-li-mark { right: calc(100% + ${SLOT.border + SLOT.markGap}px); }`), 'the disc sits SLOT.markGap from the box')
+assert(/\.lhx-li-fig \{[^}]*container-type: inline-size;/.test(css), 'the picture is the container the text is sized against')
+
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const inside = (r, W, H) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H
+// Lines a browser needs for `label` in a box `inner` px wide: it breaks only at a space.
+function linesNeeded(label, fontPx, inner) {
+  const fits = (text) => textEm(text) * SLOT.textSafety * fontPx <= inner
+  let lines = 1
+  let line = ''
+  for (const word of label.split(' ')) {
+    const next = line ? `${line} ${word}` : word
+    if (fits(next)) line = next
+    else if (!line || !fits(word)) return Infinity
+    else {
+      lines += 1
+      line = word
+    }
+  }
+  return lines
+}
+
+for (const d of LABEL_DIAGRAMS) {
+  let aspect = MAP_VIEWBOX.h / MAP_VIEWBOX.w
+  if (d.kind === 'picture') {
+    const real = imageSize(PUBLIC + d.src)
+    assert(real.width === d.width && real.height === d.height, `${d.id}: the bank says ${d.width}×${d.height}, the picture is ${real.width}×${real.height}`)
+    aspect = real.height / real.width
+  }
+  const layout = slotLayout(d, MAP_VIEWBOX)
+  for (let W = SLOT.refWidth; W <= 580; W += 2) {
+    const H = W * aspect
+    const fontPx = Math.min(SLOT.maxFont, (layout.font / 100) * W)
+    const w = (layout.width / 100) * W
+    const h = Math.min((layout.height / 100) * H, SLOT.maxHeight)
+    const inner = w - 2 * (SLOT.border + SLOT.padX)
+    const at = `${d.id} at ${W}px`
+    assert(fontPx >= 8, `${at}: the names are ${fontPx.toFixed(1)}px, too small to read`)
+    const rects = d.items.map((item) => {
+      const box = layout.boxes[item.id]
+      const r = { id: item.id, x: (box.left / 100) * W, y: (box.middle / 100) * H - h / 2, w, h }
+      const mx = box.markSide === 'left' ? r.x - SLOT.markGap - SLOT.mark : r.x + w + SLOT.markGap
+      r.mark = { x: mx, y: r.y + h / 2 - SLOT.mark / 2, w: SLOT.mark, h: SLOT.mark }
+      return r
+    })
+    for (const r of rects) {
+      assert(inside(r, W, H), `${at}: box "${r.id}" leaves the picture`)
+      assert(inside(r.mark, W, H), `${at}: the ✓ / ✗ beside "${r.id}" leaves the picture`)
+      for (const o of rects) {
+        if (o === r) continue
+        assert(!overlaps(r, o), `${at}: boxes "${r.id}" and "${o.id}" overlap`)
+        assert(!overlaps(r.mark, o), `${at}: the ✓ / ✗ beside "${r.id}" covers box "${o.id}"`)
+      }
+    }
+    // A learner can put any name in any box, so every name must fit every box.
+    for (const item of d.items) {
+      const lines = linesNeeded(item.label, fontPx, inner)
+      assert(lines <= layout.lines, `${at}: "${item.label}" does not fit a box (${inner.toFixed(1)}px inside, ${fontPx.toFixed(1)}px text)`)
+      assert(lines * SLOT.lineHeight * fontPx + 2 * SLOT.border <= h, `${at}: "${item.label}" is taller than its box`)
+    }
+  }
 }
 
 /* ── the map questions agree with the map ──────────────────────── */

@@ -35,7 +35,6 @@
  * reportGameStart keeping the funnel intact.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -43,6 +42,7 @@ import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { ZAMBIA_FACTS, ZAMBIA_PROVINCES_GEO } from '../../../data/zambiaGeography'
 import ZambiaMap from './ZambiaMap'
 import { MODE_SCREENS } from './KnowZambiaModes'
@@ -243,7 +243,10 @@ function winCopy(mode, outcome) {
 }
 
 export default function KnowZambiaGame({ game }) {
-  const navigate = useNavigate()
+  // The six map games are picked from the Know Zambia menu, so leaving one
+  // goes back up to it: a step back when the menu is the page behind,
+  // otherwise (the daily challenge, a shared link) straight to the menu.
+  const goUp = useGoUp('/games/know-zambia')
   const { currentUser } = useAuth()
   const [screen, setScreen] = useState('play')
   const [outcome, setOutcome] = useState({ score: 0, solved: 0 })
@@ -274,7 +277,7 @@ export default function KnowZambiaGame({ game }) {
     <div className="lhx lhx-bare">
       <div className="lhx-page">
         {screen === 'play' && (
-          <ModeScreen game={game} geo={GEO} onExit={() => navigate('/games')} onEnd={endRound} />
+          <ModeScreen game={game} geo={GEO} onExit={goUp} onEnd={endRound} />
         )}
         {screen === 'win' && (
           <WinScreen
@@ -283,7 +286,7 @@ export default function KnowZambiaGame({ game }) {
             sub={copy.sub}
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={() => navigate('/games')}
+            onContinue={goUp}
           />
         )}
       </div>

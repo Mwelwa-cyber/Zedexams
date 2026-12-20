@@ -22,7 +22,7 @@ import {
   Timestamp,
 } from 'firebase/firestore'
 import { db, auth } from '../firebase/config'
-import { evaluateGameBadges } from '../data/gameBadges'
+import { distinctSubjects, evaluateGameBadges } from '../data/gameBadges'
 
 /** Load the current user's earned game badges.  Returns { byId, loading: false }. */
 export async function getMyGameBadges() {
@@ -51,8 +51,7 @@ export async function evaluateAndAwardGameBadges(ctx) {
 
   // 1. Pull cross-play context: subjects played + total plays count.
   const history = await _getUserScoresLight(user.uid)
-  const subjectsPlayed = new Set(history.map((s) => s.subject).filter(Boolean))
-  if (ctx.game?.subject) subjectsPlayed.add(ctx.game.subject)
+  const subjectsPlayed = distinctSubjects([...history.map((s) => s.subject), ctx.game?.subject])
   const playsCount = history.length + 1 // include the one we just saved
 
   const enrichedCtx = { ...ctx, subjectsPlayed, playsCount }
