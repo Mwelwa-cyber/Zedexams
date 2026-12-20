@@ -104,8 +104,10 @@ describe('PastPaperViewer — load states', () => {
 
   it('shows "Paper not found" when the paper is missing', async () => {
     mockGetPaper.mockResolvedValue(null)
-    renderViewer()
+    const { container } = renderViewer()
     expect(await screen.findByText('Paper not found')).toBeInTheDocument()
+    // On the papers palette, like the paper itself (2026-12-20).
+    expect(container.querySelector('.papers-proto.zs-paper')).not.toBeNull()
   })
 
   // A failed READ (permission-denied from an App Check race, offline, a
@@ -114,10 +116,11 @@ describe('PastPaperViewer — load states', () => {
   // copy — see PastPaperViewer.jsx's load effect for the full account.
   it('shows a distinct, retriable message when the read itself fails', async () => {
     mockGetPaper.mockRejectedValue(new Error('permission-denied'))
-    renderViewer()
+    const { container } = renderViewer()
     expect(await screen.findByText("Couldn't load this paper")).toBeInTheDocument()
     expect(screen.queryByText('Paper not found')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(container.querySelector('.papers-proto.zs-paper')).not.toBeNull()
   })
 
   // Offline, a Firestore write's promise never settles (it waits for the
