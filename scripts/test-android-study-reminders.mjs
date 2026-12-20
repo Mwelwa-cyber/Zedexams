@@ -1,0 +1,101 @@
+/**
+ * Guard: My timetable's ringing study reminders in the Android app.
+ *
+ * TEXT-LEVEL checks, like test-android-opening-sound.mjs: no required CI job
+ * compiles the Android project (see CLAUDE.md), so what can be pinned here is
+ * the wiring and the promises the feature makes to learners and to Play:
+ *   • the phone sets the reminders itself and sets them again after a restart;
+ *   • it rings until tapped (FLAG_INSISTENT) on its own channel and sound, on
+ *     the notification stream, so silent mode and Do Not Disturb still win;
+ *   • on-the-minute alarms use SCHEDULE_EXACT_ALARM (the learner allows it),
+ *     never USE_EXACT_ALARM or a full-screen intent, which Play keeps for
+ *     alarm-clock and calling apps.
+ *
+ * Plain `node` assertion script (see CLAUDE.md "Two test suites").
+ */
+
+import { readFileSync, existsSync, statSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const read = (rel) => (existsSync(join(root, rel)) ? readFileSync(join(root, rel), 'utf8') : '')
+
+let failures = 0
+function check(cond, msg) {
+  if (cond) {
+    console.log(`✓ ${msg}`)
+  } else {
+    console.error(`✗ ${msg}`)
+    failures += 1
+  }
+}
+
+const JAVA = 'android/app/src/main/java/com/zedexams/android'
+if (!existsSync(join(root, 'android/app/src/main/AndroidManifest.xml'))) {
+  console.log('skipped — android/ project not present in this checkout.')
+  process.exit(0)
+}
+
+const manifest = read('android/app/src/main/AndroidManifest.xml')
+const main = read(`${JAVA}/MainActivity.java`)
+const scheduler = read(`${JAVA}/StudyReminderScheduler.java`)
+const receiver = read(`${JAVA}/StudyReminderReceiver.java`)
+const restore = read(`${JAVA}/StudyReminderRestoreReceiver.java`)
+const plugin = read(`${JAVA}/StudyRemindersPlugin.java`)
+const bridge = read('src/features/studyTimetable/lib/phoneRing.js')
+
+// Wiring
+check(/registerPlugin\(StudyRemindersPlugin\.class\)/.test(main), 'MainActivity registers StudyRemindersPlugin')
+check(/name = "ZedStudyReminders"/.test(plugin), 'the plugin is named ZedStudyReminders')
+check(bridge.includes("'ZedStudyReminders'"), 'the web bridge looks the plugin up by that name')
+check(/<receiver\s+android:name="\.StudyReminderReceiver"\s+android:exported="false"/.test(manifest),
+  'the alarm receiver is declared and private to the app')
+check(/android:name="\.StudyReminderRestoreReceiver"/.test(manifest), 'the restore receiver is declared')
+for (const action of [
+  'android.intent.action.BOOT_COMPLETED',
+  'android.intent.action.MY_PACKAGE_REPLACED',
+  'android.intent.action.TIME_SET',
+  'android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED',
+]) {
+  check(manifest.includes(`<action android:name="${action}" />`), `reminders are set again on ${action.split('.').pop()}`)
+}
+check(/StudyReminderScheduler\.restoreAll/.test(restore), 'the restore receiver sets the kept reminders again')
+check(/scheduleNext\(app, index, entry\)/.test(receiver), 'a reminder that went off is set again for next week')
+check(/entryAt\(app, index, key\)/.test(receiver), 'a stale alarm (the list changed) is checked against its key')
+
+// Permissions
+const requested = [...manifest.matchAll(/<uses-permission[\s\S]*?\/>/g)]
+  .map((m) => (m[0].match(/android:name="([^"]+)"/) || [])[1])
+check(requested.includes('android.permission.RECEIVE_BOOT_COMPLETED'), 'RECEIVE_BOOT_COMPLETED is declared')
+check(requested.includes('android.permission.SCHEDULE_EXACT_ALARM'), 'SCHEDULE_EXACT_ALARM is declared (the learner allows it)')
+check(!requested.includes('android.permission.USE_EXACT_ALARM'), 'USE_EXACT_ALARM is NOT declared (alarm-clock apps only)')
+check(!requested.includes('android.permission.USE_FULL_SCREEN_INTENT'), 'USE_FULL_SCREEN_INTENT is NOT declared')
+check(!/setFullScreenIntent/.test(scheduler), 'no full-screen alarm is shown')
+
+// How it rings
+check(/FLAG_INSISTENT/.test(scheduler), 'the reminder keeps ringing until tapped (FLAG_INSISTENT)')
+check(/setTimeoutAfter\(RING_TIMEOUT_MS\)/.test(scheduler), 'a reminder left alone stops after RING_TIMEOUT_MS')
+check(/IMPORTANCE_HIGH/.test(scheduler), 'its channel is high importance')
+check(/USAGE_NOTIFICATION_EVENT/.test(scheduler) && !/USAGE_ALARM/.test(scheduler),
+  'it rings on the notification stream, not the alarm stream, so silent mode and Do Not Disturb still apply')
+check(/R\.raw\.zx_study_ring/.test(scheduler), 'it rings with res/raw/zx_study_ring')
+check(/canScheduleExactAlarms\(\)/.test(scheduler) && /setExactAndAllowWhileIdle/.test(scheduler)
+  && /setAndAllowWhileIdle/.test(scheduler), 'exact when allowed, otherwise inexact')
+check(/TimeZone\.getTimeZone\("Africa\/Lusaka"\)/.test(scheduler), 'times are Zambian time, like the website')
+check(/PendingIntent\.FLAG_IMMUTABLE/.test(scheduler), 'PendingIntents are immutable')
+check(/isSafePath/.test(plugin) && /\^\/\[a-z0-9\]/.test(plugin), 'a tap only opens a plain in-app path')
+
+const sound = 'android/app/src/main/res/raw/zx_study_ring.ogg'
+check(existsSync(join(root, sound)), 'the ring sound file exists in res/raw')
+if (existsSync(join(root, sound))) {
+  const size = statSync(join(root, sound)).size
+  check(size > 1000 && size < 200 * 1024, `the ring sound stays small (${size} bytes)`)
+  check(readFileSync(join(root, sound)).subarray(0, 4).toString('latin1') === 'OggS', 'the ring sound is an Ogg file')
+}
+
+if (failures > 0) {
+  console.error(`\nandroid study reminders: ${failures} check(s) failed`)
+  process.exit(1)
+}
+console.log('\nandroid study reminders: all checks passed')

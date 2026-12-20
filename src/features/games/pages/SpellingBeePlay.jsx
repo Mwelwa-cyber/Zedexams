@@ -161,7 +161,9 @@ export default function SpellingBeePlay() {
   useEffect(() => { if (checked) nextRef.current?.focus() }, [checked])
 
   const page = (children) => (
-    <div className="lhx">
+    // Mounted bare, outside the learner shell: `lhx-bare` keeps the round
+    // centred on a computer (there is no sidebar to make room for).
+    <div className="lhx lhx-bare">
       <SeoHelmet title="Spelling Bee" path="/games/bee" noIndex />
       <div className="lhx-page bee-page bee-play">{children}</div>
     </div>

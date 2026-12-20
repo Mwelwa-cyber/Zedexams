@@ -665,7 +665,8 @@ export default function App() {
       <Suspense fallback={null}><NotesSeedAutoSync /></Suspense>
       {/* Announces a My timetable study slot when it starts: a short sound
           and a card, plus a browser notification if the learner turned that
-          on. Only while ZedExams is open; learners only. */}
+          on. Only while ZedExams is open; learners only. In the Android
+          app it also keeps the phone's own ringing reminders in step. */}
       <Suspense fallback={null}><SlotReminders /></Suspense>
       {/* In-app survey pop-up for learners/teachers: after 3+ minutes of use,
           at most twice per survey, never over a quiz/exam/game (no-op for

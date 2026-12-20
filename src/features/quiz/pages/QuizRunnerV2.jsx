@@ -1134,7 +1134,6 @@ export default function QuizRunnerV2() {
       <div key={question.id} className="zx-card-shared quiz-qcard space-y-4 p-4 theme-text sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="zx-pill-dark">Q{question.questionNumber}</span>
             {question.topic && (
               <span className="zx-pill-dark zx-pill-light">{question.topic}</span>
             )}
@@ -1217,7 +1216,10 @@ export default function QuizRunnerV2() {
                   <RichContent value={question.sharedInstruction} className="text-sm leading-relaxed" />
                 </div>
               )}
-              <div className="flex items-start gap-2">
+              {/* The game quizzes' question line: an orange Q badge, then the
+                  question in large type (quizTheme.css, "Game look"). */}
+              <div className="quiz-qline flex items-start gap-2">
+                <span className="quiz-qbadge">Q{question.questionNumber}</span>
                 <RichContent value={question.text} className="question-text flex-1" />
                 <TextToSpeechButton
                   id={`q:${question.id}`}

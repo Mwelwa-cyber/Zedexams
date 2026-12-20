@@ -1,0 +1,113 @@
+/**
+ * SlotReminders in the Android app: the phone's own ringing reminders follow
+ * the timetable and the learner's choice. Ringing on → the list is handed to
+ * the phone; ringing off → it is taken off; a tap on a ringing reminder opens
+ * that subject. On the website nothing is handed over.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor, act } from '@testing-library/react'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+
+vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: { grade: '7' }, isLearner: true }),
+}))
+vi.mock('../lib/studyTimetableService', () => ({
+  loadStudyTimetable: () => Promise.resolve({
+    slots: [{ id: 's1', subject: 'mathematics', topic: '', start: 960, len: 45, days: [0, 3] }],
+    busy: [],
+  }),
+}))
+
+const runtime = { native: true, plugin: null }
+vi.mock('../../../utils/runtime.js', () => ({
+  isNativePlatform: () => runtime.native,
+  nativePlugin: (name) => (runtime.native && name === 'ZedStudyReminders' ? runtime.plugin : null),
+}))
+
+import SlotReminders from './SlotReminders'
+import { resetPhoneRingForTests } from '../lib/phoneRing'
+
+// Thursday 17 December 2026, 10:00 in Lusaka: no slot is due.
+vi.useFakeTimers({ toFake: ['Date'] })
+vi.setSystemTime(new Date('2026-12-17T10:00:00+02:00'))
+
+let tapListener = null
+function fakePlugin() {
+  return {
+    setReminders: vi.fn(async () => ({})),
+    clearReminders: vi.fn(async () => ({})),
+    addListener: vi.fn((event, fn) => { tapListener = fn; return Promise.resolve({ remove: vi.fn() }) }),
+  }
+}
+
+function mount() {
+  return render(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <SlotReminders />
+      <Routes>
+        <Route path="/dashboard" element={<p>Home</p>} />
+        <Route path="/subjects/:id" element={<p>Subject page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  window.localStorage.clear()
+  resetPhoneRingForTests()
+  tapListener = null
+  runtime.native = true
+  runtime.plugin = fakePlugin()
+})
+
+describe('SlotReminders › phone ringing', () => {
+  it('hands the timetable to the phone when ringing is on', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    mount()
+    await waitFor(() => expect(runtime.plugin.setReminders).toHaveBeenCalledTimes(1))
+    const { reminders } = runtime.plugin.setReminders.mock.calls[0][0]
+    expect(reminders.map((r) => r.key)).toEqual(['s1:0', 's1:3'])
+    expect(reminders[0]).toMatchObject({ weekday: 0, minute: 960, path: '/subjects/mathematics' })
+    expect(reminders[0].text).toMatch(/^Time to study .+, 16:00 to 16:45$/)
+    expect(runtime.plugin.clearReminders).not.toHaveBeenCalled()
+  })
+
+  it('takes the reminders off the phone when ringing is off', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: false }))
+    mount()
+    await waitFor(() => expect(runtime.plugin.clearReminders).toHaveBeenCalled())
+    expect(runtime.plugin.setReminders).not.toHaveBeenCalled()
+  })
+
+  it('takes them off when all reminders are switched off, even with ringing on', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: false, ring: true }))
+    mount()
+    await waitFor(() => expect(runtime.plugin.clearReminders).toHaveBeenCalled())
+    expect(runtime.plugin.setReminders).not.toHaveBeenCalled()
+  })
+
+  it('opens the subject when a ringing reminder is tapped', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    mount()
+    await waitFor(() => expect(tapListener).toBeTypeOf('function'))
+    act(() => tapListener({ path: '/subjects/mathematics' }))
+    expect(await screen.findByText('Subject page')).toBeInTheDocument()
+  })
+
+  it('ignores a tap that names anything but a subject page', async () => {
+    mount()
+    await waitFor(() => expect(tapListener).toBeTypeOf('function'))
+    act(() => tapListener({ path: '/admin' }))
+    expect(screen.getByText('Home')).toBeInTheDocument()
+  })
+
+  it('hands nothing over on the website', async () => {
+    runtime.native = false
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    mount()
+    await act(async () => { await Promise.resolve() })
+    expect(runtime.plugin.setReminders).not.toHaveBeenCalled()
+    expect(runtime.plugin.clearReminders).not.toHaveBeenCalled()
+  })
+})
