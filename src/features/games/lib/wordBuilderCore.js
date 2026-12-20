@@ -131,6 +131,21 @@ export function tilesWithDecoys(word, rng = Math.random, decoyCount = null) {
   return shuffled([...own, ...fake], rng).map((tile) => ({ ...tile, used: false }))
 }
 
+/** The 26 letters, in the order a learner says them. */
+export const ALPHABET = Object.freeze('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''))
+
+/**
+ * The tap tiles for a HARD stage: every letter of the alphabet, in order.
+ *
+ * The usual tiles are the word's own letters plus a few decoys, which still
+ * lets a learner solve a word by arranging what they are given. Here nothing
+ * about the word is on the board, so the spelling has to come from the
+ * learner. A tile is never used up, because a word may need a letter twice.
+ */
+export function alphabetTiles() {
+  return ALPHABET.map((letter) => ({ letter, decoy: false, used: false }))
+}
+
 /** The guess read off the placed tile indices. */
 export function guessFrom(placed, tiles) {
   return placed.map((i) => tiles[i]?.letter || '').join('')

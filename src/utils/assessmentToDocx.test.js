@@ -771,7 +771,12 @@ console.log('\nHeader designs (paperHeaderDesign.js) — the current header is u
   const current = await pack({ headerStyle: { design: 'current', accent: 'navy', titleAlign: 'left' } })
   assert(current.header === plain.header && current.body === plain.body,
     'design "current" packs exactly what a paper with no headerStyle packs')
-  assert(!plain.header.includes('<w:tbl>'), 'the current header is paragraphs only, as before')
+  // The current header's grey band (2026-12-20): its lines sit in ONE
+  // borderless cell shaded the same light grey the print window uses.
+  assert(tables(plain.header) === 1 && plain.header.includes('w:fill="ECECEC"'),
+    'the current header is one light grey band, as it prints')
+  assert(plain.header.includes('KABULONGA PRIMARY') && plain.header.includes('Learn and serve'),
+    'the band holds the school name and motto')
 
   const classic = await pack({ headerStyle: { design: 'classic', accent: 'maroon' } })
   assert(classic.header.includes('KABULONGA PRIMARY') && classic.header.includes('GRADE 4'), 'A: school name and title are in the header part')

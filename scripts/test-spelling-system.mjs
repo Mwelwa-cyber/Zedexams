@@ -27,6 +27,9 @@ import {
   buildStageMap,
   chapterForStage,
   currentStage,
+  hardStagesIn,
+  isHardStage,
+  HARD_STAGES_PER_CHAPTER,
   recordStageStars,
   stagesInChapter,
   starsFor,
@@ -148,6 +151,30 @@ function rngFrom(seed) {
   t(map.chapters[0].progressPct === 67, 'a chapter reports its own progress')
   t(map.chapters[2].locked === true, 'a chapter the ladder has not reached is locked')
   t(map.trickyOpen === false, 'no tricky node without enough tricky words')
+
+  /* hard stages: the end of each chapter is played on the full alphabet */
+  const long = buildChapters({
+    bands: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }, { id: 'd', title: 'D' }],
+    counts: { a: 91, b: 50, c: 16, d: 8 },
+  })
+  t(HARD_STAGES_PER_CHAPTER === 3, 'a chapter ends on three hard stages')
+  t(hardStagesIn(long[0]) === 3 && hardStagesIn(long[1]) === 3, 'a chapter of six stages or more has three')
+  t(hardStagesIn(long[2]) === 1, 'a chapter of two stages has one: never more than half')
+  t(hardStagesIn(long[3]) === 0, 'a chapter of one stage has none, so a game with its own eight words is unchanged')
+  t(!isHardStage(long, 1) && !isHardStage(long, 8), 'a chapter opens on the letter tiles')
+  t(isHardStage(long, 9) && isHardStage(long, 10) && isHardStage(long, 11), 'its last three stages are hard')
+  t(!isHardStage(long, 12), 'and the next chapter opens on the tiles again')
+  t(isHardStage(long, 17) && isHardStage(long, '17'), 'a stage number reads the same as text')
+  t(!isHardStage(long, TRICKY_STAGE), 'the tricky words stage is practice and stays on the tiles')
+  t(!isHardStage(long, 99) && !isHardStage(long, 0) && !isHardStage([], 3), 'a stage off the ladder is not hard')
+  const longMap = buildStageMap({
+    bands: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
+    counts: { a: 91, b: 50 },
+  })
+  t(longMap.chapters[0].nodes.filter((n) => n.hard).map((n) => n.stage).join() === '9,10,11',
+    'the map marks the same stages it will play on the alphabet')
+  t(longMap.chapters.flatMap((c) => c.nodes).every((n) => n.hard === isHardStage(longMap.chapters, n.stage)),
+    'the map and the round can never disagree about which stage is hard')
   t(!flat.some((n) => n.id === TRICKY_STAGE), 'and no gold node is drawn')
 }
 

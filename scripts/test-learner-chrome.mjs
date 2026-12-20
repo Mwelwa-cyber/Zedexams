@@ -75,7 +75,6 @@ const app = readFileSync(resolve(root, 'src/app/App.jsx'), 'utf8')
  * `LearnerLayout`, or brings its own chrome the way the note reader does.
  */
 const STILL_ON_LEGACY_CHROME = new Set([
-  '/search',             // no replacement yet
   '/lessons/:lessonId',  // no back control of its own; needs a real migration
   // Reached through <OfflineRoute />, which gives a TEACHER the teacher shell
   // (that arm is done) and everyone else the legacy Navbar. Still listed
@@ -221,5 +220,5 @@ assert.ok(
 console.log(
   `learner-chrome: ok — ${mountsNavbar.size} learner route(s) still on the legacy chrome`
   + ` (10 → 9 when /notes/:id came off, 9 → 5 when the four superseded`
-  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, then quiz results brought their own back row), /notes/:id is clean.`,
+  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, then quiz results brought their own back row), /notes/:id is clean.`,
 )

@@ -161,7 +161,6 @@ const StudyTopicPage = lazy(() => import('../features/learnerProgress/pages/Stud
 const ExamTimetablePage = lazy(() => import('../features/examTimetable/pages/ExamTimetablePage'))
 const TimetableViewerPage = lazy(() => import('../features/learnerDashboard/pages/TimetableViewerPage'))
 const QuizList = lazy(() => import('../features/quiz/pages/QuizList'))
-const LearnerSearch = lazy(() => import('../features/learnerSearch/pages/LearnerSearch'))
 
 const QuizRunner = lazy(() => import('../features/quiz/pages/QuizRunnerV2'))
 const QuizResults = lazy(() => import('../features/quiz/pages/QuizResultsV2'))
@@ -924,8 +923,12 @@ export default function App() {
               content, so a 404 through the SPA fallback is honest. */}
           <Route path="/quiz/:quizId"      element={<ProtectedRoute><LearnerOnlyRoute><QuizRunner /></LearnerOnlyRoute></ProtectedRoute>} />
           <Route path="/results/:resultId" element={<ProtectedRoute><LearnerOnlyRoute><QuizResults /></LearnerOnlyRoute></ProtectedRoute>} />
-          {/* Global learner search across quizzes / notes / papers / games. */}
-          <Route path="/search"            element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><LearnerSearch /></LearnerOnlyRoute></ProtectedRoute>} />
+          {/* Learner search, hidden 2026-12-20 (owner's pick). Only the legacy
+              Navbar linked here, and that bar is coming off the learner side,
+              so the page was an old-look screen nothing new pointed at. The
+              address opens Home rather than a 404; the page's code stays in
+              features/learnerSearch so it can come back in the new look. */}
+          <Route path="/search"            element={<Navigate to="/dashboard" replace />} />
           {/* Notes (standalone reading material) — canonical /notes routes. */}
           <Route path="/notes/reader-preview" element={<ProtectedRoute><LearnerOnlyRoute><NoteReaderPreview /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* NO <Navbar />, and not the learner shell either — the reader
