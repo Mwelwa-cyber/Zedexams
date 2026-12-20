@@ -23,48 +23,37 @@
  * param.
  */
 
-import { Link } from 'react-router-dom'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import PdfScrollViewer from '../../../shared/components/PdfScrollViewer'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import '../../../shared/styles/learnerTheme.css'
 
 const TIMETABLE_PDF_URL = '/timetables/grade-7-2026-exam-timetable.pdf'
 
 export default function TimetableViewerPage() {
+  // On the learner look (2026-12-20): the `.lhx` page and back row the rest
+  // of the timetable uses, in place of the old theme-* header.
   return (
-    <div className="theme-bg theme-text min-h-screen flex flex-col">
+    <div className="lhx lhx-bare" style={{ minHeight: '100vh' }}>
       <SeoHelmet title="2026 Exam Timetable (Official PDF)" path="/timetable/pdf" noIndex />
-
-      {/* Compact sticky header so the timetable itself gets the screen.
-          Back link stays reachable while scrolling through the pages. */}
-      <header className="sticky top-0 z-10 theme-bg border-b theme-border">
-        <div className="mx-auto max-w-3xl px-4 py-2.5 flex items-center justify-between gap-3">
+      <div className="lhx-page">
+        <div className="lhx-back-row">
+          <LearnerBackButton label="Back to Timetable" to="/timetable" />
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-rose-700">
-              Grade 7 · ECZ 2026
-            </p>
-            <h1 className="truncate text-sm font-black theme-text">
-              2026 PSLE Exam Timetable
-            </h1>
+            <h1 className="lhx-back-title truncate">2026 PSLE Exam Timetable</h1>
+            <div className="lhx-back-sub">Grade 7 · ECZ 2026 · official PDF</div>
           </div>
-          <Link
-            to="/timetable"
-            className="shrink-0 text-[11px] font-bold theme-text-muted hover:theme-text"
-          >
-            ← Timetable
-          </Link>
         </div>
-      </header>
 
-      {/* Full-bleed on phones (edge-to-edge), centred with a readable max
-          width on larger screens. The pages stack and the page scrolls. */}
-      <main className="flex-1 w-full">
-        <div className="mx-auto max-w-3xl px-0 sm:px-4 py-3 sm:py-4">
+        {/* The pages stack and the page scrolls, centred with a readable
+            width on larger screens. */}
+        <div className="mx-auto mt-3 w-full max-w-3xl">
           <PdfScrollViewer
             url={TIMETABLE_PDF_URL}
             title="2026 PSLE Exam Timetable"
           />
         </div>
-      </main>
+      </div>
     </div>
   )
 }
