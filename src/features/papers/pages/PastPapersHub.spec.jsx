@@ -40,6 +40,11 @@ vi.mock('../../../utils/pastPapers', () => ({
   loadPublishedPapers: () => Promise.resolve(mockPapers.rows),
 }))
 
+vi.mock('../services/papersBoardService', () => ({
+  getMyPapersEntry: () => Promise.resolve(null),
+  getMyPapersRank: () => Promise.resolve(null),
+}))
+
 import PastPapersHub from './PastPapersHub'
 
 const year = (y) => screen.getByRole('region', { name: y })
