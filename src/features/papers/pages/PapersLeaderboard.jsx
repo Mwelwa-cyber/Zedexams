@@ -3,7 +3,7 @@
  * leaderboard", 2026-12).
  *
  * The weekly, grade-scoped board for past papers. A learner's FIRST on-time
- * exam attempt at a paper earns 20 points plus 1 per percent; the server
+ * whole-paper exam attempt at a paper earns 20 points plus 1 per percent; the server
  * writes the board when it marks the attempt (functions/papersLeaderboard),
  * so this page only reads. Game points stay on the games board.
  *
@@ -19,8 +19,8 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { daysUntilWeekReset, previousWeekId, weekIdFor } from '../../../shared/utils/lusakaWeek'
 import {
-  endsLine, initialOf, papersText, podiumOrder, pointsText, rankEntries,
-  splitBoard, weekLine, youCard,
+  EXAM_POINTS_LINE, endsLine, initialOf, msUntilLusakaMidnight, papersText, podiumOrder, pointsText,
+  rankEntries, splitBoard, weekLine, youCard,
 } from '../lib/papersBoardCore'
 import {
   getMyPapersEntry, getMyPapersRank, getPapersBoard, subscribeToPapersBoard,
@@ -60,7 +60,22 @@ export default function PapersLeaderboard() {
   const uid = currentUser?.uid || null
   const grade = gradeOf(userProfile)
 
-  const now = useMemo(() => new Date(), [])
+  // "Now" is re-read at each Lusaka midnight (and when the tab comes back), so
+  // a page left open over Sunday night moves to the new week by itself.
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setTimeout(() => setNow(new Date()), msUntilLusakaMidnight(now) + 1000)
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      const fresh = new Date()
+      if (weekIdFor(fresh) !== weekIdFor(now) || daysUntilWeekReset(fresh) !== daysUntilWeekReset(now)) setNow(fresh)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [now])
   const thisWeekId = useMemo(() => weekIdFor(now), [now])
   const lastWeekId = useMemo(() => previousWeekId(now), [now])
   const [which, setWhich] = useState('this')
@@ -147,7 +162,7 @@ export default function PapersLeaderboard() {
                 <p className="zs-pb-note" role="status">We could not load the board just now. Please try again later.</p>
               ) : ranked.length === 0 ? (
                 <p className="zs-pb-note" role="status">
-                  {lastWeek ? 'Nobody finished a paper last week.' : 'Nobody has finished a paper this week yet. Finish one in exam mode to be first.'}
+                  {lastWeek ? 'Nobody finished a paper last week.' : 'Nobody has finished a paper this week yet. Finish a whole paper in exam mode to be first.'}
                 </p>
               ) : (
                 <>
@@ -198,11 +213,12 @@ export default function PapersLeaderboard() {
               <div className="zs-pb-how">
                 <h2 className="zs-pb-h2">How points work</h2>
                 <ul>
-                  <li><span className="zs-pb-how-k">20</span><span>Finish a past paper: 20 points.</span></li>
+                  <li><span className="zs-pb-how-k">20</span><span>Finish a whole past paper in exam mode: 20 points.</span></li>
                   <li><span className="zs-pb-how-k">+%</span><span>Your score adds 1 point for every 1%. So 68% gives you 88 points.</span></li>
                   <li><span className="zs-pb-how-k">1st</span><span>Only your first full go at each paper counts, in exam mode. Practising a paper again is always fine, it just adds no points.</span></li>
                   <li><span className="zs-pb-how-k">{grade}</span><span>Each grade has its own board. It starts again every Monday at 00:00.</span></li>
                 </ul>
+                <p className="zs-pb-how-note">{EXAM_POINTS_LINE}</p>
                 <p className="zs-pb-small">Only first names and the first letter of the surname show. Game points stay on the games leaderboard.</p>
               </div>
             </aside>

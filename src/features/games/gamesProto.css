@@ -67,6 +67,11 @@
   font-size: 22px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* "Educational games" (renamed 2026-12) fits beside the streak and the
+   trophy on a 360px phone at 22px; smaller phones step down a little. */
+@media (max-width: 379px) {
+  .lhx-gh-title { font-size: 19px; }
+}
 .lhx-gh-streak {
   flex: none;
   display: inline-flex; align-items: center; gap: 4px;

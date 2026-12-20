@@ -114,7 +114,33 @@ test('my record: where to carry on, from practice or a live exam', () => {
       { paperId: 'old', answers: { a: 1 }, expiresAtMs: now - 1 },
     ],
   }, now)
-  assert.deepEqual(progress, { m25: 12, e25: 4, m24: 2 })
+  // Both paths read "carry on from" as the question after those answered.
+  // Practice used to take `lastQuestionN` (the question just answered, and on
+  // the offline path the OPTION index plus one), one behind the exam path.
+  assert.deepEqual(progress, { m25: 3, e25: 4, m24: 2 })
+})
+
+test('my record: a finished practice run and a live PRACTICE attempt are not "carry on"', () => {
+  const now = 1_000_000
+  const { progress } = summarizeMyPapers({
+    practice: [
+      { paperId: 'done', answered: { a: 0, b: 1 }, finished: true },
+      { paperId: 'half', answered: { a: 0, b: 1 }, finished: false },
+    ],
+    live: [
+      // Practice has no clock (expiresAtMs null); its cursor is the practice doc.
+      { paperId: 'prac', mode: 'practice', answers: { a: 1, b: 2 }, expiresAtMs: null },
+      { paperId: 'exam', mode: 'exam', answers: { a: 1 }, expiresAtMs: now + 60_000 },
+    ],
+  }, now)
+  assert.deepEqual(progress, { half: 3, exam: 2 })
+})
+
+test('the pill: a cursor past the paper\'s last question is a finished run, not "Question N"', () => {
+  // m25 has 50 questions; a practice saved before runs were marked finished
+  // reads as 51 once every question is answered.
+  assert.deepEqual(paperStatus(P[0], { progress: { m25: 51 } }), { kind: 'new', text: 'New' })
+  assert.deepEqual(paperStatus(P[0], { progress: { m25: 50 } }), { kind: 'progress', text: 'Question 50' })
 })
 
 test('the pill: best wins, then a run in progress, then new; no quiz is read only', () => {

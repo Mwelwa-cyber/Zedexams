@@ -306,7 +306,7 @@ export default function GamesHub() {
   return (
     <div className="lhx-gh">
       <SeoHelmet
-        title="Games"
+        title="Educational games"
         description="Play Zambian CBC-aligned learning games with daily challenges, XP levels, badges and the leaderboard."
         path="/games"
       />
@@ -315,7 +315,7 @@ export default function GamesHub() {
       {/* The tab bar. No back chevron: Games IS a tab, so "back" has no
           destination a learner asked for. */}
       <div className="lhx-gh-bar">
-        <h1 className="lhx-gh-title">Games</h1>
+        <h1 className="lhx-gh-title">Educational games</h1>
         <span className="lhx-gh-streak" title={streakDays > 0 ? `${streakDays}-day streak` : 'No streak yet'}>
           <span aria-hidden="true">🔥</span>
           <span className="lhx-sr-only">Streak: </span>

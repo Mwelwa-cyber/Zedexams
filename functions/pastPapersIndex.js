@@ -12,8 +12,8 @@
  * — holding only the lightweight fields the hub needs:
  *
  *   pastPapersIndex/published: {
- *     papers:    [{ id, title, grade, subject, year, quizId,
- *                   specimen, examBoard, paperNumber }],
+ *     papers:    [{ id, title, grade, subject, year, quizId, quizStatus,
+ *                   specimen, examBoard, paperNumber, durationMinutes, … }],
  *     count:     <number>,
  *     updatedAt: serverTimestamp,
  *   }
@@ -26,14 +26,17 @@
  *     lightweight field edit on a published paper). View/download
  *     counter bumps and draft asset churn are filtered out so the
  *     rebuild doesn't fire on every paper view.
- *   - rebuildPastPapersIndexCron: a 6-hourly safety net that also serves
- *     as the initial backfill on first deploy and corrects any drift.
+ *   - rebuildPastPapersIndexCron: an hourly safety net that also serves
+ *     as the initial backfill on first deploy and corrects any drift —
+ *     including a linked quiz switched on or off, which writes no paper.
  */
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
-const {lightEntry, lightSignature} = require("./pastPapersIndexHelpers");
+const {
+  lightEntry, lightSignature, readQuizOpen,
+} = require("./pastPapersIndexHelpers");
 
 const COLLECTION = "pastPapers";
 const INDEX_DOC = "pastPapersIndex/published";
@@ -60,7 +63,15 @@ async function rebuildPastPapersIndex(db) {
   // has since been reverted — together they emptied the public archive because
   // no paper carried the field yet. An unlabelled paper belongs in the index
   // and renders with an "Unlabelled" badge; it is not withheld.
-  const papers = snap.docs.map((d) => lightEntry(d.id, d.data()));
+  //
+  // Each attached paper's quiz is read too, so a quiz that is switched off
+  // (unpublished, or not public) lists as "quiz coming soon" rather than as a
+  // quiz that will not open. A failed read throws, and the previous index
+  // stays — never an index that guessed.
+  const quizOpen = await readQuizOpen(db, snap.docs);
+  const papers = snap.docs.map((d) => lightEntry(d.id, d.data(), {
+    quizOpen: quizOpen.get(d.id),
+  }));
   await db.doc(INDEX_DOC).set({
     papers,
     count: papers.length,
@@ -100,13 +111,16 @@ const pastPapersIndexOnWrite = onDocumentWritten(TRIGGER_OPTS, async (event) => 
   }
 });
 
-// 6-hourly safety net: initial backfill on first deploy + drift
-// correction if a trigger ever drops an event. us-central1 to match the
+// Hourly safety net: initial backfill on first deploy + drift correction if
+// a trigger ever drops an event. Hourly rather than 6-hourly because a quiz
+// switched on or off in the Quiz Editor writes no pastPapers doc, so this run
+// is what carries that change to the list. One run reads each published paper
+// and its quiz once (~140 reads), about 3,400 reads a day. us-central1 to match the
 // other scheduled crons (a scheduled job reads Firestore cross-region
 // fine via the admin SDK).
 const CRON_OPTS = {
   maxInstances: 1,
-  schedule: "every 6 hours",
+  schedule: "every 1 hours",
   region: "us-central1",
   timeoutSeconds: 120,
   memory: "256MiB",

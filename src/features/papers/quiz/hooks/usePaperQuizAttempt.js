@@ -33,6 +33,7 @@ import { clockOffset, timeUsedSeconds } from '../lib/examClock'
 import { fromServerRows, markPaper } from '../lib/attemptMarking'
 import { mergeSessions, normalizeSession, resumeIndex, selectQuestions } from '../lib/practiceSession'
 import { carryStimuli } from '../lib/stimulus'
+import { mergeResumedAnswers } from '../lib/attemptResume'
 import {
   abandonAttempt as callAbandon,
   patchAttempt as callPatch,
@@ -45,6 +46,16 @@ import { resolveVisitorId } from '../../../../utils/visitorId'
 
 const LOCAL_PREFIX = 'zedexams:paperQuizRun:'
 const PATCH_DEBOUNCE_MS = 900
+// Practice's "Question N" cursor on the Papers list. Sent at most this often
+// while a learner works, and again when the page is hidden or closed.
+const PROGRESS_THROTTLE_MS = 5000
+
+/** What the exam screen says when a hand-in could not be marked. */
+const SUBMIT_ERROR = {
+  [QUIZ_CALL.OFFLINE]: 'We could not reach the server to mark your paper. Your answers are safe. Check your connection and tap Try again.',
+  [QUIZ_CALL.UNAUTHENTICATED]: 'You were signed out, so we could not mark your paper. Your answers are safe. Sign in again, then tap Try again.',
+  [QUIZ_CALL.FAILED]: 'Something went wrong marking your paper. Your answers are safe. Tap Try again.',
+}
 
 /** The words a learner reads when a start fails. Each names a way forward. */
 const START_ERROR = {
@@ -67,7 +78,9 @@ function readLocal(paperId, uid) {
 
 function writeLocal(paperId, uid, value) {
   try {
-    window.localStorage.setItem(localKey(paperId, uid), JSON.stringify(value))
+    // `savedAtMs` lets a resume tell whether this copy is newer than the
+    // server's (attemptResume.js).
+    window.localStorage.setItem(localKey(paperId, uid), JSON.stringify({ ...value, savedAtMs: Date.now() }))
   } catch { /* private mode, quota — the server copy is the durable one */ }
 }
 
@@ -88,39 +101,92 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const [starting, setStarting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [startError, setStartError] = useState('')
+  const [submitError, setSubmitError] = useState('')
+  const [boardNote, setBoardNote] = useState(null)
   const [marked, setMarked] = useState(null)
   const [timeUsedSec, setTimeUsedSec] = useState(null)
   const [finishReason, setFinishReason] = useState('')
 
   const patchTimer = useRef(null)
-  const pendingPatch = useRef({ answers: {}, flags: null })
+  const pendingPatch = useRef({ attemptId: null, answers: {}, flags: null })
+  const progressTimer = useRef(null)
+  const pendingProgress = useRef(null)
   const startedAtRef = useRef(0)
+  // A fix-up run is a slice of the paper; its taps are not the paper's
+  // practice progress and must not overwrite the device copy of the run.
+  const fixupRef = useRef(false)
+  const questionsRef = useRef([])
+  useEffect(() => { questionsRef.current = questions }, [questions])
 
-  // Flush any queued answers on unmount. The debounce means the last tap
-  // before a learner backgrounds the app has not been sent yet, and that tap
-  // is the single most likely one to matter.
-  useEffect(() => () => {
-    if (patchTimer.current) clearTimeout(patchTimer.current)
+  /** Send whatever answers are queued, now. Fire and forget. */
+  const flushPendingPatch = useCallback(() => {
+    if (patchTimer.current) { clearTimeout(patchTimer.current); patchTimer.current = null }
+    const queued = pendingPatch.current
+    pendingPatch.current = { attemptId: null, answers: {}, flags: null }
+    if (!queued.attemptId) return
+    if (Object.keys(queued.answers).length === 0 && queued.flags == null) return
+    // A failed patch costs a cross-device resume, never the answer on screen:
+    // the local mirror holds it, and the next start merges it back in.
+    callPatch({ attemptId: queued.attemptId, answers: queued.answers, flags: queued.flags || undefined })
   }, [])
 
-  const flushPatch = useCallback((attemptId) => {
-    const queued = pendingPatch.current
-    pendingPatch.current = { answers: {}, flags: null }
-    if (!attemptId) return
-    if (Object.keys(queued.answers).length === 0 && queued.flags == null) return
-    // Fire and forget. A failed patch costs a cross-device resume, never the
-    // answer on screen — the local mirror is what the next render reads.
-    callPatch({ attemptId, answers: queued.answers, flags: queued.flags || undefined })
+  const discardPendingPatch = useCallback(() => {
+    if (patchTimer.current) { clearTimeout(patchTimer.current); patchTimer.current = null }
+    pendingPatch.current = { attemptId: null, answers: {}, flags: null }
   }, [])
 
   const queuePatch = useCallback((attemptId, patch) => {
+    if (pendingPatch.current.attemptId && pendingPatch.current.attemptId !== attemptId) flushPendingPatch()
     pendingPatch.current = {
+      attemptId,
       answers: { ...pendingPatch.current.answers, ...(patch.answers || {}) },
       flags: patch.flags ?? pendingPatch.current.flags,
     }
     if (patchTimer.current) clearTimeout(patchTimer.current)
-    patchTimer.current = setTimeout(() => flushPatch(attemptId), PATCH_DEBOUNCE_MS)
-  }, [flushPatch])
+    patchTimer.current = setTimeout(flushPendingPatch, PATCH_DEBOUNCE_MS)
+  }, [flushPendingPatch])
+
+  /** Send the queued practice cursor, now. */
+  const flushProgress = useCallback(() => {
+    if (progressTimer.current) { clearTimeout(progressTimer.current); progressTimer.current = null }
+    const queued = pendingProgress.current
+    pendingProgress.current = null
+    if (!queued) return
+    callSaveProgress(queued)
+  }, [])
+
+  /**
+   * Record practice progress for the Papers list. The WHOLE answered map of
+   * the run is sent with `replace`, so a new run of a paper does not pile onto
+   * the last one, and `finished` once the learner reaches the end.
+   */
+  const queueProgress = useCallback((answered, lastQuestionN, { finished = false, now = false } = {}) => {
+    if (!uid || fixupRef.current) return
+    pendingProgress.current = { paperId, lastQuestionN, answered, replace: true, finished }
+    if (now) { flushProgress(); return }
+    if (!progressTimer.current) progressTimer.current = setTimeout(flushProgress, PROGRESS_THROTTLE_MS)
+  }, [uid, paperId, flushProgress])
+
+  // The debounce means the last tap before a learner reloads, leaves or
+  // backgrounds the app has not been sent yet, and that tap is the single most
+  // likely one to matter. So it is sent the moment the page is hidden or
+  // closed, and when this screen goes away.
+  useEffect(() => {
+    function sendNow() {
+      flushPendingPatch()
+      flushProgress()
+    }
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') sendNow()
+    }
+    window.addEventListener('pagehide', sendNow)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', sendNow)
+      document.removeEventListener('visibilitychange', onVisibility)
+      sendNow()
+    }
+  }, [flushPendingPatch, flushProgress])
 
   /**
    * Start or resume.
@@ -136,10 +202,13 @@ export function usePaperQuizAttempt({ paperId, uid }) {
    */
   const start = useCallback(async ({ mode: nextMode, strictForward, questions: catalogue, freeSet, unlocked }) => {
     setStartError('')
+    setSubmitError('')
+    setBoardNote(null)
     setStarting(true)
     setMode(nextMode)
     setFinishReason('')
     setMarked(null)
+    fixupRef.current = false
     try {
       const exam = isExam(nextMode)
       const res = await callStart({
@@ -162,10 +231,10 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       }
 
       const data = res.data
+      const offset = clockOffset(data.attempt.serverNowMs, Date.now())
       setRecord(data.attempt)
-      setClockOffsetMs(clockOffset(data.attempt.serverNowMs, Date.now()))
+      setClockOffsetMs(offset)
       startedAtRef.current = data.attempt.startedAtMs || Date.now()
-      setResumed(Boolean(data.resumed))
 
       // Exam questions arrive stripped; practice's arrive whole (§5.1/§5.4).
       const served = Array.isArray(data.questions) && data.questions.length
@@ -174,16 +243,28 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       const bounded = exam ? served : boundToFreeSet(served, freeSet, unlocked)
       setQuestions(bounded)
 
-      const serverAnswers = data.attempt.answers || {}
-      setAnswers(serverAnswers)
+      // The server's answers, with any tap the device saved but the server
+      // never got (a page closed inside the debounce) put back on top.
+      const { answers: resumedAnswers, toPatch } = mergeResumedAnswers({
+        serverAnswers: data.attempt.answers || {},
+        serverUpdatedAtMs: data.attempt.updatedAtMs,
+        local: readLocal(paperId, uid),
+        attemptId: data.attempt.attemptId,
+        mode: nextMode,
+        clockOffsetMs: offset,
+      })
+      if (Object.keys(toPatch).length) queuePatch(data.attempt.attemptId, { answers: toPatch })
+      const carriedOn = Boolean(data.resumed) || Object.keys(resumedAnswers).length > 0
+      setResumed(carriedOn)
+      setAnswers(resumedAnswers)
       setFlags(Object.fromEntries((data.attempt.flags || []).map((id) => [id, true])))
       // A resumed PRACTICE run shows its coaching again for every question
       // already answered — the learner read it once, and hiding it now would
       // make a resume feel like a reset.
-      setRevealed(exam ? {} : Object.fromEntries(Object.keys(serverAnswers).map((id) => [id, true])))
-      setCurrentIndex(resumeIndex({ questions: bounded, answered: serverAnswers }))
-      writeLocal(paperId, uid, { attemptId: data.attempt.attemptId, mode: nextMode, answers: serverAnswers })
-      return { ok: true, resumed: Boolean(data.resumed) }
+      setRevealed(exam ? {} : Object.fromEntries(Object.keys(resumedAnswers).map((id) => [id, true])))
+      setCurrentIndex(resumeIndex({ questions: bounded, answered: resumedAnswers }))
+      writeLocal(paperId, uid, { attemptId: data.attempt.attemptId, mode: nextMode, answers: resumedAnswers })
+      return { ok: true, resumed: carriedOn }
     } finally {
       setStarting(false)
     }
@@ -201,24 +282,25 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       startedAtRef.current = Date.now()
       return { ok: true, resumed: Object.keys(local.answered).length > 0 }
     }
-  }, [paperId, uid])
+  }, [paperId, uid, queuePatch])
 
   /** Record one answer. Returns nothing — the caller already knows the verdict. */
   const choose = useCallback(({ question, index, reveal }) => {
     if (!question) return
+    // `index` is the chosen OPTION; the cursor is the question's place.
+    const position = questionsRef.current.findIndex((q) => q?.id === question.id) + 1
     setAnswers((prev) => {
       const next = { ...prev, [question.id]: index }
-      writeLocal(paperId, uid, { attemptId: record?.attemptId || null, mode, answers: next })
+      if (!fixupRef.current) {
+        writeLocal(paperId, uid, { attemptId: record?.attemptId || null, mode, answers: next })
+        // Practice's cursor for the Papers list, online or offline.
+        if (!isExam(mode)) queueProgress(next, position)
+      }
       return next
     })
     if (reveal) setRevealed((prev) => ({ ...prev, [question.id]: true }))
     if (record?.attemptId) queuePatch(record.attemptId, { answers: { [question.id]: index } })
-    else if (!isExam(mode) && uid) {
-      // Practice with no server attempt (offline start). The cursor syncs on a
-      // best-effort basis so another device can pick it up.
-      callSaveProgress({ paperId, lastQuestionN: index + 1, answered: { [question.id]: index } })
-    }
-  }, [paperId, uid, record, mode, queuePatch])
+  }, [paperId, uid, record, mode, queuePatch, queueProgress])
 
   const toggleFlag = useCallback((questionId) => {
     setFlags((prev) => {
@@ -244,21 +326,24 @@ export function usePaperQuizAttempt({ paperId, uid }) {
    */
   const submit = useCallback(async ({ questions: qs }) => {
     setSubmitting(true)
+    setSubmitError('')
     try {
-      if (record?.attemptId) flushPatch(record.attemptId)
       if (isExam(mode)) {
+        flushPendingPatch()
         if (!record?.attemptId) {
-          setStartError(START_ERROR[QUIZ_CALL.FAILED])
+          setSubmitError(SUBMIT_ERROR[QUIZ_CALL.FAILED])
           return { ok: false }
         }
         const res = await callSubmit({ attemptId: record.attemptId, answers })
         if (!res.ok) {
-          setStartError(res.reason === QUIZ_CALL.OFFLINE
-            ? 'We could not reach the server to mark your paper. Your answers are safe — try again in a moment.'
-            : START_ERROR[QUIZ_CALL.FAILED])
-          return { ok: false }
+          // Shown on the exam screen with a Try again, which submits again:
+          // the answers stay on screen and on the device, and nothing ends the
+          // attempt but a hand-in that is marked.
+          setSubmitError(SUBMIT_ERROR[res.reason] || SUBMIT_ERROR[QUIZ_CALL.FAILED])
+          return { ok: false, reason: res.reason }
         }
         const data = res.data
+        setBoardNote(data.boardNote || null)
         const m = fromServerRows(data.rows)
         setMarked(m)
         // The server returns the full questions WITH explanations at this
@@ -277,18 +362,26 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       setMarked(m)
       setTimeUsedSec(timeUsedSeconds({ startedAtMs: startedAtRef.current, submittedAtMs: Date.now() }))
       setFinishReason('completed')
-      // Practice writes no attempt (§4.2) — only topic mastery, which the
-      // server does when it has one. With no attempt there is nothing to
-      // submit, so the cursor is all that is saved.
-      if (uid) callSaveProgress({ paperId, lastQuestionN: qs.length, answered: answers })
+      if (!fixupRef.current) {
+        // Practice is not recorded (§1). A finished run is CLOSED on the
+        // server, with no score, so the next Practice starts fresh rather than
+        // resuming a run that is over; and the cursor says it is finished, so
+        // the Papers list stops offering "Question N".
+        discardPendingPatch()
+        if (record?.attemptId) callAbandon({ attemptId: record.attemptId, completed: true })
+        queueProgress(answers, qs.length, { finished: true, now: true })
+        clearLocal(paperId, uid)
+      }
       return { ok: true, marked: m }
     } finally {
       setSubmitting(false)
     }
-  }, [record, mode, answers, paperId, uid, flushPatch])
+  }, [record, mode, answers, paperId, uid, flushPendingPatch, discardPendingPatch, queueProgress])
 
   /** The exit sheet's "Leave — don't count this". The only thing that voids. */
   const abandon = useCallback(async () => {
+    discardPendingPatch()
+    setSubmitError('')
     if (record?.attemptId) await callAbandon({ attemptId: record.attemptId })
     clearLocal(paperId, uid)
     setRecord(null)
@@ -297,11 +390,13 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setRevealed({})
     setCurrentIndex(0)
     setMarked(null)
-  }, [record, paperId, uid])
+  }, [record, paperId, uid, discardPendingPatch])
 
   /** The fix-up set: the missed questions, in paper order, as practice. */
   const startFixup = useCallback((ids) => {
     const picked = selectQuestions(questions, ids)
+    fixupRef.current = true
+    setSubmitError('')
     setMode(QUIZ_MODE.PRACTICE)
     setRecord(null)
     setQuestions(picked)
@@ -315,6 +410,10 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   }, [questions])
 
   const reset = useCallback(() => {
+    discardPendingPatch()
+    fixupRef.current = false
+    setSubmitError('')
+    setBoardNote(null)
     setRecord(null)
     setAnswers({})
     setFlags({})
@@ -324,7 +423,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setResumed(false)
     setFinishReason('')
     clearLocal(paperId, uid)
-  }, [paperId, uid])
+  }, [paperId, uid, discardPendingPatch])
 
   const secondsIn = useCallback(
     () => Math.max(0, Math.floor((Date.now() - (startedAtRef.current || Date.now())) / 1000)),
@@ -343,6 +442,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     starting,
     submitting,
     startError,
+    submitError,
+    boardNote,
     marked,
     timeUsedSec,
     finishReason,
@@ -358,7 +459,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     secondsIn,
   }), [
     record, questions, answers, flags, revealed, currentIndex, clockOffsetMs, resumed,
-    starting, submitting, startError, marked, timeUsedSec, finishReason,
+    starting, submitting, startError, submitError, boardNote, marked, timeUsedSec, finishReason,
     start, choose, toggleFlag, goTo, submit, abandon, startFixup, reset, secondsIn,
   ])
 }
