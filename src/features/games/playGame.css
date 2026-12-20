@@ -1,0 +1,60 @@
+/*
+ * The game page's own screens in the learner look (2026-12-20).
+ *
+ * /games/play/:id mounted the legacy GamesShell ("ZedExams Games · Play •
+ * Learn • Level up" header, a breadcrumb that printed "Games › Games ›
+ * <title>", and neo-brutalist zx cards with near-black edges) for three
+ * screens: while the game loads, when a game is part of Premium, and for a
+ * retired or unknown game type. Every game reaches the first two, so every
+ * game had an old page. These classes draw them in the `.lhx` look, with
+ * the same back row the playable screens use.
+ */
+.lhx .lhx-gp { display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin: 0 auto; width: 100%; }
+
+/* The game's own card: mascot tile, chips, title and blurb. */
+.lhx .lhx-gp-head { display: flex; gap: 16px; align-items: flex-start; padding: 18px; }
+.lhx .lhx-gp-mascot {
+  width: 72px; height: 72px; flex-shrink: 0; border-radius: 20px;
+  display: grid; place-items: center; font-size: 40px; line-height: 1;
+  background: var(--lhx-indigo-soft);
+}
+.lhx .lhx-gp-mascot.is-mathematics { background: #fff0e8; }
+.lhx .lhx-gp-mascot.is-english { background: #e8f1ff; }
+.lhx .lhx-gp-mascot.is-science { background: #e3f7ec; }
+.lhx .lhx-gp-mascot.is-social { background: #fff6dc; }
+.lhx .lhx-gp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lhx .lhx-gp-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+}
+.lhx .lhx-gp-chip svg { width: 13px; height: 13px; }
+.lhx .lhx-gp-chip.is-premium { background: #fff6dc; color: #8a5610; }
+.lhx .lhx-gp-chip.is-free { background: #e3f7ec; color: #0e7a3e; }
+.lhx .lhx-gp-with { margin: 10px 0 0; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .lhx-gp-title { margin: 2px 0 0; font-size: 24px; font-weight: 900; line-height: 1.15; color: var(--lhx-ink); }
+.lhx .lhx-gp-desc { margin: 6px 0 0; font-size: 14.5px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
+@media (max-width: 479px) {
+  .lhx .lhx-gp-head { flex-direction: column; gap: 12px; }
+  .lhx .lhx-gp-mascot { width: 60px; height: 60px; font-size: 34px; border-radius: 18px; }
+}
+
+/* The Premium lock, the loading card and the retired-game note. */
+.lhx .lhx-gp-note { text-align: center; padding: 26px 20px; }
+.lhx .lhx-gp-note-icon {
+  width: 60px; height: 60px; margin: 0 auto; border-radius: 18px;
+  display: grid; place-items: center; font-size: 30px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+}
+.lhx .lhx-gp-note-icon svg { width: 28px; height: 28px; }
+.lhx .lhx-gp-note-icon.is-lock { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff; }
+.lhx .lhx-gp-note h2 { margin: 14px 0 0; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .lhx-gp-note p { margin: 8px auto 0; max-width: 460px; font-size: 14px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
+.lhx .lhx-gp-actions { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lhx .lhx-gp-actions .lhx-btn { min-width: 180px; }
+.lhx .lhx-gp-bob { display: inline-block; animation: lhx-gp-bob 1.6s ease-in-out infinite; }
+@keyframes lhx-gp-bob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-5px) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) { .lhx .lhx-gp-bob { animation: none; } }
