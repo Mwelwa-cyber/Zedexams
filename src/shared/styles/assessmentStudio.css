@@ -2830,14 +2830,17 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
     line-height: 1.45;
   }
 
-  /* Header: drop the on-screen "marble" banner decoration for a plain
-     exam masthead — school name, paper title, a large subject heading,
-     then a single rule under the lot. */
+  /* Header: the light grey band prints (Mahenga, 2026-12-20). It used to be
+     swapped for a white masthead with a black rule (#1283, June 2026, a look
+     choice). The textured "marble" is flattened to one light grey, the way a
+     shaded box prints from Word, so it stays cheap on ink. .sv-paper carries
+     print-color-adjust: exact, so the band prints without "Background
+     graphics". The Print / Save as PDF button prints the same band from its
+     own page (utils/assessmentToPdf.js, .banner-top). */
   .studio-v2 .sv-paper-banner {
-    background: #fff;
+    background: #ececec;
     border: 0;
-    border-bottom: 1.5pt solid #000;
-    padding: 0 0 8pt;
+    padding: 6pt 10pt;
     margin-bottom: 12pt;
   }
   .studio-v2 .sv-paper-banner-text .sv-pbn-school { font-size: 17pt; }

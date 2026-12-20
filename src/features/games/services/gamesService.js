@@ -417,6 +417,9 @@ export async function listAllGamesForAdmin() {
       type: data.type || '',
       active: data.active !== false,
       updatedAt: data.updatedAt || null,
+      // The stored record itself, so the admin screen can tell which live
+      // games are behind the app's copy (`seedChanges`). Read-only here.
+      data,
     }
   })
   return map
@@ -533,6 +536,65 @@ export async function importSeedGame(seedGame, { force = false } = {}) {
     return { id: seedGame.id, ...result }
   } catch (err) {
     console.error('importSeedGame failed', seedGame.id, err)
+    return { id: seedGame.id, outcome: 'failed', reason: err?.code || 'write_failed', error: err?.message }
+  }
+}
+
+/**
+ * Bring a LIVE game up to date with the app's own copy of it.
+ *
+ * `importSeedGame` refuses to write over a game that exists, which is right
+ * for an import and left no way to deliver a wording fix: the fix shipped in
+ * the bundle and the live record kept the old text until someone deleted the
+ * game and restored it.
+ *
+ * This writes ONLY the seed fields whose live value differs (`seedChanges`),
+ * decided inside the transaction against what Firestore holds at that moment
+ * rather than against what the screen last read. It never creates a game,
+ * never deletes anything, and never touches `active`, `createdAt` or
+ * `createdBy`, so a deactivated game stays deactivated. Scores and the
+ * leaderboard live in other collections and are not reachable from here.
+ */
+export async function updateGameFromSeed(seedGame) {
+  if (!seedGame?.id) return { id: seedGame?.id || null, outcome: 'failed', reason: 'no_id' }
+
+  // The same check an import makes: a fraction pack that is wrong renders
+  // perfectly, so it is validated before it is published.
+  if (seedGame.type === 'fraction_ladder') {
+    const [{ validateFractionPack, describePackErrors }, { FRACTION_LEVELS }] = await Promise.all([
+      import('../lib/fractionQuestionCore'),
+      import('../lib/fractionLadderCore'),
+    ])
+    const check = validateFractionPack(seedGame, { knownLevels: FRACTION_LEVELS.map((l) => l.id) })
+    if (!check.ok) {
+      console.error('updateGameFromSeed refused a malformed fraction pack', seedGame.id, check.errors)
+      return {
+        id: seedGame.id,
+        outcome: 'failed',
+        reason: `invalid_fraction_content (${check.counts.errors})`,
+        error: describePackErrors(check),
+      }
+    }
+  }
+
+  const { seedChanges } = await import('../lib/gamesSeedAdminCore')
+  const ref = doc(db, 'games', seedGame.id)
+  try {
+    const result = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref)
+      // Updating is not importing. A game that is not live is left alone;
+      // Import and Restore are the actions that create one.
+      if (!snap.exists()) return { outcome: 'skipped', reason: 'not_live' }
+      const fields = seedChanges(seedGame, snap.data() || {})
+      if (!fields.length) return { outcome: 'skipped', reason: 'already_up_to_date' }
+      const patch = { updatedAt: serverTimestamp() }
+      for (const field of fields) patch[field] = seedGame[field]
+      tx.update(ref, patch)
+      return { outcome: 'ok', fields }
+    })
+    return { id: seedGame.id, ...result }
+  } catch (err) {
+    console.error('updateGameFromSeed failed', seedGame.id, err)
     return { id: seedGame.id, outcome: 'failed', reason: err?.code || 'write_failed', error: err?.message }
   }
 }

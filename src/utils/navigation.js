@@ -71,7 +71,8 @@ export const LEARNER_ONLY_SEGMENTS = Object.freeze([
   // 'calendar', which left this list when the pre-redesign page became a
   // redirect to /timetable.
   'school-calendar',
-  'search',
+  // 'search' left this list on 2026-12-20, when /search became a redirect
+  // to /dashboard (which is listed, so the destination is still caught).
   'setup',
   'study-plan',
   // Z-Study "Study a topic" with Set as goal (/study-topic).

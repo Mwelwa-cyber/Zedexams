@@ -27,6 +27,13 @@
  *   us carry the water" gives the meaning without giving the spelling, which
  *   is the whole reason the bank carries a sentence per word.
  *
+ * A HARD STAGE HAS NO GIVEN LETTERS AT ALL (`alphabet`). The board is the
+ * whole alphabet, A to Z, and a letter can be tapped as often as the word
+ * needs it, so nothing on screen says which letters the word has or how many
+ * times. Everything else about the round is the same: the slots still show
+ * how long the word is, nothing is judged until Check, and a keyboard works
+ * as well as the tiles.
+ *
  * A miss re-queues the word LATER IN THE SAME STAGE (`REQUEUE_GAP`), with no
  * scaffolding when it returns. Getting it right the second time unaided is the
  * point of the exercise; it does not restore the first-try credit, which is
@@ -35,7 +42,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { coachFor, coachOutcome } from '../lib/spellingCoachCore'
 import { recordCorrect, recordMiss } from '../lib/spellingStagesCore'
-import { guessFrom, tilesWithDecoys } from '../lib/wordBuilderCore'
+import { alphabetTiles, guessFrom, tilesWithDecoys } from '../lib/wordBuilderCore'
 import { fillGap } from '../lib/spellingContentCore'
 import { playCorrect, playWrong } from '../lib/gameSounds'
 import BreakItUpCoach from './BreakItUpCoach'
@@ -64,6 +71,7 @@ export default function SpellingRound({
   band = null,
   chapterTitle = '',
   grade = null,
+  alphabet = false,
   session,
   startIndex = 0,
   initialFirstTry = 0,
@@ -107,7 +115,7 @@ export default function SpellingRound({
   /* ── set up each word ────────────────────────────────────────────── */
   useEffect(() => {
     if (!item) return
-    setTiles(tilesWithDecoys(item.word))
+    setTiles(alphabet ? alphabetTiles() : tilesWithDecoys(item.word))
     setPlaced([])
     setVerdict(null)
     setCoach(null)
@@ -154,7 +162,9 @@ export default function SpellingRound({
   const place = (tileIndex) => {
     if (verdict === 'ok' || coach || !item) return
     if (tiles[tileIndex]?.used || placed.length >= answer.length) return
-    setTiles(tiles.map((t, i) => (i === tileIndex ? { ...t, used: true } : t)))
+    // On the full alphabet a tile is never used up: a word may need the same
+    // letter twice, and a tile that vanished would say how many times.
+    if (!alphabet) setTiles(tiles.map((t, i) => (i === tileIndex ? { ...t, used: true } : t)))
     setPlaced([...placed, tileIndex])
     // A learner correcting themselves clears the previous verdict rather than
     // leaving a red panel above a fresh attempt.
@@ -165,7 +175,7 @@ export default function SpellingRound({
     if (verdict === 'ok' || coach || !placed.length) return
     const last = placed[placed.length - 1]
     setPlaced(placed.slice(0, -1))
-    setTiles(tiles.map((t, i) => (i === last ? { ...t, used: false } : t)))
+    if (!alphabet) setTiles(tiles.map((t, i) => (i === last ? { ...t, used: false } : t)))
     setVerdict(null)
   }
 
@@ -183,6 +193,10 @@ export default function SpellingRound({
    * keystroke claims the matching unused tile, so the same decoy rules and the
    * same letter counts apply, and a letter the word does not have does nothing
    * at all rather than being recorded as a mistake.
+   *
+   * On the full alphabet every letter has a tile and none is used up, so any
+   * letter key types. The tiles stay on screen all the same: a phone has no
+   * keyboard, and a computer's may have a key that does not work.
    */
   useEffect(() => {
     if (!item || coach) return undefined
@@ -331,7 +345,7 @@ export default function SpellingRound({
           total={stageSize}
           score={firstTryRef.current * POINTS_PER_WORD}
           label={`Word ${Math.min(stageSize, doneCount + 1)} of ${stageSize}`}
-          tags={['Spelling', stageLabel]}
+          tags={alphabet ? ['Spelling', stageLabel, 'Full alphabet'] : ['Spelling', stageLabel]}
         />
       </div>
 
@@ -388,7 +402,16 @@ export default function SpellingRound({
         })}
       </div>
 
-      <div className="lhx-sp-tiles">
+      {alphabet && (
+        <p className="lhx-sp-lab lhx-sp-allletters">
+          All 26 letters <span className="lhx-sp-lab-n">Use a letter as often as you need</span>
+        </p>
+      )}
+      <div
+        className={alphabet ? 'lhx-sp-tiles is-alphabet' : 'lhx-sp-tiles'}
+        role={alphabet ? 'group' : undefined}
+        aria-label={alphabet ? 'Alphabet, A to Z' : undefined}
+      >
         {tiles.map((tile, i) => (
           <button
             key={i}

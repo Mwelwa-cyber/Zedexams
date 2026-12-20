@@ -115,6 +115,96 @@ export function isRestorableRow(row) {
   return !!row?.inSeed && row?.status === STATUS.DELETED
 }
 
+/* ── updating a live game from the app's copy ─────────────────────────
+ *
+ * Importing copies a seed game into Firestore ONCE. After that the two
+ * drift: a wording fix made in `gamesSeed.js` ships in the bundle and never
+ * reaches the live record, because the importer refuses to write over a
+ * game that exists. Until this section the only way to bring a live game
+ * up to date was to delete it permanently and restore it.
+ *
+ * An update writes ONLY the fields where the two differ, and never these:
+ */
+export const NEVER_UPDATED_FIELDS = Object.freeze([
+  // The document's own name, not a field on it.
+  'id',
+  // Whether learners can see the game is an admin's decision made on this
+  // screen (Deactivate). Every seed game says `active: true`, so copying it
+  // would quietly switch a deactivated game back on.
+  'active',
+])
+
+/** A value as text that reads the same whatever order its keys were stored in. */
+export function stableText(value) {
+  if (Array.isArray(value)) return `[${value.map(stableText).join(',')}]`
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort()
+      .filter((key) => value[key] !== undefined)
+      .map((key) => `${JSON.stringify(key)}:${stableText(value[key])}`).join(',')}}`
+  }
+  return value === undefined ? 'null' : JSON.stringify(value)
+}
+
+/**
+ * The seed fields whose live value is different, in the seed's own order.
+ *
+ * Only fields the SEED carries are compared. What the live record has and
+ * the seed does not (`createdAt`, `createdBy`, `updatedAt`, anything an admin
+ * added by hand) is not a difference and is never touched.
+ *
+ * `live` is the stored document's data. With none to compare against the
+ * answer is "no differences", so a failed or partial read can never offer an
+ * update.
+ */
+export function seedChanges(seedGame, live) {
+  if (!seedGame || !live || typeof live !== 'object') return []
+  return Object.keys(seedGame).filter((key) => (
+    !NEVER_UPDATED_FIELDS.includes(key)
+    && seedGame[key] !== undefined
+    && stableText(seedGame[key]) !== stableText(live[key])
+  ))
+}
+
+/** Plain names for the fields an admin is told about. */
+const FIELD_NAME = Object.freeze({
+  title: 'title',
+  description: 'description',
+  questions: 'questions',
+  timer: 'timer',
+  points: 'points',
+  difficulty: 'difficulty',
+  cbc_topic: 'topic',
+  subject: 'subject',
+  grade: 'grade',
+  type: 'game type',
+})
+
+/** "description", "description and questions", "title, description and questions". */
+export function describeChanges(fields = []) {
+  const names = fields.map((field) => FIELD_NAME[field] || field)
+  if (names.length <= 1) return names[0] || ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** Is this a live (or inactive) seed game whose record is behind the app's copy? */
+export function isUpdatableRow(row) {
+  return !!row?.inSeed && isFirestoreRow(row) && Array.isArray(row?.changes) && row.changes.length > 0
+}
+
+/**
+ * The confirmation copy for an update. It names the game and exactly the
+ * fields that will be written, because "update" on its own does not say
+ * whether the questions are about to change.
+ */
+export function updateConfirmCopy(row) {
+  const what = describeChanges(row?.changes || [])
+  return {
+    title: `Update ${row?.title || 'this game'} from the app's copy?`,
+    body: `This replaces the live game's ${what} with the version built into the app.`,
+    note: 'Nothing is deleted. Scores, the leaderboard and whether the game is switched on stay as they are.',
+  }
+}
+
 /**
  * Merge the seed catalogue and the live collection into one row list.
  *
@@ -150,6 +240,9 @@ export function buildRows({ seed = [], existing = undefined, deletedIds = null }
       status: resolveStatus({ inSeed: true, doc, existing, deleted: deleted.has(game.id) }),
       doc,
       seed: game,
+      // What an update from the app's copy would write. Empty when the live
+      // record already matches, and when its data was not read.
+      changes: doc ? seedChanges(game, doc.data) : [],
     }
   })
 
@@ -166,6 +259,7 @@ export function buildRows({ seed = [], existing = undefined, deletedIds = null }
       status: resolveStatus({ inSeed: false, doc, existing }),
       doc,
       seed: null,
+      changes: [],
     }))
     .sort((a, b) => String(a.title).localeCompare(String(b.title)))
 
@@ -332,6 +426,13 @@ export function describeSummary(kind, summary) {
     return [
       `${s.ok} deleted`,
       `${s.skipped} already missing`,
+      `${s.failed} failed`,
+    ]
+  }
+  if (kind === 'update') {
+    return [
+      `${s.ok} updated`,
+      `${s.skipped} already up to date`,
       `${s.failed} failed`,
     ]
   }

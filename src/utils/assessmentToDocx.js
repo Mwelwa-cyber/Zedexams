@@ -1149,11 +1149,16 @@ async function renderBlock(block, stats = null) {
   }
 }
 
-// The banner paragraphs (school / title / subject / paper) for the paper's real
-// Word header. Word can't reproduce the preview's marble banner, so we render
-// the same 2–4 line centred stack the body version used, capped with a thin
-// rule that divides the header region from the body — mirroring the bottom edge
-// of the preview's `.sv-paper-banner` box.
+// The banner (school / title / subject / paper) for the paper's real Word
+// header. Word can't reproduce the preview's textured "marble" banner, so the
+// centred 2–4 line stack sits in one borderless table cell shaded a flat light
+// grey (2026-12-20, the owner's ask: the band prints, like a shaded box made in
+// Word) — the same #ececec the print window gives `.banner-top`. A cell, not
+// paragraph shading, because Word joins shaded paragraphs into one box but
+// LibreOffice leaves white gaps at each paragraph's spacing. A thin rule under
+// the band divides the header region from the body, as before.
+const HEADER_BAND_FILL = 'ECECEC'
+
 function headerParagraphs(b, logoRun = null) {
   if (!b) return []
   // A paper that chose header design A, B or D (paperHeaderDesign.js). The
@@ -1165,21 +1170,44 @@ function headerParagraphs(b, logoRun = null) {
   if (logoRun) {
     out.push(centeredPara([logoRun], { spacing: { after: 40 } }))
   }
-  out.push(centeredPara(runText((b.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 32 }), { spacing: { after: 40 } }))
+  // The band must not make the header taller than it was before it had a fill,
+  // or the body reflows and a question can move to the next page (vr-006 did).
+  // Its 3pt top margin is paid for by 1pt less under the school name and no
+  // spacing after the last line (2pt), so the header is exactly as tall.
+  const last = b.paperName ? 'paper' : b.subject ? 'subject' : 'title'
+  const after = (key) => (key === last ? 0 : 40)
+  out.push(centeredPara(runText((b.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 32 }), { spacing: { after: 20 } }))
   // School identity lines from Teacher Settings → My School (all optional).
   const addressLine = [b.address, b.emisNumber ? `EMIS: ${b.emisNumber}` : '']
     .filter(Boolean).join(' · ')
   if (addressLine) out.push(centeredPara(runText(addressLine, { size: 18 }), { spacing: { after: 30 } }))
   if (b.motto) out.push(centeredPara(runText(`“${b.motto}”`, { italics: true, size: 18 }), { spacing: { after: 40 } }))
-  out.push(centeredPara(runText(b.title, { bold: true, size: 22 }), { spacing: { after: 40 } }))
-  if (b.subject) out.push(centeredPara(runText(b.subject, { bold: true, size: 24 }), { spacing: { after: 40 } }))
-  if (b.paperName) out.push(centeredPara(runText(b.paperName, { bold: true, size: 22 }), { spacing: { after: 40 } }))
-  out.push(new Paragraph({
-    children: [runText('')],
-    border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 1 } },
-    spacing: { after: 60 },
-  }))
-  return out
+  out.push(centeredPara(runText(b.title, { bold: true, size: 22 }), { spacing: { after: after('title') } }))
+  if (b.subject) out.push(centeredPara(runText(b.subject, { bold: true, size: 24 }), { spacing: { after: after('subject') } }))
+  if (b.paperName) out.push(centeredPara(runText(b.paperName, { bold: true, size: 22 }), { spacing: { after: after('paper') } }))
+  const band = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    columnWidths: [TabStopPosition.MAX],
+    rows: [new TableRow({
+      children: [new TableCell({
+        width: { size: TabStopPosition.MAX, type: WidthType.DXA },
+        borders: NO_BORDER,
+        shading: { fill: HEADER_BAND_FILL, color: 'auto' },
+        // Twentieths of a point: 3pt above the school name, 8pt either side,
+        // nothing below (see the height note above).
+        margins: { top: 60, bottom: 0, left: 160, right: 160 },
+        children: out,
+      })],
+    })],
+  })
+  return [
+    band,
+    new Paragraph({
+      children: [runText('')],
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 1 } },
+      spacing: { after: 60 },
+    }),
+  ]
 }
 
 // Column widths for a full-width design table, from relative weights.

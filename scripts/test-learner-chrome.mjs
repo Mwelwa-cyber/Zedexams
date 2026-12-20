@@ -76,7 +76,6 @@ const app = readFileSync(resolve(root, 'src/app/App.jsx'), 'utf8')
  */
 const STILL_ON_LEGACY_CHROME = new Set([
   '/results/:resultId',  // ditto, same quiz surface
-  '/search',             // no replacement yet
   // Reached through <OfflineRoute />, which gives a TEACHER the teacher shell
   // (that arm is done) and everyone else the legacy Navbar. Still listed
   // because a learner still gets it — the entry is the learner work left.
@@ -221,5 +220,5 @@ assert.ok(
 console.log(
   `learner-chrome: ok — ${mountsNavbar.size} learner route(s) still on the legacy chrome`
   + ` (10 → 9 when /notes/:id came off, 9 → 5 when the four superseded`
-  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, then the lesson player brought its own chrome), /notes/:id is clean.`,
+  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, then the lesson player brought its own chrome), /notes/:id is clean.`,
 )

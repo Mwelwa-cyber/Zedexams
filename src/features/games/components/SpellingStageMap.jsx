@@ -273,6 +273,9 @@ export default function SpellingStageMap({
                       <span className="lhx-sp-node-info">
                         <span className="lhx-sp-node-name">{node.title || `Stage ${node.stage}`}</span>
                         {node.state === 'current' && <span className="lhx-sp-node-chip">Start here</span>}
+                        {/* One of the chapter's last stages: the board is the
+                            whole alphabet, not the word's own letters. */}
+                        {node.hard && <span className="lhx-sp-node-hard">Hard · all 26 letters</span>}
                         {node.state === 'done' && <Stars count={node.stars} />}
                         {locked && (
                           <span className="lhx-sp-node-sub">
@@ -374,6 +377,7 @@ export function StageIntroSheet({
   resume = null,
   sounds = null,
   best = 0,
+  alphabet = false,
   onStart,
   onResume,
   onReplayPrevious,
@@ -401,6 +405,12 @@ export function StageIntroSheet({
         <p className="lhx-sp-sheet-sub">
           {chapter ? `${chapter.title} · Chapter ${chapter.index}` : 'The words you keep missing'}
         </p>
+        {alphabet && (
+          <p className="lhx-sp-sheet-hard">
+            <b>Hard stage</b>
+            You get all 26 letters, not just the letters in the word.
+          </p>
+        )}
 
         <div className="lhx-sp-sheet-stats">
           <div><b>{words.length}</b><span>words</span></div>
@@ -424,7 +434,11 @@ export function StageIntroSheet({
           <h3>How to play</h3>
           <ol>
             <li>Listen to the word.</li>
-            <li>Build it with the letter tiles.</li>
+            <li>
+              {alphabet
+                ? 'Spell it from the whole alphabet. Use a letter as often as you need.'
+                : 'Build it with the letter tiles.'}
+            </li>
             <li>Tap Check. A missed word comes back later in the stage.</li>
           </ol>
         </div>

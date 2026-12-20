@@ -51,6 +51,7 @@ import {
   buildStageMap,
   chapterForStage,
   chapterTableFor,
+  isHardStage,
   recordStageStars,
   starsFor,
   wordsForStage,
@@ -275,6 +276,7 @@ export default function WordBuilderGame({ game }) {
     setScreen('round')
     emit(stage === TRICKY_STAGE ? 'tricky_stage_started' : 'stage_started', {
       stage, band: chapter?.id || null, replay: starsFor(progress.stars, stage) > 0,
+      alphabet: isHardStage(map.chapters, stage),
     })
   }
 
@@ -456,6 +458,7 @@ export default function WordBuilderGame({ game }) {
               words={pending.words}
               fromPool={pending.fromPool}
               resume={pending.resume}
+              alphabet={isHardStage(map.chapters, pending.stage)}
               best={pending.stage === TRICKY_STAGE ? 0 : starsFor(progress.stars, Number(pending.stage))}
               onClose={() => { setPending(null); setScreen('map') }}
               sounds={sounds && sounds.stage === pending.stage ? sounds : null}
@@ -478,6 +481,7 @@ export default function WordBuilderGame({ game }) {
             band={active.band}
             chapterTitle={active.chapter?.title || ''}
             grade={grade}
+            alphabet={isHardStage(map.chapters, active.stage)}
             session={active.session}
             startIndex={active.startIndex}
             initialFirstTry={active.firstTryCorrect}
