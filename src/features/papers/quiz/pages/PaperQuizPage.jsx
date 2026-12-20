@@ -32,7 +32,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../../firebase/config'
@@ -63,6 +63,7 @@ import { fromServerRows, markPaper } from '../lib/attemptMarking'
 import { correctIndexOf } from '../lib/answerKey'
 import { resumeIndex } from '../lib/practiceSession'
 import { usePaperQuizAttempt } from '../hooks/usePaperQuizAttempt'
+import { modeFromSearch } from '../../lib/carryOnCore'
 import { listPaperAttempts, summarizeAttempts } from '../services/paperQuizHistory'
 import PaperQuizCover from '../components/PaperQuizCover'
 import QuizRunner from '../components/QuizRunner'
@@ -94,7 +95,10 @@ export default function PaperQuizPage() {
   const [catalogueQuestions, setCatalogueQuestions] = useState([])
   const [history, setHistory] = useState(null)
   const [screen, setScreen] = useState(SCREEN.COVER)
-  const [mode, setMode] = useState(QUIZ_MODE.EXAM)
+  // `?mode=practice` (the Papers list's Carry on card) opens the cover on the
+  // run the learner is continuing; Start then resumes it. Exam otherwise.
+  const [searchParams] = useSearchParams()
+  const [mode, setMode] = useState(() => modeFromSearch(searchParams))
   const [strictForward, setStrictForward] = useState(false)
   const [bookmarked, setBookmarked] = useState(false)
   const modeReported = useRef(null)

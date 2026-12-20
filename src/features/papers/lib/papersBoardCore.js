@@ -8,7 +8,7 @@
  * grade per Lusaka week.
  */
 
-import { lusakaParts, shiftDayKey, lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
+import { LUSAKA_UTC_OFFSET_MS, lusakaParts, shiftDayKey, lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 
 export const BOARD_SIZE = 50
 export const TOP_LIST = 10
@@ -166,9 +166,31 @@ export function youCard({ lastWeek = false, entry = null, rank = null, ranked = 
   return { head, line, next }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Milliseconds until the next Lusaka midnight, at least 1. The board page
+ * re-reads "now" then, so a page left open over Sunday night moves to the new
+ * week (and its "days left" ticks down) without a reload.
+ */
+export function msUntilLusakaMidnight(now = new Date()) {
+  const t = now instanceof Date ? now.getTime() : Number(now)
+  if (!Number.isFinite(t)) return DAY_MS
+  const into = ((t + LUSAKA_UTC_OFFSET_MS) % DAY_MS + DAY_MS) % DAY_MS
+  return Math.max(1, DAY_MS - into)
+}
+
+/**
+ * How points are earned, in one plain line for the page: a whole paper in
+ * exam mode, which a free plan cannot sit (it practises a paper's free part).
+ * The rule is the server's (functions/papersLeaderboard); this only says it.
+ */
+export const EXAM_POINTS_LINE =
+  'Points come only from finishing a whole paper in exam mode. On the free plan you can practise the free part of a paper; sitting the whole paper as an exam needs a paid plan.'
+
 /** The Papers card's line. */
 export function cardLine({ grade, entry = null, rank = null }) {
   const g = grade ? `Grade ${grade}` : 'your grade'
-  if (!entry) return `Finish a paper to join ${g} this week`
+  if (!entry) return `Finish a whole paper in exam mode to join ${g} this week`
   return rank ? `You are ${ordinal(rank)} in ${g} this week` : `You have ${Math.round(Number(entry.points) || 0)} points this week`
 }
