@@ -33,7 +33,6 @@ import { backgroundClass } from '../../../shared/utils/learnerBackground.js'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
 import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import LearnerBottomNav from './LearnerBottomNav'
-import { OfflineBadge } from './LearnerPrimitives'
 import PlanReminder from './PlanReminder'
 import LearnerTrialCard from './LearnerTrialCard'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
@@ -102,7 +101,6 @@ export default function LearnerShell({ children }) {
   return (
     <div className={rootClass}>
       <div className={wide ? 'lhx-page lhx-page-wide' : 'lhx-page'}>
-        {offline && <OfflineBadge />}
         {/* No Suspense fallback: a banner that flashes a skeleton on every
             navigation would be worse than one that appears a moment late,
             and for almost everyone it never appears at all. */}

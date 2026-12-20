@@ -65,6 +65,7 @@ import '../papersTheme.css'
 import '../zStudyPaperPage.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import PaperOutline from '../components/viewer/PaperOutline'
 import {
   ArrowLeft,
   BookmarkSquareIcon,
@@ -916,11 +917,7 @@ export default function PastPaperViewer() {
                         </button>
                       </div>
                       <FullBleed>
-                        <Suspense fallback={
-                          <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex items-center justify-center theme-text-muted text-sm">
-                            Loading paper…
-                          </div>
-                        }>
+                        <Suspense fallback={<PaperOutline />}>
                           <PdfPageStream
                             url={paperUrl}
                             title={paper.title}
@@ -1065,7 +1062,7 @@ export default function PastPaperViewer() {
                   />
                 </div>
               ) : (
-                <p className="theme-text-muted text-sm py-12 text-center">Loading paper…</p>
+                <PaperOutline />
               )
             )}
             {previewSource.kind === 'images' && (
