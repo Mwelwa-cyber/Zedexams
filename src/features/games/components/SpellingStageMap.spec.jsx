@@ -22,7 +22,9 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-import SpellingStageMap, { StageIntroSheet, stageMinutes, twoStarRange } from './SpellingStageMap'
+import SpellingStageMap, {
+  StageIntroSheet, TRAIL_ROW, TRAIL_X, chapterCounts, chapterStatus, stageMinutes, trailPath, twoStarRange,
+} from './SpellingStageMap'
 
 const CHAPTER = {
   id: 'ch1', index: 1, total: 1, title: 'Sound it out', blurb: 'Words that behave.',
@@ -68,12 +70,21 @@ describe('SpellingStageMap header', () => {
 })
 
 describe('SpellingStageMap stage to play', () => {
-  it('labels the current stage "Play now", right under its circle', () => {
+  it('marks the current stage "Start here", beside its circle', () => {
     renderMap()
     const circle = screen.getByRole('button', { name: 'Stage 1, play now' })
     expect(circle.className).toContain('is-current')
-    expect(circle.nextElementSibling.className).toBe('lhx-sp-node-lab')
-    expect(circle.nextElementSibling.textContent).toBe('Play now')
+    const info = circle.nextElementSibling
+    expect(info.className).toBe('lhx-sp-node-info')
+    expect(info.querySelector('.lhx-sp-node-name').textContent).toBe('Stage 1')
+    expect(info.querySelector('.lhx-sp-node-chip').textContent).toBe('Start here')
+  })
+
+  it('says what opens a locked stage, and keeps it out of reach', () => {
+    renderMap()
+    const locked = screen.getByRole('button', { name: /Stage 2, locked/ })
+    expect(locked).toBeDisabled()
+    expect(locked.nextElementSibling).toHaveTextContent('Opens after stage 1')
   })
 
   it('leaves room under the circle for everything it paints outside its box', () => {
@@ -98,6 +109,160 @@ describe('SpellingStageMap on a wide screen', () => {
     expect(/\n\.lhx-page \{[^}]*display: flex;[^}]*flex-direction: column;/.test(page)).toBe(true)
     const storyTrail = readFileSync('src/features/games/components/StoryTrailGame.jsx', 'utf8')
     expect(storyTrail).toMatch(/className=\{`lhx-page [^`]*`\}>\s*\{screen === 'map' && \(\s*<>\s*<SpellingStageMap/)
+  })
+})
+
+describe('SpellingStageMap, one chapter at a time', () => {
+  const done = (stage, stars, extra = {}) => ({ id: `s${stage}`, kind: 'stage', stage, state: 'done', stars, ...extra })
+  const ONE = {
+    id: 'ch1', index: 1, total: 3, title: 'Sound it out', blurb: 'Words that behave.',
+    locked: false, progressPct: 100, nodes: [done(1, 3), done(2, 2)],
+  }
+  const TWO = {
+    id: 'ch2', index: 2, total: 3, title: 'Double trouble', blurb: 'Double letters.',
+    locked: false, progressPct: 33,
+    nodes: [
+      done(3, 3, { title: 'Double l and s' }),
+      { id: 'tricky', kind: 'tricky', state: 'tricky', words: 4 },
+      { id: 's4', kind: 'stage', stage: 4, state: 'current', stars: 0, title: 'Adding -ing' },
+      { id: 's5', kind: 'stage', stage: 5, state: 'locked', stars: 0 },
+    ],
+  }
+  const THREE = {
+    id: 'ch3', index: 3, total: 3, title: 'Silent letters', blurb: '',
+    locked: true, progressPct: 0,
+    nodes: [{ id: 's6', kind: 'stage', stage: 6, state: 'locked', stars: 0 }],
+  }
+  const BIG = { chapters: [ONE, TWO, THREE], currentStage: 4, currentChapter: TWO, totalStars: 8 }
+  const big = (props = {}) => renderMap({ map: BIG, ...props })
+
+  it('opens on the chapter the learner is in, and draws only its stops', () => {
+    big()
+    expect(screen.getByRole('heading', { level: 2, name: 'Double trouble' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Stage 4, play now' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Stage 1,/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Stage 6,/ })).toBeNull()
+    const card = screen.getByRole('region', { name: 'This chapter' })
+    expect(card).toHaveTextContent('Chapter 2 of 3')
+    expect(card).toHaveTextContent('1 of 3 stages done')
+    expect(card).toHaveTextContent('2 to go')
+  })
+
+  it('names each stop, with stars, the practice stop and the trophy', () => {
+    big()
+    const stages = screen.getByRole('region', { name: 'Stages in this chapter' })
+    expect(stages).toHaveTextContent('Double l and s')
+    expect(stages).toHaveTextContent('Adding -ing')
+    expect(stages).toHaveTextContent('Stage 5')
+    expect(stages).toHaveTextContent('Tricky words')
+    expect(stages).toHaveTextContent('4 words to fix')
+    expect(stages).toHaveTextContent('Chapter 2 trophy')
+    expect(stages).toHaveTextContent('Finish all 3 stages')
+    const key = screen.getByRole('list', { name: 'Key' })
+    expect([...key.children].map((li) => li.textContent)).toEqual(['Done', 'Practice stop', 'Next', 'Locked'])
+  })
+
+  it('the chapter list moves to another chapter, a locked one too', () => {
+    big()
+    const nav = screen.getByRole('navigation', { name: 'Chapters' })
+    const buttons = [...nav.querySelectorAll('button')]
+    expect(buttons.map((b) => b.querySelector('.lhx-sp-chapnav-s').textContent)).toEqual(['Done', '1 of 3', 'Locked'])
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(buttons[0])
+    expect(screen.getByRole('heading', { level: 2, name: 'Sound it out' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Stage 1, cleared with 3 of 3 stars/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Stages in this chapter' })).toHaveTextContent('You won it!')
+    fireEvent.click(buttons[2])
+    expect(screen.getByRole('button', { name: /Stage 6, locked/ })).toBeDisabled()
+  })
+
+  it('"Next up" plays the stage to play, from any chapter', () => {
+    const picked = []
+    big({ onPickStage: (stage, chapter) => picked.push([stage, chapter.id]), nextMeta: ['8 words', 'About 3 min'] })
+    const next = screen.getByRole('region', { name: 'Next up' })
+    expect(next).toHaveTextContent('Stage 4: Adding -ing')
+    expect(next).toHaveTextContent('8 words')
+    fireEvent.click(screen.getAllByRole('button', { name: /Sound it out/ })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Play stage 4' }))
+    expect(picked).toEqual([[4, 'ch2']])
+  })
+
+  it('shows the grade, and the subject, line and How to play a game passes', () => {
+    big({ subject: 'English', description: 'Hear a word, then build it.', howTo: ['Listen.', 'Build.', 'Check.'] })
+    const about = document.querySelector('.lhx-sp-map-about')
+    expect(about).toHaveTextContent('Grade 7')
+    expect(about).toHaveTextContent('English')
+    expect(about).toHaveTextContent('Hear a word, then build it.')
+    const how = screen.getByRole('region', { name: 'How to play' })
+    expect([...how.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Listen.', 'Build.', 'Check.'])
+  })
+
+  it('a map with one chapter has no chapter list, and no Next up once everything is done', () => {
+    const all = { ...ONE, total: 1 }
+    renderMap({ map: { chapters: [all], currentStage: null, currentChapter: all, totalStars: 5 } })
+    expect(screen.queryByRole('navigation', { name: 'Chapters' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Next up' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Stages in this chapter' })).toHaveTextContent('You won it!')
+  })
+
+  it('counts a chapter and words its place in the list', () => {
+    expect(chapterCounts(TWO)).toEqual({ total: 3, done: 1, left: 2 })
+    expect(chapterStatus(ONE)).toBe('Done')
+    expect(chapterStatus(TWO)).toBe('1 of 3')
+    expect(chapterStatus(THREE)).toBe('Locked')
+  })
+})
+
+describe('the trail behind the stops', () => {
+  it('is one curve through each row, from track to track', () => {
+    expect(trailPath(0, 0)).toBe('')
+    const d = trailPath(0, 2)
+    expect(d.startsWith(`M ${TRAIL_X.right} ${TRAIL_ROW / 2}`)).toBe(true)
+    expect(d.match(/ C /g)).toHaveLength(2)
+    expect(d.endsWith(`${TRAIL_X.right} ${2 * TRAIL_ROW + TRAIL_ROW / 2}`)).toBe(true)
+    expect(d).toContain(`${TRAIL_X.left} ${TRAIL_ROW + TRAIL_ROW / 2}`)
+  })
+
+  it('is green as far as the stage to play, and dotted ahead', () => {
+    const TWO = {
+      id: 'c', index: 1, total: 1, title: 'T', blurb: '', locked: false, progressPct: 50,
+      nodes: [
+        { id: 'a', kind: 'stage', stage: 1, state: 'done', stars: 3 },
+        { id: 'b', kind: 'stage', stage: 2, state: 'current', stars: 0 },
+        { id: 'c', kind: 'stage', stage: 3, state: 'locked', stars: 0 },
+      ],
+    }
+    renderMap({ map: { chapters: [TWO], currentStage: 2, currentChapter: TWO, totalStars: 3 } })
+    // Three stages and the trophy: four rows.
+    expect(document.querySelector('.lhx-sp-trail-ahead').getAttribute('d')).toBe(trailPath(0, 3))
+    expect(document.querySelector('.lhx-sp-trail-done').getAttribute('d')).toBe(trailPath(0, 1))
+    expect(document.querySelector('.lhx-sp-path').style.height).toBe(`${4 * TRAIL_ROW}px`)
+  })
+
+  it('the styles put each circle on the track the curve runs through', () => {
+    has(`.lhx .lhx-sp-node.is-left > .lhx-sp-circ { left: ${TRAIL_X.left}%; }`)
+    has(`.lhx .lhx-sp-node.is-right > .lhx-sp-circ { left: ${TRAIL_X.right}%; }`)
+    has(`.lhx .lhx-sp-node { position: relative; height: ${TRAIL_ROW}px; margin: 0; }`)
+    has('vector-effect: non-scaling-stroke;')
+  })
+})
+
+describe('the stage map on a computer', () => {
+  it('is two columns from 1000px, on a page Spelling and Story Trail widen', () => {
+    const wide = css.slice(css.indexOf('@media (min-width: 1000px)'))
+    expect(wide).toMatch(/\.lhx \.lhx-page\.lhx-sp-wide-page \{ max-width: 1040px; \}/)
+    expect(wide).toMatch(/grid-template-columns: minmax\(0, 1fr\) 340px;/)
+    expect(wide).toMatch(/\.lhx-sp-stages \{ grid-column: 1; grid-row: 1 \/ span 5; \}/)
+    const spelling = readFileSync('src/features/games/components/WordBuilderGame.jsx', 'utf8')
+    expect(spelling).toMatch(/className=\{`lhx-page \$\{screen === 'map' \|\| screen === 'intro' \? 'lhx-sp-wide-page' : ''\}`\}/)
+    const storyTrail = readFileSync('src/features/games/components/StoryTrailGame.jsx', 'utf8')
+    expect(storyTrail).toMatch(/screen === 'map' \? 'lhx-sp-wide-page'/)
+  })
+
+  it('keeps Next up at the bottom of a phone screen, and a card in the column on a computer', () => {
+    has('.lhx .lhx-sp-nextup {\n  position: sticky; bottom: 12px; z-index: 5;')
+    const wide = css.slice(css.indexOf('@media (min-width: 1000px)'))
+    expect(wide).toMatch(/\.lhx-sp-nextup \{\s*position: static;/)
   })
 })
 
