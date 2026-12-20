@@ -213,6 +213,34 @@
 }
 .lhx .lhx-sp-sheet-tricky b { display: block; margin-bottom: 3px; }
 
+/* The start sheet's "about 3 min", how to play, star rules and Z's tip. */
+.lhx .lhx-sp-sheet-meta {
+  margin: -4px 16px 12px; text-align: center;
+  font-size: 13px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx .lhx-sp-sheet-meta-stars { color: #f5a623; letter-spacing: 1px; }
+.lhx .lhx-sp-sheet-how {
+  margin: 0 16px 12px; padding: 12px 14px; border-radius: 14px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-ink);
+}
+.lhx .lhx-sp-sheet-how h3 { margin: 0 0 6px; font-size: 13.5px; font-weight: 900; color: var(--lhx-indigo-text); }
+.lhx .lhx-sp-sheet-how ol { margin: 0; padding-left: 20px; font-size: 13.5px; font-weight: 700; line-height: 1.55; }
+.lhx .lhx-sp-sheet-rules {
+  list-style: none; margin: 0 16px 12px; padding: 0;
+  font-size: 13.5px; font-weight: 700; line-height: 1.4; color: var(--lhx-ink);
+}
+.lhx .lhx-sp-sheet-rules li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.lhx .lhx-sp-sheet-rule-stars { flex: 0 0 auto; width: 52px; color: #f5a623; font-size: 15px; letter-spacing: 1px; }
+.lhx .lhx-sp-sheet-rule-stars i { font-style: normal; color: var(--lhx-line); }
+.lhx .lhx-sp-sheet-tip {
+  display: flex; align-items: flex-end; gap: 10px;
+  margin: 0 16px 14px; padding: 10px 12px; border-radius: 14px;
+  background: var(--lhx-amber-wash); border: 1px solid var(--lhx-amber-line); color: var(--lhx-amber-ink);
+}
+.lhx .lhx-sp-sheet-tip img { flex: 0 0 auto; width: 40px; height: auto; }
+.lhx .lhx-sp-sheet-tip p { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.lhx .lhx-sp-sheet-tip b { display: block; font-weight: 900; }
+
 /* The stage's saved word sounds coming onto the phone (intro sheet). */
 .lhx .lhx-sp-sheet-sounds {
   margin: -4px 16px 12px; text-align: center;

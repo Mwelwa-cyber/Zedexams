@@ -440,6 +440,7 @@ export default function WordBuilderGame({ game }) {
               words={pending.words}
               fromPool={pending.fromPool}
               resume={pending.resume}
+              best={pending.stage === TRICKY_STAGE ? 0 : starsFor(progress.stars, Number(pending.stage))}
               onClose={() => { setPending(null); setScreen('map') }}
               sounds={sounds && sounds.stage === pending.stage ? sounds : null}
               onStart={() => beginStage(pending)}
