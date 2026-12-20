@@ -86,7 +86,7 @@ export default function CookieConsentBanner() {
       aria-label="Cookie consent"
       aria-live="polite"
       style={{ paddingBottom: `calc(${barHeight}px + env(safe-area-inset-bottom, 0px) + 12px)` }}
-      className="fixed inset-x-0 bottom-0 z-[80] p-3 sm:p-4 pointer-events-none"
+      className="zx-hide-on-keyboard fixed inset-x-0 bottom-0 z-[80] p-3 sm:p-4 pointer-events-none"
     >
       <div className="pointer-events-auto max-w-3xl mx-auto theme-card border theme-border rounded-radius-md shadow-elev-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1 min-w-0">

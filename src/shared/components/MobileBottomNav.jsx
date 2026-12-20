@@ -35,7 +35,7 @@ export default function MobileBottomNav({
     : `zx-nav-autohide ${hidden ? 'zx-nav-hidden-bottom' : ''}`
   const positionClass = mode === 'static'
     ? 'lg:hidden zx-glass-bottom safe-area-bottom'
-    : 'lg:hidden fixed bottom-0 left-0 right-0 z-30 zx-glass-bottom safe-area-bottom'
+    : 'lg:hidden fixed bottom-0 left-0 right-0 z-30 zx-glass-bottom safe-area-bottom zx-hide-on-keyboard'
 
   return (
     <nav className={`${positionClass} ${autoHide} ${className}`} aria-label="Primary mobile navigation">
