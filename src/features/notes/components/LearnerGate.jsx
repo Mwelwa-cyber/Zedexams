@@ -9,6 +9,10 @@ import { Navigate } from 'react-router-dom'
 import TopLine from '../../../shared/components/TopLine'
 import { useLearnerProfile } from '../hooks/useLearnerProfile'
 import { LearnerOnboarding } from './LearnerOnboarding'
+import '../../../shared/styles/learnerTheme.css'
+// notes.css used to arrive through LearnerOnboarding's import; the notes
+// hub and reader still use its classes, so it stays loaded from the gate.
+import '../styles/notes.css'
 
 const LOGIN_PATH = '/login'
 
@@ -22,7 +26,7 @@ export function LearnerGate({ children }) {
     // deliberate: this gate resolves into the notes hub or the onboarding
     // screen, and a spinner between two screens is a third screen.
     return (
-      <div className="notes-studio min-h-screen" aria-busy="true">
+      <div className="lhx lhx-bare" style={{ minHeight: '100vh' }} aria-busy="true">
         <TopLine fixed label="Loading your notes" />
       </div>
     )
