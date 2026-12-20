@@ -16,13 +16,14 @@ import { useDataSaver } from '../../../contexts/DataSaverContext'
 import { whenAppCheckReady } from '../../../firebase/config'
 import {
   getPaper,
-  getLinkedQuizMeta,
   listMyPaperAttempts,
   listPublishedPapers,
   recordPaperEvent,
   resolvePaperUrl,
 } from '../../../utils/pastPapers'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
+import { checkPaperQuiz } from '../services/paperQuizCheck'
+import { QUIZ_CHECK, mayStartPaperQuiz, resolvePaperQuizState } from '../lib/paperQuizReady'
 import usePaperResumeSync from '../lib/paperResumeSync'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY } from '../lib/paperStorageKeys'
@@ -45,9 +46,8 @@ import AnswersConfirmDialog from '../components/viewer/AnswersConfirmDialog'
 import AnswersPanel from '../components/viewer/AnswersPanel'
 import BackToTopFab from '../components/viewer/BackToTopFab'
 import FullBleed from '../components/viewer/FullBleed'
-import MobileQuizFab from '../components/viewer/MobileQuizFab'
 import PageImageList from '../components/viewer/PageImageList'
-import PaperPanels from '../components/viewer/PaperPanels'
+import PaperPanels, { PaperQuizPanel } from '../components/viewer/PaperPanels'
 import SubjectNav from '../components/viewer/SubjectNav'
 import { formatBytes } from '../components/viewer/paperFormat'
 import { PaperReaderOverlay, PdfPageStream } from '../components/viewer/lazyOverlays'
@@ -62,16 +62,15 @@ async function fetchAsBlob(url) {
   return res.blob()
 }
 import '../papersTheme.css'
+import '../zStudyPaperPage.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import {
   ArrowLeft,
   BookmarkSquareIcon,
   ChevronRight,
-  Clock,
   Download,
   Maximize2,
-  PencilLine,
   Upload,
 } from '../../../shared/components/icons'
 
@@ -428,7 +427,11 @@ export default function PastPaperViewer() {
   // ── Redesign state: bookmark, siblings, quiz meta, attempts, chrome ─
   const [bookmarked, setBookmarked] = useState(false)
   const [siblings, setSiblings] = useState([])
-  const [quizMeta, setQuizMeta] = useState(null)
+  // The one read of the linked quiz document, made as this visitor: null
+  // while it is in flight, then `{ outcome, isPublished, questionCount }`.
+  // See lib/paperQuizReady.js for why "attached" alone is not "available".
+  const [quizCheck, setQuizCheck] = useState(null)
+  const [quizCheckAttempt, setQuizCheckAttempt] = useState(0)
   const [attempts, setAttempts] = useState([])
   const [shareNote, setShareNote] = useState('')
 
@@ -459,17 +462,20 @@ export default function PastPaperViewer() {
     return () => { cancelled = true }
   }, [paper?.grade, paper?.year])
 
-  // Linked-quiz metadata (question count / difficulty) for the panel. Skipped
-  // entirely while the quiz is pending — there is no panel to fill, and the
-  // paper may still carry the id of a quiz that has no questions in it.
+  // Can this visitor open the linked quiz, and how many questions does it
+  // hold? Skipped entirely while the quiz is pending — the paper may still
+  // carry the id of a quiz that has no questions in it. Until this read
+  // settles the page offers no way into the quiz (fail safe).
   useEffect(() => {
-    if (!paper || !paperQuizIsAttached(paper)) { setQuizMeta(null); return }
+    setQuizCheck(null)
+    if (!paper || !paperQuizIsAttached(paper)) return undefined
     let cancelled = false
-    getLinkedQuizMeta(paper.quizId)
-      .then((meta) => { if (!cancelled) setQuizMeta(meta) })
-      .catch(() => {})
+    checkPaperQuiz(paper.quizId)
+      .then((result) => { if (!cancelled) setQuizCheck(result) })
+      .catch(() => { if (!cancelled) setQuizCheck({ outcome: QUIZ_CHECK.FAILED }) })
     return () => { cancelled = true }
-  }, [paper])
+  }, [paper, quizCheckAttempt])
+  const retryQuizCheck = useCallback(() => setQuizCheckAttempt((n) => n + 1), [])
 
   // This learner's timed-practice attempts on this paper (progress panel).
   useEffect(() => {
@@ -532,14 +538,14 @@ export default function PastPaperViewer() {
           <button
             type="button"
             onClick={() => setLoadAttempt((n) => n + 1)}
-            className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-sm font-black hover:opacity-90"
+            className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
           >
             Try again
           </button>
           <button
             type="button"
             onClick={() => navigate('/papers')}
-            className="theme-card border theme-border rounded-full px-5 py-2.5 text-sm font-black hover:theme-bg-subtle"
+            className="theme-card border theme-border rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:theme-bg-subtle"
           >
             Back to archive
           </button>
@@ -559,7 +565,7 @@ export default function PastPaperViewer() {
         <button
           type="button"
           onClick={() => navigate('/papers')}
-          className="mt-6 theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-sm font-black hover:opacity-90"
+          className="mt-6 theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
         >
           Back to archive
         </button>
@@ -570,11 +576,14 @@ export default function PastPaperViewer() {
   const subjectInfo = subjectMeta(paper.subject)
   const subjectLabel = subjectInfo.fullLabel
   const SubjectIcon = subjectInfo.Icon
-  // Derived rather than `Boolean(paper.quizId)`: the Quiz step of the Past
-  // Paper Studio is optional, so a live paper can be carrying a quiz id that
-  // is explicitly marked 'pending' (nothing in it yet). Papers published
-  // before the field existed fall back to the id — see pastPaperQuizStatus.js.
-  const quizAvailable = paperQuizIsAttached(paper)
+  // Two questions, in order. Is a quiz attached at all — derived rather than
+  // `Boolean(paper.quizId)`, because the Studio's Quiz step is optional and a
+  // live paper can carry the id of a quiz marked 'pending' (see
+  // pastPaperQuizStatus.js)? And can THIS visitor open it — the quiz may be
+  // switched off while it is checked (lib/paperQuizReady.js)? The start
+  // button exists only when both are yes.
+  const quizState = resolvePaperQuizState({ attached: paperQuizIsAttached(paper), check: quizCheck })
+  const quizReady = mayStartPaperQuiz(quizState)
   const timedExamAvailable = Boolean(currentUser)
   const answersAvailable = Boolean(markSchemeSource)
 
@@ -617,7 +626,10 @@ export default function PastPaperViewer() {
 
   return (
     <div
-      className="papers-proto min-h-screen theme-bg flex flex-col overflow-x-clip"
+      // `zs-paper` puts the page on the Z-Study look (zStudyPaperPage.css),
+      // and also reserves room at the foot of the page for the WhatsApp help
+      // button a signed-out visitor sees in the bottom-right corner.
+      className="papers-proto zs-paper min-h-screen theme-bg flex flex-col overflow-x-clip"
       // Reserve space under the content so the fixed dock never permanently
       // covers the panels / footer at the end of the page.
       style={dockActive ? { paddingBottom: 'calc(112px + env(safe-area-inset-bottom))' } : undefined}
@@ -645,13 +657,13 @@ export default function PastPaperViewer() {
       />
 
       {/* Sticky top: back + breadcrumb, then a persistent action bar */}
-      <div className="sticky top-0 z-20 theme-card border-b theme-border">
+      <div className="sticky top-0 z-20 zs-paper-bar">
         <div className="max-w-6xl mx-auto px-3 sm:px-4">
-          <div className="flex items-center gap-1.5 h-12 text-xs font-bold theme-text-muted">
+          <div className="flex items-center gap-1.5 h-12 text-[13px] font-bold theme-text-muted">
             <Link
               to={subjectsBackTo}
               aria-label="Back to subjects"
-              className="inline-flex items-center justify-center w-9 h-9 -ml-1.5 rounded-full hover:theme-bg-subtle theme-text"
+              className="inline-flex items-center justify-center w-11 h-11 -ml-2 rounded-full hover:theme-bg-subtle theme-text"
             >
               <ArrowLeft size={18} strokeWidth={2.4} />
             </Link>
@@ -664,60 +676,50 @@ export default function PastPaperViewer() {
             </nav>
           </div>
 
-          {/* Sticky action bar — horizontally scrollable pills, full-bleed
-              with padded ends so the last action is never cropped */}
-          <div className="flex items-center gap-2 pb-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:-mx-4 sm:px-4">
-            {quizAvailable ? (
-              <Link
-                to={`/papers/${paperId}/quiz`}
-                className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full theme-accent-fill theme-on-accent px-4 py-2 text-xs font-black active:scale-95 transition"
-              >
-                <PencilLine size={15} strokeWidth={2.4} /> Quiz
-              </Link>
-            ) : (
-              <span className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full theme-bg-subtle theme-text-muted px-4 py-2 text-xs font-black">
-                <Clock size={15} strokeWidth={2.4} /> Quiz soon
-              </span>
-            )}
+          {/* Sticky action bar — one row of pills that scrolls sideways on a
+              phone, full-bleed with padded ends, and fades at the right edge
+              (papers-chiprow) so a pill past the edge reads as "more this
+              way" rather than as a pill cut off. The quiz is NOT here: the
+              quiz card is the one way in (see PaperQuizPanel). */}
+          <div className="papers-chiprow flex items-center gap-2 pb-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:-mx-4 sm:px-4">
             {canDownloadPaper && (
               <button
                 type="button"
                 onClick={toggleSaveOffline}
                 disabled={downloading}
-                className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full theme-bg-subtle theme-text px-4 py-2 text-xs font-black active:scale-95 transition hover:theme-card disabled:opacity-60"
+                aria-pressed={savedOffline}
+                className="zs-paper-chip"
               >
-                <Download size={15} strokeWidth={2.4} /> {downloading ? 'Saving…' : savedOffline ? 'Saved offline' : 'Save offline'}
+                <Download size={16} strokeWidth={2.4} /> {downloading ? 'Saving…' : savedOffline ? 'Saved offline' : 'Save offline'}
               </button>
             )}
             <button
               type="button"
               onClick={toggleBookmark}
               aria-pressed={bookmarked}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black active:scale-95 transition ${
-                bookmarked ? 'theme-accent-text bg-[var(--accent-bg)]' : 'theme-bg-subtle theme-text hover:theme-card'
-              }`}
+              className="zs-paper-chip"
             >
-              <BookmarkSquareIcon size={15} strokeWidth={bookmarked ? 2.6 : 2.2} /> {bookmarked ? 'Saved' : 'Bookmark'}
+              <BookmarkSquareIcon size={16} strokeWidth={bookmarked ? 2.6 : 2.2} /> {bookmarked ? 'Saved' : 'Bookmark'}
             </button>
             <button
               type="button"
               onClick={handleShare}
-              className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full theme-bg-subtle theme-text px-4 py-2 text-xs font-black active:scale-95 transition hover:theme-card"
+              className="zs-paper-chip"
             >
-              <Upload size={15} strokeWidth={2.4} /> {shareNote || 'Share'}
+              <Upload size={16} strokeWidth={2.4} /> {shareNote || 'Share'}
             </button>
             {previewSource && (
               <button
                 type="button"
                 onClick={openReader}
-                className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full theme-bg-subtle theme-text px-4 py-2 text-xs font-black active:scale-95 transition hover:theme-card"
+                className="zs-paper-chip"
               >
-                <Maximize2 size={15} strokeWidth={2.4} /> Fullscreen
+                <Maximize2 size={16} strokeWidth={2.4} /> Fullscreen
               </button>
             )}
           </div>
           {canDownloadPaper && (
-            <p className="pb-2 text-[11.5px] font-bold theme-text-muted">
+            <p className="pb-2 text-[13px] font-bold theme-text-muted">
               Save it to open this paper in the app without internet.
             </p>
           )}
@@ -758,6 +760,20 @@ export default function PastPaperViewer() {
           </div>
         </section>
 
+        {/* Phones and tablets: the quiz card sits right under the title, so
+            the page's one start button is on screen when it opens — not
+            below every page of the paper, and not a floating button over
+            it. Desktop has the same card at the top of the sticky rail. */}
+        <div className="lg:hidden mb-4">
+          <PaperQuizPanel
+            paper={paper}
+            paperId={paperId}
+            quizState={quizState}
+            quizCheck={quizCheck}
+            onRetryCheck={retryQuizCheck}
+          />
+        </div>
+
         {downloadError && (
           <p role="alert" className="text-sm font-bold text-[var(--danger-fg)] mb-3">
             {downloadError}
@@ -782,7 +798,7 @@ export default function PastPaperViewer() {
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start">
           <div className="min-w-0 space-y-4">
         {!currentUser ? (
-          <section className="theme-card border theme-border rounded-radius-md p-6 text-center">
+          <section className="zs-paper-card p-6 text-center">
             <h2 className="theme-text font-black text-base">Sign in to read the paper here</h2>
             <p className="theme-text-muted text-sm mt-2 max-w-md mx-auto">
               Past papers are available to ZedExams members. Creating an
@@ -791,13 +807,13 @@ export default function PastPaperViewer() {
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link
                 to={`/login?next=/papers/${paperId}`}
-                className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 text-sm font-black hover:opacity-90"
+                className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 min-h-[44px] inline-flex items-center text-sm font-black hover:opacity-90"
               >
                 Sign in
               </Link>
               <Link
                 to="/register"
-                className="theme-card border theme-border rounded-full px-4 py-2 text-sm font-black hover:theme-bg-subtle"
+                className="theme-card border theme-border rounded-full px-4 py-2 min-h-[44px] inline-flex items-center text-sm font-black hover:theme-bg-subtle"
               >
                 Create free account
               </Link>
@@ -812,7 +828,7 @@ export default function PastPaperViewer() {
                 role="tab"
                 aria-selected={activeTab === 'questionPaper'}
                 onClick={() => requestTabChange('questionPaper')}
-                className={`px-4 py-2.5 text-sm font-black rounded-t-md min-h-[42px] transition-colors ${
+                className={`px-4 py-2.5 text-[15px] font-black rounded-t-md min-h-[44px] transition-colors ${
                   activeTab === 'questionPaper'
                     ? 'theme-text border-b-2 border-current'
                     : 'theme-text-muted hover:theme-text'
@@ -825,7 +841,7 @@ export default function PastPaperViewer() {
                 role="tab"
                 aria-selected={activeTab === 'answers'}
                 onClick={() => requestTabChange('answers')}
-                className={`px-4 py-2.5 text-sm font-black rounded-t-md min-h-[42px] transition-colors inline-flex items-center gap-2 ${
+                className={`px-4 py-2.5 text-[15px] font-black rounded-t-md min-h-[44px] transition-colors inline-flex items-center gap-2 ${
                   activeTab === 'answers'
                     ? 'theme-text border-b-2 border-current'
                     : 'theme-text-muted hover:theme-text'
@@ -839,7 +855,7 @@ export default function PastPaperViewer() {
                     title="Answers available"
                   />
                 ) : (
-                  <span className="text-[10px] font-bold theme-text-muted uppercase tracking-wide bg-[var(--warning-bg)] text-[var(--warning-fg)] rounded-full px-1.5 py-0.5">
+                  <span className="text-[13px] font-bold bg-[var(--warning-bg)] text-[var(--warning-fg)] rounded-full px-2 py-0.5">
                     Soon
                   </span>
                 )}
@@ -870,7 +886,7 @@ export default function PastPaperViewer() {
                       <button
                         type="button"
                         onClick={() => setPaperUrlAttempt((n) => n + 1)}
-                        className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-sm font-black hover:opacity-90"
+                        className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
                       >
                         Try again
                       </button>
@@ -886,7 +902,7 @@ export default function PastPaperViewer() {
                         <button
                           type="button"
                           onClick={openReader}
-                          className="inline-flex items-center gap-1.5 theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle"
+                          className="inline-flex items-center gap-1.5 theme-card border theme-border rounded-full px-4 py-2 min-h-[44px] text-[13px] font-black hover:theme-bg-subtle"
                         >
                           <Maximize2 size={14} strokeWidth={2.4} /> Read fullscreen
                         </button>
@@ -894,7 +910,7 @@ export default function PastPaperViewer() {
                           type="button"
                           onClick={toggleSaveOffline}
                           disabled={downloading}
-                          className="theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle disabled:opacity-60"
+                          className="theme-card border theme-border rounded-full px-4 py-2 min-h-[44px] text-[13px] font-black hover:theme-bg-subtle disabled:opacity-60"
                         >
                           {downloading ? '⏳ Saving…' : savedOffline ? '✓ Saved offline' : `Save offline${previewSource.size ? ` (${formatBytes(previewSource.size)})` : ''}`}
                         </button>
@@ -968,8 +984,9 @@ export default function PastPaperViewer() {
             <PaperPanels
               paper={paper}
               paperId={paperId}
-              quizAvailable={quizAvailable}
-              quizMeta={quizMeta}
+              quizState={quizState}
+              quizCheck={quizCheck}
+              onRetryCheck={retryQuizCheck}
               subjectLabel={subjectLabel}
               totalPages={totalPages}
               timedExamAvailable={timedExamAvailable}
@@ -983,11 +1000,13 @@ export default function PastPaperViewer() {
 
         {/* Panels stacked below the viewer on phone / tablet */}
         <div className="lg:hidden mt-5 space-y-4">
+          {/* The quiz card is already under the title on these widths. */}
           <PaperPanels
             paper={paper}
             paperId={paperId}
-            quizAvailable={quizAvailable}
-            quizMeta={quizMeta}
+            showQuiz={false}
+            quizState={quizState}
+            quizCheck={quizCheck}
             subjectLabel={subjectLabel}
             totalPages={totalPages}
             timedExamAvailable={timedExamAvailable}
@@ -1002,7 +1021,6 @@ export default function PastPaperViewer() {
         <SubjectNav prev={prevSibling} next={nextSibling} backTo={subjectsBackTo} />
       </div>
 
-      <MobileQuizFab paperId={paperId} available={quizAvailable} aboveDock={dockActive} />
       {/* The dock owns the bottom edge in PDF mode; back-to-top is only
           needed for the long vertical scroll of image papers. */}
       {!dockActive && <BackToTopFab />}
@@ -1021,7 +1039,7 @@ export default function PastPaperViewer() {
             saved={savedOffline}
             /* Close first so the overlay's throwaway history entry is
                unwound before navigating to the quiz. */
-            onStartQuiz={quizAvailable ? () => { closeReader(); navigate(`/papers/${paperId}/quiz`) } : null}
+            onStartQuiz={quizReady ? () => { closeReader(); navigate(`/papers/${paperId}/quiz`) } : null}
           >
             {previewSource.kind === 'pdf' && (
               paperUrlError ? (
@@ -1030,7 +1048,7 @@ export default function PastPaperViewer() {
                   <button
                     type="button"
                     onClick={() => setPaperUrlAttempt((n) => n + 1)}
-                    className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 text-xs font-black hover:opacity-90"
+                    className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 min-h-[44px] text-[13px] font-black hover:opacity-90"
                   >
                     Try again
                   </button>

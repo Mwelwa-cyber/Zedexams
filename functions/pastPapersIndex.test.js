@@ -15,6 +15,8 @@ const {
   deriveQuizStatus,
   lightEntry,
   lightSignature,
+  quizIsOpen,
+  readQuizOpen,
 } = require("./pastPapersIndexHelpers");
 
 let passed = 0;
@@ -172,12 +174,71 @@ ok("labelling a paper changes the signature, so the trigger rebuilds",
   lightSignature({...labelled, source: null, sourceConfidence: "unknown"}) !==
     lightSignature(labelled));
 
+// ── A switched-off quiz lists as pending (Papers list, 2026-12-20) ───────
+// Grade 7 Social Studies 2018 listed "New" while its quiz could not be opened.
+// The rebuild reads each attached quiz; an off one publishes the paper as
+// pending, exactly like a paper with no quiz, so the list never promises it.
+ok("quizIsOpen needs both published and public",
+  quizIsOpen({isPublished: true, publicAccess: true}) === true &&
+  quizIsOpen({isPublished: true, publicAccess: false}) === false &&
+  quizIsOpen({isPublished: false, publicAccess: true}) === false &&
+  quizIsOpen(null) === false);
+const offEntry = lightEntry("ss18", {quizId: "q-off", quizStatus: "attached"}, {quizOpen: false});
+ok("an attached paper whose quiz is off is published pending, with no quizId",
+  offEntry.quizStatus === "pending" && offEntry.quizId === null && offEntry.quizOff === true);
+const onEntry = lightEntry("m23", {quizId: "q-on", quizStatus: "attached"}, {quizOpen: true});
+ok("an attached paper whose quiz is open stays attached",
+  onEntry.quizStatus === "attached" && onEntry.quizId === "q-on" && !("quizOff" in onEntry));
+ok("a paper not looked up keeps the plain derivation",
+  lightEntry("x", {quizId: "q1"}).quizStatus === "attached");
+ok("quizOpen false on a paper with no quiz changes nothing",
+  !("quizOff" in lightEntry("y", {}, {quizOpen: false})));
+
+// ── The paper's own time travels (one time on the list and the paper) ────
+// The list showed the official 75 minutes for a paper recorded as 60, because
+// the index carried neither the recorded nor the printed time.
+const timed = lightEntry("t", {durationMinutes: 60, printedSpec: {durationMinutes: 75, statedTime: "x"}});
+ok("lightEntry carries the recorded minutes", timed.durationMinutes === 60);
+ok("lightEntry carries only the printed minutes, not the cover text",
+  timed.printedSpec.durationMinutes === 75 && !("statedTime" in timed.printedSpec));
+const untimed = lightEntry("u", {durationMinutes: "", printedSpec: {durationMinutes: null}});
+ok("lightEntry omits times it does not have",
+  !("durationMinutes" in untimed) && !("printedSpec" in untimed));
+ok("a time edit changes the signature, so the trigger rebuilds",
+  lightSignature({...published, durationMinutes: 60}) !== lightSignature(published) &&
+  lightSignature({...published, printedSpec: {durationMinutes: 60}}) !== lightSignature(published));
+
+// readQuizOpen against a fake Firestore: only attached papers are looked up,
+// and a missing quiz reads as off.
+const fakeQuizzes = {"q-on": {isPublished: true, publicAccess: true}, "q-off": {isPublished: false, publicAccess: true}};
+const asked = [];
+const fakeDb = {
+  collection: (name) => ({doc: (id) => ({name, id})}),
+  getAll: async (...refs) => refs.map((r) => {
+    asked.push(r.id);
+    return {exists: r.id in fakeQuizzes, data: () => fakeQuizzes[r.id]};
+  }),
+};
+const paperDoc = (id, data) => ({id, data: () => data});
+
 // ── Mirror check against the real registry ───────────────────────────────
 // KNOWN_SOURCES / OFFICIAL_SOURCES are hand-copies of src/config/paperSources.js
 // (ESM under src/, CommonJS here). A source added there and forgotten here
 // would silently drop every paper of that source out of the public index, so
 // the copies are asserted against the original rather than trusted.
 (async () => {
+  const open = await readQuizOpen(fakeDb, [
+    paperDoc("a", {quizId: "q-on", quizStatus: "attached"}),
+    paperDoc("b", {quizId: "q-off"}),
+    paperDoc("c", {quizId: "q-gone"}),
+    paperDoc("d", {quizStatus: "pending", quizId: "draft"}),
+    paperDoc("e", {}),
+  ]);
+  ok("readQuizOpen reads only attached papers' quizzes",
+    JSON.stringify(asked) === JSON.stringify(["q-on", "q-off", "q-gone"]));
+  ok("readQuizOpen: open, off and missing",
+    open.get("a") === true && open.get("b") === false && open.get("c") === false &&
+    !open.has("d") && !open.has("e"));
   const registry = await import("../src/config/paperSources.js");
   const ids = Object.keys(registry.PAPER_SOURCES).sort();
   ok("KNOWN_SOURCES mirrors PAPER_SOURCES",

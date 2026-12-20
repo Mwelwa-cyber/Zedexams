@@ -1,0 +1,171 @@
+/**
+ * The attempt hook's writes — the order of them is what keeps a learner's work.
+ *
+ *   • A tap still inside the debounce is SENT when the page is hidden or
+ *     closed, and when the screen goes away. It used to be dropped.
+ *   • A resume puts back a tap the device saved but the server never got.
+ *   • A hand-in that could not be marked is reported to the EXAM screen
+ *     (`submitError`), not to the cover the learner cannot see.
+ *   • Practice records its cursor as the learner goes, and a finished run is
+ *     closed so the next Practice starts fresh.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+
+const svc = vi.hoisted(() => ({
+  startAttempt: vi.fn(),
+  patchAttempt: vi.fn(() => Promise.resolve({ ok: true })),
+  submitAttempt: vi.fn(),
+  abandonAttempt: vi.fn(() => Promise.resolve({ ok: true })),
+  savePracticeProgress: vi.fn(() => Promise.resolve({ ok: true })),
+}))
+
+vi.mock('../services/paperQuizService', () => ({
+  ...svc,
+  QUIZ_CALL: {
+    OK: 'ok', UNAUTHENTICATED: 'unauthenticated', NEEDS_FULL_PAPER: 'needs_full_paper',
+    UNAVAILABLE: 'unavailable', OFFLINE: 'offline', FAILED: 'failed',
+  },
+}))
+vi.mock('../../../../utils/visitorId', () => ({ resolveVisitorId: (uid) => uid || 'anon' }))
+
+import { usePaperQuizAttempt } from './usePaperQuizAttempt'
+
+const QUESTIONS = [
+  { id: 'q1', options: ['a', 'b'], correctAnswer: 'A' },
+  { id: 'q2', options: ['a', 'b'], correctAnswer: 'B' },
+  { id: 'q3', options: ['a', 'b'], correctAnswer: 'A' },
+]
+const LOCAL_KEY = 'zedexams:paperQuizRun:p1:u1'
+
+function served({ mode = 'exam', answers = {}, updatedAtMs = null, attemptId = 'a1', resumed = false } = {}) {
+  return {
+    ok: true,
+    data: {
+      resumed,
+      attempt: {
+        attemptId, mode, status: 'in_progress', startedAtMs: 1000,
+        expiresAtMs: mode === 'exam' ? Date.now() + 3_600_000 : null,
+        answers, flags: [], updatedAtMs, serverNowMs: Date.now(),
+      },
+      questions: QUESTIONS,
+    },
+  }
+}
+
+async function startHook(mode, response) {
+  svc.startAttempt.mockResolvedValueOnce(response)
+  const hook = renderHook(() => usePaperQuizAttempt({ paperId: 'p1', uid: 'u1' }))
+  await act(async () => {
+    await hook.result.current.start({ mode, strictForward: false, questions: QUESTIONS, freeSet: null, unlocked: true })
+  })
+  return hook
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  Object.values(svc).forEach((fn) => fn.mockClear())
+  window.localStorage.clear()
+})
+afterEach(() => { vi.useRealTimers() })
+
+describe('a tap inside the debounce is never lost', () => {
+  it('is sent the moment the page is hidden', async () => {
+    const { result } = await startHook('exam', served())
+    act(() => { result.current.choose({ question: QUESTIONS[0], index: 1 }) })
+    expect(svc.patchAttempt).not.toHaveBeenCalled()
+    act(() => { window.dispatchEvent(new Event('pagehide')) })
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q1: 1 }, flags: undefined })
+  })
+
+  it('is sent when the screen goes away', async () => {
+    const { result, unmount } = await startHook('exam', served())
+    act(() => { result.current.choose({ question: QUESTIONS[1], index: 0 }) })
+    unmount()
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q2: 0 }, flags: undefined })
+  })
+})
+
+describe('resume', () => {
+  it('puts back a tap the device saved but the server never got, and sends it on', async () => {
+    window.localStorage.setItem(LOCAL_KEY, JSON.stringify({
+      attemptId: 'a1', mode: 'exam', answers: { q1: 1, q2: 0 }, savedAtMs: Date.now(),
+    }))
+    const { result } = await startHook('exam', served({ answers: { q1: 1 }, updatedAtMs: Date.now() - 60_000, resumed: true }))
+    expect(result.current.answers).toEqual({ q1: 1, q2: 0 })
+    expect(result.current.currentIndex).toBe(2)
+    act(() => { window.dispatchEvent(new Event('pagehide')) })
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q2: 0 }, flags: undefined })
+  })
+
+  it('a practice run resumes with its answers and coaching rather than blank', async () => {
+    const { result } = await startHook('practice', served({ mode: 'practice', attemptId: 'pr1', answers: { q1: 0 }, resumed: true }))
+    expect(result.current.answers).toEqual({ q1: 0 })
+    expect(result.current.revealed).toEqual({ q1: true })
+    expect(result.current.resumed).toBe(true)
+  })
+})
+
+describe('a hand-in that could not be marked', () => {
+  it('is reported to the exam screen, with the answers kept', async () => {
+    const { result } = await startHook('exam', served())
+    act(() => { result.current.choose({ question: QUESTIONS[0], index: 1 }) })
+    svc.submitAttempt.mockResolvedValueOnce({ ok: false, reason: 'offline', data: {} })
+    let out
+    await act(async () => { out = await result.current.submit({ questions: QUESTIONS }) })
+    expect(out.ok).toBe(false)
+    expect(result.current.submitError).toMatch(/Try again/)
+    expect(result.current.startError).toBe('')
+    expect(result.current.answers).toEqual({ q1: 1 })
+
+    svc.submitAttempt.mockResolvedValueOnce({
+      ok: true,
+      data: { status: 'submitted', rows: [], questions: [], timeUsedSec: 60, boardNote: 'not-first-try' },
+    })
+    await act(async () => { out = await result.current.submit({ questions: QUESTIONS }) })
+    expect(out.ok).toBe(true)
+    expect(result.current.submitError).toBe('')
+    expect(result.current.boardNote).toBe('not-first-try')
+    expect(svc.submitAttempt).toHaveBeenLastCalledWith({ attemptId: 'a1', answers: { q1: 1 } })
+  })
+})
+
+describe('practice progress', () => {
+  it('is recorded as the learner goes: the whole run, the question\'s place, throttled', async () => {
+    const { result } = await startHook('practice', served({ mode: 'practice', attemptId: 'pr1' }))
+    act(() => { result.current.choose({ question: QUESTIONS[0], index: 0, reveal: true }) })
+    act(() => { result.current.choose({ question: QUESTIONS[1], index: 1, reveal: true }) })
+    expect(svc.savePracticeProgress).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(5000) })
+    expect(svc.savePracticeProgress).toHaveBeenCalledTimes(1)
+    expect(svc.savePracticeProgress).toHaveBeenCalledWith({
+      paperId: 'p1', lastQuestionN: 2, answered: { q1: 0, q2: 1 }, replace: true, finished: false,
+    })
+  })
+
+  it('a finished run is closed and marked finished, so the next Practice starts fresh', async () => {
+    const { result } = await startHook('practice', served({ mode: 'practice', attemptId: 'pr1' }))
+    act(() => {
+      QUESTIONS.forEach((q) => result.current.choose({ question: q, index: 0, reveal: true }))
+    })
+    await act(async () => { await result.current.submit({ questions: QUESTIONS }) })
+    expect(svc.abandonAttempt).toHaveBeenCalledWith({ attemptId: 'pr1', completed: true })
+    expect(svc.savePracticeProgress).toHaveBeenLastCalledWith({
+      paperId: 'p1', lastQuestionN: 3, answered: { q1: 0, q2: 0, q3: 0 }, replace: true, finished: true,
+    })
+    expect(svc.submitAttempt).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(LOCAL_KEY)).toBeNull()
+  })
+
+  it('a fix-up run touches neither the cursor nor the device copy', async () => {
+    const { result } = await startHook('practice', served({ mode: 'practice', attemptId: 'pr1' }))
+    await act(async () => { await result.current.submit({ questions: QUESTIONS }) })
+    svc.savePracticeProgress.mockClear()
+    act(() => { result.current.startFixup(['q2']) })
+    act(() => { result.current.choose({ question: QUESTIONS[1], index: 1, reveal: true }) })
+    act(() => { vi.advanceTimersByTime(6000) })
+    expect(svc.savePracticeProgress).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(LOCAL_KEY)).toBeNull()
+  })
+})
