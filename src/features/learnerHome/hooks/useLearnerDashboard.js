@@ -52,7 +52,7 @@ import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
-  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
+  resolveActiveTerm, subjectsTermFor, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
   buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
@@ -175,6 +175,9 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         ...calendarTermInputs(calendar.recent),
         savedTerm,
       })
+      // The term the My subjects cards count: the running term, or in the
+      // holiday the one about to open (learnerHomeCore.subjectsTermFor).
+      const subjectsTerm = subjectsTermFor(activeTerm, calendar)
 
       // ── Learning resume candidates ─────────────────────────────
       const candidates = []
@@ -264,13 +267,13 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         const subjectNotes = notes.filter((n) => subjectIdOf(n.subject) === s.id)
         const termNotes = subjectNotes.filter((n) => {
           const t = normalizeTerm(n.term)
-          return t == null || t === activeTerm.term
+          return t == null || t === subjectsTerm
         })
         const subjectQuizzes = quizzes.filter((q) => subjectIdOf(q.subject) === s.id)
         const { summary, topics } = computeSubjectProgress({
           subjectId: s.id,
           grade,
-          term: activeTerm.term,
+          term: subjectsTerm,
           subjectNotes,
           termNotes,
           subjectQuizzes,
@@ -414,6 +417,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         error: null,
         data: {
           activeTerm,
+          subjectsTerm,
           calendar,
           learningResume,
           startHere,
