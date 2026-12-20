@@ -6,7 +6,6 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
   listMyGenerations,
   titleForGeneration,
-  formatDate,
   bucketIntoTree,
   librarySectionForGeneration,
   libraryTypeForGeneration,
@@ -28,6 +27,7 @@ import {
 import { STUDIOS, STUDIO_BY_ID, creatableStudios } from '../../../lib/library/studios'
 import { NEUTRAL_TINT, studioIcon, studioTint } from '../lib/studioPresentation'
 import { classifyForLibrary, resolveFiledLibrary } from '../../../utils/libraryClassification'
+import { cardMetaLine, numberedTitles } from '../lib/libraryCardLabels'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Icon from '../../../shared/components/Icon'
 import {
@@ -981,17 +981,19 @@ function DocumentList({ items, section, onMove }) {
   if (!items || items.length === 0) {
     return <EmptyHint text={section.emptyHint} />
   }
+  const titles = numberedTitles(items, (item) => item.__title || titleForGeneration(item))
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
       {items.map((item) => (
-        <DocumentCard key={item.id} item={item} section={section} onMove={onMove} />
+        <DocumentCard key={item.id} item={item} section={section} onMove={onMove} displayTitle={titles.get(item.id)} />
       ))}
     </div>
   )
 }
 
-function DocumentCard({ item, section, onMove }) {
-  const title = item.__title || titleForGeneration(item)
+function DocumentCard({ item, section, onMove, displayTitle }) {
+  const title = displayTitle || item.__title || titleForGeneration(item)
+  const metaLine = cardMetaLine(item)
   const linkTo = item.__linkTo || `/teacher/library/${item.id}`
   const itemIcon = TOOL_ICON[item.tool] || iconFor(section.id) || DocumentTextIcon
   const pal = paletteFor(section.id)
@@ -1019,14 +1021,14 @@ function DocumentCard({ item, section, onMove }) {
       <p style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 15, color: COLORS.ink, margin: '0 0 4px', lineHeight: 1.25 }} className="line-clamp-2">
         {title}
       </p>
-      <p style={{ fontSize: 12, color: COLORS.inkSoft, margin: 0 }}>
-        {item.library?.path || ''}
-      </p>
-      {item.createdAt && (
-        <p style={{ fontSize: 11, color: COLORS.faint, margin: '10px 0 0', fontWeight: 600 }}>
-          {formatDate(item.createdAt)}
+      {metaLine && (
+        <p style={{ fontSize: 12, color: COLORS.inkSoft, margin: '0 0 4px', fontWeight: 600 }}>
+          {metaLine}
         </p>
       )}
+      <p style={{ fontSize: 11, color: COLORS.faint, margin: 0 }}>
+        {item.library?.path || ''}
+      </p>
     </Link>
     {/* A SIBLING of the link, never a child: a button inside an anchor is
         invalid and leaves keyboard and screen-reader users unable to reach
@@ -1053,11 +1055,12 @@ function SearchResults({ rows, onMove }) {
   if (!rows || rows.length === 0) {
     return <EmptyHint text="No saved items match your search. Try a different keyword or clear the folder filter." />
   }
+  const titles = numberedTitles(rows, (item) => item.__title || titleForGeneration(item))
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
       {rows.map((item) => {
         const section = librarySectionForGeneration(item) || LIBRARY_SECTION_BY_ID[LIBRARY_TYPES.NOTES]
-        return <DocumentCard key={item.id} item={item} section={section} onMove={onMove} />
+        return <DocumentCard key={item.id} item={item} section={section} onMove={onMove} displayTitle={titles.get(item.id)} />
       })}
     </div>
   )

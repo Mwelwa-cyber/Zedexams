@@ -1001,7 +1001,7 @@ export function formatDate(ts) {
   const now = new Date()
   const sameDay = d.toDateString() === now.toDateString()
   if (sameDay) {
-    return d.toLocaleTimeString('en-ZM', {hour: '2-digit', minute: '2-digit'})
+    return d.toLocaleTimeString('en-ZM', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
   }
   const diffMs = now - d
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))

@@ -323,6 +323,7 @@
     "test:library-taxonomy": "node src/lib/library/taxonomy.test.js",
     "test:library-studios": "node src/lib/library/studios.test.js",
     "test:library-queries": "node src/lib/library/queries.test.js",
+    "test:library-card-labels": "node src/features/teacherLibrary/lib/libraryCardLabels.test.js",
     "test:library-save": "node src/lib/library/saveLibraryDocumentCore.test.js",
     "test:library-invalidation": "node src/lib/library/invalidateLibraryPaths.test.js",
     "test:library-indexes": "node scripts/test-library-indexes.mjs",
