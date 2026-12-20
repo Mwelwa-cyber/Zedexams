@@ -603,8 +603,14 @@ describe('Number Path sizes', () => {
     const desktop = /@media \(min-width: 1000px\) \{\s*\.lhx-nt-grid \{([^}]*)\}/.exec(css)?.[1] || ''
     expect(desktop).toMatch(/width: 100%;/)
     expect(desktop).toMatch(/margin: 0 auto;/)
-    // Square board, so the cap follows the screen's height too.
-    expect(desktop).toMatch(/max-width: clamp\(280px, calc\(100vh - 290px\), 560px\);/)
+    // Square board, so the cap follows the screen's height too. 350px is the
+    // header, the line above the board and the Clear row under it (the row
+    // added 60px to the 290 this was before): all four rows of tiles AND the
+    // Clear button stay on a laptop screen.
+    expect(desktop).toMatch(/max-width: clamp\(280px, calc\(100vh - 350px\), 560px\);/)
+    // The Clear row is as wide as the board it sits under.
+    const foot = /\.lhx-nt-foot \{\s*width: 100%; max-width: clamp\(280px, calc\(100vh - 350px\), 560px\); margin: 0 auto;/
+    expect(foot.test(css)).toBe(true)
     const page = readFileSync('src/shared/styles/learnerTheme.css', 'utf8')
     expect(/\n\.lhx-page \{[^}]*display: flex;[^}]*flex-direction: column;/.test(page)).toBe(true)
   })
