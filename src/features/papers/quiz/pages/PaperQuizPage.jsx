@@ -94,6 +94,9 @@ export default function PaperQuizPage() {
   const [paper, setPaper] = useState(null)
   const [catalogueQuestions, setCatalogueQuestions] = useState([])
   const [history, setHistory] = useState(null)
+  // Bumped when an exam is handed in, so the best-score card is read again
+  // and "Try the whole paper again" shows the score just earned.
+  const [historyVersion, setHistoryVersion] = useState(0)
   const [screen, setScreen] = useState(SCREEN.COVER)
   // `?mode=practice` (the Papers list's Carry on card) opens the cover on the
   // run the learner is continuing; Start then resumes it. Exam otherwise.
@@ -183,7 +186,7 @@ export default function PaperQuizPage() {
       .then((rows) => { if (!cancelled) setHistory(summarizeAttempts(rows)) })
       .catch(() => { if (!cancelled) setHistory(null) })
     return () => { cancelled = true }
-  }, [uid, paperId])
+  }, [uid, paperId, historyVersion])
 
   useEffect(() => { setBookmarked(readBookmarks().has(paperId)) }, [paperId])
 
@@ -273,6 +276,7 @@ export default function PaperQuizPage() {
     if (!out.ok) return
     setScreen(SCREEN.RESULTS)
     if (isExam(mode)) {
+      setHistoryVersion((v) => v + 1)
       capture(
         reason === 'timeup' ? QUIZ_EVENT.EXAM_TIMEUP : QUIZ_EVENT.EXAM_SUBMITTED,
         buildEventProps(reason === 'timeup' ? QUIZ_EVENT.EXAM_TIMEUP : QUIZ_EVENT.EXAM_SUBMITTED, {
@@ -369,6 +373,7 @@ export default function PaperQuizPage() {
           resumed={attempt.resumed}
           readAloud={readAloud}
           submitting={attempt.submitting}
+          submitError={attempt.submitError}
           freeSet={freeSet}
           unlocked={unlocked}
           onChoose={handleChoose}
@@ -407,6 +412,7 @@ export default function PaperQuizPage() {
           flagCount={Object.keys(attempt.flags).length}
           reason={attempt.finishReason}
           unverifiedTiming={attempt.record?.unverifiedTiming}
+          boardNote={attempt.boardNote}
           freeSet={freeSet}
           unlocked={unlocked}
           onFixup={handleFixup}

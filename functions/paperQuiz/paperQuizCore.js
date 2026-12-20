@@ -79,8 +79,7 @@ function decideStart({existing, nowMs, mode}) {
   const status = existing.status;
   if (TERMINAL_STATUSES.includes(status)) return {action: "create"};
 
-  const expiresAt = Number(existing.expiresAtMs);
-  const expired = Number.isFinite(expiresAt) && nowMs > expiresAt;
+  const expired = attemptClockHasRunOut(existing, nowMs);
 
   // A learner who left an exam running and came back to start PRACTICE gets
   // their practice. The exam is finalised on what it holds rather than
@@ -92,6 +91,23 @@ function decideStart({existing, nowMs, mode}) {
   }
   if (expired) return {action: "expire", finalize: existing};
   return {action: "resume", attempt: existing};
+}
+
+/**
+ * Has this attempt's exam clock run out?
+ *
+ * A PRACTICE attempt stores `expiresAtMs: null` and has no clock, so it can
+ * never run out. That is tested for explicitly: `Number(null)` is 0, which is
+ * finite, so reading a null expiry as a number made every practice attempt
+ * look "expired at the epoch". The next Start then closed it and opened a
+ * blank one, and the learner's practice answers vanished from the screen.
+ */
+function attemptClockHasRunOut(attempt, nowMs) {
+  const raw = attempt?.expiresAtMs;
+  if (raw === null || raw === undefined) return false;
+  const expiresAt = Number(raw);
+  if (!Number.isFinite(expiresAt) || expiresAt <= 0) return false;
+  return nowMs > expiresAt;
 }
 
 /**
@@ -154,8 +170,21 @@ function attemptSummary(attempt, {serverNowMs}) {
     flags: Array.isArray(attempt.flags) ? attempt.flags : [],
     strictForward: attempt.strictForward === true,
     unverifiedTiming: attempt.unverifiedTiming === true,
+    // When an answer last reached the server, so a resuming client can tell
+    // whether its own copy of the answers is newer (a tap that never got
+    // through before the page closed). Null when nothing has been patched.
+    updatedAtMs: millisOf(attempt.updatedAt),
     serverNowMs,
   };
+}
+
+/** A Firestore Timestamp, Date or number as epoch ms, or null. */
+function millisOf(value) {
+  if (value == null) return null;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 /**
@@ -247,6 +276,73 @@ function buildAbandon(attempt, nowMs) {
 }
 
 /**
+ * The update that closes an attempt the learner never came back to.
+ *
+ * `expire` is an EXAM whose clock ran out with no submission reaching us (the
+ * learner saw "Time is up!" but the hand-in failed, or the app was shut). It
+ * is MARKED on the answers it holds, because those answers were given while
+ * the paper was open and the learner was told time was up, not that the paper
+ * was thrown away. `marked` is `markSubmission`'s answer for those answers;
+ * without it (or for practice) nothing is scored. The status stays `expired`,
+ * so the papers leaderboard, which counts `submitted` only, is unchanged.
+ *
+ * `finalize_other` (a live attempt in the OTHER mode) is closed `abandoned`
+ * with no score, exactly as before.
+ */
+function staleFinalizeUpdate({attempt, action, nowMs, marked = null}) {
+  const expire = action === "expire";
+  const update = {
+    status: expire ? ATTEMPT_STATUS.EXPIRED : ATTEMPT_STATUS.ABANDONED,
+    submittedAtMs: nowMs,
+    timeUsedSec: timeUsedSeconds(attempt, nowMs),
+  };
+  if (expire && attempt?.mode === "exam" && marked && Number.isFinite(Number(marked.total))) {
+    update.score = {right: marked.right, total: marked.total, percent: marked.percent};
+    update.bySection = Array.isArray(marked.bySection) ? marked.bySection : [];
+    update.weakTopics = Array.isArray(marked.weakTopics) ? marked.weakTopics : [];
+  }
+  return update;
+}
+
+/**
+ * The one line the results screen may say about the weekly board.
+ *
+ * Only for the case a learner cannot see for themselves: an on-time exam that
+ * earned no points because an earlier full try of the same paper already
+ * exists. Every other outcome (practice, offline, not signed up for the board,
+ * a write that failed) says nothing, because either the screen already says
+ * it or there is nothing true and useful to add.
+ */
+function boardNoteFor(boardResult) {
+  const {NOT_FIRST_TRY} = require("../papersLeaderboard/papersLeaderboardCore").NOT_BOARDED;
+  return boardResult && boardResult.reason === NOT_FIRST_TRY ? "not-first-try" : null;
+}
+
+/**
+ * What `savePracticeProgress` writes, and whether it overwrites or merges.
+ *
+ * A current client sends the WHOLE answered map of the run on screen with
+ * `replace: true`, so a new run of the same paper starts the cursor again
+ * instead of piling onto the last run's answers, and says `finished: true`
+ * when the learner reached the end. An older app build sends one answer at a
+ * time with no `replace`, and keeps the merge it always had.
+ */
+function practiceProgressWrite({uid, paperId, data, questionIds}) {
+  const answered = sanitizeAnswerPatch(data?.answered, {questionIds});
+  const n = Number(data?.lastQuestionN);
+  const count = (questionIds || []).length;
+  const doc = {
+    learnerId: uid,
+    paperId,
+    lastQuestionN: Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), count) : 0,
+    answered: Object.fromEntries(Object.entries(answered).filter(([, v]) => v !== null)),
+  };
+  const replace = data?.replace === true;
+  if (replace) doc.finished = data?.finished === true;
+  return {doc, merge: !replace};
+}
+
+/**
  * The entitlement read, kept deliberately small and local.
  *
  * It mirrors `hasPremiumAccess` (src/engines/payment-engine/subscriptionConfig.js),
@@ -298,6 +394,10 @@ module.exports = {
   practiceProgressId,
   topicStatId,
   decideStart,
+  attemptClockHasRunOut,
+  staleFinalizeUpdate,
+  boardNoteFor,
+  practiceProgressWrite,
   buildAttempt,
   attemptSummary,
   sanitizeAnswerPatch,
