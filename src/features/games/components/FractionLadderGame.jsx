@@ -52,7 +52,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays } from './protoGameChrome'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
 import { Frac } from '../../../shared/components/Fraction'
@@ -769,7 +769,10 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
             that asks the learner to DO something is an instruction, and an
             instruction printed under the thing it is about is read second. */}
         {!promptFirst && <Picture />}
-        <div className="lhx-fl-q"><MathLine text={question.prompt} /></div>
+        <div className="lhx-fl-q">
+          <span className="lhx-qbadge" aria-hidden="true">Q{state.index + 1}</span>
+          <MathLine text={question.prompt} />
+        </div>
         {promptFirst && <Picture />}
         {!question.visual && question.caption && <p className="lhx-fl-cap">{question.caption}</p>}
       </div>
@@ -840,19 +843,21 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
 
       <div className="lhx-fl-feedback" aria-live="polite">
         {verdict && (
-          <div className={`lhx-fl-fb ${verdict.correct ? 'is-ok' : 'is-no'}`}>
-            <div className="lhx-fl-fb-title">
-              <span aria-hidden="true">{verdict.correct ? '✓' : '✗'}</span>
-              <span>{verdict.headline}</span>
-            </div>
-            {verdict.body && <div><MathLine text={verdict.body} /></div>}
-            {verdict.correct && !retrying && <Reveal reveal={question.reveal} />}
-            {verdict.correct && state.phase === 'recovered' && (
-              <div className="lhx-fl-fb-note">
-                This one goes on your practice list — it will come back later with no help.
+          <ZSays tone={verdict.correct ? 'ok' : 'no'}>
+            <div className={`lhx-fl-fb ${verdict.correct ? 'is-ok' : 'is-no'}`}>
+              <div className="lhx-fl-fb-title">
+                <span aria-hidden="true">{verdict.correct ? '✓' : '✗'}</span>
+                <span>{verdict.headline}</span>
               </div>
-            )}
-          </div>
+              {verdict.body && <div><MathLine text={verdict.body} /></div>}
+              {verdict.correct && !retrying && <Reveal reveal={question.reveal} />}
+              {verdict.correct && state.phase === 'recovered' && (
+                <div className="lhx-fl-fb-note">
+                  This one goes on your practice list — it will come back later with no help.
+                </div>
+              )}
+            </div>
+          </ZSays>
         )}
       </div>
 

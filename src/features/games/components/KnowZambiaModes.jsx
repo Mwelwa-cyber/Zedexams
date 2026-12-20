@@ -18,7 +18,7 @@
  * the map rather than read from a hint field: see `journeyVerdict` in the core.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GameTopBar } from './protoGameChrome'
+import { GameTopBar, ZSays } from './protoGameChrome'
 import ZambiaMap from './ZambiaMap'
 import { playCorrect, playWrong } from '../lib/gameSounds'
 import { ZAMBIA_FACTS, ZAMBIA_PROVINCES_GEO } from '../../../data/zambiaGeography'
@@ -44,13 +44,15 @@ function Feedback({ feedback }) {
   const glyph = feedback.tone === 'ok' ? '✓' : feedback.tone === 'no' ? '✗' : '•'
   return (
     <div className="lhx-kz-feedback" aria-live="polite">
-      <div className={`lhx-kz-fb is-${feedback.tone}`}>
-        <div className="lhx-kz-fb-title">
-          <span aria-hidden="true">{glyph}</span>
-          <span>{feedback.title}</span>
+      <ZSays tone={feedback.tone}>
+        <div className={`lhx-kz-fb is-${feedback.tone}`}>
+          <div className="lhx-kz-fb-title">
+            <span aria-hidden="true">{glyph}</span>
+            <span>{feedback.title}</span>
+          </div>
+          <div className="lhx-kz-fb-body">{feedback.body}</div>
         </div>
-        <div className="lhx-kz-fb-body">{feedback.body}</div>
-      </div>
+      </ZSays>
     </div>
   )
 }
