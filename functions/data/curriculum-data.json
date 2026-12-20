@@ -21976,26 +21976,6 @@
             "TOPIC": "",
             "SUB-TOPIC": "3.1.5 Instructions",
             "SPECIFIC COMPETENCES": "3.1.5.1 Use appropriate language in giving and following simple instructions",
-            "LEARNING ACTIVITIES": "• Discussing vocabulary for giving and following instructions (first, second, add, stir, next, then, get, put…)\n• Role playing giving and following instructions e.g how to make a paper boat (First fold a paper in half, next fold-in each corner….)\n• Discussing the importance of community responsibilities (promotes community health and safety...)\n• Participating in various community responsibilities (cleaning the environment, planting a garden…)\n• Discussing the completed above activity using language.",
-            "EXPECTED STANDARD": "• Appropriate language in giving and following simple instructions used correctly."
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "",
-            "SUB-TOPIC": "3.1.4 Directions",
-            "SPECIFIC COMPETENCES": "3.1.4.1 Use appropriate language in asking and giving simple directions",
-            "LEARNING ACTIVITIES": "• Discussing vocabulary for asking and giving simple directions (forward, backward, left, right, turn, opposite, next to, North, South, East, West…)\n• Asking for directions (‘Excuse me, how do I get to the police station?’ ‘Where can I find a hospital? Thank-you)\n• Giving directions (Walk down the road then turn left/right.)",
-            "EXPECTED STANDARD": "• Appropriate language in asking and giving simple directions used correctly."
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "",
-            "SUB-TOPIC": "3.1.5 Instructions",
-            "SPECIFIC COMPETENCES": "3.1.5.1 Use appropriate language in giving and following simple instructions",
             "LEARNING ACTIVITIES": "• Discussing vocabulary for giving and following instructions (first, second, add, stir, next, then, get, put…)\n• Role playing giving and following instructions e.g how to make a paper boat (First fold a paper in half, next fold-in each corner….)",
             "EXPECTED STANDARD": "• Appropriate language in giving and following simple instructions used correctly."
           }
@@ -22081,24 +22061,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "READING"
         },
         {
           "type": "data",
@@ -22176,16 +22140,6 @@
             "TOPIC": "",
             "SUB-TOPIC": "",
             "SPECIFIC COMPETENCES": "3.9.5.2 Blend and read words with alternative trigraph spelling choices",
-            "LEARNING ACTIVITIES": "• Blending words with alternative trigraph spelling choices (peer, cheer, fare, pear, bear, pure, cure…)\n• Sounding out alternative trigraph spelling choices",
-            "EXPECTED STANDARD": "• Words with alternative trigraph spelling choices blended and read correctly."
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "3.9.5.2 Blend and read words with alternative trigraph spelling choices",
             "LEARNING ACTIVITIES": "• Blending words with alternative trigraph spelling choices (peer, cheer, fare, pear, bear, pure, cure…)\n• Reading words and sentences with alternative trigraph spelling choices (care, I was sure of the bus fare.)",
             "EXPECTED STANDARD": "• Words with alternative trigraph spelling choices blended and read correctly."
           }
@@ -22225,7 +22179,7 @@
           "cells": {
             "TOPIC": "3.12 SHARED READING",
             "SUB-TOPIC": "3.12.1 Simple Stories and Texts",
-            "SPECIFIC COMPETENCES": "3.12.1.1 Read simple stories and tex tswith understanding.",
+            "SPECIFIC COMPETENCES": "3.12.1.1 Read simple stories and texts with understanding.",
             "LEARNING ACTIVITIES": "• Reading aloud in peer-reading sessions – different text types (fiction and non-fiction)\n• Re-telling stories or texts to enhance comprehension.\n• Asking and responding to comprehension questions based on main elements (story – characters, setting, plot…) central ideas and relevant details (informational text – theme, main points…)",
             "EXPECTED STANDARD": "• Simple stories and texts read correctly with understanding."
           }
@@ -22261,24 +22215,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "WRITING"
         },
         {
           "type": "data",
