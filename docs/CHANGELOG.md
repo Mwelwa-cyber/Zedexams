@@ -5,6 +5,39 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-19
+
+### Changed
+
+- Number Path and Fraction Ladder: a level's points count once they're saved, per learner (#3161)
+- Spelling Bee challenge: challenge a learner to the same 10 words (#3160)
+- Sign up and sign in: Terms & Conditions above the buttons, parent's okay by email only (#3163)
+- Quiz editor: saving a past paper's quiz keeps it a past paper (#3159)
+- Story Trail: leaving a stage after answering counts as its first play (#3158)
+- Story Trail: a reading game from the Grade 7 English papers (#3157)
+- Fraction Ladder: a replayed stage is practice, for stars only (#3156)
+- My timetable: the learner's own weekly study timetable (#3155)
+- Backgrounds: pick Plain, School doodles, Maths or Zambia behind Home (#3154)
+- Add Label It, a Grade 7 game for labelling maps and diagrams (#3123)
+- Focus room: a 45-minute study timer with breaks and sound cues (#3153)
+- Timed quiz: wait after a wrong answer and name the right one (#3130)
+- Know Zambia: make the map names readable on a phone (#3129)
+- Word Power: letter the three meanings A, B and C (#3128)
+- Meaning Match and Punctuation Pro: show the right answer after a wrong one (#3127)
+- Number Path: stars follow how the level was played, and finished levels can be replayed (#3126)
+- Fraction Ladder: open stages no longer look locked, and Night keeps right and wrong apart (#3125)
+- Games hub: one Know Zambia card that opens a menu of the six map games (#3135)
+- My progress gets the Z-Study look: tiles, weekly scores, this week and topics (#3152)
+- Today's Quiz: fewer waits on the server when loading and marking (#3151)
+- Learner menus get the Z-Study look, so Progress and each term are one tap away (#3150)
+- Print and Export: ask what is needed, one Download PDF button, and the sheet itself beside it (#3149)
+- Add a learner: three things up front, the rest under More details, and Save and add another (#3148)
+- Assessment Studio: cover pages A to E and a "First page" chooser (#3147)
+- Class List: laid out like a school class list, with quick filters and a list download (#3146)
+- Quiz editor: stop edits switching a past paper's quiz off (#3133)
+- Learner Home becomes the Z-Study Home, so learners see today's plan first (#3145)
+- Assessment Studio: paper header designs A, B and D, and an Edit header step (#3144)
+
 ## 2026-12-18
 
 ### Changed
