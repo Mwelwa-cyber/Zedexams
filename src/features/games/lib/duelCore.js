@@ -174,6 +174,20 @@ export function duelVerdict(yourScore, zedScore) {
 }
 
 /**
+ * The line under the question, which has to agree with the two score bars
+ * right above it. It was one fixed sentence — "Keep your lead over Zed!" —
+ * shown at 0–0 before anyone had answered, and shown while Zed was ahead.
+ */
+export const RACE_LINES = {
+  win: 'Keep your lead over Zed!',
+  lose: 'Zed is ahead. Catch up!',
+  tie: 'You and Zed are level. Take the lead!',
+}
+export function raceLine(yourScore, zedScore) {
+  return RACE_LINES[duelVerdict(yourScore, zedScore)]
+}
+
+/**
  * Map the learner's half of a finished race onto the shared
  * `useGameFinish` result shape. Zed appears nowhere in it — only the
  * learner's run is saved, against the source game.
