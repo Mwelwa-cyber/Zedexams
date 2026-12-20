@@ -1,0 +1,215 @@
+/**
+ * The Papers list's two looks (2026-12-20) — the pure half.
+ *
+ * The owner looked at three mockups ("Past papers screen: three new looks")
+ * and chose two of them, one per screen:
+ *
+ *   - On a phone, Look A, "clear list": the papers grouped by year, one row
+ *     per paper ("Mathematics 2025", its source badge, "50 questions · 60
+ *     min", the learner's record) with a Start, Carry on or Try again button
+ *     at the end of the row.
+ *   - On a computer, Look B, "paper covers": the same papers as covers, the
+ *     subject's colour on top with the year written large, the record as a
+ *     bar, and the same button across the foot.
+ *
+ * Both looks draw the same card, built here, so the phone and the computer
+ * cannot disagree about a paper. The switch is the learner shell's own
+ * phone/computer line, 1000px (`COMPUTER_QUERY`): below it the shell has the
+ * bottom bar, from it the sidebar.
+ *
+ * What a card says is the real record only:
+ *   - Carry on, only for a run `carryOnRuns` (./carryOnCore.js) finds the
+ *     learner can actually continue, opening the quiz in that run's mode;
+ *   - else their best finished score, with Try again;
+ *   - else Not started, with Start, which opens the paper's quiz;
+ *   - and a paper whose quiz is not ready says so and offers the paper to
+ *     read, never a Start.
+ *
+ * Pure: no React, no Firebase. `test:papers-looks` runs it under node.
+ */
+import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus.js'
+import { isOfficialSource, paperNumberLabel } from '../../../config/paperSources.js'
+import { READ_ONLY_LINE, minutesText, paperMinutes, paperRowParts } from './papersRowCore.js'
+import { quizPath, viewPath } from './paperNav.js'
+import { sourceKey, paperCount } from './papersListCore.js'
+
+/** The learner shell's phone/computer line (sidebar from 1000px). */
+export const COMPUTER_QUERY = '(min-width: 1000px)'
+
+export const CARD_KIND = Object.freeze({
+  RUN: 'run',
+  BEST: 'best',
+  NEW: 'new',
+  READ: 'read',
+})
+
+function yearOf(paper) {
+  const y = Number(paper?.year)
+  return paper?.year != null && Number.isFinite(y) ? y : null
+}
+
+/**
+ * One year's papers in list order (the subjects' curriculum order, official
+ * before mock inside a subject, as `groupPapers` sorted them), each marked
+ * with whether its paper number has to be shown: only when the same subject
+ * and source has another paper that year ("Paper 1" beside "Paper 2"). A
+ * lone "Paper 1" on every row says nothing.
+ *
+ * @param {{subjects?: Array<{subject, label, papers}>}} group from groupPapers
+ * @returns {Array<{paper, subject, label, showNumber}>}
+ */
+export function yearPapers(group) {
+  const out = []
+  for (const s of Array.isArray(group?.subjects) ? group.subjects : []) {
+    const papers = Array.isArray(s?.papers) ? s.papers : []
+    const perSource = new Map()
+    for (const p of papers) {
+      const k = sourceKey(p)
+      perSource.set(k, (perSource.get(k) || 0) + 1)
+    }
+    for (const p of papers) {
+      out.push({ paper: p, subject: s.subject, label: s.label, showNumber: perSource.get(sourceKey(p)) > 1 })
+    }
+  }
+  return out
+}
+
+/** A year's heading: "2025" (or "Other papers") and its "6 papers" note. */
+export function yearHeading(group) {
+  const count = Math.max(0, Number(group?.count) || 0)
+  return {
+    title: group?.year != null ? String(group.year) : 'Other papers',
+    count,
+    note: paperCount(count),
+  }
+}
+
+/** "Mathematics 2025": the subject, and the year when the paper has one. */
+export function cardTitle(subjectLabel, paper) {
+  const y = yearOf(paper)
+  return [subjectLabel || 'Paper', y].filter((x) => x != null && x !== '').join(' ')
+}
+
+/** The source badge's words and whether it is the official one. */
+export function cardSource(paper) {
+  return { text: paperRowParts(paper).source, official: isOfficialSource(paper?.source) }
+}
+
+/**
+ * The line under the title: "Paper 2 · 50 questions · 60 min", "about 75
+ * min", or that the paper is read only. Counts the archive does not hold are
+ * left out, never guessed.
+ */
+export function cardDetail(paper, { showNumber = false } = {}) {
+  const number = showNumber ? paperNumberLabel(paper?.paperNumber) : null
+  const lead = number && number !== 'Mock paper' ? [number] : []
+  if (!paperQuizIsAttached(paper)) return [...lead, READ_ONLY_LINE].join(' · ')
+  const parts = [...lead]
+  const q = Number(paper?.questionCount)
+  if (Number.isFinite(q) && q > 0) parts.push(`${q} questions`)
+  const time = minutesText(paperMinutes(paper))
+  if (time) parts.push(time)
+  return parts.length ? parts.join(' · ') : 'Quiz ready'
+}
+
+function clampPercent(n) {
+  if (!Number.isFinite(n)) return 0
+  return Math.max(0, Math.min(100, Math.round(n)))
+}
+
+/**
+ * Where the learner stands on a paper, and the one button for it.
+ *
+ * @param {object} paper
+ * @param {object} [mine]
+ * @param {number} [mine.best]  their best finished score on it, 0–100
+ * @param {object} [mine.run]   their run to carry on (from carryOnRuns)
+ * @returns {{kind, text, percent, action: {label, href, primary}}}
+ *   `text` is '' for a read-only paper: the detail line already says it.
+ *   `percent` fills the cover's bar (Look B): the score, or how far the run is.
+ */
+export function cardState(paper, { best = null, run = null } = {}) {
+  if (!paperQuizIsAttached(paper)) {
+    return { kind: CARD_KIND.READ, text: '', percent: 0, action: { label: 'Read paper', href: viewPath(paper), primary: false } }
+  }
+  if (run && run.href) {
+    const count = Number(paper?.questionCount)
+    const total = Number(run.total) > 0 ? Math.floor(Number(run.total)) : (Number.isFinite(count) && count > 0 ? Math.floor(count) : null)
+    const q = Math.max(1, Math.floor(Number(run.question) || 1))
+    const at = total ? Math.min(q, total) : q
+    return {
+      kind: CARD_KIND.RUN,
+      text: total ? `Question ${at} of ${total}` : `Question ${at}`,
+      percent: total ? clampPercent(((at - 1) / total) * 100) : 0,
+      action: { label: 'Carry on', href: run.href, primary: true },
+    }
+  }
+  const score = Number(best)
+  if (best != null && Number.isFinite(score)) {
+    const pct = clampPercent(score)
+    return { kind: CARD_KIND.BEST, text: `Best ${pct}%`, percent: pct, action: { label: 'Try again', href: quizPath(paper.id), primary: false } }
+  }
+  return { kind: CARD_KIND.NEW, text: 'Not started', percent: 0, action: { label: 'Start', href: quizPath(paper.id), primary: true } }
+}
+
+/**
+ * Everything one card (a phone row or a computer cover) shows.
+ *
+ * @param {{paper, label, showNumber}} entry from yearPapers
+ * @param {{best?: object, runs?: Map}} mine `best` keyed by paper id
+ *   (summarizeMyPapers), `runs` from carryOnRuns
+ */
+export function paperCard(entry, { best = {}, runs = null } = {}) {
+  const paper = entry?.paper || {}
+  const run = runs instanceof Map ? runs.get(paper.id) || null : null
+  const state = cardState(paper, { best: best?.[paper.id] ?? null, run })
+  const title = cardTitle(entry?.label, paper)
+  const source = cardSource(paper)
+  const number = entry?.showNumber === true ? paperNumberLabel(paper?.paperNumber) : null
+  return {
+    id: paper.id,
+    paper,
+    subject: entry?.subject ?? paper.subject,
+    title,
+    // What the card is called to a screen reader, for its button ("Start:
+    // Mathematics 2025, ECZ, Paper 2"): many rows share the word Start.
+    name: [title, source.text, number && number !== 'Mock paper' ? number : ''].filter(Boolean).join(', '),
+    subjectName: entry?.label || 'Paper',
+    year: yearOf(paper),
+    source,
+    detail: cardDetail(paper, { showNumber: entry?.showNumber === true }),
+    readHref: viewPath(paper),
+    ...state,
+  }
+}
+
+function two(n) {
+  return String(n).padStart(2, '0')
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * "today 19:42", "yesterday 08:05", "14 Dec 19:42" — on the device's clock,
+ * 24-hour. '' when the time is unknown (a run with no time of its own) or in
+ * the future.
+ */
+export function lastOpenedText(atMs, nowMs = Date.now()) {
+  const at = Number(atMs)
+  const now = Number(nowMs)
+  if (!Number.isFinite(at) || at <= 0 || !Number.isFinite(now) || at > now + 60_000) return ''
+  const d = new Date(at)
+  const clock = `${two(d.getHours())}:${two(d.getMinutes())}`
+  const today = new Date(now)
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  if (sameDay(d, today)) return `today ${clock}`
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  if (sameDay(d, yesterday)) return `yesterday ${clock}`
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${clock}`
+}
+
+/** "Exam · question 3 of 50 · last opened today 19:42" for the Carry on card. */
+export function carryOnSubline(runLine, atMs, nowMs = Date.now()) {
+  const when = lastOpenedText(atMs, nowMs)
+  return [runLine, when ? `last opened ${when}` : ''].filter(Boolean).join(' · ')
+}
