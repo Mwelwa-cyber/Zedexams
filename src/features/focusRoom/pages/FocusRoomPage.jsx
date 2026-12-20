@@ -42,6 +42,7 @@ import { CUE_EVENT, newSessionId, updateTimer } from '../lib/focusTimerStore'
 import { SOUND_KEY, SESSIONS_KEY, SESSIONS_EVENT, playNow, readSound } from '../lib/focusEffects'
 import { playCue, unlockSound } from '../lib/focusSounds'
 import useFocusTimer from '../hooks/useFocusTimer'
+import useTodaySlots from '../hooks/useTodaySlots'
 import { loadStudyHistory } from '../services/studyHistoryService'
 
 const RING_R = 102
@@ -92,11 +93,13 @@ export default function FocusRoomPage() {
 
   // What the learner can study: the short list first, then (for the search
   // box only) every curriculum topic of their grade's subjects.
+  const todaySlots = useTodaySlots(uid)
   const choices = useMemo(() => focusChoices({
     resume: data?.learningResume,
     weakTopic: data?.planWeakTopic,
     subjects: data?.subjects,
-  }), [data?.learningResume, data?.planWeakTopic, data?.subjects])
+    slots: todaySlots,
+  }), [data?.learningResume, data?.planWeakTopic, data?.subjects, todaySlots])
   const grade = Number(String(userProfile?.grade ?? '').replace(/\D/g, '')) || null
   const searchable = useMemo(() => [
     ...choices,

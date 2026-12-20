@@ -221,14 +221,33 @@ export function sessionsLine(count) {
 
 // ── What the learner is studying ───────────────────────────────────────
 
+function slotClock(minutes) {
+  const m = Math.max(0, Math.round(Number(minutes) || 0))
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
 /**
- * What the learner can say they are studying, best first: what they were last
- * reading, the topic their quizzes say to work on, then each of their
- * subjects. Each choice has a stable `id`, a curriculum `subject` id where it
+ * What the learner can say they are studying, best first: the slots on
+ * today's timetable that are on now or still to come ("My timetable"), what
+ * they were last reading, the topic their quizzes say to work on, then each
+ * of their subjects. Each choice has a stable `id`, a curriculum `subject` id where it
  * is known, and `to`, the page that opens the work.
  */
-export function focusChoices({ resume = null, weakTopic = null, subjects = [] } = {}) {
+export function focusChoices({ resume = null, weakTopic = null, subjects = [], slots = [] } = {}) {
   const out = []
+  const labelOf = new Map((Array.isArray(subjects) ? subjects : []).filter((s) => s && s.id).map((s) => [s.id, s.label]))
+  for (const slot of Array.isArray(slots) ? slots : []) {
+    if (!slot || !slot.id || !slot.subject || slot.when === 'earlier') continue
+    const subjectLabel = labelOf.get(slot.subject) || slot.subject
+    const end = Number.isFinite(slot.end) ? slot.end : Number(slot.start) + Number(slot.len)
+    out.push({
+      id: `slot:${slot.id}`,
+      title: slot.topic ? String(slot.topic).trim() : subjectLabel,
+      sub: `${slot.topic ? `${subjectLabel} · ` : ''}From today's timetable, ${slotClock(slot.start)} to ${slotClock(end)}`,
+      subject: slot.subject,
+      to: `/subjects/${encodeURIComponent(slot.subject)}`,
+    })
+  }
   if (resume && resume.kind !== 'quiz' && resume.title) {
     const to = resume.id
       ? (resume.kind === 'lesson' ? `/lessons/${encodeURIComponent(resume.id)}` : `/notes/${encodeURIComponent(resume.id)}`)

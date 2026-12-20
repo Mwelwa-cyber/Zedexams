@@ -29,6 +29,9 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 const playCue = vi.fn()
 vi.mock('../lib/focusSounds', () => ({ playCue: (...a) => playCue(...a), unlockSound: vi.fn() }))
 
+let mockSlots = []
+vi.mock('../hooks/useTodaySlots', () => ({ default: () => mockSlots }))
+
 let mockDash
 vi.mock('../../learnerHome', () => ({ useLearnerDashboard: () => mockDash }))
 
@@ -46,6 +49,7 @@ beforeEach(() => {
   recordLearning.mockClear()
   saveStudySession.mockClear()
   mockHistory = []
+  mockSlots = []
   mockDash = {
     loading: false, error: null, refresh: vi.fn(),
     data: {
@@ -204,6 +208,14 @@ describe('FocusRoomPage', () => {
     const text = decodeURIComponent(share.getAttribute('href'))
     expect(text).toContain('1 h 10 min')
     expect(text).toContain('Fractions')
+  })
+
+  it('lists today\'s timetable slots first, and a slot opens its subject', () => {
+    mockSlots = [{ id: 's1', subject: 'mathematics', topic: 'Fractions', start: 960, len: 45, end: 1005, when: 'next' }]
+    mount()
+    const slot = screen.getByRole('radio', { name: /From today's timetable, 16:00 to 16:45/ })
+    fireEvent.click(slot)
+    expect(screen.getByText('Fractions', { selector: '.zs-focus-now-v' })).toBeInTheDocument()
   })
 
   it('claims no timetable it does not have', () => {

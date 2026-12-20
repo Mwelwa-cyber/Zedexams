@@ -232,3 +232,20 @@ test('history: the last 14 days newest first, this week from Monday, 24-hour tim
 })
 
 console.log(`focus-room-core: ${passed} tests passed`)
+
+// Today's timetable slots come first; a slot that has already ended does not.
+{
+  const list = focusChoices({
+    subjects: [{ id: 'mathematics', label: 'Mathematics' }, { id: 'english', label: 'English' }],
+    slots: [
+      { id: 'a', subject: 'mathematics', topic: 'Fractions', start: 960, len: 45, end: 1005, when: 'next' },
+      { id: 'b', subject: 'english', topic: '', start: 480, len: 30, end: 510, when: 'earlier' },
+      { id: 'c', subject: 'english', topic: '', start: 1080, len: 60, end: 1140, when: 'later' },
+    ],
+  })
+  if (list[0].id !== 'slot:a' || list[0].title !== 'Fractions') throw new Error('timetable slot first')
+  if (list[0].sub !== "Mathematics · From today's timetable, 16:00 to 16:45") throw new Error(`slot sub: ${list[0].sub}`)
+  if (list.some((c) => c.id === 'slot:b')) throw new Error('an ended slot is left out')
+  if (list[1].id !== 'slot:c' || list[1].title !== 'English' || list[1].sub !== "From today's timetable, 18:00 to 19:00") throw new Error('subject-only slot')
+  if (list[0].to !== '/subjects/mathematics') throw new Error('slot opens its subject')
+}
