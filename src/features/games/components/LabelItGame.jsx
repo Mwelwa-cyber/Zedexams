@@ -585,6 +585,7 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
         )}
         {screen === 'win' && outcome && diagram && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={outcome.stars}
             title={`${diagram.title} done!`}
             sub={`You got ${outcome.correct} of ${outcome.total} right first time.`}

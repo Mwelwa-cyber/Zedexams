@@ -563,7 +563,7 @@ describe('a replay is practice, for stars only', () => {
     type(3, 4)
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
   }
-  const xpCard = () => screen.getByText('XP EARNED').closest('.lhx-win-stat')
+  const xpCard = () => document.querySelector('.lhx-win-points')
 
   it('the stage list says, before any tap, that only a first play counts for the leaderboard', () => {
     draw()

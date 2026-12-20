@@ -20,6 +20,7 @@
  * that stylesheet and renders inside its own `.lhx` root.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { isMuted, toggleMute } from '../lib/gameSounds'
 import { useGameTextSizeOnPage } from '../lib/gameTextSize'
 
@@ -106,6 +107,7 @@ export const ZED_POSES = {
   ok: '/images/characters/poses/zed-celebrate.webp',
   no: '/images/characters/poses/zed-oops.webp',
   say: '/images/characters/poses/zed-thinking.webp',
+  go: '/images/characters/poses/zed-lets-go.webp',
 }
 
 /**
@@ -169,18 +171,36 @@ export function buildSaveNote({ signedIn, saveResult, streakResult }) {
 }
 
 /**
- * The prototype win view: confetti, stars, title/sub, XP + SCORE cards.
+ * The end screen, as in the games mockup: confetti, Z, the stars, title/sub,
+ * one points line, the engine's Continue button and a way to the leaderboard.
+ *
+ * The points line reads "+40 points". It adds "Added to this week's
+ * leaderboard" only when the engine says the score was SAVED (`saved`), so a
+ * signed-out learner or a failed save is never told their points went up.
  *
  * `children` render UNDER the continue button, for a second action an engine
  * needs on this screen — the Fraction Ladder's "Practise this stage again",
  * which has to sit beside Continue rather than replace it, because replaying a
  * stage and moving on are both ordinary things to want.
  *
- * `xp` is what the XP card shows and defaults to the score. An engine passes
- * 0 for a round it does not save (Number Path's practice replays), so the
- * card never promises XP that was not earned.
+ * `xp` is what the points line shows and defaults to the score. An engine
+ * passes 0 for a round it does not save (Number Path's practice replays), so
+ * the line never promises points that were not earned; the round's own score
+ * is then shown beside it.
  */
-export function WinScreen({ stars, title, sub, score, xp = score, saveNote = null, continueLabel = 'CONTINUE ▸', onContinue, children = null }) {
+export function WinScreen({
+  stars,
+  title,
+  sub,
+  score,
+  xp = score,
+  saved = false,
+  saveNote = null,
+  continueLabel = 'CONTINUE ▸',
+  onContinue,
+  leaderboard = true,
+  children = null,
+}) {
   const confetti = useMemo(
     () =>
       Array.from({ length: 20 }, (_, i) => ({
@@ -205,20 +225,27 @@ export function WinScreen({ stars, title, sub, score, xp = score, saveNote = nul
         </span>
       ))}
       <div className="lhx-win-middle">
+        <img
+          className="lhx-win-z"
+          src={stars >= 2 ? ZED_POSES.ok : ZED_POSES.go}
+          alt=""
+          aria-hidden="true"
+          width="92"
+          height="120"
+        />
         <div className="lhx-win-stars" aria-label={`${stars} of 3 stars`}>
           {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
         </div>
         <h2 className="lhx-win-title">{title}</h2>
         <p className="lhx-win-sub">{sub}</p>
-        <div className="lhx-win-cards">
-          <div className="lhx-win-stat ws-xp">
-            <div className="lhx-win-stat-label">XP EARNED</div>
-            <div className="lhx-win-stat-body">+{xp}</div>
-          </div>
-          <div className="lhx-win-stat ws-score">
-            <div className="lhx-win-stat-label">SCORE</div>
-            <div className="lhx-win-stat-body">{score}</div>
-          </div>
+        <div className="lhx-win-points">
+          <div className="lhx-win-points-n"><b>+{xp}</b> points</div>
+          {xp > 0 && saved && (
+            <div className="lhx-win-points-lab">Added to this week&apos;s leaderboard</div>
+          )}
+          {xp !== score && (
+            <div className="lhx-win-points-lab">This round&apos;s score: <b>{score}</b></div>
+          )}
         </div>
         {saveNote && <p className="lhx-win-note">{saveNote}</p>}
       </div>
@@ -226,6 +253,11 @@ export function WinScreen({ stars, title, sub, score, xp = score, saveNote = nul
         {continueLabel}
       </button>
       {children}
+      {leaderboard && (
+        <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-board" to="/games/leaderboard">
+          See the leaderboard
+        </Link>
+      )}
     </div>
   )
 }

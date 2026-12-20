@@ -275,6 +275,7 @@ export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () =
         )}
         {screen === 'win' && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={starsForScore(outcome.correct, total)}
             title="Word Power done!"
             sub={`You knew ${outcome.correct} of ${total} words.`}

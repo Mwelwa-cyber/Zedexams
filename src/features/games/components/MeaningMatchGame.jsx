@@ -310,6 +310,7 @@ export default function MeaningMatchGame({ game }) {
         )}
         {screen === 'win' && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={starsForScore(outcome.score)}
             title="Meaning Match done!"
             sub={`You matched ${outcome.solved} ${outcome.solved === 1 ? 'pair' : 'pairs'}! Sharp thinking.`}

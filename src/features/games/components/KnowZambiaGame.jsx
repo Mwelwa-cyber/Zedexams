@@ -288,6 +288,7 @@ export default function KnowZambiaGame({ game }) {
         )}
         {screen === 'win' && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={starsForScore(outcome.score)}
             title={copy.title}
             sub={copy.sub}

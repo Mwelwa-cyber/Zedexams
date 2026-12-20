@@ -134,6 +134,9 @@ beforeEach(() => {
   auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }
 })
 
+// The end screen's points line (WinScreen in protoGameChrome).
+const winPoints = () => document.querySelector('.lhx-win-points')
+
 describe('NumberTargetGame', () => {
   it('opens on the level path with only level 1 playable', () => {
     renderGame()
@@ -199,10 +202,10 @@ describe('NumberTargetGame', () => {
       await act(async () => { vi.advanceTimersByTime(350) })
 
       expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
-      const scoreCard = screen.getByText('SCORE').closest('.lhx-win-stat')
-      // 20 × combo, combo climbing 1…8 across the set.
-      expect(within(scoreCard).getByText('720')).toBeInTheDocument()
-      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+720')).toBeInTheDocument()
+      // 20 × combo, combo climbing 1…8 across the set. A first play's points
+      // ARE its score, so the end screen shows the one figure.
+      expect(within(winPoints()).getByText('+720')).toBeInTheDocument()
+      expect(within(winPoints()).queryByText('720')).not.toBeInTheDocument()
       // A first play is not a practice round, and must not be labelled one.
       expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
@@ -330,9 +333,9 @@ describe('NumberTargetGame', () => {
       expect(screen.getByText(
         'Practice round: this one is for stars. Leaderboard points come from your first play of a level.',
       )).toBeInTheDocument()
-      // The round's own score still shows; the XP card promises nothing.
-      expect(within(screen.getByText('SCORE').closest('.lhx-win-stat')).getByText('720')).toBeInTheDocument()
-      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+0')).toBeInTheDocument()
+      // The round's own score still shows; the points line promises nothing.
+      expect(within(winPoints()).getByText('720')).toBeInTheDocument()
+      expect(within(winPoints()).getByText('+0')).toBeInTheDocument()
 
       // The first play of the NEXT level is saved as before.
       await act(async () => {
@@ -394,7 +397,7 @@ describe('NumberTargetGame', () => {
       await playLevel()
       expect(saveScore).toHaveBeenCalledTimes(2)
       expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
-      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+720')).toBeInTheDocument()
+      expect(within(winPoints()).getByText('+720')).toBeInTheDocument()
       await vi.waitFor(() => expect(JSON.parse(window.localStorage.getItem(MY_KEY)).claimed).toEqual([1]))
     } finally {
       vi.useRealTimers()

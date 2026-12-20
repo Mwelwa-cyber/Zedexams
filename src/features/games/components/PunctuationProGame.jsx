@@ -247,6 +247,7 @@ export default function PunctuationProGame({ game }) {
         )}
         {screen === 'win' && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={starsForScore(outcome.score)}
             title="Punctuation Pro done!"
             sub={`You punctuated ${outcome.solved} ${outcome.solved === 1 ? 'sentence' : 'sentences'} correctly!`}

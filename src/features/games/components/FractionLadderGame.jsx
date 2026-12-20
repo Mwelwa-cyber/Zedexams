@@ -904,15 +904,16 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
 
 /* ── stage complete ────────────────────────────────────────────────── */
 
-function StageDoneScreen({ outcome, saveNote, onContinue, onReplay }) {
+function StageDoneScreen({ outcome, saved, saveNote, onContinue, onReplay }) {
   const { summary, stars } = outcome
   return (
     <WinScreen
+      saved={saved}
       stars={stars}
       title={stars >= 3 ? 'Stage cleared!' : stars ? 'Stage done' : 'Have another go'}
       sub={`${summary.firstTry} of ${summary.total} right first time${summary.recovered ? ` · ${summary.recovered} got there after the working` : ''}`}
       score={outcome.score}
-      // A replay is not saved, so its XP card must not promise XP.
+      // A replay is not saved, so its points line must not promise points.
       xp={outcome.xp}
       saveNote={saveNote}
       continueLabel="BACK TO THE STAGES ▸"
@@ -1067,6 +1068,7 @@ export default function FractionLadderGame({ game }) {
         {screen === 'done' && outcome && (
           <StageDoneScreen
             outcome={outcome}
+            saved={!outcome.isReplay && !!saveResult?.ok}
             saveNote={outcome.isReplay ? practiceNote(streakResult) : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('level')}
             onReplay={() => openStage(outcome.levelId, outcome.stageNumber)}

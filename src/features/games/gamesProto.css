@@ -825,6 +825,16 @@
 .lhx-win-stat-body { background: var(--lhx-card); border-radius: 15px; padding: 13px 0; font-size: 20px; }
 .ws-xp .lhx-win-stat-body { color: #f09a17; }
 .ws-score .lhx-win-stat-body { color: var(--lhx-indigo2); }
+/* The end screen's Z, points line and leaderboard link (WinScreen). The two
+   stat cards above are still used by the Race Zed result. */
+.lhx-win-z { width: 92px; height: auto; margin-bottom: 6px; }
+.lhx-win-points {
+  width: 100%; margin-bottom: 10px; padding: 14px 16px; border-radius: 18px;
+  background: var(--lhx-amber-wash); color: var(--lhx-amber-ink); text-align: center;
+}
+.lhx-win-points-n { font-weight: 900; font-size: 22px; line-height: 1.2; }
+.lhx-win-points-lab { margin-top: 3px; font-weight: 800; font-size: 13px; line-height: 1.35; }
+.lhx-win-board { display: block; margin-top: 10px; text-align: center; text-decoration: none; }
 .lhx-win-note { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 8px 0 14px; }
 .lhx-confetti { position: absolute; top: -10px; font-size: 18px; pointer-events: none; animation: lhx-fall linear infinite; }
 @keyframes lhx-fall { to { transform: translateY(105vh) rotate(540deg); } }

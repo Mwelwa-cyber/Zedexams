@@ -458,6 +458,7 @@ export default function StoryTrailGame({ game }) {
         )}
         {screen === 'win' && outcome && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={outcome.stars}
             title={outcome.title}
             sub={winSub()}
