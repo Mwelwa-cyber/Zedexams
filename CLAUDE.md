@@ -2350,8 +2350,8 @@ in `src/utils/paperHeaderDesign.js`, which is pure and import-free.
   shaded `ECECEC` (`headerParagraphs`) — a cell, because LibreOffice leaves
   white gaps between shaded paragraphs. `#ececec` is declared as a fill in
   `monochrome.test.js`. Designs A, B, D and the covers still have no fills.
-  The visual baselines were re-recorded for the band in a follow-up sweep
-  after #3236 merged (every page-1 header moved, nothing else).
+  The visual baselines were re-recorded for the band in #3244, a sweep after
+  #3236 merged: only page 1 of each fixture changed, nothing else.
 - **One description, two HTML renderers.** A design is a small tree of
   `{tag, cls, text, style, attrs, children}` nodes (`buildHeaderDesignTree`,
   `buildLearnerFieldsDesignTree`). The print window writes it with
