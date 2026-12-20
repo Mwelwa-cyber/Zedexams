@@ -105,7 +105,8 @@ function fillValidLearner() {
   fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Test User' } })
   fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'learner@school.com' } })
   fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-  fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
+  // No grade or school field: both are asked in the setup wizard (/setup),
+  // and LearnerSetupGate routes any learner without a grade there.
   // No grade field: it moved to the setup wizard's first step (/setup), and
   // LearnerSetupGate routes any learner without one there. The assertion that
   // it is really gone is its own test below.
@@ -114,8 +115,9 @@ function fillValidLearner() {
 it('does not ask a learner for their grade — that is the setup wizard\'s first step', async () => {
   await renderRegister()
   expect(screen.queryByLabelText(/^grade$/i)).toBeNull()
-  // The rest of the learner form is untouched.
-  expect(screen.getByLabelText(/school name/i)).toBeInTheDocument()
+  // Nor their school: it is asked beside the grade, in the setup wizard.
+  expect(screen.queryByLabelText(/school name/i)).toBeNull()
+  expect(screen.getByText(/add your grade and school on the next screens/i)).toBeInTheDocument()
 })
 
 it('caps the full name, so a very long name cannot break menus and register rows', async () => {
@@ -210,6 +212,12 @@ describe('Register — a parent does not register', () => {
     expect(hint.textContent).toMatch(/mobile money number/i)
   })
 
+  it('uses the same frame as sign in, with one main heading', () => {
+    const { container } = mount()
+    expect(container.querySelector('.auth-page')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: /create your account/i })).toBeInTheDocument()
+  })
+
   it('tells a learner on step 1 that a grown-up under-18 gets an email', () => {
     mount()
     // Learner is the default pick on the role screen.
@@ -290,9 +298,6 @@ describe('Register — teachers (criterion 7)', () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'T Banda' } })
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 't@school.com' } })
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-    fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
-    fireEvent.click(screen.getByLabelText(/^mathematics$/i))
-    fireEvent.change(screen.getByLabelText(/^province$/i), { target: { value: 'Lusaka' } })
     fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
 
     await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1))
@@ -301,34 +306,16 @@ describe('Register — teachers (criterion 7)', () => {
     expect(extras).not.toHaveProperty('dob')
   })
 
-  it('lets a teacher pick several subjects and keeps the first as the main one', async () => {
-    mockRegister.mockResolvedValue({ user: { uid: 'uid-1' } })
-    mockEnsureUserProfile.mockResolvedValue({ uid: 'uid-1', role: 'teacher' })
+  it('asks a teacher for the same things on email as on Google: no school, subjects or province', async () => {
+    // Both routes now set these later, in Settings > School and the Teaching
+    // Profile. Before, the email form asked for all three and Google for none.
     mount()
     pickRole('teacher')
     await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
-    fireEvent.click(screen.getByLabelText(/18 years or older/i))
-    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'T Banda' } })
-    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 't@school.com' } })
-    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-    fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
-    fireEvent.change(screen.getByLabelText(/^province$/i), { target: { value: 'Lusaka' } })
-
-    // Nothing ticked: the form asks for a subject and creates no account.
-    fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
-    expect(await screen.findByText(/please select a subject/i)).toBeInTheDocument()
-    expect(mockRegister).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByLabelText(/^science$/i))
-    fireEvent.click(screen.getByLabelText(/^mathematics$/i))
-    fireEvent.click(screen.getByLabelText(/^history$/i))
-    fireEvent.click(screen.getByLabelText(/^history$/i)) // unticked again
-    fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
-
-    await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1))
-    const extras = mockRegister.mock.calls[0][6]
-    expect(extras.subjects).toEqual(['Science', 'Mathematics'])
-    expect(extras.subject).toBe('Science')
+    expect(screen.queryByLabelText(/school name/i)).toBeNull()
+    expect(screen.queryByLabelText(/^province$/i)).toBeNull()
+    expect(screen.queryByLabelText(/^mathematics$/i)).toBeNull()
+    expect(screen.getByText(/add your school, subjects and province in settings/i)).toBeInTheDocument()
   })
 })
 
@@ -549,7 +536,8 @@ describe('Register — friendly field validation', () => {
       // The grade argument is now empty: the account is created without one
       // and the setup wizard writes it. LearnerSetupGate is what guarantees a
       // grade-less learner never reaches a screen that needs one.
-      'learner@school.com', 'pass123', 'Test User', '', 'Lusaka Academy', 'learner',
+      // Grade and school are both empty: the setup wizard writes them.
+      'learner@school.com', 'pass123', 'Test User', '', '', 'learner',
       // The age screen's answer travels with the signup, alongside how it was
       // arrived at. register() still derives isMinor from the DATE rather than
       // trusting a flag from here — `dobSource` is provenance for support and

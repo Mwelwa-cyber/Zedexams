@@ -598,3 +598,12 @@ describe('Login — the same Terms and Privacy as sign-up', () => {
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
   })
 })
+
+describe('Login — one look with sign-up', () => {
+  it('renders inside the shared auth frame, with one main heading', () => {
+    setAuth()
+    const { container } = renderLogin()
+    expect(container.querySelector('.auth-page')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: /welcome back/i })).toBeInTheDocument()
+  })
+})

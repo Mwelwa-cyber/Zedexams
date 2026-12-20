@@ -43,7 +43,7 @@ const PREVIEW_LINK = "zedexams.com/consent/\u00b7\u00b7\u00b7\u00b7\u00b7";
 // obvious place to be declared — or an obvious test to fail if it isn't.
 const LEARNER_DATA_SUMMARY = Object.freeze([
   "their first name and the grade they are in",
-  "their school name",
+  "their school name, if they add one",
   "the email address they sign in with",
   "quiz and exam results, and study progress",
 ]);

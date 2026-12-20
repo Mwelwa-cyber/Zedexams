@@ -30,7 +30,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import {
   SETUP_STEP, SETUP_STEPS, resolveSetupStep, stepIndex, nextStep, prevStep,
-  canAdvance, buildSetupPatch, normalizeGrade,
+  canAdvance, buildSetupPatch, normalizeGrade, SCHOOL_NAME_MAX_LENGTH,
 } from '../lib/setupWizardCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
@@ -42,6 +42,10 @@ export default function LearnerSetupPage() {
   const [grade, setGrade] = useState(() => normalizeGrade(userProfile?.grade, LEARNER_GRADES))
   const [subjects, setSubjects] = useState(() =>
     Array.isArray(userProfile?.learnerSubjects) ? userProfile.learnerSubjects : [])
+  // Asked here, beside the grade, since sign-up stopped asking (2026-12-20).
+  // Optional: a learner who does not know how to spell it can skip it.
+  const [school, setSchool] = useState(() =>
+    (typeof userProfile?.school === 'string' ? userProfile.school : ''))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -78,6 +82,7 @@ export default function LearnerSetupPage() {
     try {
       const patch = buildSetupPatch({
         grade,
+        school,
         // A subject list identical to the whole grade carries no information
         // — store it as "no narrowing" so a later curriculum change is picked
         // up rather than frozen at whatever the catalogue held today.
@@ -99,7 +104,7 @@ export default function LearnerSetupPage() {
       setError('We couldn’t save that. Check your connection and try again.')
       setSaving(false)
     }
-  }, [grade, subjects, gradeSubjects.length, userProfile, currentUser, updateProfileFields, navigate])
+  }, [grade, school, subjects, gradeSubjects.length, userProfile, currentUser, updateProfileFields, navigate])
 
   const back = prevStep(step)
   const index = stepIndex(step)
@@ -141,6 +146,20 @@ export default function LearnerSetupPage() {
                   </button>
                 ))}
               </div>
+              <label className="lhx-ob-field" htmlFor="setup-school">
+                <span className="lhx-ob-field-label">Your school (you can skip this)</span>
+                <input
+                  id="setup-school"
+                  className="lhx-ob-input"
+                  type="text"
+                  value={school}
+                  onChange={(e) => setSchool(e.target.value)}
+                  placeholder="e.g. Lusaka Academy"
+                  autoComplete="organization"
+                  maxLength={SCHOOL_NAME_MAX_LENGTH}
+                />
+                <span className="lhx-ob-field-hint">Your grown-up sees this when they say okay to your account.</span>
+              </label>
             </>
           )}
 

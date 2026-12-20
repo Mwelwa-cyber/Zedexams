@@ -12,7 +12,7 @@ import { assessAction, shouldBlock } from '../../../utils/recaptcha'
 import { getResolver } from '../../../services/adminMfa'
 import { isMfaRequiredError } from '../../../utils/mfaErrors'
 import MfaChallenge from '../components/MfaChallenge'
-import Logo from '../../../shared/components/Logo'
+import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import GoogleSignInButton from '../components/GoogleSignInButton'
@@ -57,13 +57,9 @@ async function diagnosePasswordFailure(email) {
   return null
 }
 
-const INPUT_CLASS =
-  'w-full h-14 rounded-[14px] border border-[color:var(--input-border)] bg-[color:var(--input-bg)] ' +
-  'text-[color:var(--text)] text-[16px] font-body px-4 outline-none transition-colors ' +
-  'placeholder:text-[color:var(--text-muted)] focus:border-[var(--accent)] ' +
-  'focus:ring-[3px] focus:ring-[var(--accent)]/20'
-
-const LABEL_CLASS = 'block text-[15px] font-medium text-[color:var(--text)] mb-1.5'
+// Shared with sign up (AuthShell), so the two doors keep one look.
+const INPUT_CLASS = AUTH_INPUT_CLASS
+const LABEL_CLASS = AUTH_LABEL_CLASS
 
 export default function Login() {
   const {
@@ -319,22 +315,13 @@ export default function Login() {
   }
 
   return (
-    <div
-      className="auth-page min-h-screen flex items-start sm:items-center justify-center px-4 py-6 sm:p-8 overflow-y-auto"
-    >
+    <AuthShell>
       <SeoHelmet
         title="Sign in"
         description="Sign in to your ZedExams account."
         path="/login"
         noIndex
       />
-
-      <div className="bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_8px_30px_rgba(17,24,39,0.07)] w-full max-w-[480px] px-6 sm:px-8 pt-8 pb-7 animate-scale-in motion-reduce:animate-none">
-        {/* Logo — the asset itself carries the "Practise smart." tagline, so
-            it must never be repeated as separate text below. */}
-        <div className="flex justify-center">
-          <Logo variant="full" size="lg" />
-        </div>
 
         {forgotMode ? (
           /* ── Forgot Password Flow ── */
@@ -547,7 +534,6 @@ export default function Login() {
             Privacy Policy
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

@@ -144,11 +144,15 @@ export function canAdvance(step, draft = {}) {
  * every other category and both quiet-hours settings. Writing the full
  * normalized object is what the Settings page already does.
  */
-export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs, pushGranted } = {}) {
+export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs, pushGranted, school } = {}) {
   const patch = {
     grade: String(grade),
     learnerSetup: { version: 1 },
   }
+  // The school moved here from the sign-up form (2026-12-20). Optional: a
+  // blank answer writes nothing, so it never wipes a school saved elsewhere.
+  const schoolName = cleanSchoolName(school)
+  if (schoolName) patch.school = schoolName
   const picked = Array.isArray(subjects) ? subjects.filter((s) => typeof s === 'string' && s) : []
   patch.learnerSubjects = picked
   if (typeof wantsReminders === 'boolean' && currentPrefs && typeof currentPrefs === 'object') {
@@ -161,6 +165,15 @@ export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs,
     }
   }
   return patch
+}
+
+/** The longest school name the wizard keeps. */
+export const SCHOOL_NAME_MAX_LENGTH = 120
+
+/** Trim, collapse inner whitespace and cap a typed school name; '' when blank. */
+export function cleanSchoolName(value) {
+  if (typeof value !== 'string') return ''
+  return value.replace(/\s+/g, ' ').trim().slice(0, SCHOOL_NAME_MAX_LENGTH)
 }
 
 /**
