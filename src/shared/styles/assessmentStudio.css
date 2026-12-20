@@ -2840,7 +2840,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   .studio-v2 .sv-paper-banner {
     background: #ececec;
     border: 0;
-    padding: 10pt 12pt;
+    padding: 6pt 10pt;
     margin-bottom: 12pt;
   }
   .studio-v2 .sv-paper-banner-text .sv-pbn-school { font-size: 17pt; }
