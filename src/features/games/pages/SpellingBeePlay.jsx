@@ -178,7 +178,7 @@ export default function SpellingBeePlay() {
     return page(<div className="bee-card bee-centre"><p className="bee-sub">{practise ? 'No missed words to practise.' : 'This round is not open to play.'}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
   }
   if (practiseDone) {
-    return page(<div className="bee-card bee-centre"><h1 className="bee-title">Practice done</h1><p className="bee-sub">Those words will come round again in Spelling.</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+    return page(<div className="bee-card bee-centre"><h1 className="bee-title">Practice done</h1><p className="bee-sub">Well done for going over the words you missed.</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
   }
   if (finished || sending) {
     return page(<div className="bee-card bee-centre" role="status"><p className="bee-sub">Sending your round…</p><div className="lhx-skel" style={{ height: 10, borderRadius: 99 }} /></div>)
