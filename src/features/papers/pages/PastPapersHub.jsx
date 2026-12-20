@@ -178,13 +178,15 @@ function CardAction({ card, onOpen }) {
 }
 
 // Look A, a phone: one row per paper. The name opens the paper (and, through
-// its stretched hit area, so does the rest of the row); the button acts.
+// its stretched hit area, so does the rest of the row); the button acts. To a
+// screen reader the name carries the source too ("Mathematics 2025, ECZ"):
+// an ECZ and a PRISCA paper of one subject and year look alike otherwise.
 function PaperRow({ card, onOpen }) {
   return (
     <li className="zs-pp-row">
       <SubjectIcon subject={card.subject} />
       <span className="zs-pp-row-txt">
-        <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-row-name">
+        <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-row-name" aria-label={card.name}>
           {card.title}
         </Link>
         <span className="zs-pp-row-meta">
@@ -212,9 +214,8 @@ function PaperCover({ card, onOpen }) {
         <span className="zs-pp-cover-year" aria-hidden="true">{card.year ?? ''}</span>
       </span>
       <span className="zs-pp-cover-body">
-        <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-cover-name">
+        <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-cover-name" aria-label={card.name}>
           {card.subjectName}
-          {card.year != null ? <span className="sr-only"> {card.year}</span> : null}
         </Link>
         <span className="zs-pp-cover-meta">{card.detail}</span>
         {card.text ? (

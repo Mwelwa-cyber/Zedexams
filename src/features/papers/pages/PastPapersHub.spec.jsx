@@ -138,12 +138,12 @@ describe('PastPapersHub list on a phone (Look A)', () => {
       '/papers/m25', '/papers/m25/quiz',
       '/papers/m25p', '/papers/m25p',
     ])
-    const english = card('2025', 'English 2025')
+    const english = card('2025', 'English 2025, ECZ')
     expect(english).toHaveTextContent('ECZ')
     expect(english).toHaveTextContent('60 questions')
     expect(english).toHaveTextContent('Not started')
-    expect(action('2025', 'English 2025')).toHaveAccessibleName('Start: English 2025, ECZ')
-    expect(action('2023', 'Mathematics 2023')).toHaveAttribute('href', '/papers/m23/quiz')
+    expect(action('2025', 'English 2025, ECZ')).toHaveAccessibleName('Start: English 2025, ECZ')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz')
   })
 
   it('shows the paper number only where a subject has two papers from one source', async () => {
@@ -153,7 +153,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     ]
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    expect(card('2025', 'English 2025')).not.toHaveTextContent('Paper 1')
+    expect(card('2025', 'English 2025, ECZ')).not.toHaveTextContent('Paper 1')
     const ecz = within(year('2025')).getAllByRole('link', { name: /^Start: Mathematics 2025, ECZ/ })
     expect(ecz.map((a) => a.getAttribute('aria-label'))).toEqual([
       'Start: Mathematics 2025, ECZ, Paper 1',
@@ -179,7 +179,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
       { id: 'ss18', grade: '7', subject: 'social-studies', year: 2018, source: 'ecz', quizId: null, quizStatus: 'pending', quizOff: true, durationMinutes: 60 },
     ]
     mount()
-    const ss = (await screen.findByRole('link', { name: 'Social Studies 2018' })).closest('li')
+    const ss = (await screen.findByRole('link', { name: 'Social Studies 2018, ECZ' })).closest('li')
     expect(ss).toHaveTextContent('Read only, quiz coming soon')
     expect(within(ss).queryByText('Not started')).not.toBeInTheDocument()
     expect(within(ss).queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument()
@@ -192,9 +192,9 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     ]
     mount()
     await screen.findByRole('heading', { name: '2018' })
-    expect(card('2018', 'Social Studies 2018')).toHaveTextContent('60 min')
-    expect(card('2018', 'Social Studies 2018')).not.toHaveTextContent('75')
-    expect(card('2017', 'Social Studies 2017')).toHaveTextContent('about 75 min')
+    expect(card('2018', 'Social Studies 2018, ECZ')).toHaveTextContent('60 min')
+    expect(card('2018', 'Social Studies 2018, ECZ')).not.toHaveTextContent('75')
+    expect(card('2017', 'Social Studies 2017, ECZ')).toHaveTextContent('about 75 min')
   })
 
   it('narrows to one source with the switch', async () => {
@@ -212,7 +212,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     const chips = screen.getByRole('group', { name: 'Subject' })
     fireEvent.click(within(chips).getByRole('button', { name: 'Mathematics' }))
     expect(screen.getByRole('status')).toHaveTextContent('3 papers · Grade 7')
-    expect(within(year('2025')).queryByRole('link', { name: 'English 2025' })).not.toBeInTheDocument()
+    expect(within(year('2025')).queryByRole('link', { name: 'English 2025, ECZ' })).not.toBeInTheDocument()
   })
 
   it('offers Show all papers when a choice leaves nothing', async () => {
@@ -252,7 +252,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(rowButton).toHaveAttribute('href', '/papers/m25/quiz?mode=exam')
     expect(rowButton.closest('li')).toHaveTextContent('Question 3 of 50')
     // Every other paper starts fresh.
-    expect(action('2025', 'English 2025')).toHaveTextContent('Start')
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Start')
   })
 
   it('carries on a practice run in practice mode, and never one on a paper with no ready quiz', async () => {
@@ -268,8 +268,8 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     const carry = await screen.findByRole('link', { name: /Carry on where you left off/ })
     expect(carry).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
     expect(carry).toHaveTextContent('Practice · question 12')
-    expect(action('2023', 'Mathematics 2023')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
-    expect(card('2023', 'Mathematics 2023')).toHaveTextContent('Question 12 of 50')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(card('2023', 'Mathematics 2023, ECZ')).toHaveTextContent('Question 12 of 50')
     expect(within(year('2025')).queryByRole('link', { name: /^Carry on:/ })).not.toBeInTheDocument()
   })
 
@@ -285,9 +285,9 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(await within(year('2025')).findByText('Best 68%')).toBeInTheDocument()
-    expect(action('2025', 'Mathematics 2025')).toHaveAccessibleName('Try again: Mathematics 2025, ECZ')
-    expect(action('2025', 'Mathematics 2025')).toHaveAttribute('href', '/papers/m25/quiz')
-    expect(within(card('2025', 'English 2025')).getByText('Not started')).toBeInTheDocument()
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAccessibleName('Try again: Mathematics 2025, ECZ')
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
+    expect(within(card('2025', 'English 2025, ECZ')).getByText('Not started')).toBeInTheDocument()
     expect(mockRecord.calls).toEqual(['u1'])
   })
 
@@ -301,7 +301,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
   it('records the opened paper in the device\'s recent list', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    fireEvent.click(action('2025', 'English 2025'))
+    fireEvent.click(action('2025', 'English 2025, ECZ'))
     expect(JSON.parse(window.localStorage.getItem('zx_recent_papers'))).toEqual(['e25'])
   })
 
@@ -330,10 +330,10 @@ describe('PastPapersHub list on a computer (Look B)', () => {
     expect(document.querySelector('.zs-pp-covers')).not.toBeNull()
     expect(document.querySelector('.zs-pp-rows')).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Year' })).not.toBeInTheDocument()
-    const cover = card('2025', 'Mathematics 2025')
+    const cover = card('2025', 'Mathematics 2025, ECZ')
     expect(cover).toHaveTextContent('ECZ')
     expect(cover).toHaveTextContent('50 questions')
-    expect(action('2025', 'Mathematics 2025')).toHaveAttribute('href', '/papers/m25/quiz')
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
     // A read-only paper is a cover too, and still offers no Start.
     expect(within(year('2025')).getByRole('link', { name: 'Read paper: Mathematics 2025, PRISCA mock' })).toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2023' }))
@@ -353,8 +353,8 @@ describe('PastPapersHub list on a computer (Look B)', () => {
     }
     mount()
     expect(await within(await screen.findByRole('region', { name: '2025' })).findByText('Best 81%')).toBeInTheDocument()
-    expect(action('2025', 'English 2025')).toHaveTextContent('Try again')
-    expect(action('2023', 'Mathematics 2023')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Try again')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
     expect(screen.getByRole('link', { name: /Carry on where you left off/ })).toBeInTheDocument()
   })
 })
