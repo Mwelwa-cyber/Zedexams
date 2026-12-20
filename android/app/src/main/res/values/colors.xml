@@ -16,4 +16,13 @@
       screen for a bit on launch" report.
     -->
     <color name="zed_splash_bg">#081226</color>
+    <!-- Home screen widgets (StudyWidgets.java), light. values-night has the
+         dark set. The button keeps #c2410c in both: white on it passes 4.5:1. -->
+    <color name="zed_widget_card">#FFFFFF</color>
+    <color name="zed_widget_ink">#2B2D51</color>
+    <color name="zed_widget_sub">#555878</color>
+    <color name="zed_widget_coral">#B4492A</color>
+    <color name="zed_widget_blue">#0C62AB</color>
+    <color name="zed_widget_track">#EFE6DE</color>
+    <color name="zed_widget_button">#C2410C</color>
 </resources>

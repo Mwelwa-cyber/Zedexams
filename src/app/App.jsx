@@ -34,6 +34,7 @@ import { showFloatingButtonFor } from '../shared/utils/whatsAppHelpCore.js'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
 import NativeBackFallback from './NativeBackFallback'
+import StudyWidgetLink from './StudyWidgetLink'
 import CrashPageLogger from './CrashPageLogger'
 import VisitorTracker from '../components/ui/VisitorTracker'
 import PresenceHeartbeat from '../components/ui/PresenceHeartbeat'
@@ -646,6 +647,9 @@ export default function App() {
       {/* Android back with no history behind the page: go to the page's
           parent, or ask for a second press before closing the app. */}
       <NativeBackFallback />
+      {/* Android home screen widget: opens the page a widget tap asked for,
+          and wipes the widget when nobody is signed in. */}
+      <StudyWidgetLink />
       {/* Android app: writes the page path (identifiers masked) to the
           Crashlytics log, which is sent only with a crash report. */}
       <CrashPageLogger />

@@ -4,4 +4,11 @@
     <string name="title_activity_main">ZedExams</string>
     <string name="package_name">com.zedexams.app</string>
     <string name="custom_url_scheme">com.zedexams.app</string>
+    <!-- Home screen widgets: names and descriptions in the widget picker. -->
+    <string name="zed_widget_large_label">Study plan</string>
+    <string name="zed_widget_large_desc">Your streak, next study step and exam countdown</string>
+    <string name="zed_widget_small_label">Streak</string>
+    <string name="zed_widget_small_desc">Your study streak and a Continue button</string>
+    <string name="zed_widget_reminder_label">Next study time</string>
+    <string name="zed_widget_reminder_desc">The next study time from My timetable</string>
 </resources>

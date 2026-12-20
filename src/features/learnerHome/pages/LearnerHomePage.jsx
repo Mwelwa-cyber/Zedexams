@@ -37,6 +37,7 @@ import { capture } from '../../../utils/analytics'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import useTimetableToday from '../hooks/useTimetableToday'
+import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
 import '../zStudyHome.css'
 
 export default function LearnerHomePage() {
@@ -58,12 +59,24 @@ export default function LearnerHomePage() {
   const overall = useMemo(() => overallPercent(data?.subjects), [data?.subjects])
   // Today's slots from My timetable: one read of the learner's own document.
   const { currentUser, userProfile } = useAuth()
-  const timetableSlots = useTimetableToday(currentUser?.uid || null)
+  const { slots: timetableSlots, timetable } = useTimetableToday(currentUser?.uid || null)
   const grade = userProfile?.grade ? Number(userProfile.grade) : null
   const subjectLabel = useMemo(() => {
     const subjects = grade ? getGradeSubjects(grade) : []
     return (id) => subjects.find((s) => s.id === id)?.label || id
   }, [grade])
+  // The Android home screen widget gets a fresh copy of these numbers
+  // (a no-op on the web).
+  useStudyWidgetSync({
+    ready: !loading && !error && Boolean(data),
+    streak: data?.streak ?? 0,
+    weekDays: data?.studyDaysThisWeek ?? 0,
+    plan,
+    timetables,
+    grade,
+    timetable,
+    subjectLabel,
+  })
 
   return (
     <div className="zs-home">

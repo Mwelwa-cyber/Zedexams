@@ -39,6 +39,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RecaptchaPlugin.class);
         registerPlugin(DownloadsPlugin.class);
         registerPlugin(CrashLogPlugin.class);
+        // Home screen widgets: Home's snapshot in, widget taps out
+        // (see StudyWidgetPlugin / StudyWidgets).
+        registerPlugin(StudyWidgetPlugin.class);
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);

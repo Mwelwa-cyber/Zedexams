@@ -6,6 +6,10 @@
  * this tab. The clock (Africa/Lusaka) is re-read every minute so "Now" and
  * "Next" move along while Home is open. A failed read shows nothing: the
  * slots are a reminder, never something Today's plan depends on.
+ *
+ * Returns `{ slots, timetable }`: today's slots for Today's plan, and the
+ * whole timetable (or null) for the Android widget's next-reminder line,
+ * so Home reads the document once for both.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { lusakaParts } from '../../../shared/utils/lusakaWeek.js'
@@ -43,8 +47,9 @@ export default function useTimetableToday(uid) {
     return () => clearInterval(id)
   }, [])
 
-  return useMemo(
+  const slots = useMemo(
     () => (timetable ? slotsForToday(timetable, clock) : []),
     [timetable, clock],
   )
+  return useMemo(() => ({ slots, timetable }), [slots, timetable])
 }
