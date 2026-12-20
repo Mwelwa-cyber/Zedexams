@@ -58,14 +58,21 @@ export function modeFromSearch(search) {
   }
 }
 
+/** Newest first; on a tie a running exam clock wins, because it is the one that cannot wait. */
+function newestFirst(x, y) {
+  return (y.at - x.at) || (x.mode === y.mode ? 0 : x.mode === RUN_MODE.EXAM ? -1 : 1)
+}
+
 /**
- * The run to carry on with, or null.
+ * Every run the learner can carry on, at most one per paper (the newest),
+ * as a Map keyed by paper id. The Papers list puts a Carry on button on each
+ * of these papers' rows (2026-12-20, Look A and Look B); nothing else gets one.
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
- * @returns {null | {paper, mode, question, total, href, at}}
+ * @returns {Map<string, {paper, mode, question, total, href, at}>}
  */
-export function carryOnRun(record, papers, nowMs = Date.now()) {
+export function carryOnRuns(record, papers, nowMs = Date.now()) {
   const byId = new Map((Array.isArray(papers) ? papers : []).filter((p) => p?.id).map((p) => [p.id, p]))
   const ready = (id) => {
     const paper = byId.get(id)
@@ -120,12 +127,26 @@ export function carryOnRun(record, papers, nowMs = Date.now()) {
     candidates.push({ paper, mode: RUN_MODE.PRACTICE, question, total: null, at: at ?? 0 })
   }
 
-  if (candidates.length === 0) return null
-  // Newest first; on a tie a running exam clock wins, because it is the one
-  // that cannot wait.
-  candidates.sort((x, y) => (y.at - x.at) || (x.mode === RUN_MODE.EXAM ? -1 : 1))
-  const pick = candidates[0]
-  return { ...pick, href: carryOnHref(pick.paper.id, pick.mode) }
+  candidates.sort(newestFirst)
+  const runs = new Map()
+  for (const c of candidates) {
+    if (!runs.has(c.paper.id)) runs.set(c.paper.id, { ...c, href: carryOnHref(c.paper.id, c.mode) })
+  }
+  return runs
+}
+
+/**
+ * The run to carry on with, or null: the newest of `carryOnRuns`.
+ *
+ * @param {{submitted?:Array, live?:Array, practice?:Array}} record
+ * @param {Array} papers the list's papers (only quiz-ready ones qualify)
+ * @returns {null | {paper, mode, question, total, href, at}}
+ */
+export function carryOnRun(record, papers, nowMs = Date.now()) {
+  const runs = [...carryOnRuns(record, papers, nowMs).values()]
+  if (runs.length === 0) return null
+  runs.sort(newestFirst)
+  return runs[0]
 }
 
 /** "Exam · question 12 of 50", "Practice · question 4". */
