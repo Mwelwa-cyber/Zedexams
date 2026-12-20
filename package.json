@@ -308,6 +308,7 @@
     "test:paper-health": "node src/features/assessmentStudio/lib/paperHealth.test.js",
     "test:paper-progress": "node src/features/assessmentStudio/lib/paperProgress.test.js",
     "test:next-question": "node src/features/assessmentStudio/lib/nextQuestion.test.js",
+    "test:picture-crop": "node src/features/assessmentStudio/lib/pictureCrop.test.js",
     "test:paper-header-design": "node src/utils/paperHeaderDesign.test.js",
     "test:paper-cover-design": "node src/utils/paperCoverDesign.test.js",
     "test:answer-key-balance": "node src/features/assessmentStudio/lib/answerKeyBalance.test.js",

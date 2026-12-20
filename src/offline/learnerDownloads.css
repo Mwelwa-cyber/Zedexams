@@ -1,0 +1,54 @@
+/*
+ * Downloads and storage (/offline) on the Z-Study look, for a learner, inside
+ * the learner shell (2026-12-20, owner's pick from the "old look" mockup).
+ * Scoped under `.zs-dl`, every colour a `--lhx-*` token so Night follows the
+ * shell without a second palette. Imported only by LearnerDownloadsPage.
+ */
+
+.lhx .zs-dl { display: flex; flex-direction: column; gap: 14px; }
+.lhx .zs-dl-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-dl-lead { margin: -6px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+
+.lhx .zs-dl-use { display: flex; flex-direction: column; gap: 10px; }
+.lhx .zs-dl-use-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lhx .zs-dl-use-label { font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-dl-use-total { font-size: 15px; font-weight: 900; color: var(--lhx-indigo-text); }
+.lhx .zs-dl-bar { height: 10px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; display: flex; }
+.lhx .zs-dl-bar-down { background: var(--lhx-indigo2); }
+.lhx .zs-dl-bar-cache { background: var(--lhx-faint); }
+.lhx .zs-dl-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lhx .zs-dl-fact { background: var(--lhx-indigo-soft); border-radius: 14px; padding: 8px 12px; }
+.lhx .zs-dl-fact dt { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-dl-fact dd { margin: 2px 0 0; font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
+
+.lhx .zs-dl-list-h { margin: 0 0 4px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-dl-list { list-style: none; margin: 0; padding: 0; }
+.lhx .zs-dl-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 0;
+  border-top: 1px solid var(--lhx-line);
+}
+.lhx .zs-dl-item:first-child { border-top: 0; }
+.lhx .zs-dl-ic {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+}
+.lhx .zs-dl-main { flex: 1; min-width: 0; }
+.lhx .zs-dl-name {
+  margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lhx .zs-dl-meta { margin: 2px 0 0; font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-dl-remove {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--lhx-card); color: var(--lhx-muted);
+  border: 1.5px solid var(--lhx-line);
+}
+.lhx .zs-dl-remove:hover { color: var(--lhx-red-ink); border-color: var(--lhx-red-line); }
+.lhx .zs-dl-empty { margin: 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+
+.lhx .zs-dl-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 560px) { .lhx .zs-dl-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lhx .zs-dl-actions .lhx-btn { color: var(--lhx-indigo-text); }
+.lhx .zs-dl-note { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--lhx-muted); }

@@ -106,6 +106,7 @@ const GATED = new Map([
   ['src/app/App.jsx', { needs: null, why: 'the route table itself — <Route>/<Navigate> declarations, not navigation' }],
   ['src/app/guards/LearnerSetupGate.jsx', { needs: null, why: 'runs INSIDE LearnerOnlyRoute; /setup is the wizard it redirects to' }],
   ['src/shared/components/ComingSoon.jsx', { needs: null, why: 'rendered only by LessonLibrary and QuizList, both LearnerOnlyRoute pages' }],
+  ['src/features/subscription/pages/LearnerSubscriptionPage.jsx', { needs: null, why: "rendered only by App.jsx's SubscriptionRoute, and only for a learner account; its back fallback is /dashboard" }],
   ['src/features/papers/pages/PastPapersHub.jsx', { needs: 'canOpenLearnerRoutes', why: 'public hub: the exam-timetable link renders only for an account that can open /timetable' }],
 ])
 

@@ -1,0 +1,270 @@
+/* ==================================================================
+ * Picture crop step — components/PictureCropModal.jsx.
+ *
+ * The modal is portalled into <body> inside its own `.studio-v2` wrapper
+ * (`.sv-crop-root`) so it gets the studio's tokens, including the Night
+ * ones. The wrapper must not behave like the studio page itself, so the
+ * page-level rules `.studio-v2` sets (full height, canvas background) are
+ * undone on it first.
+ *
+ * Colours come from the --sv-* tokens only, so light and Night both work.
+ * The one fixed colour is the crop box itself: white with a dark edge,
+ * because it sits on a photo, not on the studio.
+ * ================================================================== */
+
+.studio-v2.sv-crop-root {
+  min-height: 0;
+  background: none;
+}
+
+.studio-v2 .sv-crop-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sv-s4);
+  background: rgba(14, 44, 48, 0.55);
+}
+
+.studio-v2 .sv-crop-panel {
+  width: 100%;
+  max-width: 620px;
+  max-height: 92vh;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sv-paper);
+  color: var(--sv-text);
+  border-radius: var(--sv-r-xl);
+  box-shadow: var(--sv-shadow-lg);
+  overflow: hidden;
+}
+
+.studio-v2 .sv-crop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sv-s3);
+  padding: var(--sv-s4) var(--sv-s5) var(--sv-s3);
+  border-bottom: 1px solid var(--sv-border);
+}
+.studio-v2 .sv-crop-head h3 { font-size: 19px; margin: 2px 0; color: var(--sv-text); }
+.studio-v2 .sv-crop-head p { font-size: 13px; margin: 0; color: var(--sv-muted); }
+
+.studio-v2 .sv-crop-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sv-s3) var(--sv-s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s3);
+}
+
+/* ---- The picture ---- */
+.studio-v2 .sv-crop-stage {
+  display: flex;
+  justify-content: center;
+  /* Room for the corner handles, which reach 18px past the picture. */
+  padding: 20px;
+  background: var(--sv-canvas-2);
+  border-radius: var(--sv-r);
+}
+.studio-v2 .sv-crop-frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  /* While the picture is on screen a finger drags the box, never the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.studio-v2 .sv-crop-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 52vh;
+  max-height: 52dvh;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.studio-v2 .sv-crop-shade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.studio-v2 .sv-crop-shade > div {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+}
+.studio-v2 .sv-crop-shade > div.whole { box-shadow: none; }
+
+.studio-v2 .sv-crop-layer {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* index.css gives any keyboard-focused [tabindex] `position: relative`,
+   which would pull the box out of place the moment it is reached with Tab;
+   restated here with more weight than that rule. */
+.studio-v2 .sv-crop-layer .sv-crop-box,
+.studio-v2 .sv-crop-layer .sv-crop-box:focus-visible {
+  position: absolute;
+  z-index: 1;
+}
+.studio-v2 .sv-crop-box {
+  box-sizing: border-box;
+  border: 2px solid #ffffff;
+  outline: 1px solid rgba(0, 0, 0, 0.55);
+  cursor: move;
+  touch-action: none;
+}
+.studio-v2 .sv-crop-layer .sv-crop-box:focus-visible {
+  outline: 3px solid var(--sv-gold);
+  outline-offset: 2px;
+}
+
+/* A 36px touch target with a 14px dot in the middle. */
+.studio-v2 .sv-crop-handle {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+.studio-v2 .sv-crop-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  border: 2px solid var(--sv-primary);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.studio-v2 .sv-crop-handle.h-nw { left: 0; top: 0; cursor: nwse-resize; }
+.studio-v2 .sv-crop-handle.h-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.studio-v2 .sv-crop-handle.h-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.studio-v2 .sv-crop-handle.h-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.studio-v2 .sv-crop-handle.h-n { left: 50%; top: 0; cursor: ns-resize; }
+.studio-v2 .sv-crop-handle.h-s { left: 50%; top: 100%; cursor: ns-resize; }
+.studio-v2 .sv-crop-handle.h-e { left: 100%; top: 50%; cursor: ew-resize; }
+.studio-v2 .sv-crop-handle.h-w { left: 0; top: 50%; cursor: ew-resize; }
+/* On a small box the corner targets overlap the edge ones. A corner can do
+   everything an edge can, so the corners sit on top. */
+.studio-v2 .sv-crop-handle.h-nw,
+.studio-v2 .sv-crop-handle.h-ne,
+.studio-v2 .sv-crop-handle.h-se,
+.studio-v2 .sv-crop-handle.h-sw { z-index: 1; }
+
+.studio-v2 .sv-crop-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sv-muted);
+  text-align: center;
+}
+
+/* ---- Free / Square and Whole picture ---- */
+.studio-v2 .sv-crop-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sv-s2);
+}
+.studio-v2 .sv-crop-shapes {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  background: var(--sv-tinted);
+  border: 1px solid var(--sv-border);
+  border-radius: 99px;
+}
+.studio-v2 .sv-crop-shape {
+  min-height: 40px;
+  min-width: 84px;
+  padding: 0 var(--sv-s4);
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sv-text);
+}
+.studio-v2 .sv-crop-shape.on {
+  background: var(--sv-primary);
+  color: #ffffff;
+}
+.studio-v2 .sv-crop-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--sv-s2);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sv-primary);
+}
+
+.studio-v2 .sv-crop-failed {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sv-s3);
+  padding: var(--sv-s4);
+  background: var(--sv-gold-soft);
+  border-radius: var(--sv-r);
+  color: var(--sv-text);
+  font-size: 14px;
+}
+.studio-v2 .sv-crop-failed p { margin: 0; }
+
+.studio-v2 .sv-crop-error {
+  margin: 0;
+  padding: var(--sv-s2) var(--sv-s3);
+  background: var(--sv-primary-soft);
+  border-radius: var(--sv-r);
+  color: var(--sv-text);
+  font-size: 13px;
+}
+
+/* ---- Buttons ---- */
+.studio-v2 .sv-crop-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--sv-s2);
+  padding: var(--sv-s3) var(--sv-s5) var(--sv-s4);
+  border-top: 1px solid var(--sv-border);
+}
+.studio-v2 .sv-crop-foot .sv-btn {
+  min-height: 44px;
+  justify-content: center;
+}
+
+/* Phones: the step fills the screen, picture first, buttons along the foot. */
+@media (max-width: 640px) {
+  .studio-v2 .sv-crop-scrim { padding: 0; align-items: stretch; }
+  .studio-v2 .sv-crop-panel {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+  .studio-v2 .sv-crop-head { padding: var(--sv-s3) var(--sv-s4); }
+  .studio-v2 .sv-crop-body { padding: var(--sv-s3) var(--sv-s4); }
+  .studio-v2 .sv-crop-stage { padding: 18px; }
+  .studio-v2 .sv-crop-frame img { max-height: 58vh; max-height: 58dvh; }
+  .studio-v2 .sv-crop-foot {
+    padding: var(--sv-s3) var(--sv-s4) calc(var(--sv-s3) + env(safe-area-inset-bottom, 0px));
+  }
+  .studio-v2 .sv-crop-foot .sv-btn { flex: 1 1 0; }
+}
