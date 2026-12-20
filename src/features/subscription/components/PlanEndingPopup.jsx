@@ -35,6 +35,7 @@ import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibili
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
 import { markShown, planEndingCopy, resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
+import '../learnerPopupTheme.css'
 
 export const SURFACE = 'plan-ending'
 // How often to ask the budget again while it says "not now" (app just opened,
@@ -110,7 +111,7 @@ export default function PlanEndingPopup() {
       data-testid="plan-ending-popup"
     >
       <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={handleLater} aria-hidden="true" />
-      <div ref={panelRef} className="relative w-full max-w-sm animate-scale-in rounded-2xl theme-card p-6 text-center shadow-2xl">
+      <div ref={panelRef} className={`${reminder.audience === 'teacher' ? '' : 'lhx-popup-proto '}relative w-full max-w-sm animate-scale-in rounded-2xl theme-card p-6 text-center shadow-2xl`}>
         <button
           type="button"
           onClick={handleLater}
