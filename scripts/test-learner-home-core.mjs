@@ -665,4 +665,18 @@ test('countThisWeek counts only rows dated within the last 7 days', () => {
   })
 }
 
+test('My subjects counts the term about to open in the holiday, the running term otherwise', () => {
+  // Owner's choice, 2026-12-20: in the holiday after Term 3, Home's subject
+  // cards count Term 1, so they match Notes instead of the closed term.
+  const holiday = core.resolveActiveTerm({ holidayTerm: 3 })
+  assert.equal(core.subjectsTermFor(holiday, { nextTerm: { termNumber: 1 } }), 1)
+  // No next term named (end of the calendar's data): keep the closed term.
+  assert.equal(core.subjectsTermFor(holiday, { nextTerm: null }), 3)
+  assert.equal(core.subjectsTermFor(holiday, null), 3)
+  // Term time and every other source: the running term, whatever is next.
+  const inTerm = core.resolveActiveTerm({ calendarTerm: 2 })
+  assert.equal(core.subjectsTermFor(inTerm, { nextTerm: { termNumber: 3 } }), 2)
+  assert.equal(core.subjectsTermFor(core.resolveActiveTerm({ savedTerm: 2 }), { nextTerm: { termNumber: 1 } }), 2)
+})
+
 console.log(`\nlearner-home-core: ${passed} tests passed`)
