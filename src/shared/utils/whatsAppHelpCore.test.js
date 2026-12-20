@@ -36,6 +36,11 @@ assert.equal(isButtonHiddenOn('/quiz/abc'), false, 'always there, quizzes includ
 assert.equal(isButtonHiddenOn('/admin'), true)
 assert.equal(isButtonHiddenOn('/admin/users'), true)
 assert.equal(isButtonHiddenOn('/administrator'), false)
+for (const p of ['/login', '/login/', '/register', '/auth/action', '/verify-email']) {
+  assert.equal(isButtonHiddenOn(p), true, `no button on sign-in/sign-up: ${p}`)
+}
+assert.equal(isButtonHiddenOn('/loginhelp'), false)
+assert.equal(isButtonHiddenOn('/pricing'), false)
 
 // ── focus pages (nudge waits) ─────────────────────────────────────────
 for (const p of ['/quiz/abc', '/daily', '/daily/', '/exam/x', '/papers/p1/quiz', '/papers/p1/practice', '/games/play/g1', '/games/duel', '/games/duel/live', '/games/daily']) {

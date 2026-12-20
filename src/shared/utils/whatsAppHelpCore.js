@@ -53,12 +53,21 @@ export function whatsAppHelpUrl(text = SUPPORT_GREETING, number = SUPPORT_WHATSA
 }
 
 /**
+ * Sign-in and sign-up screens. The button sat over the Sign In button on a
+ * phone, so it is not shown on any of them (2026-12-20).
+ */
+const AUTH_PATHS = ['/login', '/register', '/auth/action', '/verify-email']
+
+/**
  * Pages with no button at all. Admin is the support team's own side of the
- * site, and its pages are dense with controls in that corner.
+ * site, and its pages are dense with controls in that corner. The sign-in
+ * and sign-up screens are short forms whose main button sits in that corner
+ * on a phone.
  */
 export function isButtonHiddenOn(pathname = '') {
-  const path = String(pathname || '')
-  return path === '/admin' || path.startsWith('/admin/')
+  const path = String(pathname || '').replace(/\/+$/, '') || '/'
+  if (path === '/admin' || path.startsWith('/admin/')) return true
+  return AUTH_PATHS.some((p) => path === p || path.startsWith(`${p}/`))
 }
 
 /**
