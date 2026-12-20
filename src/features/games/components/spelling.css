@@ -473,6 +473,39 @@
    row under the learner's finger and shifts the next tile they were aiming at. */
 .lhx .lhx-sp-tile.is-used { visibility: hidden; }
 
+/* ── a hard stage: the whole alphabet ────────────────────────────────
+   Seven letters to a row, as in the mockup, so the 26 take four rows and
+   the last row of five sits in the middle. A grid, not the wrapping flex
+   row above: the row breaks must not move with the width of the phone,
+   because a learner looks for a letter by where it was last time. Each tile
+   spans two of fourteen columns so the last row can start one tile in. */
+.lhx .lhx-sp-allletters {
+  margin: 14px 16px 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+}
+.lhx .lhx-sp-allletters + .lhx-sp-tiles { margin-top: 8px; }
+.lhx .lhx-sp-tiles.is-alphabet {
+  display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 8px 6px;
+  width: calc(100% - 24px); max-width: 400px; margin-left: auto; margin-right: auto;
+}
+.lhx .lhx-sp-tiles.is-alphabet .lhx-sp-tile {
+  grid-column: span 2; width: 100%; min-width: 0; padding: 0;
+  height: clamp(44px, 12vw, 52px); font-size: clamp(18px, 5.2vw, 22px);
+}
+.lhx .lhx-sp-tiles.is-alphabet .lhx-sp-tile:nth-child(22) { grid-column: 3 / span 2; }
+
+/* The map's mark for a hard stage, and the start sheet's line about it. */
+.lhx .lhx-sp-node-hard {
+  display: inline-flex; align-items: center; min-height: 20px; padding: 1px 8px; border-radius: 99px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  font-size: 11.5px; font-weight: 900; line-height: 1.3;
+}
+.lhx .lhx-sp-sheet-hard {
+  margin: 10px 16px 0; padding: 9px 12px; border-radius: 12px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-ink);
+  font-size: 13px; font-weight: 700; line-height: 1.45;
+}
+.lhx .lhx-sp-sheet-hard b { display: block; font-weight: 900; color: var(--lhx-indigo-text); }
+
 .lhx .lhx-sp-controls { display: flex; gap: 9px; margin: 14px 16px 0; }
 .lhx .lhx-sp-controls .lhx-sp-ghost { flex: 1; }
 
