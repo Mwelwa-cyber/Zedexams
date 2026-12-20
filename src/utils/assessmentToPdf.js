@@ -245,6 +245,17 @@ const PRINT_CSS = `
   grid-template-columns: 74pt 1fr;
   gap: 12pt;
   align-items: center;
+  /* The light grey band the studio preview shows behind the school name, title
+     and subject, so the printed paper looks like the preview. A flat light grey
+     (not the preview's textured "marble"), the way a shaded box prints from
+     Word: cheap on ink, and black text stays easy to read on it after a
+     photocopy (monochrome.test.js). The body's print-color-adjust: exact is
+     what makes the browser print it even with "Background graphics" off.
+     The band's 12pt of padding is taken back from the subject's top margin
+     and the code row's gap below (6pt each), so the header is exactly as
+     tall as it was and no paper gains a page (vr-005 sits on one sheet). */
+  background: #ececec;
+  padding: 6pt 10pt;
 }
 .banner-text {
   text-align: center;
@@ -270,7 +281,7 @@ const PRINT_CSS = `
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 900;
   font-size: 25pt;
-  margin-top: 24pt;
+  margin-top: 18pt;
   line-height: 1.1;
 }
 .banner-text .paper-name {
@@ -295,7 +306,7 @@ const PRINT_CSS = `
   grid-template-columns: 1fr auto;
   align-items: end;
   gap: 12pt;
-  margin-top: 10pt;
+  margin-top: 4pt;
   padding-bottom: 8pt;
   border-bottom: 1pt solid #888;
 }
