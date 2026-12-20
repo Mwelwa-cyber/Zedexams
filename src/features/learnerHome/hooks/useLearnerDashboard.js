@@ -53,7 +53,7 @@ import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
-  buildRecentActivity, extractWeakTopics, extractStrongTopics,
+  buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
@@ -396,6 +396,11 @@ export default function useLearnerDashboard({ extras = false } = {}) {
               at: tsToMs(r.completedAt || r.createdAt),
               pct: Number(r.percentage),
             })),
+          // Every topic's quiz score (Take a quiz shows it beside each topic).
+          topicScores: topicScoreTotals(results).map((t) => ({
+            ...t,
+            subjectLabel: normalizeSubject(t.subject),
+          })),
           strongTopics: extractStrongTopics(results).map((t) => ({
             ...t,
             subjectLabel: normalizeSubject(t.subject),

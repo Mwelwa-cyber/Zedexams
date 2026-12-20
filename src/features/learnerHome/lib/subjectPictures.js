@@ -23,3 +23,18 @@ export function subjectPictureUrl(subjectId) {
   const stem = SUBJECT_PICTURES[subjectId]
   return stem ? `${SUBJECT_PICTURE_BASE}/${stem}.webp` : null
 }
+
+/**
+ * The picture for a subject named by its topic-quiz catalog slug
+ * ("integrated-science", "technology-studies"): the slug is the picture's
+ * name, its curriculum id, or starts with the picture's name. Null otherwise.
+ */
+export function subjectPictureForSlug(slug) {
+  if (!slug) return null
+  if (SUBJECT_PICTURES[slug]) return subjectPictureUrl(slug)
+  const id = Object.keys(SUBJECT_PICTURES).find((k) => {
+    const stem = SUBJECT_PICTURES[k]
+    return stem === slug || String(slug).startsWith(`${stem}-`)
+  })
+  return id ? subjectPictureUrl(id) : null
+}

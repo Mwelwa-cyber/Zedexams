@@ -27,6 +27,7 @@ const WIDE_EXACT = Object.freeze([
   '/progress',
   '/study-plan',
   '/focus',
+  '/take-quiz',
   '/profile',
 ])
 
