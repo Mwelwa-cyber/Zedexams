@@ -313,7 +313,7 @@ export default function QuizRunnerV2() {
   // Answers are already written to this device on every change, so leaving
   // loses nothing — the question is only whether the learner meant to go.
   const [showLeave, setShowLeave] = useState(false)
-  const leaveQuiz = useGoBack('/quizzes')
+  const leaveQuiz = useGoBack('/quizzes/all')
   useBackHandler(started && !submitting, () => { setShowLeave(true) })
   const [actionError, setActionError] = useState('')
   // null = no filter; 'active' = filter applied; 'fallback' = filter requested
@@ -395,7 +395,7 @@ export default function QuizRunnerV2() {
           return
         }
         if (!quizDoc.isDemo && !canAccessFullContent) {
-          navigate('/quizzes', { replace: true, state: { blocked: true } })
+          navigate('/quizzes/all', { replace: true, state: { blocked: true } })
           return
         }
 
@@ -1023,7 +1023,7 @@ export default function QuizRunnerV2() {
           friendly={error}
           inline
           onRetry={() => window.location.reload()}
-          onGoBack={() => navigate('/quizzes')}
+          onGoBack={() => navigate('/quizzes/all')}
         />
       </div>
     )
@@ -1080,7 +1080,7 @@ export default function QuizRunnerV2() {
           <div className="mb-3 text-4xl">📭</div>
           <p className="font-bold theme-text">No questions available for this quiz.</p>
           <p className="theme-text-muted mt-1 text-sm">It may still be in progress or filtered out by your settings.</p>
-          <button type="button" onClick={() => navigate('/quizzes')} className="zx-sb zx-sb-primary mt-4 text-sm">
+          <button type="button" onClick={() => navigate('/quizzes/all')} className="zx-sb zx-sb-primary mt-4 text-sm">
             ← Back to quizzes
           </button>
         </div>

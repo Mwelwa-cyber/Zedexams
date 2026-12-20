@@ -1472,8 +1472,11 @@ sit above the question. Results: the score, "N to look at again" with each
 missed question's right answer, and up to two weak topics that have a quiz
 here (`weakTopicLinks`, linking `/take-quiz?subject=&topic=`). Marked in the
 browser by `markPaper`; nothing is written to the server, as with /topics, so
-the mockup's "topic went up from X% to Y%" is left out. The quiz library
-(`/quizzes`) is a link at the foot of step 1. Rules: `takeQuizCore.js`
+the mockup's "topic went up from X% to Y%" is left out. `/quizzes` renders
+the same page (the old Navbar's Quizzes tab, Home's plan row and every "more
+quizzes" link land there); the authored quiz library (`QuizList`, still on the
+legacy Navbar) moved to `/quizzes/all`, a link at the foot of step 1, and the
+quiz runner and results go back to it. Rules: `takeQuizCore.js`
 (`test:take-quiz`); styles `takeQuiz.css` under `.lhx .zs-tq`.
 
 **Z-Study study goals (2026-12).** `/study-topic`

@@ -26,7 +26,9 @@
  * learner's topic scores and nothing moved to report. The score shown beside
  * each topic is from their quiz results, as My progress shows it.
  *
- * The quiz library (/quizzes) stays one tap away at the foot of step 1.
+ * It is also the Quizzes destination (/quizzes, the old Navbar's Quizzes
+ * tab and every "more quizzes" link). The authored quiz library moved to
+ * /quizzes/all and stays one tap away at the foot of step 1.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -343,7 +345,7 @@ export default function TakeQuizPage() {
           )}
 
           <p className="zs-tq-more">
-            <Link to="/quizzes">All quizzes ›</Link>
+            <Link to="/quizzes/all">All quizzes ›</Link>
           </p>
         </div>
       )}

@@ -102,7 +102,7 @@ describe('TakeQuizPage', () => {
     // Nothing starts until a topic is picked.
     expect(screen.getByRole('button', { name: 'Start quiz' })).toBeDisabled()
     // The quiz library stays one tap away.
-    expect(screen.getByRole('link', { name: /All quizzes/ })).toHaveAttribute('href', '/quizzes')
+    expect(screen.getByRole('link', { name: /All quizzes/ })).toHaveAttribute('href', '/quizzes/all')
   })
 
   it('offers only the lengths a topic can fill', async () => {
