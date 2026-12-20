@@ -79,8 +79,11 @@ describe('PunctuationProGame', () => {
   it('starts on mount: the item deals all its sentence versions, the funnel reported', () => {
     renderGame()
     expect(reportGameStart).toHaveBeenCalledWith(GAME)
-    expect(screen.getByText('TAP THE CORRECTLY PUNCTUATED SENTENCE')).toBeInTheDocument()
-    expect(opts().map((o) => o.textContent).sort()).toEqual(['Watch out!', 'Watch out.', 'watch out!'])
+    expect(screen.getByText('Which sentence is written correctly?')).toBeInTheDocument()
+    expect(opts().map((o) => o.querySelector('.lhx-opt-text').textContent).sort())
+      .toEqual(['Watch out!', 'Watch out.', 'watch out!'])
+    // Each sentence carries its exam-paper letter, by place.
+    expect(opts().map((o) => o.querySelector('.lhx-opt-letter').textContent)).toEqual(['A', 'B', 'C'])
   })
 
   it('the correct pick pays 20, locks green, and deals the next item', async () => {

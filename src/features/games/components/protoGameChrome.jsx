@@ -97,6 +97,49 @@ export function GameTopBar({ onExit, done, total, score, label = '', tags = [] }
   )
 }
 
+/** Z's poses, by what he is saying. The files ship with the site. */
+export const ZED_POSES = {
+  ok: '/images/characters/poses/zed-celebrate.webp',
+  no: '/images/characters/poses/zed-oops.webp',
+  say: '/images/characters/poses/zed-thinking.webp',
+}
+
+/**
+ * Z says it: the answer feedback, as a speech bubble with Z beside it.
+ *
+ * Every game told the learner "right" or "not quite" in a plain coloured
+ * box. The games mock-up has Z say it, the same way in every game, so a
+ * learner who moves from one game to the next meets the same helper.
+ *
+ * It wraps the engine's own feedback block and changes nothing inside it:
+ * the words, the role and the Next button stay the engine's. `tone` is
+ * 'ok', 'no', or 'say' for a note that is neither.
+ *
+ * Z is decoration here (`alt=""`): the bubble's words carry the meaning,
+ * and a screen reader should hear them once, not after "picture of Z".
+ */
+/* The mockup's question line: an orange "Q3" badge, then the question itself.
+   The badge is decoration for the eye (the top bar already says "Question 3
+   of 10" to a screen reader), so it is hidden from one. */
+export function QLine({ n, as: Tag = 'p', className = '', children }) {
+  return (
+    <Tag className={`lhx-qline ${className}`.trim()}>
+      {n != null && n !== '' && <span className="lhx-qbadge" aria-hidden="true">Q{n}</span>}
+      <span className="lhx-qtext">{children}</span>
+    </Tag>
+  )
+}
+
+export function ZSays({ tone = 'say', children }) {
+  const pose = ZED_POSES[tone] ? tone : 'say'
+  return (
+    <div className={`lhx-zs is-${pose}`}>
+      <img className="lhx-zs-z" src={ZED_POSES[pose]} alt="" aria-hidden="true" width="46" height="60" />
+      <div className="lhx-zs-bubble">{children}</div>
+    </div>
+  )
+}
+
 /** The tags worth showing: trimmed, blanks and repeats dropped, in order. */
 export function gameTags(tags) {
   const seen = new Set()

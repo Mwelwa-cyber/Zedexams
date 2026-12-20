@@ -762,11 +762,32 @@
 .lhx-wp-feedback.is-no .lhx-wp-verdict { color: var(--lhx-red-ink); }
 .lhx-wp-meaning { margin: 8px 0 0; font-weight: 700; font-size: 15px; line-height: 1.4; }
 .lhx-wp-sentence { margin: 8px 0 0; color: var(--lhx-muted); font-style: italic; font-size: 15px; line-height: 1.45; }
+/* Next is the one orange button on the screen, as in the games mock-up. It
+   was green, which made it look like part of a "right answer" even under a
+   wrong one. */
 .lhx-wp-next {
   display: block; width: 100%; margin-top: 14px; min-height: 48px;
-  background: var(--lhx-green-btn); color: #fff;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  box-shadow: 0 4px 0 var(--lhx-coral-shadow);
   border-radius: 14px; font-weight: 900; font-size: 15px; padding: 12px 18px;
 }
+
+/* Z says it (ZSays): Z stands at the left and the game's own feedback block
+   is his speech bubble. The block keeps its colours; this only stands Z
+   beside it and draws the bubble's tail. */
+.lhx-zs { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
+.lhx-zs-z { flex: 0 0 auto; width: 46px; height: 60px; object-fit: contain; }
+.lhx-zs-bubble { flex: 1; min-width: 0; position: relative; }
+.lhx-zs-bubble > .lhx-wp-feedback,
+.lhx-zs-bubble > .lhx-kz-fb,
+.lhx-zs-bubble > .lhx-fl-fb { margin-top: 0; position: relative; }
+.lhx-zs-bubble::before {
+  content: ""; position: absolute; left: -6px; bottom: 18px; z-index: 1;
+  width: 12px; height: 12px; transform: rotate(45deg);
+  background: var(--lhx-card); border-left: 2px solid var(--lhx-line); border-bottom: 2px solid var(--lhx-line);
+}
+.lhx-zs.is-ok .lhx-zs-bubble::before { background: var(--lhx-green-wash); border-color: #7bd9a3; }
+.lhx-zs.is-no .lhx-zs-bubble::before { background: var(--lhx-red-wash); border-color: var(--lhx-red-line); }
 .lhx-wp-next:active { transform: scale(0.98); }
 .lhx-wp-review {
   margin: 18px auto 0; max-width: 420px; padding: 14px 15px;
@@ -899,6 +920,23 @@
   display: flex; align-items: center; justify-content: center;
 }
 .lhx-opt-text { flex: 1; line-height: 1.4; }
+
+/* The mockup's question line: an orange Q badge, then the question. Every
+   game that asks a question draws it the same way (QLine in protoGameChrome). */
+.lhx-qline {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 18px 0 0; color: var(--lhx-ink);
+  font-weight: 900; font-size: 17px; line-height: 1.4;
+}
+.lhx-qbadge {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 28px; padding: 0 8px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  font-weight: 900; font-size: 13.5px; letter-spacing: 0.2px;
+}
+.lhx-qtext { flex: 1; min-width: 0; }
+.lhx-fl-q .lhx-qbadge { margin-right: 10px; vertical-align: middle; }
+.lhx-pn-opts.is-after-q { padding-top: 14px; }
 .lhx-opt.is-correct { background: var(--lhx-green-soft); border-color: #7bd9a3; color: var(--lhx-green-dark); }
 .lhx-opt.is-correct .lhx-opt-letter { background: var(--lhx-green-btn); color: #fff; }
 .lhx-opt.is-wrong { background: #fdeaea; border-color: #f4a5a8; color: var(--lhx-red); animation: lhx-wb-shake 0.3s; }
@@ -985,6 +1023,8 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pn-opt.is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-ok { background: #1f3428; border-color: #3f8a5f; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-no { background: #3a2024; border-color: #8a4046; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-zs.is-ok .lhx-zs-bubble::before { background: #1f3428; border-color: #3f8a5f; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-zs.is-no .lhx-zs-bubble::before { background: #3a2024; border-color: #8a4046; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-ok .lhx-wp-verdict { color: #7fe0a6; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-no .lhx-wp-verdict { color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-quiz-bar { background: #3a3a3d; }

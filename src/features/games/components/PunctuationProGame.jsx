@@ -37,7 +37,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
 import {
   ROUND_ITEMS,
   dealOptions,
@@ -151,15 +151,20 @@ function PlayScreen({ game, onExit, onEnd }) {
           score={score}
           label={`Sentence ${Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))} of ${ROUND_ITEMS}`}
         />
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">TAP THE CORRECTLY PUNCTUATED SENTENCE</div>
-          {item.prompt && <div className="lhx-wb-clue">{item.prompt}</div>}
-        </div>
+        {item.prompt && (
+          <div className="lhx-nt-goal">
+            <div className="lhx-wb-clue">{item.prompt}</div>
+          </div>
+        )}
         <div className="lhx-nt-best">combo ×{round.current.combo}</div>
       </div>
 
-      <div className="lhx-pn-opts">
-        {options.map((text) => {
+      <QLine n={Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))}>
+        Which sentence is written correctly?
+      </QLine>
+
+      <div className="lhx-pn-opts is-after-q" role="group" aria-label="Choose the sentence">
+        {options.map((text, i) => {
           const state = optionState(text)
           // Words, not colour alone, say which sentence is which.
           const tag = !missed ? '' : state === 'is-ok' ? 'Right answer' : state === 'is-no' ? 'Your answer' : ''
@@ -167,24 +172,31 @@ function PlayScreen({ game, onExit, onEnd }) {
             <button
               key={text}
               type="button"
-              className={`lhx-pn-opt ${state}`}
+              className={`lhx-pn-opt lhx-wp-opt ${state}`}
               onClick={() => pick(text)}
             >
-              {text}
-              {tag && <>{' '}<span className="lhx-pn-tag">{tag}</span></>}
+              {/* A, B, C by place, as on the exam paper. Hidden from screen
+                  readers, which read the sentence itself. */}
+              <span className="lhx-opt-letter" aria-hidden="true">{'ABCDE'[i] || '•'}</span>
+              <span className="lhx-opt-text">
+                {text}
+                {tag && <>{' '}<span className="lhx-pn-tag">{tag}</span></>}
+              </span>
             </button>
           )
         })}
       </div>
 
       {missed && (
-        <div className="lhx-wp-feedback is-no" role="status">
-          <div className="lhx-wp-verdict">Not quite.</div>
-          <p className="lhx-wp-meaning">The right sentence is: {item.answer}</p>
-          <button type="button" className="lhx-wp-next" onClick={moveOn}>
-            {isLast() ? 'See my score' : 'Next sentence'}
-          </button>
-        </div>
+        <ZSays tone="no">
+          <div className="lhx-wp-feedback is-no" role="status">
+            <div className="lhx-wp-verdict">Not quite.</div>
+            <p className="lhx-wp-meaning">The right sentence is: {item.answer}</p>
+            <button type="button" className="lhx-wp-next" onClick={moveOn}>
+              {isLast() ? 'See my score' : 'Next sentence'}
+            </button>
+          </div>
+        </ZSays>
       )}
     </>
   )

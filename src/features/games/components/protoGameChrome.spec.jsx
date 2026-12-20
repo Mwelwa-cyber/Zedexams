@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
-import { GameTopBar, gameTags } from './protoGameChrome'
+import { GameTopBar, QLine, ZED_POSES, ZSays, gameTags } from './protoGameChrome'
 
 const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
 const rule = (selector) => {
@@ -92,5 +92,103 @@ describe('the top bar styles', () => {
     const label = rule('.lhx-nt-label')
     expect(label).toMatch(/white-space: nowrap/)
     expect(label).toMatch(/text-overflow: ellipsis/)
+  })
+})
+
+describe('ZSays', () => {
+  it('stands Z beside the feedback and keeps the feedback as it was', () => {
+    render(
+      <ZSays tone="no">
+        <div className="lhx-wp-feedback is-no" role="status">Not quite.</div>
+      </ZSays>,
+    )
+    const feedback = screen.getByRole('status')
+    expect(feedback).toHaveTextContent('Not quite.')
+    const wrap = feedback.closest('.lhx-zs')
+    expect(wrap).toHaveClass('is-no')
+    const z = wrap.querySelector('img.lhx-zs-z')
+    expect(z).toHaveAttribute('src', ZED_POSES.no)
+    // Decoration: the bubble's words carry the meaning.
+    expect(z).toHaveAttribute('alt', '')
+  })
+
+  it('has a pose for right, wrong and a plain note, and falls back to the note', () => {
+    const { container, rerender } = render(<ZSays tone="ok"><p>Right!</p></ZSays>)
+    expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.ok)
+    rerender(<ZSays tone="say"><p>Tap a name.</p></ZSays>)
+    expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.say)
+    rerender(<ZSays tone="something-else"><p>Tap a name.</p></ZSays>)
+    expect(container.querySelector('.lhx-zs')).toHaveClass('is-say')
+    expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.say)
+  })
+})
+
+describe('every game has Z say the answer feedback', () => {
+  // A scan of the source, in the same spirit as test-no-game-countdown: a
+  // behaviour test proves the bubble on the path it drives, not on a screen
+  // it never reached. Each feedback block an engine draws must sit in a ZSays.
+  const engines = {
+    'WordPowerGame.jsx': /className=\{`lhx-wp-feedback /g,
+    'LabelItGame.jsx': /className=\{`lhx-wp-feedback /g,
+    'PunctuationProGame.jsx': /className="lhx-wp-feedback is-no" role="status"/g,
+    'MeaningMatchGame.jsx': /className="lhx-wp-feedback is-(ok|no)" role="status"/g,
+    'StoryTrailGame.jsx': /className=\{`lhx-wp-feedback /g,
+    'KnowZambiaModes.jsx': /className=\{`lhx-kz-fb /g,
+    'FractionLadderGame.jsx': /className=\{`lhx-fl-fb /g,
+  }
+  for (const [file, blocks] of Object.entries(engines)) {
+    it(`${file}`, () => {
+      const source = readFileSync(`src/features/games/components/${file}`, 'utf8')
+      const drawn = (source.match(blocks) || []).length
+      const wrapped = (source.match(/<ZSays /g) || []).length
+      expect(drawn).toBeGreaterThan(0)
+      expect(wrapped).toBe(drawn)
+    })
+  }
+})
+
+describe('the Next button', () => {
+  it('is orange, not green', () => {
+    const next = rule('.lhx-wp-next')
+    expect(next).toMatch(/var\(--lhx-coral1\), var\(--lhx-coral2\)/)
+    expect(next).not.toMatch(/green/)
+  })
+})
+
+describe('QLine', () => {
+  it('draws a Q badge the eye sees and a screen reader skips, then the question', () => {
+    const { container } = render(<QLine n={3}>Which gas do plants take in?</QLine>)
+    const badge = container.querySelector('.lhx-qbadge')
+    expect(badge).toHaveTextContent('Q3')
+    expect(badge).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByText('Which gas do plants take in?')).toHaveClass('lhx-qtext')
+    expect(container.firstChild.tagName).toBe('P')
+  })
+
+  it('can be a heading, keeps a class it is given, and drops the badge with no number', () => {
+    const { container } = render(<QLine as="h2" className="lhx-st-q-text">Who had the idea?</QLine>)
+    expect(container.firstChild.tagName).toBe('H2')
+    expect(container.firstChild).toHaveClass('lhx-qline', 'lhx-st-q-text')
+    expect(container.querySelector('.lhx-qbadge')).toBeNull()
+  })
+
+  it('the badge is orange', () => {
+    expect(rule('.lhx-qbadge')).toMatch(/var\(--lhx-coral1\), var\(--lhx-coral2\)/)
+  })
+})
+
+describe('every question game letters its answers and shows the Q badge', () => {
+  // A source scan again: the games reach these screens by different paths,
+  // and one that forgot its letters would still pass its own behaviour tests.
+  const read = (file) => readFileSync(`src/features/games/components/${file}`, 'utf8')
+  for (const file of ['WordPowerGame.jsx', 'PunctuationProGame.jsx', 'LabelItGame.jsx', 'StoryTrailGame.jsx']) {
+    it(`${file}`, () => {
+      const source = read(file)
+      expect(source).toMatch(/<QLine /)
+      expect(source).toMatch(/className="lhx-opt-letter" aria-hidden="true"/)
+    })
+  }
+  it('FractionLadderGame.jsx', () => {
+    expect(read('FractionLadderGame.jsx')).toMatch(/className="lhx-qbadge" aria-hidden="true"/)
   })
 })
