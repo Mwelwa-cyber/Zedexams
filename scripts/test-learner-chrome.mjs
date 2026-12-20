@@ -76,7 +76,6 @@ const app = readFileSync(resolve(root, 'src/app/App.jsx'), 'utf8')
  */
 const STILL_ON_LEGACY_CHROME = new Set([
   '/results/:resultId',  // ditto, same quiz surface
-  '/search',             // no replacement yet
   '/lessons/:lessonId',  // no back control of its own; needs a real migration
 ])
 
@@ -222,5 +221,5 @@ assert.ok(
 console.log(
   `learner-chrome: ok — ${mountsNavbar.size} learner route(s) still on the legacy chrome`
   + ` (10 → 9 when /notes/:id came off, 9 → 5 when the four superseded`
-  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, then /offline moved into the shell), /notes/:id is clean.`,
+  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, 3 → 2 when /offline moved into the shell), /notes/:id is clean.`,
 )

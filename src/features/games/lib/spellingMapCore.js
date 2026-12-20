@@ -144,6 +144,44 @@ export function chapterForStage(chapters, stage) {
   return chapters.find((c) => n >= c.firstStage && n <= c.lastStage) || null
 }
 
+/* ── hard stages ──────────────────────────────────────────────────── */
+
+/**
+ * How many stages at the END of a chapter are its hard stages.
+ *
+ * A hard stage is played on the full alphabet (`alphabetTiles`) instead of
+ * the word's own letters. The ladder has no easy and hard levels of its own:
+ * a chapter is a kind of spelling difficulty, and its stages are dealt from
+ * one pool. So the hard part of a chapter is its last stages, where the
+ * learner has already met that kind of word with the tiles and now has to
+ * spell it with nothing given.
+ */
+export const HARD_STAGES_PER_CHAPTER = 3
+
+/**
+ * The number of hard stages a chapter has: never more than half of it, so a
+ * short chapter keeps most of its stages on the tiles and a chapter of one
+ * stage (a game with its own eight words) has none.
+ */
+export function hardStagesIn(chapter) {
+  const count = Math.max(0, Math.floor(Number(chapter?.stageCount) || 0))
+  return Math.min(HARD_STAGES_PER_CHAPTER, Math.floor(count / 2))
+}
+
+/**
+ * Is this stage one of its chapter's hard stages?
+ *
+ * False for the tricky-words stage and for anything off the ladder: those
+ * are practice, and practice stays on the tiles.
+ */
+export function isHardStage(chapters, stage) {
+  if (typeof stage !== 'number' && !/^\d+$/.test(String(stage))) return false
+  const n = Number(stage)
+  const chapter = chapterForStage(chapters || [], n)
+  if (!chapter) return false
+  return n > chapter.lastStage - hardStagesIn(chapter)
+}
+
 /** Every stage number on the ladder, in order. */
 export function lastStageNumber(chapters) {
   return chapters.length ? chapters[chapters.length - 1].lastStage : 0
@@ -232,6 +270,8 @@ export function buildStageMap({ bands = [], counts = {}, stars = {}, pool = {}, 
         band: chapter.id,
         stars: earned,
         state: earned > 0 ? 'done' : stage === now ? 'current' : stage < now ? 'done' : 'locked',
+        // One of the chapter's last stages, played on the full alphabet.
+        hard: stage > chapter.lastStage - hardStagesIn(chapter),
       })
     }
     const cleared = nodes.filter((n) => n.kind === 'stage' && n.stars > 0).length

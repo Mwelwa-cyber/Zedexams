@@ -23,13 +23,17 @@ const mocks = vi.hoisted(() => ({
   importSeedGame: vi.fn(),
   deleteGameForever: vi.fn(),
   setGameActive: vi.fn(),
+  updateGameFromSeed: vi.fn(),
   seed: [
     { id: 'math_a_g4', title: 'Fraction Match', subject: 'mathematics', grade: 4, type: 'timed_quiz' },
     { id: 'eng_b_g4', title: 'Punctuation Pro', subject: 'english', grade: 4, type: 'punctuation' },
     { id: 'sci_c_g5', title: 'Digestive System Quest', subject: 'science', grade: 5, type: 'timed_quiz' },
     { id: 'math_d_g6', title: 'Percent Power', subject: 'mathematics', grade: 6, type: 'timed_quiz' },
     { id: 'eng_e_g6', title: 'Grammar Gym', subject: 'english', grade: 6, type: 'timed_quiz' },
-    { id: 'sci_f_g6', title: 'Solar System Safari', subject: 'science', grade: 6, type: 'timed_quiz' },
+    {
+      id: 'sci_f_g6', title: 'Solar System Safari', subject: 'science', grade: 6, type: 'timed_quiz',
+      description: 'Planets, moons and orbits.',
+    },
   ],
 }))
 
@@ -41,6 +45,7 @@ vi.mock('../services/gamesService', () => ({
   importSeedGame: mocks.importSeedGame,
   deleteGameForever: mocks.deleteGameForever,
   setGameActive: mocks.setGameActive,
+  updateGameFromSeed: mocks.updateGameFromSeed,
 }))
 vi.mock('../../../data/gamesSeed', () => ({ GAMES_SEED: mocks.seed }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
@@ -70,6 +75,74 @@ beforeEach(() => {
   mocks.importSeedGame.mockResolvedValue({ outcome: 'ok' })
   mocks.deleteGameForever.mockResolvedValue({ outcome: 'ok' })
   mocks.setGameActive.mockResolvedValue({ outcome: 'ok' })
+  mocks.updateGameFromSeed.mockResolvedValue({ outcome: 'ok', fields: ['description'] })
+})
+
+/** A live record of Solar System Safari whose description is behind the app's copy. */
+const STALE_SAFARI = {
+  id: 'sci_f_g6', title: 'Solar System Safari', active: true, grade: 6, subject: 'science', type: 'timed_quiz',
+  data: {
+    title: 'Solar System Safari', subject: 'science', grade: 6, type: 'timed_quiz', active: true,
+    description: 'Planets, moons and orbits, before the clock runs out.',
+  },
+}
+
+describe('update from the app’s copy', () => {
+  it('marks a live game that is behind, asks first, and writes nothing on Cancel', async () => {
+    mocks.listAllGamesForAdmin.mockResolvedValue({ sci_f_g6: STALE_SAFARI })
+    const user = userEvent.setup()
+    renderPage()
+    await ready()
+
+    expect(within(row('Solar System Safari')).getByText('Update ready')).toBeInTheDocument()
+    // A game that is not live has nothing to update.
+    expect(within(row('Fraction Match')).queryByText('Update ready')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Solar System Safari' }))
+    await user.click(screen.getByRole('menuitem', { name: /Update from the app’s copy/ }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Solar System Safari')
+    expect(dialog).toHaveTextContent('description')
+    expect(dialog).toHaveTextContent('Nothing is deleted')
+    expect(mocks.updateGameFromSeed).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(mocks.updateGameFromSeed).not.toHaveBeenCalled()
+  })
+
+  it('updates the one game on confirm, and touches no delete or import', async () => {
+    mocks.listAllGamesForAdmin.mockResolvedValue({ sci_f_g6: STALE_SAFARI })
+    const user = userEvent.setup()
+    renderPage()
+    await ready()
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Solar System Safari' }))
+    await user.click(screen.getByRole('menuitem', { name: /Update from the app’s copy/ }))
+    await user.click(await screen.findByRole('button', { name: 'Update the game' }))
+
+    await waitFor(() => expect(mocks.updateGameFromSeed).toHaveBeenCalledTimes(1))
+    expect(mocks.updateGameFromSeed.mock.calls[0][0].id).toBe('sci_f_g6')
+    expect(mocks.deleteGameForever).not.toHaveBeenCalled()
+    expect(mocks.importSeedGame).not.toHaveBeenCalled()
+    expect(mocks.setGameActive).not.toHaveBeenCalled()
+    const result = await screen.findByTestId('bulk-result')
+    expect(result).toHaveTextContent('Update complete')
+    expect(result).toHaveTextContent('1 updated')
+  })
+
+  it('offers no update for a live game that already matches the app’s copy', async () => {
+    mocks.listAllGamesForAdmin.mockResolvedValue({
+      sci_f_g6: { ...STALE_SAFARI, data: { ...STALE_SAFARI.data, description: 'Planets, moons and orbits.' } },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await ready()
+
+    expect(within(row('Solar System Safari')).queryByText('Update ready')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Actions for Solar System Safari' }))
+    expect(screen.queryByRole('menuitem', { name: /Update from the app’s copy/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Delete permanently/ })).toBeInTheDocument()
+  })
 })
 
 describe('statuses', () => {

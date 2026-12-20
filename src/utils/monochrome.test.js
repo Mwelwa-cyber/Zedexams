@@ -131,6 +131,7 @@ test('the warning talks about the photocopier, not about luminance', () => {
 const INK = {
   ffffff: { role: 'background', why: 'the sheet, and label pill fills' },
   fafafa: { role: 'background', why: 'the empty-diagram placeholder box' },
+  ececec: { role: 'background', why: 'the grey band behind the current header (printed, 2026-12)' },
   '000000': { role: 'text', why: 'question text, markers, leader lines' },
   '1c1612': { role: 'line', why: 'library diagram strokes' },
   '047857': { role: 'text', why: 'marking-key answers' },

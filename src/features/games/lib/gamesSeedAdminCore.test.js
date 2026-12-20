@@ -14,23 +14,29 @@
 import assert from 'node:assert/strict'
 import {
   DELETION_PLAN,
+  NEVER_UPDATED_FIELDS,
   STATUS,
   STATUS_LABEL,
   TYPE_TO_CONFIRM_THRESHOLD,
   buildRows,
   deleteConfirmCopy,
+  describeChanges,
   describeSummary,
   filterRows,
   isFirestoreRow,
   isImportableRow,
   isRestorableRow,
+  isUpdatableRow,
   matchesSearch,
   needsTypedConfirmation,
   partitionSelection,
   resolveStatus,
+  seedChanges,
   selectMissingIds,
+  stableText,
   summariseResults,
   typedConfirmationAccepted,
+  updateConfirmCopy,
 } from './gamesSeedAdminCore.js'
 
 const SEED = [
@@ -361,6 +367,115 @@ assert.equal(typedConfirmationAccepted(null), false)
   for (const entry of [...DELETION_PLAN.removes, ...DELETION_PLAN.writes, ...DELETION_PLAN.preserves]) {
     assert.ok(entry.why && entry.why.length > 20, `${entry.path} needs a reason`)
   }
+}
+
+/* ── updating a live game from the app's copy ───────────────────────── */
+
+{
+  const seedGame = {
+    id: 'eng_grammar_g7',
+    title: 'Grammar & Meaning',
+    subject: 'english',
+    grade: 7,
+    type: 'timed_quiz',
+    description: 'Tenses, word classes and meanings.',
+    points: 15,
+    active: true,
+    questions: [{ question: 'Plural of crisis?', options: ['crises', 'crisis'], answer: 'crises' }],
+  }
+  // The live record as Firestore hands it back: the same content with its
+  // keys in another order, plus the fields only a stored record has.
+  const sameLive = {
+    questions: [{ answer: 'crises', options: ['crises', 'crisis'], question: 'Plural of crisis?' }],
+    points: 15,
+    type: 'timed_quiz',
+    grade: 7,
+    subject: 'english',
+    title: 'Grammar & Meaning',
+    description: 'Tenses, word classes and meanings.',
+    active: true,
+    createdAt: { seconds: 1 },
+    createdBy: 'admin-1',
+    updatedAt: { seconds: 2 },
+  }
+
+  assert.equal(stableText({ b: 1, a: [2, { d: 3, c: 4 }] }), stableText({ a: [2, { c: 4, d: 3 }], b: 1 }),
+    'key order is not a difference')
+  assert.notEqual(stableText(['a', 'b']), stableText(['b', 'a']), 'the order of a list IS a difference')
+
+  assert.deepEqual(seedChanges(seedGame, sameLive), [],
+    'a live record that matches the app\'s copy has nothing to update')
+  assert.deepEqual(
+    seedChanges(seedGame, { ...sameLive, description: 'Tenses, word classes and meanings — before the clock runs out.' }),
+    ['description'],
+    'a reworded description is the one field that differs',
+  )
+  assert.deepEqual(
+    seedChanges(seedGame, { ...sameLive, description: 'old', questions: [] }),
+    ['description', 'questions'],
+    'differences come back in the seed\'s own order',
+  )
+
+  // The on/off switch belongs to the admin, not to the seed.
+  assert.ok(NEVER_UPDATED_FIELDS.includes('active') && NEVER_UPDATED_FIELDS.includes('id'))
+  assert.deepEqual(seedChanges(seedGame, { ...sameLive, active: false }), [],
+    'a deactivated game is not "out of date", so an update can never switch it back on')
+  assert.deepEqual(seedChanges(seedGame, { ...sameLive, extra: 'added by hand' }), [],
+    'a field only the live record has is never a difference')
+
+  // Nothing to compare against is never "everything differs".
+  assert.deepEqual(seedChanges(seedGame, undefined), [])
+  assert.deepEqual(seedChanges(seedGame, null), [])
+  assert.deepEqual(seedChanges(null, sameLive), [])
+
+  assert.equal(describeChanges(['description']), 'description')
+  assert.equal(describeChanges(['description', 'questions']), 'description and questions')
+  assert.equal(describeChanges(['title', 'description', 'cbc_topic']), 'title, description and topic')
+
+  /* rows carry what an update would write */
+  const stale = { ...sameLive, description: 'old words' }
+  const rows = buildRows({
+    seed: [seedGame, { id: 'other_g7', title: 'Other', subject: 'english', grade: 7, type: 'timed_quiz' }],
+    existing: {
+      eng_grammar_g7: { id: 'eng_grammar_g7', title: 'Grammar & Meaning', active: true, data: stale },
+      hand_made: { id: 'hand_made', title: 'Hand made', active: true, data: { title: 'Hand made' } },
+    },
+  })
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r]))
+  assert.deepEqual(byId.eng_grammar_g7.changes, ['description'])
+  assert.equal(isUpdatableRow(byId.eng_grammar_g7), true, 'a live seed game behind the app\'s copy can be updated')
+  assert.equal(isUpdatableRow(byId.other_g7), false, 'a game that is not imported is imported, not updated')
+  assert.equal(isUpdatableRow(byId.hand_made), false, 'a game with no copy in the app has nothing to update from')
+
+  const inactive = buildRows({
+    seed: [seedGame],
+    existing: { eng_grammar_g7: { id: 'eng_grammar_g7', active: false, data: { ...stale, active: false } } },
+  })[0]
+  assert.equal(inactive.status, STATUS.INACTIVE)
+  assert.equal(isUpdatableRow(inactive), true, 'a deactivated game can be updated too')
+  assert.ok(!inactive.changes.includes('active'), 'and the update does not include switching it on')
+
+  const unread = buildRows({
+    seed: [seedGame],
+    existing: { eng_grammar_g7: { id: 'eng_grammar_g7', active: true } },
+  })[0]
+  assert.equal(isUpdatableRow(unread), false, 'a live game whose data was not read is never offered an update')
+
+  const upToDate = buildRows({
+    seed: [seedGame],
+    existing: { eng_grammar_g7: { id: 'eng_grammar_g7', active: true, data: sameLive } },
+  })[0]
+  assert.equal(isUpdatableRow(upToDate), false, 'a game already up to date is not offered one either')
+
+  /* the confirmation names the game and the fields */
+  const copy = updateConfirmCopy(byId.eng_grammar_g7)
+  assert.ok(copy.title.includes('Grammar & Meaning'))
+  assert.ok(copy.body.includes('description') && !copy.body.includes('questions'),
+    'the body names exactly what will be replaced')
+  assert.ok(/Nothing is deleted/.test(copy.note))
+
+  assert.deepEqual(describeSummary('update', { ok: 1, skipped: 0, failed: 0 }),
+    ['1 updated', '0 already up to date', '0 failed'])
 }
 
 console.log('  ok  gamesSeedAdminCore')
