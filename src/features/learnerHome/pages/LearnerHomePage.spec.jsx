@@ -53,6 +53,19 @@ vi.mock('../../../contexts/ThemeContext', () => ({
   DEFAULT_THEME: 'oatmeal',
 }))
 
+// Today's slots from My timetable come through the studyTimetable front
+// door. The read is stubbed; the "today's slots" rule is the real one.
+const mockTimetable = { value: { slots: [], busy: [] } }
+vi.mock('../../studyTimetable', async () => {
+  const core = await vi.importActual('../../studyTimetable/lib/studyTimetableCore.js')
+  return {
+    slotsForToday: core.slotsForToday,
+    formatTime: core.formatTime,
+    TIMETABLE_CHANGE_EVENT: 'zs:timetable-change',
+    loadStudyTimetable: vi.fn(async () => mockTimetable.value),
+  }
+})
+
 let mockDashboard
 vi.mock('../hooks/useLearnerDashboard', () => ({
   default: () => mockDashboard,
@@ -119,6 +132,7 @@ beforeEach(() => {
     questions: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }],
   }
   mockDaily.error = null
+  mockTimetable.value = { slots: [], busy: [] }
   mockDashboard = {
     loading: false,
     error: null,
@@ -194,6 +208,45 @@ describe('LearnerHomePage', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(toggle)
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('lists today\'s timetable slots under the plan, with no tick and not counted', async () => {
+    // Saturday 19 Dec 2026, 16:10 in Lusaka. Only Date is faked, so the
+    // timetable read still resolves.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T16:10:00+02:00'))
+    mockTimetable.value = {
+      slots: [
+        { id: 's1', subject: 'mathematics', topic: 'Fractions', start: 960, len: 45, days: [5] },
+        { id: 's2', subject: 'english', topic: '', start: 1080, len: 30, days: [5] },
+        { id: 's3', subject: 'science', topic: '', start: 600, len: 30, days: [0] },
+      ],
+      busy: [],
+    }
+    mockDashboard.data = { ...baseData, studyToday: { note: true, quiz: false, paper: false } }
+    try {
+      renderHome()
+      const block = (await screen.findByRole('heading', { name: 'From your timetable' })).closest('.zs-plan-tt')
+      const rows = [...block.querySelectorAll('.zs-plan-tt-row')]
+      expect(rows).toHaveLength(2) // Monday's slot is not today's
+      expect(within(rows[0]).getByText('16:00 to 16:45')).toBeInTheDocument()
+      expect(rows[0].textContent).toContain('Mathematics')
+      expect(within(rows[0]).getByText('Now')).toBeInTheDocument()
+      expect(within(rows[1]).getByText('Next')).toBeInTheDocument()
+      // No tick on a slot, and the plan's count and minutes are unchanged.
+      expect(block.querySelector('.zs-plan-tick')).toBeNull()
+      const plan = block.closest('section')
+      expect(within(plan).getByText('1 of 3 done · 65 min')).toBeInTheDocument()
+      expect(within(block).getByRole('link', { name: 'Open My timetable' })).toHaveAttribute('href', '/study-timetable')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows no timetable block when today has no slots', async () => {
+    renderHome()
+    await screen.findByRole('heading', { name: 'Today’s plan' })
+    expect(screen.queryByRole('heading', { name: 'From your timetable' })).toBeNull()
   })
 
   it('Study tools open screens that exist', () => {

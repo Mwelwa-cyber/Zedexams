@@ -980,6 +980,7 @@
     "test:learner-contrast": "node src/shared/styles/learnerThemeContrast.test.js",
     "test:learner-tabs": "node scripts/test-learner-tabs.mjs",
     "test:study-timetable": "node src/features/studyTimetable/lib/studyTimetableCore.test.js",
+    "test:study-timetable-reminders": "node src/features/studyTimetable/lib/reminderPrefs.test.js",
     "test:learner-background": "node src/shared/utils/learnerBackground.test.js",
     "test:learner-menu-colour": "node src/shared/utils/learnerMenuColour.test.js",
     "test:navbar-audience": "node scripts/test-navbar-audience.mjs",

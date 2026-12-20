@@ -199,3 +199,86 @@ export function daysLabel(days) {
   if (d.length === 5 && d.join() === '0,1,2,3,4') return 'Mon to Fri'
   return d.map((i) => DAY_SHORT[i]).join(', ')
 }
+
+// ── Time picker (fix 2) ─────────────────────────────────────────────
+//
+// The picker lets the learner jump to an hour and a quarter directly, in
+// 24-hour form, instead of pressing + once per 15 minutes.
+
+/** The hours a picker offers between `min` and `max` minutes (both inclusive). */
+export function hourChoices(min, max) {
+  const out = []
+  for (let h = Math.floor(min / 60); h <= Math.floor(max / 60); h += 1) out.push(h)
+  return out
+}
+
+/** The quarter-hours (0, 15, 30, 45) allowed in hour `hour` between `min` and `max`. */
+export function minuteChoices(hour, min, max) {
+  return [0, 15, 30, 45].filter((m) => {
+    const t = hour * 60 + m
+    return t >= min && t <= max
+  })
+}
+
+/**
+ * The time when the learner picks hour `hour`, keeping the minutes they had
+ * where that hour allows them, else the nearest allowed quarter.
+ */
+export function withHour(value, hour, min, max) {
+  const wanted = hour * 60 + (((value % 60) + 60) % 60)
+  const allowed = minuteChoices(hour, min, max).map((m) => hour * 60 + m)
+  if (allowed.length === 0) return Math.min(max, Math.max(min, wanted))
+  if (allowed.includes(wanted)) return wanted
+  return allowed.reduce((best, t) => (Math.abs(t - wanted) < Math.abs(best - wanted) ? t : best), allowed[0])
+}
+
+// ── Reminders (fix 5) ───────────────────────────────────────────────
+//
+// While a ZedExams page is open, a study slot is announced once at its start
+// time. A slot counts as due from its start for REMINDER_WINDOW minutes: a
+// background tab's timers run as little as once a minute, so an exact-minute
+// match would be missed. Nothing is sent from the server.
+
+export const REMINDER_WINDOW = 5
+
+/** The id one reminder is remembered under, so it fires once per slot per day. */
+export function reminderKey(dayKey, slot) {
+  return `${dayKey}:${slot.id}:${slot.start}`
+}
+
+/**
+ * The study slots due now: on weekday `day` (0 = Monday), started at most
+ * REMINDER_WINDOW minutes ago, and not already announced (`fired` holds the
+ * keys of today's reminders).
+ */
+export function dueReminders(timetable, { day, minutes, dayKey }, fired = []) {
+  const done = new Set(Array.isArray(fired) ? fired : [])
+  return studySlotsOn(timetable, day).filter((s) => (
+    minutes >= s.start && minutes < s.start + REMINDER_WINDOW && !done.has(reminderKey(dayKey, s))
+  ))
+}
+
+/** "Time to study Mathematics, 16:00 to 16:45". */
+export function reminderText(slot, subjectLabel) {
+  const what = slot.topic ? `${subjectLabel}: ${slot.topic}` : subjectLabel
+  return `Time to study ${what}, ${formatTime(slot.start)} to ${formatTime(slot.start + slot.len)}`
+}
+
+/**
+ * Today's slots for Home's Today's plan, each with where it stands right now:
+ * 'now' while it runs, 'next' for the first one still to come, else 'later'
+ * or 'earlier'. A slot is a plan, not a record, so nothing here says done.
+ */
+export function slotsForToday(timetable, { day, minutes }) {
+  const slots = studySlotsOn(timetable, day)
+  let nextSeen = false
+  return slots.map((s) => {
+    const end = s.start + s.len
+    let when = 'later'
+    if (minutes >= end) when = 'earlier'
+    else if (minutes >= s.start) when = 'now'
+    else if (!nextSeen) { when = 'next'; nextSeen = true }
+    if (when === 'now') nextSeen = true
+    return { ...s, end, when }
+  })
+}

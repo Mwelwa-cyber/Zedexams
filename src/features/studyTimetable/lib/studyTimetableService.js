@@ -1,11 +1,13 @@
 /**
  * Read and save the learner's own study timetable: one document,
  * `studyTimetables/{uid}`, owner-only under firestore.rules. What is written
- * is `toStoredTimetable` (uid, slots, busy) plus the server's time.
+ * is `toStoredTimetable` (uid, slots, busy) plus the server's time. A save
+ * tells the open page's other readers (Home, the reminder watcher) to re-read.
  */
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { normalizeTimetable, toStoredTimetable } from './studyTimetableCore'
+import { announceTimetableChange } from './reminderPrefs'
 
 export async function loadStudyTimetable(uid) {
   if (!uid) return normalizeTimetable(null)
@@ -16,4 +18,6 @@ export async function loadStudyTimetable(uid) {
 export async function saveStudyTimetable(uid, timetable) {
   if (!uid) throw new Error('Not signed in')
   await setDoc(doc(db, 'studyTimetables', uid), { ...toStoredTimetable(uid, timetable), updatedAt: serverTimestamp() })
+  // Home's Today's plan and the reminder watcher re-read on this.
+  announceTimetableChange()
 }

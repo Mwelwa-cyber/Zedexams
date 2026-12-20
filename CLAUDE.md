@@ -1402,10 +1402,27 @@ and busy times (a kind from a FIXED list, start, end, days), so no free text is
 stored. One document per learner, `studyTimetables/{uid}`: `uid`, `slots`
 (at most 40), `busy` (at most 20), `updatedAt` = server time. Owner-only read
 and write, admin read and delete (`validStudyTimetableFields`, emulator +
-text tests); account deletion removes it. Reminders and the ringtone are not
-built: they would send notifications, a separate decision. Rules in
+text tests); account deletion removes it. Rules in
 `lib/studyTimetableCore.js` (`test:study-timetable`). Home's Study tools open
 it as "My timetable"; the Study Plan stays on My progress and Today's plan.
+The page opens scrolled to today's card (Lusaka), once, without moving focus;
+Add/Edit opens the form INSIDE the tapped day and moves focus to it; times are
+a 24-hour hour + quarter picker (05:00 to 22:45) with −/+ for one step.
+**Home's Today's plan lists today's slots** under the three rows ("From your
+timetable", `hooks/useTimetableToday` through the feature's front door
+`index.js`, one read) with no tick, not counted in "N of 3 done" or the
+minutes: nothing records studying in a slot. **Reminders are in-page only
+(2026-12).** `components/SlotReminders.jsx`, mounted once in App.jsx (lazy,
+learners with a grade only), checks every 20 s and at a slot's start (a 5-min
+window, once per slot per Lusaka day, `dueReminders` / `reminderKey`) plays a
+short Web Audio sound and shows a card with Open; a browser Notification only
+when the page is in the background, the learner turned "Browser notifications"
+on (permission is asked only then) and the browser allows it. The Reminders
+switches are device settings (`lib/reminderPrefs.js`, `zs:tt:reminders`, fired
+keys `zs:tt:fired`; `test:study-timetable-reminders`). Nothing is sent from the
+server, so nothing reminds a learner while ZedExams is closed, and the Android
+app announces nothing while it is in the background. Real phone notifications
+would need FCM push from a scheduled function reading `studyTimetables`.
 
 **Z-Study Past papers (2026-12).** `/papers` (`PastPapersHub`) is the
 Z-Study mockup's "Past papers, shorter path": the papers show on the first
