@@ -328,6 +328,12 @@ export function hasPremiumAccess(userProfile) {
   // test every paid feature without a subscription or expiry check.
   if (isSuperAdmin(userProfile)) return true
 
+  // The opt-in learner free trial (functions/learnerTrial/): full access while
+  // the server-written learnerTrialEndsAt is in the future. Mirrors
+  // hasValidEntitlement() in firestore.rules and paperQuizCore.js.
+  const trialEnds = userProfile?.role === 'teacher' ? null : toDateValue(userProfile?.learnerTrialEndsAt)
+  if (trialEnds && trialEnds > new Date()) return true
+
   const hasAccessFlag =
     userProfile?.premium === true ||
     userProfile?.isPremium === true ||

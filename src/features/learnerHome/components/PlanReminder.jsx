@@ -36,6 +36,7 @@ import { SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
 import { useAuth } from '../../../contexts/AuthContext'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { claimReminderHost } from '../../../shared/utils/reminderHost'
+import { isLearnerTrialOffered } from '../../subscription'
 
 export const DISMISS_KEY = 'zedexams.planReminder.hiddenOn'
 const MS_PER_DAY = 24 * 60 * 60 * 1000
@@ -115,6 +116,9 @@ export default function PlanReminder() {
     shouldRemind,
   })
   if (!reminder) return null
+  // A learner who can still start the free trial sees that offer
+  // (LearnerTrialCard) instead of the plain "free plan" card: one ask, not two.
+  if (reminder.tone === 'free' && isLearnerTrialOffered(userProfile)) return null
 
   function hideForToday() {
     try { localStorage.setItem(DISMISS_KEY, localDayKey()) } catch { /* private mode: hides for this visit only */ }

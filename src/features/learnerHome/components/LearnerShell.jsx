@@ -33,6 +33,7 @@ import { backgroundFor } from '../../../shared/utils/learnerBackground.js'
 import LearnerBottomNav from './LearnerBottomNav'
 import { OfflineBadge } from './LearnerPrimitives'
 import PlanReminder from './PlanReminder'
+import { LearnerTrialCard } from '../../subscription'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useAuth } from '../../../contexts/AuthContext'
 import { canOpenLearnerRoutes, getRoleLandingPath } from '../../../utils/navigation'
@@ -105,6 +106,8 @@ export default function LearnerShell({ children }) {
             the root strip was painted over by this shell's sidebar. It also
             claims the slot so the root strips stand down. */}
         <PlanReminder />
+        {/* The opt-in free trial: offered, running or just ended. */}
+        <LearnerTrialCard className="mb-3" />
         {backOnline && (
           <div className="lhx-online-toast" role="status">
             ✅ Back online — your progress is syncing.

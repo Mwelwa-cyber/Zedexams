@@ -34,6 +34,8 @@ import { isGuardianPayer, resolveGateCopy } from '../../../services/entitlements
 import { useAuth } from '../../../contexts/AuthContext'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
+import LearnerTrialConfirm from './LearnerTrialConfirm'
+import { formatTrialTime, isLearnerTrialOffered } from '../lib/learnerTrial'
 
 const UpgradeModal = lazy(() => import('./UpgradeModal'))
 
@@ -56,6 +58,11 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
       || (plans.some((p) => p.id === DEFAULT_HIGHLIGHT_PLAN_ID) ? DEFAULT_HIGHLIGHT_PLAN_ID : plans[0]?.id),
   )
   const [checkingOut, setCheckingOut] = useState(Boolean(requested))
+  // The opt-in learner free trial, offered beside the plans to a learner who
+  // has never had a trial or a plan. Its own confirm step; nothing starts
+  // until "Start my free trial" is pressed there.
+  const trialOffered = isLearnerTrialOffered(userProfile)
+  const [trialStep, setTrialStep] = useState(null) // null | 'confirm' | {endsAtMs}
 
   const selected = getPlan(selectedId)
 
@@ -83,6 +90,35 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
         </Suspense>
       </div>,
       document.body,
+    )
+  }
+
+  if (trialStep) {
+    return (
+      <div className="relative rounded-t-2xl theme-card px-5 pb-5 pt-4 sm:rounded-2xl">
+        <span className="mx-auto mb-3 block h-1 w-9 rounded-full theme-bg-subtle" aria-hidden="true" />
+        {trialStep === 'confirm' ? (
+          <LearnerTrialConfirm
+            surface="unlock-sheet"
+            onStarted={(res) => setTrialStep({ endsAtMs: res?.learnerTrialEndsAtMs })}
+            onCancel={() => setTrialStep(null)}
+          />
+        ) : (
+          <div role="status" className="flex flex-col gap-3">
+            <h2 className="text-lg font-black theme-text">Your free trial is on</h2>
+            <p className="text-sm font-semibold theme-text-muted">
+              Everything is open{trialStep.endsAtMs ? ` until ${formatTrialTime(trialStep.endsAtMs)}` : ''}. Nothing will be charged.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[48px] w-full rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white"
+            >
+              Continue
+            </button>
+          </div>
+        )}
+      </div>
     )
   }
 
@@ -154,10 +190,20 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
         </div>
       )}
 
+      {trialOffered && (
+        <button
+          type="button"
+          onClick={() => { setTrialStep('confirm'); capture('learner_trial_offer_opened', { surface: 'unlock-sheet', gate }) }}
+          className="mt-4 min-h-[48px] w-full rounded-xl bg-[#C65A24] px-4 py-3 text-sm font-black text-white"
+        >
+          Start free trial
+        </button>
+      )}
+
       <button
         type="button"
         onClick={handlePay}
-        className="mt-4 w-full rounded-xl bg-gradient-to-r from-teal-600 to-emerald-500 px-4 py-3 text-sm font-black text-white"
+        className={`${trialOffered ? 'mt-2' : 'mt-4'} w-full rounded-xl bg-gradient-to-r from-teal-600 to-emerald-500 px-4 py-3 text-sm font-black text-white`}
       >
         {native ? 'See plans' : guardianPays ? 'Pay with a parent’s number' : 'Pay with mobile money'}
       </button>
