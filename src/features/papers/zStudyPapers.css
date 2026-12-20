@@ -189,6 +189,10 @@
 .lhx .zs-pp-cover-top.has-pic { position: relative; display: block; padding: 0; height: 118px; overflow: hidden; background: #fff; border-bottom: 5px solid currentColor; }
 .lhx .zs-pp-cover-pic { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 .lhx .zs-pp-cover-badge { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+/* The subject is printed on the picture, so the name under it steps down
+   (still at least 13px, like every other line on this page). */
+.lhx .zs-pp-cover.has-pic .zs-pp-cover-name { font-size: 13.5px; font-weight: 800; }
+.lhx .zs-pp-cover.has-pic .zs-pp-cover-body { gap: 4px; padding-top: 8px; }
 .lhx .zs-pp-cover-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
 .lhx .zs-pp-cover-name { font-size: 15.5px; font-weight: 900; line-height: 1.2; color: var(--lhx-ink); text-decoration: none; }
 .lhx .zs-pp-cover-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
