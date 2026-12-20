@@ -99,11 +99,39 @@ const RETRY_BACKOFF_MIN = 1 // the `sleep 30` between attempts, rounded up
 // uploading firestore.rules, and the retry is what released them.
 const worstCaseRetryMin = Math.max(firebaseAttemptMin, firebaseRetryMin)
 
+// The Firestore index deploy runs as its own step after the main deploy, with
+// its own step cap (see the next block for why it is separate).
+const indexStep = /- name: Deploy Firestore indexes \(adds, never deletes\)\n([\s\S]*?)(?=\n      - name: |\n      # ---- |$)/.exec(firebase)
+assert.ok(indexStep, 'deploy-firebase: the "Deploy Firestore indexes (adds, never deletes)" step is missing')
+const indexStepBody = indexStep[1]
+const indexCap = /^\s*timeout-minutes:\s*(\d+)\s*$/m.exec(indexStepBody)
+assert.ok(indexCap, 'deploy-firebase: the Firestore index step needs its own timeout-minutes')
+const FIREBASE_INDEX_DEPLOY_MIN = Number(indexCap[1])
+
+// --force makes firebase-tools DELETE every project index that
+// firestore.indexes.json does not list — that is how an index made from a
+// console "create it here" link (admin Spelling content, 20 Dec 2026) kept
+// disappearing on the next merge. Indexes deploy without --force; the --force
+// deploy must only ever see firestore:rules.
+assert.ok(
+  /--only firestore:indexes/.test(indexStepBody) && !/--force/.test(indexStepBody),
+  'deploy-firebase: Firestore indexes must deploy with --only firestore:indexes and WITHOUT --force, ' +
+    'or every index made outside firestore.indexes.json is deleted on merge.',
+)
+for (const match of firebase.matchAll(/only=([^"\s]*)/g)) {
+  assert.ok(
+    !match[1].split(',').includes('firestore'),
+    `deploy-firebase: a resolved target "${match[1]}" sends bare "firestore" to the --force deploy, ` +
+      'which deletes indexes missing from firestore.indexes.json — use firestore:rules there.',
+  )
+}
+
 const requiredFirebaseJobMin =
   FIREBASE_PRE_DEPLOY_MIN +
   firebaseAttemptMin +
   RETRY_BACKOFF_MIN +
   worstCaseRetryMin +
+  FIREBASE_INDEX_DEPLOY_MIN +
   FIREBASE_POST_DEPLOY_MIN
 
 assert.ok(
@@ -111,7 +139,8 @@ assert.ok(
   `deploy-firebase job cap is ${firebaseJobMin}min but the work inside it can ` +
     `take ${requiredFirebaseJobMin}min (${FIREBASE_PRE_DEPLOY_MIN}min lint/test/install + ` +
     `${firebaseAttemptMin}min attempt 1 + ${RETRY_BACKOFF_MIN}min backoff + ` +
-    `${worstCaseRetryMin}min worst-case retry + ${FIREBASE_POST_DEPLOY_MIN}min read-back/teardown) ` +
+    `${worstCaseRetryMin}min worst-case retry + ${FIREBASE_INDEX_DEPLOY_MIN}min index deploy + ` +
+    `${FIREBASE_POST_DEPLOY_MIN}min read-back/teardown) ` +
     `— the job is killed mid-deploy, which reports as 'cancelled' and silently ` +
     `leaves production on the previous commit.`,
 )
@@ -182,5 +211,5 @@ console.log(
   `wait ≥ functions cap ${firebaseJobMin}min + ${QUEUE_MARGIN_MIN}min queueing; ` +
   `functions cap ${firebaseJobMin}min ≥ ${requiredFirebaseJobMin}min of work ` +
   `inside it (attempt ${firebaseAttemptMin}min + worst-case retry ${worstCaseRetryMin}min ` +
-  `+ ${FIREBASE_PRE_DEPLOY_MIN + RETRY_BACKOFF_MIN + FIREBASE_POST_DEPLOY_MIN}min around them).`,
+  `+ ${FIREBASE_PRE_DEPLOY_MIN + RETRY_BACKOFF_MIN + FIREBASE_INDEX_DEPLOY_MIN + FIREBASE_POST_DEPLOY_MIN}min around them).`,
 )
