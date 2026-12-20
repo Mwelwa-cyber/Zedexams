@@ -25,7 +25,6 @@ import { isWithinVerificationGrace } from '../utils/verification'
 import { isNativePlatform } from '../utils/runtime'
 import PageLoader from '../shared/components/PageLoader'
 import FullScreenLoader from '../shared/components/FullScreenLoader'
-import OfflineBanner from '../shared/components/OfflineBanner'
 import { OfflineIndicator } from '../offline'
 import UpdatePrompt from '../shared/components/UpdatePrompt'
 import LearningMomentToasts from '../shared/components/LearningMomentToasts'
@@ -565,14 +564,12 @@ export default function App() {
           stays unlocked during grace; this is the fade that replaced the wall.
           Self-hides outside the grace window and on immersive routes. */}
       <Suspense fallback={null}><GraceRibbon /></Suspense>
-      {/* Offline banner — slides in at the top when navigator.onLine flips
-          false. Firestore queues writes locally so the user's progress
-          survives the network drop; this is the visible reassurance. */}
-      <OfflineBanner />
-      {/* Offline-first status pill — compact, bottom-anchored badge for the
-          richer sync states (syncing / updating / waiting to sync / saved
-          offline) the top OfflineBanner doesn't cover. Hidden when fully
-          online + synced so it stays unobtrusive. */}
+      {/* The ONE offline notice: a small pill in the bottom corner for offline
+          and the sync states (syncing / updating / waiting to sync / saved
+          offline). Hidden when fully online + synced. It replaced a bar across
+          the top of every page plus a second learner line under it, three
+          notices at once (operator's pick, 2026-12-20). Firestore queues
+          writes locally, so the pill's "your work will sync later" is true. */}
       <OfflineIndicator />
       {/* PWA update prompt (audit A1.2) — toast appears bottom-right
           when a new SW version is waiting to take over. Self-hides on
