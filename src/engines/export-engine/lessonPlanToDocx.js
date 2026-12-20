@@ -838,7 +838,10 @@ function stageCell(stage, width) {
  */
 function ruledFields(fmt, labels) {
   const total = contentWidthTwips(fmt)
-  const labelWidth = Math.round(total * 0.28)
+  // No labels at all (the CBC LESSON EVALUATION): every line runs the full
+  // measure, so the teacher gets whole lines to write on.
+  const unlabelled = labels.every((label) => !label)
+  const labelWidth = unlabelled ? 0 : Math.round(total * 0.28)
   const ruleWidth = total - labelWidth
   const underlinedCell = () => new TableCell({
     children: [new Paragraph({ children: [], spacing: { after: 0 } })],
@@ -846,6 +849,14 @@ function ruledFields(fmt, labels) {
     borders: { ...NO_BORDERS, bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000' } },
     margins: { top: 60, bottom: 60, left: 60, right: 0 },
   })
+  if (unlabelled) {
+    return new Table({
+      width: { size: total, type: WidthType.DXA },
+      columnWidths: [ruleWidth],
+      borders: NO_BORDERS,
+      rows: labels.map(() => new TableRow({ cantSplit: true, children: [underlinedCell()] })),
+    })
+  }
   return new Table({
     width: { size: total, type: WidthType.DXA },
     columnWidths: [labelWidth, ruleWidth],
@@ -1126,7 +1137,7 @@ function buildV3CbcBody(plan, opts, fmt) {
     children.push(labelLine('LESSON EVALUATION', {
       spacing: { before: ptToTwips(FMT.sectionGapPt), after: ptToTwips(2) },
     }))
-    children.push(ruledFields(fmt, ['Successes', 'Challenges', 'Way forward']))
+    children.push(ruledFields(fmt, ['', '', '']))
   }
   return children.filter(Boolean)
 }

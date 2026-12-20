@@ -187,7 +187,8 @@ for (const label of [
 // References are one line, semicolon-separated.
 assert.match(html, /<b>REFERENCES:<\/b> MoE Grade 4 Mathematics syllabus; Pupil book 4/)
 // The evaluation block ends the document with its ruled lines.
-assert.match(html, /<b>Successes:<\/b><span class="rule"><\/span>/)
+assert.match(html, /<div class="eval-field"><span class="rule"><\/span><\/div>/)
+assert.doesNotMatch(html, /Successes/)
 assert.ok(
   html.indexOf('LESSON EVALUATION') > html.indexOf('LESSON PROGRESSION'),
   'the evaluation block follows the table',

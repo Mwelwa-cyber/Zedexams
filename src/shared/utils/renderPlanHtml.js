@@ -547,17 +547,13 @@ function renderFieldLines(data, meta, fmt) {
 }
 
 /**
- * One ruled line per evaluation field (§4.5).
- *
- * The old rendering was two rows of ~58 underscore characters per field — about
- * a third of a page for three fields, and it wrapped unpredictably because a
- * run of underscores is one unbreakable "word". A bottom-bordered empty span is
- * one line, always exactly the width of the page, and the teacher writes on it.
- * @param {string} label
+ * One blank ruled line, with no label. The CBC LESSON EVALUATION is written by
+ * hand after the lesson, so it prints only lines for the teacher to fill in —
+ * no printed "Successes / Challenges / Way forward" prompts.
  * @returns {string}
  */
-function ruledField(label) {
-  return `<div class="eval-field"><b>${esc(label)}:</b><span class="rule"></span></div>`
+function blankRule() {
+  return '<div class="eval-field"><span class="rule"></span></div>'
 }
 
 /**
@@ -580,9 +576,9 @@ function renderLessonEvaluation(data, meta, fmt) {
     extras.join('') +
     '<div class="eval">' +
     '<div class="field-line"><b>LESSON EVALUATION:</b></div>' +
-    ruledField('Successes') +
-    ruledField('Challenges') +
-    ruledField('Way forward') +
+    blankRule() +
+    blankRule() +
+    blankRule() +
     '</div>'
   )
 }

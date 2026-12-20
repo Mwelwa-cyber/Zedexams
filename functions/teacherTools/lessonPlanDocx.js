@@ -721,13 +721,9 @@ function buildV3Body(plan, opts = {}) {
     children: [text("LESSON EVALUATION:", { bold: true, size: 20 })],
     spacing: { before: 160, after: 80 },
   }));
+  // Blank lines only: the teacher writes the evaluation by hand after the lesson.
   const blank = "_".repeat(60);
-  children.push(fieldLine("Successes (competences achieved)", "_".repeat(18)));
-  children.push(para(text(blank, { size: 20 })));
-  children.push(fieldLine("Challenges (competences not achieved and why)", "_".repeat(18)));
-  children.push(para(text(blank, { size: 20 })));
-  children.push(fieldLine("Way forward (including remedial work if applicable)", "_".repeat(18)));
-  children.push(para(text(blank, { size: 20 })));
+  for (let i = 0; i < 3; i++) children.push(para(text(blank, { size: 20 })));
   return children;
 }
 
