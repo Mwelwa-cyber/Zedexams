@@ -86,6 +86,23 @@ describe('Know Zambia — where’s the capital?', () => {
     expect(screen.getByRole('button', { name: /mute game sounds/i })).toBeInTheDocument()
   })
 
+  it('waits for the learner after an answer: Next moves on, time alone does not', () => {
+    vi.useFakeTimers()
+    try {
+      draw('capital')
+      fireEvent.click(province('Central'))
+      expect(screen.getByText(/^Question 1 of \d+$/)).toBeInTheDocument()
+      act(() => { vi.advanceTimersByTime(10000) })
+      expect(screen.getByText(/^Question 1 of \d+$/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next question' }))
+      expect(screen.getByText(/^Question 2 of \d+$/)).toBeInTheDocument()
+      // The new question has no feedback and no Next button until it is answered.
+      expect(screen.queryByRole('button', { name: 'Next question' })).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('names what was tapped and gives the hint, rather than only marking it wrong', () => {
     draw('capital')
     // Kabwe is the first capital in the dataset, and it is in Central.
@@ -225,13 +242,18 @@ describe('Know Zambia — where’s the ceremony?', () => {
       fireEvent.click(province('Western'))
       expect(screen.getByText(/Litunga/)).toBeInTheDocument()
 
-      act(() => { vi.advanceTimersByTime(2700) })
+      // The round WAITS for the learner: time alone does not move it on.
+      act(() => { vi.advanceTimersByTime(10000) })
+      expect(screen.getByText(/Where does the/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next question' }))
       expect(screen.getByText(/WHOSE CEREMONY IS IT\?/i)).toBeInTheDocument()
       // Off the map on purpose: a learner who only ever taps a map stops reading.
       expect(document.querySelectorAll('.lhx-kz-opt')).toHaveLength(3)
+      // Lettered by place, like the other games; the letters are for the eye.
+      expect([...document.querySelectorAll('.lhx-kz-opt .lhx-opt-letter')].map((n) => n.textContent)).toEqual(['A', 'B', 'C'])
 
       fireEvent.click(screen.getByRole('button', { name: /Lozi/ }))
-      act(() => { vi.advanceTimersByTime(2700) })
+      fireEvent.click(screen.getByRole('button', { name: 'Next question' }))
       expect(screen.getByText(/WHEN IS IT HELD\?/i)).toBeInTheDocument()
     } finally {
       vi.useRealTimers()

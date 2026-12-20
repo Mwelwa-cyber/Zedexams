@@ -17,6 +17,7 @@ import {
   applyStageRound,
   buildTrailMap,
   currentStage,
+  highlightedRuns,
   isReplay,
   leavingEndsFirstPlay,
   missedKey,
@@ -34,6 +35,7 @@ import {
   totalStars,
   wordCount,
 } from '../src/features/games/lib/storyTrailCore.js'
+import { STORY_TRAIL_STOP_NAMES, stopName } from '../src/features/games/lib/storyTrailStopNames.js'
 
 let passed = 0
 function test(name, fn) {
@@ -284,6 +286,73 @@ test('a finished trail has no current stage and keeps every node playable', () =
   assert.equal(map.currentStage, null)
   assert.ok(map.chapters.flatMap((c) => c.nodes).every((n) => n.state === 'done'))
   assert.equal(map.totalStars, stages.length * 3)
+})
+
+/* ── stop names ─────────────────────────────────────────────────── */
+
+test('every stage has a short stop name, and every name is a stage', () => {
+  const ids = STORY_TRAIL_STAGES.map((s) => s.id)
+  assert.deepEqual(Object.keys(STORY_TRAIL_STOP_NAMES).sort(), [...ids].sort())
+  const names = ids.map(stopName)
+  assert.equal(new Set(names).size, names.length, 'two stops share a name')
+  for (const name of names) {
+    assert.ok(name.length >= 3 && name.length <= 24, `"${name}" is not a short name`)
+    assert.ok(name.split(' ').length <= 4, `"${name}" is more than four words`)
+  }
+  assert.equal(stopName('no-such-stage'), '')
+})
+
+test('a stop name never gives away the answer to one of its own questions', () => {
+  const words = (text) => plainText(text).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean)
+  const small = new Set(['the', 'a', 'an', 'of', 'and', 'in', 'to', 'it', 'is', 'at', 'on', 'by', 'with', 'for', 'from'])
+  for (const stage of STORY_TRAIL_STAGES) {
+    const name = stopName(stage.id).toLowerCase()
+    for (const q of stage.questions) {
+      const answer = words(q.options[q.answer]).filter((w) => !small.has(w))
+      if (!answer.length) continue
+      // Every telling word of the right answer inside the name is a give-away.
+      const told = answer.every((w) => words(name).includes(w))
+      assert.ok(!told, `${stage.id}: the stop name "${stopName(stage.id)}" holds the answer to question ${q.n}`)
+    }
+  }
+})
+
+test('the map carries each stop name to its node', () => {
+  const named = stages.map((s) => ({ ...s, title: stopName(s.id) }))
+  const map = buildTrailMap({ completed: 0, stars: {}, missed: [] }, named, STORY_TRAIL_CHAPTERS)
+  const nodes = map.chapters.flatMap((c) => c.nodes)
+  assert.deepEqual(nodes.map((n) => n.title), named.map((s) => s.title))
+  // A stage with no name has an empty title, and the map falls back to "Stage N".
+  assert.equal(buildTrailMap({}, stages, STORY_TRAIL_CHAPTERS).chapters[0].nodes[0].title, '')
+})
+
+/* ── the yellow proof words ─────────────────────────────────────── */
+
+test('the proof words are marked in the line they come from, and nowhere else', () => {
+  const line = 'Bees live in  colonies. The swarm then __collects__ in a group on a branch. Done.'
+  const runs = highlightedRuns(line, ['then collects in a group', 'not in this line'])
+  assert.equal(runs.map((r) => r.text).join(''), plainText(line))
+  assert.equal(runs.filter((r) => r.hit).map((r) => r.text).join(''), 'then collects in a group')
+  // The paper's underline survives inside the marked part.
+  assert.deepEqual(runs.find((r) => r.text === 'collects'), { text: 'collects', underline: true, bold: false, hit: true })
+  assert.ok(highlightedRuns(line, []).every((r) => !r.hit))
+  assert.ok(highlightedRuns(line, ['a line from another paragraph']).every((r) => !r.hit))
+  // Spaces are compared loosely: the pack line has two, the proof has one.
+  assert.equal(highlightedRuns(line, ['Bees live in colonies.']).filter((r) => r.hit).map((r) => r.text).join(''), 'Bees live in  colonies.')
+})
+
+test("every proof line in the pack is found in one of its text's paragraphs", () => {
+  let checked = 0
+  for (const stage of STORY_TRAIL_STAGES) {
+    for (const q of stage.questions) {
+      for (const proof of proofLines(q)) {
+        const found = stage.paragraphs.some((p) => highlightedRuns(p, [proof]).some((r) => r.hit))
+        assert.ok(found, `${stage.id} question ${q.n}: its proof line is not inside one paragraph, so nothing turns yellow`)
+        checked += 1
+      }
+    }
+  }
+  assert.ok(checked > 40)
 })
 
 console.log(`story-trail — all ${passed} passed`)

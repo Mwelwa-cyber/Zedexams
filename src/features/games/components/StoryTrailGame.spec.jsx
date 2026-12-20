@@ -40,6 +40,7 @@ import StoryTrailGame from './StoryTrailGame'
 import { saveScore, reportGameStart } from '../services/gamesService'
 import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../../../data/storyTrailPack'
 import { numberedStages, optionLetter, plainText, proofLines } from '../lib/storyTrailCore'
+import { stopName } from '../lib/storyTrailStopNames'
 
 const GAME = { id: 'english_story_trail_g7', title: 'Story Trail', type: 'story_trail', grade: 7, subject: 'english' }
 const STAGES = numberedStages(STORY_TRAIL_STAGES, STORY_TRAIL_CHAPTERS)
@@ -93,7 +94,7 @@ describe('StoryTrailGame', () => {
   it('shows a study tip and the whole text before any question', () => {
     renderGame()
     fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
-    expect(screen.getByText('Tip before you read')).toBeInTheDocument()
+    expect(screen.getByText("Z's tip before you read")).toBeInTheDocument()
     expect(screen.getByText(FIRST.tip)).toBeInTheDocument()
     expect(screen.getByText(new RegExp(`${FIRST.source} ·`))).toBeInTheDocument()
     expect(document.querySelectorAll('.lhx-st-para')).toHaveLength(FIRST.paragraphs.length)
@@ -133,9 +134,12 @@ describe('StoryTrailGame', () => {
     const first = FIRST.questions[0]
     answer(first, true)
     const proof = proofLines(first)
+    // Looked for in the proof block itself: the same words are also in the
+    // text, where they are now marked in yellow.
+    const quoted = () => [...document.querySelectorAll('.lhx-st-proof .lhx-st-proof-line')].map((n) => n.textContent)
     if (proof.length) {
       expect(screen.getByText('The text says')).toBeInTheDocument()
-      for (const line of proof) expect(screen.getByText(line)).toBeInTheDocument()
+      expect(quoted()).toEqual(proof)
     } else {
       expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
     }
@@ -143,7 +147,7 @@ describe('StoryTrailGame', () => {
     const second = FIRST.questions[1]
     answer(second, false)
     const proof2 = proofLines(second)
-    if (proof2.length) expect(screen.getByText(proof2[0])).toBeInTheDocument()
+    if (proof2.length) expect(quoted()).toEqual(proof2)
     else expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
   })
 
@@ -185,7 +189,7 @@ describe('StoryTrailGame', () => {
     expect(saved.completed).toBe(1)
     expect(saved.stars['1']).toBe(3)
 
-    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
     expect(screen.getByRole('button', { name: 'Stage 2, play now' })).toBeEnabled()
   })
 
@@ -194,7 +198,7 @@ describe('StoryTrailGame', () => {
     playFirstStage([false, true, true, true, true])
     expect(screen.getByText(/One question is saved for your Second look/)).toBeInTheDocument()
     await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
     vi.clearAllMocks()
 
     // Second look: the one missed question, with its text.
@@ -206,7 +210,7 @@ describe('StoryTrailGame', () => {
     expect(screen.getByText('Second look done!')).toBeInTheDocument()
     expect(screen.getByText(/Your Second look list is clear/)).toBeInTheDocument()
     expect(screen.getByText(/Practice round: this one is for stars/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
     expect(screen.queryByRole('button', { name: /Second look:/ })).toBeNull()
 
     // Replay stage 1: the read screen says it is practice, and nothing is saved.
@@ -278,7 +282,7 @@ describe('StoryTrailGame', () => {
     expect(saved.missed).toEqual([`${FIRST.id}#1`])
 
     // Opening stage 1 again is a replay: practice, stars only, nothing saved.
-    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
     vi.clearAllMocks()
     fireEvent.click(screen.getByRole('button', { name: /Stage 1, cleared with 1 of 3 stars/ }))
     expect(screen.getByText(/Practice round: this one is for stars/)).toBeInTheDocument()
@@ -290,7 +294,7 @@ describe('StoryTrailGame', () => {
   it('leaving a replay after answering asks nothing and saves nothing', () => {
     renderGame()
     playFirstStage()
-    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
     vi.clearAllMocks()
     fireEvent.click(screen.getByRole('button', { name: /Stage 1, cleared with 3 of 3 stars/ }))
     fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
@@ -299,5 +303,46 @@ describe('StoryTrailGame', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(screen.getByRole('button', { name: /Stage 1, cleared with 3 of 3 stars/ })).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('names each stop: on the trail, beside Next up and above the text', () => {
+    renderGame()
+    expect(screen.getByRole('region', { name: 'Stages in this chapter' })).toHaveTextContent(stopName(FIRST.id))
+    expect(screen.getByRole('region', { name: 'Next up' })).toHaveTextContent(`Stage 1: ${stopName(FIRST.id)}`)
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    expect(screen.getByRole('heading', { level: 3, name: stopName(FIRST.id) })).toBeInTheDocument()
+  })
+
+  it('shows the words that prove the answer in yellow, only once the question is answered', () => {
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    const yellow = () => [...document.querySelectorAll('.lhx-st-text .lhx-st-hl')].map((n) => n.textContent).join('')
+    expect(yellow()).toBe('')
+    answer(FIRST.questions[0], false)
+    expect(yellow()).toBe(proofLines(FIRST.questions[0])[0])
+    next()
+    // The next question starts clean: its proof is not shown before its answer.
+    expect(yellow()).toBe('')
+  })
+
+  it('the end screen lists what was saved, says the star rule and can open the next stage', () => {
+    renderGame()
+    playFirstStage([false, true, true, true, true])
+    expect(screen.getByText('Saved for your Second look stop')).toBeInTheDocument()
+    expect(screen.getByText(plainText(FIRST.questions[0].question))).toBeInTheDocument()
+    expect(screen.getByText('All 5 right first time gets 3 stars.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next stage ▸' }))
+    // Stage 2's read screen, as a first play.
+    expect(screen.getByText(new RegExp(`${STAGES[1].source} ·`))).toBeInTheDocument()
+    expect(screen.queryByText(/Practice round: this one is for stars/)).toBeNull()
+  })
+
+  it('Play again on the end screen is a practice replay of the same stage', () => {
+    renderGame()
+    playFirstStage()
+    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+    expect(screen.getByText(new RegExp(`${FIRST.source} ·`))).toBeInTheDocument()
+    expect(screen.getByText(/Practice round: this one is for stars/)).toBeInTheDocument()
   })
 })

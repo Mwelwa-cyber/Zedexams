@@ -839,6 +839,7 @@
 }
 .lhx-win-points-n { font-weight: 900; font-size: 22px; line-height: 1.2; }
 .lhx-win-points-lab { margin-top: 3px; font-weight: 800; font-size: 13px; line-height: 1.35; }
+.lhx-win-rule { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-win-board { display: block; margin-top: 10px; text-align: center; text-decoration: none; }
 .lhx-win-note { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 8px 0 14px; }
 .lhx-confetti { position: absolute; top: -10px; font-size: 18px; pointer-events: none; animation: lhx-fall linear infinite; }
@@ -1240,6 +1241,12 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-kz-opt.is-ok { border-color: #009e73; background: #e7f5f0; color: #04674c; }
 .lhx-kz-opt.is-no { border-color: #d55e00; background: #fdeee4; color: #8f3f00; }
 .lhx-kz-opt-g { width: 22px; flex: 0 0 auto; font-size: 15px; }
+.lhx-kz-opt-t { flex: 1 1 0; min-width: 0; }
+.lhx-kz-opt.is-ok .lhx-opt-letter { background: #009e73; color: #fff; }
+.lhx-kz-opt.is-no .lhx-opt-letter { background: #d55e00; color: #fff; }
+/* The Next button inside Know Zambia's feedback (the question modes wait for
+   the learner, like every other game). */
+.lhx-kz-next { margin-top: 10px; }
 
 .lhx-kz-names {
   display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;

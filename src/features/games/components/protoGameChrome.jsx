@@ -199,6 +199,7 @@ export function WinScreen({
   continueLabel = 'CONTINUE ▸',
   onContinue,
   leaderboard = true,
+  extra = null,
   children = null,
 }) {
   const confetti = useMemo(
@@ -247,6 +248,9 @@ export function WinScreen({
             <div className="lhx-win-points-lab">This round&apos;s score: <b>{score}</b></div>
           )}
         </div>
+        {/* An engine's own lines under the points: its star rule, what to
+            practise next. */}
+        {extra}
         {saveNote && <p className="lhx-win-note">{saveNote}</p>}
       </div>
       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onContinue}>
