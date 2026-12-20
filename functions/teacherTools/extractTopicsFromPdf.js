@@ -27,6 +27,7 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {repairExtractedText} = require("./extractedTextRepair");
 const {assertCallableRateLimit} = require("../rateLimit");
 const {assertVerifiedAuth} = require("../authGuard");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
@@ -238,7 +239,10 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
       if (parsed.error || parsed.unsupported) {
         throw new Error(parsed.error || parsed.reason || "pdf_parse_failed");
       }
-      pdfText = String(parsed.text || "").trim();
+      // Some CDC PDFs store ligatures and punctuation under accented
+      // capitals ("diÛerent", "workÈ"); repair before the model reads it,
+      // so the saved outcomes are clean.
+      pdfText = repairExtractedText(String(parsed.text || "").trim());
     } catch (err) {
       const message = String(err && err.message || err).slice(0, 500);
       await statusRef.set({
