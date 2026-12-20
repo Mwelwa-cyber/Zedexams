@@ -923,7 +923,7 @@ export default function App() {
               never linked from outside the app and carries no shareable
               content, so a 404 through the SPA fallback is honest. */}
           <Route path="/quiz/:quizId"      element={<ProtectedRoute><LearnerOnlyRoute><QuizRunner /></LearnerOnlyRoute></ProtectedRoute>} />
-          <Route path="/results/:resultId" element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><QuizResults /></LearnerOnlyRoute></ProtectedRoute>} />
+          <Route path="/results/:resultId" element={<ProtectedRoute><LearnerOnlyRoute><QuizResults /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* Global learner search across quizzes / notes / papers / games. */}
           <Route path="/search"            element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><LearnerSearch /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* Notes (standalone reading material) — canonical /notes routes. */}
