@@ -48,6 +48,50 @@ describe('WhatsAppHelpButton', () => {
     expect(screen.getByTestId('whatsapp-help-button')).toBeInTheDocument()
   })
 
+  describe('which corner it sits in', () => {
+    // On a phone, every row of the games list ends in a Play button on the
+    // right edge, and the button sat on top of one (live site, 2026-12-20).
+    const width = window.innerWidth
+    const atWidth = (px) => { window.innerWidth = px }
+    afterEach(() => { window.innerWidth = width })
+
+    it('moves to the left on a phone on the games list, and still shows', () => {
+      atWidth(360)
+      renderAt('/games')
+      const root = screen.getByTestId('whatsapp-help')
+      expect(screen.getByTestId('whatsapp-help-button')).toBeInTheDocument()
+      // `data-side` is the corner the inline style is keyed by. The style's
+      // own `left` is a calc() around env(), which jsdom may not keep, so the
+      // attribute is what is asserted.
+      expect(root.dataset.side).toBe('left')
+      // The bubble opens towards the middle of the screen, not off its edge.
+      expect(root.style.flexDirection).toBe('row-reverse')
+    })
+
+    it('does the same on the Know Zambia list', () => {
+      atWidth(360)
+      renderAt('/games/know-zambia')
+      expect(screen.getByTestId('whatsapp-help').dataset.side).toBe('left')
+    })
+
+    it('stays on the right on a wide screen, where the left holds the side menu', () => {
+      atWidth(1366)
+      renderAt('/games')
+      const root = screen.getByTestId('whatsapp-help')
+      expect(root.dataset.side).toBe('right')
+      expect(root.style.flexDirection).toBe('row')
+    })
+
+    it('stays on the right everywhere else on a phone, a game being played included', () => {
+      atWidth(360)
+      for (const path of ['/', '/pricing', '/games/play/english_punctuation_g7', '/games/duel']) {
+        const { unmount } = renderAt(path)
+        expect(screen.getByTestId('whatsapp-help').dataset.side, path).toBe('right')
+        unmount()
+      }
+    })
+  })
+
   it('is not on admin pages', () => {
     renderAt('/admin/users')
     expect(screen.queryByTestId('whatsapp-help-button')).toBeNull()

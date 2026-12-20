@@ -31,6 +31,7 @@ import {
   NUDGE_VISIBLE_MS,
   WHATSAPP_HELP_SESSION_KEY,
   WHATSAPP_HELP_STORAGE_KEY,
+  buttonSideOn,
   isButtonHiddenOn,
   isFocusPath,
   liftAbove,
@@ -43,6 +44,9 @@ const SIZE = 52
 const RIGHT = 16
 const BASE_BOTTOM = 16
 const GAP = 12
+/** The same "phone" the typing effect below uses. */
+const SMALL_SCREEN_PX = 640
+const isSmallScreen = () => typeof window !== 'undefined' && window.innerWidth < SMALL_SCREEN_PX
 const POPUP_SELECTOR = '[role="dialog"], [role="alertdialog"], [aria-modal="true"]'
 
 function readState() {
@@ -73,11 +77,14 @@ function isTypingTarget(el) {
 }
 
 /** Distance from the bottom edge that clears whatever fixed thing is in the corner. */
-function measureBottom(self) {
+function measureBottom(self, side = 'right') {
   if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') return BASE_BOTTOM
   const vh = window.innerHeight
   const vw = window.innerWidth
-  const xs = [vw - RIGHT - 4, vw - RIGHT - SIZE / 2, vw - RIGHT - SIZE + 4]
+  // The three columns under the button, in whichever corner it is in.
+  const xs = side === 'left'
+    ? [RIGHT + 4, RIGHT + SIZE / 2, RIGHT + SIZE - 4]
+    : [vw - RIGHT - 4, vw - RIGHT - SIZE / 2, vw - RIGHT - SIZE + 4]
   let bottom = BASE_BOTTOM
   // A few passes: lifting above one bar can land the button on a FAB above it.
   for (let pass = 0; pass < 4; pass += 1) {
@@ -130,6 +137,7 @@ export default function WhatsAppHelpButton() {
   const pathRef = useRef(pathname)
   const [native] = useState(() => isNativePlatform())
   const [bottom, setBottom] = useState(BASE_BOTTOM)
+  const [side, setSide] = useState(() => buttonSideOn(pathname, { small: isSmallScreen() }))
   const [typing, setTyping] = useState(false)
   const [nudgeOpen, setNudgeOpen] = useState(false)
   const [nudgeHeld, setNudgeHeld] = useState(false)
@@ -144,7 +152,10 @@ export default function WhatsAppHelpButton() {
     let timer = null
     const run = () => {
       timer = null
-      setBottom(measureBottom(rootRef.current))
+      // The corner first: what is under the button depends on it.
+      const nextSide = buttonSideOn(pathRef.current, { small: isSmallScreen() })
+      setSide(nextSide)
+      setBottom(measureBottom(rootRef.current, nextSide))
     }
     const schedule = () => {
       if (timer == null) timer = window.setTimeout(run, 150)
@@ -169,7 +180,7 @@ export default function WhatsAppHelpButton() {
   useEffect(() => {
     if (hidden) return undefined
     const update = () => {
-      const small = window.innerWidth < 640
+      const small = isSmallScreen()
       setTyping(small && isTypingTarget(document.activeElement))
     }
     const later = () => window.setTimeout(update, 0)
@@ -237,13 +248,16 @@ export default function WhatsAppHelpButton() {
     <div
       ref={rootRef}
       data-testid="whatsapp-help"
+      data-side={side}
       className="whatsapp-help print:hidden"
       style={{
         position: 'fixed',
-        right: `calc(${RIGHT}px + env(safe-area-inset-right, 0px))`,
+        [side]: `calc(${RIGHT}px + env(safe-area-inset-${side}, 0px))`,
         bottom: `calc(${bottom}px + env(safe-area-inset-bottom, 0px))`,
         zIndex: 45,
         display: 'flex',
+        // The bubble opens towards the middle of the screen from either corner.
+        flexDirection: side === 'left' ? 'row-reverse' : 'row',
         alignItems: 'center',
         gap: 8,
         transition: 'bottom 200ms ease, opacity 150ms ease',
