@@ -17,11 +17,15 @@
  * the learner knows silent letters are next. It is not tappable, and it says
  * why rather than doing nothing when tapped.
  *
- * THE MAP IS VIRTUALISED BY CHAPTER, not by node. The ladder is ~100 stages;
- * rendering every node of every chapter puts several hundred elements on a
- * cheap phone for a screen where only one chapter matters. Chapters render
- * their nodes when they are the current one, adjacent to it, or opened by the
- * learner — see `openChapters`.
+ * ONE CHAPTER IS ON SCREEN AT A TIME, as in the games mockup. The ladder is
+ * ~100 stages; drawing every node of every chapter puts several hundred
+ * elements on a cheap phone for a screen where only one chapter matters. The
+ * chapter list (chips on a phone, a card on a computer) moves between them.
+ *
+ * ON A COMPUTER THE PAGE IS TWO COLUMNS: the trail on the left, and on the
+ * right the chapter's progress, what is next, how to play and the chapters.
+ * On a phone the same parts stack, and "Play stage N" stays in reach at the
+ * bottom of the screen.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
@@ -37,6 +41,49 @@ function Stars({ count, label }) {
   )
 }
 
+/* ── the trail's geometry ────────────────────────────────────────────
+ *
+ * Every stop is one row of a fixed height, with its circle on the left or the
+ * right track in turn, so the path between them can be drawn as one curve
+ * through known points. x is a percentage of the list's width and y is in
+ * pixels: the SVG stretches sideways only (preserveAspectRatio="none") and
+ * `vector-effect: non-scaling-stroke` keeps the line the same weight.
+ */
+export const TRAIL_ROW = 96
+export const TRAIL_X = Object.freeze({ left: 14, right: 30 })
+const trackOf = (i) => (i % 2 ? 'left' : 'right')
+const trailPoint = (i) => [TRAIL_X[trackOf(i)], i * TRAIL_ROW + TRAIL_ROW / 2]
+
+/** The curve through rows `from`..`to`, or '' when there is nothing to join. */
+export function trailPath(from, to) {
+  if (!(to > from)) return ''
+  const [x0, y0] = trailPoint(from)
+  let d = `M ${x0} ${y0}`
+  for (let i = from; i < to; i += 1) {
+    const [xa, ya] = trailPoint(i)
+    const [xb, yb] = trailPoint(i + 1)
+    d += ` C ${xa} ${ya + TRAIL_ROW / 2}, ${xb} ${yb - TRAIL_ROW / 2}, ${xb} ${yb}`
+  }
+  return d
+}
+
+const stagesOf = (chapter) => (chapter?.nodes || []).filter((n) => n.kind !== 'tricky')
+
+/** Stages in a chapter, how many are done, and how many are left. */
+export function chapterCounts(chapter) {
+  const stages = stagesOf(chapter)
+  const done = stages.filter((n) => n.state === 'done').length
+  return { total: stages.length, done, left: stages.length - done }
+}
+
+/** "Done", "5 of 12" or "Locked": the word beside a chapter in the list. */
+export function chapterStatus(chapter) {
+  const { total, done } = chapterCounts(chapter)
+  if (total > 0 && done >= total) return 'Done'
+  if (chapter?.locked) return 'Locked'
+  return `${done} of ${total}`
+}
+
 export default function SpellingStageMap({
   map,
   grade,
@@ -46,13 +93,23 @@ export default function SpellingStageMap({
   synced = true,
   // Story Trail draws its trail with this map too; Spelling passes neither.
   title = 'Spelling',
+  // The rest is what the games mockup adds around the trail. Each is left out
+  // of the page when its prop is: a game that passes none gets the trail, the
+  // chapter card, the chapter list and the key.
+  subject = '',
+  description = '',
+  howTo = [],
+  nextMeta = null,
 }) {
   const { chapters, currentStage, currentChapter, totalStars } = map
-  const [openChapters, setOpenChapters] = useState(() => new Set(currentChapter ? [currentChapter.id] : []))
+  // ONE CHAPTER AT A TIME, as in the mockup. It opens on the chapter the
+  // learner is in; the chapter list moves to any other, locked ones too,
+  // because seeing what is coming is most of what makes a ladder feel like one.
+  const [shownId, setShownId] = useState(currentChapter?.id ?? chapters[0]?.id ?? null)
   const currentRef = useRef(null)
 
   // Land the learner on the stage they are about to play, not at stage 1 —
-  // by chapter 5 that is a long scroll to reach the only tappable node.
+  // in a long chapter that is a long scroll to reach the only tappable node.
   useEffect(() => {
     // Feature-detected: `scrollIntoView` is absent in jsdom and in a handful
     // of older WebViews, and an unguarded call there throws during mount and
@@ -63,23 +120,29 @@ export default function SpellingStageMap({
     }
   }, [])
 
-  const visible = useMemo(() => {
-    const at = chapters.findIndex((c) => c.id === currentChapter?.id)
-    return new Set(
-      chapters
-        .filter((c, i) => openChapters.has(c.id) || (at >= 0 && Math.abs(i - at) <= 1))
-        .map((c) => c.id),
-    )
-  }, [chapters, currentChapter, openChapters])
+  const chapter = useMemo(
+    () => chapters.find((c) => c.id === shownId) || currentChapter || chapters[0] || null,
+    [chapters, shownId, currentChapter],
+  )
+  const counts = chapterCounts(chapter)
+  const nodes = chapter?.nodes || []
+  // The trophy is the last stop on the trail, one row past the last stage.
+  const rows = nodes.length + (chapter ? 1 : 0)
+  const won = counts.total > 0 && counts.done >= counts.total
+  // The green part of the path: up to the stop to play, or the whole trail
+  // once the chapter is finished. A locked chapter has none.
+  const nowAt = nodes.findIndex((n) => n.state === 'current')
+  const greenTo = won ? rows - 1 : nowAt
+  const hasPractice = nodes.some((n) => n.kind === 'tricky')
 
-  const toggle = (id) => {
-    setOpenChapters((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
+  const next = useMemo(() => {
+    for (const c of chapters) {
+      const node = c.nodes.find((n) => n.kind !== 'tricky' && n.state === 'current')
+      if (node) return { node, chapter: c }
+    }
+    return null
+  }, [chapters])
+  const nextChips = next ? (typeof nextMeta === 'function' ? nextMeta(next.node, next.chapter) : nextMeta) || [] : []
 
   return (
     <div className="lhx-sp-map">
@@ -88,6 +151,12 @@ export default function SpellingStageMap({
         <h1 className="lhx-sp-map-title">{title}</h1>
         <span className="lhx-sp-starchip" aria-label={`${totalStars} stars earned`}>⭐ {totalStars}</span>
       </header>
+
+      <div className="lhx-sp-map-about">
+        <span className="lhx-sp-map-chip">Grade {grade}</span>
+        {subject && <span className="lhx-sp-map-chip">{subject}</span>}
+        {description && <p className="lhx-sp-map-desc">{description}</p>}
+      </div>
 
       {!synced && (
         // Said plainly rather than implied. A learner whose record has not
@@ -104,78 +173,167 @@ export default function SpellingStageMap({
         </p>
       )}
 
-      <div className="lhx-sp-path">
-        {chapters.map((chapter) => {
-          const open = visible.has(chapter.id)
-          return (
-            <section key={chapter.id} className={`lhx-sp-chapter ${chapter.locked ? 'is-locked' : ''}`}>
-              <button
-                type="button"
-                className="lhx-sp-chapter-head"
-                onClick={() => toggle(chapter.id)}
-                aria-expanded={open}
-              >
-                <span className="lhx-sp-chapter-n">
-                  Chapter {chapter.index} of {chapter.total} · Grade {grade}
-                  {chapter.locked ? ' · locked' : ''}
-                </span>
-                <span className="lhx-sp-chapter-t">{chapter.title}</span>
-                <span className="lhx-sp-chapter-d">{chapter.blurb}</span>
-                {!chapter.locked && (
-                  <span className="lhx-sp-chapter-bar" aria-label={`${chapter.progressPct}% of this chapter cleared`}>
-                    <i style={{ width: `${chapter.progressPct}%` }} />
-                  </span>
-                )}
-              </button>
+      {chapter && (
+        <div className="lhx-sp-cols">
+          <section className="lhx-sp-chapcard" aria-label="This chapter">
+            <span className="lhx-sp-chapcard-n" aria-hidden="true">{chapter.index}</span>
+            <div className="lhx-sp-chapcard-text">
+              <span className="lhx-sp-chapter-n">
+                Chapter {chapter.index} of {chapter.total}
+                {chapter.locked ? ' · locked' : ''}
+              </span>
+              <h2 className="lhx-sp-chapter-t">{chapter.title}</h2>
+              {chapter.blurb && <p className="lhx-sp-chapter-d">{chapter.blurb}</p>}
+            </div>
+            <span className="lhx-sp-chapter-bar" aria-label={`${chapter.progressPct}% of this chapter cleared`}>
+              <i style={{ width: `${chapter.progressPct}%` }} />
+            </span>
+            <p className="lhx-sp-chapcard-count">
+              <b>{counts.done} of {counts.total} stages done</b>
+              <span>{counts.left > 0 ? `${counts.left} to go` : 'All done'}</span>
+            </p>
+          </section>
 
-              {open && (
-                <ol className="lhx-sp-nodes">
-                  {chapter.nodes.map((node, i) => {
-                    if (node.kind === 'tricky') {
-                      return (
-                        <li key={node.id} className={`lhx-sp-node ${i % 2 ? 'is-left' : 'is-right'}`}>
-                          <button
-                            type="button"
-                            className="lhx-sp-circ is-special"
-                            onClick={onPickTricky}
-                            aria-label={node.ariaLabel || `Your tricky words — ${node.words} words you keep missing`}
-                          >
-                            {node.icon || '📌'}
-                          </button>
-                          <span className="lhx-sp-node-lab">{node.label || 'Tricky words'}</span>
-                        </li>
-                      )
-                    }
-                    const locked = node.state === 'locked'
+          {chapters.length > 1 && (
+            <nav className="lhx-sp-chapnav" aria-label="Chapters">
+              <h2 className="lhx-sp-side-h">Chapters</h2>
+              <ol>
+                {chapters.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      className={`lhx-sp-chapnav-b ${c.id === chapter.id ? 'is-on' : ''} ${c.locked ? 'is-locked' : ''}`.replace(/\s+/g, ' ').trim()}
+                      aria-pressed={c.id === chapter.id}
+                      onClick={() => setShownId(c.id)}
+                    >
+                      <span className="lhx-sp-chapnav-n" aria-hidden="true">{c.index}</span>
+                      <span className="lhx-sp-chapnav-t">{c.title}</span>
+                      <span className="lhx-sp-chapnav-s">{chapterStatus(c)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          <section className="lhx-sp-stages" aria-label="Stages in this chapter">
+            <div className="lhx-sp-path" style={{ height: rows * TRAIL_ROW }}>
+              <svg
+                className="lhx-sp-trail"
+                viewBox={`0 0 100 ${rows * TRAIL_ROW}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path className="lhx-sp-trail-ahead" d={trailPath(0, rows - 1)} />
+                {greenTo > 0 && <path className="lhx-sp-trail-done" d={trailPath(0, greenTo)} />}
+              </svg>
+              <ol className="lhx-sp-nodes">
+                {nodes.map((node, i) => {
+                  const side = `is-${trackOf(i)}`
+                  if (node.kind === 'tricky') {
                     return (
-                      <li key={node.id} className={`lhx-sp-node ${i % 2 ? 'is-left' : 'is-right'}`}>
+                      <li key={node.id} className={`lhx-sp-node is-practice ${side}`}>
                         <button
                           type="button"
-                          ref={node.stage === currentStage ? currentRef : null}
-                          className={`lhx-sp-circ is-${node.state}`}
-                          disabled={locked}
-                          aria-label={
-                            locked
-                              ? `Stage ${node.stage}, locked. Clear stage ${node.stage - 1} first.`
-                              : node.state === 'current'
-                                ? `Stage ${node.stage}, play now`
-                                : `Stage ${node.stage}, cleared with ${node.stars} of 3 stars. Play again.`
-                          }
-                          onClick={() => !locked && onPickStage(node.stage, chapter)}
+                          className="lhx-sp-circ is-special"
+                          onClick={onPickTricky}
+                          aria-label={node.ariaLabel || `Your tricky words — ${node.words} words you keep missing`}
                         >
-                          {node.stage}
+                          {node.icon || '📌'}
                         </button>
-                        {node.stars > 0 && <Stars count={node.stars} />}
-                        {node.state === 'current' && <span className="lhx-sp-node-lab">Play now</span>}
+                        <span className="lhx-sp-node-info">
+                          <span className="lhx-sp-node-name">{node.label || 'Tricky words'}</span>
+                          <span className="lhx-sp-node-sub">
+                            {node.words} {node.label ? 'to retry' : node.words === 1 ? 'word to fix' : 'words to fix'}
+                          </span>
+                        </span>
                       </li>
                     )
-                  })}
-                </ol>
+                  }
+                  const locked = node.state === 'locked'
+                  return (
+                    <li key={node.id} className={`lhx-sp-node is-${node.state} ${side}`}>
+                      <button
+                        type="button"
+                        ref={node.stage === currentStage ? currentRef : null}
+                        className={`lhx-sp-circ is-${node.state}`}
+                        disabled={locked}
+                        aria-label={
+                          locked
+                            ? `Stage ${node.stage}, locked. Clear stage ${node.stage - 1} first.`
+                            : node.state === 'current'
+                              ? `Stage ${node.stage}, play now`
+                              : `Stage ${node.stage}, cleared with ${node.stars} of 3 stars. Play again.`
+                        }
+                        onClick={() => !locked && onPickStage(node.stage, chapter)}
+                      >
+                        {node.stage}
+                      </button>
+                      <span className="lhx-sp-node-info">
+                        <span className="lhx-sp-node-name">{node.title || `Stage ${node.stage}`}</span>
+                        {node.state === 'current' && <span className="lhx-sp-node-chip">Start here</span>}
+                        {node.state === 'done' && <Stars count={node.stars} />}
+                        {locked && (
+                          <span className="lhx-sp-node-sub">
+                            <span aria-hidden="true">🔒 </span>Opens after stage {node.stage - 1}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  )
+                })}
+                <li className={`lhx-sp-node is-trophy ${won ? 'is-won' : ''} is-${trackOf(nodes.length)}`.replace(/\s+/g, ' ')}>
+                  <span className="lhx-sp-circ is-trophy" aria-hidden="true">🏆</span>
+                  <span className="lhx-sp-node-info">
+                    <span className="lhx-sp-node-name">Chapter {chapter.index} trophy</span>
+                    <span className="lhx-sp-node-sub">
+                      {won ? 'You won it!' : `Finish all ${counts.total} stages`}
+                    </span>
+                  </span>
+                </li>
+              </ol>
+            </div>
+
+            <ul className="lhx-sp-key" aria-label="Key">
+              <li><i className="is-done" aria-hidden="true" />Done</li>
+              {hasPractice && <li><i className="is-practice" aria-hidden="true" />Practice stop</li>}
+              <li><i className="is-next" aria-hidden="true" />Next</li>
+              <li><i className="is-locked" aria-hidden="true" />Locked</li>
+            </ul>
+          </section>
+
+          {next && (
+            <section className="lhx-sp-nextup" aria-label="Next up">
+              <h2 className="lhx-sp-side-h">Next up</h2>
+              <p className="lhx-sp-nextup-t">
+                Stage {next.node.stage}{next.node.title ? `: ${next.node.title}` : ''}
+              </p>
+              {nextChips.length > 0 && (
+                <p className="lhx-sp-nextup-chips">
+                  {nextChips.map((chip) => <span key={chip} className="lhx-sp-map-chip">{chip}</span>)}
+                </p>
               )}
+              <button
+                type="button"
+                className="lhx-sp-cta lhx-sp-nextup-go"
+                onClick={() => onPickStage(next.node.stage, next.chapter)}
+              >
+                Play stage {next.node.stage}
+              </button>
             </section>
-          )
-        })}
-      </div>
+          )}
+
+          {howTo.length > 0 && (
+            <section className="lhx-sp-howto" aria-label="How to play">
+              <h2 className="lhx-sp-side-h">How to play</h2>
+              <ol>
+                {howTo.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+            </section>
+          )}
+        </div>
+      )}
     </div>
   )
 }

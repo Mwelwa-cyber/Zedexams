@@ -60,7 +60,7 @@ import {
 import { stageSummary, STAGE_WORDS } from '../lib/spellingStagesCore'
 import { playableWords, roundResult, wordQueue } from '../lib/wordBuilderCore'
 import { preloadWords, stopSpeech, warmWord } from '../lib/spellingSpeech'
-import SpellingStageMap, { StageIntroSheet } from './SpellingStageMap'
+import SpellingStageMap, { StageIntroSheet, stageMinutes } from './SpellingStageMap'
 import SpellingRound from './SpellingRound'
 import SpellingResults from './SpellingResults'
 import TrickyWordsPanel from './TrickyWordsPanel'
@@ -72,6 +72,19 @@ function mintRunId() {
   } catch { /* fall through */ }
   return `run-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 }
+
+// What the stage map says around the trail (the games mockup's header line,
+// "Next up" chips and "How to play" card). The steps are the start sheet's.
+const MAP_EXTRAS = Object.freeze({
+  subject: 'English',
+  description: 'Hear a word, then build it with the letter tiles.',
+  nextMeta: Object.freeze([`${STAGE_WORDS} words`, `About ${stageMinutes(STAGE_WORDS)} min`]),
+  howTo: Object.freeze([
+    'Listen to the word.',
+    'Build it with the letter tiles.',
+    'Tap Check. A missed word comes back later in the stage.',
+  ]),
+})
 
 export default function WordBuilderGame({ game }) {
   const navigate = useNavigate()
@@ -404,12 +417,13 @@ export default function WordBuilderGame({ game }) {
 
   return (
     <div className="lhx lhx-bare">
-      <div className="lhx-page">
+      <div className={`lhx-page ${screen === 'map' || screen === 'intro' ? 'lhx-sp-wide-page' : ''}`}>
         {screen === 'map' && (
           <SpellingStageMap
             map={map}
             grade={grade}
             synced={synced}
+            {...MAP_EXTRAS}
             onExit={() => navigate('/games')}
             onPickStage={(stage) => openStage(stage)}
             onPickTricky={() => setScreen('tricky')}
@@ -430,6 +444,7 @@ export default function WordBuilderGame({ game }) {
               map={map}
               grade={grade}
               synced={synced}
+              {...MAP_EXTRAS}
               onExit={() => navigate('/games')}
               onPickStage={() => {}}
               onPickTricky={() => {}}

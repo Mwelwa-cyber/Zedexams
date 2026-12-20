@@ -103,52 +103,135 @@
   outline: 3px solid var(--lhx-indigo-text); outline-offset: 2px;
 }
 
-/* ══ the stage map ═══════════════════════════════════════════════════ */
+/* ══ the stage map ═══════════════════════════════════════════════════
+ *
+ * One chapter at a time, as in the games mockup: the chapter card, the list
+ * of chapters, the trail of stops, and "Next up". On a phone they stack; from
+ * 1000px they are two columns (see "the stage map on a computer" below).
+ */
 
-.lhx .lhx-sp-path { padding: 0 0 40px; }
-
-.lhx .lhx-sp-chapter { padding: 4px 0 10px; }
-.lhx .lhx-sp-chapter.is-locked { opacity: .55; }
-
-.lhx .lhx-sp-chapter-head {
-  display: block; width: 100%; text-align: left; cursor: pointer;
-  padding: 14px 18px 10px; background: none; border: none; font: inherit;
+.lhx .lhx-sp-map-about {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 0 14px 10px;
 }
+.lhx .lhx-sp-map-chip {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 3px 11px;
+  border-radius: 99px; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  font-size: 12px; font-weight: 800;
+}
+.lhx .lhx-sp-map-desc {
+  flex-basis: 100%; margin: 2px 0 0;
+  font-size: 13.5px; font-weight: 600; line-height: 1.5; color: var(--lhx-muted);
+}
+
+.lhx .lhx-sp-cols { display: flex; flex-direction: column; gap: 14px; padding: 0 14px 28px; }
+
+.lhx .lhx-sp-chapcard,
+.lhx .lhx-sp-stages,
+.lhx .lhx-sp-nextup,
+.lhx .lhx-sp-howto {
+  background: var(--lhx-card); border: 1.5px solid var(--lhx-line); border-radius: 20px;
+}
+
+/* The chapter card: a number badge, the chapter, and how far through it. */
+.lhx .lhx-sp-chapcard {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px;
+}
+.lhx .lhx-sp-chapcard-n {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
+  display: grid; place-items: center;
+  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
+  color: var(--lhx-on-brand); font-size: 20px; font-weight: 900;
+}
+.lhx .lhx-sp-chapcard-text { flex: 1 1 0; min-width: 0; }
 .lhx .lhx-sp-chapter-n {
   display: block; font-size: 11px; font-weight: 800; letter-spacing: .09em;
   text-transform: uppercase; color: var(--lhx-muted);
 }
 .lhx .lhx-sp-chapter-t {
-  display: block; margin-top: 2px; font-size: 19px; font-weight: 900; color: var(--lhx-ink);
+  display: block; margin: 2px 0 0; font-size: 19px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink);
 }
 .lhx .lhx-sp-chapter-d {
-  display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: var(--lhx-muted);
+  display: block; margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--lhx-muted);
 }
 .lhx .lhx-sp-chapter-bar {
-  display: block; height: 7px; margin-top: 10px; border-radius: 99px;
+  display: block; flex-basis: 100%; height: 8px; border-radius: 99px;
   background: var(--lhx-line); overflow: hidden;
 }
 .lhx .lhx-sp-chapter-bar i {
   display: block; height: 100%; border-radius: 99px; background: var(--lhx-green);
   transition: width .35s ease;
 }
-
-.lhx .lhx-sp-nodes { list-style: none; margin: 0; padding: 10px 0 6px; }
-
-/* The zig-zag is the path. It is a MARGIN offset rather than absolute
-   positioning so it survives a chapter of any length and never overlaps
-   the node below it at a narrow width. */
-.lhx .lhx-sp-node {
-  position: relative; width: 80px; margin: 0 auto 18px; text-align: center;
+.lhx .lhx-sp-chapcard-count {
+  flex-basis: 100%; display: flex; justify-content: space-between; gap: 10px; margin: 0;
+  font-size: 12.5px; font-weight: 700; color: var(--lhx-muted);
 }
-.lhx .lhx-sp-node.is-left { margin-left: max(16px, 18vw); margin-right: auto; }
-.lhx .lhx-sp-node.is-right { margin-right: max(16px, 18vw); margin-left: auto; }
+.lhx .lhx-sp-chapcard-count b { font-weight: 900; color: var(--lhx-ink); }
 
-/* The dotted joiner between two nodes. Decorative only. */
-.lhx .lhx-sp-node + .lhx-sp-node::before {
-  content: ''; position: absolute; left: 50%; top: -18px;
-  width: 0; height: 18px; border-left: 3px dotted var(--lhx-line);
-  transform: translateX(-50%);
+.lhx .lhx-sp-side-h {
+  margin: 0 0 8px; font-size: 12px; font-weight: 900; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--lhx-muted);
+}
+
+/* The chapters: chips on a phone. They WRAP rather than scroll sideways, so
+   no chapter is ever off the edge of the screen (the spelling layout check
+   counts a button past the right edge as a fault, and it is right to). */
+.lhx .lhx-sp-chapnav .lhx-sp-side-h { display: none; }
+.lhx .lhx-sp-chapnav ol {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.lhx .lhx-sp-chapnav li { flex: 0 1 auto; min-width: 0; }
+.lhx .lhx-sp-chapnav-b {
+  display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 14px;
+  border-radius: 99px; border: 1.5px solid var(--lhx-line); background: var(--lhx-card);
+  color: var(--lhx-ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  text-align: left; max-width: 100%;
+}
+.lhx .lhx-sp-chapnav-b.is-on {
+  border-color: var(--lhx-coral2); background: var(--lhx-coral-soft); color: var(--lhx-ink);
+}
+.lhx .lhx-sp-chapnav-b.is-locked { color: var(--lhx-muted); }
+.lhx .lhx-sp-chapnav-n::after { content: '.'; }
+.lhx .lhx-sp-chapnav-s { display: none; }
+
+/* The trail. Each stop is one fixed row (TRAIL_ROW in SpellingStageMap.jsx),
+   so the curve behind them can be drawn through known points. */
+.lhx .lhx-sp-stages { padding: 8px 6px 12px; }
+.lhx .lhx-sp-path { position: relative; }
+.lhx .lhx-sp-trail {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  pointer-events: none; overflow: visible;
+}
+.lhx .lhx-sp-trail path { fill: none; stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.lhx .lhx-sp-trail-ahead { stroke: var(--lhx-line); stroke-dasharray: 1 11; }
+.lhx .lhx-sp-trail-done { stroke: var(--lhx-green); }
+
+.lhx .lhx-sp-nodes { position: relative; list-style: none; margin: 0; padding: 0; }
+.lhx .lhx-sp-node { position: relative; height: 96px; margin: 0; }
+/* 14% and 30% are TRAIL_X: the two tracks the circles sit on in turn. */
+.lhx .lhx-sp-node > .lhx-sp-circ {
+  position: absolute; top: 50%; margin: -31px 0 0 -31px;
+}
+.lhx .lhx-sp-node.is-left > .lhx-sp-circ { left: 14%; }
+.lhx .lhx-sp-node.is-right > .lhx-sp-circ { left: 30%; }
+.lhx .lhx-sp-node-info {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+}
+.lhx .lhx-sp-node.is-left > .lhx-sp-node-info { left: calc(14% + 46px); }
+.lhx .lhx-sp-node.is-right > .lhx-sp-node-info { left: calc(30% + 46px); }
+.lhx .lhx-sp-node-name {
+  font-size: 14.5px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink);
+  overflow-wrap: anywhere;
+}
+.lhx .lhx-sp-node.is-locked .lhx-sp-node-name,
+.lhx .lhx-sp-node.is-trophy:not(.is-won) .lhx-sp-node-name { color: var(--lhx-muted); }
+.lhx .lhx-sp-node-sub { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--lhx-muted); }
+.lhx .lhx-sp-node-chip {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 2px 10px; border-radius: 99px;
+  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2)); color: var(--lhx-on-brand);
+  font-size: 11.5px; font-weight: 900; letter-spacing: .02em;
 }
 
 .lhx .lhx-sp-circ {
@@ -175,10 +258,45 @@
 }
 .lhx .lhx-sp-circ:not(:disabled):active { transform: translateY(2px) scale(1); box-shadow: none; }
 
-.lhx .lhx-sp-stars { display: block; margin-top: 5px; font-size: 13px; letter-spacing: 1px; color: var(--lhx-yellow); }
+.lhx .lhx-sp-circ.is-trophy {
+  background: var(--lhx-line); font-size: 26px; cursor: default; filter: grayscale(1); opacity: .75;
+}
+.lhx .lhx-sp-node.is-won > .lhx-sp-circ.is-trophy {
+  background: linear-gradient(180deg, var(--lhx-yellow), #dc9c05); filter: none; opacity: 1;
+}
+/* The stop to play is drawn 12% bigger; its own margin-bottom is for a
+   circle in the page's flow, and here it would pull the circle off its row. */
+.lhx .lhx-sp-node > .lhx-sp-circ.is-current { margin-bottom: 0; }
+
+.lhx .lhx-sp-stars { display: block; font-size: 14px; letter-spacing: 1px; color: var(--lhx-yellow); }
 .lhx .lhx-sp-stars .is-off { color: var(--lhx-line); }
-.lhx .lhx-sp-node-lab {
-  display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: var(--lhx-muted);
+
+/* The key under the trail. */
+.lhx .lhx-sp-key {
+  list-style: none; margin: 6px 8px 0; padding: 10px 0 0;
+  display: flex; flex-wrap: wrap; gap: 6px 16px; border-top: 1.5px solid var(--lhx-line);
+  font-size: 12px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx .lhx-sp-key li { display: flex; align-items: center; gap: 6px; }
+.lhx .lhx-sp-key i { width: 12px; height: 12px; border-radius: 50%; background: var(--lhx-line); }
+.lhx .lhx-sp-key i.is-done { background: var(--lhx-green); }
+.lhx .lhx-sp-key i.is-practice { background: var(--lhx-yellow); }
+.lhx .lhx-sp-key i.is-next { background: var(--lhx-coral2); }
+
+/* Next up. On a phone only its button shows, and it stays at the bottom of
+   the screen; the details are in the right column on a computer. */
+.lhx .lhx-sp-nextup {
+  position: sticky; bottom: 12px; z-index: 5;
+  padding: 0; border: none; background: none;
+}
+.lhx .lhx-sp-nextup .lhx-sp-side-h,
+.lhx .lhx-sp-nextup-t,
+.lhx .lhx-sp-nextup-chips { display: none; }
+.lhx .lhx-sp-nextup-go { display: block; width: 100%; margin: 0; box-shadow: 0 8px 22px rgba(40, 44, 90, .22); }
+
+.lhx .lhx-sp-howto { padding: 14px; }
+.lhx .lhx-sp-howto ol {
+  margin: 0; padding-left: 20px; font-size: 13.5px; font-weight: 700; line-height: 1.55; color: var(--lhx-ink);
 }
 
 /* ══ the stage intro sheet ═══════════════════════════════════════════ */
@@ -534,9 +652,52 @@
      is a flex column: there, auto side margins with no width shrink the map
      to its content, and the trail was a ~340px strip on a laptop. */
   .lhx .lhx-sp-map { width: 100%; }
-  .lhx .lhx-sp-node.is-left { margin-left: 30%; }
-  .lhx .lhx-sp-node.is-right { margin-right: 30%; }
   .lhx .lhx-sp-tile { width: 56px; height: 60px; font-size: 24px; }
+}
+
+/* ══ the stage map on a computer ═════════════════════════════════════
+ *
+ * Two columns, as in the mockup: the trail on the left; the chapter, what is
+ * next, how to play and the list of chapters on the right. The page that
+ * holds the map is widened by `.lhx-sp-wide-page`, which Spelling and Story
+ * Trail put on their `.lhx-page` while the map is on screen.
+ */
+@media (min-width: 1000px) {
+  .lhx .lhx-page.lhx-sp-wide-page { max-width: 1040px; }
+  .lhx .lhx-sp-wide-page .lhx-sp-map { max-width: none; }
+  .lhx .lhx-sp-wide-page .lhx-sp-cols {
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px 20px; align-items: start;
+  }
+  .lhx .lhx-sp-wide-page .lhx-sp-stages { grid-column: 1; grid-row: 1 / span 5; }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapcard { grid-column: 2; grid-row: 1; }
+  .lhx .lhx-sp-wide-page .lhx-sp-nextup { grid-column: 2; grid-row: 2; }
+  .lhx .lhx-sp-wide-page .lhx-sp-howto { grid-column: 2; grid-row: 3; }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav { grid-column: 2; grid-row: 4; }
+
+  /* Next up is a card in the column here, not a bar at the bottom. */
+  .lhx .lhx-sp-wide-page .lhx-sp-nextup {
+    position: static; padding: 14px;
+    background: var(--lhx-card); border: 1.5px solid var(--lhx-line);
+  }
+  .lhx .lhx-sp-wide-page .lhx-sp-nextup .lhx-sp-side-h { display: block; }
+  .lhx .lhx-sp-wide-page .lhx-sp-nextup-t {
+    display: block; margin: 0 0 8px; font-size: 17px; font-weight: 900; line-height: 1.3; color: var(--lhx-ink);
+  }
+  .lhx .lhx-sp-wide-page .lhx-sp-nextup-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .lhx .lhx-sp-wide-page .lhx-sp-nextup-go { box-shadow: none; }
+
+  /* The chapters are a list in a card, each with where it stands. */
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav {
+    padding: 14px; background: var(--lhx-card); border: 1.5px solid var(--lhx-line); border-radius: 20px;
+  }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav .lhx-sp-side-h { display: block; }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav ol { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav-b { width: 100%; border-radius: 14px; }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav-t { flex: 1 1 0; min-width: 0; }
+  .lhx .lhx-sp-wide-page .lhx-sp-chapnav-s {
+    display: block; flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--lhx-muted);
+  }
+  .lhx .lhx-sp-wide-page .lhx-sp-stages { padding: 14px 14px 16px; }
 }
 
 /* ══ reduced motion ══════════════════════════════════════════════════ */
