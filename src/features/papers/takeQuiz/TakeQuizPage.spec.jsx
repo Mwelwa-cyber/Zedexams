@@ -12,14 +12,23 @@ import { MemoryRouter } from 'react-router-dom'
 const getTopicCatalog = vi.fn()
 const getTopicIndex = vi.fn()
 const loadTopicQuestions = vi.fn()
+const fetchLearnerNotes = vi.fn()
+const loadMixedQuestions = vi.fn()
+const saveResult = vi.fn()
+let mockUser = null
 
 vi.mock('../topics/topicQuizService', () => ({
   getTopicCatalog: (...a) => getTopicCatalog(...a),
   getTopicIndex: (...a) => getTopicIndex(...a),
   loadTopicQuestions: (...a) => loadTopicQuestions(...a),
 }))
+vi.mock('../../notes', () => ({ fetchLearnerNotes: (...a) => fetchLearnerNotes(...a) }))
+vi.mock('./mixedQuestionsService', () => ({ loadMixedQuestions: (...a) => loadMixedQuestions(...a) }))
+vi.mock('../../../hooks/useLearnerFirestore', () => ({
+  useLearnerFirestore: () => ({ saveResult: (...a) => saveResult(...a) }),
+}))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: null, userProfile: { grade: 7, displayName: 'Chanda Phiri' } }),
+  useAuth: () => ({ currentUser: mockUser, userProfile: { grade: 7, displayName: 'Chanda Phiri' } }),
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
@@ -76,6 +85,10 @@ beforeEach(() => {
   getTopicIndex.mockReset().mockResolvedValue({ topics: [{ key: 'fractions', label: 'Fractions', refs }] })
   // Numbered by position, so the test knows which question it is on.
   loadTopicQuestions.mockReset().mockImplementation(async (picked) => picked.map((r, i) => question(i + 1)))
+  fetchLearnerNotes.mockReset().mockResolvedValue([])
+  loadMixedQuestions.mockReset().mockImplementation(async ({ count }) => Array.from({ length: count }, (_, i) => question(i + 1)))
+  saveResult.mockReset().mockResolvedValue('r1')
+  mockUser = null
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   mockDash = {
     loading: false,
@@ -157,6 +170,55 @@ describe('TakeQuizPage', () => {
     const verbs = await screen.findByRole('button', { name: /Verbs/ })
     expect(verbs).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('lists the notes\' topics, and runs mixed questions on one with none tagged', async () => {
+    mockUser = { uid: 'u1' }
+    fetchLearnerNotes.mockResolvedValue([
+      { id: 'n-ratio', title: '4.3 Ratio and Proportion', subject: 'Mathematics', grade: '7' },
+      { id: 'n-frac', title: '2.1 Fractions', subject: 'Mathematics', grade: '7' },
+      { id: 'n-tips', title: 'How to Study & Exam Tips', subject: 'Mathematics', grade: '7' },
+    ])
+    mount()
+    expect(fetchLearnerNotes).toHaveBeenCalledWith({ grade: '7' })
+    fireEvent.click(await screen.findByRole('button', { name: /Ratio and Proportion/ }))
+    // Not a topic: study tips are left off the list.
+    expect(screen.queryByRole('button', { name: /How to Study/ })).toBeNull()
+    expect(screen.getByText(/Mixed questions from Mathematics past papers/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^5/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    await waitFor(() => expect(loadMixedQuestions).toHaveBeenCalled())
+    expect(loadMixedQuestions.mock.calls[0][0]).toMatchObject({ grade: '7', slug: 'mathematics', count: 5 })
+    expect(getTopicIndex).not.toHaveBeenCalled()
+    expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
+    // The line stays over the questions, so the learner knows what they are.
+    expect(screen.getByText(/Mixed questions from Mathematics past papers/)).toBeInTheDocument()
+    for (let n = 1; n <= 5; n += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /^B\. Three/ }))
+      fireEvent.click(screen.getByRole('button', { name: n === 5 ? 'See my score' : 'Next' }))
+    }
+    await waitFor(() => expect(saveResult).toHaveBeenCalledTimes(1))
+    // A mixed run counts for the streak and the week, but not for the topic.
+    expect(saveResult.mock.calls[0][0]).toMatchObject({ userId: 'u1', quizType: 'topic_quiz', score: 5, totalMarks: 5, topicScores: {} })
+  })
+
+  it('a topic run saves its marks under the topic', async () => {
+    mockUser = { uid: 'u1' }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Fractions/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^5/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
+    for (let n = 1; n <= 5; n += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /^B\. Three/ }))
+      fireEvent.click(screen.getByRole('button', { name: n === 5 ? 'See my score' : 'Next' }))
+    }
+    await waitFor(() => expect(saveResult).toHaveBeenCalledTimes(1))
+    expect(saveResult.mock.calls[0][0]).toMatchObject({
+      subject: 'Mathematics',
+      percentage: 100,
+      topicScores: { Fractions: { correct: 5, total: 5 } },
+    })
   })
 
   it('says so when the quizzes cannot be read', async () => {

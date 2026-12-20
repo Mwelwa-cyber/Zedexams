@@ -104,6 +104,13 @@
 .lhx .zs-tq-start[disabled] { cursor: default; opacity: 0.5; box-shadow: none; }
 .lhx .zs-tq-ghost { border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink); }
 .lhx .zs-tq-start-line { margin: 8px 0 0; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+/* A notes topic with no tagged questions yet: the honest line about mixed questions. */
+.lhx .zs-tq-mixed {
+  margin: 8px 0 0; padding: 8px 12px; border-radius: 12px;
+  font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-ink);
+  background: var(--lhx-soft, var(--lhx-card)); border: 1px dashed var(--lhx-line, var(--lhx-muted));
+}
+.lhx .zs-tq-run > .zs-tq-mixed { margin: 0; }
 .lhx .zs-tq-more { margin: 0; text-align: center; font-size: 13px; font-weight: 800; }
 .lhx .zs-tq-more a { color: var(--lhx-link); }
 

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
@@ -37,6 +37,9 @@ vi.mock('../../../utils/topicQuizCatalog.js', () => ({
   }),
 }))
 
+let mockNotes
+vi.mock('../../notes', () => ({ fetchLearnerNotes: () => Promise.resolve(mockNotes) }))
+
 let mockDash
 vi.mock('../../learnerHome', () => ({
   useLearnerDashboard: () => mockDash,
@@ -56,6 +59,7 @@ function mount(path) {
 
 beforeEach(() => {
   mockGoals = []
+  mockNotes = []
   saveStudyGoals.mockReset().mockResolvedValue(undefined)
   mockDash = {
     loading: false,
@@ -81,6 +85,30 @@ describe('StudyTopicPage', () => {
     expect(screen.getByText('45%')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Take a quiz' }))
       .toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=fractions')
+  })
+
+  it('lists the notes\' topics, and Read notes opens that topic\'s note', async () => {
+    mockNotes = [
+      { id: 'note-ratio', title: '4.3 Ratio and Proportion', subject: 'Mathematics', grade: '7' },
+      { id: 'note-tips', title: 'How to Study & Exam Tips', subject: 'Mathematics', grade: '7' },
+    ]
+    render(
+      <MemoryRouter initialEntries={['/study-topic']}>
+        <Routes>
+          <Route path="/study-topic" element={<StudyTopicPage />} />
+          <Route path="/notes/:id" element={<p>Note page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const ratio = await screen.findByRole('link', { name: /Ratio and Proportion/ })
+    expect(ratio).toHaveAttribute('href', '/study-topic?subject=mathematics&topic=ratio-and-proportion')
+    expect(screen.queryByRole('link', { name: /How to Study/ })).toBeNull()
+    fireEvent.click(ratio)
+    expect(await screen.findByRole('heading', { name: 'Ratio and Proportion' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Take a quiz' }))
+      .toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=ratio-and-proportion')
+    fireEvent.click(screen.getByRole('button', { name: 'Read notes' }))
+    expect(await screen.findByText('Note page')).toBeInTheDocument()
   })
 
   it('saves a goal as the topic, target and date only, then says so', async () => {

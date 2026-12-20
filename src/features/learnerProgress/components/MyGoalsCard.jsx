@@ -7,15 +7,23 @@
  * there, and "Add a goal" opens the topic picker.
  *
  * The goals are read from `studyGoals/{uid}`; topic names come from the
- * topic-quiz catalog, never from the stored goal.
+ * topic-quiz catalog, never from the stored goal. A goal on a notes topic the
+ * catalog does not list yet is named from its key ("Ratio and proportion")
+ * and its subject from the curriculum.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
-import { subjectsForGrade, topicScore } from '../../../shared/utils/topicQuizLinks.js'
+import { subjectSlug, subjectsForGrade, topicScore } from '../../../shared/utils/topicQuizLinks.js'
+import { SUBJECTS } from '../../../config/curriculum'
 import { goalRow, studyTopicPath } from '../lib/studyGoalsCore'
 import { loadStudyGoals } from '../lib/studyGoalsService'
+
+function curriculumSubjectLabel(slug) {
+  const hit = SUBJECTS.find((s) => s.id === slug || subjectSlug(s.label) === slug)
+  return hit ? hit.label : ''
+}
 
 export default function MyGoalsCard({ grade, topicScores }) {
   const { currentUser } = useAuth()
@@ -49,7 +57,7 @@ export default function MyGoalsCard({ grade, topicScores }) {
         ...goalRow(g, {
           now: topicScore(topicScores, { slug: g.subject, key: g.topic }),
           label: topic?.label || '',
-          subjectLabel: subject?.subject || '',
+          subjectLabel: subject?.subject || curriculumSubjectLabel(g.subject),
         }),
         to: studyTopicPath({ subject: g.subject, topic: g.topic }),
       }
