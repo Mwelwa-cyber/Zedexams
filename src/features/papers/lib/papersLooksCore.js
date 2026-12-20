@@ -115,6 +115,18 @@ export function cardDetail(paper, { showNumber = false } = {}) {
   return parts.length ? parts.join(' · ') : 'Quiz ready'
 }
 
+/**
+ * The cover picture a computer card shows in place of its coloured band: the
+ * top of the paper's own front page, cut once by an admin (2026-12-20). The
+ * published index carries it as `coverUrl`; a paper read directly has
+ * `coverTop.url`. Only a Firebase Storage download URL is used, or ''.
+ */
+export function cardCoverUrl(paper) {
+  const url = typeof paper?.coverUrl === 'string' ? paper.coverUrl
+    : (typeof paper?.coverTop?.url === 'string' ? paper.coverTop.url : '')
+  return url.startsWith('https://firebasestorage.googleapis.com/') && url.length <= 1000 ? url : ''
+}
+
 function clampPercent(n) {
   if (!Number.isFinite(n)) return 0
   return Math.max(0, Math.min(100, Math.round(n)))
@@ -185,6 +197,7 @@ export function paperCard(entry, { best = {}, runs = null } = {}) {
     source,
     detail: cardDetail(paper, { showNumber: entry?.showNumber === true }),
     readHref: viewPath(paper),
+    coverUrl: cardCoverUrl(paper),
     ...state,
   }
 }

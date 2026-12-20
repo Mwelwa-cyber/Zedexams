@@ -206,17 +206,40 @@ function PaperRow({ card, onOpen }) {
 
 // Look B, a computer: the paper as a cover, the year large on the subject's
 // colour, the record as a bar and the button across the foot.
-function PaperCover({ card, onOpen }) {
+//
+// When the paper has a cover picture (the top of its own front page, cut on
+// /admin/papers) and the visitor is signed in, the picture takes the band's
+// place, with no year on it (owner, 2026-12-20: "Only for pc and remove the
+// year"); the year heading above the covers still says it. A thin stripe of
+// the subject's colour stays under the picture. Signed out, or if the picture
+// will not load, the band is drawn as before. The phone list is unchanged.
+function PaperCover({ card, onOpen, showCover = false }) {
   const { Icon, tile } = subjectMeta(card.subject)
+  const [broken, setBroken] = useState(false)
+  const picture = showCover && card.coverUrl && !broken
   return (
     <li className="zs-pp-cover">
-      <span className={`zs-pp-cover-top ${tile}`}>
-        <span className="zs-pp-cover-row">
-          <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
-          <SourceBadge source={card.source} />
+      {picture ? (
+        <span className={`zs-pp-cover-top has-pic ${tile}`}>
+          <img
+            className="zs-pp-cover-pic"
+            src={card.coverUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setBroken(true)}
+          />
+          <span className="zs-pp-cover-badge"><SourceBadge source={card.source} /></span>
         </span>
-        <span className="zs-pp-cover-year" aria-hidden="true">{card.year ?? ''}</span>
-      </span>
+      ) : (
+        <span className={`zs-pp-cover-top ${tile}`}>
+          <span className="zs-pp-cover-row">
+            <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+            <SourceBadge source={card.source} />
+          </span>
+          <span className="zs-pp-cover-year" aria-hidden="true">{card.year ?? ''}</span>
+        </span>
+      )}
       <span className="zs-pp-cover-body">
         <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-cover-name" aria-label={card.name}>
           {card.subjectName}
@@ -575,7 +598,7 @@ export default function PastPapersHub() {
                     </div>
                     {computer ? (
                       <ul className="zs-pp-covers">
-                        {cards.map((c) => <PaperCover key={c.id} card={c} onOpen={recordOpen} />)}
+                        {cards.map((c) => <PaperCover key={c.id} card={c} onOpen={recordOpen} showCover={Boolean(currentUser)} />)}
                       </ul>
                     ) : (
                       <ul className="zs-pp-rows">

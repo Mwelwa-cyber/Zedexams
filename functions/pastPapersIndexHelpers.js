@@ -31,7 +31,19 @@ const LIGHT_FIELDS = [
   // time has to reach the index without waiting for the hourly cron.
   "durationMinutes",
   "printedSpec",
+  // The cover picture the list's computer cards show (an admin cuts it from
+  // page 1 on /admin/papers), so a new picture reaches the list at once.
+  "coverTop",
 ];
+
+/**
+ * The cover picture's address, or null. Only a Firebase Storage download URL
+ * is carried: the list puts this straight into an <img>.
+ */
+function coverUrlOf(coverTop) {
+  const url = coverTop && typeof coverTop.url === "string" ? coverTop.url : "";
+  return url.startsWith("https://firebasestorage.googleapis.com/") && url.length <= 1000 ? url : null;
+}
 
 /**
  * Mirror of PAPER_SOURCES (src/config/paperSources.js) — the id set, and the
@@ -137,6 +149,8 @@ function lightEntry(id, data, {quizOpen} = {}) {
   // slug (SEO/shareable identity, derived on write by the normalizer) — carry
   // it to the archive when present; older docs without one simply omit it.
   if (data.slug) entry.slug = data.slug;
+  const coverUrl = coverUrlOf(data.coverTop);
+  if (coverUrl) entry.coverUrl = coverUrl;
   return entry;
 }
 
@@ -178,6 +192,7 @@ module.exports = {
   LIGHT_FIELDS,
   KNOWN_SOURCES,
   OFFICIAL_SOURCES,
+  coverUrlOf,
   deriveQuizStatus,
   quizIsOpen,
   readQuizOpen,

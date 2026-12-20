@@ -201,6 +201,16 @@ const timed = lightEntry("t", {durationMinutes: 60, printedSpec: {durationMinute
 ok("lightEntry carries the recorded minutes", timed.durationMinutes === 60);
 ok("lightEntry carries only the printed minutes, not the cover text",
   timed.printedSpec.durationMinutes === 75 && !("statedTime" in timed.printedSpec));
+// The cover picture travels as coverUrl, only when it is a Storage URL.
+const covered = lightEntry("cv", {coverTop: {url: "https://firebasestorage.googleapis.com/v0/b/x/o/c.jpg?alt=media", path: "papers/u/cv/cover/top.jpg", page: 1}});
+ok("lightEntry carries the cover picture as coverUrl",
+  covered.coverUrl === "https://firebasestorage.googleapis.com/v0/b/x/o/c.jpg?alt=media" && !("coverTop" in covered));
+ok("lightEntry drops a cover URL that is not Firebase Storage",
+  !("coverUrl" in lightEntry("cx", {coverTop: {url: "javascript:alert(1)"}})) &&
+  !("coverUrl" in lightEntry("cy", {coverTop: {url: "https://evil.example/c.jpg"}})) &&
+  !("coverUrl" in lightEntry("cz", {})));
+ok("a new cover picture changes the signature, so the index rebuilds",
+  lightSignature({coverTop: {url: "https://firebasestorage.googleapis.com/a"}}) !== lightSignature({}));
 const untimed = lightEntry("u", {durationMinutes: "", printedSpec: {durationMinutes: null}});
 ok("lightEntry omits times it does not have",
   !("durationMinutes" in untimed) && !("printedSpec" in untimed));

@@ -1465,6 +1465,18 @@ in-progress `paperQuizAttempts`, `practiceProgress`), folded by
 `summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "New".
 A signed-out visitor makes no read.
 
+**Cover pictures on the computer cards (2026-12-20).** On a computer, a paper
+card shows the top of that paper's own front page in place of its coloured
+band, with no year on it (the year heading above says it); the phone list is
+unchanged. An admin makes the pictures on `/admin/papers` → "Make cover
+pictures" (`adminPastPapers/components/PaperCoverMaker.jsx`, pure rules in
+`lib/paperCoverCore.js`, `test:paper-cover-pictures`): page 1 is rendered in
+the browser, the top 30% is saved as a JPEG under the admin's
+`papers/{uid}/{paperId}/cover/` and the paper gets `coverTop {url, path,
+page, madeAtMs}`, which the index carries as `coverUrl` (Storage URLs only).
+Those files need sign-in like the paper itself, so a signed-out visitor, a
+paper with no picture, or a picture that fails to load keeps the band.
+
 **Past papers leaderboard (2026-12).** `/papers/leaderboard`
 (`PapersLeaderboard`, inside LearnerLayout, public with a sign-in panel) is the
 Z-Study mockup's weekly board, opened from a card on the Papers list ("You are

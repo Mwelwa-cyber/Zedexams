@@ -37,6 +37,7 @@ import { useFirestore } from '../../../hooks/useFirestore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import PaperOpenCheck from '../components/PaperOpenCheck'
+import PaperCoverMaker from '../components/PaperCoverMaker'
 
 const STATUS_LABEL = {
   [PAPER_STATUSES.DRAFT]:     { label: 'Draft',     cls: 'bg-amber-100 text-amber-800' },
@@ -292,6 +293,14 @@ export default function AdminPastPapers() {
       {/* On-demand, read-only check: which published papers or quizzes would
           fail to open for a learner, and why. Runs only when pressed. */}
       <PaperOpenCheck papers={papers} disabled={loading} />
+
+      {/* On-demand: cut the top of each published paper's front page into the
+          picture the Papers list shows on a computer. */}
+      <PaperCoverMaker
+        papers={papers}
+        disabled={loading}
+        onMade={(id, coverTop) => setPapers((rows) => rows.map((r) => (r.id === id ? { ...r, coverTop } : r)))}
+      />
 
       {/* Status filter */}
       <div className="flex flex-wrap items-center gap-2">

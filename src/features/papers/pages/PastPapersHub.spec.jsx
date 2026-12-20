@@ -369,3 +369,56 @@ describe('PastPapersHub list on a computer (Look B)', () => {
     expect(screen.getByRole('link', { name: /Carry on where you left off/ })).toBeInTheDocument()
   })
 })
+
+describe('PastPapersHub cover pictures (computer only)', () => {
+  const COVER = 'https://firebasestorage.googleapis.com/v0/b/x/o/m25-cover.jpg?alt=media'
+  const withCover = () => PAPERS.map((p) => (p.id === 'm25' ? { ...p, coverUrl: COVER } : p))
+
+  it('shows the front-page picture in place of the band, with no year on it, for a signed-in learner', async () => {
+    asComputer()
+    mockPapers.rows = withCover()
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    mount()
+    await screen.findByRole('heading', { name: '2025 papers' })
+    const cover = card('2025', 'Mathematics 2025, ECZ')
+    const img = cover.querySelector('img.zs-pp-cover-pic')
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('src', COVER)
+    expect(cover.querySelector('.zs-pp-cover-year')).toBeNull()
+    // The source badge stays; a paper with no picture keeps its band and year.
+    expect(cover).toHaveTextContent('ECZ')
+    const english = card('2025', 'English 2025, ECZ')
+    expect(english.querySelector('img.zs-pp-cover-pic')).toBeNull()
+    expect(english.querySelector('.zs-pp-cover-year')).toHaveTextContent('2025')
+  })
+
+  it('falls back to the band if the picture will not load', async () => {
+    asComputer()
+    mockPapers.rows = withCover()
+    mockAuth.currentUser = { uid: 'u1' }
+    mount()
+    await screen.findByRole('heading', { name: '2025 papers' })
+    const cover = card('2025', 'Mathematics 2025, ECZ')
+    fireEvent.error(cover.querySelector('img.zs-pp-cover-pic'))
+    expect(cover.querySelector('img.zs-pp-cover-pic')).toBeNull()
+    expect(cover.querySelector('.zs-pp-cover-year')).toHaveTextContent('2025')
+  })
+
+  it('keeps the band for a signed-out visitor, who cannot load the paper files', async () => {
+    asComputer()
+    mockPapers.rows = withCover()
+    mount()
+    await screen.findByRole('heading', { name: '2025 papers' })
+    expect(card('2025', 'Mathematics 2025, ECZ').querySelector('img.zs-pp-cover-pic')).toBeNull()
+  })
+
+  it('leaves the phone list as it is', async () => {
+    mockPapers.rows = withCover()
+    mockAuth.currentUser = { uid: 'u1' }
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(document.querySelector('img.zs-pp-cover-pic')).toBeNull()
+  })
+})
