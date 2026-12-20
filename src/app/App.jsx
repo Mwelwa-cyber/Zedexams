@@ -959,9 +959,11 @@ export default function App() {
               slide-lesson LIBRARY is not in it, so browsing it is
               retired; the player below stays for the handoff from
               LearnerNoteRead and for links already in the wild, so no
-              published lesson becomes unreachable. */}
+              published lesson becomes unreachable. No <Navbar /> since
+              2026-12-20: like the note reader, the player brings its own
+              `.lhx` page and a Back to Notes control. */}
           <Route path="/lessons"                element={<Navigate to="/notes" replace />} />
-          <Route path="/lessons/:lessonId"      element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><LearnerGate><LessonPlayer /></LearnerGate></LearnerOnlyRoute></ProtectedRoute>} />
+          <Route path="/lessons/:lessonId"      element={<ProtectedRoute><LearnerOnlyRoute><LearnerGate><LessonPlayer /></LearnerGate></LearnerOnlyRoute></ProtectedRoute>} />
           {/* /my-results → /progress. The per-attempt results LIST is the
               one thing genuinely lost here: /progress reports mastery and
               weak topics, not "every quiz I have taken". An individual
