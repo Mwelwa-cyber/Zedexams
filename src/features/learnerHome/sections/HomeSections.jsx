@@ -63,7 +63,10 @@ const SUBJECT_TONE_SLOT = {
  */
 const showPercent = (s) => Boolean(s && s.started) && s.percent != null
 
-export function MySubjectsSection({ subjects, activeTerm, loading, overall = null }) {
+// `openTerm`: the term a card opens its subject on, when it differs from the
+// subject page's own default — in the holiday the cards count the term about
+// to open, so tapping one lands on that term's tab, not the closed one.
+export function MySubjectsSection({ subjects, activeTerm, openTerm = null, loading, overall = null }) {
   const navigate = useNavigate()
   // Every subject the grade is taught, always. This used to render only
   // the subjects that already had material — so a learner whose school had
@@ -114,7 +117,7 @@ export function MySubjectsSection({ subjects, activeTerm, loading, overall = nul
                   }}
                   onClick={() => {
                     capture('subject_opened', { subject: s.id, from: 'dashboard' })
-                    navigate(`/subjects/${s.id}`)
+                    navigate(openTerm ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)
                   }}
                 >
                   {picture ? (
