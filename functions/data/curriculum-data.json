@@ -5085,24 +5085,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "PRE-READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "PRE-READING"
         },
         {
           "type": "data",
@@ -5205,24 +5189,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "PRE-WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "PRE-WRITING"
         },
         {
           "type": "data",
@@ -6541,24 +6509,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "PRE-READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "PRE-READING"
         },
         {
           "type": "data",
@@ -6671,24 +6623,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "PRE-WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "PRE-WRITING"
         },
         {
           "type": "data",
@@ -7157,24 +7093,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "PRE-READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "PRE-READING"
         },
         {
           "type": "data",
@@ -7297,24 +7217,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "PRE-WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "PRE-WRITING"
         },
         {
           "type": "data",
@@ -18899,24 +18803,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "READING"
         },
         {
           "type": "data",
@@ -19029,24 +18917,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "WRITING"
         },
         {
           "type": "data",
@@ -19335,24 +19207,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "READING"
         },
         {
           "type": "data",
@@ -19475,24 +19331,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "VOCABULARY",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "VOCABULARY"
         },
         {
           "type": "data",
@@ -19525,24 +19365,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "COMPREHENSION",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "COMPREHENSION"
         },
         {
           "type": "data",
@@ -19625,24 +19449,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "WRITING"
         },
         {
           "type": "data",
@@ -20485,24 +20293,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "READING"
         },
         {
           "type": "data",
@@ -20625,24 +20417,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "WRITING"
         },
         {
           "type": "data",
@@ -20971,24 +20747,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "READING"
         },
         {
           "type": "data",
@@ -21031,24 +20791,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "VOCABULARY",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "VOCABULARY"
         },
         {
           "type": "data",
@@ -21101,24 +20845,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "COMPREHENSION",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "COMPREHENSION"
         },
         {
           "type": "data",
@@ -21231,24 +20959,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "WRITING"
         },
         {
           "type": "data",
@@ -22505,24 +22217,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "READING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "READING"
         },
         {
           "type": "data",
@@ -22565,24 +22261,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "VOCABULARY",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "VOCABULARY"
         },
         {
           "type": "data",
@@ -22625,24 +22305,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "COMPREHENSION",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "COMPREHENSION"
         },
         {
           "type": "data",
@@ -22775,24 +22439,8 @@
           }
         },
         {
-          "type": "data",
-          "cells": {
-            "TOPIC": "WRITING",
-            "SUB-TOPIC": "",
-            "SPECIFIC COMPETENCES": "",
-            "LEARNING ACTIVITIES": "",
-            "EXPECTED STANDARD": ""
-          }
-        },
-        {
-          "type": "data",
-          "cells": {
-            "TOPIC": "TOPIC",
-            "SUB-TOPIC": "SUB-TOPIC",
-            "SPECIFIC COMPETENCES": "SPECIFIC COMPETENCES",
-            "LEARNING ACTIVITIES": "LEARNING ACTIVITIES",
-            "EXPECTED STANDARD": "EXPECTED STANDARD"
-          }
+          "type": "section",
+          "label": "WRITING"
         },
         {
           "type": "data",
