@@ -4,7 +4,7 @@
 // "N/M completed" count, and the download card's line and ring.
 
 import assert from 'node:assert/strict'
-import { offlineSummary, subjectCardTone, subjectCompleted } from './subjectCards.js'
+import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted } from './subjectCards.js'
 
 let pass = 0
 function test(name, fn) {
@@ -67,6 +67,28 @@ test('while saving, the line and the ring follow the download', () => {
   assert.equal(s.fill, 0.25)
   assert.equal(s.busy, true)
   assert.equal(offlineSummary({ saved: 12, total: 12, saving: 'done' }).complete, true)
+})
+
+test('subjects with no notes come back in the grade order, to show as coming soon', () => {
+  const grade7 = [
+    { id: 'english', label: 'English' },
+    { id: 'mathematics', label: 'Mathematics' },
+    { id: 'science', label: 'Integrated Science' },
+    { id: 'social-studies', label: 'Social Studies' },
+    { id: 'technology', label: 'Technology Studies' },
+    { id: 'expressive-arts', label: 'Expressive Arts' },
+    { id: 'home-economics', label: 'Home Economics' },
+  ]
+  assert.deepEqual(
+    comingSoonSubjects(grade7, ['english', 'mathematics', 'social-studies', 'science']),
+    [
+      { key: 'technology', label: 'Technology Studies' },
+      { key: 'expressive-arts', label: 'Expressive Arts' },
+      { key: 'home-economics', label: 'Home Economics' },
+    ],
+  )
+  assert.deepEqual(comingSoonSubjects(grade7, grade7.map((s) => s.id)), [])
+  assert.deepEqual(comingSoonSubjects(undefined, ['english']), [])
 })
 
 console.log(`\nsubjectCards: ${pass} passed${process.exitCode ? ' (with failures)' : ''}`)

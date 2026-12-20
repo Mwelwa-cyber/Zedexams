@@ -374,6 +374,34 @@ test('subjects with something to open come first, in the grade order, each keepi
   assert.deepEqual(orderSubjectsForHome(null), [])
 })
 
+test('a subject whose notes are all in another term says where they are, not "coming soon"', () => {
+  // Reported: between terms Home measures Term 3, every Grade 7 Mathematics
+  // note is a Term 1 fractions note, and the row read "Material coming soon"
+  // beside a Notes card listing eight Maths notes.
+  const fractions = [
+    { id: 'm1', title: '1.1 Introduction to Fractions', subject: 'mathematics', term: 1, noteFormat: 'study' },
+    { id: 'm2', title: '1.2 Addition of Fractions', subject: 'mathematics', term: 'Term 1', noteFormat: 'study' },
+  ]
+  const { summary } = computeSubjectProgress({
+    subjectId: 'mathematics', grade: 7, term: 3,
+    subjectNotes: fractions, termNotes: [], subjectQuizzes: [], noteProgress: [], results: [],
+  })
+  assert.equal(summary.state, 'notes-elsewhere')
+  assert.deepEqual(summary.notesElsewhereTerms, [1])
+  assert.equal(summary.percent, null, 'there is still nothing in Term 3 to measure')
+  const parts = subjectRowParts({ term: 3, summary })
+  assert.equal(parts.status, 'Notes in Term 1')
+  assert.doesNotMatch(subjectRowMeta({ term: 3, summary }), /coming soon/)
+  // It has something to open, so it is not quietened or sent to the back.
+  assert.equal(isQuietSubject(summary), false)
+  // Several terms, and notes with no term at all.
+  assert.equal(subjectRowParts({ term: 3, summary: { state: 'notes-elsewhere', total: 4, notesElsewhereTerms: [1, 2] } }).status, 'Notes in Terms 1 and 2')
+  assert.equal(subjectRowParts({ term: 3, summary: { state: 'notes-elsewhere', total: 4, notesElsewhereTerms: [] } }).status, 'Notes in other terms')
+  // A subject with no notes anywhere is still "coming soon".
+  const none = computeSubjectProgress({ subjectId: 'home-economics', grade: 7, term: 3 })
+  assert.equal(none.summary.state, 'no-material')
+})
+
 test('Grade 7 Mathematics Term 3 really is 23 distinct sub-topics', () => {
   // Reported as looking too many beside the other subjects' 2 to 8. It is
   // the syllabus: Mathematics has no owner's term plan, so the suggested
