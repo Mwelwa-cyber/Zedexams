@@ -20,8 +20,8 @@ import { useAuth } from '../../../contexts/AuthContext'
 import Icon from '../../../shared/components/Icon'
 import { Clock, CreditCard, Sparkles, X } from '../../../shared/components/icons'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
-import LearnerTrialConfirm from './LearnerTrialConfirm'
-import { LEARNER_TRIAL_DAYS, formatTrialTime, learnerTrialState, trialTimeLeftLabel } from '../lib/learnerTrial'
+import LearnerTrialConfirm from '../../../shared/components/LearnerTrialConfirm'
+import { LEARNER_TRIAL_DAYS, activateLearnerTrial, formatTrialTime, learnerTrialState, trialTimeLeftLabel } from '../../../services/entitlements'
 import { capture } from '../../../utils/analytics'
 
 export const OFFER_HIDDEN_KEY = 'zedexams.learnerTrialOffer.hiddenOn'
@@ -106,8 +106,10 @@ export default function LearnerTrialCard({ className = '' }) {
     return (
       <section aria-label="Start your free trial" className={`${CARD} ${className}`}>
         <LearnerTrialConfirm
-          surface="learner-home"
-          onStarted={(res) => { setStarted(res); setConfirming(false) }}
+          days={LEARNER_TRIAL_DAYS}
+          onStart={() => { capture('learner_trial_start_clicked', { surface: 'learner-home' }); return activateLearnerTrial() }}
+          onStarted={(res) => { capture('learner_trial_activated', { surface: 'learner-home', alreadyActive: res?.alreadyActive === true }); setStarted(res); setConfirming(false) }}
+          onError={(err) => capture('learner_trial_activation_failed', { surface: 'learner-home', code: err?.code })}
           onCancel={() => setConfirming(false)}
         />
       </section>

@@ -18,7 +18,7 @@ export async function activateLearnerTrial() {
   if (!functionsRef) {
     const [{ getFunctions }, { default: app }] = await Promise.all([
       import('firebase/functions'),
-      import('../../../firebase/config'),
+      import('../../firebase/config'),
     ])
     functionsRef = getFunctions(app, 'us-central1')
   }

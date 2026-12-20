@@ -5,6 +5,8 @@
  * writes learnerTrialStartedAt / learnerTrialEndsAt itself.
  *
  * Mirrors functions/learnerTrial/learnerTrialCore.js; keep the two in step.
+ * Lives in services/ (not the subscription feature) because the learner
+ * shell, PlanReminder and the unlock sheet all read it.
  */
 
 // Operator decision, 2026-12-20: learners get one day.

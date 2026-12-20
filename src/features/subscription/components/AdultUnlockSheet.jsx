@@ -30,12 +30,11 @@ import {
   getPlan,
   savingLabel,
 } from '../../../config/plans'
-import { isGuardianPayer, resolveGateCopy } from '../../../services/entitlements'
+import { LEARNER_TRIAL_DAYS, activateLearnerTrial, formatTrialTime, isGuardianPayer, isLearnerTrialOffered, resolveGateCopy } from '../../../services/entitlements'
 import { useAuth } from '../../../contexts/AuthContext'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
-import LearnerTrialConfirm from './LearnerTrialConfirm'
-import { formatTrialTime, isLearnerTrialOffered } from '../lib/learnerTrial'
+import LearnerTrialConfirm from '../../../shared/components/LearnerTrialConfirm'
 
 const UpgradeModal = lazy(() => import('./UpgradeModal'))
 
@@ -99,8 +98,10 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
         <span className="mx-auto mb-3 block h-1 w-9 rounded-full theme-bg-subtle" aria-hidden="true" />
         {trialStep === 'confirm' ? (
           <LearnerTrialConfirm
-            surface="unlock-sheet"
-            onStarted={(res) => setTrialStep({ endsAtMs: res?.learnerTrialEndsAtMs })}
+            days={LEARNER_TRIAL_DAYS}
+            onStart={() => { capture('learner_trial_start_clicked', { surface: 'unlock-sheet', gate }); return activateLearnerTrial() }}
+            onStarted={(res) => { capture('learner_trial_activated', { surface: 'unlock-sheet', gate }); setTrialStep({ endsAtMs: res?.learnerTrialEndsAtMs }) }}
+            onError={(err) => capture('learner_trial_activation_failed', { surface: 'unlock-sheet', code: err?.code })}
             onCancel={() => setTrialStep(null)}
           />
         ) : (

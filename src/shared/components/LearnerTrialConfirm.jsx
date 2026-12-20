@@ -1,9 +1,16 @@
 import { useState } from 'react'
-import Icon from '../../../shared/components/Icon'
-import { Check, Clock, RotateCw, Sparkles } from '../../../shared/components/icons'
-import { activateLearnerTrial } from '../services/learnerTrialService'
-import { LEARNER_TRIAL_DAYS, formatTrialTime, trialEndIfStartedNow } from '../lib/learnerTrial'
-import { capture } from '../../../utils/analytics'
+import Icon from './Icon'
+import { Check, Clock, RotateCw, Sparkles } from './icons'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// "Mon 21 Dec at 09:15" — 24-hour, the learner's own clock.
+function formatTrialTime(ms) {
+  const d = new Date(ms)
+  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${day} at ${time}`
+}
 
 // What the trial opens, in the gates' own words (services/entitlements/gates.js).
 const TRIAL_GIVES = [
@@ -18,30 +25,29 @@ const TRIAL_GIVES = [
 /**
  * The tap-to-start step of the learner free trial: what the trial opens,
  * when it starts and ends, and the one button that starts it. Shared by the
- * trial card (LearnerTrialCard) and the unlock sheet (AdultUnlockSheet), so
- * the words a learner agrees to are the same wherever they start it.
+ * learner shell's trial card and the unlock sheet, so the words a learner
+ * agrees to are the same wherever they start it.
  *
- * Nothing starts until "Start my free trial" is pressed. The server decides
- * eligibility and the end time; the end shown here is only the preview.
+ * Nothing starts until "Start my free trial" is pressed, which calls `onStart`
+ * (the caller passes activateLearnerTrial from services/entitlements). The
+ * server decides eligibility and the end time; the end shown is a preview.
  */
-export default function LearnerTrialConfirm({ surface, onStarted, onCancel }) {
+export default function LearnerTrialConfirm({ days = 1, onStart, onStarted, onCancel, onError }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [now] = useState(() => Date.now())
-  const endsPreview = trialEndIfStartedNow(LEARNER_TRIAL_DAYS, now)
-  const length = LEARNER_TRIAL_DAYS === 1 ? '1-day' : `${LEARNER_TRIAL_DAYS}-day`
+  const endsPreview = now + days * DAY_MS
+  const length = `${days}-day`
 
   async function start() {
     setError('')
     setBusy(true)
-    capture('learner_trial_start_clicked', { surface })
     try {
-      const res = await activateLearnerTrial()
-      capture('learner_trial_activated', { surface, alreadyActive: res?.alreadyActive === true })
+      const res = await onStart()
       onStarted?.(res)
     } catch (err) {
       setError(err?.message || "We couldn't start your trial just now. Please try again.")
-      capture('learner_trial_activation_failed', { surface, code: err?.code })
+      onError?.(err)
     } finally {
       setBusy(false)
     }
@@ -58,7 +64,7 @@ export default function LearnerTrialConfirm({ surface, onStarted, onCancel }) {
 
       <div className="rounded-2xl border theme-border theme-card p-3.5">
         <p className="text-[11px] font-black uppercase tracking-widest text-[#B14F1E] dark:text-[#F0915A]">
-          For {LEARNER_TRIAL_DAYS === 1 ? '1 day' : `${LEARNER_TRIAL_DAYS} days`} you get
+          For {days === 1 ? '1 day' : `${days} days`} you get
         </p>
         <ul className="mt-2 flex flex-col gap-1.5">
           {TRIAL_GIVES.map((line) => (

@@ -6,7 +6,7 @@
  * Run: node scripts/test-learner-trial-client.mjs  (test:learner-trial-client)
  */
 import assert from 'node:assert/strict'
-import { learnerTrialState, trialTimeLeftLabel, LEARNER_TRIAL_DAYS } from '../src/features/subscription/lib/learnerTrial.js'
+import { learnerTrialState, trialTimeLeftLabel, LEARNER_TRIAL_DAYS } from '../src/services/entitlements/learnerTrial.js'
 import { resolvePlanState, planChipLabel, PLAN_STATUS } from '../src/services/entitlements/planState.js'
 import { hasPremiumAccess } from '../src/engines/payment-engine/subscriptionConfig.js'
 

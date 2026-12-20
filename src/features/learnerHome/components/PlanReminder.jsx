@@ -30,13 +30,12 @@
  */
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { PLAN_STATUS, useEntitlements } from '../../../services/entitlements'
+import { PLAN_STATUS, isLearnerTrialOffered, useEntitlements } from '../../../services/entitlements'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
 import { SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
 import { useAuth } from '../../../contexts/AuthContext'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { claimReminderHost } from '../../../shared/utils/reminderHost'
-import { isLearnerTrialOffered } from '../../subscription'
 
 export const DISMISS_KEY = 'zedexams.planReminder.hiddenOn'
 const MS_PER_DAY = 24 * 60 * 60 * 1000
