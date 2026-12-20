@@ -39,7 +39,7 @@ const LEARNER_TOURS = [
     title: 'Quizzes tour',
     description: 'How filters and daily attempts work.',
     storageKey: 'zedexams:quizzes-onboarded',
-    path: '/quizzes',
+    path: '/quizzes/all',
     icon: '✏️',
   },
   {

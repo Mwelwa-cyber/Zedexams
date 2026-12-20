@@ -629,7 +629,7 @@ export default function QuizResultsV2() {
           variant={upNext ? 'secondary' : 'primary'}
           size="lg"
           fullWidth
-          onClick={() => { playClick(); navigate('/quizzes') }}
+          onClick={() => { playClick(); navigate('/quizzes/all') }}
           leadingIcon={<Icon as={ListChecks} size="sm" />}
         >
           More quizzes

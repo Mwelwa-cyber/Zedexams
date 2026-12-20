@@ -75,7 +75,7 @@ const app = readFileSync(resolve(root, 'src/app/App.jsx'), 'utf8')
  * `LearnerLayout`, or brings its own chrome the way the note reader does.
  */
 const STILL_ON_LEGACY_CHROME = new Set([
-  '/quizzes',            // no replacement yet — needs the cream/orange re-skin
+  '/quizzes/all',        // the authored quiz library; /quizzes is now Take a quiz in the shell
   '/results/:resultId',  // ditto, same quiz surface
   '/search',             // no replacement yet
   '/lessons/:lessonId',  // no back control of its own; needs a real migration

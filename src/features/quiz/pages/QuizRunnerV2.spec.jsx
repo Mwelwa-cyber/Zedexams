@@ -191,7 +191,7 @@ describe('QuizRunnerV2 — access control', () => {
     renderRunner()
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith(
-        '/quizzes',
+        '/quizzes/all',
         expect.objectContaining({ replace: true, state: { blocked: true } }),
       ),
     )
