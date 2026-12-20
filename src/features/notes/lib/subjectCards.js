@@ -49,6 +49,25 @@ export function subjectCardTone(subjectId, index = 0) {
 }
 
 /**
+ * The grade's subjects that have no notes yet, in the grade's own order.
+ *
+ * Pick a subject used to list only the subjects with notes, so a Grade 7
+ * learner never saw three of their seven subjects at all and could not tell
+ * "not built yet" from "not my subject". These are
+ * shown under the others as "Notes coming soon" cards that open nothing,
+ * because there is nothing inside them to open.
+ *
+ * @param {Array<{id:string,label:string}>} gradeSubjects  getGradeSubjects(grade)
+ * @param {Iterable<string>} keysWithNotes  the subject keys the hub has notes for
+ */
+export function comingSoonSubjects(gradeSubjects, keysWithNotes) {
+  const have = new Set([...(keysWithNotes || [])].map((k) => String(k || '').toLowerCase()))
+  return (Array.isArray(gradeSubjects) ? gradeSubjects : [])
+    .filter((s) => s && s.id && !have.has(String(s.id).toLowerCase()))
+    .map((s) => ({ key: String(s.id).toLowerCase(), label: s.label || s.id }))
+}
+
+/**
  * "12/23 completed": the subject's real notes (the demo row is not one) and
  * how many of them the learner has finished. Null when the subject has no
  * real note yet, so no card shows "0/0".
