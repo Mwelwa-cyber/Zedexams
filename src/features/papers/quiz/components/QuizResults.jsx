@@ -180,6 +180,9 @@ export default function QuizResults({
   flagCount,
   reason,
   unverifiedTiming,
+  // 'not-first-try' when this exam earned no weekly-board points because an
+  // earlier full try of the paper already exists; null otherwise.
+  boardNote = null,
   freeSet,
   unlocked = false,
   onFixup,
@@ -246,6 +249,11 @@ export default function QuizResults({
           {unverifiedTiming && (
             <p className="pq-fineprint">
               You sat this one offline, so the timing could not be checked. It still counts as yours.
+            </p>
+          )}
+          {exam && boardNote === 'not-first-try' && (
+            <p className="pq-fineprint" style={{ fontSize: 13 }}>
+              Leaderboard points count only on your first full try of a paper. This try still counts for your best score.
             </p>
           )}
         </div>

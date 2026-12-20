@@ -32,7 +32,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '../../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../../firebase/config'
@@ -63,6 +63,7 @@ import { fromServerRows, markPaper } from '../lib/attemptMarking'
 import { correctIndexOf } from '../lib/answerKey'
 import { resumeIndex } from '../lib/practiceSession'
 import { usePaperQuizAttempt } from '../hooks/usePaperQuizAttempt'
+import { modeFromSearch } from '../../lib/carryOnCore'
 import { listPaperAttempts, summarizeAttempts } from '../services/paperQuizHistory'
 import PaperQuizCover from '../components/PaperQuizCover'
 import QuizRunner from '../components/QuizRunner'
@@ -93,8 +94,14 @@ export default function PaperQuizPage() {
   const [paper, setPaper] = useState(null)
   const [catalogueQuestions, setCatalogueQuestions] = useState([])
   const [history, setHistory] = useState(null)
+  // Bumped when an exam is handed in, so the best-score card is read again
+  // and "Try the whole paper again" shows the score just earned.
+  const [historyVersion, setHistoryVersion] = useState(0)
   const [screen, setScreen] = useState(SCREEN.COVER)
-  const [mode, setMode] = useState(QUIZ_MODE.EXAM)
+  // `?mode=practice` (the Papers list's Carry on card) opens the cover on the
+  // run the learner is continuing; Start then resumes it. Exam otherwise.
+  const [searchParams] = useSearchParams()
+  const [mode, setMode] = useState(() => modeFromSearch(searchParams))
   const [strictForward, setStrictForward] = useState(false)
   const [bookmarked, setBookmarked] = useState(false)
   const modeReported = useRef(null)
@@ -179,7 +186,7 @@ export default function PaperQuizPage() {
       .then((rows) => { if (!cancelled) setHistory(summarizeAttempts(rows)) })
       .catch(() => { if (!cancelled) setHistory(null) })
     return () => { cancelled = true }
-  }, [uid, paperId])
+  }, [uid, paperId, historyVersion])
 
   useEffect(() => { setBookmarked(readBookmarks().has(paperId)) }, [paperId])
 
@@ -269,6 +276,7 @@ export default function PaperQuizPage() {
     if (!out.ok) return
     setScreen(SCREEN.RESULTS)
     if (isExam(mode)) {
+      setHistoryVersion((v) => v + 1)
       capture(
         reason === 'timeup' ? QUIZ_EVENT.EXAM_TIMEUP : QUIZ_EVENT.EXAM_SUBMITTED,
         buildEventProps(reason === 'timeup' ? QUIZ_EVENT.EXAM_TIMEUP : QUIZ_EVENT.EXAM_SUBMITTED, {
@@ -365,6 +373,7 @@ export default function PaperQuizPage() {
           resumed={attempt.resumed}
           readAloud={readAloud}
           submitting={attempt.submitting}
+          submitError={attempt.submitError}
           freeSet={freeSet}
           unlocked={unlocked}
           onChoose={handleChoose}
@@ -403,6 +412,7 @@ export default function PaperQuizPage() {
           flagCount={Object.keys(attempt.flags).length}
           reason={attempt.finishReason}
           unverifiedTiming={attempt.record?.unverifiedTiming}
+          boardNote={attempt.boardNote}
           freeSet={freeSet}
           unlocked={unlocked}
           onFixup={handleFixup}

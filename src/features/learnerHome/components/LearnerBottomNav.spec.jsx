@@ -49,7 +49,9 @@ function mount(path = '/papers') {
     </MemoryRouter>,
   )
   return [...screen.getByLabelText('Learner navigation').querySelectorAll('a')]
-    .map((a) => ({ label: a.textContent.trim(), to: a.getAttribute('href') }))
+    // The accessible name is the tab's full name; on a renamed tab the phone
+    // bar's short word is a second, aria-hidden span (see the test below).
+    .map((a) => ({ label: a.getAttribute('aria-label'), to: a.getAttribute('href') }))
 }
 
 beforeEach(() => {
@@ -63,9 +65,9 @@ describe('the learner tab bar, by audience', () => {
     expect(mount('/papers')).toEqual([
       { label: 'Home', to: '/dashboard' },
       { label: 'Papers', to: '/papers' },
-      { label: 'Notes', to: '/notes' },
-      { label: 'Games', to: '/games' },
-      { label: 'Progress', to: '/progress' },
+      { label: 'Study notes', to: '/notes' },
+      { label: 'Educational games', to: '/games' },
+      { label: 'My progress', to: '/progress' },
     ])
   })
 
@@ -96,10 +98,27 @@ describe('the learner tab bar, by audience', () => {
     expect(mount('/dashboard')).toEqual([
       { label: 'Home', to: '/dashboard' },
       { label: 'Papers', to: '/papers' },
-      { label: 'Notes', to: '/notes' },
-      { label: 'Games', to: '/games' },
-      { label: 'Progress', to: '/progress' },
+      { label: 'Study notes', to: '/notes' },
+      { label: 'Educational games', to: '/games' },
+      { label: 'My progress', to: '/progress' },
     ])
+  })
+
+  it('shows the full name in the sidebar and the short word in the phone bar', () => {
+    // The owner's renames (2026-12). The phone bar has about 55px a tab, so
+    // a renamed tab carries both words and CSS shows one per width.
+    signedInAs('learner')
+    mount('/papers')
+    const games = screen.getByRole('link', { name: 'Educational games' })
+    expect(games.querySelector('.lhx-nav-label-long').textContent).toBe('Educational games')
+    expect(games.querySelector('.lhx-nav-label-short').textContent).toBe('Games')
+    expect(games.querySelector('.lhx-nav-label-short')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('link', { name: 'Study notes' }).querySelector('.lhx-nav-label-short').textContent).toBe('Notes')
+    expect(screen.getByRole('link', { name: 'My progress' }).querySelector('.lhx-nav-label-short').textContent).toBe('Progress')
+    // An unrenamed tab is one plain label.
+    const papers = screen.getByRole('link', { name: 'Papers' })
+    expect(papers.querySelector('.lhx-nav-label-short')).toBeNull()
+    expect(papers.textContent).toBe('Papers')
   })
 
   it('keeps all five tabs for a signed-out visitor', () => {
