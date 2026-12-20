@@ -583,12 +583,44 @@ export function computeSubjectProgress({
   })
   return {
     topics,
-    summary: summariseSubjectProgress(topics, { materialsKnown }),
+    summary: withNotesElsewhere(
+      summariseSubjectProgress(topics, { materialsKnown }),
+      { subjectNotes, term },
+    ),
     planSource,
     hasPlan,
     unplacedCount,
     catalogueTopics,
   }
+}
+
+/**
+ * A term with nothing published is not a subject with nothing published.
+ *
+ * Between terms Home measures the term that just closed (Term 3), and every
+ * Grade 7 Mathematics note is a Term 1 fractions note. The term's rows found
+ * no note, the subject read 'no-material', and Home printed "Material coming
+ * soon" over a subject whose Notes card listed eight notes. That was true of
+ * Term 3 and false of the subject, and the learner reads it as the subject.
+ *
+ * So when the term has nothing but the subject has notes filed under other
+ * terms, the verdict becomes 'notes-elsewhere' and names those terms. The
+ * percentage stays null: there is still nothing in THIS term to measure.
+ */
+function withNotesElsewhere(summary, { subjectNotes = [], term } = {}) {
+  if (!summary || summary.state !== 'no-material') return summary
+  const notes = (Array.isArray(subjectNotes) ? subjectNotes : []).filter((n) => n && n.id)
+  if (notes.length === 0) return summary
+  const active = normalizeTerm(term)
+  const terms = [...new Set(notes.map((n) => normalizeTerm(n.term)).filter((t) => t != null && t !== active))]
+    .sort((a, b) => a - b)
+  return { ...summary, state: 'notes-elsewhere', notesElsewhereTerms: terms }
+}
+
+/** "Term 1", "Terms 1 and 2", "Terms 1, 2 and 3". */
+function termsPhrase(terms) {
+  if (terms.length === 1) return `Term ${terms[0]}`
+  return `Terms ${terms.slice(0, -1).join(', ')} and ${terms[terms.length - 1]}`
 }
 
 /**
@@ -625,6 +657,13 @@ export function subjectRowParts({ term, summary } = {}) {
   // Nothing is claimed about a subject whose catalogue could not be read.
   if (s.state === 'unknown') return { line: join(termLabel, `${s.total} ${topicWord}`), status: null }
   if (s.state === 'no-material') return { line: join(termLabel, `${s.total} ${topicWord}`), status: 'Material coming soon' }
+  if (s.state === 'notes-elsewhere') {
+    const terms = Array.isArray(s.notesElsewhereTerms) ? s.notesElsewhereTerms : []
+    return {
+      line: join(termLabel, `${s.total} ${topicWord}`),
+      status: terms.length > 0 ? `Notes in ${termsPhrase(terms)}` : 'Notes in other terms',
+    }
+  }
   if (s.state === 'not-started') return { line: join(termLabel, `${s.total} ${topicWord}`), status: 'Not started' }
   return { line: join(termLabel, `${s.done} of ${s.total} ${topicWord} done`), status: null }
 }
