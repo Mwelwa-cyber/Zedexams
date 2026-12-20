@@ -13,7 +13,6 @@ import { optionLabel } from '../../../utils/mcqChoices'
 import { getExamAttempt, getExamWithQuestions } from '../../../utils/examService'
 import { subscribeToDailyLeaderboard, getDailyLeaderboard, fmtDuration } from '../../../utils/examLeaderboardService'
 import { recordExamCompletion, computeRivalry } from '../../../utils/gamificationService'
-import Navbar from '../../../components/layout/Navbar'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import useSoundEffects from '../../../hooks/useSoundEffects'
@@ -21,6 +20,7 @@ import { Volume2, VolumeX } from '../../../shared/components/icons'
 import ExamCelebrations from '../components/ExamCelebrations'
 import RichContent from '../../../editor/RichContent'
 import { answerToText } from '../../../utils/answerText'
+import '../examResultsTheme.css'
 
 // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -458,7 +458,7 @@ export default function ExamResultsPage() {
   }
 
   if (loading) return (
-    <div className="theme-bg flex min-h-screen items-center justify-center">
+    <div className="exam-results-proto theme-bg flex min-h-screen items-center justify-center">
       <SeoHelmet title="Exam results" path={`/exam-results/${attemptId}`} noIndex />
       <div className="text-center">
         <div className="mb-3 text-5xl animate-bounce">📊</div>
@@ -468,7 +468,7 @@ export default function ExamResultsPage() {
   )
 
   if (error || !attempt) return (
-    <div className="theme-bg flex min-h-screen items-center justify-center px-4">
+    <div className="exam-results-proto theme-bg flex min-h-screen items-center justify-center px-4">
       <SeoHelmet title="Exam results" path={`/exam-results/${attemptId}`} noIndex />
       <div className="theme-card theme-border w-full max-w-sm rounded-3xl border p-8 text-center">
         <p className="text-4xl mb-3">😕</p>
@@ -485,13 +485,14 @@ export default function ExamResultsPage() {
     : `/quizzes`
 
   return (
-    <div className="min-h-screen theme-bg theme-text">
+    <div className="exam-results-proto min-h-screen theme-bg theme-text">
       <SeoHelmet
         title={`${attempt.percentage ?? 0}% on ${attempt.subject || 'exam'}`}
         path={`/exam-results/${attemptId}`}
         noIndex
       />
-      <Navbar />
+      {/* Left the legacy Navbar (2026-12-20): the page's own "All exams"
+          chip below is the way back, as on the quiz results page. */}
 
       <div className="mx-auto max-w-2xl px-4 py-6 pb-28 space-y-5">
 
@@ -516,8 +517,8 @@ export default function ExamResultsPage() {
                 ? <VolumeX className="h-4 w-4" aria-hidden="true" />
                 : <Volume2 className="h-4 w-4" aria-hidden="true" />}
             </button>
-            <Link to="/daily" onClick={() => playClick()} className="text-xs font-bold theme-accent-text hover:opacity-80">
-              ← All Exams
+            <Link to="/daily" onClick={() => playClick()} className="exam-results-back">
+              ‹ All Exams
             </Link>
           </div>
         </div>
