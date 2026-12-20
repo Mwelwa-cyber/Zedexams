@@ -2456,6 +2456,24 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── papersLeaderboards — the past papers weekly board (Z-Study) ─────
+    //
+    //   papersLeaderboards/{grade}/weeks/{weekId}/entries/{uid}
+    //
+    // One entry per learner per grade per ISO week, written only by
+    // submitAttempt (functions/papersLeaderboard/rollup.js): 20 points plus
+    // 1 per percent for a learner's FIRST on-time exam attempt at a paper.
+    // Same shape and same reasons as gamesLeaderboards above: signed-in
+    // read (a row names a child), server-only write in both directions, and
+    // the `entries` + `uid` naming the account-deletion purge relies on.
+    match /papersLeaderboards/{grade}/weeks/{weekId}/entries/{entryUid} {
+      allow read: if isVerified();
+      allow write: if false;
+    }
+    match /papersLeaderboards/{grade} {
+      allow read, write: if false;
+    }
+
     // ── gamification data-integrity backstops ─────────────────
     // learnerStats / badges / dailyStreaks are owner-only client writes
     // with no server writer. These validators are NOT authorization
@@ -3720,8 +3738,9 @@ service cloud.firestore {
     // Reads are OWNER ONLY, and unlike exam_attempts there is no
     // submitted-is-public arm. A submitted attempt on a past paper carries
     // `answers` for a paper every other learner can still sit, so a
-    // cross-learner read is the answer key. Nothing needs one: there is no
-    // past-paper leaderboard.
+    // cross-learner read is the answer key. Nothing needs one: the past papers
+    // weekly board (papersLeaderboards) is a separate rollup holding names and
+    // points, never answers.
     match /paperQuizAttempts/{attemptId} {
       allow read: if isVerified()
         && (resource.data.learnerId == request.auth.uid || isAdmin());

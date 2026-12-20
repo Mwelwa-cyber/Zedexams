@@ -988,6 +988,8 @@
     "test:games-seed-fallback": "node src/data/gamesSeedFallback.test.js",
     "test:game-badges-subjects": "node src/data/gameBadges.test.js",
     "test:games-leaderboard": "node src/features/games/lib/gamesLeaderboardCore.test.js",
+    "test:papers-leaderboard": "node functions/papersLeaderboard/papersLeaderboard.test.js",
+    "test:papers-board": "node src/features/papers/lib/papersBoardCore.test.js",
     "test:games-leaderboard-core": "node functions/gamesLeaderboard/gamesLeaderboardCore.test.js",
     "test:games-leaderboard-mirror": "node scripts/test-games-leaderboard-mirror.mjs",
     "test:games-leaderboard-flow": "node scripts/test-games-leaderboard-flow.mjs",

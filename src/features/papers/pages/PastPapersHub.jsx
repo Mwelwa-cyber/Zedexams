@@ -59,7 +59,11 @@ import Logo from '../../../shared/components/Logo'
 import Skeleton from '../../../shared/components/Skeleton'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY, RECENT_PAPERS_KEY } from '../lib/paperStorageKeys'
-import { ChevronRight, Search, Sparkles } from '../../../shared/components/icons'
+import { ChevronRight, Search, Sparkles, Trophy } from '../../../shared/components/icons'
+import { weekIdFor } from '../../../shared/utils/lusakaWeek'
+import { cardLine } from '../lib/papersBoardCore'
+import { getMyPapersEntry, getMyPapersRank } from '../services/papersBoardService'
+import '../zStudyPapersBoard.css'
 
 // ── Sample fallback (only shown when Firestore is empty / errors) ────
 // Every sample carries a source and an explicit confidence, because these rows
@@ -227,6 +231,28 @@ export default function PastPapersHub() {
     return () => { cancelled = true }
   }, [])
 
+  // The weekly board card (Z-Study): for a signed-in learner with a grade.
+  // Two cheap reads, the learner's own row and a count for their place.
+  const boardGrade = (() => {
+    const n = Number(String(userProfile?.grade ?? '').trim())
+    return isLearner && Number.isInteger(n) && n > 0 ? n : null
+  })()
+  const boardUid = currentUser?.uid || null
+  const [board, setBoard] = useState({ entry: null, rank: null })
+  useEffect(() => {
+    if (!boardUid || !boardGrade) return undefined
+    let cancelled = false
+    const weekId = weekIdFor(new Date())
+    whenAppCheckReady()
+      .then(() => getMyPapersEntry({ grade: boardGrade, weekId, uid: boardUid }))
+      .then(async (entry) => {
+        const rank = entry ? await getMyPapersRank({ grade: boardGrade, weekId, points: entry.points }) : null
+        if (!cancelled) setBoard({ entry, rank })
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [boardUid, boardGrade])
+
   const recordOpen = (id) => {
     setRecentIds((prev) => {
       const next = [id, ...prev.filter((x) => x !== id)].slice(0, 8)
@@ -323,6 +349,17 @@ export default function PastPapersHub() {
               </span>
             </span>
             <span className="zs-pp-carry-go">Continue</span>
+          </Link>
+        )}
+
+        {boardGrade && (
+          <Link to="/papers/leaderboard" className="zs-pp-board">
+            <span className="zs-pp-board-ic" aria-hidden="true"><Trophy size={24} strokeWidth={2} /></span>
+            <span className="zs-pp-board-txt">
+              <span className="zs-pp-board-name">Past papers leaderboard</span>
+              <span className="zs-pp-board-line">{cardLine({ grade: boardGrade, entry: board.entry, rank: board.rank })}</span>
+            </span>
+            <ChevronRight size={18} strokeWidth={2.6} className="zs-pp-chev" aria-hidden="true" />
           </Link>
         )}
 

@@ -23,6 +23,7 @@ const WIDE_EXACT = Object.freeze([
   '/dashboard-preview',
   '/games',
   '/papers',
+  '/papers/leaderboard',
   '/notes',
   '/progress',
   '/study-plan',

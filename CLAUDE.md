@@ -1415,8 +1415,26 @@ subject chips, with a "Saved" chip for papers bookmarked in the viewer. My
 attempts, the ECZ exam timetable (only for an account that can open
 `/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
 are in `features/papers/lib/papersListCore.js` (`test:papers-list`). The
-mockup's leaderboard card and the per-paper "Best 68%" / "Question 12" pills
-are not built: the list reads no attempts.
+per-paper "Best 68%" / "Question 12" pills are PR 3179.
+
+**Past papers leaderboard (2026-12).** `/papers/leaderboard`
+(`PapersLeaderboard`, inside LearnerLayout, public with a sign-in panel) is the
+Z-Study mockup's weekly board, opened from a card on the Papers list ("You are
+6th in Grade 7 this week"). A learner's FIRST on-time exam attempt at a paper
+earns 20 points plus 1 per percent; practice, a retake, an expired attempt and
+an attempt that started offline (`unverifiedTiming`) earn nothing. The ONE
+writer is `submitAttemptHandler`, after marking, calling
+`functions/papersLeaderboard/rollup.js` best effort (a failure never loses the
+paper): `papersLeaderboards/{grade}/weeks/{weekId}/entries/{uid}` with
+`points`, `papers` and `paperIds` (which makes a retried write idempotent).
+Who may appear and the printed name reuse the games board's rules
+(`resolveBoardEligibility`, `publicLearnerName`): guardian consent, the
+privacy setting, staff, the learner's profile grade. Weeks are Lusaka ISO
+weeks, so Monday 00:00 starts a new path. Rules: signed-in read, no client
+write; deletion through the collection group `entries`. Game points stay on
+the games board. Tests: `test:papers-leaderboard`, `test:papers-board`,
+`PapersLeaderboard.spec.jsx`, the `papersLeaderboards` arms in the rules
+emulator and text suites.
 
 **Z-Study backgrounds (2026-12).** Settings > Background
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers

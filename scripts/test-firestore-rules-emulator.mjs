@@ -4382,6 +4382,32 @@ async function main() {
     ))
   })
 
+  section('papersLeaderboards — server-written, signed-in read')
+
+  await test('a verified learner can read a past papers board entry but never write one', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), 'papersLeaderboards', '7', 'weeks', '2026-W51', 'entries', LEARNER_A),
+        { uid: LEARNER_A, grade: 7, weekId: '2026-W51', displayName: 'Chanda M.', points: 88, papers: 1, paperIds: ['p1'] },
+      )
+    })
+    await assertSucceeds(getDoc(
+      doc(learnerA, 'papersLeaderboards', '7', 'weeks', '2026-W51', 'entries', LEARNER_A),
+    ))
+    await assertFails(setDoc(
+      doc(learnerA, 'papersLeaderboards', '7', 'weeks', '2026-W51', 'entries', LEARNER_A),
+      { points: 9999 }, { merge: true },
+    ))
+    await assertFails(setDoc(
+      doc(admin, 'papersLeaderboards', '7', 'weeks', '2026-W51', 'entries', LEARNER_A),
+      { points: 1 }, { merge: true },
+    ))
+    const guest = testEnv.unauthenticatedContext().firestore()
+    await assertFails(getDoc(
+      doc(guest, 'papersLeaderboards', '7', 'weeks', '2026-W51', 'entries', LEARNER_A),
+    ))
+  })
+
   await test('nobody but an admin can edit or delete a saved score', async () => {
     let scoreId
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

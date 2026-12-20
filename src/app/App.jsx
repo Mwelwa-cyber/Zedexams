@@ -222,6 +222,7 @@ const DeleteAccountRequest = lazy(() => import('../features/marketing/pages/Dele
 // Child safety standards — the page Play's CSAE declaration links to.
 const ChildSafety = lazy(() => import('../features/marketing/pages/ChildSafety'))
 const PastPapersHub = lazy(() => import('../features/papers/pages/PastPapersHub'))
+const PapersLeaderboard = lazy(() => import('../features/papers/pages/PapersLeaderboard'))
 const PastPaperViewer = lazy(() => import('../features/papers/pages/PastPaperViewer'))
 const PastPaperPractice = lazy(() => import('../features/papers/pages/PastPaperPractice'))
 const PaperQuizPage = lazy(() => import('../features/papers/quiz/pages/PaperQuizPage'))
@@ -698,6 +699,10 @@ export default function App() {
               bar over one is what /notes/:id was fixed for (L-09). */}
           <Route element={<LearnerLayout />}>
             <Route path="/papers"          element={<PastPapersHub />} />
+            {/* The past papers weekly board (Z-Study). Public like the
+                hub; the page asks a signed-out visitor to sign in. Static,
+                so it outranks /papers/:paperId below. */}
+            <Route path="/papers/leaderboard" element={<PapersLeaderboard />} />
             {/* Topic quizzes' list sits in the shell like the hub; the quiz
                 itself is a runner, so it stays outside with the others. */}
             <Route path="/topics"          element={<TopicQuizHubPage />} />

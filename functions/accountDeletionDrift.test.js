@@ -229,6 +229,11 @@ const RETAINED = new Map([
     "rather than `rows` or `learners`. A learner deleting their account " +
     "takes their games board rows with them and needs no second list to " +
     "keep in step"],
+  ["papersLeaderboards",
+    "Same shape as gamesLeaderboards: the TOP-LEVEL doc holds nothing, and " +
+    "the past papers weekly board's `{grade}/weeks/{weekId}/entries/{uid}` " +
+    "rows (uid + public display name) ARE purged by the collection-group " +
+    "`entries` entry in COLLECTION_GROUP_COLLECTIONS"],
   ["opsIncidents",
     "A payment problem spotted by paymentIncidentWatch: when it started, " +
     "counts, the most common failure reasons and the ADMIN who closed it. " +
