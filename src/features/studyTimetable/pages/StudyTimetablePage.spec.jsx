@@ -1,8 +1,11 @@
 /**
  * My timetable. The rules are node-tested in lib/studyTimetableCore.test.js;
  * what needs a DOM: the week is drawn from what was saved, a new slot is
- * saved as the four stored fields and nothing else, a clash is named before
- * saving, and a failed save puts the timetable back and says so.
+ * saved as the four stored fields and nothing else, the form opens inside the
+ * day that was tapped, the time picker jumps straight to an hour, the page
+ * opens on today, a clash is named before saving, a failed save puts the
+ * timetable back and says so, and the Reminders switches say only what they
+ * can do and ask for notification permission only when turned on.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
@@ -32,6 +35,9 @@ function mount() {
 }
 
 beforeEach(() => {
+  window.localStorage.clear()
+  delete window.Notification
+  Element.prototype.scrollIntoView = vi.fn()
   save.mockReset()
   save.mockResolvedValue(undefined)
   stored = {
@@ -89,15 +95,78 @@ describe('StudyTimetablePage', () => {
   it('adds a busy time from the fixed list', async () => {
     mount()
     fireEvent.click(await screen.findByRole('button', { name: '+ Add busy time' }))
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sport' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'What' }), { target: { value: 'sport' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add busy time' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
     expect(save.mock.calls[0][1].busy.map((b) => b.kind)).toEqual(['chores', 'sport'])
   })
 
-  it('says nothing about reminders it cannot send', async () => {
+  it('opens the form inside the day that was tapped, with focus in it', async () => {
+    mount()
+    const sunday = await screen.findByRole('region', { name: 'Sunday 20 Dec' })
+    fireEvent.click(within(sunday).getByRole('button', { name: '+ Add slot' }))
+    const heading = within(sunday).getByRole('heading', { name: 'Add study slot' })
+    expect(document.activeElement).toBe(heading)
+    // The other days keep their own Add button.
+    const monday = screen.getByRole('region', { name: 'Monday 14 Dec' })
+    expect(within(monday).getByRole('button', { name: '+ Add slot' })).toBeInTheDocument()
+    expect(within(monday).queryByRole('heading', { name: 'Add study slot' })).toBeNull()
+  })
+
+  it('jumps straight to an hour with the 24-hour picker', async () => {
+    mount()
+    const sunday = await screen.findByRole('region', { name: 'Sunday 20 Dec' })
+    fireEvent.click(within(sunday).getByRole('button', { name: '+ Add slot' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'English' }))
+    const hour = screen.getByRole('combobox', { name: 'Start time hour' })
+    expect(hour.querySelector('option').textContent).toBe('05')
+    fireEvent.change(hour, { target: { value: '18' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Start time minutes' }), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save slot' }))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    const added = save.mock.calls[0][1].slots.find((x) => x.subject === 'english')
+    expect(added.start).toBe(18 * 60 + 30)
+  })
+
+  it('opens scrolled to today, once, without moving focus', async () => {
+    mount()
+    const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
+    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled())
+    expect(Element.prototype.scrollIntoView.mock.contexts[0]).toBe(today)
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(today.contains(document.activeElement)).toBe(false)
+  })
+
+  it('says reminders work only while ZedExams is open, and keeps the choice on this device', async () => {
     mount()
     await screen.findByText('14 to 20 Dec')
-    expect(screen.queryByText(/remind/i)).toBeNull()
+    expect(screen.getByText(/while it is open on this device\. It can’t remind you when it is closed\./)).toBeInTheDocument()
+    const sw = screen.getByRole('switch', { name: 'Reminders' })
+    expect(sw).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(sw)
+    expect(sw).toHaveAttribute('aria-checked', 'false')
+    expect(JSON.parse(window.localStorage.getItem('zs:tt:reminders'))).toMatchObject({ on: false, notify: false })
+  })
+
+  it('asks for notification permission only when the learner turns it on', async () => {
+    const requestPermission = vi.fn(async () => 'granted')
+    window.Notification = { permission: 'default', requestPermission }
+    mount()
+    await screen.findByText('14 to 20 Dec')
+    const sw = screen.getByRole('switch', { name: 'Browser notifications' })
+    expect(sw).toHaveAttribute('aria-checked', 'false')
+    expect(requestPermission).not.toHaveBeenCalled()
+    fireEvent.click(sw)
+    await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'))
+    expect(requestPermission).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the browser has blocked notifications', async () => {
+    window.Notification = { permission: 'denied', requestPermission: vi.fn() }
+    mount()
+    await screen.findByText('14 to 20 Dec')
+    fireEvent.click(screen.getByRole('switch', { name: 'Browser notifications' }))
+    expect(await screen.findByText('Notifications are blocked for ZedExams in this browser’s settings.')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Browser notifications' })).toHaveAttribute('aria-checked', 'false')
   })
 })
