@@ -69,6 +69,8 @@ await test('isChunkLoadError detects Firefox / Safari / Webpack variants', () =>
   assert.equal(isChunkLoadError(new Error('Importing a module script failed.')), true)
   assert.equal(isChunkLoadError(new Error('Loading chunk 42 failed.')), true)
   assert.equal(isChunkLoadError(new Error('Loading CSS chunk 7 failed.')), true)
+  // Vite's message when a lazy page's stylesheet 404s after a deploy.
+  assert.equal(isChunkLoadError(new Error('Unable to preload CSS for /assets/LessonPlanStudio-Ab12Cd.css')), true)
   const named = new Error('boom')
   named.name = 'ChunkLoadError'
   assert.equal(isChunkLoadError(named), true)
