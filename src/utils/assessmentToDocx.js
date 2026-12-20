@@ -1149,11 +1149,16 @@ async function renderBlock(block, stats = null) {
   }
 }
 
-// The banner paragraphs (school / title / subject / paper) for the paper's real
-// Word header. Word can't reproduce the preview's marble banner, so we render
-// the same 2–4 line centred stack the body version used, capped with a thin
-// rule that divides the header region from the body — mirroring the bottom edge
-// of the preview's `.sv-paper-banner` box.
+// The banner (school / title / subject / paper) for the paper's real Word
+// header. Word can't reproduce the preview's textured "marble" banner, so the
+// centred 2–4 line stack sits in one borderless table cell shaded a flat light
+// grey (2026-12-20, the owner's ask: the band prints, like a shaded box made in
+// Word) — the same #ececec the print window gives `.banner-top`. A cell, not
+// paragraph shading, because Word joins shaded paragraphs into one box but
+// LibreOffice leaves white gaps at each paragraph's spacing. A thin rule under
+// the band divides the header region from the body, as before.
+const HEADER_BAND_FILL = 'ECECEC'
+
 function headerParagraphs(b, logoRun = null) {
   if (!b) return []
   // A paper that chose header design A, B or D (paperHeaderDesign.js). The
@@ -1174,12 +1179,29 @@ function headerParagraphs(b, logoRun = null) {
   out.push(centeredPara(runText(b.title, { bold: true, size: 22 }), { spacing: { after: 40 } }))
   if (b.subject) out.push(centeredPara(runText(b.subject, { bold: true, size: 24 }), { spacing: { after: 40 } }))
   if (b.paperName) out.push(centeredPara(runText(b.paperName, { bold: true, size: 22 }), { spacing: { after: 40 } }))
-  out.push(new Paragraph({
-    children: [runText('')],
-    border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 1 } },
-    spacing: { after: 60 },
-  }))
-  return out
+  const band = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    columnWidths: [TabStopPosition.MAX],
+    rows: [new TableRow({
+      children: [new TableCell({
+        width: { size: TabStopPosition.MAX, type: WidthType.DXA },
+        borders: NO_BORDER,
+        shading: { fill: HEADER_BAND_FILL, color: 'auto' },
+        // Twentieths of a point: 5pt above, 2pt below (the last line already
+        // carries 2pt after it), 8pt either side.
+        margins: { top: 100, bottom: 40, left: 160, right: 160 },
+        children: out,
+      })],
+    })],
+  })
+  return [
+    band,
+    new Paragraph({
+      children: [runText('')],
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 1 } },
+      spacing: { after: 60 },
+    }),
+  ]
 }
 
 // Column widths for a full-width design table, from relative weights.

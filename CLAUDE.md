@@ -2344,9 +2344,12 @@ in `src/utils/paperHeaderDesign.js`, which is pure and import-free.
   instead of swapping it for a white masthead (#1283's June look choice). Flat,
   not the preview's textured marble, so it is light on ink; the body's
   `print-color-adjust: exact` makes the browser print it with "Background
-  graphics" off. `#ececec` is declared as a fill in `monochrome.test.js`. Word
-  is unchanged (no shading), and designs A, B, D and the covers still have no
-  fills.
+  graphics" off. The band's padding is taken back from the subject's top margin
+  and the code row's gap, so the printed header is as tall as before (vr-005
+  must stay one page). Word draws the same band as one borderless table cell
+  shaded `ECECEC` (`headerParagraphs`) — a cell, because LibreOffice leaves
+  white gaps between shaded paragraphs. `#ececec` is declared as a fill in
+  `monochrome.test.js`. Designs A, B, D and the covers still have no fills.
 - **One description, two HTML renderers.** A design is a small tree of
   `{tag, cls, text, style, attrs, children}` nodes (`buildHeaderDesignTree`,
   `buildLearnerFieldsDesignTree`). The print window writes it with
