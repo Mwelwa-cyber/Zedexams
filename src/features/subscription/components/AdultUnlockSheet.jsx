@@ -35,6 +35,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
 import LearnerTrialConfirm from '../../../shared/components/LearnerTrialConfirm'
+import '../learnerPopupTheme.css'
 
 const UpgradeModal = lazy(() => import('./UpgradeModal'))
 
@@ -94,7 +95,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
 
   if (trialStep) {
     return (
-      <div className="relative rounded-t-2xl theme-card px-5 pb-5 pt-4 sm:rounded-2xl">
+      <div className="lhx-popup-proto relative rounded-t-2xl theme-card px-5 pb-5 pt-4 sm:rounded-2xl">
         <span className="mx-auto mb-3 block h-1 w-9 rounded-full theme-bg-subtle" aria-hidden="true" />
         {trialStep === 'confirm' ? (
           <LearnerTrialConfirm
@@ -124,7 +125,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
   }
 
   return (
-    <div className="relative rounded-t-2xl theme-card px-5 pb-5 pt-4 sm:rounded-2xl">
+    <div className="lhx-popup-proto relative rounded-t-2xl theme-card px-5 pb-5 pt-4 sm:rounded-2xl">
       <span className="mx-auto mb-3 block h-1 w-9 rounded-full theme-bg-subtle" aria-hidden="true" />
       {/* A real ✕, same visual weight as the CTA, present from the first frame. */}
       <button
