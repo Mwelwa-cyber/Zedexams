@@ -33,7 +33,9 @@ import { capture } from '../../../utils/analytics'
 import { resolveTeacherPlan, FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { useToast } from '../../../shared/components/Toast'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
-import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
+import { curriculumSeedFromProfile, lessonStudioSeed } from '../../../utils/teacherDefaults'
+import { getSchoolProfile } from '../../../utils/schoolProfileService'
+import { SCHOOL_RESOURCE_LEVELS, DEFAULT_SCHOOL_RESOURCES } from '../../../config/schoolResources'
 import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
 import StudioAssignmentChangeNotice from '../../../shared/components/StudioAssignmentChangeNotice'
 import { SOURCE_META } from '../components/SchemeOfWorkView'
@@ -189,6 +191,29 @@ export default function SchemeOfWorkGenerator() {
   // timetable-aware (periods/week + teaching days for the chosen subject).
   const [timetables, setTimetables] = useState([])
   const [timetableId, setTimetableId] = useState('')
+
+  // "What your school has" — the same saved setting the Lesson Plan Studio
+  // reads (schoolProfiles/{uid}.resourceLevel via lessonStudioSeed, gated by AI
+  // Memory). Kept beside the form, not in it, so the async read never
+  // overwrites a teacher's pick or a recovered draft; a pick in the select
+  // (form.resourceLevel) always wins.
+  const [savedResourceLevel, setSavedResourceLevel] = useState('')
+  const resourceSeededRef = useRef(false)
+  useEffect(() => {
+    const uid = currentUser?.uid
+    if (resourceSeededRef.current || !uid || !userProfile) return undefined
+    resourceSeededRef.current = true
+    let cancelled = false
+    // eslint-disable-next-line promise/catch-or-return -- catch precedes then by design: the default applies even when the profile read fails
+    getSchoolProfile(uid)
+      .catch(() => null)
+      .then((schoolProfile) => {
+        if (cancelled) return
+        setSavedResourceLevel(lessonStudioSeed(userProfile, schoolProfile).resources || '')
+      })
+    return () => { cancelled = true }
+  }, [currentUser?.uid, userProfile])
+  const resourceLevel = form.resourceLevel || savedResourceLevel || DEFAULT_SCHOOL_RESOURCES
 
   useEffect(() => {
     let cancelled = false
@@ -355,6 +380,7 @@ export default function SchemeOfWorkGenerator() {
       timetable: selectedTimetablePayload(),
       weeksByTerm,
       topicSelection: Array.isArray(overrides.topicSelection) ? overrides.topicSelection : [],
+      resourceLevel,
     }
   }
 
@@ -722,6 +748,17 @@ export default function SchemeOfWorkGenerator() {
                 {timetables.length
                   ? 'Attach a saved timetable to pace the scheme around your real periods and teaching days.'
                   : 'No saved timetables yet — create one in the Class Timetable Studio to make schemes timetable-aware.'}
+              </p>
+            </div>
+            <div>
+              <FieldSelect
+                label="What your school has"
+                value={resourceLevel}
+                options={SCHOOL_RESOURCE_LEVELS.map((l) => ({ value: l.value, label: l.label }))}
+                onChange={(v) => updateField('resourceLevel', v)}
+              />
+              <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+                Activities and T/L aids only use what your school has.
               </p>
             </div>
             <AdvancedOptions label="Document details" hint="Language, school, teacher name">

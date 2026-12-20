@@ -34,12 +34,12 @@ function goodCbcScheme() {
     specificCompetences: ["4.1.1.1 Apply set operations in everyday life"],
     learningActivities: cont ?
       ["Presenting disjoint sets", "Illustrating the union of two sets",
-        "Solving real-life set problems", "CLASS TEST administered"] :
+        "Solving real-life set problems", "Class test on operations on sets"] :
       ["Illustrating the intersection of two sets using real objects",
         "Identifying the intersection using ∩",
         "Drawing circle diagrams from the local market"],
     expectedStandard: cont ?
-      "Set operations applied appropriately; CLASS TEST administered" :
+      "Set operations applied appropriately" :
       "Set operations applied in everyday life appropriately",
     methods: ["Discussion", "Demonstration", "Group work"],
     tlAids: ["Real objects", "Venn diagrams", "Mathematics textbooks"],

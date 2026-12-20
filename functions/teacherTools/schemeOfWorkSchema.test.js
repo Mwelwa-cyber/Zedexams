@@ -4,7 +4,11 @@
  */
 
 const assert = require("node:assert/strict");
-const {SCHEMA_VERSION, validateSchemeOfWork} = require("./schemeOfWorkSchema");
+const {
+  SCHEMA_VERSION,
+  validateSchemeOfWork,
+  tidyClassTestStandard,
+} = require("./schemeOfWorkSchema");
 
 let passed = 0;
 let failed = 0;
@@ -186,6 +190,60 @@ test("null/garbage payload returns a usable value, never crashes the runner", ()
     assert.deepEqual(res.value.weeks, []);
     assert.equal(res.value.schemaVersion, SCHEMA_VERSION);
   }
+});
+
+test("rewrites a bare \"CLASS TEST administered\" bullet as a proper class test activity", () => {
+  const res = validateSchemeOfWork({
+    header: goodHeader,
+    weeks: [{
+      ...goodWeek,
+      subtopic: "4.1.2 Blood Circulatory System (cont.)",
+      learningActivities: ["Calculating the pulse rate practically",
+        "Making a model of the circulatory system", "CLASS TEST administered"],
+      expectedStandard: "Pulse rate calculated correctly; CLASS TEST administered satisfactorily.",
+    }],
+  });
+  const w = res.value.weeks[0];
+  assert.deepEqual(w.learningActivities, ["Calculating the pulse rate practically",
+    "Making a model of the circulatory system", "Class test on Blood Circulatory System"]);
+  assert.equal(w.expectedStandard, "Pulse rate calculated correctly.");
+});
+
+test("the expected standard never keeps \"CLASS TEST administered\"", () => {
+  const cases = [
+    ["Properties of air identified and stated; CLASS TEST administered satisfactorily.",
+      "Properties of air identified and stated."],
+    ["Understanding of the blood circulatory system demonstrated appropriately; CLASS TEST administered",
+      "Understanding of the blood circulatory system demonstrated appropriately"],
+    ["Diseases identified; prevention methods listed; CLASS TEST administered",
+      "Diseases identified; prevention methods listed"],
+    ["Set operations applied and class test written successfully.", "Set operations applied."],
+    ["Foods classified correctly", "Foods classified correctly"],
+  ];
+  for (const [input, want] of cases) {
+    const got = tidyClassTestStandard(input);
+    assert.equal(got, want);
+    assert.doesNotMatch(got, /class\s*test/i);
+  }
+});
+
+test("keeps one class test per week and leaves a named one as written", () => {
+  const res = validateSchemeOfWork({
+    header: goodHeader,
+    weeks: [{
+      ...goodWeek,
+      learningActivities: ["Describing the respiratory system",
+        "Class test on the respiratory system", "CLASS TEST administered"],
+    }],
+  });
+  assert.deepEqual(res.value.weeks[0].learningActivities,
+      ["Describing the respiratory system", "Class test on the respiratory system"]);
+});
+
+test("weeks without a class test are untouched", () => {
+  const res = validateSchemeOfWork({header: goodHeader, weeks: [goodWeek]});
+  assert.deepEqual(res.value.weeks[0].learningActivities, goodWeek.learningActivities);
+  assert.equal(res.value.weeks[0].expectedStandard, goodWeek.expectedStandard);
 });
 
 console.log(`\n─── ${passed + failed} tests · ${passed} passed · ${failed} failed ───`);
