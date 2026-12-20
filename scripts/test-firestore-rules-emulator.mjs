@@ -4651,6 +4651,60 @@ async function main() {
       goalsRecord(UNVERIFIED_LEARNER)))
   })
 
+  // ── studyHistory: the learner's own Focus room study sessions (Z-Study) ──
+  //
+  // Owner-only rows of a PICKED topic and minutes. Never changed once
+  // written, so a finished session cannot be counted twice by writing it
+  // again. Nobody else reads it: not another learner, not a teacher.
+
+  const historyRecord = (uid, extra = {}) => ({
+    uid,
+    subject: 'mathematics',
+    topic: 'Unit 1: Fractions',
+    minutes: 45,
+    day: '2026-12-20',
+    endedAt: serverTimestamp(),
+    ...extra,
+  })
+  const historyDoc = (ctx, uid, id = 'fsession01') => doc(ctx, 'studyHistory', uid, 'entries', id)
+
+  await test('a learner owns their study history, and nobody else may read it', async () => {
+    await assertSucceeds(setDoc(historyDoc(learnerA, LEARNER_A), historyRecord(LEARNER_A)))
+    await assertSucceeds(getDoc(historyDoc(learnerA, LEARNER_A)))
+    await assertSucceeds(getDocs(collection(learnerA, 'studyHistory', LEARNER_A, 'entries')))
+    await assertFails(getDoc(historyDoc(learnerB, LEARNER_A)))
+    await assertFails(getDoc(historyDoc(teacherA, LEARNER_A)))
+    await assertFails(getDoc(historyDoc(guest, LEARNER_A)))
+    await assertSucceeds(getDoc(historyDoc(admin, LEARNER_A)))
+    await assertFails(deleteDoc(historyDoc(learnerB, LEARNER_A)))
+    await assertSucceeds(deleteDoc(historyDoc(learnerA, LEARNER_A)))
+  })
+
+  await test('a study history row is never changed, and nobody writes another learner\'s', async () => {
+    await assertSucceeds(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession02'), historyRecord(LEARNER_A)))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession02'), historyRecord(LEARNER_A, { minutes: 60 })))
+    await assertFails(updateDoc(historyDoc(learnerA, LEARNER_A, 'fsession02'), { minutes: 60 }))
+    await assertFails(setDoc(historyDoc(learnerB, LEARNER_A, 'fsession03'), historyRecord(LEARNER_A)))
+    await assertFails(setDoc(historyDoc(learnerB, LEARNER_A, 'fsession03'), historyRecord(LEARNER_B)))
+    await assertFails(setDoc(historyDoc(learnerB, LEARNER_B, 'fsession03'), historyRecord(LEARNER_A)))
+  })
+
+  await test('a study history row is bounded, server-stamped and carries nothing else', async () => {
+    await assertSucceeds(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession04'), historyRecord(LEARNER_A, { subject: null })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { minutes: 61 })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { minutes: 0 })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { minutes: 22.5 })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { topic: 'x'.repeat(81) })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { topic: '' })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { day: '20 Dec' })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'),
+      historyRecord(LEARNER_A, { endedAt: new Date('2020-01-01') })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'),
+      historyRecord(LEARNER_A, { note: 'what I typed' })))
+    await assertFails(setDoc(historyDoc(unverified, UNVERIFIED_LEARNER, 'fsession05'),
+      historyRecord(UNVERIFIED_LEARNER)))
+  })
+
   // ── spellingWords: reviewed spelling content ──────────────────────
   //
   // The rule is what makes "unreviewed content never reaches a child" true.

@@ -3,153 +3,171 @@
  * Z-Study mockup ("Focus" on a computer, "FocusPhone" on a phone, light and
  * Night). Opened from Home's Study tools.
  *
- * A 45-minute study timer and a 15-minute break timer, the learner's choice of
- * what they are studying, and a sound cue at each change (rules and words in
- * lib/focusRoomCore.js, sounds in lib/focusSounds.js).
+ * A study timer of 25, 45 or 60 minutes with a break after it, the learner's
+ * choice of what they are studying (a list, and a box that searches it), a
+ * sound cue at each change, and the learner's study history (rules and words
+ * in lib/focusRoomCore.js, sounds in lib/focusSounds.js).
+ *
+ * The timer lives in the device's storage (lib/focusTimerStore.js) and is
+ * also run by FocusTimerHost, mounted for the whole app, so it keeps going
+ * while the learner opens a note, refreshes or locks the phone. A finished
+ * study session is saved to `studyHistory/{uid}/entries/{sessionId}`: the
+ * picked topic, the minutes and the day — the box only SEARCHES; nothing the
+ * learner types is saved or sent.
  *
  * WHAT THE MOCKUP HAS AND THIS DOES NOT: "From today's timetable" and "N of 3
- * study slots done today" — the learner's own study timetable is a later
- * Z-Study piece, so the choices are what they were last reading, the topic
- * their quizzes point to, and their subjects, and the count is of study
- * sessions finished today on this device. Nothing here is saved to the server.
+ * study slots done today".
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../focusRoom.css'
+import { useAuth } from '../../../contexts/AuthContext'
 import { useLearnerDashboard } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
+import { buildStudyMessage } from '../../../shared/utils/parentShare.js'
+import { getTopics } from '../../../config/curriculum'
 import {
-  TONES, CUE_TEXT, phaseSeconds, formatClock, clockLabel, secondsLeft, nextPhase,
-  startLabel, sessionsToday, sessionsLine, focusChoices,
+  TONES, CUE_TEXT, STUDY_LENGTHS, breakMinutesFor, phaseSeconds, formatClock, clockLabel,
+  startLabel, sessionsToday, sessionsLine, focusChoices, topicChoices, searchChoices,
+  startTimer, pauseTimer, chooseMode, resetTimer, setLength, setPick,
+  recentHistory, weekMinutes, minutesText, dayLabel, clock24,
 } from '../lib/focusRoomCore'
+import { CUE_EVENT, newSessionId, updateTimer } from '../lib/focusTimerStore'
+import { SOUND_KEY, SESSIONS_KEY, SESSIONS_EVENT, playNow, readSound } from '../lib/focusEffects'
 import { playCue, unlockSound } from '../lib/focusSounds'
-
-// Device storage keys — a data contract with the learner's device.
-const SOUND_KEY = 'zs:focus:sound'
-const SESSIONS_KEY = 'zs:focus:sessions'
+import useFocusTimer from '../hooks/useFocusTimer'
+import { loadStudyHistory } from '../services/studyHistoryService'
 
 const RING_R = 102
 const RING_C = 2 * Math.PI * RING_R
 
-function useFocusTimer({ onCue, onStudyDone }) {
-  const [mode, setMode] = useState('study')
-  const [running, setRunning] = useState(false)
-  const [left, setLeft] = useState(phaseSeconds('study'))
-  const endsAt = useRef(null)
-
-  useEffect(() => {
-    if (!running) return undefined
-    const tick = () => {
-      // Already handled: the phase ended on an earlier tick and the timer is
-      // stopping. Without this a tick that fires before React re-renders
-      // would end the same phase twice and count the session twice.
-      if (endsAt.current == null) return
-      const s = secondsLeft(endsAt.current)
-      if (s > 0) { setLeft(s); return }
-      const next = nextPhase(mode)
-      endsAt.current = null
-      setRunning(false)
-      setMode(next.mode)
-      setLeft(next.left)
-      if (next.finishedStudy) onStudyDone()
-      onCue(next.cue)
-    }
-    const id = setInterval(tick, 250)
-    return () => clearInterval(id)
-  }, [running, mode, onCue, onStudyDone])
-
-  const start = () => {
-    const total = phaseSeconds(mode)
-    const from = left > 0 ? left : total
-    if (from === total) onCue(mode === 'break' ? 'break' : 'study')
-    endsAt.current = Date.now() + from * 1000
-    setLeft(from)
-    setRunning(true)
-  }
-  const pause = () => {
-    setLeft(secondsLeft(endsAt.current))
-    endsAt.current = null
-    setRunning(false)
-  }
-  const choose = (m) => {
-    endsAt.current = null
-    setRunning(false)
-    setMode(m)
-    setLeft(phaseSeconds(m))
-  }
-  return { mode, running, left, start, pause, choose, reset: () => choose(mode) }
-}
-
 export default function FocusRoomPage() {
   const goUp = useGoUp('/dashboard')
-  const { data } = useLearnerDashboard()
+  const { currentUser, userProfile } = useAuth() || {}
+  const uid = currentUser?.uid || null
+  const { data, loading } = useLearnerDashboard()
 
-  const [sound, setSound] = useState(() => {
-    const saved = readJson(SOUND_KEY, null)
-    return {
-      on: saved?.on !== false,
-      tone: Number.isInteger(saved?.tone) && saved.tone >= 0 && saved.tone < TONES.length ? saved.tone : 0,
-    }
-  })
+  const [sound, setSound] = useState(() => readSound())
   useEffect(() => { writeJson(SOUND_KEY, sound) }, [sound])
 
   const [sessions, setSessions] = useState(() => sessionsToday(readJson(SESSIONS_KEY, null), lusakaDayString()))
+  const [historyTick, setHistoryTick] = useState(0)
+  useEffect(() => {
+    const onDone = () => {
+      setSessions(sessionsToday(readJson(SESSIONS_KEY, null), lusakaDayString()))
+      // Give the history write a moment to land before reading it back.
+      setTimeout(() => setHistoryTick((n) => n + 1), 1500)
+    }
+    window.addEventListener(SESSIONS_EVENT, onDone)
+    return () => window.removeEventListener(SESSIONS_EVENT, onDone)
+  }, [])
+
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
-  useEffect(() => () => clearTimeout(toastTimer.current), [])
-
-  const soundRef = useRef(sound)
-  useEffect(() => { soundRef.current = sound }, [sound])
-  const onCue = useCallback((cue) => {
-    if (soundRef.current.on || cue === 'test') playCue(cue, soundRef.current.tone)
+  const showToast = useCallback((cue) => {
     clearTimeout(toastTimer.current)
     setToast(cue)
     toastTimer.current = setTimeout(() => setToast(null), 3500)
   }, [])
-  const onStudyDone = useCallback(() => {
-    const day = lusakaDayString()
-    const count = sessionsToday(readJson(SESSIONS_KEY, null), day) + 1
-    writeJson(SESSIONS_KEY, { day, count })
-    setSessions(count)
-  }, [])
+  useEffect(() => {
+    const onCue = (e) => { if (e?.detail?.cue) showToast(e.detail.cue) }
+    window.addEventListener(CUE_EVENT, onCue)
+    return () => { window.removeEventListener(CUE_EVENT, onCue); clearTimeout(toastTimer.current) }
+  }, [showToast])
 
-  const timer = useFocusTimer({ onCue, onStudyDone })
-  const total = phaseSeconds(timer.mode)
+  // Declared after the listeners above on purpose: effects run in order, and
+  // the timer settles a phase that ended while the app was closed in its
+  // first effect, which announces the cue and the finished session.
+  const timer = useFocusTimer()
+
+  const total = phaseSeconds(timer.mode, timer.minutes)
   const study = timer.mode === 'study'
+  const breakMin = breakMinutesFor(timer.minutes)
 
+  // What the learner can study: the short list first, then (for the search
+  // box only) every curriculum topic of their grade's subjects.
   const choices = useMemo(() => focusChoices({
     resume: data?.learningResume,
     weakTopic: data?.planWeakTopic,
     subjects: data?.subjects,
   }), [data?.learningResume, data?.planWeakTopic, data?.subjects])
-  const [pickId, setPickId] = useState(null)
-  const pick = choices.find((c) => c.id === pickId) || choices[0] || null
+  const grade = Number(String(userProfile?.grade ?? '').replace(/\D/g, '')) || null
+  const searchable = useMemo(() => [
+    ...choices,
+    ...topicChoices(data?.subjects, (id) => (grade ? getTopics(id, grade) : [])),
+  ], [choices, data?.subjects, grade])
+  const [query, setQuery] = useState('')
+  const matches = useMemo(() => searchChoices(searchable, query), [searchable, query])
+
+  const pick = timer.pick || choices[0] || null
+  const choose = (c) => {
+    updateTimer((s) => setPick(s, c))
+    setQuery('')
+  }
   const pickerRef = useRef(null)
+
+  // Stopping a running clock asks first: the time so far would not count.
+  const [asked, setConfirm] = useState(null) // null | 'reset' | 'study' | 'break'
+  const confirm = timer.running ? asked : null // a clock that stopped has nothing to confirm
+  const stop = (action) => {
+    if (action === 'reset') updateTimer((s) => resetTimer(s))
+    else updateTimer((s) => chooseMode(s, action))
+    setConfirm(null)
+  }
+  const askOrDo = (action) => {
+    if (timer.running) setConfirm(action)
+    else stop(action)
+  }
 
   const press = () => {
     unlockSound()
-    if (timer.running) timer.pause()
-    else timer.start()
+    if (timer.running) {
+      updateTimer((s) => pauseTimer(s, Date.now()))
+      return
+    }
+    let cue = null
+    updateTimer((s) => {
+      const out = startTimer({ ...s, pick: s.pick || pick }, Date.now(), newSessionId())
+      cue = out.cue
+      return out.state
+    })
+    if (cue) playNow(cue)
   }
   const pickTone = (i) => {
     unlockSound()
     setSound((s) => ({ ...s, tone: i }))
     playCue('test', i)
-    clearTimeout(toastTimer.current)
-    setToast('test')
-    toastTimer.current = setTimeout(() => setToast(null), 3500)
+    showToast('test')
   }
+
+  // The study history: the last 14 days, and this week's total.
+  const [history, setHistory] = useState(null)
+  useEffect(() => {
+    if (!uid) return undefined
+    let cancelled = false
+    loadStudyHistory(uid)
+      .then((rows) => { if (!cancelled) setHistory(rows) })
+      .catch(() => { if (!cancelled) setHistory([]) })
+    return () => { cancelled = true }
+  }, [uid, historyTick])
+  const today = lusakaDayString()
+  const recent = useMemo(() => recentHistory(history || [], today, 14), [history, today])
+  const week = useMemo(() => weekMinutes(history || [], today), [history, today])
+  const thisWeek = useMemo(() => (history || []).filter((e) => weekMinutes([e], today) > 0), [history, today])
+  const shareMessage = buildStudyMessage({ weekMinutes: week, sessions: thisWeek.length, topics: thisWeek.map((e) => e.topic) })
 
   return (
     <div className="zs-focus">
       <SeoHelmet title="Focus room" path="/focus" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <h1 className="zs-focus-h1">Focus room</h1>
+        <h1 className="zs-focus-h1 zs-bg-safe">Focus room</h1>
       </div>
 
       <div className="zs-focus-toast" role="status" aria-live="polite">
@@ -160,12 +178,14 @@ export default function FocusRoomPage() {
         <section className="zs-focus-card zs-focus-timer" aria-label="Study timer">
           <div className="zs-focus-now">
             <span className="zs-focus-now-k">Now studying</span>
-            <span className="zs-focus-now-v">{pick ? pick.title : 'Your own work'}</span>
-            {choices.length > 1 && (
+            {pick && pick.to
+              ? <Link className="zs-focus-now-v zs-focus-now-link" to={pick.to}>{pick.title}</Link>
+              : <span className="zs-focus-now-v">{pick ? pick.title : 'Your own work'}</span>}
+            {searchable.length > 1 && (
               <button
                 type="button"
                 className="zs-focus-change"
-                onClick={() => pickerRef.current?.querySelector('[aria-checked="true"]')?.focus()}
+                onClick={() => pickerRef.current?.querySelector('input, [aria-checked="true"]')?.focus()}
               >
                 Change
               </button>
@@ -173,8 +193,24 @@ export default function FocusRoomPage() {
           </div>
 
           <div className="zs-focus-modes" role="group" aria-label="Timer">
-            <button type="button" aria-pressed={study} onClick={() => timer.choose('study')}>Study 45 min</button>
-            <button type="button" aria-pressed={!study} onClick={() => timer.choose('break')}>Break 15 min</button>
+            <button type="button" aria-pressed={study} onClick={() => (study && !timer.running ? null : askOrDo('study'))}>Study {timer.minutes} min</button>
+            <button type="button" aria-pressed={!study} onClick={() => (!study && !timer.running ? null : askOrDo('break'))}>Break {breakMin} min</button>
+          </div>
+
+          <div className="zs-focus-lengths" role="radiogroup" aria-label="How long to study">
+            {STUDY_LENGTHS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={timer.minutes === m}
+                disabled={timer.running && timer.minutes !== m}
+                className={`zs-focus-length${timer.minutes === m ? ' is-on' : ''}`}
+                onClick={() => updateTimer((s) => setLength(s, m))}
+              >
+                {m} min
+              </button>
+            ))}
           </div>
 
           <div className={`zs-focus-ring${study ? '' : ' is-break'}`} role="timer" aria-label={clockLabel(timer.left)}>
@@ -194,38 +230,80 @@ export default function FocusRoomPage() {
             </div>
           </div>
 
-          <div className="zs-focus-actions">
-            <button type="button" className="zs-focus-go" onClick={press}>{startLabel(timer)}</button>
-            <button type="button" className="zs-focus-reset" onClick={timer.reset}>Reset</button>
-          </div>
+          {confirm ? (
+            <div className="zs-focus-confirm" role="group" aria-labelledby="zs-focus-confirm-q">
+              <p id="zs-focus-confirm-q" className="zs-focus-confirm-q">Stop the timer? The time so far won’t count.</p>
+              <div className="zs-focus-actions">
+                <button type="button" className="zs-focus-go" onClick={() => setConfirm(null)}>Keep going</button>
+                <button type="button" className="zs-focus-reset" onClick={() => stop(confirm)}>Stop</button>
+              </div>
+            </div>
+          ) : (
+            <div className="zs-focus-actions">
+              <button type="button" className="zs-focus-go" onClick={press}>{startLabel(timer)}</button>
+              <button type="button" className="zs-focus-reset" onClick={() => askOrDo('reset')}>Reset</button>
+            </div>
+          )}
           <p className="zs-focus-sessions">{sessionsLine(sessions)}</p>
         </section>
 
         <div className="zs-focus-side">
           <section className="zs-focus-card zs-focus-picker" aria-labelledby="zs-focus-pick-title" ref={pickerRef}>
             <h2 id="zs-focus-pick-title" className="zs-focus-title">What are you studying?</h2>
-            {choices.length === 0 ? (
+            {loading && !data ? (
+              <p className="zs-focus-cap">Loading your subjects…</p>
+            ) : choices.length === 0 ? (
               <p className="zs-focus-cap">Your subjects will appear here once your grade is set.</p>
             ) : (
-              <ul className="zs-focus-choices" role="radiogroup" aria-labelledby="zs-focus-pick-title">
-                {choices.map((c) => {
-                  const on = pick?.id === c.id
-                  return (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        className={`zs-focus-choice${on ? ' is-on' : ''}`}
-                        onClick={() => setPickId(c.id)}
-                      >
-                        <span className="zs-focus-choice-t">{c.title}</span>
-                        <span className="zs-focus-choice-s">{c.sub}</span>
-                      </button>
-                    </li>
+              <>
+                <label className="zs-focus-search">
+                  <span className="zs-focus-search-k">Find a topic</span>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Type a topic, like fractions"
+                    autoComplete="off"
+                    aria-describedby="zs-focus-search-note"
+                  />
+                </label>
+                {query.trim() && (
+                  matches.length ? (
+                    <ul className="zs-focus-matches" aria-label="Topics found">
+                      {matches.map((c) => (
+                        <li key={c.id}>
+                          <button type="button" className="zs-focus-match" onClick={() => choose(c)}>
+                            <span className="zs-focus-choice-t">{c.title}</span>
+                            <span className="zs-focus-choice-s">{c.sub}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="zs-focus-cap" role="status">Pick a topic from the list.</p>
                   )
-                })}
-              </ul>
+                )}
+                <p id="zs-focus-search-note" className="zs-focus-cap">Pick from the list. Only the topic you pick is kept.</p>
+                <ul className="zs-focus-choices" role="radiogroup" aria-labelledby="zs-focus-pick-title">
+                  {choices.map((c) => {
+                    const on = pick?.id === c.id
+                    return (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          className={`zs-focus-choice${on ? ' is-on' : ''}`}
+                          onClick={() => choose(c)}
+                        >
+                          <span className="zs-focus-choice-t">{c.title}</span>
+                          <span className="zs-focus-choice-s">{c.sub}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
           </section>
 
@@ -263,8 +341,31 @@ export default function FocusRoomPage() {
             </p>
           </section>
 
-          <p className="zs-focus-tip">
-            Tip: put your phone face down. Study for 45 minutes, then take a 15 minute break.
+          <section className="zs-focus-card zs-focus-history" aria-labelledby="zs-focus-hist-title">
+            <h2 id="zs-focus-hist-title" className="zs-focus-title">Your study history</h2>
+            {history == null ? (
+              <p className="zs-focus-cap">{uid ? 'Loading…' : 'Sign in to keep your study history.'}</p>
+            ) : recent.length === 0 ? (
+              <p className="zs-focus-cap">Finish a study session and it shows here.</p>
+            ) : (
+              <>
+                <p className="zs-focus-hist-week">This week: <strong>{minutesText(week)}</strong></p>
+                <ul className="zs-focus-hist">
+                  {recent.map((e) => (
+                    <li key={e.id} className="zs-focus-hist-row">
+                      <span className="zs-focus-hist-when">{dayLabel(e.day)}{e.endedAtMs ? ` · ${clock24(e.endedAtMs)}` : ''}</span>
+                      <span className="zs-focus-hist-topic">{e.topic}</span>
+                      <span className="zs-focus-hist-min">{minutesText(e.minutes)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="zs-focus-share"><ShareWithParent message={shareMessage} /></div>
+              </>
+            )}
+          </section>
+
+          <p className="zs-focus-tip zs-bg-safe">
+            Tip: put your phone face down. Study for {timer.minutes} minutes, then take a {breakMin} minute break.
           </p>
         </div>
       </div>

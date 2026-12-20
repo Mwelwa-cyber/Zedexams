@@ -202,6 +202,7 @@ const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/My
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
+const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
 const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
@@ -578,6 +579,9 @@ export default function App() {
       {/* The one line a finished activity earned: a forgiven streak day, a new
           level, the XP. Renders nothing; speaks through the toast host. */}
       <LearningMomentToasts />
+      {/* The Focus room timer keeps running on every page: plays its cue,
+          counts a finished session, shows a small pill. Signed-in only. */}
+      <Suspense fallback={null}><FocusTimerHost /></Suspense>
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />

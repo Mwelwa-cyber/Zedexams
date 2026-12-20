@@ -2579,6 +2579,22 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
     }
 
+    // studyHistory: one row per Focus room study session the learner finished
+    // (Z-Study, 2026-12). Only the topic they PICKED from a list (never words
+    // they typed), the subject id, the minutes, the day and the server time.
+    // Mirrors focusRoomCore.historyEntry; the doc id is the session id.
+    function validStudyHistoryFields(userId) {
+      return incoming().keys().hasOnly(['uid', 'subject', 'topic', 'minutes', 'day', 'endedAt'])
+        && incoming().keys().hasAll(['uid', 'subject', 'topic', 'minutes', 'day', 'endedAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().uid == userId
+        && (incoming().subject == null || (incoming().subject is string && incoming().subject.size() <= 60))
+        && incoming().topic is string && incoming().topic.size() > 0 && incoming().topic.size() <= 80
+        && incoming().minutes is int && incoming().minutes >= 1 && incoming().minutes <= 60
+        && incoming().day is string && incoming().day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && incoming().endedAt == request.time;
+    }
+
     // studyGoals: the learner's own study goals (Z-Study, 2026-12). Each goal
     // is a topic (the topic-quiz catalog's subject slug and topic key), a
     // target from a fixed list and a date; no free text. The list is bounded
@@ -2712,6 +2728,20 @@ service cloud.firestore {
       allow read:           if isVerified() && (isOwner(userId) || isAdmin());
       allow create, update: if isVerified() && isOwner(userId) && validStudyTimetableFields(userId);
       allow delete:         if isAdmin();
+    }
+
+    // ── studyHistory (the learner's own Focus room study sessions) ──
+    // studyHistory/{uid}/entries/{sessionId}. The learner adds a row when a
+    // study session ends, reads their own rows and may delete one; a row is
+    // never changed. Admin may read for support. Nobody else: not another
+    // learner, not a teacher, not a parent account (a parent hears about it
+    // only when the learner sends a WhatsApp message themselves). Account
+    // deletion purges it through the `entries` collection group (uid field).
+    match /studyHistory/{userId}/entries/{entryId} {
+      allow read:   if isVerified() && (isOwner(userId) || isAdmin());
+      allow create: if isVerified() && isOwner(userId) && validStudyHistoryFields(userId);
+      allow update: if false;
+      allow delete: if isVerified() && isOwner(userId);
     }
 
     // ── studyGoals (the learner's own study goals) ──

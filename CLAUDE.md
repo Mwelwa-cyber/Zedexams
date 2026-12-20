@@ -1273,8 +1273,8 @@ one rounded group. Styles: `shared/styles/zStudyChrome.css`, loaded by
 page, so it had been frozen since 2026-08 and never started for a new learner.
 `recordLearning` (`src/utils/learningDay.js`, fire-and-forget, never throws,
 one transaction per finished activity) now counts a day when a learner finishes a quiz
-(`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`) or
-the Daily Quiz. The rule is `computeLearningDay` in `src/utils/gamificationCore.js`
+(`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`),
+the Daily Quiz or a Focus room study session (kind `focus`). The rule is `computeLearningDay` in `src/utils/gamificationCore.js`
 (`test:gamification-core`): the next day adds one; exactly one missed day is
 forgiven if none was forgiven in the last seven days (`streakForgivenOn` holds
 the forgiven day, validated in `firestore.rules`); anything longer restarts at
@@ -1283,7 +1283,8 @@ the stored number, so a lapsed streak reads 0. Days are Lusaka days.
 
 **The same write awards XP, and the learner is told what happened (2026-12).**
 `computeLearning` (same file and test) pays a note 20, a quiz 15, the Daily
-Quiz 25 and a game round 8, plus a score bonus at 60/75/90% and 10 for the
+Quiz 25, a game round 8 and a finished Focus room study session 15 (key
+`focus:{sessionId}:{day}`, no score bonus), plus a score bonus at 60/75/90% and 10 for the
 first thing of a day (15 from a 7-day streak). It never pays for rank or
 speed. Because the client writes `learnerStats`, two limits apply: one award
 per key (`learningKey`: a quiz or game once a day, a note once, the Daily Quiz
@@ -1488,17 +1489,38 @@ Z-Study study goals below.
 Styles: `features/learnerProgress/zStudyProgress.css`; `test:progress-core`.
 
 **Z-Study Focus room (2026-12).** `/focus` (`features/focusRoom`) is a
-45-minute study / 15-minute break timer with the learner's pick of what they
-are studying (what they were last reading, their weakest topic, their
-subjects) and a sound cue at each change: one chime when study starts, two
-when the break starts, three when it is time to study again (Bell, Soft chime
-or Drum, made with Web Audio, `lib/focusSounds.js`). Each phase ends paused
-and waits for Start. Time is kept as an end timestamp, not a counter, so a
-background tab does not fall behind. Nothing is saved to the server: the sound
-choice (`zs:focus:sound`) and today's count of finished study sessions
-(`zs:focus:sessions`, Lusaka day) live in the device's storage. Rules in
-`lib/focusRoomCore.js` (`test:focus-room`); the mockup's "from today's
-timetable" choices wait for the learner's own timetable.
+study timer of 25, 45 (the default) or 60 minutes with a break after it (5
+minutes after 25, else 15), the learner's pick of what they are studying, and
+a sound cue at each change: one chime when study starts, two when the break
+starts, three when it is time to study again (Bell, Soft chime or Drum, Web
+Audio, `lib/focusSounds.js`). Each phase ends paused and waits for Start.
+Stopping a running clock (Reset, or switching Study/Break) asks first ("Stop
+the timer? The time so far won't count."). **The timer keeps running across
+pages, refreshes and a locked phone**: it lives in the device's storage
+(`zs:focus:timer`: end timestamp, mode, length, pick, session id;
+`lib/focusTimerStore.js`) and `components/FocusTimerHost.jsx`, mounted once
+lazily in `App.jsx` for signed-in users, ticks it, plays the cue, and shows a
+small pill (time left, Study/Break, opens `/focus`) on every page but
+`/focus`. A phase that ended while the app was closed is settled on the next
+open with no sound (`LATE_CUE_MS`) but its words shown. Settling happens in
+one place, `settleStoredTimer`, which re-reads storage and acts only if the
+stored end time is unchanged, so two screens or tabs count a session once.
+**What they are studying** is a short list (what they were last reading, the
+topic their quizzes point to, their subjects) plus a search box over that list
+and the grade's curriculum topics (`getTopics`); the box only searches, so
+nothing typed is saved or sent, and only a picked item is kept. "Now studying"
+links to the work (a note, `/study-topic?…`, or `/subjects/:id`). **A
+finished study session** counts on the device (`zs:focus:sessions`, Lusaka
+day), in the learner's study history `studyHistory/{uid}/entries/{sessionId}`
+(`{uid, subject, topic, minutes, day, endedAt}`; owner create/read/delete,
+never updated, admin read, nobody else; purged on account deletion by the
+`entries`/`uid` collection group, whose index is in `firestore.indexes.json`),
+and towards the streak and XP (`recordLearning`, kind `focus`). Home's Today's
+plan does not read it. The Focus room shows the last 14 days of history with
+this week's minutes and a ShareWithParent button (`buildStudyMessage` in
+`shared/utils/parentShare.js`: minutes and topics only). There is no teacher
+view. Rules in `lib/focusRoomCore.js` (`test:focus-room`); the mockup's "from
+today's timetable" choices are not built.
 
 **Z-Study Take a quiz (2026-12).** `/take-quiz`
 (`features/papers/takeQuiz/TakeQuizPage.jsx`, inside the learner shell) is

@@ -299,6 +299,9 @@ const COVERED = [
   'studyTimetables',
   // The learner's own study goals (Z-Study): owner-only, bounded list.
   'studyGoals',
+  // The learner's own Focus room study history (Z-Study): owner-only rows
+  // of a picked topic and minutes, never changed.
+  'studyHistory',
 ]
 
 /**
