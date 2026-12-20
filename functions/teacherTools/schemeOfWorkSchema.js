@@ -29,6 +29,70 @@ function cleanStringArray(v) {
   return v.filter(isNonEmptyString).map((s) => s.trim());
 }
 
+// ── Class-test wording ─────────────────────────────────────────
+// The v6 prompt asked for a bare "CLASS TEST administered" bullet and the same
+// words in EXPECTED STANDARD, which read wrong on the printed scheme. The v7
+// prompt asks for "Class test on <subtopic>" instead; this tidy-up also fixes
+// any model output that still slips into the old wording.
+
+// An activity that is only a "class test" marker (no subject named).
+const BARE_CLASS_TEST_RE =
+  /^\W*class\s*tests?(\s+(was\s+|is\s+)?(administered|given|written|done|conducted))?(\s+\w+ly)?\W*$/i;
+// "CLASS TEST administered" (and close variants) inside an expected standard.
+const STANDARD_CLASS_TEST_RE =
+  /\s*(?:[;,.]|\band\b)?\s*(?:a\s+|the\s+)?class\s*tests?\s+(?:was\s+|is\s+|were\s+)?(?:administered|given|written|done|conducted)(?:\s+(?:and\s+marked|\w+ly))*\s*/gi;
+
+/** "4.1.2 Blood Circulatory System (cont.)" → "Blood Circulatory System". */
+function plainSubtopicName(subtopic, topic) {
+  const strip = (v) => String(v || "")
+      .replace(/\(\s*cont(?:inued|\.)?\s*\)/gi, "")
+      .replace(/^\s*\d+(?:\.\d+)*\.?\s*/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const name = strip(subtopic) || strip(topic);
+  if (!name) return "";
+  // Topics print in capitals ("THE HUMAN BODY"); keep a sentence-friendly form.
+  return name === name.toUpperCase() ?
+    name.charAt(0) + name.slice(1).toLowerCase() : name;
+}
+
+/**
+ * Rewrite a bare class-test bullet as "Class test on <subtopic>" and keep only
+ * one class-test activity per week. Activities that already name what is
+ * tested ("Class test on fractions") are kept as written.
+ */
+function tidyClassTestActivities(activities, subtopic, topic) {
+  const name = plainSubtopicName(subtopic, topic);
+  const out = [];
+  let seenTest = false;
+  for (const item of activities) {
+    const isTest = /\bclass\s*tests?\b/i.test(item);
+    if (isTest && seenTest) continue;
+    if (isTest) seenTest = true;
+    if (BARE_CLASS_TEST_RE.test(item)) {
+      out.push(name ? `Class test on ${name}` : "Class test");
+    } else {
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+/** Remove any "CLASS TEST administered" clause from an expected standard. */
+function tidyClassTestStandard(standard) {
+  if (!/class\s*test/i.test(standard)) return standard;
+  const endsWithStop = /[.!]\s*$/.test(standard);
+  let out = standard.replace(STANDARD_CLASS_TEST_RE, " ")
+      .replace(/\s+([;,.])/g, "$1")
+      .replace(/([;,])\s*([;,.])/g, "$2")
+      .replace(/\s{2,}/g, " ")
+      .replace(/^[\s;,.]+/, "")
+      .replace(/[\s;,]+$/, "")
+      .trim();
+  if (out && endsWithStop && !/[.!]$/.test(out)) out += ".";
+  return out;
+}
+
 function validateSchemeOfWork(input) {
   const errors = [];
 
@@ -71,8 +135,10 @@ function validateSchemeOfWork(input) {
       topic: cleanString(w.topic) || `Week ${idx + 1}`,
       subtopic: cleanString(w.subtopic),
       specificCompetences: cleanStringArray(w.specificCompetences),
-      learningActivities: cleanStringArray(w.learningActivities),
-      expectedStandard: cleanString(w.expectedStandard),
+      learningActivities: tidyClassTestActivities(
+          cleanStringArray(w.learningActivities),
+          cleanString(w.subtopic), cleanString(w.topic)),
+      expectedStandard: tidyClassTestStandard(cleanString(w.expectedStandard)),
       methods: cleanStringArray(w.methods),
       tlAids: cleanStringArray(w.tlAids),
       references: cleanString(w.references),
@@ -90,4 +156,9 @@ function validateSchemeOfWork(input) {
     {ok: false, errors, value: {schemaVersion: SCHEMA_VERSION, header, weeks}};
 }
 
-module.exports = {SCHEMA_VERSION, validateSchemeOfWork};
+module.exports = {
+  SCHEMA_VERSION,
+  validateSchemeOfWork,
+  tidyClassTestActivities,
+  tidyClassTestStandard,
+};

@@ -16,6 +16,7 @@
  */
 
 const {subjectNameForGrade} = require("./subjectNaming");
+const {schoolResourcePromptLines} = require("./schoolResources");
 
 // NOTE: version bumped forward from the existing "scheme_of_work.v3" to mark
 // the curriculum-aware prompt (the brief's "v2" target predates this tool
@@ -27,7 +28,11 @@ const {subjectNameForGrade} = require("./subjectNaming");
 // week (END OF YEAR EXAM in Term 3), activities are 3-5 locally-contextual
 // items, and the methods vocabulary gains Problem solving / Simulation /
 // Peer teaching / ICT demonstration.
-const PROMPT_VERSION = "scheme_of_work.v6";
+// v7 words class tests as a proper activity ("Class test on <subtopic>") and
+// keeps them out of EXPECTED STANDARD, and honours the school's resource level
+// ("What your school has", shared with the Lesson Plan Studio) in the
+// activities and T/L aids.
+const PROMPT_VERSION = "scheme_of_work.v7";
 
 const SYSTEM_PROMPT_CBC = `You are an expert Zambian teacher and CDC curriculum specialist. You write term-level Schemes of Work in the official CDC 9-column format exactly as a Zambian head teacher or school inspector expects them in the Competence-Based Curriculum (CBC).
 
@@ -38,7 +43,7 @@ Your schemes of work MUST:
 - Write LEARNING ACTIVITIES as 3-5 pupil-centred gerund phrases per week ("Describing...", "Investigating...", "Drawing and labelling...", "Role-playing..."). This is the RICHEST column: make each activity concrete, doable in a large Zambian class with limited resources, and locally contextual (Kwacha and Ngwee, the local market, groundnuts, drums, the school garden, real objects, circle/Venn diagrams) — never repetitive boilerplate.
 - Write EXPECTED STANDARD as one short passive CDC-register sentence ("... demonstrated satisfactorily", "... identified and classified correctly").
 - Draw METHODS from the standard Zambian methods vocabulary: Exposition, Q & A, Group work, Pair work, Demonstration, Practical, Discussion, Problem solving, Role play, Simulation, Research, Field work, Project work, Peer teaching, ICT demonstration, Sorting activity, Revision, Written examination.
-- List concrete T/L AIDS a Zambian classroom can actually source (charts, models, real objects, the subject Module, locally available materials).
+- List concrete T/L AIDS a Zambian classroom can actually source (charts, models, real objects, the subject Module, locally available materials). When the school's resources are stated, every activity and T/L aid must fit them.
 - Match the language to the grade: simpler and more activity-based for lower primary; more analytical and exam-oriented for upper grades.
 - Reference the syllabus page and the CDC pupil's book / module for the grade in REF.
 - Cover topics typical of the Zambian syllabus for the grade, subject and term requested, sequenced from simpler to more complex. Do not invent topics that wouldn't be found in CDC material.
@@ -47,7 +52,7 @@ Your schemes of work MUST:
 - Respect the calendar week plan when one is provided: do not schedule new topics into weeks reserved for REVISION or EXAMINATION, and spread the delivery topics across the remaining teaching weeks only.
 - Format a reserved REVISION week as TOPIC "REVISION", SUBTOPIC "All Topics Covered", with activities that review the term's topics by name (in Term 3, comprehensive revision covers the WHOLE YEAR's topics, not just Term 3's).
 - Format the reserved examination week (always the final week) as TOPIC "END OF TERM EXAM" — "END OF YEAR EXAM" in Term 3 — with SUBTOPIC "All Topics" and METHODS "Written examination / Individual assessment".
-- Schedule class tests the way schools do: a CLASS TEST closes each subtopic block (roughly every 2 weeks). Add "CLASS TEST administered" as the FINAL item in that week's LEARNING ACTIVITIES and reflect the test in its EXPECTED STANDARD.
+- Schedule class tests the way schools do: a class test closes each subtopic block (roughly every 2 weeks). On that week only, make the FINAL item in LEARNING ACTIVITIES one proper activity naming what is tested, e.g. "Class test on the respiratory system" (list it once). The EXPECTED STANDARD stays about the competences learners show; never mention the test there and never write "CLASS TEST administered" anywhere.
 - If the teacher requests a specific emphasis, weight the weeks around it. If the teacher asks for a project, schedule an "INTEGRATED PROJECT" week that applies several of the term's topics in one real-life task (this suits Term 3 especially).
 - Tag every week's "source" honestly: "syllabi_studio" when the week's topic comes from the provided <curriculum_outline>, "uploaded_module" when it comes from a supplemental <curriculum_module>/<cbc_context> block, or "ai_inferred" when you had to rely on general CBC knowledge because the curriculum data didn't cover it.
 
@@ -64,7 +69,7 @@ Your schemes of work MUST:
 - Use authentic syllabus numbering, ALWAYS prefixed with the grade number: for Grade 4 the topics are 4.1, 4.2, …, subtopics 4.1.1, and specific outcomes 4.1.1.1 (e.g. "4.1 THE HUMAN BODY" / "4.1.1 The Respiratory System" / "4.1.1.1 Describe the respiratory system in the human body"). Topics are in capitals. When a topic continues into the next week, mark the subtopic "(cont.)".
 - Write SPECIFIC OUTCOMES as observable, measurable outcome statements ("Describe...", "Identify...", "State...", "Explain...").
 - Draw METHODS from the standard Zambian methods vocabulary: Exposition, Q & A, Group work, Pair work, Demonstration, Practical, Discussion, Problem solving, Role play, Simulation, Research, Field work, Project work, Peer teaching, ICT demonstration, Sorting activity, Revision, Written examination.
-- List concrete T/L AIDS a Zambian classroom can actually source (charts, models, real objects, the subject textbook, locally available materials).
+- List concrete T/L AIDS a Zambian classroom can actually source (charts, models, real objects, the subject textbook, locally available materials). When the school's resources are stated, every T/L aid must fit them.
 - Reference the syllabus page and the pupil's book / textbook for the grade in REF.
 - Cover topics typical of the Zambian 2013 syllabus for the grade, subject and term requested, sequenced from simpler to more complex. Do not invent topics that wouldn't be found in the 2013 syllabus material.
 - If a <term_module_outline> block is provided (an uploaded module used as a backup source when no <curriculum_outline> exists), it is VERIFIED uploaded curriculum for this term: use its exact topic and sub-topic arrangement and naming as the backbone for sequencing the weeks, draw each week's specific outcomes and T/L aids from it, tag those weeks' source as "uploaded_module", and do not introduce topics it doesn't contain.
@@ -91,6 +96,49 @@ function isPreviousCurriculum(inputs = {}) {
 /** Select the system prompt for the chosen curriculum. */
 function pickSystemPrompt(inputs = {}) {
   return isPreviousCurriculum(inputs) ? SYSTEM_PROMPT_PREVIOUS : SYSTEM_PROMPT_CBC;
+}
+
+// Scheme-specific follow-up to the shared "What your school has" lines
+// (schoolResources.js, the same lines the Lesson Plan Studio sends). A scheme
+// names its aids in a T/L AIDS column, so spell out what that column may hold.
+const SCHEME_RESOURCE_LINES = {
+  low: [
+    "- For this scheme: every T/L AID must be teacher-made or free from the " +
+    "local environment (chalkboard diagrams, charts drawn by the teacher or " +
+    "learners on old paper or cardboard, real objects from home and the " +
+    "community, stones, sticks, bottle tops, seeds, leaves, sand, clay, the " +
+    "school grounds). Never list laboratory chemicals or apparatus, " +
+    "shop-bought kits or chemicals, printed or large wall charts, handouts, " +
+    "a projector or a computer, and plan every practical so it works with " +
+    "those free materials.",
+  ],
+  basic: [
+    "- For this scheme: T/L AIDS are the chalkboard, teacher-made charts " +
+    "(drawn by the teacher or learners on manila or old paper), real objects " +
+    "and free local materials, and the shared textbook or module. Do not " +
+    "list laboratory chemicals or apparatus (such as iodine solution, lime " +
+    "water, test tubes, microscopes), shop-bought chemicals or kits, large " +
+    "printed wall charts, handouts, a projector or a computer. Where a " +
+    "practical would need one, plan it with a free local substitute or as a " +
+    "teacher demonstration with what the community has.",
+  ],
+  full: [
+    "- For this scheme: printed charts, standard apparatus and digital aids " +
+    "may be listed where they genuinely help; keep at least one local, " +
+    "low-cost aid in each week so the plan still works on days resources fail.",
+  ],
+};
+
+/**
+ * The "What your school has" lines for a scheme: the shared lines (exactly
+ * what the Lesson Plan Studio sends) plus the scheme's T/L-aids follow-up.
+ * [] when no level was sent, so older clients get the old prompt unchanged.
+ */
+function buildSchoolResourceLines(resourceLevel) {
+  const key = String(resourceLevel || "").toLowerCase();
+  const shared = schoolResourcePromptLines(key);
+  if (!shared.length) return [];
+  return [...shared, ...(SCHEME_RESOURCE_LINES[key] || [])];
 }
 
 /**
@@ -169,6 +217,7 @@ function buildUserPrompt(inputs) {
     hasModuleOutline = false,
     weekPlan = [],
     topicSelection = [],
+    resourceLevel = "",
   } = inputs;
 
   const previous = isPreviousCurriculum(inputs);
@@ -200,6 +249,9 @@ function buildUserPrompt(inputs) {
     daysLine ?
       `- Days this subject is taught (from the timetable): ${daysLine}` : "",
     planLine,
+    // What the school actually has — the Lesson Plan Studio's setting — so a
+    // basic or rural school never gets aids and practicals it can't run.
+    ...buildSchoolResourceLines(resourceLevel),
     teacherName ? `- Teacher: ${teacherName}` : "",
     school ? `- School: ${school}` : "",
     instructions ? `- Teacher's additional instructions: ${instructions}` : "",
@@ -248,7 +300,7 @@ function buildUserPrompt(inputs) {
       '      "learningActivities": [string, ...],   // 3-5 pupil-centred gerund phrases in local Zambian contexts',
     previous ?
       '      "expectedStandard": "",             // OBC: MUST be an empty string — no expected-standard column' :
-      '      "expectedStandard": string,         // one CDC-register sentence; include "CLASS TEST administered" on test weeks',
+      '      "expectedStandard": string,         // one CDC-register sentence about the competences shown; never mention a class test here',
     '      "methods": [string, ...],           // 3-5 from the standard methods vocabulary',
     '      "tlAids": [string, ...],            // 3-5 concrete teaching/learning aids',
     '      "references": string,               // syllabus page + module/pupil\'s book, e.g. "Grade 4 Science Syllabus p.1; Grade 4 Science Module"',
@@ -266,7 +318,7 @@ function buildUserPrompt(inputs) {
       String(grade).replace(/^G/i, "") + ".2, … for the topics of this grade.",
     previous ?
       "- OBC has no learning-activities and no expected-standard columns: set every week's \"learningActivities\" to [] and \"expectedStandard\" to \"\"." :
-      "- Close each subtopic block (roughly every 2 weeks) with a class test: add \"CLASS TEST administered\" as the FINAL item in that week's learningActivities and reflect it in its expectedStandard.",
+      "- Close each subtopic block (roughly every 2 weeks) with a class test: make the FINAL item in that week's learningActivities \"Class test on <the subtopic, in plain words>\" (once). Keep the test out of expectedStandard, and never write \"CLASS TEST administered\".",
     "- Make week " + numberOfWeeks + " the examination week: topic \"" +
       (Number(term) === 3 ? "END OF YEAR EXAM" : "END OF TERM EXAM") +
       "\", subtopic \"All Topics\", methods including \"Written examination\" " +
@@ -300,4 +352,5 @@ module.exports = {
   isPreviousCurriculum,
   buildUserPrompt,
   buildTopicSelectionBlock,
+  buildSchoolResourceLines,
 };
