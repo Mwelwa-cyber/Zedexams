@@ -16,9 +16,9 @@ export const RESULT_TYPES = ['quiz', 'note', 'paper', 'game']
 
 export const RESULT_TYPE_META = {
   quiz:  { label: 'Quizzes', icon: '📝' },
-  note:  { label: 'Notes',   icon: '📓' },
+  note:  { label: 'Study notes', icon: '📓' },
   paper: { label: 'Past papers', icon: '📄' },
-  game:  { label: 'Games',   icon: '🎮' },
+  game:  { label: 'Educational games', icon: '🎮' },
 }
 
 /** Lower-case, collapse internal whitespace, trim. '' means "no query". */

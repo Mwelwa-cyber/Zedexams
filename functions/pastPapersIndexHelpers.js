@@ -27,6 +27,10 @@ const LIGHT_FIELDS = [
   "isOfficial",
   "sourceConfidence",
   "session",
+  // The paper's own length. The list prints it ("60 min"), so a corrected
+  // time has to reach the index without waiting for the hourly cron.
+  "durationMinutes",
+  "printedSpec",
 ];
 
 /**
@@ -67,9 +71,37 @@ function deriveQuizStatus(data) {
   return quizId ? "attached" : "pending";
 }
 
-/** Project a pastPapers doc down to the lightweight shape the hub renders. */
-function lightEntry(id, data) {
-  const quizStatus = deriveQuizStatus(data);
+/**
+ * Whether a linked quiz can actually be opened by anyone, signed in or not —
+ * the `publicAccess && isPublished` arm of the `quizzes` read rule, which is
+ * what the paper quiz page's first read goes through. A missing quiz is off.
+ */
+function quizIsOpen(quizData) {
+  if (!quizData || typeof quizData !== "object") return false;
+  return quizData.isPublished === true && quizData.publicAccess === true;
+}
+
+/** A whole number of minutes in the window an attempt may run for, or null. */
+function minutesOrNull(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.min(300, Math.max(5, Math.round(n)));
+}
+
+/**
+ * Project a pastPapers doc down to the lightweight shape the hub renders.
+ *
+ * `quizOpen` is what the rebuild read off the linked quiz: `false` means the
+ * quiz exists on paper but is switched off (unpublished or not public), so the
+ * list must not promise it. Such a paper is published as PENDING, exactly as
+ * if no quiz were attached, and carries `quizOff: true` so the reason is
+ * visible in the index. `undefined` (not looked up) leaves the derivation as
+ * it was.
+ */
+function lightEntry(id, data, {quizOpen} = {}) {
+  const derived = deriveQuizStatus(data);
+  const quizOff = derived === "attached" && quizOpen === false;
+  const quizStatus = quizOff ? "pending" : derived;
   const entry = {
     id,
     title: data.title || "",
@@ -92,6 +124,13 @@ function lightEntry(id, data) {
     sourceConfidence: data.sourceConfidence || null,
     session: data.session || null,
   };
+  if (quizOff) entry.quizOff = true;
+  // The paper's length, for the list's "60 min". Only the two rungs that come
+  // from THIS paper travel: the official length is a table the browser holds.
+  const recorded = minutesOrNull(data.durationMinutes ?? data.durationMin);
+  if (recorded) entry.durationMinutes = recorded;
+  const printed = minutesOrNull(data.printedSpec && data.printedSpec.durationMinutes);
+  if (printed) entry.printedSpec = {durationMinutes: printed};
   // paperNumber is optional — omit when absent rather than writing null
   // noise (the hub treats missing the same as null).
   if (data.paperNumber != null) entry.paperNumber = data.paperNumber;
@@ -99,6 +138,30 @@ function lightEntry(id, data) {
   // it to the archive when present; older docs without one simply omit it.
   if (data.slug) entry.slug = data.slug;
   return entry;
+}
+
+/**
+ * paperId → whether its attached quiz is open. Papers with no quiz are absent.
+ * Takes the Firestore handle so it tests against a fake; a failed read throws.
+ */
+async function readQuizOpen(db, paperDocs) {
+  const wanted = [];
+  for (const d of paperDocs) {
+    const data = d.data();
+    if (deriveQuizStatus(data) !== "attached") continue;
+    wanted.push({paperId: d.id, quizId: String(data.quizId).trim()});
+  }
+  const open = new Map();
+  const CHUNK = 100;
+  for (let i = 0; i < wanted.length; i += CHUNK) {
+    const slice = wanted.slice(i, i + CHUNK);
+    const snaps = await db.getAll(
+        ...slice.map((w) => db.collection("quizzes").doc(w.quizId)));
+    snaps.forEach((s, k) => {
+      open.set(slice[k].paperId, s.exists ? quizIsOpen(s.data()) : false);
+    });
+  }
+  return open;
 }
 
 /**
@@ -116,6 +179,8 @@ module.exports = {
   KNOWN_SOURCES,
   OFFICIAL_SOURCES,
   deriveQuizStatus,
+  quizIsOpen,
+  readQuizOpen,
   lightEntry,
   lightSignature,
 };

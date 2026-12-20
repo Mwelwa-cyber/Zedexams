@@ -225,6 +225,7 @@ const COLLECTION_GROUP_COLLECTIONS = [
   //   leaderboards/{grade}/weeks/{weekId}/entries/{uid}       (Daily Quiz)
   //   gamesLeaderboards/{grade}/weeks/{weekId}/entries/{uid}  (Games)
   //   papersLeaderboards/{grade}/weeks/{weekId}/entries/{uid} (Past papers)
+  //   studyHistory/{uid}/entries/{sessionId}                  (Focus room)
   // Each row carries the learner's DISPLAY NAME and their score, so it is
   // their data and it goes. One entry covers both because both name the
   // subcollection `entries` and key it on `uid` — that naming is deliberate
