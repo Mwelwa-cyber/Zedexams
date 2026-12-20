@@ -247,6 +247,9 @@ describe('the quiz end screen', () => {
     mountGame()
     startRound()
     fireEvent.click(options()[0]) // wrong
+    // Time passes while the learner reads the right answer. (The fake clock
+    // only moves when told to, and the round stamps each answer with it.)
+    beat()
     fireEvent.click(screen.getByRole('button', { name: 'Next question' }))
     fireEvent.click(options()[2]); beat()
     fireEvent.click(options()[0]); beat()
