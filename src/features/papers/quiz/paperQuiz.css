@@ -170,27 +170,22 @@
   overflow: hidden;
   min-height: 100dvh;
   padding: calc(var(--pq-safe-t) + 12px) 16px calc(30px + var(--pq-safe-b));
-  background:
-    radial-gradient(130% 68% at 88% 4%, rgba(167, 139, 250, .30) 0%, rgba(167, 139, 250, 0) 60%),
-    radial-gradient(110% 55% at 4% 18%, rgba(139, 124, 246, .20) 0%, rgba(139, 124, 246, 0) 62%),
-    var(--pq-bg);
-}
-:is(body.theme-midnight, html[data-theme='night'] body) .pq .pq-cover {
-  background:
-    radial-gradient(130% 68% at 88% 4%, rgba(124, 92, 246, .26) 0%, rgba(124, 92, 246, 0) 60%),
-    radial-gradient(110% 55% at 4% 18%, rgba(91, 75, 232, .20) 0%, rgba(91, 75, 232, 0) 62%),
-    var(--pq-bg);
+  /* The loading and "Quiz not available" shells. Flat Z-Study canvas (see the
+     Z-Study block under the setup screen); the purple radial wash went with
+     the purple cover, 2026-12-20. */
+  background: var(--pq-bg);
 }
 .pq-cover-inner { position: relative; z-index: 2; }
 
 .pq-icon-btn {
-  width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
+  /* 44px: the smallest tap target a learner gets (2026-12-20; was 42). */
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
   background: var(--pq-surface); color: var(--pq-ink); flex: none;
   box-shadow: var(--pq-shadow-sm); border: 1px solid var(--pq-line);
 }
 .pq-icon-btn.is-ghost {
   background: var(--pq-sunk); color: var(--pq-ink-2); border: 0; box-shadow: none;
-  width: 38px; height: 38px; border-radius: 12px;
+  width: 44px; height: 44px; border-radius: 12px;
 }
 .pq-icon-btn.is-on { background: var(--pq-indigo); color: var(--pq-on-brand); border-color: var(--pq-indigo); }
 
@@ -245,7 +240,7 @@
 .pq-setup-bar-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .pq-back {
   display: inline-flex; align-items: center; gap: 4px; justify-self: start;
-  min-height: 42px; padding: 0 12px 0 6px; border-radius: 12px;
+  min-height: 44px; padding: 0 12px 0 6px; border-radius: 12px;
   font-size: 15px; font-weight: 800; color: var(--pq-ink-2);
 }
 .pq-back:hover { color: var(--pq-ink); background: var(--pq-sunk); }
@@ -258,7 +253,10 @@
 
 .pq-setup-main {
   flex: 1; display: flex; justify-content: center; align-items: flex-start;
-  padding: 20px 14px calc(32px + var(--pq-safe-b));
+  /* 88px under the card: room for the WhatsApp help button a signed-out
+     visitor sees in the bottom-right corner (52px, 16px up), so it never
+     sits on the right end of the Start button at the end of the page. */
+  padding: 20px 14px calc(88px + var(--pq-safe-b));
 }
 .pq-setup-card {
   width: 100%; max-width: 760px; background: var(--pq-surface);
@@ -269,6 +267,93 @@
   .pq-setup-main { padding-top: 40px; }
   .pq-setup-card { padding: 36px 40px 32px; }
 }
+
+/* ── Z-Study look for the setup screen (2026-12-20) ──────────────────────
+ *
+ * The Papers list and the paper page are orange Z-Study; this screen was the
+ * purple quiz palette, so the three steps from list to quiz looked like three
+ * products. The cover (and its loading / error shells) re-declare the tokens
+ * above with the Z-Study values. Only the setup screen: the question screen
+ * (`.pq-runner`), the results and the topic quizzes keep their palette.
+ *
+ * Exam is the orange, Practice the Z-Study blue, and Start is always the deep
+ * orange fill. Contrast, measured: white on #c2410c 5.2:1; #b23a0b on white
+ * 6.0:1 and on the #ffe4d1 wash 4.9:1; #0a5290 on white 8.0:1; Night inks
+ * #ff9a6b / #6cb2ff on #2A2A2C 6.9:1 / 6.5:1. The bright orange #f06122 only
+ * ever sits under an icon, never under words.
+ */
+.pq-setup, .pq-cover {
+  --pq-bg: #edeffd;
+  --pq-surface: #ffffff;
+  --pq-surface-2: #f7f8ff;
+  --pq-sunk: #eef1ff;
+  --pq-line: #e2ddf7;
+  --pq-line-strong: #d3cdee;
+  --pq-ink: #2b2d51;
+  --pq-ink-2: #4a4d75;
+  --pq-ink-3: #5f6592;
+
+  --pq-indigo: #b23a0b;
+  --pq-indigo-600: #9a3412;
+  --pq-indigo-100: #ffe4d1;
+  --pq-grad-exam: linear-gradient(135deg, #ff8a3d 0%, #f06122 100%);
+  --pq-exam-fill: #c2410c;
+  --pq-exam-fill-600: #9a3412;
+
+  --pq-coral: #0c62ab;
+  --pq-coral-600: #0a5290;
+  --pq-coral-100: #e6f0fb;
+  --pq-grad-practice: linear-gradient(135deg, #3b8fd9 0%, #0c62ab 100%);
+
+  --pq-shadow-sm: 0 1px 2px rgba(43, 45, 81, .06);
+  --pq-shadow-md: 0 4px 12px rgba(90, 100, 200, .10);
+}
+:is(body.theme-midnight, html[data-theme='night'] body) :is(.pq-setup, .pq-cover) {
+  --pq-bg: #1C1C1E;
+  --pq-surface: #2A2A2C;
+  --pq-surface-2: #313134;
+  --pq-sunk: #333336;
+  --pq-line: rgba(255, 255, 255, .16);
+  --pq-line-strong: rgba(255, 255, 255, .26);
+  --pq-ink: #f2f2f4;
+  --pq-ink-2: #d0d0d6;
+  --pq-ink-3: #b0b0b6;
+
+  --pq-indigo: #ff9a6b;
+  --pq-indigo-600: #ff8a50;
+  --pq-indigo-100: rgba(255, 122, 47, .2);
+  --pq-exam-fill: #c2410c;
+  --pq-exam-fill-600: #9a3412;
+
+  --pq-coral: #6cb2ff;
+  --pq-coral-600: #6cb2ff;
+  --pq-coral-100: rgba(96, 165, 250, .18);
+
+  --pq-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --pq-shadow-md: 0 4px 12px rgba(0, 0, 0, .28);
+}
+.pq-setup .pq-setup-card { border-width: 1.5px; border-radius: 22px; }
+.pq-setup .pq-mode { border-radius: 18px; }
+/* Start is the deep orange in both modes: the light Practice fill it used
+   (coral) measured 2.8:1 under its white words. */
+.pq-setup .pq-cta { background: var(--pq-exam-fill); box-shadow: 0 8px 18px rgba(240, 97, 34, .30); min-height: 52px; }
+.pq-setup .pq-cta:active { background: var(--pq-exam-fill-600); }
+.pq-setup .pq-cta[disabled] { box-shadow: none; }
+/* The Saved icon in Night: the orange ink (#ff9a6b) under a white icon is
+   2.4:1, so the "on" state uses the fill instead, in both looks. */
+.pq-setup .pq-icon-btn.is-on { background: var(--pq-exam-fill); border-color: var(--pq-exam-fill); }
+/* Learner-facing text is at least 13px on a phone (2026-12-20). */
+.pq-setup .pq-pill { font-size: 13px; letter-spacing: .06em; }
+.pq-setup .pq-weak-pill,
+.pq-setup .pq-mode-locked span,
+.pq-setup .pq-opt-row .pq-t span,
+.pq-setup .pq-fineprint { font-size: 13px; }
+.pq-setup .pq-chip { min-height: 44px; }
+.pq-setup .pq-mode-ico.is-exam { box-shadow: 0 6px 14px rgba(240, 97, 34, .28); }
+.pq-setup .pq-mode-ico.is-practice { box-shadow: 0 6px 14px rgba(12, 98, 171, .24); }
+/* "Back to papers" on the "Quiz not available" shell: the flat fill, not the
+   orange INK, which is light in Night and would put white words on 2.4:1. */
+.pq-cover .pq-cta.is-secondary { background: var(--pq-exam-fill); box-shadow: none; min-height: 52px; }
 
 .pq-setup-head { text-align: center; }
 .pq-pill {
@@ -333,7 +418,9 @@
 .pq-ring-value b { font-size: 21px; font-weight: 900; }
 .pq-ring-value b i { font-style: normal; font-size: 13px; color: var(--pq-ink-3); }
 .pq-ring-value span {
-  font-size: 8.5px; font-weight: 900; color: var(--pq-ink-3); margin-top: 3px; white-space: nowrap;
+  /* 13px, the smallest a learner reads (was 8.5px). The cover's ring says
+     "BEST" and the results ring "YOUR SCORE", which both fit at this size. */
+  font-size: 13px; font-weight: 900; color: var(--pq-ink-3); margin-top: 3px; white-space: nowrap;
 }
 .pq-ring-track { stroke: var(--pq-sunk); }
 
@@ -438,6 +525,13 @@
 .pq-timer.is-warn { background: var(--pq-amber-100); color: var(--pq-amber-ink); }
 .pq-timer.is-danger { background: var(--pq-red-100); color: var(--pq-red); animation: pq-pulse 1.6s ease-in-out infinite; }
 @keyframes pq-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+/* With 44px buttons (2026-12-20) an exam's top bar — back, clock, sound, Aa,
+   review grid — is 335px wide at the old spacing, more than a 320px phone.
+   Tighter gaps there, never smaller buttons. */
+@media (max-width: 359px) {
+  .pq-runner-top { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .pq-timer { padding-left: 10px; padding-right: 10px; }
+}
 .pq-mode-pill {
   padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 900;
   letter-spacing: .06em; text-transform: uppercase;
@@ -656,7 +750,7 @@
 }
 .pq-score-card .pq-ring-value b { font-size: 32px; }
 .pq-score-card .pq-ring-value b i { font-size: 18px; }
-.pq-score-card .pq-ring-value span { font-size: 10px; margin-top: 4px; }
+.pq-score-card .pq-ring-value span { font-size: 13px; margin-top: 4px; }
 .pq-score-sub { font-size: 14px; color: var(--pq-ink-2); margin-top: 6px; font-weight: 700; }
 .pq-score-meta { display: flex; justify-content: center; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
 .pq-score-meta div { font-size: 12.5px; color: var(--pq-ink-3); font-weight: 700; }
