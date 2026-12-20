@@ -120,17 +120,17 @@ describe('LessonPlayer — resume progress', () => {
     localStorage.setItem(KEY, JSON.stringify({ index: 1, complete: false }))
     render(<MemoryRouter><LessonPlayer /></MemoryRouter>)
     // Counter reads "2 / N" — the learner picks up where they left off.
-    expect(await screen.findByText(/^2 \/ \d+$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Slide 2 of \d+$/)).toBeInTheDocument()
   })
 
   it('starts a fresh lesson at slide 1 when no progress is saved', async () => {
     render(<MemoryRouter><LessonPlayer /></MemoryRouter>)
-    expect(await screen.findByText(/^1 \/ \d+$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Slide 1 of \d+$/)).toBeInTheDocument()
   })
 
   it('persists the current slide as the learner advances', async () => {
     render(<MemoryRouter><LessonPlayer /></MemoryRouter>)
-    await screen.findByText(/^1 \/ \d+$/)
+    await screen.findByText(/^Slide 1 of \d+$/)
     // The counter reaching the DOM does NOT mean the ArrowRight listener is
     // attached: it is registered in a passive effect, which React flushes
     // after the commit that findByText observes. Firing the key into that gap
