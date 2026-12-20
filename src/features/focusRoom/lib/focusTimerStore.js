@@ -57,7 +57,19 @@ export function announceCue(cue, late = false) {
 }
 
 /** A new session id: letters and digits only, so it is safe as a document id. */
+let fallbackCounter = 0
+
 export function newSessionId(now = Date.now()) {
-  const rand = Math.random().toString(36).slice(2, 10)
+  let rand = ''
+  const c = typeof globalThis !== 'undefined' ? globalThis.crypto : null
+  if (c && typeof c.getRandomValues === 'function') {
+    const bytes = c.getRandomValues(new Uint8Array(6))
+    rand = Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('')
+  } else {
+    // No Web Crypto (very old engine): the time plus a counter still makes the
+    // id unique on this device, which is all a session id needs.
+    fallbackCounter += 1
+    rand = fallbackCounter.toString(36)
+  }
   return `f${now.toString(36)}${rand}`.replace(/[^A-Za-z0-9]/g, '').slice(0, 40)
 }
