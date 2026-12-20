@@ -190,3 +190,55 @@
   .bee-key { min-height: 50px; }
   .bee-slots span { width: 36px; height: 46px; }
 }
+
+/* ── Computer (2026-12-20) ─────────────────────────────────────────────
+ * The page sat in a 560-640px strip with small type on a computer screen.
+ * From the width the sidebar appears at, the column widens and every line
+ * of type, card and button grows with it. Phones keep the sizes above. */
+@media (min-width: 1000px) {
+  .bee-page { max-width: 780px; gap: 18px; }
+  .bee-card { padding: 26px 28px; gap: 14px; border-radius: 22px; }
+  .bee-head { gap: 16px; }
+  .bee-icon { width: 64px; height: 64px; font-size: 34px; }
+  .bee-icon-big { width: 80px; height: 80px; font-size: 42px; }
+  .bee-title { font-size: 32px; }
+  .bee-h2 { font-size: 21px; }
+  .bee-sub { font-size: 17px; }
+  .bee-note { font-size: 14.5px; }
+  .bee-label { font-size: 13.5px; }
+  .bee-error { font-size: 15.5px; }
+  .bee-chips span { font-size: 14px; padding: 4px 12px; }
+  .bee-row { padding: 16px 20px; min-height: 72px; gap: 16px; border-radius: 18px; }
+  .bee-row-body b { font-size: 18px; }
+  .bee-row-body span { font-size: 15px; }
+  .bee-row-go { font-size: 16px; }
+  .bee-av { width: 48px; height: 48px; font-size: 16px; }
+  .bee-options { gap: 12px; }
+  .bee-option { padding: 16px 20px; border-radius: 16px; }
+  .bee-option b { font-size: 18px; }
+  .bee-option span { font-size: 15px; }
+  .bee-code-input { font-size: 28px; }
+  .bee-code-input::placeholder { font-size: 16px; }
+  .bee-found b { font-size: 18px; }
+  .bee-mycode { font-size: 15.5px; }
+  .bee-mycode b { font-size: 18px; }
+  .bee-btn-quiet { min-height: 52px; font-size: 16.5px; }
+  .bee-page .lhx-btn { min-height: 54px; font-size: 17px; }
+  .bee-link { font-size: 16px; }
+  .bee-steps li { font-size: 16.5px; }
+  .bee-step-n { width: 28px; height: 28px; font-size: 13.5px; }
+  .bee-vs b { font-size: 17px; }
+  .bee-score { font-size: 38px; }
+  .bee-points b { font-size: 22px; }
+  .bee-points span { font-size: 14.5px; }
+  .bee-table { font-size: 16px; }
+  .bee-table th { font-size: 13.5px; }
+  .bee-wordchips span { font-size: 15.5px; }
+  .bee-playhead-body b { font-size: 19px; }
+  .bee-playhead-body span { font-size: 14.5px; }
+  .bee-count { font-size: 15px; }
+  .bee-sentence { font-size: 20px; }
+  .bee-verdict { font-size: 17px; }
+  .bee-slots span { width: 44px; height: 56px; font-size: 26px; }
+  .bee-key { min-height: 58px; font-size: 21px; }
+}

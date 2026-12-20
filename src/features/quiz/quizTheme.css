@@ -357,20 +357,82 @@
   background: var(--bg-subtle); color: var(--text-muted); border: 0; box-shadow: none;
 }
 
-/* On a computer, a question on its own page sits beside its answers:
- * the question (and Zed) on the left, the answer tiles on the right. */
+/* ── Game look (2026-12-20) ───────────────────────────────────────
+ * The quiz now looks like the game quizzes (TimedQuizGame, e.g. "Zambia:
+ * Land & Government"): an orange Q badge beside a large question, then
+ * the A to D answers stacked underneath in soft rounded tiles, on a
+ * computer as on a phone. It replaces the computer layout that put the
+ * answers beside the question, which left most of the screen empty.
+ *
+ * The soft tile EDGE now applies in every reading theme. Before, only the
+ * default ("light") theme got it, so a learner who had picked High
+ * contrast, Sepia or Dark still saw the old 2-3px near-black edges and
+ * hard shadows. Each theme keeps its own colours; only the weight, the
+ * shadow and the shape change. The picked / right / wrong fills of the
+ * other themes stay as index.css draws them (strong fills read in every
+ * theme), and the light theme keeps its soft states from the block above. */
+.quiz-proto .quiz-qbadge {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; height: 30px; padding: 0 9px; margin-top: 2px; border-radius: 10px;
+  background: linear-gradient(135deg, #ff9057, #ff5c39); color: #fff;
+  font-size: 14px; font-weight: 900; letter-spacing: 0.2px; line-height: 1;
+}
+.quiz-proto .quiz-qline { gap: 12px; }
+.quiz-proto .quiz-qline .question-text {
+  font-weight: 800;
+  line-height: calc(var(--quiz-line-height, 1.5) - 0.15);
+}
+.quiz-proto .quiz-answers .answer-text { font-weight: 600; }
+
+.quiz-proto[data-quiz-theme] .zx-opt {
+  border-width: 2px;
+  border-radius: 14px;
+  box-shadow: none;
+  min-height: 60px;
+  padding: 14px 16px;
+}
+/* A quieter edge per theme, written out rather than mixed: an old Android
+   WebView cannot read colour mixing, and its fallback would be the card
+   colour, which would hide the edge. High contrast keeps a black edge,
+   just thinner. */
+.quiz-proto[data-quiz-theme="sepia"] { --quiz-soft-edge: #d6c4a3; }
+.quiz-proto[data-quiz-theme="dark"] { --quiz-soft-edge: #3b4a5f; }
+.quiz-proto[data-quiz-theme="high-contrast"] { --quiz-soft-edge: #000000; }
+.quiz-proto[data-quiz-theme]:not([data-quiz-theme="light"]) .zx-opt:not([data-selected="true"]):not([data-correct="true"]):not([data-wrong="true"]) {
+  border-color: var(--quiz-soft-edge, var(--quiz-border));
+}
+.quiz-proto[data-quiz-theme="high-contrast"] .zx-opt { border-width: 1.5px; }
+.quiz-proto[data-quiz-theme] .zx-opt:hover:not(:disabled) { transform: none; box-shadow: none; }
+.quiz-proto[data-quiz-theme] .zx-opt:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.quiz-proto[data-quiz-theme] .zx-opt .zx-opt-letter {
+  width: var(--quiz-letter-size, 36px);
+  height: var(--quiz-letter-size, 36px);
+  border-radius: 10px;
+  font-size: 15px; font-weight: 900;
+}
+.quiz-proto[data-quiz-theme]:not([data-quiz-theme="light"]) .zx-opt:not([data-selected="true"]):not([data-correct="true"]):not([data-wrong="true"]) .zx-opt-letter {
+  background: transparent;
+  border: 2px solid var(--quiz-soft-edge, var(--quiz-border));
+}
+.quiz-proto .opt-grid { gap: var(--quiz-answer-gap, 12px); }
+
+/* The card of a question on its own page: the game card's roomier padding
+   and rounder corners. */
+.quiz-proto .quiz-single > .quiz-qcard { border-radius: 22px; padding: 20px; }
+@media (min-width: 640px) {
+  .quiz-proto .quiz-single > .quiz-qcard { padding: 28px 32px; }
+}
+
+/* On a computer the question is larger, as in the game (text-3xl), and the
+   column is the game card's width. Everything stays stacked. */
 @media (min-width: 1024px) {
-  .quiz-proto .quiz-single:has(> .quiz-qcard > .quiz-answers) { max-width: 64rem; }
-  .quiz-proto .quiz-single > .quiz-qcard:has(> .quiz-answers) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 28px;
-    align-items: start;
-    padding: 24px;
+  .quiz-proto .quiz-single { max-width: 52rem; }
+  .quiz-proto .quiz-qline .question-text {
+    font-size: calc(1.75rem * var(--quiz-text-scale, 1));
   }
-  .quiz-proto .quiz-single > .quiz-qcard:has(> .quiz-answers) > * { grid-column: 1; }
-  .quiz-proto .quiz-single > .quiz-qcard:has(> .quiz-answers) > .quiz-answers {
-    grid-column: 2; grid-row: 1 / span 12; margin-top: 0;
+  .quiz-proto .quiz-answers .answer-text {
+    font-size: calc(1.2rem * var(--quiz-text-scale, 1));
   }
-  .quiz-proto .quiz-single:has(> .quiz-qcard > .quiz-answers) > .quiz-zed { max-width: calc(50% - 14px); }
+  .quiz-proto .quiz-qbadge { min-width: 46px; height: 34px; font-size: 15px; margin-top: 4px; }
+  .quiz-proto[data-quiz-theme] .zx-opt { min-height: 66px; padding: 16px 18px; }
 }
