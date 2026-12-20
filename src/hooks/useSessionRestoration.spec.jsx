@@ -53,16 +53,41 @@ describe('useSessionRestoration', () => {
     expect(result.current.stage).toBe('loading-dashboard')
   })
 
-  it('reports offline when the browser starts offline', () => {
+  // Offline is not terminal on its own: a signed-in device usually has its
+  // session and profile saved, so the page can open from saved work. The
+  // offline card only shows once the short offline window runs out with
+  // nothing loaded (2026-12-20, the operator's offline-reload report).
+  it('keeps working when the browser starts offline, and shows offline only after the short window', () => {
+    vi.useFakeTimers()
     setOnline(false)
     const { result } = renderHook(() =>
       useSessionRestoration({ currentUser: null, userProfile: null, retry: vi.fn() }),
     )
-    expect(result.current.stage).toBe('offline')
+    expect(result.current.stage).toBe('restoring-auth')
     expect(result.current.isOffline).toBe(true)
+    act(() => { vi.advanceTimersByTime(4_999) })
+    expect(result.current.stage).toBe('restoring-auth')
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(result.current.stage).toBe('offline')
+    vi.useRealTimers()
   })
 
-  it('flips to offline on the browser offline event and back on online', () => {
+  it('opens from saved data while offline: no offline card when the profile arrives in time', () => {
+    vi.useFakeTimers()
+    setOnline(false)
+    const { result, rerender } = renderHook(
+      (props) => useSessionRestoration({ retry: vi.fn(), ...props }),
+      { initialProps: { currentUser: null, userProfile: null } },
+    )
+    act(() => { vi.advanceTimersByTime(1_000) })
+    rerender({ currentUser: USER, userProfile: PROFILE })
+    expect(result.current.stage).toBe('loading-dashboard')
+    expect(result.current.stage).not.toBe('offline')
+    vi.useRealTimers()
+  })
+
+  it('goes offline mid-wait: keeps working, then the offline card, and retries once on reconnect', () => {
+    vi.useFakeTimers()
     const retry = vi.fn().mockResolvedValue()
     const { result } = renderHook(() =>
       useSessionRestoration({ currentUser: USER, userProfile: null, retry }),
@@ -70,12 +95,16 @@ describe('useSessionRestoration', () => {
     expect(result.current.stage).toBe('loading-profile')
 
     act(() => { setOnline(false); window.dispatchEvent(new Event('offline')) })
+    expect(result.current.stage).toBe('loading-profile')
+    act(() => { vi.advanceTimersByTime(5_000) })
     expect(result.current.stage).toBe('offline')
 
     // Connection restored → auto-retry exactly once.
     act(() => { setOnline(true); window.dispatchEvent(new Event('online')) })
     expect(result.current.isOffline).toBe(false)
+    expect(result.current.stage).toBe('loading-profile')
     expect(retry).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 
   it('shows timeout after the configured window while still working', () => {
