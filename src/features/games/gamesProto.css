@@ -1236,6 +1236,12 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-kz-opt.is-ok { border-color: #009e73; background: #e7f5f0; color: #04674c; }
 .lhx-kz-opt.is-no { border-color: #d55e00; background: #fdeee4; color: #8f3f00; }
 .lhx-kz-opt-g { width: 22px; flex: 0 0 auto; font-size: 15px; }
+.lhx-kz-opt-t { flex: 1 1 0; min-width: 0; }
+.lhx-kz-opt.is-ok .lhx-opt-letter { background: #009e73; color: #fff; }
+.lhx-kz-opt.is-no .lhx-opt-letter { background: #d55e00; color: #fff; }
+/* The Next button inside Know Zambia's feedback (the question modes wait for
+   the learner, like every other game). */
+.lhx-kz-next { margin-top: 10px; }
 
 .lhx-kz-names {
   display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;

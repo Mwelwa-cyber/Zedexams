@@ -38,8 +38,16 @@ const VIEW_MAIN = ZAMBIA_PROVINCES_GEO.viewBox || '0 0 100 81.5'
    back rather than shrinking the map for every other mode. */
 const VIEW_WORLD = '-27 -23 154 130'
 
-/** Feedback block — the same shape in every mode. */
-function Feedback({ feedback }) {
+/**
+ * Feedback block — the same shape in every mode.
+ *
+ * In the three question modes (capitals, odd one out, ceremonies) it carries
+ * the Next button: the round waits for the learner, as every other game does,
+ * instead of moving on after a couple of seconds whether or not the fact was
+ * read. `onNext` is null where a mode moves on by its own play (the journey,
+ * the neighbours), and then there is no button.
+ */
+function Feedback({ feedback, onNext = null, nextLabel = 'Next question' }) {
   if (!feedback) return null
   const glyph = feedback.tone === 'ok' ? '✓' : feedback.tone === 'no' ? '✗' : '•'
   return (
@@ -51,6 +59,9 @@ function Feedback({ feedback }) {
             <span>{feedback.title}</span>
           </div>
           <div className="lhx-kz-fb-body">{feedback.body}</div>
+          {onNext && (
+            <button type="button" className="lhx-wp-next lhx-kz-next" onClick={onNext}>{nextLabel}</button>
+          )}
         </div>
       </ZSays>
     </div>
@@ -71,6 +82,8 @@ function useRound({ steps, onEnd }) {
   const [score, setScore] = useState(0)
   const [pass, setPass] = useState(1)
   const [feedback, setFeedback] = useState(null)
+  // What the Next button does, while a question mode is waiting for it.
+  const [afterNext, setAfterNext] = useState(null)
 
   const missed = useRef([])
   const stats = useRef({ combo: 1, peakCombo: 1, solved: 0, misses: 0 })
@@ -125,7 +138,20 @@ function useRound({ steps, onEnd }) {
     endRound(finalScore)
   }
 
+  /** Wait for the learner's Next tap, then run `fn` (which advances). */
+  const waitForNext = (fn) => setAfterNext(() => fn)
+  const goNext = () => {
+    const fn = afterNext
+    setAfterNext(null)
+    if (fn) fn()
+  }
+  // The last question of the round, with nothing left to replay.
+  const isLast = index + 1 >= queue.length && !(pass === 1 && missed.current.length)
+
   return {
+    waitForNext,
+    onNext: afterNext ? goNext : null,
+    nextLabel: isLast ? 'See my score' : 'Next question',
     step: queue[index],
     index,
     total: queue.length,
@@ -185,7 +211,7 @@ export function CapitalScreen({ game, geo, onExit, onEnd }) {
       setMarks({ [step.answer]: 'ok' })
       setSettled(true)
       round.setFeedback({ tone: 'ok', title: `${nameIn(ZAMBIA_PROVINCES_GEO, step.answer)} — correct`, body: step.fact })
-      round.later(() => { setMarks({}); setSettled(false); round.advance(next) }, 2200)
+      round.waitForNext(() => { setMarks({}); setSettled(false); round.advance(next) })
     } else {
       playWrong()
       round.penalise(step)
@@ -196,7 +222,7 @@ export function CapitalScreen({ game, geo, onExit, onEnd }) {
         title: `It is ${nameIn(ZAMBIA_PROVINCES_GEO, step.answer)}`,
         body: `You tapped ${nameIn(ZAMBIA_PROVINCES_GEO, code)}. ${step.hint}`,
       })
-      round.later(() => { setMarks({}); setSettled(false); round.advance(round.score) }, 2600)
+      round.waitForNext(() => { setMarks({}); setSettled(false); round.advance(round.score) })
     }
   }
 
@@ -221,7 +247,7 @@ export function CapitalScreen({ game, geo, onExit, onEnd }) {
         <b>{step.town}</b> is the capital of which province?
         <span className="lhx-kz-ask-sub">Tap the province on the map</span>
       </div>
-      <Feedback feedback={round.feedback} />
+      <Feedback feedback={round.feedback} onNext={round.onNext} nextLabel={round.nextLabel} />
     </>
   )
 }
@@ -382,7 +408,7 @@ export function OddOneOutScreen({ game, geo, onExit, onEnd }) {
             body: `You tapped ${nameIn(ZAMBIA_PROVINCES_GEO, code)}, which does belong with the other two. ${step.why}`,
           },
     )
-    round.later(() => { setMarks({}); setSettled(false); round.advance(next) }, 3200)
+    round.waitForNext(() => { setMarks({}); setSettled(false); round.advance(next) })
   }
 
   // Four lit, six dimmed — and the dimmed six are excluded from the markup, so
@@ -411,7 +437,7 @@ export function OddOneOutScreen({ game, geo, onExit, onEnd }) {
         </span>
         <span className="lhx-kz-ask-sub">Tap one of the four lit provinces</span>
       </div>
-      <Feedback feedback={round.feedback} />
+      <Feedback feedback={round.feedback} onNext={round.onNext} nextLabel={round.nextLabel} />
     </>
   )
 }
@@ -526,7 +552,7 @@ export function CeremonyScreen({ game, geo, onExit, onEnd }) {
   const settle = (right, feedback, next) => {
     setSettled(true)
     round.setFeedback(feedback)
-    round.later(() => { setMarks({}); setPicked(null); setSettled(false); round.advance(next) }, right ? 2600 : 3200)
+    round.waitForNext(() => { setMarks({}); setPicked(null); setSettled(false); round.advance(next) })
   }
 
   const tapProvince = (code) => {
@@ -586,7 +612,7 @@ export function CeremonyScreen({ game, geo, onExit, onEnd }) {
         /* Two of the three questions are deliberately OFF the map. A learner
            who only ever taps a map stops reading the question. */
         <div className="lhx-kz-opts">
-          {step.options.map((option) => {
+          {step.options.map((option, i) => {
             const mark = !picked ? '' : option === step.answer ? 'is-ok' : picked === option ? 'is-no' : ''
             return (
               <button
@@ -596,16 +622,19 @@ export function CeremonyScreen({ game, geo, onExit, onEnd }) {
                 disabled={settled}
                 onClick={() => pickOption(option)}
               >
-                <span className="lhx-kz-opt-g" aria-hidden="true">
-                  {!picked ? '·' : option === step.answer ? '✓' : picked === option ? '✗' : '·'}
-                </span>
-                {option}
+                {/* A, B, C by place, as in the other games; the tick or cross
+                    follows once an answer is in. Both are for the eye only. */}
+                <span className="lhx-opt-letter" aria-hidden="true">{'ABCD'[i] || '•'}</span>
+                <span className="lhx-kz-opt-t">{option}</span>
+                {picked && (option === step.answer || picked === option) && (
+                  <span className="lhx-kz-opt-g" aria-hidden="true">{option === step.answer ? '✓' : '✗'}</span>
+                )}
               </button>
             )
           })}
         </div>
       )}
-      <Feedback feedback={round.feedback} />
+      <Feedback feedback={round.feedback} onNext={round.onNext} nextLabel={round.nextLabel} />
     </>
   )
 }
