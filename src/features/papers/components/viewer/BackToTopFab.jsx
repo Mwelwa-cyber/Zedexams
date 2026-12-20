@@ -28,7 +28,7 @@ function BackToTopFab() {
       type="button"
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-5 right-5 z-20 w-12 h-12 rounded-full bg-black/75 text-white text-xl font-black shadow-elev-lg hover:bg-black/90 flex items-center justify-center"
+      className="zx-hide-on-keyboard fixed bottom-5 right-5 z-20 w-12 h-12 rounded-full bg-black/75 text-white text-xl font-black shadow-elev-lg hover:bg-black/90 flex items-center justify-center"
     >
       ↑
     </button>
