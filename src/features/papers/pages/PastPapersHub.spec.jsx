@@ -9,12 +9,15 @@
  * redesign moved the timetable to a quiet link at the foot of the list; the
  * link is still DROPPED for an account that cannot open the page.
  *
- * The list: papers grouped by year, newest first, one row per subject, a row
- * opening to its papers (or, with one paper, opening that paper); the source
- * switch, the year picker and the subject chips narrow it. Carry on offers
- * only a run the learner can continue.
+ * The list (2026-12-20, the owner's two chosen looks): papers grouped by year,
+ * newest first. On a phone (Look A) one row per paper with one button —
+ * Start, Carry on or Try again — and on a computer (Look B, from the learner
+ * shell's 1000px line) the same papers as covers. The source switch, the year
+ * (picker on a phone, chips on a computer) and the subject chips narrow it.
+ * Carry on, on the card at the top and on a paper's own row, offers only a run
+ * the learner can continue; a paper with no ready quiz never offers Start.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -56,8 +59,20 @@ vi.mock('../services/papersBoardService', () => ({
 import PastPapersHub from './PastPapersHub'
 
 const year = (y) => screen.getByRole('region', { name: y })
-const row = (y, name) => within(year(y)).getByRole('button', { name: new RegExp(name) })
-const link = (y, name) => within(year(y)).getByRole('link', { name: new RegExp(name) })
+// A paper's row (phone) or cover (computer): the list item holding its name.
+const card = (y, name) => within(year(y)).getByRole('link', { name }).closest('li')
+const action = (y, name) => within(card(y, name)).getAllByRole('link').at(-1)
+const hrefs = (y) => within(year(y)).getAllByRole('link').map((a) => a.getAttribute('href'))
+
+// Look B mounts only where the shell has its sidebar (1000px and wider).
+function asComputer() {
+  window.matchMedia = vi.fn((query) => ({
+    matches: query === '(min-width: 1000px)',
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+}
 
 const timetableLink = () => screen.queryByRole('link', { name: /ECZ exam timetable/i })
 
@@ -77,6 +92,10 @@ beforeEach(() => {
   mockRecord.value = { submitted: [], live: [], practice: [] }
   mockRecord.calls = []
   window.localStorage.clear()
+})
+
+afterEach(() => {
+  delete window.matchMedia
 })
 
 describe('PastPapersHub exam-timetable link', () => {
@@ -106,54 +125,64 @@ describe('PastPapersHub exam-timetable link', () => {
   })
 })
 
-describe('PastPapersHub list', () => {
-  it('groups papers by year, newest first; a one-paper subject opens its paper directly', async () => {
+describe('PastPapersHub list on a phone (Look A)', () => {
+  it('groups papers by year, newest first, one row per paper with its own button', async () => {
     mount()
     const years = await screen.findAllByRole('heading', { level: 2 })
     expect(years.map((h) => h.textContent)).toEqual(['2025', '2023'])
     expect(screen.getByRole('status')).toHaveTextContent('4 papers · Grade 7 · newest first')
-    // English has one paper in 2025: its row is the paper, with no expand step.
-    const english = link('2025', 'English')
-    expect(english).toHaveAttribute('href', '/papers/e25')
-    expect(english).not.toHaveAttribute('aria-expanded')
+    expect(within(year('2025')).getByText('3 papers')).toBeInTheDocument()
+    // Each paper is a row: its name opens the paper, its button the quiz.
+    expect(hrefs('2025')).toEqual([
+      '/papers/e25', '/papers/e25/quiz',
+      '/papers/m25', '/papers/m25/quiz',
+      '/papers/m25p', '/papers/m25p',
+    ])
+    const english = card('2025', 'English 2025, ECZ')
     expect(english).toHaveTextContent('ECZ')
-    expect(english).toHaveTextContent('2025 · Paper 1 · 60 questions')
-    // Mathematics has two: it expands, and as the newest year's first subject
-    // with more than one paper it starts open.
-    const maths = row('2025', 'Mathematics')
-    expect(maths).toHaveAttribute('aria-expanded', 'true')
-    expect(maths).toHaveTextContent('2 papers · ECZ and PRISCA mock')
-    expect(within(year('2025')).getAllByRole('link').map((a) => a.getAttribute('href')))
-      .toEqual(['/papers/e25', '/papers/m25', '/papers/m25p'])
-    expect(link('2023', 'Mathematics')).toHaveAttribute('href', '/papers/m23')
+    expect(english).toHaveTextContent('60 questions')
+    expect(english).toHaveTextContent('Not started')
+    expect(action('2025', 'English 2025, ECZ')).toHaveAccessibleName('Start: English 2025, ECZ')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz')
   })
 
-  it('names paper rows by source and year, never a bare "Paper"', async () => {
+  it('shows the paper number only where a subject has two papers from one source', async () => {
+    mockPapers.rows = [
+      ...PAPERS,
+      { id: 'm25b', grade: '7', subject: 'mathematics', year: 2025, source: 'ecz', paperNumber: 2, quizId: 'q9', quizStatus: 'attached', questionCount: 40 },
+    ]
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    const m25 = within(year('2025')).getAllByRole('link').find((a) => a.getAttribute('href') === '/papers/m25')
-    expect(m25).toHaveTextContent('ECZ2025 · Paper 1')
-    const m25p = within(year('2025')).getAllByRole('link').find((a) => a.getAttribute('href') === '/papers/m25p')
-    expect(m25p).toHaveTextContent('PRISCA mock2025 · Paper 1')
+    expect(card('2025', 'English 2025, ECZ')).not.toHaveTextContent('Paper 1')
+    const ecz = within(year('2025')).getAllByRole('link', { name: /^Start: Mathematics 2025, ECZ/ })
+    expect(ecz.map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Start: Mathematics 2025, ECZ, Paper 1',
+      'Start: Mathematics 2025, ECZ, Paper 2',
+    ])
   })
 
-  it('says read only once on a paper with no ready quiz', async () => {
+  it('says read only once on a paper with no ready quiz, and offers the paper, never Start', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    const m25p = within(year('2025')).getAllByRole('link').find((a) => a.getAttribute('href') === '/papers/m25p')
+    const button = within(year('2025')).getByRole('link', { name: 'Read paper: Mathematics 2025, PRISCA mock' })
+    expect(button).toHaveAttribute('href', '/papers/m25p')
+    const m25p = button.closest('li')
     expect(within(m25p).getByText('Read only, quiz coming soon')).toBeInTheDocument()
     expect(within(m25p).queryByText('Read only')).not.toBeInTheDocument()
+    expect(within(m25p).queryByText('Not started')).not.toBeInTheDocument()
+    expect(within(m25p).queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument()
   })
 
-  it('lists a paper whose quiz is switched off as read only, not New', async () => {
+  it('lists a paper whose quiz is switched off as read only, not Not started', async () => {
     // The index publishes an off quiz as pending (functions/pastPapersIndexHelpers.js).
     mockPapers.rows = [
       { id: 'ss18', grade: '7', subject: 'social-studies', year: 2018, source: 'ecz', quizId: null, quizStatus: 'pending', quizOff: true, durationMinutes: 60 },
     ]
     mount()
-    const ss = await screen.findByRole('link', { name: /Social Studies/ })
+    const ss = (await screen.findByRole('link', { name: 'Social Studies 2018, ECZ' })).closest('li')
     expect(ss).toHaveTextContent('Read only, quiz coming soon')
-    expect(within(ss).queryByText('New')).not.toBeInTheDocument()
+    expect(within(ss).queryByText('Not started')).not.toBeInTheDocument()
+    expect(within(ss).queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument()
   })
 
   it('shows the paper\'s own time, and "about" when the paper does not state one', async () => {
@@ -163,20 +192,9 @@ describe('PastPapersHub list', () => {
     ]
     mount()
     await screen.findByRole('heading', { name: '2018' })
-    expect(link('2018', 'Social Studies')).toHaveTextContent('2018 · 60 min')
-    expect(link('2018', 'Social Studies')).not.toHaveTextContent('75')
-    expect(link('2017', 'Social Studies')).toHaveTextContent('2017 · about 75 min')
-  })
-
-  it('closes the open subject row when tapped, and opens it again', async () => {
-    mount()
-    await screen.findByRole('heading', { name: '2025' })
-    const maths = row('2025', 'Mathematics')
-    fireEvent.click(maths)
-    expect(maths).toHaveAttribute('aria-expanded', 'false')
-    expect(within(year('2025')).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/papers/e25'])
-    fireEvent.click(maths)
-    expect(maths).toHaveAttribute('aria-expanded', 'true')
+    expect(card('2018', 'Social Studies 2018, ECZ')).toHaveTextContent('60 min')
+    expect(card('2018', 'Social Studies 2018, ECZ')).not.toHaveTextContent('75')
+    expect(card('2017', 'Social Studies 2017, ECZ')).toHaveTextContent('about 75 min')
   })
 
   it('narrows to one source with the switch', async () => {
@@ -188,17 +206,13 @@ describe('PastPapersHub list', () => {
     expect(screen.queryByRole('heading', { name: '2023' })).not.toBeInTheDocument()
   })
 
-  it('narrows to one subject with a chip, opens its rows, and a tapped row still closes', async () => {
+  it('narrows to one subject with a chip', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     const chips = screen.getByRole('group', { name: 'Subject' })
     fireEvent.click(within(chips).getByRole('button', { name: 'Mathematics' }))
     expect(screen.getByRole('status')).toHaveTextContent('3 papers · Grade 7')
-    const maths = row('2025', 'Mathematics')
-    expect(maths).toHaveAttribute('aria-expanded', 'true')
-    // The bug: with a filter on, a row could never close.
-    fireEvent.click(maths)
-    expect(maths).toHaveAttribute('aria-expanded', 'false')
+    expect(within(year('2025')).queryByRole('link', { name: 'English 2025, ECZ' })).not.toBeInTheDocument()
   })
 
   it('offers Show all papers when a choice leaves nothing', async () => {
@@ -219,20 +233,26 @@ describe('PastPapersHub list', () => {
     expect(screen.queryByRole('link', { name: /Carry on/ })).not.toBeInTheDocument()
   })
 
-  it('carries on an exam under way, opening the quiz in exam mode', async () => {
+  it('carries on an exam under way, on the card and on the paper\'s row, in exam mode', async () => {
     mockAuth.currentUser = { uid: 'u1' }
     mockAuth.userProfile = { role: 'learner', grade: '7' }
     mockAuth.isLearner = true
     mockRecord.value = {
-      submitted: [],
+      submitted: [{ paperId: 'm25', score: { percent: 40 } }],
       live: [{ paperId: 'm25', mode: 'exam', status: 'in_progress', startedAtMs: Date.now() - 1000, expiresAtMs: Date.now() + 3_600_000, answers: { a: 0, b: 1 }, score: { total: 50 } }],
       practice: [],
     }
     mount()
-    const carry = await screen.findByRole('link', { name: /Carry on/ })
+    const carry = await screen.findByRole('link', { name: /Carry on where you left off/ })
     expect(carry).toHaveAttribute('href', '/papers/m25/quiz?mode=exam')
     expect(carry).toHaveTextContent('Mathematics · ECZ 2025 · Paper 1')
-    expect(carry).toHaveTextContent('Exam · question 3 of 50')
+    expect(carry).toHaveTextContent('Exam · question 3 of 50 · last opened today')
+    // The row: a run under way wins over an older score.
+    const rowButton = within(year('2025')).getByRole('link', { name: 'Carry on: Mathematics 2025, ECZ' })
+    expect(rowButton).toHaveAttribute('href', '/papers/m25/quiz?mode=exam')
+    expect(rowButton.closest('li')).toHaveTextContent('Question 3 of 50')
+    // Every other paper starts fresh.
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Start')
   })
 
   it('carries on a practice run in practice mode, and never one on a paper with no ready quiz', async () => {
@@ -245,35 +265,44 @@ describe('PastPapersHub list', () => {
       practice: [{ paperId: 'm23', lastQuestionN: 12, answered: { a: 0 } }],
     }
     mount()
-    const carry = await screen.findByRole('link', { name: /Carry on/ })
+    const carry = await screen.findByRole('link', { name: /Carry on where you left off/ })
     expect(carry).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
     expect(carry).toHaveTextContent('Practice · question 12')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(card('2023', 'Mathematics 2023, ECZ')).toHaveTextContent('Question 12 of 50')
+    expect(within(year('2025')).queryByRole('link', { name: /^Carry on:/ })).not.toBeInTheDocument()
   })
 
-  it('labels each paper with the learner\'s best score, where they are, or new', async () => {
+  it('labels each paper with the learner\'s best score, or not started', async () => {
     mockAuth.currentUser = { uid: 'u1' }
     mockAuth.userProfile = { role: 'learner', grade: '7' }
     mockAuth.isLearner = true
     mockRecord.value = {
       submitted: [{ paperId: 'm25', score: { percent: 68 } }, { paperId: 'm25', score: { percent: 51 } }],
       live: [],
-      // Eleven answered: carry on from question 12 (the list reads practice
-      // and exam the same way, as the question after those answered).
-      practice: [{ paperId: 'm23', lastQuestionN: 11, answered: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`q${i + 1}`, 0])) }],
+      practice: [],
     }
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(await within(year('2025')).findByText('Best 68%')).toBeInTheDocument()
-    expect(within(link('2023', 'Mathematics')).getByText('Question 12')).toBeInTheDocument()
-    expect(within(link('2025', 'English')).getByText('New')).toBeInTheDocument()
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAccessibleName('Try again: Mathematics 2025, ECZ')
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
+    expect(within(card('2025', 'English 2025, ECZ')).getByText('Not started')).toBeInTheDocument()
     expect(mockRecord.calls).toEqual(['u1'])
   })
 
   it('makes no record read for a signed-out visitor', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    expect(within(year('2025')).getAllByText('New').length).toBeGreaterThan(0)
+    expect(within(year('2025')).getAllByText('Not started').length).toBeGreaterThan(0)
     expect(mockRecord.calls).toEqual([])
+  })
+
+  it('records the opened paper in the device\'s recent list', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    fireEvent.click(action('2025', 'English 2025, ECZ'))
+    expect(JSON.parse(window.localStorage.getItem('zx_recent_papers'))).toEqual(['e25'])
   })
 
   it('gives a signed-out visitor the brand row, which the CSS keeps to phones', async () => {
@@ -289,5 +318,43 @@ describe('PastPapersHub list', () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(document.querySelector('header.zs-pp-brandrow')).toBeNull()
+  })
+})
+
+describe('PastPapersHub list on a computer (Look B)', () => {
+  it('draws the papers as covers under "<year> papers", with year chips for the picker', async () => {
+    asComputer()
+    mount()
+    const years = await screen.findAllByRole('heading', { level: 2 })
+    expect(years.map((h) => h.textContent)).toEqual(['2025 papers', '2023 papers'])
+    expect(document.querySelector('.zs-pp-covers')).not.toBeNull()
+    expect(document.querySelector('.zs-pp-rows')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Year' })).not.toBeInTheDocument()
+    const cover = card('2025', 'Mathematics 2025, ECZ')
+    expect(cover).toHaveTextContent('ECZ')
+    expect(cover).toHaveTextContent('50 questions')
+    expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
+    // A read-only paper is a cover too, and still offers no Start.
+    expect(within(year('2025')).getByRole('link', { name: 'Read paper: Mathematics 2025, PRISCA mock' })).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2023' }))
+    expect(screen.getByRole('status')).toHaveTextContent('1 paper · Grade 7')
+    expect(screen.queryByRole('heading', { name: '2025 papers' })).not.toBeInTheDocument()
+  })
+
+  it('shows the best score and a run to carry on on the cover', async () => {
+    asComputer()
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    mockRecord.value = {
+      submitted: [{ paperId: 'e25', score: { percent: 81 } }],
+      live: [],
+      practice: [{ paperId: 'm23', lastQuestionN: 12, answered: { a: 0 } }],
+    }
+    mount()
+    expect(await within(await screen.findByRole('region', { name: '2025' })).findByText('Best 81%')).toBeInTheDocument()
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Try again')
+    expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23/quiz?mode=practice')
+    expect(screen.getByRole('link', { name: /Carry on where you left off/ })).toBeInTheDocument()
   })
 })
