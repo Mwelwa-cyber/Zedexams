@@ -10,6 +10,20 @@
  * be told "right" and marked wrong. The test pins the two together.
  */
 
+/**
+ * The one grade Spelling Bee challenges serve: the spelling bank is Grade 7
+ * (src/data/spellingBank.js SPELLING_GRADE). Kept here, not imported from the
+ * bank, so the games hub can check it without loading 879 words. The server's
+ * copy is functions/spellingBee/beeWords.js BEE_WORDS_GRADE; the test pins
+ * all three together.
+ */
+export const BEE_GRADE = 7
+
+/** May this learner see the Spelling Bee entry? Only in the grade it serves. */
+export function beeOpenForGrade(grade) {
+  return Number(grade) === BEE_GRADE
+}
+
 /** Lower-case letters only — the same tidy the server marks with. */
 export function normaliseAnswer(raw) {
   return String(raw == null ? '' : raw).toLowerCase().replace(/[^a-z]/g, '').slice(0, 40)

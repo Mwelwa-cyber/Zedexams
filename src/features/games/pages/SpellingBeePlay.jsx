@@ -111,6 +111,17 @@ export default function SpellingBeePlay() {
     }
   }, [practise, challengeId, navigate])
 
+  // A reload after the last word but before the round reached the server
+  // leaves every answer saved on the device and nothing sent. Send it once,
+  // here, or the screen waits on "Sending your round…" for ever. A retry the
+  // server already has is harmless: it hands back the challenge as it stands.
+  const resent = useRef(false)
+  useEffect(() => {
+    if (practise || !view || !finished || sending || error || resent.current) return
+    resent.current = true
+    send(answers)
+  }, [practise, view, finished, sending, error, answers, send])
+
   const check = useCallback(() => {
     if (!item || checked || !typed) return
     const right = isRight(item.word, typed)

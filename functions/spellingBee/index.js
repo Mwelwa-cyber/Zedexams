@@ -287,7 +287,18 @@ async function readChallengeFor(db, uid, id) {
   return {ref, id: challengeId, data};
 }
 
+/**
+ * The caller may still take part. Checked again on every challenge read and
+ * round, not only when a challenge is sent: a guardian who switches
+ * challenges off after one has arrived must stop it being played.
+ */
+async function requireStillAllowed(db, uid) {
+  const me = await requireBeePlayer(db, uid);
+  if (!me.ok) fail("failed-precondition", me.reason);
+}
+
 async function actionGet(db, uid, data, nowMs) {
+  await requireStillAllowed(db, uid);
   const row = await readChallengeFor(db, uid, data?.id);
   await closeExpired([row], nowMs);
   return {challenge: core.buildView(row.id, row.data, uid, nowMs)};
@@ -296,6 +307,7 @@ async function actionGet(db, uid, data, nowMs) {
 async function actionSubmit(db, uid, data, nowMs) {
   const answers = Array.isArray(data?.answers) ? data.answers.slice(0, core.BEE_WORD_COUNT) : null;
   if (!answers) fail("invalid-argument", "bad_answers");
+  await requireStillAllowed(db, uid);
   const {ref, id} = await readChallengeFor(db, uid, data?.id);
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);

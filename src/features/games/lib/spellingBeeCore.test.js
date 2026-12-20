@@ -12,10 +12,13 @@ import { createRequire } from 'node:module'
 import {
   normaliseAnswer, isRight, tidyCode, formatBeeTime, initials, screenFor,
   groupChallenges, resultHeadline, finishedLine, reasonText, splitSentence,
+  BEE_GRADE, beeOpenForGrade,
 } from './spellingBeeCore.js'
+import { SPELLING_GRADE } from '../../../data/spellingBank.js'
 
 const require = createRequire(import.meta.url)
 const server = require('../../../../functions/spellingBee/spellingBeeCore.js')
+const { BEE_WORDS_GRADE } = require('../../../../functions/spellingBee/beeWords.js')
 
 let passed = 0
 function test(name, fn) {
@@ -91,6 +94,15 @@ test('every refusal the server can send has words', () => {
 test('splitSentence finds the gap', () => {
   assert.deepEqual(splitSentence('We marked it on the ___.'), { before: 'We marked it on the ', after: '.', hasGap: true })
   assert.equal(splitSentence('no gap').hasGap, false)
+})
+
+test('the hub entry shows only in the grade the bank serves, and all three copies agree', () => {
+  assert.equal(BEE_GRADE, SPELLING_GRADE)
+  assert.equal(BEE_GRADE, BEE_WORDS_GRADE)
+  assert.equal(beeOpenForGrade(7), true)
+  assert.equal(beeOpenForGrade('7'), true)
+  assert.equal(beeOpenForGrade(6), false)
+  assert.equal(beeOpenForGrade(null), false)
 })
 
 console.log(`spellingBeeCore (client): ${passed} passed`)
