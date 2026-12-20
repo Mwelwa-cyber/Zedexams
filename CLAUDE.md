@@ -1449,11 +1449,16 @@ emulator and text suites.
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers
 Plain, School doodles, Maths and Zambia, the mockup's line drawings as SVG data
 in `shared/styles/zStudyBackgrounds.css` (fainter white lines in Night). The
-learner shell puts `zs-bg zs-bg-<id>` on its `.lhx` root ONLY on Home and the
-Background screen (`backgroundFor` in `shared/utils/learnerBackground.js`,
-`test:learner-background`); questions, quizzes, papers and notes stay plain.
-Text straight on the page (`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`) gets
-the page colour behind it so no line runs through a word. The choice is saved
+learner shell puts `zs-bg zs-bg-<id>` on its `.lhx` root on EVERY learner page
+(`backgroundClass` in `shared/utils/learnerBackground.js`,
+`test:learner-background`; Mahenga asked for this on 2026-12-20, it used to be
+Home only): full strength on Home and the Background screen, and `zs-bg-soft`
+everywhere else, which lays a 60% wash of the page colour over the lines
+(`--zs-bg-wash`, a plain rgba, not color-mix) so they stay faint behind
+questions, notes and games. Cards stay solid on top. A page that paints its
+own full-page background still covers it. Text straight on the page
+(`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`, `.lhx-back-title`) gets the
+page colour behind it so no line runs through a word. The choice is saved
 on the device (`zs:bg`), not on the account.
 
 **Z-Study menu colour (2026-12).** Settings > Menu colour

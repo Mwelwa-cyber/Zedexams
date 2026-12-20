@@ -29,7 +29,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../../../shared/styles/zStudyChrome.css'
 import '../../../shared/styles/zStudyBackgrounds.css'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
-import { backgroundFor } from '../../../shared/utils/learnerBackground.js'
+import { backgroundClass } from '../../../shared/utils/learnerBackground.js'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
 import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import LearnerBottomNav from './LearnerBottomNav'
@@ -67,13 +67,12 @@ export default function LearnerShell({ children }) {
   // learnerPageWidth.
   const { pathname } = useLocation()
   const wide = learnerPageWidth(pathname) === PAGE_WIDTH.WIDE
-  // The learner's Z-Study background (Settings > Background), drawn only on
-  // Home and the Background screen; every other page stays plain.
+  // The learner's Z-Study background (Settings > Background), behind every
+  // learner page: full on Home and the Background screen, soft elsewhere.
   const [backgroundChoice] = useLearnerBackground()
-  const background = backgroundFor(pathname, backgroundChoice)
   // The side menu's colour on a computer (Settings > Menu colour).
   const [menuColour] = useLearnerMenuColour()
-  const rootClass = ['lhx', background === 'plain' ? '' : `zs-bg zs-bg-${background}`, menuColourClass(menuColour)]
+  const rootClass = ['lhx', backgroundClass(pathname, backgroundChoice), menuColourClass(menuColour)]
     .filter(Boolean).join(' ')
   // A signed-out visitor is "open": there is no account for the guard to
   // refuse, and tapping a learner tab sends them through sign-in and back to

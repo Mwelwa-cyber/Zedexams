@@ -3,9 +3,11 @@
  * the Doodle / Maths / Zambia Home screens). A learner picks Plain, School
  * doodles, Maths or Zambia in Settings > Background; the learner shell puts
  * `zs-bg zs-bg-<name>` on its `.lhx` root (the variables below are set by
- * `.zs-bg-<name>` alone, so the picker's swatches can draw them too), ONLY on Home and on the Background
- * screen itself (shared/utils/learnerBackground.js decides where). Questions,
- * quizzes, papers and notes stay plain so they are easy to read.
+ * `.zs-bg-<name>` alone, so the picker's swatches can draw them too) on every
+ * learner page. Home and the Background screen show it at full strength; every
+ * other page adds `zs-bg-soft`, which lays a wash of the page colour over the
+ * lines so they stay faint behind questions, notes and games
+ * (shared/utils/learnerBackground.js decides which).
  *
  * The patterns are the mockup's own line drawings, as SVG data, so there is
  * nothing to download. In Night the lines are white and fainter. Text that
@@ -21,26 +23,32 @@
 .zs-bg-doodle {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280'%3E%3Cg fill='none' stroke='%236b5fc7' stroke-opacity='.26' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 66q20-10 40 0v36q-20-10-40 0zM66 66q20-10 40 0v36q-20-10-40 0z'/%3E%3Cpath d='M34 74h22M34 82h22M74 74h22M74 82h18'/%3E%3Cg transform='translate(176 26) rotate(35)'%3E%3Crect x='0' y='0' width='13' height='58' rx='2'/%3E%3Cpath d='M0 58l6.5 15 6.5-15M0 10h13'/%3E%3C/g%3E%3Cpath d='M238.0 105.0 L241.4 113.3 L250.4 114.0 L243.6 119.8 L245.6 128.5 L238.0 123.8 L230.4 128.5 L232.4 119.8 L225.6 114.0 L234.6 113.3Z'/%3E%3Cpath d='M118.0 227.0 L120.4 232.7 L126.6 233.2 L121.9 237.3 L123.3 243.3 L118.0 240.1 L112.7 243.3 L114.1 237.3 L109.4 233.2 L115.6 232.7Z'/%3E%3Cpath d='M28.0 190.0 L29.6 193.8 L33.7 194.1 L30.6 196.8 L31.5 200.9 L28.0 198.7 L24.5 200.9 L25.4 196.8 L22.3 194.1 L26.4 193.8Z'/%3E%3Cg transform='translate(48 150)'%3E%3Cpath d='M0 0L48 16 0 30 9 16Z'/%3E%3Cpath d='M9 16h39'/%3E%3Cpath d='M-6 36q-12 6-22 2' stroke-dasharray='3 5'/%3E%3C/g%3E%3Cg transform='translate(206 206)'%3E%3Cpath d='M-8 14a15 15 0 1 1 16 0v7h-16z'/%3E%3Cpath d='M-6 26h12M-3 31h6'/%3E%3Cpath d='M-26-6h-6M26-6h6M0-30v-6M-18-24l-4-4M18-24l4-4'/%3E%3C/g%3E%3Cpath d='M118 140q8-10 16 0t16 0 16 0'/%3E%3Cpath d='M150 98h10M155 93v10M24 252h10M29 247v10'/%3E%3Ccircle cx='250' cy='40' r='3'/%3E%3Ccircle cx='160' cy='262' r='2.5'/%3E%3Ccircle cx='96' cy='128' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: #fcf3e8;
+  --zs-bg-wash: rgba(252, 243, 232, 0.6);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .zs-bg-doodle:where(:not(.lhx-day)) {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 66q20-10 40 0v36q-20-10-40 0zM66 66q20-10 40 0v36q-20-10-40 0z'/%3E%3Cpath d='M34 74h22M34 82h22M74 74h22M74 82h18'/%3E%3Cg transform='translate(176 26) rotate(35)'%3E%3Crect x='0' y='0' width='13' height='58' rx='2'/%3E%3Cpath d='M0 58l6.5 15 6.5-15M0 10h13'/%3E%3C/g%3E%3Cpath d='M238.0 105.0 L241.4 113.3 L250.4 114.0 L243.6 119.8 L245.6 128.5 L238.0 123.8 L230.4 128.5 L232.4 119.8 L225.6 114.0 L234.6 113.3Z'/%3E%3Cpath d='M118.0 227.0 L120.4 232.7 L126.6 233.2 L121.9 237.3 L123.3 243.3 L118.0 240.1 L112.7 243.3 L114.1 237.3 L109.4 233.2 L115.6 232.7Z'/%3E%3Cpath d='M28.0 190.0 L29.6 193.8 L33.7 194.1 L30.6 196.8 L31.5 200.9 L28.0 198.7 L24.5 200.9 L25.4 196.8 L22.3 194.1 L26.4 193.8Z'/%3E%3Cg transform='translate(48 150)'%3E%3Cpath d='M0 0L48 16 0 30 9 16Z'/%3E%3Cpath d='M9 16h39'/%3E%3Cpath d='M-6 36q-12 6-22 2' stroke-dasharray='3 5'/%3E%3C/g%3E%3Cg transform='translate(206 206)'%3E%3Cpath d='M-8 14a15 15 0 1 1 16 0v7h-16z'/%3E%3Cpath d='M-6 26h12M-3 31h6'/%3E%3Cpath d='M-26-6h-6M26-6h6M0-30v-6M-18-24l-4-4M18-24l4-4'/%3E%3C/g%3E%3Cpath d='M118 140q8-10 16 0t16 0 16 0'/%3E%3Cpath d='M150 98h10M155 93v10M24 252h10M29 247v10'/%3E%3Ccircle cx='250' cy='40' r='3'/%3E%3Ccircle cx='160' cy='262' r='2.5'/%3E%3Ccircle cx='96' cy='128' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: #1C1C1E;
+  --zs-bg-wash: rgba(28, 28, 30, 0.6);
 }
 .zs-bg-maths {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%233f4bb8' stroke-opacity='.22' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M27 35h16M35 27v16'/%3E%3Cpath d='M152 60a28 28 0 0 1 56 0z'/%3E%3Cpath d='M198.2 49.5L203.4 46.5'/%3E%3Cpath d='M190.5 41.8L193.5 36.6'/%3E%3Cpath d='M180.0 39.0L180.0 33.0'/%3E%3Cpath d='M169.5 41.8L166.5 36.6'/%3E%3Cpath d='M161.8 49.5L156.6 46.5'/%3E%3Ccircle cx='50' cy='122' r='18'/%3E%3Cpath d='M50 122h18'/%3E%3Ccircle cx='50' cy='122' r='1.5'/%3E%3Cpath d='M113 111l14 14M127 111l-14 14'/%3E%3Cpath d='M187 141h16M187 149h16'/%3E%3Cg transform='translate(18 222) rotate(-10)'%3E%3Crect x='0' y='-18' width='100' height='18' rx='3'/%3E%3Cpath d='M10 -18v5'/%3E%3Cpath d='M20 -18v5'/%3E%3Cpath d='M30 -18v5'/%3E%3Cpath d='M40 -18v5'/%3E%3Cpath d='M50 -18v8'/%3E%3Cpath d='M60 -18v5'/%3E%3Cpath d='M70 -18v5'/%3E%3Cpath d='M80 -18v5'/%3E%3Cpath d='M90 -18v5'/%3E%3C/g%3E%3Cpath d='M150 232l28-44 28 44z'/%3E%3Cpath d='M224 196h16'/%3E%3Cpath d='M227 244h16'/%3E%3Ccircle cx='235' cy='237' r='1.6'/%3E%3Ccircle cx='235' cy='251' r='1.6'/%3E%3C/g%3E%3Cg fill='%233f4bb8' fill-opacity='.22' stroke='none' font-family='Arial, Helvetica, sans-serif' font-weight='700' font-size='24'%3E%3Ctext x='88' y='50'%3E7%3C/text%3E%3Ctext x='220' y='130'%3E3%3C/text%3E%3Ctext x='34' y='258'%3E5%3C/text%3E%3Ctext x='104' y='190'%3E2%3C/text%3E%3Ctext x='236' y='24' font-size='18'%3E9%3C/text%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: var(--lhx-bg);
+  --zs-bg-wash: rgba(237, 239, 253, 0.6);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .zs-bg-maths:where(:not(.lhx-day)) {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M27 35h16M35 27v16'/%3E%3Cpath d='M152 60a28 28 0 0 1 56 0z'/%3E%3Cpath d='M198.2 49.5L203.4 46.5'/%3E%3Cpath d='M190.5 41.8L193.5 36.6'/%3E%3Cpath d='M180.0 39.0L180.0 33.0'/%3E%3Cpath d='M169.5 41.8L166.5 36.6'/%3E%3Cpath d='M161.8 49.5L156.6 46.5'/%3E%3Ccircle cx='50' cy='122' r='18'/%3E%3Cpath d='M50 122h18'/%3E%3Ccircle cx='50' cy='122' r='1.5'/%3E%3Cpath d='M113 111l14 14M127 111l-14 14'/%3E%3Cpath d='M187 141h16M187 149h16'/%3E%3Cg transform='translate(18 222) rotate(-10)'%3E%3Crect x='0' y='-18' width='100' height='18' rx='3'/%3E%3Cpath d='M10 -18v5'/%3E%3Cpath d='M20 -18v5'/%3E%3Cpath d='M30 -18v5'/%3E%3Cpath d='M40 -18v5'/%3E%3Cpath d='M50 -18v8'/%3E%3Cpath d='M60 -18v5'/%3E%3Cpath d='M70 -18v5'/%3E%3Cpath d='M80 -18v5'/%3E%3Cpath d='M90 -18v5'/%3E%3C/g%3E%3Cpath d='M150 232l28-44 28 44z'/%3E%3Cpath d='M224 196h16'/%3E%3Cpath d='M227 244h16'/%3E%3Ccircle cx='235' cy='237' r='1.6'/%3E%3Ccircle cx='235' cy='251' r='1.6'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.09' stroke='none' font-family='Arial, Helvetica, sans-serif' font-weight='700' font-size='24'%3E%3Ctext x='88' y='50'%3E7%3C/text%3E%3Ctext x='220' y='130'%3E3%3C/text%3E%3Ctext x='34' y='258'%3E5%3C/text%3E%3Ctext x='104' y='190'%3E2%3C/text%3E%3Ctext x='236' y='24' font-size='18'%3E9%3C/text%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: #1C1C1E;
+  --zs-bg-wash: rgba(28, 28, 30, 0.6);
 }
 .zs-bg-zambia {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Cg fill='none' stroke='%23a4511b' stroke-opacity='.28' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='72' cy='58' r='17'/%3E%3Cpath d='M97.0 58.0L104.0 58.0'/%3E%3Cpath d='M89.7 75.7L94.6 80.6'/%3E%3Cpath d='M72.0 83.0L72.0 90.0'/%3E%3Cpath d='M54.3 75.7L49.4 80.6'/%3E%3Cpath d='M47.0 58.0L40.0 58.0'/%3E%3Cpath d='M54.3 40.3L49.4 35.4'/%3E%3Cpath d='M72.0 33.0L72.0 26.0'/%3E%3Cpath d='M89.7 40.3L94.6 35.4'/%3E%3Cpath d='M192 82q18-24 38-6q20-18 38 6'/%3E%3Cpath d='M230 76q-3 8 0 16'/%3E%3Ccircle cx='230' cy='72' r='4'/%3E%3Cpath d='M225 96l5 7 5-7'/%3E%3Cpath d='M300 40q8-9 16-2q8-7 16 2'/%3E%3Cpath d='M24 176q46-8 92 0t92 0'/%3E%3Cpath d='M24 176v8M208 176v8'/%3E%3Cpath d='M42 184q-4 22 0 44t0 40'/%3E%3Cpath d='M61 184q-4 22 0 44t0 40'/%3E%3Cpath d='M80 184q-4 22 0 44t0 40'/%3E%3Cpath d='M99 184q-4 22 0 44t0 40'/%3E%3Cpath d='M118 184q-4 22 0 44t0 40'/%3E%3Cpath d='M137 184q-4 22 0 44t0 40'/%3E%3Cpath d='M156 184q-4 22 0 44t0 40'/%3E%3Cpath d='M175 184q-4 22 0 44t0 40'/%3E%3Cpath d='M194 184q-4 22 0 44t0 40'/%3E%3Cpath d='M20 278q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0'/%3E%3Cpath d='M14 300q56 10 112 0t112 0'/%3E%3Cpath d='M370 304q6-44 2-84q-2-14 8-16h22q10 2 8 16q-4 40 2 84'/%3E%3Cpath d='M376 206q-12-20-28-26M384 204q-2-26-12-40M396 204q4-24 16-34M404 206q16-14 32-16'/%3E%3Cpath d='M348 180l-8-6M348 180l-4-10M372 164l-6-8M372 164l2-10M412 170l4-10M412 170l10-4M436 190l8-6M436 190l8 4'/%3E%3Cpath d='M330 304h128'/%3E%3Cpath d='M290 304l4-10 4 10M306 304l3-8 3 8M450 304l3-9 3 9'/%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: #faf0e2;
+  --zs-bg-wash: rgba(250, 240, 226, 0.6);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .zs-bg-zambia:where(:not(.lhx-day)) {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='72' cy='58' r='17'/%3E%3Cpath d='M97.0 58.0L104.0 58.0'/%3E%3Cpath d='M89.7 75.7L94.6 80.6'/%3E%3Cpath d='M72.0 83.0L72.0 90.0'/%3E%3Cpath d='M54.3 75.7L49.4 80.6'/%3E%3Cpath d='M47.0 58.0L40.0 58.0'/%3E%3Cpath d='M54.3 40.3L49.4 35.4'/%3E%3Cpath d='M72.0 33.0L72.0 26.0'/%3E%3Cpath d='M89.7 40.3L94.6 35.4'/%3E%3Cpath d='M192 82q18-24 38-6q20-18 38 6'/%3E%3Cpath d='M230 76q-3 8 0 16'/%3E%3Ccircle cx='230' cy='72' r='4'/%3E%3Cpath d='M225 96l5 7 5-7'/%3E%3Cpath d='M300 40q8-9 16-2q8-7 16 2'/%3E%3Cpath d='M24 176q46-8 92 0t92 0'/%3E%3Cpath d='M24 176v8M208 176v8'/%3E%3Cpath d='M42 184q-4 22 0 44t0 40'/%3E%3Cpath d='M61 184q-4 22 0 44t0 40'/%3E%3Cpath d='M80 184q-4 22 0 44t0 40'/%3E%3Cpath d='M99 184q-4 22 0 44t0 40'/%3E%3Cpath d='M118 184q-4 22 0 44t0 40'/%3E%3Cpath d='M137 184q-4 22 0 44t0 40'/%3E%3Cpath d='M156 184q-4 22 0 44t0 40'/%3E%3Cpath d='M175 184q-4 22 0 44t0 40'/%3E%3Cpath d='M194 184q-4 22 0 44t0 40'/%3E%3Cpath d='M20 278q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0q14-14 28 0'/%3E%3Cpath d='M14 300q56 10 112 0t112 0'/%3E%3Cpath d='M370 304q6-44 2-84q-2-14 8-16h22q10 2 8 16q-4 40 2 84'/%3E%3Cpath d='M376 206q-12-20-28-26M384 204q-2-26-12-40M396 204q4-24 16-34M404 206q16-14 32-16'/%3E%3Cpath d='M348 180l-8-6M348 180l-4-10M372 164l-6-8M372 164l2-10M412 170l4-10M412 170l10-4M436 190l8-6M436 190l8 4'/%3E%3Cpath d='M330 304h128'/%3E%3Cpath d='M290 304l4-10 4 10M306 304l3-8 3 8M450 304l3-9 3 9'/%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: #1C1C1E;
+  --zs-bg-wash: rgba(28, 28, 30, 0.6);
 }
 
 .lhx.zs-bg:not(.zs-bg-plain) {
@@ -48,14 +56,22 @@
   background-image: var(--zs-bg-pat);
   background-repeat: repeat;
 }
+/* Every page but Home and the Background screen: the same picture under a
+   wash of the page colour, so its lines stay faint behind questions, notes
+   and games. The wash is a plain rgba gradient (no color-mix), so it works on
+   the old Android web views too. */
+.lhx.zs-bg.zs-bg-soft:not(.zs-bg-plain) {
+  background-image: linear-gradient(var(--zs-bg-wash, transparent), var(--zs-bg-wash, transparent)), var(--zs-bg-pat);
+}
 /* Words straight on the page: the page colour behind them, a little wider. */
-.lhx.zs-bg:not(.zs-bg-plain) :is(.zs-on-page, .lhx-set-head, .zs-bg-safe) {
+.lhx.zs-bg:not(.zs-bg-plain) :is(.zs-on-page, .lhx-set-head, .zs-bg-safe, .lhx-back-title) {
   background-color: var(--zs-bg-base, var(--lhx-bg));
   box-shadow: 0 0 0 5px var(--zs-bg-base, var(--lhx-bg));
   border-radius: 8px;
 }
 @media (prefers-reduced-transparency: reduce) {
-  .lhx.zs-bg:not(.zs-bg-plain) { background-image: none; }
+  .lhx.zs-bg:not(.zs-bg-plain),
+  .lhx.zs-bg.zs-bg-soft:not(.zs-bg-plain) { background-image: none; }
 }
 
 /* ── The Background picker (/settings/background) ───────────────── */
