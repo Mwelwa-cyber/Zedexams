@@ -167,6 +167,11 @@
 .bee-slots span.is-filled { border-color: var(--lhx-indigo1); background: var(--lhx-card); }
 .bee-slots.is-right span { border-color: var(--lhx-green); }
 .bee-slots.is-miss span { border-color: var(--lhx-red); }
+/* The round's top bar is the shared one (GameTopBar). */
+.bee-top .lhx-nt-top { margin-bottom: 8px; }
+.bee-top .lhx-nt-tags { margin-bottom: 0; }
+.bee-card .lhx-zs { margin-top: 10px; }
+.bee-card .lhx-zs .bee-verdict { text-align: left; }
 .bee-verdict { text-align: center; font-weight: 800; font-size: 15px; padding: 8px; border-radius: 12px; }
 .bee-verdict.is-right { color: var(--lhx-green-dark); background: var(--lhx-green-wash); }
 .bee-verdict.is-miss { color: var(--lhx-red-ink); background: var(--lhx-red-wash); }

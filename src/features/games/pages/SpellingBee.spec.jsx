@@ -11,7 +11,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
-vi.mock('../lib/gameSounds', () => ({ playCorrect: vi.fn(), playWrong: vi.fn() }))
+vi.mock('../lib/gameSounds', () => ({
+  playCorrect: vi.fn(), playWrong: vi.fn(),
+  // The round's top bar (GameTopBar) has the sound switch.
+  isMuted: vi.fn(() => false), toggleMute: vi.fn(() => true),
+}))
 vi.mock('../lib/spellingSpeech', () => ({
   speakWord: vi.fn(() => Promise.resolve()),
   warmWord: vi.fn(() => Promise.resolve()),
@@ -163,6 +167,41 @@ describe('Spelling Bee round', () => {
     expect(screen.getByText(/Not quite/)).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send my round' })) })
     await waitFor(() => expect(svc.submitted).toEqual({ id: 'c1', answers: ['library', 'seperate'] }))
+  })
+
+  it('wears the shared top bar with no score, and Z gives the verdict', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    mount('/games/bee/c1/play')
+    const label = await screen.findByText('Word 1 of 2')
+    expect(label.className).toContain('lhx-nt-label')
+    const tags = [...document.querySelectorAll('.lhx-nt-tag')].map((el) => el.textContent)
+    expect(tags).toEqual(['Spelling Bee', 'against Swift Kudu'])
+    // A bee's points are for the result, so the bar shows no running score.
+    expect(document.querySelector('.lhx-nt-score')).toBeNull()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0')
+    expect(screen.getByRole('button', { name: /^(Mute|Unmute) game sounds$/ })).toBeTruthy()
+
+    const type = (word) => { for (const ch of word) fireEvent.click(screen.getByRole('button', { name: `Letter ${ch}` })) }
+    type('librery')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
+    const miss = screen.getByText(/Not quite/).closest('.lhx-zs')
+    expect(miss.className).toContain('is-no')
+    expect(miss.querySelector('img.lhx-zs-z').getAttribute('src')).toMatch(/zed-oops/)
+    fireEvent.click(screen.getByRole('button', { name: 'Next word' }))
+    await screen.findByText('Word 2 of 2')
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1')
+    type('separate')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
+    expect(screen.getByText('Right!').closest('.lhx-zs').className).toContain('is-ok')
+  })
+
+  it('the top bar\'s way out goes back to the challenge, and nothing is sent', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    mount('/games/bee/c1/play')
+    await screen.findByText('Word 1 of 2')
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    await waitFor(() => expect(document.querySelector('.lhx-nt-top')).toBeNull())
+    expect(svc.submitted).toBe(null)
   })
 
   it('a reload after the last word sends the saved round instead of waiting for ever', async () => {
