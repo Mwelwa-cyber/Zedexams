@@ -362,6 +362,19 @@ test('studyTimetables is owner-only, bounded and server-stamped', () => {
   assertContains('incoming().busy is list && incoming().busy.size() <= 20', 'busy times must stay bounded')
 })
 
+test('studyHistory is owner-only, picked topics only, never changed, server-stamped', () => {
+  const block = rules.match(/match \/studyHistory\/\{userId\}\/entries\/\{entryId\}\s*\{([\s\S]*?)\n {4}\}/)
+  assert(block, 'studyHistory entries match block not found')
+  assert(block[1].includes('validStudyHistoryFields(userId)'), 'studyHistory writes no longer validated')
+  assert(block[1].includes('isOwner(userId) || isAdmin()'), 'studyHistory read is no longer owner or admin only')
+  assert(block[1].includes('allow update: if false;'), 'a study history row must never be changed')
+  assert(!/allow (write|update):\s*if (?!false)/.test(block[1]), 'study history rows must stay unchangeable')
+  assertContains("incoming().keys().hasOnly(['uid', 'subject', 'topic', 'minutes', 'day', 'endedAt'])", 'study history fields must stay the six declared')
+  assertContains('incoming().topic.size() <= 80', 'the picked topic must stay bounded')
+  assertContains('incoming().minutes is int && incoming().minutes >= 1 && incoming().minutes <= 60', 'minutes must stay a whole number from 1 to 60')
+  assertContains('incoming().endedAt == request.time', 'study history must be server-stamped')
+})
+
 test('studyGoals is owner-only, bounded and server-stamped', () => {
   const block = rules.match(/match \/studyGoals\/\{[^}]+\}\s*\{([\s\S]*?)\n {4}\}/)
   assert(block, 'studyGoals match block not found')

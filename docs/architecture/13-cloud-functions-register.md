@@ -137,7 +137,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## Scheduled crons (non-agent)
 
-`autoPickDailyExams` (05:00), `dailyFxRefresh` (05:00), `dailyFirestoreBackup` (01:30), `updatePublicStats` (30m), `aggregateVisitorStats` (5m), `orphanStorageReaper` (03:00), `tmpDownloadReaper` (60m), `rebuildPastPapersIndexCron` (6h).
+`autoPickDailyExams` (05:00), `dailyFxRefresh` (05:00), `dailyFirestoreBackup` (01:30), `updatePublicStats` (30m), `aggregateVisitorStats` (5m), `orphanStorageReaper` (03:00), `tmpDownloadReaper` (60m), `rebuildPastPapersIndexCron` (1h — also carries a linked quiz switched on or off to the Papers list).
 
 ## Agents / pipeline
 
