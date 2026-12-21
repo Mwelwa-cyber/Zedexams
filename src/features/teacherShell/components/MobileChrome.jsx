@@ -29,6 +29,7 @@ import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { buildActiveMatcher } from '../lib/teacherNavActive'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
+import StudioReportButton from '../../../shared/components/StudioReportButton'
 
 const LOGO_WEBP = '/zedexams-logo.webp?v=2'
 const LOGO_PNG = '/zedexams-logo.png?v=5'
@@ -320,6 +321,8 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
             </span>
           ) : null}
         </button>
+        {/* Report a problem in this studio; renders nothing off the studio pages. */}
+        <StudioReportButton compact />
         <Link to="/teacher/help" className="tdv2m-iconbtn tdv2m-help-btn" aria-label="Messages and support">
           <MessageSquare size={21} strokeWidth={1.75} aria-hidden="true" />
         </Link>

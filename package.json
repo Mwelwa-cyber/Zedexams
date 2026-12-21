@@ -443,6 +443,7 @@
     "test:survey-core": "node src/shared/utils/surveyCore.test.js",
     "test:studio-feedback-core": "node src/features/studioFeedback/lib/studioFeedbackCore.test.js",
     "test:whatsapp-help": "node src/shared/utils/whatsAppHelpCore.test.js",
+    "test:studio-report": "node src/shared/utils/studioReportCore.test.js",
     "test:unread-badge": "node src/shared/utils/unreadBadgeCore.test.js",
     "test:prepare-week": "node src/utils/prepareThisWeek.test.js",
     "test:recommendations": "node src/utils/teacherRecommendations.test.js",
