@@ -229,7 +229,8 @@ function checkSnapshot(snap, { width, kind }, problems) {
  *   2. the dashboardV2 stylesheet is live — the `.tdv2` root exposes its
  *      design-system custom property (`--ease`), proving the rule block
  *      (and thus the grid) has applied;
- *   3. the viewport's primary nav has a settled, correctly-sized box.
+ *   3. the dashboard page itself has rendered inside the shell;
+ *   4. the viewport's primary nav has a settled, correctly-sized box.
  */
 async function waitForDashboardReady(page, vp) {
   await page.waitForFunction(
@@ -248,6 +249,16 @@ async function waitForDashboardReady(page, vp) {
       return getComputedStyle(el).getPropertyValue('--ease').trim() !== ''
     },
     { timeout: NAV_TIMEOUT_MS, polling: 'raf' },
+  )
+  // 3. the dashboard page itself is in (not just the shell). The page is a
+  //    lazy chunk inside the shell, so the shell (header, dock) can paint a
+  //    moment before it. This used to be hidden because the app's lazy popup
+  //    hosts shared the page's Suspense, holding the whole tree back until
+  //    every chunk had loaded; with those split out the shell shows first.
+  await page.waitForFunction(
+    (mobile) => !!document.querySelector(mobile ? '.tdv2m-content .tdv2m-greet' : '.tdv2-main'),
+    { timeout: NAV_TIMEOUT_MS, polling: 'raf' },
+    vp.kind === 'mobile',
   )
   await waitForNavSettled(page, vp)
 }
