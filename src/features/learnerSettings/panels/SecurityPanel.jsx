@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
+import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm'
 import { Panel, Section, Field, TextInput, Toggle, Btn, Note } from '../components/ui'
 import { normalizeSecurityPrefs, computeSecurityStrength } from '../lib/learnerPrefs'
 
@@ -36,6 +37,7 @@ export function SecurityBody({ pushToast }) {
 
   const [recovery, setRecovery] = useState({ recoveryEmail: '', recoveryPhone: '' })
   const [sending, setSending] = useState(false)
+  const [confirmingReset, setConfirmingReset] = useState(false)
 
   // Seed the free-text recovery fields once the profile arrives (keyed on uid so
   // our own autosaves flowing back through onSnapshot don't clobber typing).
@@ -74,6 +76,7 @@ export function SecurityBody({ pushToast }) {
       pushToast?.('error', 'Could not send the reset email. Please try again.')
     } finally {
       setSending(false)
+      setConfirmingReset(false)
     }
   }
 
@@ -101,9 +104,16 @@ export function SecurityBody({ pushToast }) {
 
       {/* Password */}
       <Section title="Password" hint="Change your password securely by email.">
-        <Btn onClick={sendReset} loading={sending} disabled={!currentUser?.email}>
+        <Btn onClick={() => setConfirmingReset(true)} loading={sending} disabled={!currentUser?.email}>
           Send password reset email
         </Btn>
+        <PasswordResetConfirm
+          open={confirmingReset}
+          email={currentUser?.email}
+          loading={sending}
+          onConfirm={sendReset}
+          onCancel={() => setConfirmingReset(false)}
+        />
         <Note>
           For your safety, password changes are done through a secure link we email to{' '}
           <strong>{currentUser?.email || 'your account'}</strong> — we never show or change it here.

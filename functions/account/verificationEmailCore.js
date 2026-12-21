@@ -112,7 +112,7 @@ function firstName(displayName) {
 
 /**
  * Subject, text and HTML for the verification email. Same look as the
- * password-reset email (functions/index.js buildPasswordResetEmailHtml).
+ * password-reset email (passwordResetEmailCore.js buildPasswordResetEmailHtml).
  *
  * @param {{link: string, displayName?: string, recipientEmail: string}} args
  */

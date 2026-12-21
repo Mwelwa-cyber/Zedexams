@@ -17,6 +17,7 @@ import CharacterAvatar, {
 } from '../../../shared/components/CharacterAvatar';
 import SeoHelmet from '../../../shared/components/SeoHelmet';
 import LanguageToggle from '../../../shared/components/LanguageToggle';
+import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm';
 import { GuardianLinkPanel } from '../../parentPortal';
 import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm';
 import {
@@ -843,6 +844,7 @@ function LearnerProfilePanel({ pushToast }) {
 function LearnerSecurityPanel({ pushToast }) {
   const { currentUser, resetPassword } = useAuth();
   const [sending, setSending] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
 
   const handleResetEmail = async () => {
     if (!currentUser?.email) {
@@ -858,6 +860,7 @@ function LearnerSecurityPanel({ pushToast }) {
       pushToast('error', 'Could not send reset email. Please try again.');
     } finally {
       setSending(false);
+      setConfirmingReset(false);
     }
   };
 
@@ -865,7 +868,7 @@ function LearnerSecurityPanel({ pushToast }) {
     <SectionCard
       title="Password & security"
       description="Keep your account safe. ZedExams sends password resets through email so a parent or guardian can help if needed."
-      footer={<Button onClick={handleResetEmail} loading={sending}>Send password reset email</Button>}
+      footer={<Button onClick={() => setConfirmingReset(true)} loading={sending}>Send password reset email</Button>}
     >
       <div style={{
         padding: 12,
@@ -883,6 +886,13 @@ function LearnerSecurityPanel({ pushToast }) {
         <strong style={{ color: T.text }}>{currentUser?.email || 'your inbox'}</strong>.
         Click the link to pick a new password — it must be at least 8 characters.
       </div>
+      <PasswordResetConfirm
+        open={confirmingReset}
+        email={currentUser?.email}
+        loading={sending}
+        onConfirm={handleResetEmail}
+        onCancel={() => setConfirmingReset(false)}
+      />
     </SectionCard>
   );
 }

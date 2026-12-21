@@ -12,6 +12,7 @@ import SettingsDetailShell from '../components/SettingsDetailShell'
 import FieldRow from '../components/fields/FieldRow'
 import LoginActivitySections from '../components/LoginActivitySections'
 import Icon from '../../../shared/components/Icon'
+import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm'
 import {
   ShieldCheck,
   Lock,
@@ -160,6 +161,8 @@ function ChangePasswordCard() {
 export default function SecurityPanel() {
   const { currentUser, resetPassword, logout } = useAuth()
   const [resetSent, setResetSent] = useState(false)
+  const [resetSending, setResetSending] = useState(false)
+  const [confirmingReset, setConfirmingReset] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -179,11 +182,16 @@ export default function SecurityPanel() {
   })
 
   const sendReset = async () => {
+    if (resetSending) return
+    setResetSending(true)
     try {
       await resetPassword(currentUser.email)
       setResetSent(true)
     } catch (err) {
       console.error('Reset email failed:', err)
+    } finally {
+      setResetSending(false)
+      setConfirmingReset(false)
     }
   }
 
@@ -224,7 +232,7 @@ export default function SecurityPanel() {
           <p className="tset-usage-row__value" style={{ fontSize: 13 }}>{currentUser?.email || '—'}</p>
         </div>
         <div className="tset-upload__actions" style={{ marginTop: 10 }}>
-          <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={sendReset}>
+          <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={() => setConfirmingReset(true)}>
             <Icon as={Mail} size="sm" aria-hidden="true" />
             {resetSent ? 'Reset email sent ✓' : 'Email me a password reset link'}
           </button>
@@ -232,6 +240,13 @@ export default function SecurityPanel() {
             Sign out
           </button>
         </div>
+        <PasswordResetConfirm
+          open={confirmingReset}
+          email={currentUser?.email}
+          loading={resetSending}
+          onConfirm={sendReset}
+          onCancel={() => setConfirmingReset(false)}
+        />
       </section>
 
       <LoginActivitySections />
