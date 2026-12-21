@@ -32,6 +32,7 @@ import {
 } from './readAlongCore'
 import { readingLength } from './noteReadings'
 import { claimAudio, releaseAudio } from './noteAudio'
+import { cachedReading, downloadReading, forgetReading } from './noteAudioStore'
 
 const HIGHLIGHT = 'zx-read-along'
 
@@ -49,6 +50,14 @@ async function loadTimings(url) {
   if (!words) throw new Error('timings empty')
   timingCache.set(url, words)
   return words
+}
+
+/** Frees the object URLs a downloaded or device-kept reading plays from. */
+function revoke(s) {
+  if (typeof URL?.revokeObjectURL !== 'function') return
+  for (const u of [s?.audio, s?.words]) {
+    if (typeof u === 'string' && u.startsWith('blob:')) URL.revokeObjectURL(u)
+  }
 }
 
 export function highlightSupported() {
@@ -137,8 +146,13 @@ export const ReadFocusContext = createContext(null)
  * `readFromElement(el)`: start at that element's words (a deliberate
  * "Read from here" press, so it works either way).
  */
-export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, startAt = null, resumeLabel = null, onStart = null, ref = null }) {
+export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, startAt = null, resumeLabel = null, onStart = null, locked = false, onLocked = null, ref = null }) {
   const audioRef = useRef(null)
+  // Where the sound and timings play from. A reading kept in the locked
+  // Storage folder (`audioPath`) has none until it is downloaded or found
+  // on the device; any other reading plays from its own addresses.
+  const srcRef = useRef(null)
+  const [dl, setDl] = useState('none') // none | downloading | ready | failed
   const wordsRef = useRef(null)
   const pageRef = useRef({ dirty: true, words: [], map: [], askedAt: -99 })
   const rafRef = useRef(0)
@@ -152,6 +166,49 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
   const [words, setWords] = useState(null)
   const [notice, setNotice] = useState('')
   const seekRef = useRef(null) // a start time waiting for the audio to load
+
+  // Find the reading's sound and timings. A locked account never gets
+  // them, and a copy kept from when it had a plan is removed, so an ended
+  // plan does not leave the recording playable on the phone.
+  useEffect(() => {
+    let alive = true
+    srcRef.current = null
+    wordsRef.current = null
+    setDl('none')
+    if (!reading) return undefined
+    if (!reading.audioPath) {
+      srcRef.current = { audio: reading.audio, words: reading.words }
+      setDl('ready')
+      return undefined
+    }
+    if (locked) {
+      forgetReading(reading)
+      return undefined
+    }
+    cachedReading(reading).then((s) => {
+      if (!s) return
+      if (!alive) { revoke(s); return }
+      srcRef.current = s
+      setDl('ready')
+    })
+    return () => {
+      alive = false
+      // The object URLs (from the device's copy or a download) belong to
+      // this reading only.
+      const s = srcRef.current
+      srcRef.current = null
+      if (s) revoke(s)
+    }
+  }, [reading, locked])
+
+  const download = () => {
+    if (dl === 'downloading' || !reading?.audioPath) return
+    setDl('downloading')
+    setNotice('')
+    downloadReading(reading)
+      .then((s) => { srcRef.current = s; setDl('ready') })
+      .catch(() => setDl('failed'))
+  }
 
   // The page under the reading changes (a Learn section opens, Revise
   // re-lays the note, a reading setting changes): match again lazily.
@@ -262,7 +319,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
 
   const ensureWords = () => {
     if (wordsRef.current) return Promise.resolve(wordsRef.current)
-    return loadTimings(reading.words).then((w) => {
+    return loadTimings(srcRef.current?.words).then((w) => {
       wordsRef.current = w
       pageRef.current.dirty = true
       setWords(w)
@@ -293,7 +350,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
     if (blobRef.current || typeof fetch !== 'function' || typeof URL?.createObjectURL !== 'function') return
     blobRef.current = true
     a.pause()
-    fetch(reading.audio)
+    fetch(srcRef.current?.audio)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`audio ${r.status}`))))
       .then((blob) => {
         a.src = URL.createObjectURL(blob)
@@ -318,10 +375,15 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
   const start = (pick = null, missText = '') => {
     const audio = audioRef.current
     if (!audio || !reading) return
+    // Not for this account: the press asks for a plan, and nothing loads.
+    if (locked) { onLocked?.(); return }
+    // Not on the device yet: this press downloads it (a phone only lets
+    // sound start inside a tap, so playing waits for the next press).
+    if (!srcRef.current) { download(); return }
     setOpen(true)
     setNotice('')
     onStart?.()
-    if (!audio.src) audio.src = reading.audio
+    if (!audio.src) audio.src = srcRef.current.audio
     if (!pick) {
       ensureWords().catch(() => { /* the sound still plays; only the highlight is lost */ })
       if (audio.ended) audio.currentTime = 0
@@ -421,6 +483,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
   const [from, to] = captionRange(words || [], Math.max(active, 0))
   const caption = words && active >= 0 ? words.slice(from, to) : null
   const playing = status === 'playing' || status === 'loading'
+  const needsDownload = Boolean(reading.audioPath) && dl !== 'ready'
 
   return (
     <>
@@ -444,16 +507,32 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
           type="button"
           role="switch"
           aria-checked={open}
-          className="lhx-listen-toggle"
+          className={`lhx-listen-toggle${locked ? ' is-locked' : ''}`}
           onClick={open ? close : play}
-          data-testid={open ? 'listen-off' : 'listen-btn'}
+          data-testid={open ? 'listen-off' : locked ? 'listen-locked' : 'listen-btn'}
         >
-          <span className="lhx-listen-icon" aria-hidden="true">{open ? '🔊' : '🔈'}</span>
+          <span className="lhx-listen-icon" aria-hidden="true">{locked ? '🔒' : open ? '🔊' : '🔈'}</span>
           <span className="lhx-listen-text">
-            {open ? (
+            {locked ? (
+              <>
+                <b>Listen with {reading.voice || 'the reading'}</b>
+                <small>Choose a plan to hear this note read aloud</small>
+              </>
+            ) : open ? (
               <>
                 <b>Listening is ON</b>
                 <small>Tap any word to hear {reading.voice || 'the reading'} from there</small>
+              </>
+            ) : needsDownload ? (
+              <>
+                <b>Listen with {reading.voice || 'the reading'}</b>
+                <small data-testid="listen-download">
+                  {dl === 'downloading'
+                    ? 'Downloading the reading. Keep this page open…'
+                    : dl === 'failed'
+                      ? 'The download did not finish. Check your connection and press again.'
+                      : `Download it once${reading.mb ? ` (${reading.mb} MB)` : ''}, then listen without data`}
+                </small>
               </>
             ) : (
               <>
@@ -467,13 +546,13 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
             <i />
           </span>
         </button>
-        {!open && resumeLabel && (
+        {!open && !locked && !needsDownload && resumeLabel && (
           <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
             ↺ Start from the beginning
           </button>
         )}
       </div>
-      {!open && (
+      {!open && !locked && !needsDownload && (
         <p className="lhx-note-hint lhx-listen-tip">Switch listening on, then tap any word to hear {reading.voice || 'the reading'} read from there.</p>
       )}
 

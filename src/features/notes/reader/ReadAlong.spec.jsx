@@ -10,6 +10,25 @@ import { MemoryRouter } from 'react-router-dom'
 import ReaderEngine from './ReaderEngine'
 import { collectPageWords } from './ReadAlong'
 import { CONJUNCTIONS_NOTE, CONJUNCTIONS_BLOCKS } from './fixtures/conjunctionsDemo'
+import { cachedReading, downloadReading, forgetReading } from './noteAudioStore'
+
+vi.mock('./noteAudioStore', () => ({
+  cachedReading: vi.fn(() => Promise.resolve(null)),
+  downloadReading: vi.fn(),
+  forgetReading: vi.fn(() => Promise.resolve()),
+}))
+
+// A reading kept in the locked Storage folder (readingForNote's shape).
+const LOCKED_READING = {
+  voice: 'Mahenga',
+  part: 'the whole note',
+  seconds: 10,
+  mb: 3.6,
+  audio: null,
+  words: null,
+  audioPath: 'note-audio/test.mp3',
+  wordsPath: 'note-audio/test.words.json',
+}
 
 const READING = {
   voice: 'Chinasa',
@@ -105,6 +124,70 @@ describe('Listen (read-along)', () => {
     const root = document.createElement('div')
     root.innerHTML = '<p>Add <span class="lhx-mixed"><span aria-hidden="true">3</span></span> cups <span aria-hidden="true">9</span>now</p>'
     expect(collectPageWords([root]).map((w) => w.norm)).toEqual(['add', 'cups', 'now'])
+  })
+})
+
+describe('Listen is part of the paid note', () => {
+  beforeEach(() => {
+    cachedReading.mockReset().mockImplementation(() => Promise.resolve(null))
+    downloadReading.mockReset()
+    forgetReading.mockReset().mockImplementation(() => Promise.resolve())
+  })
+
+  it('without a plan the button stays, and a press asks for a plan and loads nothing', async () => {
+    const onListenLocked = vi.fn()
+    renderEngine({ reading: LOCKED_READING, listenLocked: true, onListenLocked })
+    const btn = screen.getByTestId('listen-locked')
+    expect(btn).toHaveTextContent('Choose a plan to hear this note read aloud')
+    await act(async () => { fireEvent.click(btn) })
+    expect(onListenLocked).toHaveBeenCalledTimes(1)
+    expect(downloadReading).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(playSpy).not.toHaveBeenCalled()
+    expect(document.querySelector('audio').getAttribute('src')).toBeNull()
+    expect(screen.queryByTestId('listen-bar')).toBeNull()
+  })
+
+  it('without a plan a copy kept on the device is removed and never looked up', async () => {
+    await act(async () => { renderEngine({ reading: LOCKED_READING, listenLocked: true, onListenLocked: vi.fn() }) })
+    expect(forgetReading).toHaveBeenCalledWith(LOCKED_READING)
+    expect(cachedReading).not.toHaveBeenCalled()
+  })
+
+  it('with a plan the first press downloads it, and the next press plays it', async () => {
+    let finish
+    downloadReading.mockImplementation(() => new Promise((r) => { finish = r }))
+    renderEngine({ reading: LOCKED_READING })
+    expect(screen.getByTestId('listen-download')).toHaveTextContent('Download it once (3.6 MB), then listen without data')
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(downloadReading).toHaveBeenCalledWith(LOCKED_READING)
+    expect(playSpy).not.toHaveBeenCalled()
+    expect(screen.getByTestId('listen-download')).toHaveTextContent('Downloading the reading')
+    await act(async () => { finish({ audio: 'blob:audio', words: 'blob:words' }) })
+    expect(screen.queryByTestId('listen-download')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(document.querySelector('audio').getAttribute('src')).toBe('blob:audio')
+    expect(fetch).toHaveBeenCalledWith('blob:words')
+    expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('a reading already on the device plays on the first press, without data', async () => {
+    cachedReading.mockImplementation(() => Promise.resolve({ audio: 'blob:kept', words: 'blob:kept-words' }))
+    await act(async () => { renderEngine({ reading: LOCKED_READING }) })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(downloadReading).not.toHaveBeenCalled()
+    expect(document.querySelector('audio').getAttribute('src')).toBe('blob:kept')
+    expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failed download says so, and a press tries again', async () => {
+    downloadReading.mockImplementationOnce(() => Promise.reject(new Error('offline')))
+    renderEngine({ reading: LOCKED_READING })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(screen.getByTestId('listen-download')).toHaveTextContent('The download did not finish')
+    downloadReading.mockImplementationOnce(() => Promise.resolve({ audio: 'blob:a', words: 'blob:w' }))
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(downloadReading).toHaveBeenCalledTimes(2)
   })
 })
 

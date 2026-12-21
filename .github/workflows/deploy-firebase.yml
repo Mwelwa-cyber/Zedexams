@@ -41,6 +41,11 @@ on:
       - "firebase.json"
       - ".firebaserc"
       - ".github/workflows/deploy-firebase.yml"
+      # Listen recordings: uploaded to the locked note-audio/ Storage folder
+      # by the step after the Storage rules check (scripts/deploy/uploadNoteAudio.mjs).
+      - "public/notes/audio/**"
+      - "scripts/deploy/uploadNoteAudio.mjs"
+      - "scripts/deploy/noteAudioUpload.js"
   workflow_dispatch:
     inputs:
       target:
@@ -565,4 +570,29 @@ jobs:
             *)
               exit 1
               ;;
+          esac
+
+      # ---- Listen recordings into locked Storage (2026-12) ----------------
+      # A note's recorded reading is part of the paid note, so the app no
+      # longer plays it from the public site: it downloads it from
+      # note-audio/, which storage.rules opens only to an active plan, a
+      # learner trial or staff. This copies every committed recording that
+      # Storage does not already hold byte-for-byte. Never deletes.
+      #
+      # Not a deploy blocker: deploy-hosting.yml waits on this workflow, and a
+      # recording that failed to upload costs one note its Listen button until
+      # the next run, which is far less than holding back the whole frontend.
+      # A failure is an error annotation on the run; "could not run" (no
+      # service account) is a warning.
+      - name: Upload Listen recordings to locked Storage
+        if: contains(steps.target.outputs.only, 'storage')
+        timeout-minutes: 3
+        run: |
+          set -uo pipefail
+          code=0
+          node scripts/deploy/uploadNoteAudio.mjs || code=$?
+          case "${code}" in
+            0) ;;
+            2) echo "::warning::The Listen recordings were not uploaded to note-audio/ (see above). Learners with a plan cannot download a reading Storage does not hold." ;;
+            *) echo "::error::One or more Listen recordings failed to upload to note-audio/ (see above). Re-run this workflow with target 'storage' once fixed." ;;
           esac

@@ -151,6 +151,13 @@ function NoteRead({ id }) {
     requestUnlock('FULL_ACCESS', { screen: 'note-reader', noteId: id })
   }, [requestUnlock, id])
   const reading = useMemo(() => readingForNote(note, { native: isNativePlatform(), origin: SITE_ORIGIN }), [note])
+  // Listen is part of the paid note, on every note: a learner without full
+  // access keeps the button and gets the plan sheet when they press it. The
+  // recording itself sits in locked Storage (noteAudioStore).
+  const listenLocked = !fullAccess
+  const unlockListen = useCallback(() => {
+    requestUnlock('NOTES_LISTEN', { screen: 'note-reader', noteId: id })
+  }, [requestUnlock, id])
   const wordClip = useCallback((key) => wordClipFor(note, key), [note])
 
   // Furthest section revealed so far (the resume point counts: those
@@ -282,6 +289,8 @@ function NoteRead({ id }) {
           previewLimit={preview.limit}
           lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} /> : null}
           reading={reading}
+          listenLocked={listenLocked}
+          onListenLocked={unlockListen}
           wordClip={wordClip}
           footer={(
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
