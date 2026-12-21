@@ -22,7 +22,7 @@
  *     by hand when a page's content materially changes. The initial values
  *     are the June 2026 prerender/canonical relaunch (#1187, #1444) — the
  *     last time every public page's head/canonical genuinely changed.
- *   - Data-driven routes (/papers, /games/leaderboard, /status): NO lastmod.
+ *   - Data-driven routes (/papers, /status): NO lastmod.
  *     Their prerendered shell is stable while the live data changes daily;
  *     either date we could emit would be wrong for one of the two.
  */
@@ -39,7 +39,7 @@ const ORIGIN = 'https://zedexams.com'
 // have an entry here — the generator throws otherwise, so adding a public
 // route forces a conscious changefreq/priority (and optional lastmod) choice.
 const ROUTE_META = {
-  '/': { changefreq: 'weekly', priority: '1.0', lastmod: '2026-06-30' },
+  '/': { changefreq: 'weekly', priority: '1.0', lastmod: '2026-12-21' }, // new hero photo and copy
   '/pricing': { changefreq: 'monthly', priority: '0.8', lastmod: '2026-06-21' },
   '/teachers': { changefreq: 'monthly', priority: '0.9', lastmod: '2026-06-21' },
   '/grade-7': { changefreq: 'monthly', priority: '0.9', lastmod: '2026-06-21' },
@@ -47,7 +47,11 @@ const ROUTE_META = {
   '/papers': { changefreq: 'weekly', priority: '0.9' },
   '/blog': { changefreq: 'weekly', priority: '0.7' }, // lastmod: newest post, added below
   '/games': { changefreq: 'weekly', priority: '0.8', lastmod: '2026-08-17' },
-  '/games/leaderboard': { changefreq: 'daily', priority: '0.6' },
+  // Prerendered, but the page itself says noindex (GamesLeaderboard.jsx: a
+  // signed-out visitor only sees "Sign in to see your grade's board"). A URL in
+  // the sitemap that says noindex is reported by Search Console as "Submitted
+  // URL marked 'noindex'", so it is left out of the sitemap.
+  '/games/leaderboard': { noindex: true },
   '/privacy': { changefreq: 'yearly', priority: '0.3', lastmod: '2026-07-29' },
   '/terms': { changefreq: 'yearly', priority: '0.3', lastmod: '2026-07-29' },
   '/delete-account': { changefreq: 'yearly', priority: '0.3', lastmod: '2026-07-29' },
@@ -80,6 +84,15 @@ function urlEntry(path, { changefreq, priority, lastmod }) {
   return lines.join('\n')
 }
 
+/**
+ * The paths the sitemap advertises: the homepage plus every prerendered route,
+ * minus routes whose page is noindex (ROUTE_META `noindex: true`).
+ * @returns {string[]}
+ */
+export function sitemapPaths() {
+  return ['/', ...buildRouteList()].filter((path) => !ROUTE_META[path]?.noindex)
+}
+
 export function buildSitemapXml() {
   const posts = discoverBlogPosts()
   const postDates = new Map(
@@ -91,7 +104,7 @@ export function buildSitemapXml() {
   )
   const newestPost = [...postDates.values()].filter(Boolean).sort().at(-1) || null
 
-  const entries = ['/', ...buildRouteList()].map((path) => {
+  const entries = sitemapPaths().map((path) => {
     if (postDates.has(path)) {
       return urlEntry(path, { ...BLOG_POST_META, lastmod: postDates.get(path) })
     }

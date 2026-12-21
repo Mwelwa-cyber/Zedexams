@@ -13,10 +13,10 @@
  *
  * Run: npm run test:sitemap-sync   (also via npm run test:all)
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildSitemapXml } from './generateSitemap.mjs'
+import { buildSitemapXml, sitemapPaths } from './generateSitemap.mjs'
 import { buildRouteList, discoverBlogSlugs } from './prerenderRoutes.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -60,8 +60,8 @@ const locs = [...generated.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(
   (m) => m[1].replace(/^https?:\/\/[^/]+/, '') || '/',
 )
 
-test('advertised URL set is exactly {"/"} ∪ buildRouteList()', () => {
-  const expected = new Set(['/', ...buildRouteList()])
+test('advertised URL set is exactly {"/"} ∪ buildRouteList(), minus noindex routes', () => {
+  const expected = new Set(sitemapPaths())
   const actual = new Set(locs)
   const missing = [...expected].filter((p) => !actual.has(p))
   const extra = [...actual].filter((p) => !expected.has(p))
@@ -69,6 +69,31 @@ test('advertised URL set is exactly {"/"} ∪ buildRouteList()', () => {
     missing.length === 0 && extra.length === 0,
     `sitemap URL set drifted — missing: [${missing.join(', ')}] extra: [${extra.join(', ')}]`,
   )
+})
+
+test('no page that renders <SeoHelmet path="…" noIndex> is advertised', () => {
+  // Search Console reports a sitemap URL that says noindex as an error
+  // ("Submitted URL marked 'noindex'"). Scan src/ for SeoHelmet tags with a
+  // literal path and noIndex, and make sure none of those paths is listed.
+  const files = []
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry)
+      if (statSync(full).isDirectory()) walk(full)
+      else if (/\.jsx?$/.test(entry) && !/\.(spec|test)\.jsx?$/.test(entry)) files.push(full)
+    }
+  }
+  walk(join(root, 'src'))
+  const advertised = new Set(locs)
+  const offenders = []
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8')
+    for (const [tag] of src.matchAll(/<SeoHelmet\b[^>]*\/>/g)) {
+      const path = tag.match(/\bpath="([^"]+)"/)?.[1]
+      if (path && /\bnoIndex\b/.test(tag) && advertised.has(path)) offenders.push(`${path} (${file.slice(root.length + 1)})`)
+    }
+  }
+  assert(offenders.length === 0, `noindex pages listed in the sitemap: ${offenders.join(', ')} — mark them noindex in ROUTE_META`)
 })
 
 test('every blog post entry has a <lastmod>', () => {
