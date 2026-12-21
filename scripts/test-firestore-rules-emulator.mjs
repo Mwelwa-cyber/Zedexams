@@ -3362,9 +3362,13 @@ async function main() {
     await assertFails(getDoc(doc(teacherB, 'questionBank', 'qb_owned')))
   })
 
-  await test('any verified user CAN read a masterEligible question (shared Master Bank)', async () => {
+  await test('a teacher CAN read a masterEligible question (shared Master Bank)', async () => {
     await assertSucceeds(getDoc(doc(teacherA, 'questionBank', 'qb_master')))
-    await assertSucceeds(getDoc(doc(learnerA, 'questionBank', 'qb_master')))
+    await assertSucceeds(getDoc(doc(teacherB, 'questionBank', 'qb_master')))
+  })
+
+  await test('a learner CANNOT read a masterEligible question (answer keys; Daily Quiz pool)', async () => {
+    await assertFails(getDoc(doc(learnerA, 'questionBank', 'qb_master')))
   })
 
   await test('admin can read any question', async () => {

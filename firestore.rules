@@ -1920,6 +1920,16 @@ service cloud.firestore {
     // (approved) row from any teacher, so the bank is reusable platform-wide.
     // Admins read everything.
     //
+    // The Master-Bank arm is teachers and above ONLY (2026-12). Each row's
+    // `data` carries the full question with its answer key, and the Master
+    // Bank is also the Daily Quiz pool (functions/dailyQuiz/dailyQuizService.js
+    // reads it with the admin SDK). It was open to any verified account, so a
+    // learner — free, lapsed or paid — could read the answers to every
+    // approved question, ranked daily questions included. No learner screen
+    // reads this collection: Today's Quiz is served by the server, and the
+    // bank is browsed only in the teachers' Assessment Paper Studio and the
+    // admin review/import pages.
+    //
     // The review verdict fields (reviewStatus → approved, masterEligible,
     // aiReview, duplicateOf, similarity) are written by the admin SDK (Qix /
     // admin actions), which bypasses these rules. Clients may only ever create
@@ -1927,7 +1937,7 @@ service cloud.firestore {
     match /questionBank/{itemId} {
       allow read: if isVerified() && (
         resource.data.ownerId == request.auth.uid
-        || resource.data.get('masterEligible', false) == true
+        || (isTeacherOrAbove() && resource.data.get('masterEligible', false) == true)
         || isAdmin()
       );
       // Admins curate vetted platform content straight into the shared Master

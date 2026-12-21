@@ -415,8 +415,9 @@ test('questionBank (Central Question Bank) gates owner + master-bank + admin rea
     'questionBank reads must include the document owner',
   )
   assert(
-    block[1].includes("resource.data.get('masterEligible', false) == true"),
-    'questionBank reads must expose approved Master-Bank questions to other teachers',
+    block[1].includes("(isTeacherOrAbove() && resource.data.get('masterEligible', false) == true)"),
+    'questionBank reads must expose approved Master-Bank questions to other teachers, and to teachers only: '
+      + 'each row carries the answer key and the Master Bank is the Daily Quiz pool, so a learner must not read it',
   )
   assert(
     block[1].includes('isAdmin()'),
