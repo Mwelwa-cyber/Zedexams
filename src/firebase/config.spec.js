@@ -330,3 +330,64 @@ describe('App Check init is not deferred for a device holding a session', () => 
     expect(initializeAppCheck).toHaveBeenCalledTimes(1)
   })
 })
+
+/**
+ * The prerendered public home page waits for the visitor before loading
+ * reCAPTCHA (PageSpeed, 21 Dec 2026: the App Check exchange in its headless run
+ * is refused with a 403 that costs Best Practices, and the reCAPTCHA script adds
+ * to Total Blocking Time). Init must start on the first tap/click/key/focus, and
+ * any caller that awaits attestation must still start it at once.
+ */
+describe('App Check on the prerendered home page waits for the first intent', () => {
+  let idleCallbacks
+
+  beforeEach(() => {
+    vi.resetModules()
+    initializeAppCheck.mockClear()
+    stubFirebaseEnv()
+    idleCallbacks = []
+    window.requestIdleCallback = (cb) => { idleCallbacks.push(cb); return 1 }
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+    document.body.innerHTML = '<div id="root"><main class="marketing-page">Hi</main></div>'
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    delete window.requestIdleCallback
+    localStorage.clear()
+    document.body.innerHTML = ''
+  })
+
+  it('does not init on load or on an idle slot', async () => {
+    await import('./config.js')
+    expect(idleCallbacks).toHaveLength(0)
+    expect(initializeAppCheck).not.toHaveBeenCalled()
+  })
+
+  it('inits once on the first tap, and not again on later ones', async () => {
+    const mod = await import('./config.js')
+    window.dispatchEvent(new Event('pointerdown'))
+    window.dispatchEvent(new Event('keydown'))
+    await mod.whenAppCheckReady(0)
+    expect(initializeAppCheck).toHaveBeenCalledTimes(1)
+  })
+
+  it('a caller awaiting attestation still starts init straight away', async () => {
+    const mod = await import('./config.js')
+    await mod.whenAppCheckReady(1000)
+    expect(initializeAppCheck).toHaveBeenCalledTimes(1)
+  })
+
+  it('other pages keep the idle-slot init', async () => {
+    window.history.replaceState(null, '', '/papers')
+    await import('./config.js')
+    expect(idleCallbacks).toHaveLength(1)
+  })
+
+  it('a device holding a session still inits at module load', async () => {
+    localStorage.setItem('auth:hasSession', '1')
+    await import('./config.js')
+    expect(initializeAppCheck).toHaveBeenCalledTimes(1)
+  })
+})

@@ -818,6 +818,46 @@ function runAppCheckInit() {
   return appCheckRunPromise
 }
 
+/**
+ * The prerendered public home page, as main.jsx's shouldWaitForHomePage()
+ * recognises it: "/" with the prerendered marketing markup already in #root.
+ * Web only, and only for a device with no session hint (checked by the caller).
+ */
+function isPrerenderedPublicHome() {
+  try {
+    if (isNativePlatform()) return false
+    if (window.location.pathname !== '/') return false
+    return !!document.querySelector('#root .marketing-page')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Call `run` once, on the visitor's first tap, click, key press or focus, or
+ * as soon as Firebase reports a signed-in user. Never throws.
+ */
+function runOnFirstIntent(run) {
+  const events = ['pointerdown', 'touchstart', 'keydown', 'focusin']
+  const opts = { capture: true, passive: true }
+  let done = false
+  let unsubscribeAuth = null
+  const fire = () => {
+    if (done) return
+    done = true
+    events.forEach((type) => window.removeEventListener(type, fire, opts))
+    try { if (unsubscribeAuth) unsubscribeAuth() } catch { /* best effort */ }
+    run()
+  }
+  events.forEach((type) => window.addEventListener(type, fire, opts))
+  try {
+    if (typeof auth.onAuthStateChanged === 'function') {
+      unsubscribeAuth = auth.onAuthStateChanged((user) => { if (user) fire() })
+      if (done && unsubscribeAuth) unsubscribeAuth()
+    }
+  } catch { /* the intent listeners still cover it */ }
+}
+
 function scheduleAppCheckInit() {
   const run = runAppCheckInit
   if (typeof window === 'undefined') { run(); return }
@@ -851,6 +891,20 @@ function scheduleAppCheckInit() {
   // has a valid App Check token already cached in IndexedDB, so for them this
   // is a cache read rather than a reCAPTCHA round-trip.
   if (hasAuthSessionHint()) { run(); return }
+  // ── THE PRERENDERED HOME PAGE WAITS FOR THE VISITOR ──────────────────────
+  //
+  // A signed-out visitor reading the prerendered home page has nothing that
+  // needs attestation until they act: sign-in and the paper pages await
+  // whenAppCheckReady(), which starts init itself. Loading reCAPTCHA on the
+  // idle slot anyway cost every such visit Google's script download and run
+  // during load (Total Blocking Time), and in PageSpeed's own headless run the
+  // App Check exchange is refused with a 403 that it logs as a console error —
+  // the Best Practices deduction on 21 Dec 2026. So here init waits for the
+  // first sign of intent (a tap, click, key or focus), or for Firebase to
+  // report a signed-in user (one whose session hint was lost, about to be sent
+  // to their dashboard). Firestore is unchanged: its home page reads already
+  // started before the idle init did.
+  if (isPrerenderedPublicHome()) { runOnFirstIntent(run); return }
   if (typeof window.requestIdleCallback === 'function') {
     window.requestIdleCallback(() => run(), { timeout: 2500 })
   } else {
