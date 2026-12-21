@@ -489,6 +489,7 @@
     "test:hero-font-fallback": "node scripts/test-hero-font-fallback.mjs",
     "test:eager-vendor-split": "node scripts/test-eager-vendor-split.mjs",
     "test:prerender-local-links": "node scripts/test-prerender-local-links.mjs",
+    "test:prerender-runtime-css": "node scripts/test-prerender-runtime-css.mjs",
     "test:home-first-paint": "node scripts/test-home-first-paint.mjs",
     "test:codeql-scope": "node scripts/test-codeql-scope.mjs",
     "test:color-mix-fallback": "node scripts/test-color-mix-fallback.mjs",
