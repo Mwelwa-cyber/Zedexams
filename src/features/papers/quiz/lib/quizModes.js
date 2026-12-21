@@ -57,8 +57,14 @@ export const MODE_RULES = Object.freeze({
     id: QUIZ_MODE.PRACTICE,
     clock: false,
     feedback: 'instant',
-    /** Forward only — you answer, you read the coaching, you continue. */
-    navigation: 'forward',
+    /**
+     * You answer, you read the coaching, you continue — and you can step BACK
+     * to any question already answered (its answer stays locked, coaching
+     * shown), but never skip ahead past the first one not yet answered.
+     * Was 'forward' until Dec 2026: a learner who came back to a half-done
+     * practice landed on question 3 with no way to look at 1 and 2 again.
+     */
+    navigation: 'back',
     leaving: 'free',
     resumes: true,
     /** No score on the exam record. Feeds topic mastery only. */

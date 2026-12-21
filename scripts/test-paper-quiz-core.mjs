@@ -85,7 +85,7 @@ test('the two modes differ on every column the spec says they differ on', () => 
   assert.equal(e.feedback, 'on_submit')
   assert.equal(p.feedback, 'instant')
   assert.equal(e.navigation, 'free')      // §1 "why exam mode still lets them go back"
-  assert.equal(p.navigation, 'forward')
+  assert.equal(p.navigation, 'back')        // back to answered questions, never past the first blank
   assert.equal(e.leaving, 'voids')
   assert.equal(p.leaving, 'free')
   assert.equal(e.recorded, true)

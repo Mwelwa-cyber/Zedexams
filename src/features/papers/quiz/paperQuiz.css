@@ -723,6 +723,7 @@
   background: var(--pq-amber); border: 1.5px solid var(--pq-surface);
 }
 .pq-cell.is-current { border-color: var(--pq-ink); box-shadow: 0 0 0 2px var(--pq-surface), 0 0 0 4px var(--pq-indigo); }
+.pq-cell[disabled] { opacity: .35; cursor: default; }
 
 .pq-warn {
   display: flex; gap: 11px; background: var(--pq-amber-100); border-radius: var(--pq-r-md);

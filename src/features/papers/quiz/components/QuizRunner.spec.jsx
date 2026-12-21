@@ -211,14 +211,71 @@ describe('QuizRunner — practice mode', () => {
     expect(screen.getByRole('button', { name: /Continue/ })).toBeInTheDocument()
   })
 
-  it('offers no flag, no review grid and no exit sheet', async () => {
+  it('offers no flag and no exit sheet', async () => {
     const props = renderRunner({ mode: QUIZ_MODE.PRACTICE, attempt: null, questions: QUESTIONS })
     expect(screen.queryByRole('button', { name: /^Flag$/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Review all questions/ })).not.toBeInTheDocument()
     // Leaving practice is free (§1) — no warning, no void.
     await userEvent.click(screen.getByRole('button', { name: /Leave practice/ }))
     expect(props.onExit).toHaveBeenCalled()
     expect(props.onAbandon).not.toHaveBeenCalled()
+  })
+})
+
+describe('QuizRunner — practice, going back after a resume', () => {
+  const THREE = [
+    ...QUESTIONS,
+    { id: 'q3', n: 3, section: 'Grammar', text: 'She is ..... than me.', options: ['tall', 'taller'], correctAnswer: 'B' },
+  ]
+
+  it('a resumed practice on question 3 offers Back to question 2', async () => {
+    const props = renderRunner({
+      mode: QUIZ_MODE.PRACTICE,
+      attempt: null,
+      questions: THREE,
+      answers: { q1: 1, q2: 0 },
+      revealed: { q1: true, q2: true },
+      currentIndex: 2,
+      resumed: true,
+    })
+    await userEvent.click(screen.getByRole('button', { name: /^Back$/ }))
+    expect(props.onNavigate).toHaveBeenCalledWith(1)
+  })
+
+  it('question 1 has no Back', () => {
+    renderRunner({ mode: QUIZ_MODE.PRACTICE, attempt: null, questions: THREE })
+    expect(screen.queryByRole('button', { name: /^Back$/ })).not.toBeInTheDocument()
+  })
+
+  it('an earlier answered question shows its locked answer, Back and Continue', () => {
+    renderRunner({
+      mode: QUIZ_MODE.PRACTICE,
+      attempt: null,
+      questions: THREE,
+      answers: { q1: 1, q2: 0 },
+      revealed: { q1: true, q2: true },
+      currentIndex: 1,
+    })
+    expect(document.querySelector('.pq-opt.is-chosen, .pq-opt.is-wrong')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Back$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Continue/ })).toBeInTheDocument()
+  })
+
+  it('the grid jumps back to question 1 but cannot skip past the first blank', async () => {
+    const props = renderRunner({
+      mode: QUIZ_MODE.PRACTICE,
+      attempt: null,
+      questions: [...THREE, { id: 'q4', n: 4, text: 'Last one', options: ['x', 'y'], correctAnswer: 'A' }],
+      answers: { q1: 1, q2: 0 },
+      revealed: { q1: true, q2: true },
+      currentIndex: 2,
+    })
+    await userEvent.click(screen.getByRole('button', { name: /Review all questions/ }))
+    // No flags in practice, so the legend leaves them out.
+    expect(screen.queryByText('Flagged')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Question 4, not answered/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Question 3, not answered/ })).not.toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /Question 1, answered/ }))
+    expect(props.onNavigate).toHaveBeenCalledWith(0)
   })
 })
 

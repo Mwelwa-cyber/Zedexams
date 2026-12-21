@@ -2,8 +2,9 @@
  * §2 and §3 — the runner. One component, two modes.
  *
  * The chrome is shared and the DIFFERENCES are all data-driven off
- * `MODE_RULES`: the clock renders when the mode has one, the review grid when
- * navigation is free, the coaching panel when feedback is instant. Two
+ * `MODE_RULES`: the clock renders when the mode has one, the review grid in
+ * both (practice can only open questions up to the first unanswered one),
+ * the coaching panel when feedback is instant. Two
  * components would have been easier to write and would have drifted by the
  * second change — an exam and a practice run are the same paper and have to
  * feel like it.
@@ -31,6 +32,7 @@ import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { formatClock, remainingSeconds, timerTone } from '../lib/examClock'
 import { buildGrid, gridSummary, isLastQuestion, nextIndex, prevIndex, submitSheetLines } from '../lib/reviewGrid'
 import { resolveCoaching, shouldCelebrateStreak } from '../lib/coaching'
+import { resumeIndex } from '../lib/practiceSession'
 import { correctIndexOf } from '../lib/answerKey'
 import FreeSetMeter from '../../components/FreeSetMeter'
 import QuestionCard from './QuestionCard'
@@ -165,6 +167,15 @@ export default function QuizRunner({
   )
   const summary = useMemo(() => gridSummary(cells), [cells])
   const last = isLastQuestion({ currentIndex, total })
+
+  // Practice goes BACK to any answered question but never skips ahead: the
+  // furthest it can reach is the first question not yet answered (or where
+  // the learner is now, if that is further). Exam has no such limit.
+  const practiceReach = useMemo(
+    () => (exam ? Number.POSITIVE_INFINITY : Math.max(currentIndex, resumeIndex({ questions, answered: answers }))),
+    [exam, currentIndex, questions, answers],
+  )
+  const canGoBack = prevIndex({ currentIndex, strictForward: exam ? strictForward : false }) != null
 
   const coaching = useMemo(() => {
     if (!exam && isRevealed && question) {
@@ -304,11 +315,11 @@ export default function QuizRunner({
             >
               <IconAa size={19} />
             </button>
-            {exam && (
-              <button type="button" className="pq-icon-btn is-ghost" onClick={() => setSheet('grid')} aria-label="Review all questions">
-                <IconGrid size={19} />
-              </button>
-            )}
+            {/* Practice gets the grid too, so a learner who came back to a
+                half-done paper can jump straight to question 1 and back. */}
+            <button type="button" className="pq-icon-btn is-ghost" onClick={() => setSheet('grid')} aria-label="Review all questions">
+              <IconGrid size={19} />
+            </button>
           </div>
 
           <div className="pq-progress-track">
@@ -402,7 +413,7 @@ export default function QuizRunner({
             <div className="pq-foot-inner">
               {exam ? (
                 <>
-                  {prevIndex({ currentIndex, strictForward }) != null && (
+                  {canGoBack && (
                     <button type="button" className="pq-nav-btn" onClick={() => goTo(currentIndex - 1)}>
                       <IconPrev size={18} />
                       Back
@@ -423,18 +434,30 @@ export default function QuizRunner({
                     </button>
                   )}
                 </>
-              ) : isRevealed ? (
-                <button
-                  type="button"
-                  className={`pq-nav-btn ${last ? 'is-finish' : 'is-primary'}`}
-                  onClick={() => (last ? onSubmit({ reason: 'completed' }) : goNext(currentIndex + 1))}
-                  disabled={submitting}
-                >
-                  {last ? (submitting ? 'Marking…' : 'See how you did') : 'Continue'}
-                  <IconNext size={18} />
-                </button>
               ) : (
-                <div className="pq-hint-foot">Tap the answer you think is right</div>
+                <>
+                  {/* Practice: Back to the question before. Its answer stays
+                      locked with its coaching, so looking again changes nothing. */}
+                  {canGoBack && (
+                    <button type="button" className="pq-nav-btn" onClick={() => goTo(currentIndex - 1)}>
+                      <IconPrev size={18} />
+                      Back
+                    </button>
+                  )}
+                  {isRevealed ? (
+                    <button
+                      type="button"
+                      className={`pq-nav-btn ${last ? 'is-finish' : 'is-primary'}`}
+                      onClick={() => (last ? onSubmit({ reason: 'completed' }) : goNext(currentIndex + 1))}
+                      disabled={submitting}
+                    >
+                      {last ? (submitting ? 'Marking…' : 'See how you did') : 'Continue'}
+                      <IconNext size={18} />
+                    </button>
+                  ) : (
+                    <div className="pq-hint-foot">Tap the answer you think is right</div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -449,7 +472,9 @@ export default function QuizRunner({
           cells={cells}
           summary={summary}
           currentIndex={currentIndex}
-          onJump={(i) => { setSheet(null); goTo(i) }}
+          maxIndex={practiceReach}
+          showFlags={exam}
+          onJump={(i) => { setSheet(null); if (i <= practiceReach) goTo(i) }}
           onClose={() => setSheet(null)}
         />
       )}
