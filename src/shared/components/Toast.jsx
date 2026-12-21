@@ -121,6 +121,12 @@ export function ToastProvider({ children }) {
   )
 }
 
+/** The toast API, or null outside a <ToastProvider> (for shared hooks that
+ * are also used in tests and screens mounted without one). */
+export function useOptionalToast() {
+  return useContext(ToastContext)
+}
+
 export function useToast() {
   const ctx = useContext(ToastContext)
   if (!ctx) {

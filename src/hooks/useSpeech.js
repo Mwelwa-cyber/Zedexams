@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiUrl } from '../utils/runtime'
 import { noteCloudVoiceRefusal, ttsAuthHeaders } from '../utils/ttsAuth'
+import { DEVICE_VOICE_MISSING, deviceVoiceUsable } from '../utils/deviceVoice'
 
 /**
  * useSpeech — Cloud-TTS-powered (Google Cloud Text-to-Speech via /api/tts)
@@ -48,6 +49,10 @@ export function useSpeech() {
   // Which backend is currently playing — pause/resume differ between the cloud
   // <audio> element and the browser speechSynthesis engine.
   const modeRef      = useRef(null) // 'cloud' | 'browser' | null
+  // Set when a read could not play at all (no cloud voice and no device
+  // voice), so the screen can say so instead of a button that does nothing.
+  // A fresh object each time, so the same message twice still shows twice.
+  const [notice, setNotice] = useState(null)
 
   const voice = useMemo(() => {
     if (voiceURI) {
@@ -109,8 +114,10 @@ export function useSpeech() {
 
   // Browser fallback used only when Cloud TTS fails (network down, etc.)
   const speakBrowserFallback = useCallback((text, id) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) {
+    if (!deviceVoiceUsable()) {
       setSpeaking(false); setActiveId(null); activeIdRef.current = null
+      modeRef.current = null
+      setNotice({ message: DEVICE_VOICE_MISSING })
       return
     }
     const synth = window.speechSynthesis
@@ -306,7 +313,7 @@ export function useSpeech() {
 
   return {
     // Text-to-speech
-    supported, voices, voice, setVoice, speaking, paused, activeId, speak, stop, pause, resume,
+    supported, voices, voice, setVoice, speaking, paused, activeId, speak, stop, pause, resume, notice,
     // Speech-to-text (microphone)
     recognitionSupported,
     listening,

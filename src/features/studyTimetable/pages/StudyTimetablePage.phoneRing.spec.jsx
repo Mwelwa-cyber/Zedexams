@@ -99,9 +99,26 @@ describe('StudyTimetablePage › Ring on this phone', () => {
     runtime.plugin = fakePlugin({ notifications: 'granted', onTime: false })
     mount()
     const allow = await screen.findByRole('button', { name: 'Allow' })
-    expect(screen.getByText(/a reminder can come a few minutes late/)).toBeInTheDocument()
+    expect(screen.getByText(/Android can hold a reminder back by up to an hour/)).toBeInTheDocument()
     fireEvent.click(allow)
     expect(runtime.plugin.openOnTimeSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens “Alarms & reminders” as ringing is turned on, when the phone would ring late', async () => {
+    runtime.plugin = fakePlugin({ onTime: false })
+    mount()
+    await screen.findByText('14 to 20 Dec')
+    fireEvent.click(screen.getByRole('switch', { name: 'Ring on this phone' }))
+    await waitFor(() => expect(runtime.plugin.openOnTimeSettings).toHaveBeenCalledTimes(1))
+  })
+
+  it('does not open it when the phone already rings on time', async () => {
+    mount()
+    await screen.findByText('14 to 20 Dec')
+    const sw = screen.getByRole('switch', { name: 'Ring on this phone' })
+    fireEvent.click(sw)
+    await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'))
+    expect(runtime.plugin.openOnTimeSettings).not.toHaveBeenCalled()
   })
 
   it('does not nag when the phone already rings on time', async () => {

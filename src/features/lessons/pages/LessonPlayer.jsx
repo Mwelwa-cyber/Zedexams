@@ -16,6 +16,7 @@ import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useToast } from '../../../shared/components/Toast'
+import { DEVICE_VOICE_MISSING, deviceVoiceUsable } from '../../../utils/deviceVoice'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 
@@ -178,6 +179,12 @@ export default function LessonPlayer() {
   function handleReadAloud() {
     if (!speechSupported) {
       toast.info('Read-aloud is not supported on this browser.')
+      return
+    }
+    // The Android app's WebView may have the speech API but no voice, so a
+    // tap would show "Stop reading" and play nothing.
+    if (!speaking && !deviceVoiceUsable()) {
+      toast.info(DEVICE_VOICE_MISSING)
       return
     }
     const synth = window.speechSynthesis
