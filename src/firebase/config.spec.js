@@ -353,6 +353,10 @@ describe('App Check on the prerendered home page waits for the first intent', ()
   })
 
   afterEach(() => {
+    // Each test loads a fresh copy of config.js, and a copy that never saw a tap
+    // leaves its one-shot window listeners armed. Fire them here so they can't
+    // answer the next test's tap.
+    window.dispatchEvent(new Event('pointerdown'))
     vi.unstubAllEnvs()
     delete window.requestIdleCallback
     localStorage.clear()
