@@ -177,6 +177,11 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
   const [progress, setProgress] = useState(0)
   const [words, setWords] = useState(null)
   const [notice, setNotice] = useState('')
+  // "Read from here" pressed on a word before the reading is on the device:
+  // { el, label }. The press downloads it, a bar says so, and its ▶ then
+  // reads from that word. Without this the download ran out of sight, and
+  // the Listen press that followed read from the top of the note.
+  const [waiting, setWaiting] = useState(null)
   const seekRef = useRef(null) // a start time waiting for the audio to load
 
   // Find the reading's sound and timings. A locked account never gets
@@ -187,6 +192,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     srcRef.current = null
     wordsRef.current = null
     setDl('none')
+    setWaiting(null)
     if (!reading) return undefined
     if (!reading.audioPath) {
       srcRef.current = { audio: reading.audio, words: reading.words }
@@ -235,11 +241,12 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
 
   // The player bar sits over the bottom of the page: make room for it so
   // the note's last lines can still be scrolled clear of it.
+  const barShown = open || Boolean(waiting)
   useEffect(() => {
-    if (!open) return undefined
+    if (!barShown) return undefined
     document.body.classList.add('lhx-listening')
     return () => document.body.classList.remove('lhx-listening')
-  }, [open])
+  }, [barShown])
 
   // A learner who scrolls by hand is reading somewhere else on purpose:
   // the highlight stops pulling the page along for a few seconds.
@@ -396,6 +403,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     // sound start inside a tap, so playing waits for the next press).
     if (!srcRef.current) { download(); return }
     setOpen(true)
+    setWaiting(null)
     setNotice('')
     onStart?.()
     if (!audio.src) audio.src = srcRef.current.audio
@@ -445,6 +453,10 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     return spokenIndexForPageWord(page.map, k)
   }
   const NOT_READ = 'That part is not in the reading yet.'
+  const startAtElement = (el) => {
+    pageRef.current.dirty = true
+    start(fromPageWord((p) => el.contains(p.node)), NOT_READ)
+  }
   useImperativeHandle(ref, () => ({
     readFromPoint(x, y) {
       if (!reading || !open) return false
@@ -460,11 +472,17 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     },
     readFromElement(el) {
       if (!reading || !el) return false
-      pageRef.current.dirty = true
-      start(fromPageWord((p) => el.contains(p.node)), NOT_READ)
+      if (!locked && !srcRef.current) setWaiting({ el, label: el.textContent.trim() })
+      startAtElement(el)
       return true
     },
   }))
+  const playWaiting = () => {
+    if (dl !== 'ready') { download(); return }
+    const { el } = waiting
+    setWaiting(null)
+    startAtElement(el)
+  }
 
   const pause = () => audioRef.current?.pause()
 
@@ -569,6 +587,30 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
       </div>
       {!open && !locked && !needsDownload && (
         <p className="lhx-note-hint lhx-listen-tip">Switch listening on, then tap any word to hear {reading.voice || 'the reading'} read from there.</p>
+      )}
+
+      {waiting && !open && (
+        <div className="lhx-listen-bar is-waiting" role="region" aria-label="Note reading" data-testid="listen-waiting">
+          <div className="lhx-listen-row">
+            <button
+              type="button"
+              className="lhx-listen-play"
+              aria-label={dl === 'ready' ? `Read from ${waiting.label}` : dl === 'failed' ? 'Download the reading again' : 'Downloading the reading'}
+              disabled={dl === 'downloading' || dl === 'none'}
+              onClick={playWaiting}
+            >
+              {dl === 'ready' ? '▶' : dl === 'failed' ? '↻' : '…'}
+            </button>
+            <p className="lhx-listen-caption" aria-live="polite">
+              {dl === 'ready'
+                ? `Ready. Press ▶ to hear it from “${waiting.label}”.`
+                : dl === 'failed'
+                  ? 'The download did not finish. Check your connection and press ↻ to try again.'
+                  : `Downloading the reading${reading.mb ? ` (${reading.mb} MB)` : ''}. It will start from “${waiting.label}”.`}
+            </p>
+            <button type="button" className="lhx-listen-x" aria-label="Close" onClick={() => setWaiting(null)}>✕</button>
+          </div>
+        </div>
       )}
 
       {open && (
