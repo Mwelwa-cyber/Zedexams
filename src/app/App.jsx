@@ -14,6 +14,7 @@ import { SubscriptionStatusBanner } from '../features/subscription'
 import PortalRouteGuard from './guards/PortalRouteGuard'
 import ProtectedRoute from './guards/ProtectedRoute'
 import { TEACHER_ROUTES } from './routes/teacherRoutes'
+import lazyWithPreload from './routes/lazyWithPreload'
 import AdminMfaGate from './guards/AdminMfaGate'
 import LearnerOnlyRoute from './guards/LearnerOnlyRoute'
 import LearnerSetupGate from './guards/LearnerSetupGate'
@@ -207,7 +208,21 @@ const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesS
 const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
 const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
-const Marketing = lazy(() => import('../features/marketing/pages/Marketing'))
+// lazyWithPreload so main.jsx can fetch the home page before React's first
+// render (see preloadHomePage below).
+const Marketing = lazyWithPreload(() => import('../features/marketing/pages/Marketing'))
+
+/**
+ * Download the home page's chunk ahead of the first render. main.jsx waits for
+ * this on a prerendered "/" so React's first commit is the live home page, not
+ * a loader: createRoot clears the prerendered copy on that first commit, and a
+ * loader there wiped the page off the screen for several seconds on slow
+ * phones (PageSpeed, 21 Dec 2026: LCP 15.9 s). Never rejects.
+ * @returns {Promise<void>}
+ */
+export function preloadHomePage() {
+  return Marketing.preload()
+}
 const Plans = lazy(() => import('../features/marketing/pages/Plans'))
 const TeachersLanding = lazy(() => import('../features/marketing/pages/TeachersLanding'))
 const AiTeam = lazy(() => import('../features/marketing/pages/AiTeam'))
@@ -413,8 +428,21 @@ function RootRedirect() {
   // visitor it resolves in the first tick (no stored user, no network), so the
   // public page is not held up; the hint still picks the warmer copy for the
   // returning user who does have one.
+  //
+  // On the website a visitor with no hint gets the public page straight away,
+  // while auth is still resolving, instead of a loader. "/" is prerendered, so
+  // the visitor is already looking at this page; swapping it for a loader until
+  // Firebase answered wiped the page off the screen for seconds on slow phones
+  // (the blank stretch in PageSpeed's filmstrip). <Marketing /> is the same
+  // element the signed-out branch below renders, so React keeps it mounted when
+  // auth resolves. The rare signed-in user whose hint was lost still lands on
+  // their dashboard: once authReady flips, this component redirects them, after
+  // a short look at the public page rather than at a loader. In the Android app
+  // the splash covers this stretch anyway, so it keeps the loader.
   if (!authReady) {
-    return <FullScreenLoader label={hasAuthSessionHint() ? 'Welcome back…' : undefined} />
+    const hinted = hasAuthSessionHint()
+    if (!hinted && !isNativePlatform()) return <Marketing />
+    return <FullScreenLoader label={hinted ? 'Welcome back…' : undefined} />
   }
   if (loading && !currentUser && hasAuthSessionHint()) return <FullScreenLoader label="Welcome back…" />
   if (!currentUser) return <Marketing />
@@ -1164,6 +1192,15 @@ export default function App() {
         </Routes>
         </PortalRouteGuard>
         </RouteErrorBoundary>
+        </Suspense>
+        {/* The popup hosts below are lazy and render nothing until something
+            opens them, so they get a Suspense of their own with no fallback.
+            They used to share the page's Suspense above, which meant the page
+            itself stayed hidden behind the loader until every one of these
+            chunks (and their CSS) had downloaded, even on pages that never
+            open a popup. On a slow phone that blanked the prerendered home
+            page for about two seconds after it had already shown. */}
+        <Suspense fallback={null}>
         {/* Paywall — listens for paywall.show(reason, ctx) from anywhere */}
           <PaywallHost />
           {/* "Pick up where you left off" card after a successful upgrade
