@@ -142,6 +142,11 @@ describe('DuelNudge', () => {
   it('Escape means No thanks', async () => {
     mount()
     await seen()
+    // The Escape listener is attached by an effect that runs just after the
+    // pop-up first paints, and the same effect focuses Play. Wait for that
+    // focus, so a slow test runner does not press Escape before anyone is
+    // listening (the cause of a one-off CI failure on 2026-12-21).
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus())
     fireEvent.keyDown(window, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
