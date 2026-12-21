@@ -28,7 +28,7 @@ export default function Terms() {
         description="The terms governing how learners, teachers and schools use ZedExams, including AI-output disclaimers and how to cancel."
         path="/terms"
       />
-      <LegalLayout title="Terms & Conditions" lastUpdated="29 July 2026">
+      <LegalLayout title="Terms & Conditions" lastUpdated="21 December 2026">
       <P>
         Welcome to ZedExams. These Terms & Conditions ("Terms") govern your use of
         zedexams.com and any associated mobile or desktop apps (the "Service"). By creating
@@ -65,10 +65,9 @@ export default function Terms() {
         depending on how serious the breach is.
       </P>
 
-      <H2>4. Teacher verification & content</H2>
+      <H2>4. Teacher content</H2>
       <UL>
-        <li>To publish content visible to learners, teachers must complete the verification flow by providing their school name and proof of teaching status — for example a teaching certificate or a Teaching Council of Zambia (TCZ) registration document. We do not ask for your NRC or any other government ID number. We may contact your school to confirm your status.</li>
-        <li>You're responsible for the accuracy of any lesson plans, worksheets, quizzes, or other content you publish through ZedExams.</li>
+        <li>You're responsible for the accuracy of any lesson plans, assessment papers, quizzes, or other content you publish through ZedExams.</li>
         <li>You retain ownership of original content you create, and grant ZedExams a non-exclusive licence to host and serve it as part of the Service.</li>
         <li>We may remove content that breaks these Terms or any law.</li>
       </UL>
@@ -77,7 +76,7 @@ export default function Terms() {
       <P>
         ZedExams uses third-party AI models (e.g. Anthropic Claude, OpenAI, Google Gemini) to power
         the teacher generators, answer explanations and marking. AI output can be inaccurate, biased, or out of date.
-        Always review AI-generated lesson plans, worksheets, and answers before using them
+        Always review AI-generated lesson plans, papers, and answers before using them
         in a classroom or relying on them for important decisions. ZedExams is not
         responsible for harm caused by uncritical use of AI output.
       </P>
@@ -85,7 +84,9 @@ export default function Terms() {
       <H2>6. Pricing & payment</H2>
       <UL>
         <li>Some features are free; some require an upgrade. We'll show the price clearly before you pay.</li>
-        <li>Payments are processed by third parties (e.g. MTN MoMo). Their terms apply to the payment itself.</li>
+        <li>Payments are processed by third parties: Lenco (MTN, Airtel and Zamtel mobile money, and cards) on the website, and Google Play in the Android app. Their terms apply to the payment itself.</li>
+        <li>Free trials: a teacher can start one free 3-day trial (one per school), and a learner who has never had a paid plan can start one free 1-day trial. A trial starts only when you choose to start it, costs nothing, and does not turn into a paid plan; when it ends, the account goes back to the Free plan.</li>
+        <li>Plans bought on the website are paid in advance and do not renew by themselves. Weekly, monthly and yearly plans bought in the Android app are Google Play subscriptions that renew until you cancel them in Google Play; day and term passes bought there do not renew.</li>
         <li>We may change prices in future, but we'll give you reasonable notice before any change affects an active subscription.</li>
         <li>Unless required by law, we don't refund partially-used subscription periods. Get in touch if you think your situation is exceptional and we'll see what we can do.</li>
       </UL>
@@ -158,7 +159,8 @@ export default function Terms() {
       <UL>
         <li>
           You can stop using ZedExams at any time. You may delete your account in the app
-          (<strong>Settings → Account → Delete account</strong>), by submitting a request at{' '}
+          (teachers: <strong>Settings → Security → Delete my account</strong>; learners:{' '}
+          <strong>Settings → Delete account</strong>), by submitting a request at{' '}
           <Link className="underline theme-accent-text" to="/delete-account">zedexams.com/delete-account</Link>{' '}
           without signing in, or by contacting us via WhatsApp or the contact form. Deletion
           is handled as described in our{' '}

@@ -191,10 +191,6 @@ const FAQ = [
     a: 'Yes. When a learner under 18 signs up, we email their parent or guardian to ask for their okay, and the learner appears on a leaderboard only once they have said yes. We never sell or share learner data, and Childline Zambia (116) is linked from every learner\'s settings. See our Privacy Policy for the full detail.',
   },
   {
-    q: 'Do teachers get verified?',
-    a: "Yes. Teachers submit their school name and proof of teaching status before they can publish content to learners. Until they're verified, their account works in private mode.",
-  },
-  {
     q: 'Does it work on slow internet or basic phones?',
     a: 'Yes. Pages are light, there is a data-saver mode in your dashboard settings, and most things still work on slower 3G. We test on common Zambian network conditions.',
   },

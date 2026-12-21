@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
         description="How ZedExams collects, uses and protects learner, teacher and school data, including children's-data handling under the Zambia Data Protection Act."
         path="/privacy"
       />
-      <LegalLayout title="Privacy Policy" lastUpdated="29 July 2026">
+      <LegalLayout title="Privacy Policy" lastUpdated="21 December 2026">
       <P>
         ZedExams ("we", "us", "our") provides an online learning platform for Zambian
         upper-primary learners (Grades 4–7, currently open to Grade 7 while the other
@@ -57,7 +57,8 @@ export default function PrivacyPolicy() {
       <UL>
         <li>
           <strong>Account information</strong> — your name, email address, role
-          (learner / teacher / admin), grade (for learners), and school name (for teachers).
+          (learner / teacher / admin), grade (for learners), and school name. If you choose
+          to, a profile photo, and for teachers a school logo for their papers.
         </li>
         <li>
           <strong>Authentication data</strong> — your password is handled by Firebase
@@ -65,36 +66,60 @@ export default function PrivacyPolicy() {
         </li>
         <li>
           <strong>Usage data</strong> — quiz and exam attempts, scores, lesson views,
-          generation history, badges, and similar activity needed to show your progress.
+          generation history, badges, streaks and points, spelling progress, and similar
+          activity needed to show your progress. If a learner uses the study tools, we also
+          keep their study timetable, their study goals, and a record of their Focus room
+          study sessions (subject, topic and minutes).
         </li>
         <li>
-          <strong>Teacher verification documents</strong> — if you apply to be a verified
-          teacher, we collect your school name and the proof file you upload (for example a
-          teaching certificate or a Teaching Council of Zambia registration document),
-          together with file metadata such as filename and size.{' '}
-          <strong>We do not ask for or collect your NRC or any other government ID number.</strong>
+          <strong>Leaderboards and challenges</strong> — on the weekly leaderboards a
+          learner appears by first name and last initial (for example &ldquo;Chanda M.&rdquo;) to
+          other signed-in users. A learner can choose to be hidden from leaderboards in
+          Settings. In Spelling Bee challenges, players are shown only by a race nickname,
+          and a friend is found by a short friend code.
+        </li>
+        <li>
+          <strong>Class registers kept by teachers</strong> — a teacher can keep a class
+          list and register in ZedExams: learners&apos; names and any details the teacher
+          adds, such as gender, date of birth, a parent&apos;s phone number, marks and
+          attendance. If a teacher uploads a photo of a class list, it is sent to our AI
+          provider to read the names.
+        </li>
+        <li>
+          <strong>Reports and messages you send us</strong> — what you write when you use
+          the contact form, Report a problem, or Report a mistake on a quiz question.
         </li>
         <li>
           <strong>Guardian contact and consent records</strong> — for learners under 18,
           a parent or guardian's email address or WhatsApp number so they can approve the
           account, plus a record of that approval (when the link was used, and the device
           it was used from). We use this contact <strong>only</strong> to ask for and
-          record that approval, plus account safety and the parental rights described in
-          section 4 — never for marketing, and we send the guardian nothing else.
+          record that approval, for account safety and the parental rights described in
+          section 4, and to send emails about the learner&apos;s account: a welcome note,
+          study reminders that can mention what the learner has been working on, and a
+          notice before a paid plan ends. Welcome and reminder emails have a link to stop
+          them. We do not share the guardian&apos;s contact with anyone for marketing.
         </li>
         <li>
           <strong>Date of birth — learner accounts only.</strong> Asked once at sign-up,
           so we can set up an age-appropriate experience and know whether an account needs
           a guardian&apos;s approval. We store the date, not a photograph or a document.
           {' '}
-          <strong>Teacher and parent accounts are not asked for a date of birth at all</strong>
+          <strong>Teacher accounts are not asked for a date of birth at all</strong>
           {' '}— they simply confirm that they are 18 or older, and we record that
           confirmation as a yes/no answer rather than as a date.
         </li>
         <li>
           <strong>Device & technical data</strong> — basic browser / device information,
           IP address (for abuse prevention), and crash and error reports describing what
-          went wrong so we can fix bugs.
+          went wrong so we can fix bugs. If you allow notifications, a notification token
+          for your device. On Android, crash reports from the app itself, which can include
+          the screens visited just before the crash.
+        </li>
+        <li>
+          <strong>Kept only on your device</strong> — Android home screen widgets and study
+          reminder alarms, and settings such as your background, menu colour and the running Focus room timer,
+          are stored on your own phone or browser and are not sent to us.
         </li>
         <li>
           <strong>Product analytics — optional, and off until you opt in.</strong> If you
@@ -123,7 +148,7 @@ export default function PrivacyPolicy() {
         <li>To create and secure your account, and to keep you signed in.</li>
         <li>To provide the learning content and AI tools you request.</li>
         <li>To show your progress, badges, leaderboards, and history.</li>
-        <li>To verify teacher applications and prevent platform abuse.</li>
+        <li>To prevent platform abuse.</li>
         <li>To answer your questions when you contact us.</li>
         <li>To improve the platform — fix bugs, monitor performance, and decide what to build next.</li>
       </UL>
@@ -185,7 +210,10 @@ export default function PrivacyPolicy() {
       <P>
         If you are a parent, guardian, or school administrator and you would like to review,
         correct, or delete a learner's data, contact us using the WhatsApp number above and
-        we will action your request promptly.
+        we will action your request promptly. A guardian who approved a learner&apos;s account
+        can also sign in at{' '}
+        <Link className="underline theme-accent-text" to="/for-guardians">zedexams.com/for-guardians</Link>{' '}
+        to withdraw their consent or answer a request to delete the account.
       </P>
 
       <H2>5. Service providers we share data with</H2>
@@ -196,7 +224,9 @@ export default function PrivacyPolicy() {
       <UL>
         <li>
           <strong>Google Firebase</strong> — Authentication, Firestore database, Cloud
-          Storage, Cloud Functions, and Hosting. Data is stored in Google data centres.
+          Storage, Cloud Functions, Hosting and, on Android, Crashlytics crash reports. App
+          Check (reCAPTCHA Enterprise on the web, Play Integrity on Android) helps block
+          abuse. Data is stored in Google data centres.
         </li>
         <li>
           <strong>AI providers</strong> — when you use an AI feature (the teacher
@@ -220,10 +250,20 @@ export default function PrivacyPolicy() {
           share the details needed to complete the transaction with the provider you choose:
           MTN MoMo, Airtel Money, Zamtel Money, Lenco (mobile money and cards), or Google
           Play Billing for purchases made through the Android app. They handle your payment
-          credentials; we never see or store them. A learner under 18 pays with a parent's
-          mobile money number: that number is kept on the payment record, and the last four
-          digits and the payment reference are stored as the record of the parent's approval
-          of the account.
+          credentials; we never see or store them. On the website, a learner under 18 pays
+          with a parent's mobile money number: that number is kept on the payment record, and
+          the last four digits and the payment reference are stored as the record of the
+          parent's approval of the account. In the Android app, purchases go through Google
+          Play.
+        </li>
+        <li>
+          <strong>Text-to-speech</strong> — ElevenLabs and Google Cloud Text-to-Speech turn
+          lesson and question text into spoken audio.
+        </li>
+        <li>
+          <strong>Email and WhatsApp</strong> — our emails are sent through our email host
+          (Namecheap Private Email), and WhatsApp messages through Meta&apos;s WhatsApp
+          Business service.
         </li>
       </UL>
       <P>
@@ -247,10 +287,15 @@ export default function PrivacyPolicy() {
       </P>
       <UL>
         <li>
-          <strong>In the app or on the web</strong> — sign in, go to{' '}
-          <strong>Settings → Account → Delete account</strong>, type <strong>DELETE</strong> to
-          confirm, and choose <strong>Permanently delete</strong>. Your account and data are
-          removed immediately and you are signed out.
+          <strong>In the app or on the web</strong> — sign in and go to Settings. A{' '}
+          <strong>teacher</strong> goes to <strong>Settings → Security</strong>, chooses{' '}
+          <strong>Delete my account</strong>, confirms with their password or Google sign-in
+          and chooses <strong>Yes, permanently delete</strong>; the account and data are
+          removed immediately and they are signed out. A <strong>learner</strong> goes to{' '}
+          <strong>Settings → Delete account</strong> and chooses{' '}
+          <strong>Ask to delete my account</strong>. For a learner under 18, a linked parent or
+          guardian is asked first (our team handles it if none is linked). The learner&apos;s
+          account is then deleted after 30 days and can be cancelled in the app until then.
         </li>
         <li>
           <strong>On the web, without signing in</strong> — visit{' '}
@@ -272,7 +317,9 @@ export default function PrivacyPolicy() {
         PostHog profile and its associated events. We may retain a limited amount of data
         where the law or our accounting obligations require it (for example, payment/invoice
         records kept for the statutory period); any such data is no longer linked to your
-        profile. This action cannot be undone.
+        profile. A teacher account is deleted straight away and this cannot be undone. A
+        learner account can be cancelled in the app during its 30 days; once it is deleted,
+        this cannot be undone.
       </P>
 
       <H2>8. Your rights</H2>
