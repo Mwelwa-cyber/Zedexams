@@ -20,6 +20,7 @@ import { NOTE_FORMAT } from '../../../config/curriculum'
 import ReaderEngine from '../reader/ReaderEngine'
 import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
 import { readingForNote, wordClipFor } from '../reader/noteReadings'
+import { SITE_ORIGIN, isNativePlatform } from '../../../utils/runtime'
 import { useEntitlements, useUnlockFlow } from '../../../services/entitlements'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resolveNotePreview } from '../lib/notePreview'
@@ -142,7 +143,7 @@ function NoteRead({ id }) {
   const unlockQuiz = useCallback(() => {
     requestUnlock('FULL_ACCESS', { screen: 'note-reader', noteId: id })
   }, [requestUnlock, id])
-  const reading = useMemo(() => readingForNote(note), [note])
+  const reading = useMemo(() => readingForNote(note, { native: isNativePlatform(), origin: SITE_ORIGIN }), [note])
   const wordClip = useCallback((key) => wordClipFor(note, key), [note])
 
   // Furthest section revealed so far (the resume point counts: those

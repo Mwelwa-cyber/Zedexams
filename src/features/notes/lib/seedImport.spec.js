@@ -19,6 +19,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { importGrade7Seed } from './seedImport'
 import { withWebNotePictures } from './noteImageCore'
 import { SITE_ORIGIN } from '../../../utils/runtime'
+import { webReadingFor } from '../reader/noteReadings'
 
 const DIGESTION = 'g7sci_n_1_1'
 const DISEASES = 'g7sci_n_2_1'
@@ -53,7 +54,8 @@ async function seededNote(seedKey, overrides = {}) {
   for (const b of blocks) {
     if (b.type === 'quiz') { b.quizId = 'quiz-existing'; delete b.quizKey }
   }
-  return { id: 'note-1', seedKey, blocks, isPublished: true, ...overrides }
+  const reading = webReadingFor(seedKey, SITE_ORIGIN)
+  return { id: 'note-1', seedKey, blocks, isPublished: true, ...(reading ? { reading } : {}), ...overrides }
 }
 
 const eventFor = (d, seedKey) =>
@@ -261,5 +263,29 @@ describe('importGrade7Seed — Grade 4 new-curriculum notes', () => {
     }
     expect(g7.length).toBeGreaterThan(0)
     for (const q of g7) expect(q.quizType).toBe('practice')
+  })
+})
+
+describe('importGrade7Seed — recorded readings', () => {
+  it('stores a shipped reading on a new note as full site addresses', async () => {
+    const d = deps()
+    await importGrade7Seed(d)
+    const created = d.createNote.mock.calls.map((c) => c[0]).find((n) => n.seedKey === DIGESTION)
+    expect(created.reading).toMatchObject({
+      audio: `${SITE_ORIGIN}/notes/audio/g7sci_n_1_1-chinasa.mp3`,
+      words: `${SITE_ORIGIN}/notes/audio/g7sci_n_1_1-chinasa.words.json`,
+      voice: 'Chinasa',
+    })
+    const plain = d.createNote.mock.calls.map((c) => c[0]).find((n) => n.seedKey === DISEASES)
+    expect(plain).not.toHaveProperty('reading')
+  })
+
+  it('adds the reading to an existing note without rewriting its blocks', async () => {
+    const note = await seededNote(DIGESTION)
+    delete note.reading
+    const d = deps({ [DIGESTION]: note })
+    await importGrade7Seed(d)
+    expect(d.updateNote).toHaveBeenCalledWith('note-1', { reading: webReadingFor(DIGESTION, SITE_ORIGIN) })
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'updated' })
   })
 })

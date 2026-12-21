@@ -26,6 +26,7 @@ import { rowToQuestion } from '../../../utils/csvQuizImport'
 import { isReaderNote } from '../reader/readerCore'
 import { SITE_ORIGIN } from '../../../utils/runtime'
 import { withWebNotePictures } from './noteImageCore'
+import { NOTE_READINGS, webReadingFor } from '../reader/noteReadings'
 import { isTeacherOnlyNoteGrade } from '../../../config/curriculum'
 import { fingerprintText } from './seedSyncCore'
 
@@ -55,7 +56,9 @@ const seed = {
  *  (components/NotesSeedAutoSync.jsx) that the live notes are out of date. */
 let fingerprintMemo = null
 export function seedFingerprint() {
-  if (!fingerprintMemo) fingerprintMemo = fingerprintText(JSON.stringify(seed))
+  // The shipped readings are part of what the import writes (each note's
+  // `reading`), so a new reading re-runs the auto-import too.
+  if (!fingerprintMemo) fingerprintMemo = fingerprintText(JSON.stringify(seed) + JSON.stringify(NOTE_READINGS))
   return fingerprintMemo
 }
 
@@ -170,6 +173,9 @@ export async function importGrade7Seed({
       // from the site. The reader maps them back to the bundled copy where it
       // exists (lib/noteImageCore.js).
       const blocks = withWebNotePictures(JSON.parse(JSON.stringify(note.blocks || [])), SITE_ORIGIN)
+      // The note's recorded reading as full site addresses, so an Android
+      // app build older than the reading plays it from the site.
+      const reading = webReadingFor(note.seedKey, SITE_ORIGIN)
       const quizBlock = blocks.find((b) => b.type === 'quiz')
 
       // Resolve the quiz link: reuse a HEALTHY existing quiz, else (re)create it.
@@ -225,6 +231,7 @@ export async function importGrade7Seed({
         const noteId = await createNote({
           title: note.title, subject: note.subject, grade: note.grade,
           noteFormat: 'study', blocks, seedKey: note.seedKey, createdBy: currentUid,
+          ...(reading ? { reading } : {}),
         })
         await publishNote(noteId)
         summary.created++
@@ -234,8 +241,15 @@ export async function importGrade7Seed({
 
       // Existing note: update only when teaching content changed or a quiz was
       // just linked — otherwise leave it (and its updatedAt) untouched.
-      const changed = createdQuiz || contentFingerprint(existing.blocks) !== contentFingerprint(blocks)
-      if (changed) await updateNote(existing.id, { blocks })
+      const blocksChanged = createdQuiz || contentFingerprint(existing.blocks) !== contentFingerprint(blocks)
+      const readingChanged = !!reading && JSON.stringify(existing.reading ?? null) !== JSON.stringify(reading)
+      const changed = blocksChanged || readingChanged
+      if (changed) {
+        await updateNote(existing.id, {
+          ...(blocksChanged ? { blocks } : {}),
+          ...(readingChanged ? { reading } : {}),
+        })
+      }
 
       // …and make sure it is actually LEARNER-VISIBLE. createNote always
       // writes `isPublished: false` and only the create path above published
