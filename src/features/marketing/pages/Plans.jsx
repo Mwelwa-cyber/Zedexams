@@ -17,7 +17,8 @@ import { getPlan } from '../../../config/plans'
 // The free lesson-plan allowance is read from the catalogue the server meters
 // against, so the card and the comparison table cannot print two different
 // numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
-import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { PLAN_LIMITS, DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import { isNativePlatform } from '../../../utils/runtime'
 
 const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ default: m.UpgradeModal })))
@@ -34,6 +35,10 @@ const FAQ = [
   {
     q: 'Can I cancel anytime?',
     a: "There's nothing to cancel on the website: plans are paid in advance and don't renew by themselves. When your period ends you fall back to Free — your saved work stays.",
+  },
+  {
+    q: 'Is there a free trial?',
+    a: `Yes, two. Teachers can start a free ${TEACHER_TRIAL_DAYS}-day trial (one per school) with ${PLAN_LIMITS.trial.lesson_plan} lesson plans, ${PLAN_LIMITS.trial.scheme_of_work} scheme of work and ${PLAN_LIMITS.trial.assessment} assessment papers, up to ${DAILY_LIMITS.trial} generations a day. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. A trial starts only when you tap Start free trial, costs nothing, and ends by itself: you go back to Free and keep what you made.`,
   },
   {
     q: 'Is there a school plan?',
