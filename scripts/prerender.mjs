@@ -52,12 +52,13 @@
 
 import { preview } from 'vite'
 import puppeteer from 'puppeteer'
-import { mkdirSync, writeFileSync, existsSync, copyFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, existsSync, copyFileSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRouteList } from './prerenderRoutes.mjs'
 import { MIN_ROOT_TEXT, prerenderRouteWithRetry } from './prerenderRetry.mjs'
 import { stripPreviewOrigin, mentionsPreviewOrigin } from './prerenderLocalLinks.mjs'
+import { pruneRuntimeStylesheets, shellFontsMedia, shellStylesheetHrefs } from './prerenderRuntimeCss.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -109,6 +110,15 @@ async function main() {
   // dist/index.html, which "/" overwrites with a real snapshot in the loop.
   copyFileSync(join(DIST, 'index.html'), join(DIST, 'app.html'))
   console.log('[prerender] saved neutral SPA shell → dist/app.html (Hosting ** fallback)')
+
+  // What the built shell itself ships, so the snapshots can be put back to it:
+  // the Google Fonts link's non-blocking media value, and the stylesheets the
+  // shell links (never pruned). See prerenderRuntimeCss.mjs.
+  const shellHtml = readFileSync(join(DIST, 'app.html'), 'utf8')
+  const runtimeCssOpts = {
+    shellHrefs: shellStylesheetHrefs(shellHtml),
+    fontsMedia: shellFontsMedia(shellHtml),
+  }
 
   // "/" is prerendered LAST, on purpose. The Vite preview server serves
   // dist/index.html as the live SPA fallback for every route it renders, so if we
@@ -169,6 +179,14 @@ async function main() {
       // Small settle so the remaining react-helmet-async tags (description,
       // og:*, twitter:*) have flushed alongside the canonical we waited on.
       await new Promise((r) => setTimeout(r, 250))
+
+      // Undo what the boot changed that would block a visitor's first paint:
+      // boot.js's media="all" on the Google Fonts link, and the stylesheets of
+      // lazy chunks that style nothing on this page. See prerenderRuntimeCss.mjs.
+      const pruned = await page.evaluate(pruneRuntimeStylesheets, runtimeCssOpts)
+      if (pruned.removed.length) {
+        console.log(`[prerender]   ${route}: dropped unused lazy CSS ${pruned.removed.join(', ')}`)
+      }
 
       const snapshot = await page.evaluate(() => {
         // The shell (index.html) ships generic, homepage-flavoured <meta>
