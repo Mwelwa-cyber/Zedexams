@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { probeConnection } from '../../../utils/connectionProbe'
 import {
   STATUS,
   computeStatusView,
@@ -31,7 +32,6 @@ import {
  *      NOT depend on the same Firestore data plane the doc lives in.
  */
 
-const HOSTING_HEALTH_URL = 'https://zedexams.com/zedexams-logo.png?v=5'
 const REFRESH_MS = 5 * 60 * 1000
 
 const TONE_DOT = {
@@ -105,12 +105,8 @@ export default function StatusPage() {
 
     // 2) Independent connectivity probe — does NOT touch Firestore, so it still
     // reports even when the data plane (and the doc read) is down.
-    try {
-      const res = await fetch(HOSTING_HEALTH_URL, { method: 'HEAD', cache: 'no-store' })
-      setConnection(res.ok ? 'ok' : 'down')
-    } catch {
-      setConnection('down')
-    }
+    // See utils/connectionProbe.js for why the web and the Android app differ.
+    setConnection(await probeConnection())
     setRefreshing(false)
   }, [])
 
