@@ -377,11 +377,15 @@ export function trialDaysLeft(planState, now = new Date()) {
 }
 
 /**
- * Chip text: `Free · 2 of 3 left` (teacher) / `Free · 2 left` (learner) /
- * `0 left` / `Grace · 2 days left` / `Premium`.
+ * Chip text: `Free · 2 of 3 left` or `0 left` (teacher) / `Trial · 4 days left`
+ * / `Grace · 2 days left` / `Premium`. `''` means "draw no chip".
  *
  * A teacher's chip counts AI generations and says "of N" so the cap is visible
  * without opening anything; "Grace" alone told nobody what it meant.
+ *
+ * A learner on the free plan has NO chip (2026-12, owner decision). It read
+ * "Free · 3 left" from the weekly paper quota, but past papers are free and no
+ * screen spends that quota, so the count never moved and read as days left.
  */
 export function planChipLabel(planState, now = new Date()) {
   if (!planState) return ''
@@ -397,13 +401,12 @@ export function planChipLabel(planState, now = new Date()) {
     return `Grace · ${days} ${days === 1 ? 'day' : 'days'} left`
   }
   if (planState.unlocked) return 'Premium'
-  const isTeacher = planState.role === 'teacher'
-  const key = isTeacher ? 'aiGenerationsThisMonth' : 'papersThisWeek'
-  const left = quotaLeft(planState, key)
+  if (planState.role !== 'teacher') return ''
+  const left = quotaLeft(planState, 'aiGenerationsThisMonth')
   if (!Number.isFinite(left)) return 'Free'
   if (left <= 0) return '0 left'
-  const cap = Number(planState.quotas?.[key])
-  return isTeacher && Number.isFinite(cap) && cap > 0
+  const cap = Number(planState.quotas?.aiGenerationsThisMonth)
+  return Number.isFinite(cap) && cap > 0
     ? `Free · ${left} of ${cap} left`
     : `Free · ${left} left`
 }
@@ -437,7 +440,7 @@ export function planChipHint(planState, now = new Date()) {
     return `Your subscription has ended, but everything still works ${when} while you renew.${freeLine()}`
   }
   if (planState.unlocked) return 'Premium: everything is unlocked.'
-  return isTeacher ? 'Free plan: AI generations left this month.' : 'Free plan: papers left this week.'
+  return isTeacher ? 'Free plan: AI generations left this month.' : ''
 }
 
 /** Chip tone, so the header does not re-derive "is this the amber one". */

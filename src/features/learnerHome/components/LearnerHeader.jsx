@@ -120,8 +120,9 @@ export default function LearnerHeader({ streak = null, children = null }) {
               page, not an interruption. A meter running down motivates more
               reliably than a modal, and it makes the limit legible BEFORE it
               is hit, which is the difference between a rule and an ambush.
-              It self-hides for a paid account outside grace, so the
-              prototype-v3 right cluster gains nothing for a subscriber. */}
+              For a learner that is the trial countdown only: it self-hides
+              on the free plan and for a paid account, so the right cluster
+              gains nothing for either. */}
           <PlanChip />
           {/* Night, Alerts and the avatar in one rounded group (Z-Study
               mockup): three round buttons on one white pill, each in its own

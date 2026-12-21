@@ -1,10 +1,12 @@
 /**
  * PlanChip — Tier 0. The whole of the ambient pressure.
  *
- * A slim chip beside the bell showing what is left: `Free · 2 left`, `0 left`,
- * `Grace`, `Premium`. It never animates, never pulses, never blocks and never
- * asks permission from the interruption budget, because it is not an
- * interruption — it is the page. A meter running down motivates more reliably
+ * A slim chip beside the bell showing what is left: a teacher's month of AI
+ * generations (`Free · 2 of 3 left`, `0 left`) or a trial's time (`Trial · 23
+ * hours left`). A learner on the free plan gets no chip at all, because nothing
+ * on that plan counts down (planChipLabel returns ''). It never animates, never
+ * pulses, never blocks and never asks permission from the interruption budget,
+ * because it is not an interruption — it is the page. A meter running down motivates more reliably
  * than a modal does, and it makes the limit legible BEFORE it is hit, which is
  * the difference between a rule and an ambush.
  *
@@ -57,7 +59,7 @@ export default function PlanChip({ surface = 'learner', className = '' }) {
 
   // A premium account with nothing to count down does not need a chip taking
   // up header width. Grace keeps its chip — that one is doing a job.
-  if (!planState) return null
+  if (!planState || !chipLabel) return null
   if (chipTone === 'premium' && planState.status !== 'grace') return null
 
   const tone = surface === 'teacher' && chipTone === 'free' ? 'premium' : chipTone
