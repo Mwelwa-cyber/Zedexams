@@ -63,7 +63,8 @@ assert.equal(timeAt("2026-12-21T20:45:00Z"), "21 December 2026, 22:45 (Zambian t
 assert.equal(timeAt("2026-12-21T22:05:00Z"), "22 December 2026, 00:05 (Zambian time)");
 passed += 2;
 
-const link = "https://example.test/reset";
+// Not a real address: the builders print whatever link they are given.
+const link = "RESET-LINK-FOR-TEST";
 const info = describePasswordResetRequest({
   headers: {"user-agent": UA.androidApp, "origin": "https://localhost"},
   at: new Date("2026-12-21T20:45:00Z"),
