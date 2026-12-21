@@ -22,6 +22,7 @@ import {
   isGateLocked,
   nextMonthlyReset,
   nextWeeklyReset,
+  planChipHint,
   planChipLabel,
   planChipTone,
   activeTeacherTrialEndsAt,
@@ -295,17 +296,25 @@ test('quotaLeft never goes negative', () => {
   assert.equal(quotaLeft(s, 'papersThisWeek'), 0)
 })
 
-test('the chip says what is left, and switches to the warn wording at zero', () => {
-  const some = resolvePlanState({ role: 'learner' }, { now: NOW, used: { papersThisWeek: 1 } })
-  assert.equal(planChipLabel(some), `Free · ${FREE_PAPERS_PER_WEEK - 1} left`)
-  const none = resolvePlanState({ role: 'learner' }, { now: NOW, used: { papersThisWeek: 3 } })
-  assert.equal(planChipLabel(none), '0 left')
+test('a learner on the free plan has no chip, whatever the paper ledger holds', () => {
+  // '' is what makes PlanChip draw nothing. Past papers are free and nothing
+  // spends the weekly quota, so the old "Free · 3 left" never moved.
+  for (const papersThisWeek of [0, 1, FREE_PAPERS_PER_WEEK]) {
+    const s = resolvePlanState({ role: 'learner' }, { now: NOW, used: { papersThisWeek } })
+    assert.equal(planChipLabel(s, NOW), '')
+    assert.equal(planChipHint(s, NOW), '')
+  }
+  // The learner trial keeps its countdown.
+  const trial = resolvePlanState({
+    role: 'learner', learnerTrialEndsAt: new Date(NOW.getTime() + DAY / 2),
+  }, { now: NOW })
+  assert.equal(planChipLabel(trial, NOW), 'Trial · 12 hours left')
   // A plan that ended yesterday has no grace to count down (GRACE_DAYS = 0).
   const ended = resolvePlanState({
     role: 'learner', subscriptionPaymentId: 'p', subscriptionPlan: 'monthly',
     subscriptionExpiry: new Date(NOW.getTime() - DAY),
   }, { now: NOW })
-  assert.doesNotMatch(planChipLabel(ended, NOW), /Grace/)
+  assert.equal(planChipLabel(ended, NOW), '')
 })
 
 test('a teacher chip shows used-of-cap generations', () => {
