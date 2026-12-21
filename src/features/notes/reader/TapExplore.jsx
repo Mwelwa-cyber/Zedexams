@@ -22,6 +22,7 @@ import { clipKey } from './noteReadings'
 
 export default function TapExplore({ block }) {
   const items = Array.isArray(block?.items) ? block.items : []
+  const big = block?.picSize === 'large'
   const [openIndex, setOpenIndex] = useState(null)
   const openerRef = useRef(null)
   const sheetRef = useRef(null)
@@ -67,7 +68,7 @@ export default function TapExplore({ block }) {
   return (
     <>
       {block.prompt && <p className="lhx-note-p">{block.prompt}</p>}
-      <ul className="lhx-organ-grid">
+      <ul className={big ? 'lhx-organ-grid lhx-organ-grid--big' : 'lhx-organ-grid'}>
         {items.map((item, i) => (
           <li key={item.key || item.name || i}>
             <button
@@ -97,7 +98,7 @@ export default function TapExplore({ block }) {
             onClick={(e) => e.stopPropagation()}
           >
             {active.url && (
-              <NoteImage className="lhx-organ-hero" src={active.url} alt={active.name} loading="lazy" />
+              <NoteImage className={big ? 'lhx-organ-hero lhx-organ-hero--big' : 'lhx-organ-hero'} src={active.url} alt={active.name} loading="lazy" />
             )}
             <h3 className="lhx-organ-title">{active.name}</h3>
             <p className="lhx-organ-role">{active.role}</p>

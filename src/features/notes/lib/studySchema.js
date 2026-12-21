@@ -144,6 +144,9 @@ const blockSchemas = {
     id: str.optional(),
     type: z.literal('tapexplore'),
     prompt: str.optional().default(''),
+    // 'large' shows each card's picture a little bigger (the fruit drawings
+    // in 4.3 Fruits and Seeds). Left out, the cards keep the small icon.
+    picSize: z.enum(['large']).optional(),
     items: z.array(z.object({
       key: str.optional().default(''),
       name: str,
