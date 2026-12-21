@@ -7,9 +7,9 @@
  * "Next" move along while Home is open. A failed read shows nothing: the
  * slots are a reminder, never something Today's plan depends on.
  *
- * Returns `{ slots, timetable }`: today's slots for Today's plan, and the
+ * Returns `{ slots, timetable, now }`: today's slots for Today's plan, the
  * whole timetable (or null) for the Android widget's next-reminder line,
- * so Home reads the document once for both.
+ * so Home reads the document once for both, and the minute clock (ms).
  */
 import { useEffect, useMemo, useState } from 'react'
 import { lusakaParts } from '../../../shared/utils/lusakaWeek.js'
@@ -18,8 +18,9 @@ import { loadStudyTimetable, slotsForToday, TIMETABLE_CHANGE_EVENT } from '../..
 const TICK_MS = 60 * 1000
 
 function clockNow() {
-  const p = lusakaParts(new Date())
-  return { day: p.weekday - 1, minutes: p.hour * 60 + p.minute }
+  const date = new Date()
+  const p = lusakaParts(date)
+  return { day: p.weekday - 1, minutes: p.hour * 60 + p.minute, at: date.getTime() }
 }
 
 export default function useTimetableToday(uid) {
@@ -51,5 +52,8 @@ export default function useTimetableToday(uid) {
     () => (timetable ? slotsForToday(timetable, clock) : []),
     [timetable, clock],
   )
-  return useMemo(() => ({ slots, timetable }), [slots, timetable])
+  // `now` moves with the same minute clock, so Today's plan can switch to
+  // its evening lengths while Home stays open.
+  const now = clock.at
+  return useMemo(() => ({ slots, timetable, now }), [slots, timetable, now])
 }

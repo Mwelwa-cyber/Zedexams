@@ -5,8 +5,8 @@
  *   1. the greeting card — greeting, Grade · Term chip, exam countdown chip,
  *      and three numbers: today's plan, the study streak, days this week
  *   2. Continue learning — one slim orange row
- *   3. Today's plan (three rows that tick from recorded study) beside the
- *      Study tools
+ *   3. Today's plan (three rows picked for this learner, each saying why,
+ *      that tick from recorded study) beside the Study tools
  *   4. Today's Quiz
  *   5. My subjects — tiles on a computer, a swipe row on a phone
  *
@@ -32,11 +32,12 @@ import StreakSaveNote from '../components/StreakSaveNote'
 import { MySubjectsSection } from '../sections/HomeSections'
 import ZStudyGreeting from '../sections/ZStudyGreeting'
 import { TodayPlanCard, StudyTools } from '../sections/ZStudySections'
-import { buildTodayPlan, planProgress, overallPercent } from '../lib/zStudyHomeCore'
+import { buildTodayPlan, planNote, planProgress, overallPercent } from '../lib/zStudyHomeCore'
 import { capture } from '../../../utils/analytics'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import useTimetableToday from '../hooks/useTimetableToday'
+import { formatTime } from '../../studyTimetable'
 import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
 import '../zStudyHome.css'
 
@@ -50,16 +51,26 @@ export default function LearnerHomePage() {
   // other card keeps the closed term (useLearnerDashboard).
   const subjectsTerm = data?.subjectsTerm ?? activeTerm
 
+  // Today's slots from My timetable: one read of the learner's own document.
+  const { currentUser, userProfile } = useAuth()
+  const { slots: timetableSlots, timetable, now: clockNow } = useTimetableToday(currentUser?.uid || null)
+  // The plan is picked for this learner: their unfinished note, weakest and
+  // strongest topics, the timetable slot on now or next, and the time of day.
+  const planSlots = useMemo(
+    () => (timetableSlots || []).map((s) => ({ subject: s.subject, when: s.when, startLabel: formatTime(s.start) })),
+    [timetableSlots],
+  )
   const plan = useMemo(() => buildTodayPlan({
     resume: data?.learningResume ?? null,
     startHere: data?.startHere ?? null,
     weakTopic: data?.planWeakTopic ?? null,
+    strongTopic: data?.planStrongTopic ?? null,
+    slots: planSlots,
     done: data?.studyToday ?? {},
-  }), [data?.learningResume, data?.startHere, data?.planWeakTopic, data?.studyToday])
+    now: clockNow,
+  }), [data?.learningResume, data?.startHere, data?.planWeakTopic, data?.planStrongTopic, planSlots, data?.studyToday, clockNow])
+  const note = useMemo(() => planNote(plan, clockNow), [plan, clockNow])
   const overall = useMemo(() => overallPercent(data?.subjects), [data?.subjects])
-  // Today's slots from My timetable: one read of the learner's own document.
-  const { currentUser, userProfile } = useAuth()
-  const { slots: timetableSlots, timetable } = useTimetableToday(currentUser?.uid || null)
   const grade = userProfile?.grade ? Number(userProfile.grade) : null
   const subjectLabel = useMemo(() => {
     const subjects = grade ? getGradeSubjects(grade) : []
@@ -107,7 +118,7 @@ export default function LearnerHomePage() {
             loading={loading}
           />
           <div className="zs-row">
-            <TodayPlanCard rows={plan} slots={timetableSlots} subjectLabel={subjectLabel} />
+            <TodayPlanCard rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} />
             <StudyTools />
           </div>
           {/* Fetches its own state from the one daily-quiz read path — it is
