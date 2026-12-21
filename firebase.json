@@ -101,6 +101,12 @@
         ]
       },
       {
+        "source": "/zedexams-logo.png",
+        "headers": [
+          { "key": "Access-Control-Allow-Origin", "value": "*" }
+        ]
+      },
+      {
         "source": "/notes/audio/**",
         "headers": [
           { "key": "Access-Control-Allow-Origin", "value": "*" }
