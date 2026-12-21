@@ -485,6 +485,7 @@
     "test:seo-helmet-props": "node scripts/test-seo-helmet-props.mjs",
     "test:prerender-title-dedup": "node scripts/test-prerender-title-dedup.mjs",
     "test:prerender-retry": "node scripts/test-prerender-retry.mjs",
+    "test:prerender-local-links": "node scripts/test-prerender-local-links.mjs",
     "test:home-first-paint": "node scripts/test-home-first-paint.mjs",
     "test:codeql-scope": "node scripts/test-codeql-scope.mjs",
     "test:color-mix-fallback": "node scripts/test-color-mix-fallback.mjs",
