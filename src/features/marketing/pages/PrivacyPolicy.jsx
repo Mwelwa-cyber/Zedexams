@@ -247,10 +247,15 @@ export default function PrivacyPolicy() {
       </P>
       <UL>
         <li>
-          <strong>In the app or on the web</strong> — sign in, go to{' '}
-          <strong>Settings → Account → Delete account</strong>, type <strong>DELETE</strong> to
-          confirm, and choose <strong>Permanently delete</strong>. Your account and data are
-          removed immediately and you are signed out.
+          <strong>In the app or on the web</strong> — sign in and go to Settings. A{' '}
+          <strong>teacher</strong> goes to <strong>Settings → Security</strong>, chooses{' '}
+          <strong>Delete my account</strong>, confirms with their password or Google sign-in
+          and chooses <strong>Yes, permanently delete</strong>; the account and data are
+          removed immediately and they are signed out. A <strong>learner</strong> goes to{' '}
+          <strong>Settings → Delete account</strong> and chooses{' '}
+          <strong>Ask to delete my account</strong>. For a learner under 18, a linked parent or
+          guardian is asked first (our team handles it if none is linked). The learner&apos;s
+          account is then deleted after 30 days and can be cancelled in the app until then.
         </li>
         <li>
           <strong>On the web, without signing in</strong> — visit{' '}

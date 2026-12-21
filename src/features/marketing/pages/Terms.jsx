@@ -158,7 +158,8 @@ export default function Terms() {
       <UL>
         <li>
           You can stop using ZedExams at any time. You may delete your account in the app
-          (<strong>Settings → Account → Delete account</strong>), by submitting a request at{' '}
+          (teachers: <strong>Settings → Security → Delete my account</strong>; learners:{' '}
+          <strong>Settings → Delete account</strong>), by submitting a request at{' '}
           <Link className="underline theme-accent-text" to="/delete-account">zedexams.com/delete-account</Link>{' '}
           without signing in, or by contacting us via WhatsApp or the contact form. Deletion
           is handled as described in our{' '}
