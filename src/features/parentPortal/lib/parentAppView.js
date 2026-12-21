@@ -22,6 +22,7 @@ const FEATURE_LABELS = {
   AUTO_MARKING: 'full marking and review',
   NOTES_OTHER_TERMS: 'notes for the other terms',
   NOTES_CONTINUE: 'to finish reading a note',
+  NOTES_LISTEN: 'to listen to the notes read aloud',
   LIVE_CHALLENGE: 'live challenges',
 }
 

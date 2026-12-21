@@ -703,10 +703,17 @@ const batch3HandlerDeps = {
 const paymentHandlers = require("./paymentHandlers").buildPaymentHandlers(batch3HandlerDeps);
 const httpSurfaceHandlers = require("./httpSurfaceHandlers").buildHttpSurfaceHandlers(batch3HandlerDeps);
 
+// timeoutSeconds was 10 — the shortest in this codebase. The self-test is
+// called rarely, so it almost always lands on a cold instance, and loading this
+// whole codebase on a cold start can outlast 10s. Cloud Run then answers 504
+// with no CORS headers, which the client SDK reports as `functions/internal`:
+// the "SERVER VERDICT UNAVAILABLE (internal)" seen on /admin/app-check on
+// 21 Dec 2026. 60s is in line with the other callables (20-60s); a warm call
+// still returns in milliseconds.
 exports.appCheckPing = onCall(
   {
     region: "us-central1",
-    timeoutSeconds: 10,
+    timeoutSeconds: 60,
     enforceAppCheck: false,
   },
   accountCallableHandlers.appCheckPing,

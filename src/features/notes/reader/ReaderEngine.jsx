@@ -124,6 +124,11 @@ export default function ReaderEngine({
   // The note's recorded "Listen" reading (noteReadings.readingForNote),
   // and the lookup for its tap-to-hear word clips. Both optional.
   reading = null,
+  // Listen is part of the paid note: with `listenLocked` the button stays
+  // on the page and a press calls `onListenLocked` (the plan sheet) instead
+  // of loading the recording.
+  listenLocked = false,
+  onListenLocked = null,
   wordClip = null,
 }) {
   const [mode, setMode] = useState(initialMode === 'revise' ? 'revise' : 'learn')
@@ -377,6 +382,8 @@ export default function ReaderEngine({
           <ReadAlong
             ref={readAlongRef}
             reading={reading}
+            locked={listenLocked}
+            onLocked={onListenLocked}
             getRoots={readRoots}
             onMissing={onReadMissing}
             onLeaveCard={onReadLeaveCard}

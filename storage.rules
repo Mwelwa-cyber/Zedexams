@@ -210,6 +210,18 @@ service firebase.storage {
         );
     }
 
+    // The opt-in learner free trial (functions/learnerTrial/): full access
+    // while the server-written learnerTrialEndsAt is in the future. Mirrors
+    // the trial arm of hasValidEntitlement() in firestore.rules. Used by the
+    // note-audio read below; kept out of hasValidEntitlement() here so this
+    // change does not also widen the mark-scheme reads.
+    function hasLearnerTrial() {
+      return isVerified()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && userDoc().data.get('learnerTrialEndsAt', null) is timestamp
+        && userDoc().data.learnerTrialEndsAt > request.time;
+    }
+
     function ownsPath(ownerUid) {
       return isVerified() && request.auth.uid == ownerUid && callerActive();
     }
@@ -602,6 +614,24 @@ service firebase.storage {
     // admin session still cannot replace what a child hears.
     match /spelling-audio/{gradeFolder}/{fileName} {
       allow read:  if true;
+      allow write: if false;
+    }
+
+    // ── note-audio: the "Listen" readings of notes (2026-12) ─────────
+    // A recorded reading is part of the paid note, so it is served from here
+    // and not from the public site: signed in, in good standing, and an
+    // active plan or learner trial (the same strict expiry the quizzes use),
+    // or staff. The app downloads it once with the learner's own sign-in
+    // (getBlob, never a tokened link that would play for anyone) and keeps
+    // it on the device for listening without data.
+    //
+    // SERVER-ONLY WRITE: the deploy uploads the committed recordings with
+    // the admin SDK (scripts/deploy/uploadNoteAudio.mjs), which bypasses
+    // rules, so no client may write here.
+    match /note-audio/{fileName} {
+      allow read: if isVerified()
+        && callerActive()
+        && (hasValidEntitlement() || hasLearnerTrial() || isTeacherOrAdmin());
       allow write: if false;
     }
 

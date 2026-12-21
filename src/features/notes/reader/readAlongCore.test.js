@@ -24,6 +24,7 @@ import {
   clipKey,
   isReadingUrl,
   readingForNote,
+  storagePathFor,
   webReadingFor,
   readingLength,
   wordClipFor,
@@ -130,7 +131,12 @@ test('readingForNote: shipped readings by seedKey, and only safe URLs from a not
   assert.equal(readingForNote({ seedKey: 'no_such_note' }), null)
   const r = readingForNote({ seedKey: 'g7sci_n_1_1' })
   assert.equal(r.voice, 'Chinasa')
-  assert.equal(r.audio, NOTE_READINGS.g7sci_n_1_1.audio)
+  // A shipped reading plays from the locked Storage folder, never the site.
+  assert.equal(r.audio, null)
+  assert.equal(r.words, null)
+  assert.equal(r.audioPath, 'note-audio/g7sci_n_1_1-chinasa.mp3')
+  assert.equal(r.wordsPath, 'note-audio/g7sci_n_1_1-chinasa.words.json')
+  assert.equal(r.mb, 1)
   assert.equal(readingForNote({ reading: { audio: 'https://evil.example/a.mp3', words: '/w.json' } }), null)
   assert.equal(readingForNote({ reading: { audio: '//evil.example/a.mp3', words: '/w.json' } }), null)
   const own = readingForNote({
@@ -149,24 +155,37 @@ test('readingForNote: shipped readings by seedKey, and only safe URLs from a not
   assert.equal(readingLength(0), null)
 })
 
-test('readings stored on the note as site addresses: bundle first, else the site in the app', () => {
+test('storagePathFor: committed /notes/audio/ files only', () => {
+  assert.equal(storagePathFor('/notes/audio/a-b.mp3'), 'note-audio/a-b.mp3')
+  assert.equal(storagePathFor('https://zedexams.com/notes/audio/a.words.json'), 'note-audio/a.words.json')
+  assert.equal(storagePathFor('/notes/other/a.mp3'), null)
+  assert.equal(storagePathFor('/notes/audio/../x.mp3'), null)
+  assert.equal(storagePathFor(null), null)
+})
+
+test('readings stored on the note as site addresses: always the locked Storage copy', () => {
   const SITE = 'https://zedexams.com'
   const web = webReadingFor('g7sci_n_1_1', SITE)
   assert.equal(web.audio, `${SITE}${NOTE_READINGS.g7sci_n_1_1.audio}`)
   assert.equal(web.voice, 'Chinasa')
   assert.equal(webReadingFor('no_such_note', SITE), null)
   assert.equal(webReadingFor('g7sci_n_1_1', 'not a site'), null)
-  // The app already carries this reading: it plays its own copy.
+  // The import's site copy of a reading this build lists: Storage, with
+  // the build's own details.
   const carried = readingForNote({ seedKey: 'g7sci_n_1_1', reading: web }, { native: true, origin: SITE })
-  assert.equal(carried.audio, NOTE_READINGS.g7sci_n_1_1.audio)
-  // A reading newer than the build: the app loads it from the site …
+  assert.equal(carried.audio, null)
+  assert.equal(carried.audioPath, 'note-audio/g7sci_n_1_1-chinasa.mp3')
+  assert.equal(carried.mb, 1)
+  // A reading newer than the build: still the Storage copy, in the app …
   const newer = { audio: `${SITE}/notes/audio/new.mp3`, words: `${SITE}/notes/audio/new.words.json`, seconds: 30 }
   const app = readingForNote({ seedKey: 'not_in_this_build', reading: newer }, { native: true, origin: SITE })
-  assert.equal(app.audio, `${SITE}/notes/audio/new.mp3`)
-  assert.equal(app.words, `${SITE}/notes/audio/new.words.json`)
-  // … and the website uses its own path.
+  assert.equal(app.audio, null)
+  assert.equal(app.audioPath, 'note-audio/new.mp3')
+  assert.equal(app.wordsPath, 'note-audio/new.words.json')
+  assert.equal(app.seconds, 30)
+  // … and on the website.
   const site = readingForNote({ seedKey: 'not_in_this_build', reading: newer }, { origin: SITE })
-  assert.equal(site.audio, '/notes/audio/new.mp3')
+  assert.equal(site.audioPath, 'note-audio/new.mp3')
   // Without an origin a site address is not trusted, and other hosts never are.
   assert.equal(readingForNote({ reading: newer }), null)
   assert.equal(readingForNote({ reading: { audio: 'https://evil.example/notes/a.mp3', words: '/w.json' } }, { origin: SITE }), null)

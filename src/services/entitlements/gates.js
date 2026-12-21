@@ -157,6 +157,17 @@ export const FEATURE_GATES = {
     body: 'Unlock the rest of this note and every other note for your grade.',
   },
 
+  // Listen (the recorded reading of a note) is part of the paid note, on a
+  // short note too. Opened by a TAP on the Listen button — a boundary the
+  // learner chose, never mid-read. No quota. The recording is in locked
+  // Storage (storage.rules note-audio/), so this sheet is not the only lock.
+  NOTES_LISTEN: {
+    tier: TIER.CONTEXTUAL,
+    icon: '🔊',
+    title: 'Listen to this note',
+    body: 'Hear every note read aloud, and keep the readings on your phone to listen without data.',
+  },
+
   LIVE_CHALLENGE: {
     tier: TIER.CONTEXTUAL,
     icon: '⚡',

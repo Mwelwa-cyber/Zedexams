@@ -19,6 +19,17 @@
  * plays those from zedexams.com. A reading the app already carries is
  * still played from its own copy, so it keeps working offline.
  *
+ * Who may hear a reading (2026-12): a reading is part of the paid note,
+ * so the app plays it only for an account with full access, and fetches
+ * it from the LOCKED Storage folder `note-audio/` (storage.rules: signed
+ * in, active plan or trial, or staff), never from the public site. The
+ * learner downloads it once, in the app, and it is kept on the device for
+ * listening without data (noteAudioStore.js). `audio`/`words` above are
+ * the committed files the deploy uploads (scripts/deploy/uploadNoteAudio.mjs);
+ * readingForNote hands the player their Storage paths instead. The public
+ * copies stay on the site for now only because Android builds up to 1.5.9
+ * play them from there; removing them is a later, separate step.
+ *
  * Word clips are the short recordings played when a learner taps a
  * purple word (its meaning) or a tap-to-explore card (what that part
  * does). Same rule: recorded once, listed here or on the note's
@@ -36,6 +47,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Chinasa',
     part: 'the whole note',
     seconds: 174,
+    mb: 1.0,
     audio: '/notes/audio/g7sci_n_1_1-chinasa.mp3',
     words: '/notes/audio/g7sci_n_1_1-chinasa.words.json',
   }),
@@ -46,6 +58,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 696,
+    mb: 4.2,
     audio: '/notes/audio/g7sci_n_4_1-mahenga.mp3',
     words: '/notes/audio/g7sci_n_4_1-mahenga.words.json',
   }),
@@ -55,6 +68,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 603,
+    mb: 3.6,
     audio: '/notes/audio/g7sci_n_2_1-mahenga.mp3',
     words: '/notes/audio/g7sci_n_2_1-mahenga.words.json',
   }),
@@ -64,6 +78,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 540,
+    mb: 3.2,
     audio: '/notes/audio/g7sci_n_2_2-mahenga.mp3',
     words: '/notes/audio/g7sci_n_2_2-mahenga.words.json',
   }),
@@ -73,6 +88,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 465,
+    mb: 2.8,
     audio: '/notes/audio/g7sci_n_3_1-mahenga.mp3',
     words: '/notes/audio/g7sci_n_3_1-mahenga.words.json',
   }),
@@ -82,6 +98,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 419,
+    mb: 2.5,
     audio: '/notes/audio/g7sci_n_3_2-mahenga.mp3',
     words: '/notes/audio/g7sci_n_3_2-mahenga.words.json',
   }),
@@ -91,6 +108,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 663,
+    mb: 4.0,
     audio: '/notes/audio/g7sci_n_4_2-mahenga.mp3',
     words: '/notes/audio/g7sci_n_4_2-mahenga.words.json',
   }),
@@ -100,6 +118,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 700,
+    mb: 4.2,
     audio: '/notes/audio/g7sci_n_4_3-mahenga.mp3',
     words: '/notes/audio/g7sci_n_4_3-mahenga.words.json',
   }),
@@ -109,6 +128,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 638,
+    mb: 3.8,
     audio: '/notes/audio/g7sci_n_4_4-mahenga.mp3',
     words: '/notes/audio/g7sci_n_4_4-mahenga.words.json',
   }),
@@ -118,6 +138,7 @@ export const NOTE_READINGS = Object.freeze({
     voice: 'Mahenga',
     part: 'the whole note',
     seconds: 787,
+    mb: 4.7,
     audio: '/notes/audio/g7sci_n_4_5-mahenga.mp3',
     words: '/notes/audio/g7sci_n_4_5-mahenga.words.json',
   }),
@@ -169,6 +190,39 @@ function placeUrl(url, { native, origin }) {
   return native && base ? `${base}${path}` : path
 }
 
+/** The locked Storage folder the recordings are served from. */
+export const NOTE_AUDIO_FOLDER = 'note-audio'
+
+function fileName(url) {
+  const m = /\/notes\/audio\/([A-Za-z0-9_.-]+)$/.exec(String(url || '').split(/[?#]/)[0])
+  return m ? m[1] : null
+}
+
+/** `note-audio/<file>` for a committed /notes/audio/<file> (path or site
+ * address), or null. */
+export function storagePathFor(url) {
+  const f = fileName(url)
+  return f ? `${NOTE_AUDIO_FOLDER}/${f}` : null
+}
+
+/** A shipped reading as the player gets it: Storage paths, no site URLs. */
+function locked(r, extra = {}) {
+  const audioPath = storagePathFor(r.audio)
+  const wordsPath = storagePathFor(r.words)
+  if (!audioPath || !wordsPath) return null
+  return {
+    voice: r.voice ?? null,
+    part: r.part ?? null,
+    seconds: r.seconds ?? null,
+    mb: Number.isFinite(r.mb) && r.mb > 0 ? r.mb : null,
+    ...extra,
+    audio: null,
+    words: null,
+    audioPath,
+    wordsPath,
+  }
+}
+
 /**
  * The reading for a note, or null when it has none.
  *   options.native  true inside the Android app
@@ -177,16 +231,23 @@ function placeUrl(url, { native, origin }) {
  */
 export function readingForNote(note, { native = false, origin } = {}) {
   if (!note) return null
-  const shipped = clean(NOTE_READINGS[note.seedKey])
+  const shippedRaw = NOTE_READINGS[note.seedKey]
+  const shipped = clean(shippedRaw)
   const own = clean(note.reading, origin)
   if (own) {
-    // The import's site copy of a reading this build already carries:
-    // play the build's own file (no download, works offline).
-    const ownPath = origin ? bundledNotePath(own.audio, origin) : null
-    if (shipped && ownPath && ownPath === shipped.audio) return shipped
+    // A committed recording (the import's site copy, or a newer one this
+    // build does not list): play it from the locked Storage folder, never
+    // from the public site.
+    const ownPath = origin ? bundledNotePath(own.audio, origin) : (sitePath(own.audio) ? own.audio : null)
+    if (shipped && ownPath && ownPath === shipped.audio) return locked(shippedRaw)
+    if (ownPath && storagePathFor(ownPath)) {
+      const wordsPath = origin ? bundledNotePath(own.words, origin) : own.words
+      const r = locked({ ...own, audio: ownPath, words: wordsPath })
+      if (r) return r
+    }
     return { ...own, audio: placeUrl(own.audio, { native, origin }), words: placeUrl(own.words, { native, origin }) }
   }
-  return shipped || null
+  return shipped ? locked(shippedRaw) : null
 }
 
 /**
