@@ -35,4 +35,23 @@ const beeCss = read('src/features/games/spellingBee.css')
 assert.match(beeCss, /@media \(min-width: 1000px\) \{\s*\.bee-page \{ max-width: 780px/,
   'Spelling Bee lost its wider computer column')
 
-console.log('quiz game look + Spelling Bee layout guards: ok')
+// 4. (2026-12-21) The Spelling Bee column fills the shell's page column.
+//    `.bee-page` is a flex item of `.lhx-page`; `margin: 0 auto` stops the
+//    stretch, so without a width the page shrank to its content and the
+//    loading card drew as a thin white sliver.
+assert.match(beeCss, /\.bee-page \{ width: 100%;/, 'Spelling Bee .bee-page lost width: 100% (the page shrinks to its content)')
+assert.ok(!/lhx-skel/.test(bee), 'SpellingBee.jsx loads with an empty skeleton again; it collapses to nothing in the centred column')
+
+// 5. Pages mounted OUTSIDE the learner shell (the race screens and the game
+//    page's own loading / lock / timed-quiz screens) must use `lhx-bare`.
+//    A plain `.lhx` adds the sidebar's width as left padding from 1000px,
+//    with no sidebar there, which pushed them off to the right.
+for (const file of ['DuelRace.jsx', 'DuelLive.jsx', 'PlayGame.jsx']) {
+  const src = read(`src/features/games/pages/${file}`)
+  assert.ok(!/className="lhx"/.test(src), `${file} mounts a plain .lhx outside the learner shell; use "lhx lhx-bare"`)
+}
+const proto = read('src/features/games/gamesProto.css')
+assert.match(proto, /\.lhx-vs-wrap > \.lhx-skel,\s*\.lhx-vs-wrap > \.lhx-btn-block \{ width: 100%; max-width: 420px; \}/,
+  'the race screens lost their one readable width for the searching bar and buttons')
+
+console.log('quiz game look + Spelling Bee + bare game page layout guards: ok')

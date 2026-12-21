@@ -165,7 +165,7 @@ export default function DuelLive() {
 
   if (!challengesAllowed || !uid) {
     return (
-      <div className="lhx"><div className="lhx-page"><div className="lhx-vs-wrap">
+      <div className="lhx lhx-bare"><div className="lhx-page"><div className="lhx-vs-wrap">
         <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
         <div className="lhx-vs-sub">
           {uid
@@ -181,7 +181,7 @@ export default function DuelLive() {
     // Profile still loading — don't flash the agreement at someone who has
     // already given it.
     return (
-      <div className="lhx"><div className="lhx-page"><div className="lhx-vs-wrap">
+      <div className="lhx lhx-bare"><div className="lhx-page"><div className="lhx-vs-wrap">
         <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
         <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
       </div></div></div>
@@ -190,7 +190,7 @@ export default function DuelLive() {
 
   if (!agreed) {
     return (
-      <div className="lhx"><div className="lhx-page"><div className="lhx-vs-wrap">
+      <div className="lhx lhx-bare"><div className="lhx-page"><div className="lhx-vs-wrap">
         <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
         <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
         <h1 className="lhx-vs-name" style={{ fontSize: 19 }}>Before your first live race</h1>
@@ -219,7 +219,7 @@ export default function DuelLive() {
     : null
 
   return (
-    <div className="lhx">
+    <div className="lhx lhx-bare">
       <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
       <div className="lhx-page">
         {screen === 'search' && (

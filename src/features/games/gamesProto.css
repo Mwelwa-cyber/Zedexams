@@ -916,11 +916,20 @@
 
 /* ── Race Zed! duel (honest robot challenge) ───────────────────── */
 
+/* Centred in the screen, but never in more than 720px of it: on a tall
+   portrait screen (a tablet in desktop mode) the full-height centre put the
+   countdown and "Finding an opponent…" halfway down a long empty page. */
 .lhx-vs-wrap {
   min-height: calc(100dvh - 120px);
+  min-height: min(calc(100dvh - 120px), 720px);
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   text-align: center;
 }
+/* `align-items: center` above shrinks a child with no content of its own: the
+   searching bar (an empty .lhx-skel) drew at zero width, and the full-width
+   buttons stretched across the whole 780px column. One readable width. */
+.lhx-vs-wrap > .lhx-skel,
+.lhx-vs-wrap > .lhx-btn-block { width: 100%; max-width: 420px; }
 .lhx-vs-kicker { font-size: 13px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-link); }
 .lhx-vs-avatars { display: flex; align-items: flex-start; gap: 20px; margin: 8px 0 20px; }
 .lhx-vs-avatars > .lhx-vs-label { align-self: center; }

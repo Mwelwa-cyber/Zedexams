@@ -339,7 +339,7 @@ export default function DuelRace() {
   // with no reason reads as the app being broken.
   if (!challengesAllowed) {
     return (
-      <div className="lhx">
+      <div className="lhx lhx-bare">
         <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
         <div className="lhx-page">
           <div className="lhx-vs-wrap">
@@ -356,7 +356,7 @@ export default function DuelRace() {
   }
 
   return (
-    <div className="lhx">
+    <div className="lhx lhx-bare">
       <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
       <div className="lhx-page">
         {screen === 'loading' && <div className="lhx-vs-wrap"><div className="lhx-vs-sub">Getting the race ready…</div></div>}
