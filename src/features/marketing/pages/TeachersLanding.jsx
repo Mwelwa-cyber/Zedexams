@@ -77,7 +77,7 @@ const TEACHER_FAQ = [
   },
   {
     q: 'What does it cost to start?',
-    a: 'Nothing — the Free plan needs no card and gives you real generations every day to try the studios properly. Paid plans are activated with Airtel Money or MTN MoMo and confirmed on WhatsApp, usually within 30 minutes.',
+    a: 'Nothing — the Free plan needs no card and gives you real generations every day to try the studios. Paid plans are paid with Airtel Money, MTN MoMo, Zamtel Money or a card through our checkout, and your account unlocks straight away.',
   },
 ]
 
@@ -333,7 +333,7 @@ function SampleLibrary() {
 }
 
 const TIER_BLURBS = {
-  free: { name: 'Free', mascot: '🐢', blurb: 'Real generations every day, no card needed. Try every studio properly.' },
+  free: { name: 'Free', mascot: '🐢', blurb: 'Real generations every day, no card needed. Try lesson plans, schemes of work and short tests.' },
   pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, DOCX + PDF export, premium model.', popular: true },
   max:  { name: 'Max',  mascot: '🦅', blurb: 'For heavy users — effectively unlimited documents and bulk export.' },
 }

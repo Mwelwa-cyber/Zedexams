@@ -17,7 +17,8 @@ import { getPlan } from '../../../config/plans'
 // The free lesson-plan allowance is read from the catalogue the server meters
 // against, so the card and the comparison table cannot print two different
 // numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
-import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { PLAN_LIMITS, DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import { isNativePlatform } from '../../../utils/runtime'
 
 const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ default: m.UpgradeModal })))
@@ -29,11 +30,15 @@ const FAQ = [
   },
   {
     q: 'Can I pay with Mobile Money?',
-    a: "Yes — Airtel Money, MTN MoMo and cards all work on the ZedExams website. Choose your plan, pay securely through our checkout, and your account unlocks instantly — no sending money to a number, no waiting. There's no auto-renewal either: you only pay for the period you choose. In the Android app, payment goes through Google Play instead.",
+    a: "Yes — Airtel Money, MTN MoMo, Zamtel Money and cards all work on the ZedExams website. Choose your plan, pay securely through our checkout, and your account unlocks instantly — no sending money to a number, no waiting. There's no auto-renewal either: you only pay for the period you choose. In the Android app, payment goes through Google Play instead.",
   },
   {
     q: 'Can I cancel anytime?',
-    a: 'Anytime. No phone calls, no forms. Cancel from your dashboard and you keep Pro access until the end of your billing period. After that you fall back to Free — your saved work stays.',
+    a: "There's nothing to cancel on the website: plans are paid in advance and don't renew by themselves. When your period ends you fall back to Free — your saved work stays.",
+  },
+  {
+    q: 'Is there a free trial?',
+    a: `Yes, two. Teachers can start a free ${TEACHER_TRIAL_DAYS}-day trial (one per school) with ${PLAN_LIMITS.trial.lesson_plan} lesson plans, ${PLAN_LIMITS.trial.scheme_of_work} scheme of work and ${PLAN_LIMITS.trial.assessment} assessment papers, up to ${DAILY_LIMITS.trial} generations a day. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. A trial starts only when you tap Start free trial, costs nothing, and ends by itself: you go back to Free and keep what you made.`,
   },
   {
     q: 'Is there a school plan?',
@@ -52,7 +57,8 @@ const FAQ = [
 const PAYMENT_METHODS = [
   { label: 'Airtel Money', swatch: '#E60012' },
   { label: 'MTN MoMo',     swatch: '#FFCC00' },
-  { label: 'WhatsApp confirm', swatch: '#25D366' },
+  { label: 'Zamtel Money', swatch: '#00A651' },
+  { label: 'Card',         swatch: '#6B7280' },
 ]
 
 // Android (Google Play) build: billing runs through Google Play only, so the
@@ -200,7 +206,7 @@ const PLANS = [
     note: 'No card required.', cta: 'Start free',
     feats: [
       <><strong>{PLAN_LIMITS.free.lesson_plan}</strong> lesson plans / month</>,
-      <>Preview a <strong>sample</strong> of every other studio</>,
+      <><strong>{PLAN_LIMITS.free.scheme_of_work}</strong> scheme previews (2 weeks) and <strong>{PLAN_LIMITS.free.assessment}</strong> short tests (5 questions)</>,
       <>Daily cap of <strong>2</strong> generations</>,
       'HTML export only',
       'Library kept for 7 days',
@@ -552,11 +558,10 @@ export default function Plans() {
                 <tbody>
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Generations / month</td></tr>
                   <Row label="Lesson plans" cells={[String(PLAN_LIMITS.free.lesson_plan), '40', 'Unlimited']} />
-                  <Row label="Schemes of work" cells={['Sample', '6', 'Unlimited']} />
+                  <Row label="Schemes of work" cells={[`${PLAN_LIMITS.free.scheme_of_work} previews`, '6', 'Unlimited']} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Max studios</td></tr>
-                  <Row label="Assessment studio" cells={['Sample', '1 to try', 'Unlimited']} />
-                  <Row label="Exam Paper studio" cells={['Sample', '1 to try', 'Unlimited']} />
+                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Assessment papers / month</td></tr>
+                  <Row label="Tests & examinations" cells={[`${PLAN_LIMITS.free.assessment} short tests`, '3', 'Unlimited']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Limits &amp; quality</td></tr>
                   <Row label="Daily generation cap" cells={['2', '10', '30']} />
