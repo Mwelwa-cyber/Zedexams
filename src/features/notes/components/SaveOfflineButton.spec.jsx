@@ -50,6 +50,16 @@ describe('SaveOfflineButton', () => {
     expect(await screen.findByRole('button', { name: /Saved offline/i })).toBeInTheDocument()
   })
 
+  it('says so when the save fails, and tries again on the next tap', async () => {
+    mockDownloadForOffline.mockRejectedValueOnce(new Error('offline'))
+    render(<SaveOfflineButton note={studyNote} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Save for offline/i }))
+    const retry = await screen.findByRole('button', { name: /Couldn’t save\. Try again/ })
+    fireEvent.click(retry)
+    expect(await screen.findByRole('button', { name: /Saved offline/i })).toBeInTheDocument()
+    expect(mockDownloadForOffline).toHaveBeenCalledTimes(2)
+  })
+
   it('shows the Saved state when the note is already pinned, and can remove it', async () => {
     mockGetContent.mockResolvedValue({ entry: { pinned: true } })
     render(<SaveOfflineButton note={studyNote} />)

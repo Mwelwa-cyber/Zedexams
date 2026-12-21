@@ -283,6 +283,11 @@ function RemindersCard() {
     setRingStatus(status)
     if (status && status.notifications === 'granted') {
       save({ ...prefs, on: true, ring: true })
+      // Without "Alarms & reminders" (off by default for new installs on
+      // Android 14) Android may hold a reminder back by up to an hour. The
+      // learner has just asked for ringing, so take them to that one switch
+      // now rather than leave it to a row they may not read.
+      if (status.onTimeSetting && status.onTime === false) openOnTimeSettings()
     } else {
       setNote('Notifications are turned off for ZedExams on this phone. Turn them on in the phone’s settings, then try again.')
       setBlocked(true)
@@ -345,7 +350,7 @@ function RemindersCard() {
           {prefs.ring && ringStatus?.onTimeSetting && ringStatus.onTime === false && (
             <div className="zs-tt-rem-row">
               <span className="zs-tt-rem-label">
-                To ring right on time, allow “Alarms &amp; reminders” for ZedExams. Without it, a reminder can come a few minutes late.
+                To ring right on time, allow “Alarms &amp; reminders” for ZedExams. Without it, Android can hold a reminder back by up to an hour.
               </span>
               <button type="button" className="zs-tt-rem-btn" onClick={() => openOnTimeSettings()}>Allow</button>
             </div>

@@ -46,6 +46,8 @@ import ClassListTable, { updatedLabel } from './ClassListTable'
 import ClassListMobileList from './ClassListMobileList'
 import LearnerFormDialog from './LearnerFormDialog'
 import { NewLearnerSyncModal } from '../../register'
+import { isNativePlatform } from '../../../utils/runtime'
+import { saveBlob } from '../../../utils/saveBlob'
 import {
   AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste,
   Download, Filter, Plus, Search, Upload, UserMinus, Users, X,
@@ -69,12 +71,20 @@ export function classListFileName(className) {
 function downloadCsv(fileName, csv) {
   // The BOM makes Excel read names with accents correctly.
   const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' })
+  // The Android app's WebView ignores a link-click download, so the file
+  // never reached the phone. saveBlob writes it into the phone's Downloads.
+  if (isNativePlatform()) return saveBlob(blob, fileName)
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = fileName
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+  // Released a moment later: some browsers start reading the file after the
+  // click returns, and an at-once release can cancel the download.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return Promise.resolve()
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -352,7 +362,8 @@ export default function ClassListWorkspace({
     // The whole list in list order, whatever is filtered on screen — a
     // download that silently left learners out would be a wrong record.
     downloadCsv(classListFileName(className), buildRosterCsv(sortLearners(roster, 'list_order')))
-    toast.success(`Downloaded ${plural(roster.length, 'learner')}.`)
+      .then(() => toast.success(`Downloaded ${plural(roster.length, 'learner')}.`))
+      .catch(() => toast.error('Could not save the class list. Please try again.'))
   }
 
   const { counts } = view

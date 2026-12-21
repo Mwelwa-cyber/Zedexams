@@ -15,9 +15,17 @@
 
 import { useCallback, useEffect } from 'react'
 import { useSpeech } from './useSpeech'
+import { useOptionalToast } from '../shared/components/Toast'
 
 export function useQuizReadAloud(enabled) {
-  const { supported, speaking, paused, activeId, speak, stop, pause, resume } = useSpeech()
+  const { supported, speaking, paused, activeId, speak, stop, pause, resume, notice } = useSpeech()
+  const toast = useOptionalToast()
+
+  // Nothing could read the text (no cloud voice, no voice on the phone):
+  // say so, rather than leave a speaker button that seems to do nothing.
+  useEffect(() => {
+    if (notice?.message) toast?.info?.(notice.message)
+  }, [notice, toast])
 
   const active = Boolean(enabled) && supported
 

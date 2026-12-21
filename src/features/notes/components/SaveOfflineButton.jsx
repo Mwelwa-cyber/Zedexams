@@ -20,6 +20,9 @@ export function SaveOfflineButton({ note }) {
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [checked, setChecked] = useState(false)
+  // The last save failed: the chip says so, instead of quietly going back to
+  // "Save for offline" as if nothing had been tried.
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -36,10 +39,12 @@ export function SaveOfflineButton({ note }) {
   async function save() {
     if (busy) return
     setBusy(true)
+    setFailed(false)
     try {
       await downloadForOffline({ type: 'note', id, fetcher: () => fetchNoteForCache(id) })
       setSaved(true)
     } catch (err) {
+      setFailed(true)
       reportClientError(err, 'notes.saveOffline')
     } finally {
       setBusy(false)
@@ -84,10 +89,13 @@ export function SaveOfflineButton({ note }) {
       onClick={save}
       disabled={busy}
       className="notes-offline-chip"
-      title="Keep this note on your device to read without internet"
+      title={failed
+        ? 'This note could not be saved. Check your internet and try again.'
+        : 'Keep this note on your device to read without internet'}
+      aria-live="polite"
     >
       {busy ? <span className="zx-spin" aria-hidden="true" /> : <Download size={14} />}
-      Save for offline
+      {failed && !busy ? 'Couldn’t save. Try again' : 'Save for offline'}
     </button>
   )
 }

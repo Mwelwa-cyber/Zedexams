@@ -13,6 +13,8 @@ import { canSubmitDeletion, deletionErrorMessage } from '../../../utils/accountR
 import { InvoicesCard, PaymentHistoryCard } from '../../learnerDashboard'
 import { platformMayShowPrice } from '../../../services/entitlements/platformPrice'
 import { Panel, Section, Btn, Note, Field, TextInput } from '../components/ui'
+import { isNativePlatform } from '../../../utils/runtime'
+import { saveBlob } from '../../../utils/saveBlob'
 
 function fmtDate(ts) {
   if (!ts) return '—'
@@ -31,14 +33,24 @@ export function downloadMyData(currentUser, userProfile, pushToast) {
       profile: userProfile || {},
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const fileName = `zedexams-my-data-${Date.now()}.json`
+    // The Android app's WebView ignores a link-click download, so the app
+    // said "started" and saved nothing. saveBlob writes the file into the
+    // phone's Downloads folder.
+    if (isNativePlatform()) {
+      saveBlob(blob, fileName)
+        .then(() => pushToast?.('success', 'Your data is saved in your Downloads folder.'))
+        .catch(() => pushToast?.('error', 'Could not save your data. Please try again.'))
+      return
+    }
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `zedexams-my-data-${Date.now()}.json`
+    a.download = fileName
     document.body.appendChild(a)
     a.click()
     a.remove()
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
     pushToast?.('success', 'Your data download has started.')
   } catch {
     pushToast?.('error', 'Could not prepare your data. Please try again.')
