@@ -49,6 +49,78 @@ export const NOTE_READINGS = Object.freeze({
     audio: '/notes/audio/g7sci_n_4_1-mahenga.mp3',
     words: '/notes/audio/g7sci_n_4_1-mahenga.words.json',
   }),
+  // 2.1 Diseases, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_2_1: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 603,
+    audio: '/notes/audio/g7sci_n_2_1-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_2_1-mahenga.words.json',
+  }),
+  // 2.2 Fruits, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_2_2: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 540,
+    audio: '/notes/audio/g7sci_n_2_2-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_2_2-mahenga.words.json',
+  }),
+  // 3.1 Separating Substances, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_3_1: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 465,
+    audio: '/notes/audio/g7sci_n_3_1-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_3_1-mahenga.words.json',
+  }),
+  // 3.2 Water Supply Systems, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_3_2: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 419,
+    audio: '/notes/audio/g7sci_n_3_2-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_3_2-mahenga.words.json',
+  }),
+  // 4.2 Pollination and Fertilisation, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_4_2: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 663,
+    audio: '/notes/audio/g7sci_n_4_2-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_4_2-mahenga.words.json',
+  }),
+  // 4.3 Fruits and Seeds, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_4_3: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 700,
+    audio: '/notes/audio/g7sci_n_4_3-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_4_3-mahenga.words.json',
+  }),
+  // 4.4 Seed Dispersal, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_4_4: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 638,
+    audio: '/notes/audio/g7sci_n_4_4-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_4_4-mahenga.words.json',
+  }),
+  // 4.5 Propagation, read in Mahenga's voice from the opening to just before Words
+  // to know.
+  g7sci_n_4_5: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 787,
+    audio: '/notes/audio/g7sci_n_4_5-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_4_5-mahenga.words.json',
+  }),
 })
 
 const STORAGE_PREFIXES = [
