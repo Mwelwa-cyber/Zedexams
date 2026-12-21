@@ -721,7 +721,7 @@ service cloud.firestore {
         && incoming().get('referralCredits', 0) == 0
         && incoming().get('referralCreditRedeemed', false) == false
         // Paid generation top-ups (K25 each) are written only by
-        // subscriptionActivation.js; usageMeter.js spends one whenever a
+        // subscriptionActivation.js, and usageMeter.js spends one whenever a
         // plan or daily cap would block, including tools Free gets 0 of.
         // The self-update rule already pins these, but without this a
         // crafted signup setDoc minted unlimited credits at creation.
