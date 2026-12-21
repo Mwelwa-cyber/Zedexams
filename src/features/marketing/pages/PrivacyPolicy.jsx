@@ -90,13 +90,6 @@ export default function PrivacyPolicy() {
           the contact form, Report a problem, or Report a mistake on a quiz question.
         </li>
         <li>
-          <strong>Teacher verification documents</strong> — if you apply to be a verified
-          teacher, we collect your school name and the proof file you upload (for example a
-          teaching certificate or a Teaching Council of Zambia registration document),
-          together with file metadata such as filename and size.{' '}
-          <strong>We do not ask for or collect your NRC or any other government ID number.</strong>
-        </li>
-        <li>
           <strong>Guardian contact and consent records</strong> — for learners under 18,
           a parent or guardian's email address or WhatsApp number so they can approve the
           account, plus a record of that approval (when the link was used, and the device
@@ -155,7 +148,7 @@ export default function PrivacyPolicy() {
         <li>To create and secure your account, and to keep you signed in.</li>
         <li>To provide the learning content and AI tools you request.</li>
         <li>To show your progress, badges, leaderboards, and history.</li>
-        <li>To verify teacher applications and prevent platform abuse.</li>
+        <li>To prevent platform abuse.</li>
         <li>To answer your questions when you contact us.</li>
         <li>To improve the platform — fix bugs, monitor performance, and decide what to build next.</li>
       </UL>

@@ -65,9 +65,8 @@ export default function Terms() {
         depending on how serious the breach is.
       </P>
 
-      <H2>4. Teacher verification & content</H2>
+      <H2>4. Teacher content</H2>
       <UL>
-        <li>To publish content visible to learners, teachers must complete the verification flow by providing their school name and proof of teaching status — for example a teaching certificate or a Teaching Council of Zambia (TCZ) registration document. We do not ask for your NRC or any other government ID number. We may contact your school to confirm your status.</li>
         <li>You're responsible for the accuracy of any lesson plans, assessment papers, quizzes, or other content you publish through ZedExams.</li>
         <li>You retain ownership of original content you create, and grant ZedExams a non-exclusive licence to host and serve it as part of the Service.</li>
         <li>We may remove content that breaks these Terms or any law.</li>
