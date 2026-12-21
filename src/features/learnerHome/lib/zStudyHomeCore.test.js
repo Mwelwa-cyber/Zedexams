@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {
   greetingFor, doneToday, studyDaysThisWeek, buildTodayPlan, planProgress, overallPercent,
-  planMinutes,
+  planMinutes, planNote, isPlanEvening,
 } from './zStudyHomeCore.js'
 
 const at = (iso) => Date.parse(iso)
@@ -79,6 +79,86 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
   const untagged = buildTodayPlan({ weakTopic: { topic: 'General', displayTopic: 'General', untagged: true } })
   assert.equal(untagged[1].to, '/quizzes')
   assert.equal(untagged[1].title, 'Take a quiz')
+}
+
+// buildTodayPlan, picked for each learner: why lines, slot order, evening.
+{
+  // No clock and nothing known: no why line, no note, daytime lengths.
+  const plain = buildTodayPlan()
+  assert.ok(plain.every((r) => r.why === null))
+  assert.equal(planNote(plain), null)
+
+  const evening = new Date('2026-12-21T19:10:00+02:00') // 19:10 Lusaka
+  const afternoon = new Date('2026-12-21T16:00:00+02:00')
+  const learner = {
+    resume: {
+      kind: 'note', id: 'n1', title: 'The water cycle', subjectLabel: 'Integrated Science', subject: 'science',
+      percent: 57, openedAt: at('2026-12-19T10:00:00+02:00'),
+    },
+    weakTopic: {
+      topic: 'Fractions', displayTopic: 'Fractions', subjectLabel: 'Mathematics', subjectId: 'mathematics',
+      percent: 48.3, total: 12,
+    },
+    strongTopic: { topic: 'Tenses', subjectLabel: 'English', subjectId: 'english', percent: 84.4 },
+  }
+
+  const day = buildTodayPlan({ ...learner, now: afternoon })
+  assert.deepEqual(day.map((r) => r.key), ['note', 'quiz', 'paper'])
+  assert.equal(day[0].why, 'You’re 57% through it, last opened 2 days ago.')
+  assert.equal(day[1].why, 'Your weakest topic: 48% of 12 marks in your quizzes.')
+  assert.equal(day[2].why, 'You’re strong in Tenses (84%), so a past-paper section is a good test.')
+  assert.deepEqual(day.map((r) => r.mins), [20, 20, 25])
+  assert.equal(planNote(day, afternoon), 'Picked for you from what you’ve studied.')
+
+  // From 19:00 Lusaka the rows are shorter, and the note says why.
+  assert.equal(isPlanEvening(evening), true)
+  assert.equal(isPlanEvening(afternoon), false)
+  assert.equal(isPlanEvening(new Date('2026-12-21T18:59:00+02:00')), false)
+  assert.equal(isPlanEvening(null), false)
+  // 17:30 UTC is 19:30 in Lusaka: the Lusaka clock decides, not the device's.
+  assert.equal(isPlanEvening(new Date('2026-12-21T17:30:00Z')), true)
+  const night = buildTodayPlan({ ...learner, now: evening })
+  assert.deepEqual(night.map((r) => r.mins), [15, 10, 10])
+  assert.equal(planMinutes(night), 35)
+  assert.equal(planNote(night, evening), 'Picked for you from what you’ve studied. It’s shorter tonight because it’s late.')
+  assert.equal(planNote(buildTodayPlan({ now: evening }), evening), 'It’s shorter tonight because it’s late.')
+
+  // A timetable slot on next pulls its subject's row to the top, with its time.
+  const withSlot = buildTodayPlan({
+    ...learner,
+    slots: [
+      { subject: 'english', when: 'earlier', startLabel: '16:00' },
+      { subject: 'mathematics', when: 'next', startLabel: '19:30' },
+    ],
+    now: evening,
+  })
+  assert.deepEqual(withSlot.map((r) => r.key), ['quiz', 'note', 'paper'])
+  assert.equal(withSlot[0].why, 'Your weakest topic: 48% of 12 marks in your quizzes. Your timetable has this subject at 19:30.')
+  // A slot on now wins over the next one.
+  const nowSlot = buildTodayPlan({
+    ...learner,
+    slots: [{ subject: 'science', when: 'now', startLabel: '19:00' }, { subject: 'mathematics', when: 'next', startLabel: '20:00' }],
+    now: evening,
+  })
+  assert.deepEqual(nowSlot.map((r) => r.key), ['note', 'quiz', 'paper'])
+  assert.equal(nowSlot[0].why, 'You’re 57% through it, last opened 2 days ago. Your timetable has this subject now.')
+  // A slot whose subject no row is about changes nothing.
+  const other = buildTodayPlan({ ...learner, slots: [{ subject: 'cinyanja', when: 'now', startLabel: '19:00' }], now: evening })
+  assert.deepEqual(other.map((r) => r.key), ['note', 'quiz', 'paper'])
+  // Ticks still go by key, whatever the order.
+  const ticked = buildTodayPlan({ ...learner, slots: [{ subject: 'mathematics', when: 'now' }], done: { quiz: true }, now: evening })
+  assert.equal(ticked[0].key, 'quiz')
+  assert.equal(ticked[0].done, true)
+  assert.deepEqual(planProgress(ticked), { done: 1, total: 3 })
+
+  // Opened today, no percent; the next unread topic; untagged and missing scores.
+  assert.equal(buildTodayPlan({ resume: { kind: 'note', id: 'n2', title: 'Cells', openedAt: at('2026-12-21T08:00:00+02:00') }, now: afternoon })[0].why, 'You opened it today.')
+  assert.equal(buildTodayPlan({ resume: { kind: 'note', id: 'n2', title: 'Cells', percent: 30, openedAt: at('2026-12-20T08:00:00+02:00') }, now: afternoon })[0].why, 'You’re 30% through it, last opened yesterday.')
+  assert.equal(buildTodayPlan({ startHere: { id: 'n9', title: '1.1 Cells', subjectLabel: 'Integrated Science', reason: 'next' } })[0].why, 'The next topic you haven’t read in Integrated Science.')
+  assert.equal(buildTodayPlan({ startHere: { id: 'n9', title: '1.1 Cells', subjectLabel: 'Integrated Science', reason: 'first' } })[0].why, 'A first topic to start Integrated Science.')
+  assert.equal(buildTodayPlan({ weakTopic: { topic: 'General', displayTopic: 'General', untagged: true, percent: 30, total: 10 } })[1].why, null)
+  assert.equal(buildTodayPlan({ weakTopic: { topic: 'Maps', displayTopic: 'Maps', subjectLabel: 'Social Studies' } })[1].why, null)
+  assert.equal(buildTodayPlan({ strongTopic: { topic: 'Tenses' } })[2].why, null)
 }
 
 // overallPercent: measured subjects only, null before anything is started.

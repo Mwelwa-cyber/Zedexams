@@ -1278,10 +1278,20 @@ and Games are the navigation tabs. Today's plan has three rows (read, practise,
 one past-paper section), each with a SUGGESTED length (20, 20 and 25 minutes,
 `PLAN_MINUTES`; the card adds "65 min"; nothing measures study time), that tick ONLY from study recorded today — never by
 hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
-`studyToday`, `studyDaysThisWeek` and `planWeakTopic`, which
+`studyToday`, `studyDaysThisWeek`, `planWeakTopic` and `planStrongTopic`, which
 `useLearnerDashboard` derives from the results and noteProgress it already
 loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
-paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
+paper). **The plan is picked for each learner (2026-12):** each row carries a
+`why` line written only from what the learner did ("You’re 57% through it,
+last opened yesterday", "Your weakest topic: 48% of 12 marks in your
+quizzes", "You’re strong in Tenses (84%)…"; null when nothing is known), and
+`planNote` adds a line under the heading. A timetable slot on now or next
+(from `useTimetableToday`, matched by subject id) moves its subject's row to
+the top and says when; from 19:00 Lusaka (`EVENING_FROM_HOUR`) the rows are
+shorter (`EVENING_PLAN_MINUTES`, 15/10/10 = 35 min). Rows keep their keys
+(`note`, `quiz`, `paper`) whatever the order, because ticking, analytics and
+the Android widget go by key. `buildTodayPlan` without `now` keeps the fixed
+order and daytime lengths. Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 `.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
 (`scripts/test-zstudy-home-layout.mjs`). The Study tools open Study a topic
 (`/study-topic`), Take a quiz (`/take-quiz`), the learner's own timetable (`/study-timetable`) and the Focus room

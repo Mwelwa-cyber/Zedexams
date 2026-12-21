@@ -63,16 +63,29 @@ export function studyDaysThisWeek(marks, now = new Date()) {
 const cleanTitle = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null)
 
 /**
- * Today's plan: three rows, always in this order — read, practise, past paper.
+ * Today's plan: three rows — read, practise, past paper — each picked from
+ * what this learner did, with a `why` line that says what it was picked from.
  *
- *   resume     the dashboard's learningResume (a note or lesson under way)
- *   startHere  the dashboard's startHere (the next unread topic), used when
- *              there is nothing to resume
- *   weakTopic  the learner's weakest topic from their quizzes, or null
- *   done       doneToday(...)
+ *   resume      the dashboard's learningResume (a note or lesson under way)
+ *   startHere   the dashboard's startHere (the next unread topic), used when
+ *               there is nothing to resume
+ *   weakTopic   the learner's weakest topic from their quizzes, or null:
+ *               `{ topic, displayTopic, subjectLabel, subjectId, percent, total, untagged }`
+ *   strongTopic their strongest topic, or null: `{ topic, subjectLabel, subjectId, percent }`
+ *   slots       today's slots from My timetable, each `{ subject, when,
+ *               startLabel }` (`when` from slotsForToday; `startLabel` is
+ *               the slot's 24-hour start time)
+ *   done        doneToday(...)
+ *   now         the clock. Without it the plan keeps its daytime lengths and
+ *               its fixed order, so a call with no clock stays deterministic.
  *
- * Each row carries where its Start button goes. A row never names a topic it
- * has no link for: without a weak topic the practise row is a plain quiz.
+ * The keys stay 'note', 'quiz', 'paper' whatever the order, because ticking,
+ * analytics and the Android widget all go by key.
+ *
+ * Order: a row whose subject has a timetable slot on now or next comes first.
+ * Otherwise read, practise, paper. A row never names a topic it has no link
+ * for: without a weak topic the practise row is a plain quiz. A `why` is only
+ * written from something the learner did; with nothing known it is null.
  */
 /**
  * Suggested minutes for each row (the Z-Study mockup's "20 min" and the
@@ -81,43 +94,159 @@ const cleanTitle = (value) => (typeof value === 'string' && value.trim() ? value
  */
 export const PLAN_MINUTES = Object.freeze({ note: 20, quiz: 20, paper: 25 })
 
-export function buildTodayPlan({ resume = null, startHere = null, weakTopic = null, done = {} } = {}) {
+/** From this Lusaka hour the plan suggests shorter rows. */
+export const EVENING_FROM_HOUR = 19
+export const EVENING_PLAN_MINUTES = Object.freeze({ note: 15, quiz: 10, paper: 10 })
+
+/** True from EVENING_FROM_HOUR until the end of the Lusaka day. Null clock: false. */
+export function isPlanEvening(now) {
+  if (now == null) return false
+  return lusakaParts(toDate(now)).hour >= EVENING_FROM_HOUR
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** "today", "yesterday", "3 days ago" on the Lusaka calendar, or null. */
+function daysAgoPhrase(at, now) {
+  const ms = Number(at)
+  if (!Number.isFinite(ms) || ms <= 0 || now == null) return null
+  const ref = toDate(now)
+  if (ms > ref.getTime()) return null
+  const diff = Math.round((Date.parse(lusakaDayString(ref)) - Date.parse(lusakaDayString(new Date(ms)))) / DAY_MS)
+  // Older than a month is no longer a thread worth dating.
+  if (diff > 30) return null
+  if (diff <= 0) return 'today'
+  if (diff === 1) return 'yesterday'
+  return `${diff} days ago`
+}
+
+const pct = (value) => {
+  const n = Number(value)
+  return Number.isFinite(n) ? Math.round(Math.min(Math.max(n, 0), 100)) : null
+}
+
+function readWhy(resume, startHere, now) {
+  if (resume && resume.kind !== 'quiz' && resume.id) {
+    const p = pct(resume.percent)
+    const when = daysAgoPhrase(resume.openedAt, now)
+    if (p != null && p > 0 && when) return `You’re ${p}% through it, last opened ${when}.`
+    if (p != null && p > 0) return `You’re ${p}% through it.`
+    return when ? `You opened it ${when}.` : null
+  }
+  if (startHere && startHere.id) {
+    const subject = cleanTitle(startHere.subjectLabel)
+    if (!subject) return null
+    return startHere.reason === 'next'
+      ? `The next topic you haven’t read in ${subject}.`
+      : `A first topic to start ${subject}.`
+  }
+  return null
+}
+
+function practiseWhy(weakTopic) {
+  if (!weakTopic || weakTopic.untagged) return null
+  const p = pct(weakTopic.percent)
+  const total = Number(weakTopic.total)
+  if (p == null) return null
+  return Number.isFinite(total) && total > 0
+    ? `Your weakest topic: ${p}% of ${total} marks in your quizzes.`
+    : `Your weakest topic: ${p}% in your quizzes.`
+}
+
+function paperWhy(strongTopic) {
+  const topic = strongTopic && cleanTitle(strongTopic.topic)
+  const p = strongTopic ? pct(strongTopic.percent) : null
+  if (!topic || p == null) return null
+  return `You’re strong in ${topic} (${p}%), so a past-paper section is a good test.`
+}
+
+/** The slot that is on now, else the next one today, or null. */
+function activeSlot(slots) {
+  const list = Array.isArray(slots) ? slots : []
+  return list.find((s) => s && s.when === 'now' && s.subject)
+    || list.find((s) => s && s.when === 'next' && s.subject)
+    || null
+}
+
+export function buildTodayPlan({
+  resume = null, startHere = null, weakTopic = null, strongTopic = null,
+  slots = null, done = {}, now = null,
+} = {}) {
   const readTarget = resume && resume.kind !== 'quiz' && resume.id
-    ? { title: cleanTitle(resume.title), subject: cleanTitle(resume.subjectLabel), to: resume.kind === 'lesson' ? `/lessons/${resume.id}` : `/notes/${resume.id}` }
+    ? { title: cleanTitle(resume.title), subject: cleanTitle(resume.subjectLabel), subjectId: resume.subject || null, to: resume.kind === 'lesson' ? `/lessons/${resume.id}` : `/notes/${resume.id}` }
     : startHere && startHere.id
-      ? { title: cleanTitle(startHere.title), subject: cleanTitle(startHere.subjectLabel), to: `/notes/${startHere.id}` }
+      ? { title: cleanTitle(startHere.title), subject: cleanTitle(startHere.subjectLabel), subjectId: startHere.subjectId || null, to: `/notes/${startHere.id}` }
       : null
 
   const weakTitle = weakTopic && !weakTopic.untagged
     ? cleanTitle(weakTopic.displayTopic) || cleanTitle(weakTopic.topic)
     : null
 
-  return [
+  const mins = isPlanEvening(now) ? EVENING_PLAN_MINUTES : PLAN_MINUTES
+
+  const rows = [
     {
       key: 'note',
-      mins: PLAN_MINUTES.note,
+      mins: mins.note,
       title: readTarget?.subject || 'Read a note',
       detail: readTarget?.title ? `Read: ${readTarget.title}` : 'Any topic you are learning',
+      why: readWhy(resume, startHere, now),
+      subjectId: readTarget?.subjectId || null,
       done: Boolean(done.note),
       to: readTarget?.to || '/notes',
     },
     {
       key: 'quiz',
-      mins: PLAN_MINUTES.quiz,
+      mins: mins.quiz,
       title: weakTitle ? (cleanTitle(weakTopic.subjectLabel) || 'Practise') : 'Take a quiz',
       detail: weakTitle ? `Practise: ${weakTitle}` : 'Any subject, a few questions',
+      why: weakTitle ? practiseWhy(weakTopic) : null,
+      subjectId: weakTitle ? (weakTopic.subjectId || null) : null,
       done: Boolean(done.quiz),
       to: weakTitle ? '/study-plan' : '/quizzes',
     },
     {
       key: 'paper',
-      mins: PLAN_MINUTES.paper,
+      mins: mins.paper,
       title: 'Past papers',
       detail: 'One past-paper section',
+      why: paperWhy(strongTopic),
+      subjectId: null,
       done: Boolean(done.paper),
       to: '/papers',
     },
   ]
+
+  // A slot on now or next pulls its subject's row to the top.
+  const slot = activeSlot(slots)
+  if (slot) {
+    const idx = rows.findIndex((r) => r.subjectId && r.subjectId === slot.subject)
+    if (idx >= 0) {
+      const row = rows[idx]
+      const when = slot.when === 'now'
+        ? 'Your timetable has this subject now.'
+        : (slot.startLabel ? `Your timetable has this subject at ${slot.startLabel}.` : 'Your timetable has this subject next.')
+      row.why = row.why ? `${row.why} ${when}` : when
+      row.fromSlot = true
+      rows.splice(idx, 1)
+      rows.unshift(row)
+    }
+  }
+  return rows
+}
+
+/**
+ * The line under the plan's heading: what the plan was picked from, and why
+ * it is shorter in the evening. Null when neither applies.
+ */
+export function planNote(rows, now = null) {
+  const list = Array.isArray(rows) ? rows : []
+  const picked = list.some((r) => r && r.why)
+  const evening = isPlanEvening(now)
+  if (picked && evening) return 'Picked for you from what you’ve studied. It’s shorter tonight because it’s late.'
+  if (picked) return 'Picked for you from what you’ve studied.'
+  if (evening) return 'It’s shorter tonight because it’s late.'
+  return null
 }
 
 /** The plan's total suggested minutes ("65 min"). */

@@ -182,12 +182,16 @@ describe('LearnerHomePage', () => {
   })
 
   it('Today\'s plan ticks only what was done today and sends Start to the right place', () => {
+    // Saturday 19 Dec 2026, 10:00 in Lusaka: daytime lengths.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T10:00:00+02:00'))
     mockDashboard.data = {
       ...baseData,
       studyToday: { note: true, quiz: false, paper: false },
       planWeakTopic: { topic: 'Tenses', displayTopic: 'Tenses', subjectLabel: 'English', untagged: false },
     }
     renderHome()
+    vi.useRealTimers()
     const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
     const rows = [...plan.querySelectorAll('.zs-plan-row')]
     expect(rows).toHaveLength(3)
@@ -200,6 +204,41 @@ describe('LearnerHomePage', () => {
     expect(within(plan).getByText('1 of 3 done · 65 min')).toBeInTheDocument()
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Start: Practise: Tenses' }))
     expect(screen.getByText('STUDY PLAN ROUTE')).toBeInTheDocument()
+  })
+
+  it('Today\'s plan is picked for the learner: why lines, the timetable slot first, shorter at night', async () => {
+    // Saturday 19 Dec 2026, 19:10 in Lusaka; Maths is on the timetable at 19:30.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T19:10:00+02:00'))
+    mockTimetable.value = {
+      slots: [{ id: 's1', subject: 'mathematics', topic: 'Fractions', start: 1170, len: 30, days: [5] }],
+      busy: [],
+    }
+    mockDashboard.data = {
+      ...baseData,
+      studyToday: { note: false, quiz: false, paper: false },
+      planWeakTopic: {
+        topic: 'Fractions', displayTopic: 'Fractions', subjectLabel: 'Mathematics', subjectId: 'mathematics',
+        untagged: false, percent: 48, total: 12,
+      },
+      planStrongTopic: { topic: 'Tenses', subjectLabel: 'English', subjectId: 'english', percent: 84 },
+    }
+    try {
+      renderHome()
+      await screen.findByRole('heading', { name: 'From your timetable' })
+      const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
+      const rows = [...plan.querySelectorAll('.zs-plan-row')]
+      expect(within(rows[0]).getByText('Practise: Fractions · 10 min')).toBeInTheDocument()
+      expect(within(rows[0]).getByText('Your weakest topic: 48% of 12 marks in your quizzes. Your timetable has this subject at 19:30.')).toBeInTheDocument()
+      expect(within(rows[1]).getByText('You’re 57% through it.')).toBeInTheDocument()
+      expect(within(rows[2]).getByText('You’re strong in Tenses (84%), so a past-paper section is a good test.')).toBeInTheDocument()
+      expect(within(plan).getByText('0 of 3 done · 35 min')).toBeInTheDocument()
+      expect(within(plan).getByText('Picked for you from what you’ve studied. It’s shorter tonight because it’s late.')).toBeInTheDocument()
+      // The first row is the next one a closed phone card shows.
+      expect(rows[0].classList.contains('is-next')).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('Today\'s plan opens and closes its full list on a phone', () => {

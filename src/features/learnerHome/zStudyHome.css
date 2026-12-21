@@ -129,6 +129,10 @@
 .lhx .zs-home .zs-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lhx .zs-home .zs-plan-title { font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-home .zs-plan-detail { font-size: 13px; font-weight: 600; color: var(--lhx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Why this row was picked: wraps, never cut, under the detail line. */
+.lhx .zs-home .zs-plan-why { margin-top: 2px; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-row.is-done .zs-plan-why { display: none; }
+.lhx .zs-home .zs-plan-note { margin: 4px 0 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-done { padding: 0 8px; font-size: 14px; font-weight: 900; color: var(--lhx-green-dark); }
 .lhx .zs-home .zs-plan-start {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;

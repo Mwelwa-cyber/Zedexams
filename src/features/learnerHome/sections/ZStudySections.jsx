@@ -3,7 +3,10 @@
  * Study tools.
  *
  * TODAY'S PLAN is three rows — read, practise, one past-paper section —
- * built by `buildTodayPlan` (zStudyHomeCore). A row shows Done only when
+ * built by `buildTodayPlan` (zStudyHomeCore), picked for this learner. Each
+ * row may carry a `why` line (what it was picked from), and the card a note
+ * (`planNote`) that says so and why the rows are shorter in the evening.
+ * A row shows Done only when
  * something of its kind was finished today; the learner cannot tick one by
  * hand. On a phone the card shows the next row not yet done, with "See all 3"
  * to open the rest, so the plan never pushes Home past two screens.
@@ -40,6 +43,7 @@ function PlanRow({ row, isNext, onStart }) {
       <span className="zs-plan-text">
         <span className="zs-plan-title">{row.title}</span>
         <span className="zs-plan-detail">{row.mins ? `${row.detail} · ${row.mins} min` : row.detail}</span>
+        {row.why && <span className="zs-plan-why">{row.why}</span>}
       </span>
       {row.done ? (
         <span className="zs-plan-done">Done</span>
@@ -83,7 +87,7 @@ function TimetableSlots({ slots, subjectLabel }) {
   )
 }
 
-export function TodayPlanCard({ rows, slots = [], subjectLabel = null }) {
+export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null }) {
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
   const list = Array.isArray(rows) ? rows : []
@@ -117,6 +121,7 @@ export function TodayPlanCard({ rows, slots = [], subjectLabel = null }) {
           {showAll ? 'Show less' : `See all ${list.length}`}
         </button>
       </div>
+      {note && <p className="zs-plan-note">{note}</p>}
       <ul id="zs-plan-list" className="zs-plan-list">
         {list.map((row) => (
           <PlanRow key={row.key} row={row} isNext={row.key === nextKey} onStart={start} />

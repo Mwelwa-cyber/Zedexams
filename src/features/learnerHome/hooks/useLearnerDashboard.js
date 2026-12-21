@@ -341,6 +341,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         })),
       ]
       const studyNow = new Date()
+      const planStrongTopic = extractStrongTopics(results, { limit: 1 })[0] || null
 
       let recentActivity = null
       let weakTopics = null
@@ -431,8 +432,21 @@ export default function useLearnerDashboard({ extras = false } = {}) {
             ? {
               topic: weakTopicRows[0].topic,
               subjectLabel: weakTopicRows[0].subjectLabel,
+              subjectId: subjectIdOf(weakTopicRows[0].subject),
               displayTopic: weakTopicRows[0].practice?.displayTopic ?? null,
               untagged: Boolean(weakTopicRows[0].practice?.untagged),
+              // The score the plan's "why" line quotes, from the same totals.
+              percent: weakTopicRows[0].percent,
+              total: weakTopicRows[0].total,
+            }
+            : null,
+          // The strongest topic, for the past-paper row's "why" line.
+          planStrongTopic: planStrongTopic
+            ? {
+              topic: planStrongTopic.topic,
+              subjectLabel: normalizeSubject(planStrongTopic.subject),
+              subjectId: subjectIdOf(planStrongTopic.subject),
+              percent: planStrongTopic.percent,
             }
             : null,
           recentActivity,
