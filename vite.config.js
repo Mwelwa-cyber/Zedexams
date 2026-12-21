@@ -482,9 +482,13 @@ export default defineConfig(async ({ mode }) => {
             ) {
               return 'firebase-firestore'
             }
+            // Only the Firebase core the app boots with (app, auth, App Check
+            // and their internals) shares one chunk. Storage, Functions, AI,
+            // Performance and Messaging are left to Rollup, so each lands in
+            // the chunk of the code that actually imports it instead of
+            // riding along in the always-loaded bundle.
             if (
-              normalizedId.includes('/node_modules/firebase/') ||
-              normalizedId.includes('/node_modules/@firebase/')
+              /\/node_modules\/(firebase\/(app|auth|app-check)|@firebase\/(app|app-compat|app-types|auth|app-check|component|util|logger|installations))\//.test(normalizedId)
             ) {
               return 'firebase-vendor'
             }
@@ -513,7 +517,11 @@ export default defineConfig(async ({ mode }) => {
 
             // Heroicons ships solid + outline + mini SVG modules — large enough
             // to dominate the vendor chunk if they fall into the catch-all.
-            if (normalizedId.includes('/node_modules/@heroicons/')) return 'heroicons-vendor'
+            // Not grouped: each icon is its own small module, so Rollup puts it
+            // next to the page that draws it. One shared 'heroicons-vendor'
+            // chunk made every visitor download every icon the app uses (~160
+            // kB rendered) before the first page could run.
+            if (normalizedId.includes('/node_modules/@heroicons/')) return undefined
 
             // DOCX export + file-saver are only reached from the teacher export
             // flows (worksheet/lesson-plan/scheme-of-work/rubric/notes/assessment
@@ -555,7 +563,11 @@ export default defineConfig(async ({ mode }) => {
               return undefined
             }
 
-            return 'vendor'
+            // Everything else is left to Rollup, which groups a library with
+            // the chunks that import it. A single catch-all 'vendor' chunk put
+            // libraries only lazy pages use (zod, canvg, jszip, qrcode, …,
+            // ~850 kB rendered) into the bundle every visitor downloads first.
+            return undefined
           },
         },
       },
