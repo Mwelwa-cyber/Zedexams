@@ -46,6 +46,13 @@
 // count, the learner's real "N/M completed", and a Download all notes for
 // offline card that shows how many notes this device already holds
 // (lib/subjectCards.js).
+//
+// Maths topics carry a small drawing of the topic in place of the number
+// badge (a fraction, a little graph), and the Maths card has faint maths
+// drawings behind it in its empty space: the owner's picture of 2026-12-21
+// (lib/topicDrawings.js, components/TopicDrawings.jsx). The other subjects
+// are unchanged. The Maths titles carry no topic number, so the list takes
+// their syllabus place from each note's seed key (lib/topicList.js).
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
@@ -59,6 +66,8 @@ import {
   quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
 } from '../lib/topicList'
 import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf } from '../lib/subjectCards'
+import { hasSubjectCardArt, topicDrawingKind } from '../lib/topicDrawings'
+import { SubjectCardArt, TopicDrawing } from '../components/TopicDrawings'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
@@ -164,6 +173,9 @@ export function LearnerNotesList() {
           subject: note.subject,
           topic: note.topic,
           rawTerm: note.term,
+          // Where a title carries no topic number (the Grade 7 Maths set),
+          // the seed key's number keeps the list in syllabus order.
+          seedKey: note.seedKey || null,
           icon: subjectIcon(note.subject),
           title: note.title,
           minutes: reviseMinutes(blocks),
@@ -287,6 +299,9 @@ export function LearnerNotesList() {
     const state = topicState(progressById[row.id])
     const downloaded = downloadedIds.has(row.id)
     const { number, name } = splitTopicTitle(row.title)
+    // The owner's 2026-12-21 picture: a small drawing of the topic (a
+    // fraction, a graph) in place of the number badge. Maths only for now.
+    const drawing = topicDrawingKind(subjectKeyOf(row.subject), row)
     const best = (row.quizIds || []).map((qid) => quizScores.get(qid)).find(Boolean)
     // The demo row keeps its fixed link; every real note opens by its state.
     const to = row.to || topicHref(row.id, state)
@@ -307,7 +322,9 @@ export function LearnerNotesList() {
           aria-label={spoken}
           onClick={() => navigate(to)}
         >
-          {number ? (
+          {drawing ? (
+            <span className="lhx-topic-num lhx-topic-drawing" aria-hidden="true"><TopicDrawing kind={drawing} /></span>
+          ) : number ? (
             <span className="lhx-topic-num" aria-hidden="true">{number}</span>
           ) : (
             <span className="lhx-topic-ic" aria-hidden="true">{row.icon}</span>
@@ -570,6 +587,8 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
   const otherRows = sortTopicRows(section.rows.filter((r) => r.term == null))
   const realRows = termRows.filter((r) => r.downloadable)
   const bar = termProgress(realRows, progressById)
+  // Faint subject drawings behind the card (Maths only for now).
+  const art = hasSubjectCardArt(section.key)
   return (
     <>
       <SeoHelmet title={`${section.label} notes`} path="/notes" noIndex />
@@ -579,7 +598,8 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
       </div>
 
       {/* The subject's card: where this term stands at a glance. */}
-      <div className="lhx-subject-card">
+      <div className={`lhx-subject-card${art ? ' has-art' : ''}`} data-testid="subject-card">
+        {art && <SubjectCardArt />}
         <div className="lhx-subject-card-top">
           <span className="lhx-subject-card-ic" aria-hidden="true"><BookIcon /></span>
           <div>

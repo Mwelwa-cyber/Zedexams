@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import {
-  bestQuizResults, compareTopicRows, quizIdsOfBlocks, quizScoreLabel, sortTopicRows,
+  bestQuizResults, compareTopicRows, quizIdsOfBlocks, quizScoreLabel, seedTopicNumber, sortTopicRows,
   splitTopicTitle, termProgress, topicHref, topicState,
 } from './topicList.js'
 
@@ -96,6 +96,41 @@ test('a topic not learned yet opens in Learn; a learned one in Revise', () => {
   assert.equal(topicHref('n1', { kind: 'new' }), '/notes/n1')
   assert.equal(topicHref('n1', { kind: 'started' }), '/notes/n1')
   assert.equal(topicHref('n1', { kind: 'learned' }), '/notes/n1?mode=revise')
+})
+
+test('a seed key records the syllabus place of a note whose title has no number', () => {
+  assert.deepEqual(seedTopicNumber('g7math_n_1_2'), { number: '1.2', major: 1, minor: 2 })
+  assert.deepEqual(seedTopicNumber('g7sci_n_4_1_2'), { number: '4.1.2', major: 4, minor: 1, part: 2 })
+  assert.equal(seedTopicNumber('g7sci_n_tips'), null)
+  assert.equal(seedTopicNumber(null), null)
+})
+
+test('Grade 7 Maths topics (no numbers in their titles) sort in syllabus order, not A to Z', () => {
+  // As the live page listed them on 2026-12-21: alphabetically.
+  const rows = [
+    { title: 'Addition of Fractions', seedKey: 'g7math_n_1_2' },
+    { title: 'Direct Proportion', seedKey: 'g7math_n_4_1' },
+    { title: 'Division of Fractions', seedKey: 'g7math_n_1_5' },
+    { title: 'Graphs in Direct and Indirect Proportion', seedKey: 'g7math_n_4_3' },
+    { title: 'Inverse / Indirect Proportion', seedKey: 'g7math_n_4_2' },
+    { title: 'Multiplication of Fractions', seedKey: 'g7math_n_1_4' },
+    { title: 'Operations on Fractions', seedKey: 'g7math_n_1_1' },
+    { title: 'Subtraction of Fractions', seedKey: 'g7math_n_1_3' },
+  ]
+  assert.deepEqual(sortTopicRows(rows).map((r) => r.title), [
+    'Operations on Fractions', 'Addition of Fractions', 'Subtraction of Fractions',
+    'Multiplication of Fractions', 'Division of Fractions',
+    'Direct Proportion', 'Inverse / Indirect Proportion', 'Graphs in Direct and Indirect Proportion',
+  ])
+})
+
+test('a number in the title still wins over the seed key, and a note with neither sorts last by title', () => {
+  const rows = [
+    { title: 'How to Study & Exam Tips', seedKey: 'g7sci_n_tips' },
+    { title: '2.1 Diseases', seedKey: 'g7sci_n_1_9' },
+    { title: '1.1 The Digestive System', seedKey: 'g7sci_n_1_1' },
+  ]
+  assert.deepEqual(sortTopicRows(rows).map((r) => r.title), ['1.1 The Digestive System', '2.1 Diseases', 'How to Study & Exam Tips'])
 })
 
 console.log(`\n${pass} passed${process.exitCode ? ' — FAILURES above' : ''}`)

@@ -53,6 +53,37 @@
   background: #1d4f8f; box-shadow: none;
 }
 .lhx-subject-card-top { display: flex; align-items: center; gap: 12px; }
+
+/* Maths: faint drawings behind the card (the owner's picture, 2026-12-21).
+   They sit in the card's empty space only — beside the subject name and
+   under the progress bar — never under the title, the grade line or the
+   percentage. The card is its own container, so which top drawing shows
+   follows the card's width, not the screen's: a narrow phone gets the
+   graph alone, a wider one the compass too, a computer the whole set.
+   z-index -1 inside `isolation: isolate` paints them over the card's blue
+   and under every word. White in both themes, like the card's text. */
+.lhx-subject-card.has-art {
+  position: relative; overflow: hidden; isolation: isolate;
+  container-type: inline-size;
+}
+.lhx-subject-art {
+  position: absolute; z-index: -1; pointer-events: none;
+  color: #ffffff; opacity: 0.3;
+}
+.lhx-subject-art-small, .lhx-subject-art-medium, .lhx-subject-art-wide { top: 0; right: 0; }
+.lhx-subject-art-band { bottom: 0; right: 0; }
+.lhx-subject-art-medium, .lhx-subject-art-wide { display: none; }
+@container (min-width: 370px) {
+  .lhx-subject-art-small { display: none; }
+  .lhx-subject-art-medium { display: block; }
+}
+@container (min-width: 1000px) {
+  .lhx-subject-art-medium, .lhx-subject-art-band { display: none; }
+  .lhx-subject-art-wide { display: block; }
+}
+/* A topic's drawing fills the number badge's tile; its colours follow the
+   row's state like the number did. */
+.lhx-topic-drawing svg { display: block; }
 .lhx-subject-card-ic {
   width: 48px; height: 48px; border-radius: 16px; flex-shrink: 0;
   background: rgba(255, 255, 255, 0.18);
