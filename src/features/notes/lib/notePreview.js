@@ -26,7 +26,10 @@ export const FREE_NOTE_SECTIONS = 2
 
 /**
  * @param {number} maxStep   total sections in the note (assignRevealSteps)
- * @param {boolean} unlocked a paying / grace / staff account (planState.unlocked)
+ * @param {boolean} unlocked an account with full access: an active paid plan,
+ *   trial, lifetime grant or staff (AuthContext's canAccessFullContent, the
+ *   same check the quizzes and exams use). A plan that has ended is NOT
+ *   unlocked, grace days included.
  * @returns {{ limit: number|null, locked: boolean, lockedSections: number }}
  *   `limit` is the highest step the learner may see; null means no limit.
  */
