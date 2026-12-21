@@ -7,4 +7,14 @@
     <color name="zed_widget_coral">#F0A585</color>
     <color name="zed_widget_blue">#8CC4F5</color>
     <color name="zed_widget_track">#3A3C58</color>
+    <color name="zed_quiz_opt_bg">#2E3050</color>
+    <color name="zed_quiz_opt_line">#44476A</color>
+    <color name="zed_quiz_pick_bg">#4A2A22</color>
+    <color name="zed_quiz_pick_line">#F0A585</color>
+    <color name="zed_quiz_wrong_bg">#4A2326</color>
+    <color name="zed_quiz_wrong_line">#F28B82</color>
+    <color name="zed_quiz_wrong_ink">#FFD2CC</color>
+    <color name="zed_quiz_right_bg">#1F4030</color>
+    <color name="zed_quiz_right_line">#6FD39A</color>
+    <color name="zed_quiz_right_ink">#C9F2D8</color>
 </resources>

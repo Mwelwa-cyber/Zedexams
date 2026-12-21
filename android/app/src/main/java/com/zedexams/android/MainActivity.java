@@ -44,6 +44,9 @@ public class MainActivity extends BridgeActivity {
         // Home screen widgets: Home's snapshot in, widget taps out
         // (see StudyWidgetPlugin / StudyWidgets).
         registerPlugin(StudyWidgetPlugin.class);
+        // "Question of the day" widgets: Home hands them their key
+        // (see QuizWidgetPlugin / QuizWidgets).
+        registerPlugin(QuizWidgetPlugin.class);
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);

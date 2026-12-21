@@ -23,6 +23,8 @@ vi.mock('../../dailyQuiz', async () => {
   }
 })
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+const recordLearning = vi.fn()
+vi.mock('../../../utils/learningDay', () => ({ recordLearning: (...args) => recordLearning(...args) }))
 
 import TodaysQuizCard from './TodaysQuizCard'
 
@@ -51,6 +53,8 @@ describe('TodaysQuizCard', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     getTodaysQuiz.mockReset()
+    recordLearning.mockReset()
+    sessionStorage.clear()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
   afterEach(() => {
@@ -86,5 +90,30 @@ describe('TodaysQuizCard', () => {
     await flush()
     expect(getTodaysQuiz).toHaveBeenCalledTimes(2)
     expect(screen.getByText(/could not load it just now/)).toBeTruthy()
+  })
+
+  it('counts the day once when Today\u2019s Quiz was finished on the home screen widget', async () => {
+    const done = {
+      ...READY,
+      date: '2026-12-21',
+      alreadyPlayed: true,
+      result: { correct: 4, credited: 4, total: 5, points: 40, ranked: true, submittedAt: '2026-12-21T09:00:00Z', perQuestion: [] },
+    }
+    getTodaysQuiz.mockResolvedValue(done)
+    const first = renderCard()
+    await flush()
+    expect(recordLearning).toHaveBeenCalledTimes(1)
+    expect(recordLearning).toHaveBeenCalledWith({ kind: 'daily_quiz', percentage: 80 })
+    first.unmount()
+    renderCard()
+    await flush()
+    expect(recordLearning).toHaveBeenCalledTimes(1)
+  })
+
+  it('records nothing for a quiz that is not finished', async () => {
+    getTodaysQuiz.mockResolvedValue({ ...READY, date: '2026-12-21' })
+    renderCard()
+    await flush()
+    expect(recordLearning).not.toHaveBeenCalled()
   })
 })

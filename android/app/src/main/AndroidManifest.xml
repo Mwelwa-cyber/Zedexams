@@ -79,6 +79,32 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/zed_widget_reminder_info" />
         </receiver>
+        <!-- "Question of the day" widgets (QuizWidgets.java): Today's Quiz,
+             answered on the home screen. Their own taps come back to them as
+             broadcasts from this app's PendingIntents, so exported="false"
+             holds here too. -->
+        <receiver
+            android:name=".QuizWidgetLargeProvider"
+            android:exported="false"
+            android:label="@string/zed_quiz_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zed_quiz_large_info" />
+        </receiver>
+        <receiver
+            android:name=".QuizWidgetSmallProvider"
+            android:exported="false"
+            android:label="@string/zed_quiz_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zed_quiz_small_info" />
+        </receiver>
 
         <!-- FCM push notifications. The small icon Firebase uses when it renders
              a `notification` message in the system tray while the app is

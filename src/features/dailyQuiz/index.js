@@ -22,6 +22,7 @@ export {
   getWeeklyBoard,
   getMyWeekEntry,
   weekIdFor,
+  issueQuizWidgetKey,
 } from './services/dailyQuizService'
 
 export {

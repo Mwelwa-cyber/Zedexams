@@ -25,4 +25,16 @@
     <color name="zed_widget_blue">#0C62AB</color>
     <color name="zed_widget_track">#EFE6DE</color>
     <color name="zed_widget_button">#C2410C</color>
+    <!-- Question of the day widget (QuizWidgets.java): answer buttons idle,
+         picked (checking), wrong and right. Dark set in values-night. -->
+    <color name="zed_quiz_opt_bg">#FAF7F4</color>
+    <color name="zed_quiz_opt_line">#E6DFD8</color>
+    <color name="zed_quiz_pick_bg">#FDEBE1</color>
+    <color name="zed_quiz_pick_line">#C2410C</color>
+    <color name="zed_quiz_wrong_bg">#FDE8E7</color>
+    <color name="zed_quiz_wrong_line">#B42318</color>
+    <color name="zed_quiz_wrong_ink">#8A1C12</color>
+    <color name="zed_quiz_right_bg">#E4F4EA</color>
+    <color name="zed_quiz_right_line">#2F8F5B</color>
+    <color name="zed_quiz_right_ink">#1D6B40</color>
 </resources>

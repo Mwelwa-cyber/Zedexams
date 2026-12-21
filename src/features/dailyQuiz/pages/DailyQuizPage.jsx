@@ -44,6 +44,7 @@ import { optionLabel } from '../../../utils/mcqChoices'
 import RichContent, { getRichPlainText, optionPlainText } from '../../../editor/RichContent'
 import { capture } from '../../../utils/analytics'
 import { recordLearning } from '../../../utils/learningDay'
+import { refreshQuizWidget } from '../../../utils/quizWidgetBridge'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
@@ -169,6 +170,9 @@ export default function DailyQuizPage() {
         elapsedMs: startedAt.current ? Date.now() - startedAt.current : 0,
       })
       setFeedback(res)
+      // The home screen "Question of the day" widget shows the same quiz:
+      // let it catch up with this answer (a no-op without the widget).
+      refreshQuizWidget()
       if (!res?.voided) {
         if (res?.correct) {
           playRight()

@@ -343,7 +343,8 @@ final class StudyWidgets {
         return route;
     }
 
-    private static PendingIntent open(Context context, String route, int requestCode) {
+    /** Open the app on an in-app page. Also used by the question of the day widget (QuizWidgets). */
+    static PendingIntent open(Context context, String route, int requestCode) {
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(ACTION_OPEN);
         intent.putExtra(EXTRA_ROUTE, safeRoute(route));

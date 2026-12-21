@@ -268,6 +268,9 @@ const {
 // exists to prevent. `getExamQuestions` / `submitDailyExam` stay so the
 // historical exam_attempts a learner already holds remain readable.
 const dailyQuizFns = require("./dailyQuiz/dailyQuizFns");
+// The Android "Question of the day" widget: Today's Quiz on the home screen,
+// marked by the same handlers through a widget key (see quizWidgetCore.js).
+const quizWidgetFns = require("./dailyQuiz/quizWidgetFns");
 const {
   getExamQuestions: getExamQuestionsFn,
   submitDailyExam: submitDailyExamFn,
@@ -1211,6 +1214,16 @@ exports.getTodaysQuiz = onCall(
 exports.answerDailyQuizQuestion = onCall(
     {region: "us-central1", timeoutSeconds: 60},
     dailyQuizFns.answerDailyQuizQuestionHandler,
+);
+// The app asks for a widget key once the learner has placed the widget; the
+// widget then reads and answers Today's Quiz with it, while the app is closed.
+exports.issueQuizWidgetKey = onCall(
+    {region: "us-central1", timeoutSeconds: 30},
+    quizWidgetFns.issueQuizWidgetKeyHandler,
+);
+exports.quizWidget = onCall(
+    {region: "us-central1", timeoutSeconds: 60},
+    quizWidgetFns.quizWidgetHandler,
 );
 // 00:05 Lusaka. Nine small documents a night at most — but it reads the whole
 // approved bank per grade, so it gets a generous timeout.

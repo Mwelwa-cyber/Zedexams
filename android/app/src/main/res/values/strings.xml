@@ -11,4 +11,8 @@
     <string name="zed_widget_small_desc">Your study streak and a Continue button</string>
     <string name="zed_widget_reminder_label">Next study time</string>
     <string name="zed_widget_reminder_desc">The next study time from My timetable</string>
+    <string name="zed_quiz_large_label">Question of the day</string>
+    <string name="zed_quiz_large_desc">Answer Today\'s Quiz on your home screen</string>
+    <string name="zed_quiz_small_label">Daily question</string>
+    <string name="zed_quiz_small_desc">Today\'s Quiz, one question at a time</string>
 </resources>

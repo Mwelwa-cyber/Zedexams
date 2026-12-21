@@ -39,6 +39,7 @@ import { getGradeSubjects } from '../../../config/curriculum'
 import useTimetableToday from '../hooks/useTimetableToday'
 import { formatTime } from '../../studyTimetable'
 import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
+import useQuizWidgetKey from '../hooks/useQuizWidgetKey'
 import '../zStudyHome.css'
 
 export default function LearnerHomePage() {
@@ -78,6 +79,8 @@ export default function LearnerHomePage() {
   }, [grade])
   // The Android home screen widget gets a fresh copy of these numbers
   // (a no-op on the web).
+  // The "Question of the day" widget's key, once the learner has placed it.
+  useQuizWidgetKey(currentUser?.uid || null)
   useStudyWidgetSync({
     ready: !loading && !error && Boolean(data),
     streak: data?.streak ?? 0,
