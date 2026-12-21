@@ -1,9 +1,11 @@
 // Teacher Word and PDF downloads are a paid feature.
 //
 // Operator decision (2026-12-21): only a teacher on the free trial or on an
-// active Pro or Max plan may download a studio's work as a Word file or a PDF
-// (print included, because the browser's print dialog is how most studios make
-// their PDF). A Free teacher, and a teacher whose plan or trial has ended, can
+// active Pro or Max plan may download a studio's work as a Word, PDF or Excel
+// file (print included, because the browser's print dialog is how most studios
+// make their PDF). The same day the lock was widened to the Class Register,
+// results analysis, attendance exports and the Table of Specifications: Free
+// teachers can still make all of these, only the download is locked. A Free teacher, and a teacher whose plan or trial has ended, can
 // still make, see and save their work; the download button opens the upgrade
 // pop-up instead.
 //
@@ -35,6 +37,6 @@ export function canDownloadTeacherFiles({ userProfile, isAdmin = false, now = ne
  */
 export function requireTeacherDownload({ userProfile, isAdmin = false, tool = null, format = null } = {}) {
   if (canDownloadTeacherFiles({ userProfile, isAdmin })) return true
-  paywall.show('download-locked', { feature: 'Word and PDF downloads', tool, format })
+  paywall.show('download-locked', { feature: 'Downloads', tool, format })
   return false
 }

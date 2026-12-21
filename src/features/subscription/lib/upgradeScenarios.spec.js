@@ -40,8 +40,8 @@ describe('resolveUpgradeScenario — completeness', () => {
 
 describe('resolveUpgradeScenario — contextual copy', () => {
   it('download-locked sells Pro and says the work is saved', () => {
-    const s = resolveUpgradeScenario('download-locked', { feature: 'Word and PDF downloads', tool: 'worksheet' })
-    expect(s.heading).toBe('Word and PDF downloads come with Pro')
+    const s = resolveUpgradeScenario('download-locked', { feature: 'Downloads', tool: 'worksheet' })
+    expect(s.heading).toBe('Downloads come with Pro')
     expect(s.description).toMatch(/work is saved/i)
     expect(s.planTarget).toBe('pro')
   })

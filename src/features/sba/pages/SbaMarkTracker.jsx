@@ -264,6 +264,7 @@ export default function SbaMarkTracker() {
   }
 
   async function onExportXlsx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_tracker' })) return
     if (!named.length) return
     const name = buildDownloadName({ docType: 'SBA Mark Schedule', grade, subject, topic: header.className || header.year, ext: 'xlsx' })
     try {

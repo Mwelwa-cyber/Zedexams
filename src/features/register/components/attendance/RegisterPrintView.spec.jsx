@@ -7,6 +7,11 @@
  * is sent to the printer is the same document as before.
  */
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
+// Downloads are for trial, Pro and Max teachers (teacherDownloads.js); a Pro
+// teacher here so the export paths under test run.
+vi.mock('../../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
+}))
 import { render, screen, within, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 

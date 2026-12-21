@@ -333,6 +333,7 @@ export default function MarkScheduleStudio() {
   }
 
   async function onExportXlsx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year, ext: 'xlsx' })
     try {

@@ -221,15 +221,15 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
         secondary: TOPUP_SECONDARY,
       })
   } else if (reason === 'download-locked') {
-    // Word and PDF downloads are for trial, Pro and Max teachers
+    // Word, PDF, Excel and print downloads are for trial, Pro and Max teachers
     // (engines/payment-engine/teacherDownloads.js). The work itself stays
     // on screen and saved; only the file is held back.
     scenario = proScenario({
       icon: '📥',
       tag: '✦ Pro download',
-      heading: 'Word and PDF downloads come with Pro',
+      heading: 'Downloads come with Pro',
       description:
-        'Your work is saved and you can keep using it here. Upgrade to Pro to download it as a Word file or a PDF, or to print it.',
+        'Your work is saved and you can keep using it here. Upgrade to Pro to download it as a Word, Excel or PDF file, or to print it.',
       secondary: null,
     })
   } else if (reason === 'max-feature') {

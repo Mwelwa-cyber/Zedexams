@@ -287,10 +287,6 @@ const requestAssessmentExport = onCall(
     const {db, uid, assessment, questions} = await authorizeAndLoad(request);
     const typeCfg = core.resolveExportType(request.data?.exportType);
     if (!typeCfg) throw new HttpsError("invalid-argument", "Unknown export type.");
-    // Word and PDF downloads are for trial, Pro and Max teachers. Checked
-    // before anything is rendered or a ticket is minted (lazy require keeps
-    // the usage meter off this module's load path for the node tests).
-    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
     // BEFORE ensureExport, which is where the lease is taken, the document is
     // rendered, the object is uploaded and the ticket is minted. A refusal from
     // here therefore writes nothing, uploads nothing, mints no ticket and
@@ -298,6 +294,11 @@ const requestAssessmentExport = onCall(
     // none was started. Nothing the caller sent is consulted; the verdict comes
     // from the paper Firestore holds.
     await assertExportable(assessment, questions);
+    // Word and PDF downloads are for trial, Pro and Max teachers. Checked
+    // after the paper's own export gate (so an unfinished paper still says
+    // why) and before anything is rendered or a ticket is minted. Lazy
+    // require keeps the usage meter off this module's load path.
+    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
     const bucket = getStorage().bucket();
     return ensureExport({db, bucket, uid, assessment, questions, typeCfg});
   },
@@ -309,16 +310,17 @@ const getAssessmentExportStatus = onCall(
     const {db, uid, assessment, questions} = await authorizeAndLoad(request);
     const typeCfg = core.resolveExportType(request.data?.exportType);
     if (!typeCfg) throw new HttpsError("invalid-argument", "Unknown export type.");
-    // Word and PDF downloads are for trial, Pro and Max teachers. Checked
-    // before anything is rendered or a ticket is minted (lazy require keeps
-    // the usage meter off this module's load path for the node tests).
-    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
     // Gated too, even though this callable generates nothing: it MINTS TICKETS
     // for cached objects. Exports written before this gate existed are still
     // sitting in Storage, and a paper that is blocked today may well have a
     // cached file from when nothing checked. Serving it would be the bypass
     // surviving its own fix, through the cache rather than the generator.
     await assertExportable(assessment, questions);
+    // Word and PDF downloads are for trial, Pro and Max teachers. Checked
+    // after the paper's own export gate (so an unfinished paper still says
+    // why) and before anything is rendered or a ticket is minted. Lazy
+    // require keeps the usage meter off this module's load path.
+    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
     const sourceHash = computeSourceHash(assessment, questions);
     const stateSnap = await db.collection(EXPORT_STATE_COLLECTION).doc(assessment.id).get();
     const entry = (stateSnap.exists ? stateSnap.data() : {})[typeCfg.kind] || null;

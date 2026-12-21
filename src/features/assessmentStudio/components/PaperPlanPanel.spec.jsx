@@ -1,4 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
+// Downloads are for trial, Pro and Max teachers (teacherDownloads.js); a Pro
+// teacher here so the export paths under test run.
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
+}))
 import { render, screen, fireEvent } from '@testing-library/react'
 import PaperPlanPanel from './PaperPlanPanel.jsx'
 

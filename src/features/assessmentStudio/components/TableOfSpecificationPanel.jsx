@@ -23,6 +23,8 @@
 // and cannot contradict the paper it describes.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import {
   DEFAULT_BLANK_ROW_COUNT,
   TOS_MODES,
@@ -57,6 +59,7 @@ export default function TableOfSpecificationPanel({
   disabled = false,
   heading = 'Table of Specifications',
 }) {
+  const { userProfile, isAdmin } = useAuth()
   const suggestedTaxonomy = defaultTaxonomy ||
     (String(meta.framework || blueprint?.framework || '').includes('2013') ? 'traditional' : 'revised')
 
@@ -159,6 +162,8 @@ export default function TableOfSpecificationPanel({
 
   async function exportSpecifications(kind) {
     if (busy || disabled) return
+    // Downloads are for trial, Pro and Max teachers (teacherDownloads.js).
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'assessment' })) return
     setBusy(kind)
     setMessage('')
     try {

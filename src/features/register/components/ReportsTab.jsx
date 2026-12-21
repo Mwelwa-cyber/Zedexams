@@ -13,6 +13,8 @@ import { listRecords } from '../../../utils/classRecords'
 import { filterRecordsByPeriod } from '../../../utils/classTerms'
 import { recordToSchedule } from '../lib/classRecordExport'
 import { downloadMarkScheduleXlsx } from '../../../engines/export-engine/markScheduleToXlsx'
+import { useAuth } from '../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { downloadMarkScheduleDocx } from '../../../engines/export-engine/markScheduleToDocx'
 import { downloadReportCardsDocx } from '../../../engines/export-engine/reportCardsToDocx'
 import { useToast } from '../../../shared/components/Toast'
@@ -25,6 +27,7 @@ function safeName(s) {
 }
 
 export default function ReportsTab({ register }) {
+  const { userProfile, isAdmin } = useAuth()
   const classId = register.id
   const toast = useToast()
   const [records, setRecords] = useState([])
@@ -51,6 +54,8 @@ export default function ReportsTab({ register }) {
   }, [classId])
 
   async function run(record, kind) {
+    // Downloads are for trial, Pro and Max teachers (teacherDownloads.js).
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     setBusyId(`${record.id}:${kind}`)
     try {
       const schedule = recordToSchedule(record, register)

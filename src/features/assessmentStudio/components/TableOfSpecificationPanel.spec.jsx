@@ -5,6 +5,11 @@
 // can overrule, and what they see is what gets exported.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+// Downloads are for trial, Pro and Max teachers (teacherDownloads.js); a Pro
+// teacher here so the export paths under test run.
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
+}))
 import { render, screen, fireEvent, within } from '@testing-library/react'
 
 const mocks = vi.hoisted(() => ({

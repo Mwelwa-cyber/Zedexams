@@ -1313,6 +1313,7 @@ export default function ClassTimetableStudio() {
     }
   }
   async function onExportXlsx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'class_timetable' })) return
     if (filled === 0) { toast.error('Fill the timetable first.'); return }
     try {
       await downloadClassTimetableXlsx(artifact, fileBase('xlsx'), { validation })

@@ -38,6 +38,8 @@ import { formatPercent } from '../../../../utils/attendanceCalculator'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 import PaperSheetFrame from './PaperSheetFrame'
+import { useAuth } from '../../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../../engines/payment-engine/teacherDownloads'
 
 const DOCUMENTS = [
   { id: 'month', label: 'Monthly register', hint: 'The official sheet, one month per page' },
@@ -46,6 +48,7 @@ const DOCUMENTS = [
 ]
 
 export default function RegisterPrintView({ registerHook, register, uid, teacherName, policy, fallbackSchoolName = '' }) {
+  const { userProfile, isAdmin } = useAuth()
   const { roster, daysWithRecords, termInfo, todayIso } = registerHook
   const toast = useToast()
 
@@ -123,6 +126,9 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
   }, [doc, model, pickedLearnerId, comment, previewMonths, safePage])
 
   async function run(key, fn) {
+    // Every PDF, Word, Excel, CSV and print here is a download, which is for
+    // trial, Pro and Max teachers (teacherDownloads.js).
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     setBusy(key)
     try {
       await fn()
