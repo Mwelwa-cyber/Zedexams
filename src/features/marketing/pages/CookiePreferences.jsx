@@ -35,6 +35,13 @@ export default function CookiePreferences() {
         <AnalyticsConsentToggle />
 
         <p className="leading-relaxed theme-text-muted">
+          The same choice decides whether we keep a lasting visitor ID for our own
+          page-view counter. Page views themselves are always counted, without one.
+          Learner accounts get reduced analytics whatever is chosen here: no screen
+          recording, no location estimate, and nothing that identifies the learner.
+        </p>
+
+        <p className="leading-relaxed theme-text-muted">
           For the full detail on what we collect and why, read our{' '}
           <Link to="/privacy" className="underline theme-accent-text font-bold">Privacy Policy</Link>
           {' '}and{' '}
