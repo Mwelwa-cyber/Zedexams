@@ -22,22 +22,41 @@ import { lazy } from 'react'
  *
  * @template T
  * @param {() => Promise<{ default: T }>} factory  the `() => import('…')` thunk
- * @returns {import('react').LazyExoticComponent<T> & { preload: () => void }}
+ * @returns {import('react').LazyExoticComponent<T> & { preload: () => Promise<void> }}
  */
 export default function lazyWithPreload(factory) {
   let pending = null
+  let loaded = null
   const load = () => {
+    // Already downloaded: hand React a thenable that resolves synchronously.
+    // React.lazy reads a synchronous resolve as "ready" and renders the page in
+    // the same pass instead of suspending to the nearest fallback for a frame.
+    // That is what lets the home page replace its prerendered copy with the
+    // live one without a loader flashing in between (see main.jsx).
+    if (loaded) return { then: (onFulfilled) => onFulfilled(loaded) }
     if (!pending) {
-      pending = factory().catch((err) => {
-        pending = null
-        throw err
-      })
+      pending = factory().then(
+        (mod) => {
+          loaded = mod
+          return mod
+        },
+        (err) => {
+          pending = null
+          throw err
+        },
+      )
     }
     return pending
   }
   const Component = lazy(load)
+  /**
+   * Start the download. Resolves (never rejects) once it has finished or
+   * failed, so a caller can wait for it without handling errors.
+   * @returns {Promise<void>}
+   */
   Component.preload = () => {
-    load().catch(() => { /* the real render retries and handles it */ })
+    if (loaded) return Promise.resolve()
+    return load().then(() => {}, () => { /* the real render retries and handles it */ })
   }
   return Component
 }

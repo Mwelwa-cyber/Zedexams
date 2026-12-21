@@ -33,6 +33,24 @@ describe('lazyWithPreload', () => {
     process.off('unhandledRejection', unhandled)
     expect(unhandled).not.toHaveBeenCalled()
   })
+
+  it('renders in the first pass, with no fallback, once a preload has finished', async () => {
+    // The home page relies on this: main.jsx waits for the preload, and React's
+    // first commit must then be the page itself, never the Suspense fallback,
+    // or the prerendered copy is wiped off the screen for a frame or more.
+    const factory = vi.fn(() => Promise.resolve({ default: Page }))
+    const Lazy = lazyWithPreload(factory)
+    await Lazy.preload()
+    render(<Suspense fallback={<p>waiting</p>}><Lazy /></Suspense>)
+    expect(screen.getByText('page body')).toBeInTheDocument()
+    expect(screen.queryByText('waiting')).toBeNull()
+    expect(factory).toHaveBeenCalledTimes(1)
+  })
+
+  it('preload never rejects, so it can be awaited without a catch', async () => {
+    const Lazy = lazyWithPreload(() => Promise.reject(new Error('offline')))
+    await expect(Lazy.preload()).resolves.toBeUndefined()
+  })
 })
 
 describe('preloadOf', () => {
