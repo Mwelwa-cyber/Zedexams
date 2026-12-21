@@ -24,6 +24,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import {
   subscribeRoster, addRosterEntry, updateRosterEntry, removeRosterEntry,
 } from '../../../utils/classRoster'
@@ -163,7 +164,13 @@ export default function ClassListWorkspace({
 }) {
   const classId = register.id
   const className = classDisplayName(register)
-  const { currentUser, isAdmin } = useAuth()
+  const { currentUser, userProfile, isAdmin } = useAuth()
+  // Capture class list reads a photo with AI, which is for trial, Pro and Max
+  // teachers (2026-12-21); others get the upgrade pop-up. The server refuses too.
+  const handleCapture = () => {
+    if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'class_list' })) return
+    if (typeof onCapture === 'function') onCapture()
+  }
   const toast = useToast()
   const isMobile = useIsMobile()
 
@@ -384,7 +391,7 @@ export default function ClassListWorkspace({
   const otherActions = [
     { key: 'import', label: 'Import from Excel', Icon: Upload, onClick: onImportFile, hint: 'Excel, CSV, PDF or a photo' },
     { key: 'paste', label: 'Paste names', Icon: ClipboardPaste, onClick: onPasteNames, hint: 'One learner per line' },
-    { key: 'capture', label: 'Capture class list', Icon: Camera, onClick: onCapture, hint: 'Photograph a written register' },
+    { key: 'capture', label: 'Capture class list', Icon: Camera, onClick: handleCapture, hint: 'Photograph a written register' },
     { key: 'download', label: 'Download list', Icon: Download, onClick: handleDownload, hint: 'A file that opens in Excel', needsLearners: true },
   ]
 
@@ -583,7 +590,7 @@ export default function ClassListWorkspace({
             register, results and reports all read this list.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mt-4">
-            <Button type="button" onClick={onCapture} leadingIcon={<Camera size={16} aria-hidden="true" />}>
+            <Button type="button" onClick={handleCapture} leadingIcon={<Camera size={16} aria-hidden="true" />}>
               Capture class list
             </Button>
             <Button type="button" variant="secondary" onClick={onPasteNames}

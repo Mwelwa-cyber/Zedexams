@@ -15,7 +15,7 @@ import ClassListWorkspace from './ClassListWorkspace'
 
 vi.mock('../../../shared/hooks/useIsMobile', () => ({ default: () => false }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }
 vi.mock('../../../shared/components/Toast', () => ({ useToast: () => toast }))

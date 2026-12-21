@@ -39,6 +39,12 @@ describe('resolveUpgradeScenario — completeness', () => {
 })
 
 describe('resolveUpgradeScenario — contextual copy', () => {
+  it('ai-locked names Capture class list for the class list', () => {
+    const s = resolveUpgradeScenario('ai-locked', { tool: 'class_list' })
+    expect(s.heading).toBe('Capture class list comes with Pro')
+    expect(s.planTarget).toBe('pro')
+  })
+
   it('ai-locked sells Pro and says typing still works', () => {
     const s = resolveUpgradeScenario('ai-locked', { feature: 'Zed AI questions', tool: 'assessment' })
     expect(s.heading).toBe('Zed AI questions come with Pro')

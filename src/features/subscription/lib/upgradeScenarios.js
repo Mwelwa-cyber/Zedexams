@@ -235,14 +235,23 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
   } else if (reason === 'ai-locked') {
     // Zed AI questions in the Assessment Studio are for trial, Pro and Max
     // teachers (teacherDownloads.js requirePaidTeacherAi).
-    scenario = proScenario({
-      icon: '✨',
-      tag: '✦ Pro feature',
-      heading: 'Zed AI questions come with Pro',
-      description:
-        'You can still type your own questions and preview the paper. Upgrade to Pro to have Zed write questions for you.',
-      secondary: null,
-    })
+    scenario = ctx.tool === 'class_list'
+      ? proScenario({
+        icon: '📷',
+        tag: '✦ Pro feature',
+        heading: 'Capture class list comes with Pro',
+        description:
+          'You can still type learners in, paste names or import a file. Upgrade to Pro to have Zed read a photo of your register.',
+        secondary: null,
+      })
+      : proScenario({
+        icon: '✨',
+        tag: '✦ Pro feature',
+        heading: 'Zed AI questions come with Pro',
+        description:
+          'You can still type your own questions and preview the paper. Upgrade to Pro to have Zed write questions for you.',
+        secondary: null,
+      })
   } else if (reason === 'max-feature') {
     scenario = {
       ...PLAN_TARGETS.max,

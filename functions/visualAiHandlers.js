@@ -182,6 +182,13 @@ exports.buildVisualAiHandlers = (deps) => {
           "Only teachers and administrators can capture a class list.",
         );
       }
+      // Capture class list (AI reads a photo of the register) is for trial,
+      // Pro and Max teachers (2026-12-21). Lazy require keeps the usage
+      // meter off this module's load path.
+      await require("./teacherTools/usageMeter").assertPaidTeacherPlan(
+          request.auth.uid,
+          "Capture class list comes with Pro. You can still type learners in or import a file.",
+      );
       const pages = Array.isArray(request.data?.pages) ? request.data.pages : [];
       if (!pages.length) {
         throw new HttpsError("invalid-argument", "No page images were supplied.");
