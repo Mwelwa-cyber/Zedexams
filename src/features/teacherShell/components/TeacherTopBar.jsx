@@ -11,6 +11,7 @@ import { QUICK_CREATE } from '../lib/teacherNav'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import { Bell, Plus, X } from '../../../shared/components/icons'
 import PlanChip from '../../../shared/components/PlanChip'
+import StudioReportButton from '../../../shared/components/StudioReportButton'
 import Icon from '../../../shared/components/Icon'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
@@ -68,6 +69,9 @@ export default function TeacherTopBar() {
     >
       {/* Tier 0 — the ambient plan chip. Beside the bell, never blocking,
           never animating. It makes the limit legible before it is hit. */}
+      {/* Report a problem in this studio (WhatsApp or email, pre-filled with
+          the studio and page). Renders nothing off the studio pages. */}
+      <StudioReportButton className="hidden md:block" />
       <PlanChip surface="teacher" className="flex-shrink-0 hidden md:inline-flex" />
       {/* Notifications — desktop and tablet (below md, 768px — the shell's MobileChrome carries the mobile chrome) */}
       <div ref={bellRef} className="relative flex-shrink-0 hidden md:block">
