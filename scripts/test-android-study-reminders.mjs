@@ -72,6 +72,10 @@ check(requested.includes('android.permission.SCHEDULE_EXACT_ALARM'), 'SCHEDULE_E
 check(!requested.includes('android.permission.USE_EXACT_ALARM'), 'USE_EXACT_ALARM is NOT declared (alarm-clock apps only)')
 check(!requested.includes('android.permission.USE_FULL_SCREEN_INTENT'), 'USE_FULL_SCREEN_INTENT is NOT declared')
 check(!/setFullScreenIntent/.test(scheduler), 'no full-screen alarm is shown')
+// A launcher icon as the status-bar icon is a white blob everywhere and, being
+// adaptive, makes the notification fail to post on Android 8.0.
+check(/setSmallIcon\(R\.drawable\.ic_stat_study_reminder\)/.test(scheduler), 'the reminder uses its own status-bar icon, not the launcher icon')
+check(/<vector/.test(read('android/app/src/main/res/drawable/ic_stat_study_reminder.xml')), 'the status-bar icon is a vector drawable')
 
 // How it rings
 check(/FLAG_INSISTENT/.test(scheduler), 'the reminder keeps ringing until tapped (FLAG_INSISTENT)')

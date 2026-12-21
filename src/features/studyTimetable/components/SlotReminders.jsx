@@ -78,10 +78,17 @@ function notify(text, tag) {
 }
 
 export default function SlotReminders() {
-  const { currentUser, userProfile, isLearner } = useAuth()
+  const { currentUser, userProfile, isLearner, authReady, loading } = useAuth()
   const uid = currentUser?.uid || null
   const grade = userProfile?.grade ? Number(userProfile.grade) : null
   const active = Boolean(uid && grade && isLearner)
+  // Only a settled answer takes the reminders off the phone: nobody signed
+  // in once sign-in has finished, or a loaded profile that is not a
+  // learner's. While the app is still starting up `active` is false too,
+  // and clearing then wiped every alarm on each open, leaving none if the
+  // app was closed or the timetable read failed before they were set again.
+  const settledOff = Boolean(authReady && !loading && !currentUser)
+    || Boolean(currentUser && userProfile && !isLearner)
   const [timetable, setTimetable] = useState(null)
   const [card, setCard] = useState(null) // { text, to, key }
   const cardTimer = useRef(null)
@@ -110,14 +117,14 @@ export default function SlotReminders() {
   // timetable and the learner's choice. A no-op on the website.
   useEffect(() => {
     if (!phoneRingAvailable()) return
-    if (!active) { clearPhoneReminders(); return }
+    if (!active) { if (settledOff) clearPhoneReminders(); return }
     if (!timetable) return
     const prefs = readReminderPrefs()
     if (!prefs.on || !prefs.ring) { clearPhoneReminders(); return }
     const subjects = getGradeSubjects(grade)
     const labelOf = (id) => subjects.find((s) => s.id === id)?.label || id
     syncPhoneReminders(phoneReminderList(timetable, labelOf))
-  }, [active, timetable, grade])
+  }, [active, settledOff, timetable, grade])
 
   // Android app: a tap on a ringing reminder opens that subject.
   const navigate = useNavigate()
@@ -154,7 +161,7 @@ export default function SlotReminders() {
     check()
     const id = setInterval(check, CHECK_MS)
     return () => clearInterval(id)
-  }, [active, timetable, grade])
+  }, [active, settledOff, timetable, grade])
 
   if (!active || !card) return null
   return (

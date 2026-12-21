@@ -9,8 +9,10 @@ import { render, screen, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
+const LEARNER_AUTH = { currentUser: { uid: 'u1' }, userProfile: { grade: '7' }, isLearner: true, authReady: true, loading: false }
+const auth = { value: LEARNER_AUTH }
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: { grade: '7' }, isLearner: true }),
+  useAuth: () => auth.value,
 }))
 vi.mock('../lib/studyTimetableService', () => ({
   loadStudyTimetable: () => Promise.resolve({
@@ -54,6 +56,7 @@ function mount() {
 }
 
 beforeEach(() => {
+  auth.value = LEARNER_AUTH
   window.localStorage.clear()
   resetPhoneRingForTests()
   tapListener = null
@@ -109,5 +112,38 @@ describe('SlotReminders › phone ringing', () => {
     await act(async () => { await Promise.resolve() })
     expect(runtime.plugin.setReminders).not.toHaveBeenCalled()
     expect(runtime.plugin.clearReminders).not.toHaveBeenCalled()
+  })
+})
+
+describe('SlotReminders › app start-up', () => {
+  it('leaves the phone\'s reminders alone while sign-in is still loading', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    auth.value = { currentUser: null, userProfile: null, isLearner: false, authReady: false, loading: true }
+    mount()
+    await act(async () => { await Promise.resolve() })
+    expect(runtime.plugin.clearReminders).not.toHaveBeenCalled()
+    expect(runtime.plugin.setReminders).not.toHaveBeenCalled()
+  })
+
+  it('leaves them alone while a signed-in learner\'s profile is still loading', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    auth.value = { currentUser: { uid: 'u1' }, userProfile: null, isLearner: false, authReady: true, loading: true }
+    mount()
+    await act(async () => { await Promise.resolve() })
+    expect(runtime.plugin.clearReminders).not.toHaveBeenCalled()
+  })
+
+  it('takes them off once sign-in has finished with nobody signed in', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    auth.value = { currentUser: null, userProfile: null, isLearner: false, authReady: true, loading: false }
+    mount()
+    await waitFor(() => expect(runtime.plugin.clearReminders).toHaveBeenCalled())
+  })
+
+  it('takes them off for a signed-in account that is not a learner', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    auth.value = { currentUser: { uid: 't1' }, userProfile: { role: 'teacher' }, isLearner: false, authReady: true, loading: false }
+    mount()
+    await waitFor(() => expect(runtime.plugin.clearReminders).toHaveBeenCalled())
   })
 })
