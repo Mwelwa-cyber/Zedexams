@@ -743,6 +743,9 @@ body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
 /* Listen opens picture cards as it reads them: keep the player bar above
    the card, and the card's last line clear of the bar. */
 body.lhx-listening .lhx-listen-bar { z-index: 70; }
+/* "Read from here" before the reading is downloaded: no progress track on top. */
+.lhx-listen-bar.is-waiting { padding-top: 10px; }
+.lhx-listen-play:disabled { opacity: 0.6; cursor: default; }
 body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .lhx-ws-read { margin-top: 10px; min-height: 40px; font-size: 13px; padding: 8px 12px; }
 

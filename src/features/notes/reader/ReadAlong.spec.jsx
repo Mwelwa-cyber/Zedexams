@@ -506,6 +506,42 @@ describe('Read from a purple word', () => {
     expect(screen.queryByRole('dialog', { name: /meaning of conjunction/i })).toBeNull()
   })
 
+  // A reading not on the device yet: the press downloads it, says so where
+  // the learner is looking, and ▶ then starts at the word, not at the top.
+  it('before the reading is downloaded, Read from here downloads it and ▶ then starts at that word', async () => {
+    let finish
+    cachedReading.mockReset().mockImplementation(() => Promise.resolve(null))
+    downloadReading.mockReset().mockImplementation(() => new Promise((res) => { finish = res }))
+    await act(async () => { renderEngine({ reading: LOCKED_READING }) })
+    const audio = document.querySelector('audio')
+    const times = []
+    Object.defineProperty(audio, 'currentTime', { get: () => times.at(-1) ?? 0, set: (v) => { times.push(v) }, configurable: true })
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    await act(async () => { fireEvent.click(screen.getByTestId('read-from-here')) })
+    expect(downloadReading).toHaveBeenCalledTimes(1)
+    expect(playSpy).not.toHaveBeenCalled()
+    const bar = screen.getByTestId('listen-waiting')
+    expect(bar).toHaveTextContent('Downloading the reading (3.6 MB). It will start from “conjunction”.')
+    await act(async () => { finish({ audio: 'blob:audio', words: TIMINGS }) })
+    expect(bar).toHaveTextContent('Ready. Press ▶ to hear it from “conjunction”.')
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Read from conjunction' })) })
+    expect(times.at(-1)).toBeCloseTo(0.25)
+    expect(playSpy).toHaveBeenCalled()
+    expect(screen.queryByTestId('listen-waiting')).toBeNull()
+    expect(screen.getByTestId('listen-bar')).toBeInTheDocument()
+  })
+
+  it('without a plan, Read from here asks for a plan and downloads nothing', async () => {
+    downloadReading.mockReset()
+    const onListenLocked = vi.fn()
+    renderEngine({ reading: LOCKED_READING, listenLocked: true, onListenLocked })
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    await act(async () => { fireEvent.click(screen.getByTestId('read-from-here')) })
+    expect(onListenLocked).toHaveBeenCalledTimes(1)
+    expect(downloadReading).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('listen-waiting')).toBeNull()
+  })
+
   it('no Read from here on a note without a recording', () => {
     renderEngine()
     fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
