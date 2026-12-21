@@ -478,6 +478,7 @@
     "test:pdfjs-loader": "node scripts/test-pdfjs-loader.mjs",
     "test:grade-rules": "node scripts/test-grade-rules-consistency.mjs",
     "test:public-routes": "node scripts/test-public-routes.mjs",
+    "test:ard-manifest": "node scripts/test-ard-manifest.mjs",
     "test:sitemap-sync": "node scripts/test-sitemap-sync.mjs",
     "test:sw-navigate-fallback": "node scripts/test-sw-navigate-fallback.mjs",
     "test:sw-precache-ignores": "node scripts/test-sw-precache-ignores.mjs",
