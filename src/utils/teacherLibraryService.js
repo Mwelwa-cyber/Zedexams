@@ -13,6 +13,7 @@ import {
   query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { resolveTeacherPlan } from '../engines/payment-engine/teacherPlans'
 import { LIBRARY_SECTION_BY_ID, LIBRARY_TYPES } from '../config/library'
 import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary, resolveFiledLibrary } from './libraryClassification'
 import { buildRequestKey } from './requestControl.js'
@@ -993,8 +994,17 @@ export function isFreePlanTeacher({ userProfile, isAdmin = false } = {}) {
  *
  *   { canView, canDownload, canPrint, canExport }
  */
-export function getItemPermissions({ userProfile, isAdmin = false, item }) {
-  const level = getLibraryAccessLevel({ userProfile, isAdmin })
+export function getItemPermissions({ userProfile, isAdmin = false, item, now = new Date() }) {
+  // Downloads follow the LIVE teacher plan (teacherPlan + its expiry), the same
+  // rule as every studio's Word/PDF button (engines/payment-engine/
+  // teacherDownloads.js): trial and Pro download their own work, Max downloads
+  // everything, Free and ended plans view only. getLibraryAccessLevel is not
+  // used here because the subscription flags it reads are never cleared when a
+  // plan ends, which left lapsed teachers downloading for good.
+  const teacherPlan = isAdmin ? 'max' : resolveTeacherPlan(userProfile, now)
+  const level = teacherPlan === 'max'
+    ? LIBRARY_ACCESS.PREMIUM
+    : (teacherPlan === 'pro' || teacherPlan === 'trial') ? LIBRARY_ACCESS.PRO : LIBRARY_ACCESS.FREE
   const ownsIt = !!item && !!userProfile && item.ownerUid === (userProfile.uid ?? userProfile.id)
 
   if (level === LIBRARY_ACCESS.PREMIUM) {

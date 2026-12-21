@@ -130,7 +130,7 @@ Module._load = function (request, ...rest) {
   return origLoad.call(this, request, ...rest);
 };
 
-const {assertAndIncrement, refundGeneration, quotaMessage} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration, quotaMessage, assertCanDownloadTeacherFiles} = require("./usageMeter");
 
 // Path helpers mirroring the module under test.
 function yyyymm(d = new Date()) {
@@ -287,6 +287,31 @@ async function caught(promise) {
   await refundGeneration(null, null, "exam_paper");
   await refundGeneration("r1", undefined, "exam_paper");
   ok("refundGeneration no-ops on null/missing args", true);
+
+  // Word/PDF downloads (2026-12-21): trial, Pro and Max only; an ended plan
+  // or trial, and Free, are refused with reason=download-locked.
+  console.log("usageMeter (download lock)");
+  const future = {toDate: () => new Date(Date.now() + 86400000)};
+  const past = {toDate: () => new Date(Date.now() - 86400000)};
+  reset();
+  store[userPath("d1")] = {teacherPlan: "free"};
+  store[userPath("d2")] = {teacherPlan: "trial", teacherTrialEndsAt: future};
+  store[userPath("d3")] = {teacherPlan: "trial", teacherTrialEndsAt: past};
+  store[userPath("d4")] = {teacherPlan: "pro", teacherPlanExpiresAt: future};
+  store[userPath("d5")] = {teacherPlan: "pro", teacherPlanExpiresAt: past};
+  store[userPath("d6")] = {teacherPlan: "max", teacherPlanExpiresAt: future};
+  store[userPath("d7")] = {role: "admin"};
+  store[userPath("d8")] = {premium: true, subscriptionStatus: "active", subscriptionPlan: "max_monthly"};
+  const dl = async (uid) => caught(assertCanDownloadTeacherFiles(uid));
+  const e1 = await dl("d1");
+  ok("download lock: Free is refused", e1 instanceof HttpsError && e1.details.reason === "download-locked");
+  ok("download lock: active trial may download", (await dl("d2")) === null);
+  ok("download lock: ended trial is refused", (await dl("d3")) instanceof HttpsError);
+  ok("download lock: active Pro may download", (await dl("d4")) === null);
+  ok("download lock: ended Pro is refused", (await dl("d5")) instanceof HttpsError);
+  ok("download lock: active Max may download", (await dl("d6")) === null);
+  ok("download lock: admin may download", (await dl("d7")) === null);
+  ok("download lock: old premium flags alone are refused", (await dl("d8")) instanceof HttpsError);
 
   Module._load = origLoad;
   console.log(`\n${passed} passed`);

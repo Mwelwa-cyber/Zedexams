@@ -34,6 +34,7 @@ import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { sbaTrackerDescriptor } from '../../../hooks/draft/descriptors/handBuilt'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 let rowSeq = 0
 const newPupil = () => ({ id: `p${Date.now()}-${rowSeq += 1}`, name: '', marks: {} })
@@ -250,6 +251,7 @@ export default function SbaMarkTracker() {
   })
 
   async function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_tracker' })) return
     if (!named.length) return
     const name = buildDownloadName({ docType: 'SBA Mark Schedule', grade, subject, topic: header.className || header.year })
     try {
@@ -262,6 +264,7 @@ export default function SbaMarkTracker() {
   }
 
   async function onExportXlsx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_tracker' })) return
     if (!named.length) return
     const name = buildDownloadName({ docType: 'SBA Mark Schedule', grade, subject, topic: header.className || header.year, ext: 'xlsx' })
     try {

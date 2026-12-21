@@ -53,6 +53,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { useToast } from '../../../shared/components/Toast'
 import SbaTaskView from '../components/SbaTaskView'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const MAX_BLOOM = 3
 
@@ -266,6 +267,7 @@ export default function SbaSecondaryStudio() {
   })
 
   async function onExport(includeAnswers) {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_task' })) return
     if (!task) return
     try {
       await downloadSbaTaskDocx(task, exportName(!includeAnswers), exportOpts(includeAnswers))
@@ -275,6 +277,7 @@ export default function SbaSecondaryStudio() {
     }
   }
   async function onExportPdf(includeAnswers) {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_task' })) return
     if (!task) return
     try {
       await downloadSbaTaskPdf(task, exportName(!includeAnswers, 'pdf'), exportOpts(includeAnswers))

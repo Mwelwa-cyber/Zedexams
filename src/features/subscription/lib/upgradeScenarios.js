@@ -19,7 +19,7 @@
 
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 
-export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 'max-feature']
+export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 'max-feature', 'download-locked']
 
 // K25 top-up — existing offer string, kept verbatim from the previous paywall
 // (the amount itself is charged server-side from functions/plans.js
@@ -220,6 +220,18 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
           'Your work is saved. Upgrade for a higher daily allowance, or come back tomorrow when it resets.',
         secondary: TOPUP_SECONDARY,
       })
+  } else if (reason === 'download-locked') {
+    // Word, PDF, Excel and print downloads are for trial, Pro and Max teachers
+    // (engines/payment-engine/teacherDownloads.js). The work itself stays
+    // on screen and saved; only the file is held back.
+    scenario = proScenario({
+      icon: '📥',
+      tag: '✦ Pro download',
+      heading: 'Downloads come with Pro',
+      description:
+        'Your work is saved and you can keep using it here. Upgrade to Pro to download it as a Word, Excel or PDF file, or to print it.',
+      secondary: null,
+    })
   } else if (reason === 'max-feature') {
     scenario = {
       ...PLAN_TARGETS.max,

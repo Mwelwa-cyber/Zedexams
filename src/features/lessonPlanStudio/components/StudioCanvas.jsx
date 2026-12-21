@@ -67,6 +67,9 @@ export function StudioCanvas({
   generationError,
   onStop,
   onExportWord,
+  // Called before Print / Save as PDF; returning false stops it (the
+  // studio uses it to hold downloads back from Free teachers).
+  onBeforePrint,
   illustrationMode = 'automatic',
   illustrationStatus = 'idle',
   illustrationError = null,
@@ -175,6 +178,7 @@ export function StudioCanvas({
     // print rules (A4 page, margins) apply. `generatedPlan` is the live preview
     // HTML and is kept in sync with edits, so this works in edit mode too.
     if (!generatedPlan) return
+    if (typeof onBeforePrint === 'function' && onBeforePrint() === false) return
     const printable = buildPrintableDocument(generatedPlan, fmt)
     const win = window.open('', '_blank', 'width=900,height=1100')
     if (!win) {

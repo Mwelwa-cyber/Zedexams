@@ -28,7 +28,7 @@ vi.mock('../../../utils/teacherTools', () => ({
 // keeps the effect from re-running.
 vi.mock('../../../contexts/AuthContext', () => {
   const currentUser = { uid: 'test-uid' }
-  const userProfile = {}
+  const userProfile = { teacherPlan: 'pro' }
   return { useAuth: () => ({ currentUser, userProfile, isAdmin: false }) }
 })
 vi.mock('../../../hooks/useGenerationGate', () => ({

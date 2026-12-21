@@ -23,6 +23,8 @@ import { printResultsAnalysis } from '../lib/resultsAnalysisPrint'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
+import { useAuth } from '../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 function safeName(s) {
   return String(s || 'class').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'class'
@@ -127,6 +129,7 @@ function genderSentence(g) {
 }
 
 export default function ResultsAnalysisView({ record, register = {}, marks = null, onBack }) {
+  const { userProfile, isAdmin } = useAuth()
   const toast = useToast()
   const [downloading, setDownloading] = useState(false)
   const [questionOrder, setQuestionOrder] = useState('paper')
@@ -157,12 +160,15 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
   const picked = analysis.questions.find((q) => q.key === openQuestion) || null
 
   function handlePrint() {
+    // Downloads and print are for trial, Pro and Max teachers (teacherDownloads.js).
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     if (!printResultsAnalysis(analysis, meta)) {
       toast.error('Your browser blocked the print page. Allow pop-ups for ZedExams, or use Download Word.')
     }
   }
 
   async function handleDownload() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     setDownloading(true)
     try {
       const { downloadResultsAnalysisDocx } = await import('../../../engines/export-engine/resultsAnalysisToDocx')

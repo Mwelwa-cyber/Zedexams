@@ -39,6 +39,13 @@ describe('resolveUpgradeScenario — completeness', () => {
 })
 
 describe('resolveUpgradeScenario — contextual copy', () => {
+  it('download-locked sells Pro and says the work is saved', () => {
+    const s = resolveUpgradeScenario('download-locked', { feature: 'Downloads', tool: 'worksheet' })
+    expect(s.heading).toBe('Downloads come with Pro')
+    expect(s.description).toMatch(/work is saved/i)
+    expect(s.planTarget).toBe('pro')
+  })
+
   it('names the blocked feature in the heading', () => {
     const s = resolveUpgradeScenario('monthly-limit', { feature: 'lesson plans' })
     expect(s.heading).toContain('lesson plans')

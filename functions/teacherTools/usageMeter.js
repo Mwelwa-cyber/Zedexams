@@ -180,6 +180,27 @@ async function getUserPlanContext(uid) {
   return {plan: "free", isSuperAdmin: false};
 }
 
+// Word and PDF downloads of a teacher's work are for the trial, Pro and Max
+// plans (operator decision, 2026-12-21). Mirror of the client's
+// src/engines/payment-engine/teacherDownloads.js; both resolve the plan with
+// its expiry, so an ended plan or trial downloads nothing. Admins resolve to
+// max above. Server-rendered downloads (assessment exports, library download
+// tickets) call this before minting anything, so an old app build that has no
+// client lock still cannot fetch the file.
+const DOWNLOAD_PLANS = new Set(["trial", "pro", "max"]);
+
+async function assertCanDownloadTeacherFiles(uid) {
+  const {plan} = await getUserPlanContext(uid);
+  if (!DOWNLOAD_PLANS.has(plan)) {
+    throw new HttpsError(
+      "permission-denied",
+      "Word and PDF downloads come with Pro. Your work is saved. Upgrade to Pro to download it.",
+      {reason: "download-locked", plan},
+    );
+  }
+  return plan;
+}
+
 async function getUserTeacherPlan(uid) {
   return (await getUserPlanContext(uid)).plan;
 }
@@ -410,6 +431,9 @@ module.exports = {
   quotaMessage,
   yyyymm,
   getUserTeacherPlan,
+  getUserPlanContext,
+  assertCanDownloadTeacherFiles,
+  DOWNLOAD_PLANS,
   assertAndIncrement,
   refundGeneration,
 };

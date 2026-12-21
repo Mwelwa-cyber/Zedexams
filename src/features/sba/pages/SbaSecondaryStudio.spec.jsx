@@ -15,7 +15,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 vi.mock('../../../utils/teacherTools', () => ({ generateSecondarySbaTask: vi.fn() }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: {}, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: () => ({ ensureCanGenerate: () => true }),

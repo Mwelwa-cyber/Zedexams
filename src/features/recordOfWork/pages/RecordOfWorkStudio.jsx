@@ -44,6 +44,7 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import ListTextarea from '../../../shared/components/ListTextarea'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const SUBJECT_LABEL = Object.fromEntries(
   TEACHER_SUBJECTS.filter((s) => s.value).map((s) => [s.value, s.label]),
@@ -402,6 +403,7 @@ export default function RecordOfWorkStudio() {
   })
 
   async function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'record_of_work' })) return
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Record of Work', grade: header.grade, subject: header.subject, term: header.term })
     try {

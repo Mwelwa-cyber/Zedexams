@@ -51,6 +51,7 @@ import { markScheduleDescriptor } from '../../../hooks/draft/descriptors/handBui
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const DEFAULT_SUBJECTS = [
   { key: 's1', label: 'MATHS', max: 25 },
@@ -319,6 +320,7 @@ export default function MarkScheduleStudio() {
   })
 
   async function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year })
     try {
@@ -331,6 +333,7 @@ export default function MarkScheduleStudio() {
   }
 
   async function onExportXlsx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year, ext: 'xlsx' })
     try {
@@ -343,6 +346,7 @@ export default function MarkScheduleStudio() {
   }
 
   async function onExportReportCards() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Report Cards', grade: header.grade, term: header.term, year: header.year })
     try {

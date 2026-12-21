@@ -37,6 +37,7 @@ import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { useStudioInputDraft } from '../../../hooks/draft/useStudioInputDraft'
 import { rubricInputDescriptor } from '../../../hooks/draft/descriptors'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 export default function RubricGenerator() {
   const { currentUser, userProfile, isAdmin } = useAuth()
@@ -240,6 +241,7 @@ export default function RubricGenerator() {
   }
 
   function onExport() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'rubric' })) return
     if (!rubric) return
     const name = buildDownloadName({
       docType: 'Rubric',
@@ -251,6 +253,7 @@ export default function RubricGenerator() {
   }
 
   function onExportPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'rubric' })) return
     if (!rubric) return
     const name = buildDownloadName({
       docType: 'Rubric',

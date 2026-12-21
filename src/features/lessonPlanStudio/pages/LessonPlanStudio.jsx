@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import app, { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { CurriculumContext } from '../hooks/CurriculumContext'
 import { useStudioState } from '../hooks/useStudioState'
 import { useLessonSeries } from '../hooks/useLessonSeries'
@@ -307,7 +308,7 @@ export function lessonFormatPromptLines(fmt) {
 
 export default function LessonPlanStudio() {
   const studioState = useStudioState()
-  const { currentUser, userProfile, updateProfileFields } = useAuth()
+  const { currentUser, userProfile, updateProfileFields, isAdmin } = useAuth()
   const navigate = useNavigate()
 
   // Keep a ref to the latest studioState so handleGenerate can read current
@@ -1703,7 +1704,15 @@ export default function LessonPlanStudio() {
     navigate(path + buildGeneratorQueryString(withAlign))
   }, [kit, lastPlanJson, ensurePlanSaved, navigate])
 
+  // Word and PDF (print) downloads are for trial, Pro and Max teachers
+  // (engines/payment-engine/teacherDownloads.js).
+  const allowDownload = useCallback(
+    () => requireTeacherDownload({ userProfile, isAdmin, tool: 'lesson_plan' }),
+    [userProfile, isAdmin],
+  )
+
   const handleExportWord = useCallback(async () => {
+    if (!allowDownload()) return
     if (!lastPlanJson) return
     const m = lastMeta ?? {}
     const mode = studioStateRef.current.curriculumMode
@@ -1731,7 +1740,7 @@ export default function LessonPlanStudio() {
       ...(lessonDiagram ? { lessonDiagram } : {}),
     }
     await downloadLessonPlanDocx(exportJson, filename, { ...m, curriculumMode: mode })
-  }, [lastPlanJson, lastMeta, diagrams])
+  }, [lastPlanJson, lastMeta, diagrams, allowDownload])
 
   /**
    * Fit to page changed the paper format (§2.5). Apply it to BOTH the form
@@ -2068,6 +2077,7 @@ export default function LessonPlanStudio() {
             generationError={generationError}
             onStop={() => { runRef.current += 1; studioState.setGenerationStatus('idle'); setStudioView('form') }}
             onExportWord={handleExportWord}
+            onBeforePrint={allowDownload}
             illustrationMode={studioState.formatOptions.illustrations}
             illustrationStatus={illustrationStatus}
             illustrationError={illustrationError}

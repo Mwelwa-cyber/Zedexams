@@ -70,7 +70,7 @@ vi.mock('../../../utils/assessmentToDocx', () => ({
 }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'owner-1' }, userProfile: { id: 'owner-1' }, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'owner-1' }, userProfile: { id: 'owner-1', teacherPlan: 'pro' }, isAdmin: false }),
 }))
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))

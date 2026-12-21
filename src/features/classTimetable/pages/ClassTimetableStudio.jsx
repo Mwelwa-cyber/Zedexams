@@ -137,6 +137,7 @@ import SubjectsPanel from '../components/SubjectsPanel'
 import TimetableLayoutPanel from '../components/TimetableLayoutPanel'
 import TimetableWorkspace from '../components/TimetableWorkspace'
 import WorkspaceDrawer from '../components/WorkspaceDrawer'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const DEFAULT_ACTIVITIES = ['Remedial work', 'Library', 'Clubs']
 const HISTORY_LIMIT = 60
@@ -1301,6 +1302,7 @@ export default function ClassTimetableStudio() {
   const attribution = isFreePlanTeacher({ userProfile, isAdmin })
 
   async function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'class_timetable' })) return
     if (filled === 0) { toast.error('Fill the timetable first.'); return }
     try {
       await downloadClassTimetableDocx(artifact, fileBase('docx'), { attribution })
@@ -1311,6 +1313,7 @@ export default function ClassTimetableStudio() {
     }
   }
   async function onExportXlsx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'class_timetable' })) return
     if (filled === 0) { toast.error('Fill the timetable first.'); return }
     try {
       await downloadClassTimetableXlsx(artifact, fileBase('xlsx'), { validation })
@@ -1321,6 +1324,7 @@ export default function ClassTimetableStudio() {
     }
   }
   async function onExportPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'class_timetable' })) return
     if (filled === 0) { toast.error('Fill the timetable first.'); return }
     try {
       await downloadClassTimetablePdf(artifact, { attribution, filename: fileBase('pdf') })

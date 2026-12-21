@@ -266,21 +266,21 @@ describe('summarizeGenerations', () => {
 describe('getItemPermissions — uid ?? id ownership check', () => {
   it('grants download to a Pro teacher whose profile has only id (AuthContext shape)', () => {
     // AuthContext profile: { id: <uid>, ...Firestore data }  ← no uid field
-    const userProfile = { id: 'u1', subscriptionTier: 'pro' }
+    const userProfile = { id: 'u1', teacherPlan: 'pro' }
     const item = { ownerUid: 'u1' }
     const { canDownload } = getItemPermissions({ userProfile, item })
     expect(canDownload).toBe(true)
   })
 
   it('grants download to a Pro teacher whose profile has uid field (legacy shape)', () => {
-    const userProfile = { uid: 'u1', subscriptionTier: 'pro' }
+    const userProfile = { uid: 'u1', teacherPlan: 'pro' }
     const item = { ownerUid: 'u1' }
     const { canDownload } = getItemPermissions({ userProfile, item })
     expect(canDownload).toBe(true)
   })
 
   it('denies download on a Pro teacher\'s non-owned item', () => {
-    const userProfile = { id: 'u1', subscriptionTier: 'pro' }
+    const userProfile = { id: 'u1', teacherPlan: 'pro' }
     const item = { ownerUid: 'u2' }
     const { canDownload } = getItemPermissions({ userProfile, item })
     expect(canDownload).toBe(false)
@@ -292,6 +292,44 @@ describe('getItemPermissions — uid ?? id ownership check', () => {
     const { canDownload, canExport } = getItemPermissions({ userProfile, isAdmin: true, item })
     expect(canDownload).toBe(true)
     expect(canExport).toBe(true)
+  })
+})
+
+// Library downloads follow the live teacher plan (2026-12-21): trial, Pro and
+// Max download, Free and ended plans view only. The old subscription flags
+// (premium, subscriptionPlan) are never cleared when a plan ends, so they must
+// not grant downloads on their own.
+describe('getItemPermissions — live teacher plan', () => {
+  const NOW = new Date('2026-12-21T12:00:00Z')
+  const past = new Date('2026-12-01T00:00:00Z')
+  const future = new Date('2027-01-21T00:00:00Z')
+  const own = { ownerUid: 'u1' }
+  const other = { ownerUid: 'u2' }
+  const perms = (userProfile, item = own) => getItemPermissions({ userProfile, item, now: NOW })
+
+  it('lets a trial teacher download their own work until the trial ends', () => {
+    expect(perms({ id: 'u1', teacherPlan: 'trial', teacherTrialEndsAt: future }).canDownload).toBe(true)
+    expect(perms({ id: 'u1', teacherPlan: 'trial', teacherTrialEndsAt: past }).canDownload).toBe(false)
+  })
+
+  it('stops downloads when a Pro or Max plan has ended', () => {
+    expect(perms({ id: 'u1', teacherPlan: 'pro', teacherPlanExpiresAt: future }).canDownload).toBe(true)
+    expect(perms({ id: 'u1', teacherPlan: 'pro', teacherPlanExpiresAt: past }).canDownload).toBe(false)
+    expect(perms({ id: 'u1', teacherPlan: 'max', teacherPlanExpiresAt: past }, other).canDownload).toBe(false)
+  })
+
+  it('lets an active Max teacher download library items they did not make', () => {
+    expect(perms({ id: 'u1', teacherPlan: 'max', teacherPlanExpiresAt: future }, other).canDownload).toBe(true)
+  })
+
+  it('does not grant downloads from old subscription flags alone', () => {
+    const lapsed = { id: 'u1', premium: true, subscriptionStatus: 'active', subscriptionPlan: 'max_monthly' }
+    expect(perms(lapsed).canDownload).toBe(false)
+    expect(perms(lapsed).level).toBe('free')
+  })
+
+  it('keeps a Free teacher view-only', () => {
+    expect(perms({ id: 'u1' })).toMatchObject({ canView: true, canDownload: false, canPrint: false, canExport: false })
   })
 })
 

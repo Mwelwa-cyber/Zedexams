@@ -81,6 +81,7 @@ import { notesInputDescriptor } from '../../../hooks/draft/descriptors'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const MODE_FROM_PLAN = 'from_plan'
 const MODE_STANDALONE = 'standalone'
@@ -537,6 +538,7 @@ export default function NotesStudio() {
   const attribution = () => isFreePlanTeacher({ userProfile, isAdmin })
 
   function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'notes' })) return
     if (!notes) return
     // The audience is read from the DOCUMENT, not from the form. A teacher who
     // generated learner notes and then flipped the toggle before downloading
@@ -549,6 +551,7 @@ export default function NotesStudio() {
   }
 
   function onExportPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'notes' })) return
     if (!notes) return
     downloadNotesPdf(notes, downloadName({ ext: 'pdf' }), { attribution: attribution() })
   }
@@ -557,11 +560,13 @@ export default function NotesStudio() {
   // learner's pages — see learnerNotesToDocx's docblock for why that is a rule
   // rather than a preference.
   function onExportAnswersDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'notes' })) return
     if (!notes) return
     downloadAnswerPageDocx(notes, downloadName({ variant: 'Answers' }), { attribution: attribution() })
   }
 
   function onExportAnswersPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'notes' })) return
     if (!notes) return
     downloadAnswerPagePdf(notes, downloadName({ variant: 'Answers', ext: 'pdf' }), {
       attribution: attribution(),
