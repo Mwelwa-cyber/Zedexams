@@ -630,7 +630,7 @@
       "inline": false,
       "options": {
         "region": "\"us-central1\"",
-        "timeoutSeconds": "10",
+        "timeoutSeconds": "60",
         "enforceAppCheck": "false"
       },
       "optionsFrom": "index.js",
