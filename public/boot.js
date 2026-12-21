@@ -178,12 +178,23 @@
   //     so we preload ONLY the true LCP resource and never waste bytes on
   //     /login, /papers, etc. Idempotent + failure-safe.
   try {
-    if (location.pathname === '/' && !document.getElementById('zed-hero-preload')) {
+    //     Wide screens only: below 1024px the photo sits under the hero text
+    //     and the LCP is that text, so a high-priority photo download there
+    //     only competes with the app code (PageSpeed, Dec 2026). The srcset
+    //     and sizes match the desktop <img> in Marketing.jsx so the browser
+    //     reuses this download instead of fetching a second size.
+    if (location.pathname === '/' && !document.getElementById('zed-hero-preload')
+        && window.matchMedia && window.matchMedia('(min-width: 1024px)').matches) {
       var heroLink = document.createElement('link');
       heroLink.id = 'zed-hero-preload';
       heroLink.rel = 'preload';
       heroLink.as = 'image';
       heroLink.href = '/images/hero/teacher-learner-photo.webp';
+      heroLink.setAttribute('imagesrcset',
+        '/images/hero/teacher-learner-photo-640.webp 640w, ' +
+        '/images/hero/teacher-learner-photo-960.webp 960w, ' +
+        '/images/hero/teacher-learner-photo.webp 1280w');
+      heroLink.setAttribute('imagesizes', '64vw');
       heroLink.setAttribute('fetchpriority', 'high');
       document.head.appendChild(heroLink);
     }

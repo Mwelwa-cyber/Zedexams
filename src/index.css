@@ -4419,6 +4419,11 @@ select {
     margin-top: 1.5rem;
     margin-bottom: 2rem;
     color: rgba(255,255,255,0.86);
+    /* The home page's largest text, so PageSpeed times the page by it. See
+       the "Plus Jakarta Sans Hero Fallback" @font-face at the end of this
+       file: without it, the copy React paints after the web font arrives is
+       larger than the prerendered copy and the LCP moved to that moment. */
+    font-family: 'Plus Jakarta Sans', 'Plus Jakarta Sans Hero Fallback', 'Nunito', sans-serif;
     font-size: clamp(1.05rem, 2vw, 1.28rem);
     line-height: 1.65;
     text-wrap: pretty;
@@ -7851,4 +7856,30 @@ html[data-theme='night'] body [class*='bg-gradient-to-'][class*='from-'][class*=
     min-height: 0 !important;
     padding-bottom: 5rem !important;
   }
+}
+
+/*
+ * Fallback face for the home page's hero copy (.marketing-hero-copy).
+ *
+ * The home page is prerendered, so its hero paragraph first paints in a
+ * system font while Plus Jakarta Sans downloads (font-display: swap). Then
+ * React replaces the prerendered DOM with an identical tree, and by then the
+ * web font is in, so React's paragraph is painted in Plus Jakarta Sans,
+ * which is about 15% wider than Arial/Roboto and wraps to a larger box.
+ * Chrome counts a larger new element as a new Largest Contentful Paint, so
+ * PageSpeed timed the page at React's commit (11.7 s on Slow 4G, Dec 2026)
+ * although the text had been on screen since 1.4 s.
+ *
+ * Scaling the local fallback up to at least Plus Jakarta Sans's width makes
+ * the first paint the largest one, so the LCP stays at the first paint.
+ * Measured in Chrome at 412 px wide: LCP 5.4 s -> 1.9 s, CLS unchanged.
+ * Guarded by test:hero-font-fallback.
+ */
+@font-face {
+  font-family: 'Plus Jakarta Sans Hero Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto');
+  size-adjust: 116%;
+  ascent-override: 92%;
+  descent-override: 20%;
+  line-gap-override: 0%;
 }

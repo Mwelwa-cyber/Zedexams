@@ -43,6 +43,15 @@ import {
 // Public contact channels surfaced in the footer. WhatsApp opens the chat
 // directly; the contact form opens an in-app modal that writes to the
 // `contactMessages` Firestore collection.
+
+// The hero photo in three widths, so each screen downloads the smallest one
+// that is sharp enough. Keep in step with the preload in public/boot.js.
+const HERO_PHOTO_SRCSET = [
+  '/images/hero/teacher-learner-photo-640.webp 640w',
+  '/images/hero/teacher-learner-photo-960.webp 960w',
+  '/images/hero/teacher-learner-photo.webp 1280w',
+].join(', ')
+
 const CONTACT_WHATSAPP_NUMBER = '+260 977 740 465'
 const CONTACT_WHATSAPP_HREF = 'https://wa.me/260977740465'
 const CONTACT_EMAIL = 'support@zedexams.com'
@@ -527,15 +536,21 @@ export default function Marketing() {
             90% across: both the teacher and the learner stay in frame on wide
             screens instead of the learner being cropped off the right edge. */}
         <div className="pointer-events-none absolute inset-y-0 right-0 z-[2] hidden w-[64%] lg:block" aria-hidden="true">
+          {/* lazy: this copy is display:none below lg, and a lazy image that
+              isn't rendered is never fetched, so phones don't download it at
+              high priority beside the app code. On a computer it is on screen,
+              so it loads straight away (boot.js also preloads it there). */}
           <img
             src="/images/hero/teacher-learner-photo.webp"
+            srcSet={HERO_PHOTO_SRCSET}
+            sizes="64vw"
             alt=""
             className="h-full w-full object-cover"
             style={{ objectPosition: '90% 50%' }}
             width="1280"
             height="960"
             fetchPriority="high"
-            loading="eager"
+            loading="lazy"
             decoding="async"
           />
           <div
@@ -593,13 +608,17 @@ export default function Marketing() {
 
           {/* Mobile/tablet: stacked photo under the text */}
           <div className="mt-10 lg:hidden">
+            {/* Below the hero text on a phone, so not the first thing seen:
+                normal priority, and a size picked for the screen instead of
+                the full 1280 px photo. */}
             <img
               src="/images/hero/teacher-learner-photo.webp"
+              srcSet={HERO_PHOTO_SRCSET}
+              sizes="(min-width: 640px) 600px, 92vw"
               alt="A teacher and a learner in school uniform look at a phone together at a desk under a mango tree"
               className="w-full rounded-3xl shadow-elev-lg ring-1 ring-white/15"
               width="1280"
               height="960"
-              fetchPriority="high"
               loading="eager"
               decoding="async"
             />
