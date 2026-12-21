@@ -168,6 +168,17 @@ export const FEATURE_GATES = {
     body: 'Hear every note read aloud, and keep the readings on your phone to listen without data.',
   },
 
+  // What the upgrade pop-up after a win leads to (WinUpgradeHost). It names the
+  // two things a learner's plan really opens. Not PAPER_OPEN and not
+  // FULL_ACCESS: past papers are free (owner, 2026-12-21), and both of those
+  // sell them.
+  AFTER_WIN: {
+    tier: TIER.CONTEXTUAL,
+    icon: '⭐',
+    title: 'Open all your study notes',
+    body: 'Read every note to the end, and listen to the notes that are read aloud.',
+  },
+
   LIVE_CHALLENGE: {
     tier: TIER.CONTEXTUAL,
     icon: '⚡',

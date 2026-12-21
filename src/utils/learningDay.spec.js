@@ -22,6 +22,7 @@ vi.mock('firebase/firestore', () => ({
 
 import { recordLearning, learningKey } from './learningDay'
 import { resetLearningMoments, subscribeLearningMoments } from '../shared/utils/learningMoments'
+import { resetLearnerWins, subscribeLearnerWins } from '../shared/utils/learnerWins'
 
 // Midday UTC, so the Lusaka day is the same calendar day.
 const at = (ymd) => new Date(`${ymd}T10:00:00Z`)
@@ -87,6 +88,18 @@ describe('recordLearning', () => {
     expect(h.sets[0].data).toMatchObject({ currentStreak: 6, streakForgivenOn: '2026-12-12' })
     expect(said[0].tone).toBe('forgiven')
     expect(said[0].text).toMatch(/missed a day.*streak is safe.*6 days in a row/)
+  })
+
+  it('publishes the win once: the streak, then the next quiz, never a repeat', async () => {
+    const wins = []
+    resetLearnerWins()
+    subscribeLearnerWins((w) => wins.push(w))
+    h.stored = { currentStreak: 2, longestStreak: 2, lastActivityDate: '2026-12-12' }
+    await recordLearning({ kind: 'quiz', id: 'q1', percentage: 50, now: at('2026-12-13') })
+    await recordLearning({ kind: 'quiz', id: 'q2', percentage: 50, now: at('2026-12-13') })
+    await recordLearning({ kind: 'quiz', id: 'q2', percentage: 50, now: at('2026-12-13') })
+    expect(wins.map((w) => w.event)).toEqual(['streak_extended', 'quiz_completed'])
+    expect(wins[0].streak).toBe(3)
   })
 
   it('does nothing when signed out or for an unknown kind', async () => {

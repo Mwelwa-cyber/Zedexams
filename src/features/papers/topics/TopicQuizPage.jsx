@@ -18,6 +18,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
+import { WIN, publishLearnerWin } from '../../../shared/utils/learnerWins'
 import QuizRunner from '../quiz/components/QuizRunner'
 import { QUIZ_MODE } from '../quiz/lib/quizModes'
 import { correctIndexOf } from '../quiz/lib/answerKey'
@@ -133,6 +134,7 @@ export default function TopicQuizPage() {
     writeSaved(runKey, null)
     setMarked(out)
     setScreen(SCREEN.RESULTS)
+    if (Object.keys(answers).length) publishLearnerWin({ event: WIN.QUIZ })
     capture('topic_quiz_finished', { grade, subject, topic, right: out.right, total: out.total })
   }, [questions, answers, grade, subject, topic, runKey])
 

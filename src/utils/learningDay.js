@@ -11,6 +11,9 @@
  * What the learner is told afterwards — a forgiven day, a new level, the XP —
  * is published through shared/utils/learningMoments and shown as one toast.
  *
+ * A finished quiz or a streak carried on is also published through
+ * shared/utils/learnerWins, for the upgrade pop-up that may follow a win.
+ *
  * It writes for whoever is signed in. `learnerStats/{uid}` is the account's
  * own private document, so a staff account previewing the learner side gets
  * numbers of its own and affects nobody else.
@@ -20,6 +23,7 @@ import { auth, db } from '../firebase/config'
 import { computeLearning, learningMoment, LEARNING_KINDS } from './gamificationCore'
 import { lusakaDayString } from '../shared/utils/lusakaWeek'
 import { publishLearningMoment } from '../shared/utils/learningMoments'
+import { publishLearnerWin, winFromLearning } from '../shared/utils/learnerWins'
 
 /**
  * The key an activity is paid under. A quiz and a game are paid once per DAY
@@ -59,6 +63,7 @@ export async function recordLearning({ kind, id = null, percentage = null, now =
       return out
     })
     publishLearningMoment(learningMoment(computed.envelope))
+    publishLearnerWin(winFromLearning(computed.envelope))
     return { ok: true, envelope: computed.envelope }
   } catch (err) {
     console.warn('recordLearning skipped', err?.code || err?.message)

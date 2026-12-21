@@ -73,7 +73,6 @@ export { default as PremiumGate, UpgradeBanner, AttemptCounter } from './compone
 //                                     consumer: the free-set results screen)
 //   UnlockSheetHost                 → lazy route mount in App.jsx, under the
 //                                     same exception as the six paywall hosts
-//   MomentOfWinModal                → stays in this feature, unexported: it
-//                                     has no mount yet (Part 9, the last step
-//                                     of the rollout) and an export with no
-//                                     consumer is a door to nowhere.
+//   MomentOfWinModal                → stays in this feature, unexported: its
+//                                     one consumer is WinUpgradeHost beside
+//                                     it, a lazy route mount in App.jsx.
