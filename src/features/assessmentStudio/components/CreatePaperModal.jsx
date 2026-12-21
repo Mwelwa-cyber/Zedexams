@@ -30,7 +30,7 @@ import { useAssessmentBand } from '../hooks/useAssessmentBand'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { FreePreviewUpsell } from '../../teacherPaywall'
 import { capture } from '../../../utils/analytics'
-import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { resolveTeacherPlan, FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import { QUESTION_ACTIVITIES, isLimitedSupport } from '../../../config/questionActivities'
 import PaperPlanPanel from './PaperPlanPanel'
@@ -160,8 +160,8 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
 
 export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
   const { currentUser, userProfile, isAdmin } = useAuth()
-  // Free teachers generate a 5-question short-test preview (server-clamped);
-  // say so up front instead of surprising them after the wait.
+  // A Free teacher needs a top-up credit here, and it makes a short test
+  // (server-clamped); say so up front instead of surprising them after.
   const isFreePreview = resolveTeacherPlan(userProfile) === 'free'
   const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
   // One modal instance creates at most one paper at a time — a double-click
@@ -598,8 +598,9 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
     if (!readyToSend()) return
     // The AI paper maker is for trial, Pro and Max teachers (2026-12-21); a
     // Free teacher, or one whose plan ended, gets the upgrade pop-up and can
-    // still build a paper by hand. The server refuses too.
-    if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment' })) return
+    // still build a paper by hand. A purchased top-up credit covers one paper.
+    // The server applies the same rule.
+    if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment', allowCredit: true })) return
     // Fail fast: assessments are a Max studio — a capped Free/Pro teacher gets
     // the pay/upgrade prompt now, not after a wasted generation round-trip.
     if (!ensureCanGenerate('assessment')) return
@@ -981,7 +982,9 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
 
             {isFreePreview && (
               <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: 'var(--sv-muted)' }}>
-                Free plan: Zed’s AI papers come with Pro. You can still build a paper yourself and preview it.
+                {Number(userProfile?.generationCredits || 0) > 0
+                  ? `Your extra generation makes one short test of up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions. Full-length papers come with Pro.`
+                  : 'Free plan: Zed’s AI papers come with Pro. You can still build a paper yourself and preview it.'}
               </p>
             )}
 

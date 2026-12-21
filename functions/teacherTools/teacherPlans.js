@@ -26,8 +26,8 @@
 
 const PLAN_LIMITS = {
   // Free runs the weekly teaching loop in limited form (dashboard redesign
-  // §12): lesson plans plus a small monthly allowance of worksheets, homework
-  // and short tests, and a 2-week Scheme of Work preview — enough to
+  // §12): lesson plans plus a small monthly allowance of worksheets and
+  // homework, and a 2-week Scheme of Work preview — enough to
   // experience each studio's value before the paywall. The metering is
   // monthly (this catalogue) + the DAILY_LIMITS cap, so the spec's per-week
   // suggestions are expressed as ~4-weeks-worth per month. Preview shaping
@@ -45,7 +45,11 @@ const PLAN_LIMITS = {
     notes: 0,
     homework: 4,
     lesson_activities: 0,
-    assessment: 2,
+    // The AI paper maker is for trial, Pro and Max (operator decision,
+    // 2026-12-21). 0 means a Free teacher's paper is always paid for with a
+    // top-up credit. The studio itself stays open for papers made by hand
+    // (StudioGate OPEN_WITHOUT_AI).
+    assessment: 0,
     sba_task: 0,
     exam_paper: 0,
     diagram: 3,
@@ -67,7 +71,7 @@ const PLAN_LIMITS = {
     // Exercise + homework generated together from the Lesson Plan Studio.
     lesson_activities: 30,
     // Test Papers are an allowance-based entitlement, not a Max-only lock:
-    // Free gets 2 five-question previews (FREE_PREVIEW_LIMITS), Pro gets 3
+    // Free gets none (a top-up credit buys one short test), Pro gets 3
     // COMPLETE papers/month, Max keeps the heavy allowance below. exam_paper
     // stays the classic Max-anchor (single Pro taster → Max paywall).
     assessment: 3,
@@ -189,7 +193,7 @@ function isDailyCountedTool(tool) {
 // Studios that stay Max-anchored: locked below Max to a single Pro taster,
 // so the next attempt routes to the Max paywall rather than the generic
 // monthly-limit copy. Only Exam Paper remains here — Test Papers
-// (assessment) became an allowance-based entitlement (Free 2 previews /
+// (assessment) became an allowance-based entitlement (Free none /
 // Pro 3 complete papers / Max heavy) once Pro started getting full papers,
 // so it is deliberately NOT max-only. Keep this list in sync with the
 // client mirror in src/engines/payment-engine/teacherPlans.js.
@@ -258,7 +262,7 @@ function normalizeTeacherPlan(raw) {
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change, so a rollout can be traced from
 // analytics/support reports back to the exact catalogue revision.
-const PLAN_CATALOG_VERSION = "2026-12-trial-own-limits-1";
+const PLAN_CATALOG_VERSION = "2026-12-free-no-ai-papers-1";
 
 const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,

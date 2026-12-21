@@ -38,8 +38,8 @@ export default function FreeAllowanceNotice({ plan, onViewAllowance }) {
       <div className="teacher-allowance-notice__body">
         <p className="teacher-allowance-notice__title">Your free teacher allowance has increased</p>
         <p className="teacher-allowance-notice__text">
-          You now have more opportunities to create lesson plans and try worksheets, homework,
-          short tests and scheme previews.
+          You now have more opportunities to create lesson plans and try worksheets, homework
+          and scheme previews.
         </p>
       </div>
       <button

@@ -239,6 +239,37 @@ describe('Listen is part of the paid note', () => {
     act(() => { fireEvent(audio, new Event('playing')) })
     expect(screen.getByTestId('listen-caption').querySelector('.is-on')).toHaveTextContent('joining')
   })
+
+  const notePage = (reading) => (
+    <MemoryRouter>
+      <ReaderEngine note={{ title: 'Test' }} blocks={CONJUNCTIONS_BLOCKS} reading={reading} onBack={vi.fn()} />
+    </MemoryRouter>
+  )
+
+  it('a replaced recording stops the old sound, and Listen plays the new one', async () => {
+    let view
+    await act(async () => { view = render(notePage(READING)) })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    const audio = document.querySelector('audio')
+    expect(audio.getAttribute('src')).toBe(READING.audio)
+    const next = { ...READING, audio: '/notes/audio/new.mp3', words: '/notes/audio/new.words.json' }
+    await act(async () => { view.rerender(notePage(next)) })
+    expect(audio.getAttribute('src')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(audio.getAttribute('src')).toBe(next.audio)
+  })
+
+  it('a download that ends after the recording was replaced is not used', async () => {
+    cachedReading.mockImplementation(() => Promise.resolve(null))
+    let finish
+    downloadReading.mockImplementationOnce(() => new Promise((r) => { finish = r }))
+    let view
+    await act(async () => { view = render(notePage(LOCKED_READING)) })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { view.rerender(notePage({ ...LOCKED_READING, audioPath: 'note-audio/new.mp3' })) })
+    await act(async () => { finish({ audio: 'blob:old', words: TIMINGS }) })
+    expect(screen.getByTestId('listen-download')).toHaveTextContent('Download it once')
+  })
 })
 
 describe('Listen opens the picture card it reads', () => {

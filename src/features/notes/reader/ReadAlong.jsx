@@ -164,6 +164,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
   // Storage folder (`audioPath`) has none until it is downloaded or found
   // on the device; any other reading plays from its own addresses.
   const srcRef = useRef(null)
+  const blobRef = useRef(false) // the whole file was fetched so it can seek (applySeek)
   const [dl, setDl] = useState('none') // none | downloading | ready | failed
   const wordsRef = useRef(null)
   const pageRef = useRef({ dirty: true, words: [], map: [], askedAt: -99 })
@@ -184,13 +185,36 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
   const [waiting, setWaiting] = useState(null)
   const seekRef = useRef(null) // a start time waiting for the audio to load
 
+  // Counts readings, so a download that ends after the reading changed (or
+  // the note closed) is not handed to the next one.
+  const readingNoRef = useRef(0)
+
   // Find the reading's sound and timings. A locked account never gets
   // them, and a copy kept from when it had a plan is removed, so an ended
   // plan does not leave the recording playable on the phone.
   useEffect(() => {
     let alive = true
+    readingNoRef.current += 1
     srcRef.current = null
     wordsRef.current = null
+    // The element keeps the sound it was given: without this a replaced
+    // recording went on playing, against the new one's word timings.
+    const audio = audioRef.current
+    if (audio?.getAttribute('src')) {
+      audio.pause()
+      audio.removeAttribute('src')
+      cancelAnimationFrame(rafRef.current)
+      clearHighlight()
+      activeRef.current = -1
+      seekRef.current = null
+      blobRef.current = false
+      setOpen(false)
+      setStatus('idle')
+      setActive(-1)
+      setProgress(0)
+      setWords(null)
+      setNotice('')
+    }
     setDl('none')
     setWaiting(null)
     if (!reading) return undefined
@@ -205,7 +229,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     }
     cachedReading(reading).then((s) => {
       if (!s) return
-      if (!alive) { revoke(s); return }
+      if (!alive || srcRef.current) { revoke(s); return }
       srcRef.current = s
       setDl('ready')
     })
@@ -223,9 +247,14 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     if (dl === 'downloading' || !reading?.audioPath) return
     setDl('downloading')
     setNotice('')
+    const no = readingNoRef.current
     downloadReading(reading)
-      .then((s) => { srcRef.current = s; setDl('ready') })
-      .catch(() => setDl('failed'))
+      .then((s) => {
+        if (no !== readingNoRef.current) { revoke(s); return }
+        srcRef.current = s
+        setDl('ready')
+      })
+      .catch(() => { if (no === readingNoRef.current) setDl('failed') })
   }
 
   // The page under the reading changes (a Learn section opens, Revise
@@ -330,6 +359,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
   const stopLoop = () => { cancelAnimationFrame(rafRef.current); rafRef.current = 0 }
 
   useEffect(() => () => {
+    readingNoRef.current += 1
     stopLoop()
     clearHighlight()
     const audio = audioRef.current
@@ -357,7 +387,6 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
   // ranges), and then the audio can't jump ahead. When that happens the
   // whole file (about 1 MB) is fetched once and played from memory, where
   // every place can be reached.
-  const blobRef = useRef(false)
   const applySeek = () => {
     const a = audioRef.current
     const t = seekRef.current

@@ -241,7 +241,7 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
         tag: '✦ Pro feature',
         heading: 'Capture class list comes with Pro',
         description:
-          'You can still type learners in, paste names or import a file. Upgrade to Pro to have Zed read a photo of your register.',
+          'You can still type learners in, paste names or import an Excel or CSV file. Upgrade to Pro to have Zed read a photo of your register.',
         secondary: null,
       })
       : proScenario({

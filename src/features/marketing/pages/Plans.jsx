@@ -206,7 +206,8 @@ const PLANS = [
     note: 'No card required.', cta: 'Start free',
     feats: [
       <><strong>{PLAN_LIMITS.free.lesson_plan}</strong> lesson plans / month</>,
-      <><strong>{PLAN_LIMITS.free.scheme_of_work}</strong> scheme previews (2 weeks) and <strong>{PLAN_LIMITS.free.assessment}</strong> short tests (5 questions)</>,
+      <><strong>{PLAN_LIMITS.free.scheme_of_work}</strong> scheme previews (2 weeks)</>,
+      'Build test papers by hand and preview them',
       <>Daily cap of <strong>2</strong> generations</>,
       'HTML export only',
       'Library kept for 7 days',
@@ -561,7 +562,7 @@ export default function Plans() {
                   <Row label="Schemes of work" cells={[`${PLAN_LIMITS.free.scheme_of_work} previews`, '6', 'Unlimited']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Assessment papers / month</td></tr>
-                  <Row label="Tests & examinations" cells={[`${PLAN_LIMITS.free.assessment} short tests`, '3', 'Unlimited']} />
+                  <Row label="Tests & examinations" cells={['By hand only', '3', 'Unlimited']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Limits &amp; quality</td></tr>
                   <Row label="Daily generation cap" cells={['2', '10', '30']} />

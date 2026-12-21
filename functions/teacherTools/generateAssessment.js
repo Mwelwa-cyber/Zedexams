@@ -898,8 +898,9 @@ function createGenerateAssessment(anthropicApiKeySecret) {
         }
         // The AI paper maker is for trial, Pro and Max teachers (operator
         // decision, 2026-12-21). Free teachers, and ended plans, build papers
-        // by hand instead. Checked before anything is reserved or charged.
-        await assertPaidTeacherPlan(uid);
+        // by hand instead, or spend a K25 top-up credit on one short test (the
+        // meter takes it below). Checked before anything is reserved or charged.
+        await assertPaidTeacherPlan(uid, undefined, {allowCredit: true});
         const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
         const idempotencyKey = request.data && request.data.idempotencyKey;
         return runAssessment({uid, rawInputs: request.data, apiKey, idempotencyKey});

@@ -24,8 +24,8 @@
 // renders it as a locked "Not on <plan> · unlock" row).
 export const PLAN_LIMITS = {
   // Free runs the weekly teaching loop in limited form (dashboard redesign
-  // §12): lesson plans plus a small monthly allowance of worksheets, homework
-  // and short tests, and a 2-week Scheme of Work preview. Preview shaping
+  // §12): lesson plans plus a small monthly allowance of worksheets and
+  // homework, and a 2-week Scheme of Work preview. Preview shaping
   // (5-question tests, 2-week schemes) is FREE_PREVIEW_LIMITS below, enforced
   // server-side inside the generators. Studios still at 0 render as read-only
   // samples (StudioGate / LockedStudio).
@@ -39,7 +39,10 @@ export const PLAN_LIMITS = {
     notes: 0,
     homework: 4,
     lesson_activities: 0,
-    assessment: 2,
+    // The AI paper maker is for trial, Pro and Max (2026-12-21); a Free
+    // teacher needs a top-up credit. The studio stays open for papers made
+    // by hand (StudioGate OPEN_WITHOUT_AI).
+    assessment: 0,
     sba_task: 0,
     exam_paper: 0,
     diagram: 3,
@@ -60,7 +63,7 @@ export const PLAN_LIMITS = {
     homework: 30,
     lesson_activities: 30,
     // Test Papers are an allowance-based entitlement, not a Max-only lock:
-    // Pro gets 3 COMPLETE papers/month (Free gets 2 five-question previews,
+    // Pro gets 3 COMPLETE papers/month (Free gets none,
     // Max the heavy allowance). exam_paper stays the Max-anchor with a
     // single Pro taster.
     assessment: 3,
@@ -127,7 +130,7 @@ PLAN_LIMITS.trial = {
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change — mirror of the server constant so
 // client analytics can stamp which catalogue revision a teacher saw.
-export const PLAN_CATALOG_VERSION = '2026-12-trial-own-limits-1'
+export const PLAN_CATALOG_VERSION = '2026-12-free-no-ai-papers-1'
 
 export const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,
@@ -161,7 +164,7 @@ export const TEACHER_TRIAL_DAYS = 3
 // Studios that stay Max-anchored: locked below Max to a single Pro taster,
 // so the next attempt routes to the "Upgrade to Max" paywall. Only Exam
 // Paper remains — Test Papers (assessment) became an allowance-based
-// entitlement (Free 2 previews / Pro 3 complete / Max heavy). Mirror of
+// entitlement (Free none / Pro 3 complete / Max heavy). Mirror of
 // functions/teacherTools/teacherPlans.js MAX_ONLY_TOOLS — keep in sync.
 export const MAX_ONLY_TOOLS = ['exam_paper']
 

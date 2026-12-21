@@ -187,7 +187,7 @@ exports.buildVisualAiHandlers = (deps) => {
       // meter off this module's load path.
       await require("./teacherTools/usageMeter").assertPaidTeacherPlan(
           request.auth.uid,
-          "Capture class list comes with Pro. You can still type learners in or import a file.",
+          "Capture class list comes with Pro. You can still type learners in or import an Excel or CSV file.",
       );
       const pages = Array.isArray(request.data?.pages) ? request.data.pages : [];
       if (!pages.length) {

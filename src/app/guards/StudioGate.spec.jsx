@@ -17,7 +17,7 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }))
 vi.mock('../../engines/payment-engine/teacherPlans', () => ({
   resolveTeacherPlan: vi.fn(),
   PLAN_LIMITS: {
-    free: { lesson_plan: 8, worksheet: 4, homework: 4, assessment: 2, scheme_of_work: 2, exam_paper: 0, rubric: 0 },
+    free: { lesson_plan: 8, worksheet: 4, homework: 4, assessment: 0, scheme_of_work: 2, exam_paper: 0, rubric: 0 },
   },
 }))
 vi.mock('./LockedStudio', () => ({
@@ -49,7 +49,7 @@ describe('StudioGate', () => {
     expect(screen.getByTestId('studio')).toBeInTheDocument()
   })
 
-  it('opens studios with a Free allowance for Free teachers (limited preview)', () => {
+  it('opens studios with a Free allowance, and the paper studio for papers made by hand', () => {
     resolveTeacherPlan.mockReturnValue('free')
     for (const tool of ['assessment', 'scheme_of_work', 'worksheet', 'homework']) {
       const { unmount } = render(
@@ -80,7 +80,7 @@ describe('StudioGate', () => {
   it('maps route slugs to catalogue keys', () => {
     expect(freeAllowanceFor('exam-paper')).toBe(0)
     expect(freeAllowanceFor('scheme_of_work')).toBe(2)
-    expect(freeAllowanceFor('assessment')).toBe(2)
+    expect(freeAllowanceFor('assessment')).toBe(0)
     expect(freeAllowanceFor('nonexistent-tool')).toBe(0)
   })
 

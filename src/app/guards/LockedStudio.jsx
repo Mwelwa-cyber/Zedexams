@@ -2,7 +2,8 @@
  * LockedStudio — what a Free-plan teacher sees in place of a closed studio.
  *
  * Free opens the studios with a free-preview allowance (PLAN_LIMITS.free[tool]
- * > 0: lesson plans, worksheets, homework, short tests, scheme previews);
+ * > 0: lesson plans, worksheets, homework, scheme previews) and the
+ * Assessment Paper Studio for papers made by hand;
  * every zero-allowance studio routes through <StudioGate>, which renders this for Free
  * teachers (Pro/Max get the real studio). It shows the studio header, a clear
  * "upgrade to unlock" banner, and a read-only SAMPLE of what the studio

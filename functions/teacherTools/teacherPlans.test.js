@@ -151,10 +151,10 @@ test("isMaxOnlyTool flags only the Exam Paper studio", () => {
   assert.ok(!isMaxOnlyTool("worksheet"));
 });
 
-test("Test Papers ladder: Free previews → Pro complete → Max heavy", () => {
-  // Free 2 five-question previews, Pro 3 COMPLETE papers, Max heavy — a real
+test("Test Papers ladder: Free none → Pro complete → Max heavy", () => {
+  // Free none (by hand, or a top-up credit), Pro 3 COMPLETE papers, Max heavy — a real
   // Free→Pro→Max progression (Option 2 catalogue decision).
-  assert.strictEqual(PLAN_LIMITS.free.assessment, 2, "free.assessment previews");
+  assert.strictEqual(PLAN_LIMITS.free.assessment, 0, "free.assessment needs a credit");
   assert.strictEqual(PLAN_LIMITS.pro.assessment, 3, "pro.assessment complete papers");
   assert.ok(PLAN_LIMITS.max.assessment > PLAN_LIMITS.pro.assessment, "max > pro");
   // Exam papers remain the classic Max-anchor: locked on Free, one Pro taster.
@@ -181,13 +181,12 @@ test("free runs the weekly loop in limited form; everything else stays locked", 
   assert.strictEqual(PLAN_LIMITS.free.lesson_plan, 2);
   assert.strictEqual(PLAN_LIMITS.free.worksheet, 4);
   assert.strictEqual(PLAN_LIMITS.free.homework, 4);
-  assert.strictEqual(PLAN_LIMITS.free.assessment, 2); // 5-question previews
   assert.strictEqual(PLAN_LIMITS.free.scheme_of_work, 2); // 2-week previews
   // Tools that stay funded on Free even though they aren't full studios: the
   // quiz-editor micro-helpers, the Lesson Plan studio's AI section-editor,
   // and the in-studio diagram tool.
   const openOnFree = new Set([
-    "lesson_plan", "worksheet", "homework", "assessment", "scheme_of_work",
+    "lesson_plan", "worksheet", "homework", "scheme_of_work",
     "suggest_answer", "revise_question", "revise_lesson_section", "diagram",
   ]);
   for (const [tool, limit] of Object.entries(PLAN_LIMITS.free)) {

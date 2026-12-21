@@ -322,6 +322,17 @@ async function caught(promise) {
   ok("ai lock: active Max is allowed", (await ai("d6")) === null);
   ok("ai lock: admin is allowed", (await ai("d7")) === null);
 
+  // A K25 top-up is sold for any tool: it opens the paper maker for a Free
+  // teacher, is always the thing spent, and opens nothing once it is gone.
+  store[userPath("d9")] = {teacherPlan: "free", generationCredits: 1};
+  const paper = async (uid) => caught(assertPaidTeacherPlan(uid, undefined, {allowCredit: true}));
+  ok("paper maker: Free with a credit is allowed", (await paper("d9")) === null);
+  ok("unmetered AI tools stay locked despite a credit", (await ai("d9")) instanceof HttpsError);
+  const bought = await assertAndIncrement("d9", "assessment");
+  ok("the paper spends the credit", bought.usedCredit === true && store[userPath("d9")].generationCredits === 0);
+  ok("paper maker: refused once the credit is spent", (await paper("d9"))?.details.reason === "ai-locked");
+  ok("the meter refuses a Free paper with no credit", (await caught(assertAndIncrement("d9", "assessment"))) instanceof HttpsError);
+
   Module._load = origLoad;
   console.log(`\n${passed} passed`);
 })().catch((err) => {

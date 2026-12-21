@@ -76,4 +76,10 @@ describe('requirePaidTeacherAi', () => {
     off()
     expect(shown[0].reason).toBe('ai-locked')
   })
+  it('lets a top-up credit through only where the caller allows it', () => {
+    const userProfile = { generationCredits: 1 }
+    expect(requirePaidTeacherAi({ userProfile, allowCredit: true })).toBe(true)
+    expect(requirePaidTeacherAi({ userProfile })).toBe(false)
+    expect(requirePaidTeacherAi({ userProfile: { generationCredits: 0 }, allowCredit: true })).toBe(false)
+  })
 })
