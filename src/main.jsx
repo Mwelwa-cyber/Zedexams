@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './app/App'
+import App, { preloadHomePage } from './app/App'
+import { hasAuthSessionHint } from './firebase/authSessionHint'
+import { isNativePlatform } from './utils/runtime'
 import AppProviders from './app/providers/AppProviders'
 import ErrorBoundary from './shared/components/ErrorBoundary'
 import { initNativeShell } from './utils/nativeShell'
@@ -73,20 +75,58 @@ bootstrapCurriculumCatalogue({ capture: captureAnalytics, reportError: reportCli
 // A renderer's stylesheet travels with the renderer; the editor's stays with
 // the editor.
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <AppProviders>
-        <App />
-      </AppProviders>
-    </ErrorBoundary>
-  </React.StrictMode>
-)
+// On a prerendered home page ("/"), wait for the home page's own chunk before
+// the first render. createRoot() clears #root on its first commit, so if that
+// commit is a loader (the lazy page still downloading), the prerendered page
+// the visitor is already reading vanishes until the chunk arrives — seconds on
+// a slow phone, and the reason PageSpeed timed LCP at 15.9 s. Waiting keeps the
+// prerendered copy on screen and swaps it for the identical live page in one
+// step. Only for a visitor with no signed-in hint (a returning user is sent to
+// their dashboard, not the home page) and never longer than HOME_CHUNK_WAIT_MS,
+// so a stalled download cannot hold the app back: React then renders as before.
+const HOME_CHUNK_WAIT_MS = 4000
 
-// Tell the boot watchdog in index.html that the app started. React commits
-// the first paint asynchronously after render() returns, so the watchdog
-// primarily relies on #root having children; this flag is a belt-and-braces
-// signal so a successful-but-slow boot can never trip the white-screen
-// fallback. A render that throws before committing never reaches this line,
-// leaving the watchdog free to show its recovery UI.
-window.__ZED_APP_MOUNTED__ = true
+function shouldWaitForHomePage() {
+  try {
+    if (isNativePlatform()) return false
+    if (window.location.pathname !== '/') return false
+    if (hasAuthSessionHint()) return false
+    // Only when there is a prerendered page to keep on screen.
+    return !!document.querySelector('#root .marketing-page')
+  } catch {
+    return false
+  }
+}
+
+function renderApp() {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <AppProviders>
+          <App />
+        </AppProviders>
+      </ErrorBoundary>
+    </React.StrictMode>
+  )
+
+  // Tell the boot watchdog in index.html that the app started. React commits
+  // the first paint asynchronously after render() returns, so the watchdog
+  // primarily relies on #root having children; this flag is a belt-and-braces
+  // signal so a successful-but-slow boot can never trip the white-screen
+  // fallback. A render that throws before committing never reaches this line,
+  // leaving the watchdog free to show its recovery UI.
+  window.__ZED_APP_MOUNTED__ = true
+}
+
+if (shouldWaitForHomePage()) {
+  let rendered = false
+  const renderOnce = () => {
+    if (rendered) return
+    rendered = true
+    renderApp()
+  }
+  preloadHomePage().finally(renderOnce)
+  setTimeout(renderOnce, HOME_CHUNK_WAIT_MS)
+} else {
+  renderApp()
+}
