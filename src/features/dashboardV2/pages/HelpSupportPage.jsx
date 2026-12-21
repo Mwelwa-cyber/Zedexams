@@ -39,7 +39,7 @@ const WHATSAPP_HREF = whatsAppHelpUrl(SUPPORT_GREETING)
 const FAQS = [
   {
     id: 'create',
-    q: 'How do I create a lesson plan, test paper or homework activity?',
+    q: 'How do I create a lesson plan, scheme of work or test paper?',
     a: 'Open the studio from the sidebar (or the Quick Create tiles on your dashboard), fill in the grade, subject and topic, and generate. You can edit every section before saving to your library.',
   },
   {
@@ -58,7 +58,7 @@ const FAQS = [
     // Built from the plan constants the server mirrors, so the answer cannot
     // drift from what the meter enforces. It used to say "Lesson Plan Studio
     // only" while Free carried worksheets, homework, tests and schemes too.
-    a: `Every month the Free plan includes ${PLAN_LIMITS.free.lesson_plan} lesson plans, ${PLAN_LIMITS.free.worksheet} worksheets, ${PLAN_LIMITS.free.homework} homework sets, ${PLAN_LIMITS.free.assessment} short tests (up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions) and a ${FREE_PREVIEW_LIMITS.schemePreviewWeeks}-week scheme of work preview. Studios not on Free show read-only samples. New teachers can also start a ${TEACHER_TRIAL_DAYS}-day Pro trial whenever they choose (it starts only when you tap Start Free Trial), and upgrading unlocks every studio and full-length papers.`,
+    a: `Every month the Free plan includes ${PLAN_LIMITS.free.lesson_plan} lesson plans, ${PLAN_LIMITS.free.assessment} short tests (up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions) and ${PLAN_LIMITS.free.scheme_of_work} scheme of work previews (${FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks each). Studios not on Free show read-only samples. New teachers can also start a ${TEACHER_TRIAL_DAYS}-day Pro trial whenever they choose (it starts only when you tap Start Free Trial), and upgrading unlocks every studio and full-length papers.`,
   },
   {
     id: 'pay',
@@ -73,7 +73,17 @@ const FAQS = [
   {
     id: 'register',
     q: 'How do I mark attendance or manage my class register?',
-    a: 'The Class Register lives under Manage; daily attendance marking, the term grid and official A4 register printing are in its Attendance tab.',
+    a: 'Your learners are in Class List (sidebar → Manage → Class List), where you add learners and download the list. Daily attendance, the weekly term grid, the term summary and official A4 register printing are in Class Register (sidebar → Manage → Class Register).',
+  },
+  {
+    id: 'first-page',
+    q: 'Can I change how the first page of a test paper looks?',
+    a: 'Yes. In the Assessment Paper Studio, open the paper details and choose Change first page. You can pick a header design or a cover page, and edit the header. To reuse a paper, open Assessments and choose Make a copy from its menu; the copy keeps its pictures.',
+  },
+  {
+    id: 'notes-guides',
+    q: 'Where can I see the notes my learners read?',
+    a: 'Open Notes & Guides (sidebar → Manage → Notes & Guides). Each topic shows the learner notes and, where one is written, a Teacher\'s Guide for that lesson.',
   },
 ]
 

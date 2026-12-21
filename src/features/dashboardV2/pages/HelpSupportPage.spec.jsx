@@ -102,7 +102,10 @@ describe('HelpSupportPage', () => {
     await user.click(screen.getByRole('button', { name: /What can I do on the Free plan\?/ }))
     const answer = screen.getByText(/Every month the Free plan includes/)
     expect(answer.textContent).toContain(`${PLAN_LIMITS.free.lesson_plan} lesson plans`)
-    expect(answer.textContent).toContain(`${PLAN_LIMITS.free.worksheet} worksheets`)
+    expect(answer.textContent).toContain(`${PLAN_LIMITS.free.scheme_of_work} scheme of work previews`)
+    // Worksheets and Homework were removed from the teacher tools
+    // (src/config/studioAvailability.js), so the answer must not offer them.
+    expect(answer.textContent).not.toMatch(/worksheet|homework/i)
     expect(answer.textContent).toContain(`${TEACHER_TRIAL_DAYS}-day Pro trial`)
   })
 })
