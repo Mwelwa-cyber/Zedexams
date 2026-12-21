@@ -65,38 +65,56 @@ function Sheet({ title, onClose, dismissible = true, children }) {
 }
 
 /** §2 — every question as a cell. Tap to jump. */
-export function ReviewGridSheet({ cells, summary, onJump, onClose, currentIndex }) {
+export function ReviewGridSheet({
+  cells,
+  summary,
+  onJump,
+  onClose,
+  currentIndex,
+  // Practice: questions past the first unanswered one are shown but cannot
+  // be opened — practice goes back freely, never skips ahead. Exam: no limit.
+  maxIndex = Number.POSITIVE_INFINITY,
+  // Practice has no flags, so its legend and count leave them out.
+  showFlags = true,
+}) {
+  const limited = Number.isFinite(maxIndex)
   return (
     <Sheet title="Your paper" onClose={onClose}>
       <h2>Your paper</h2>
-      <p className="pq-lede">Tap any question to jump to it.</p>
+      <p className="pq-lede">
+        {limited ? 'Tap a question you have answered to look at it again.' : 'Tap any question to jump to it.'}
+      </p>
       <div className="pq-legend">
         <span><i className="pq-dot is-answered" />Answered</span>
         <span><i className="pq-dot is-blank" />Not answered</span>
-        <span><i className="pq-dot is-flagged" />Flagged</span>
+        {showFlags && <span><i className="pq-dot is-flagged" />Flagged</span>}
       </div>
       <div className="pq-grid">
-        {cells.map((c) => (
-          <button
-            type="button"
-            key={c.questionId}
-            className={[
-              'pq-cell',
-              c.state === CELL.ANSWERED ? 'is-answered' : '',
-              c.flagged ? 'is-flagged' : '',
-              c.current ? 'is-current' : '',
-            ].filter(Boolean).join(' ')}
-            onClick={() => onJump(c.index)}
-            aria-label={`Question ${c.label}${c.state === CELL.ANSWERED ? ', answered' : ', not answered'}${c.flagged ? ', flagged' : ''}`}
-            aria-current={c.current ? 'true' : undefined}
-          >
-            {c.label}
-          </button>
-        ))}
+        {cells.map((c) => {
+          const locked = c.index > maxIndex
+          return (
+            <button
+              type="button"
+              key={c.questionId}
+              className={[
+                'pq-cell',
+                c.state === CELL.ANSWERED ? 'is-answered' : '',
+                showFlags && c.flagged ? 'is-flagged' : '',
+                c.current ? 'is-current' : '',
+              ].filter(Boolean).join(' ')}
+              onClick={() => onJump(c.index)}
+              disabled={locked}
+              aria-label={`Question ${c.label}${c.state === CELL.ANSWERED ? ', answered' : ', not answered'}${showFlags && c.flagged ? ', flagged' : ''}`}
+              aria-current={c.current ? 'true' : undefined}
+            >
+              {c.label}
+            </button>
+          )
+        })}
       </div>
       <p className="pq-fineprint">
         {`${summary.answered} of ${summary.total} answered`}
-        {summary.flagged > 0 ? ` · ${summary.flagged} flagged` : ''}
+        {showFlags && summary.flagged > 0 ? ` · ${summary.flagged} flagged` : ''}
       </p>
       <button type="button" className="pq-cta is-secondary" onClick={onClose}>
         {`Back to question ${currentIndex + 1}`}
