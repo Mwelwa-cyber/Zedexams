@@ -520,16 +520,20 @@ export default function Marketing() {
         </Section>
       </header>
 
-      {/* Hero — full-bleed illustration, text overlaid on the left */}
+      {/* Hero — full-bleed photo, text overlaid on the left */}
       <section className="marketing-hero relative overflow-hidden">
-        {/* Desktop: illustration bleeds to the right edge, blended into the band */}
+        {/* Desktop: photo bleeds to the right edge, blended into the band.
+            The people sit right of centre in the photo, so it is anchored at
+            90% across: both the teacher and the learner stay in frame on wide
+            screens instead of the learner being cropped off the right edge. */}
         <div className="pointer-events-none absolute inset-y-0 right-0 z-[2] hidden w-[64%] lg:block" aria-hidden="true">
           <img
-            src="/images/characters/zed-hero-team.webp"
+            src="/images/hero/teacher-learner-photo.webp"
             alt=""
-            className="h-full w-full object-cover object-center"
-            width="1536"
-            height="1024"
+            className="h-full w-full object-cover"
+            style={{ objectPosition: '90% 50%' }}
+            width="1280"
+            height="960"
             fetchPriority="high"
             loading="eager"
             decoding="async"
@@ -587,14 +591,14 @@ export default function Marketing() {
             </div>
           </div>
 
-          {/* Mobile/tablet: stacked illustration under the text */}
+          {/* Mobile/tablet: stacked photo under the text */}
           <div className="mt-10 lg:hidden">
             <img
-              src="/images/characters/zed-hero-team.webp"
-              alt="A ZedExams teacher and a Grade 7 learner studying together with Zed, the ZedExams mascot"
+              src="/images/hero/teacher-learner-photo.webp"
+              alt="A teacher and a learner in school uniform look at a phone together at a desk under a mango tree"
               className="w-full rounded-3xl shadow-elev-lg ring-1 ring-white/15"
-              width="1536"
-              height="1024"
+              width="1280"
+              height="960"
               fetchPriority="high"
               loading="eager"
               decoding="async"

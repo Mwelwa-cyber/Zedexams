@@ -183,7 +183,7 @@
       heroLink.id = 'zed-hero-preload';
       heroLink.rel = 'preload';
       heroLink.as = 'image';
-      heroLink.href = '/images/characters/zed-hero-team.webp';
+      heroLink.href = '/images/hero/teacher-learner-photo.webp';
       heroLink.setAttribute('fetchpriority', 'high');
       document.head.appendChild(heroLink);
     }
