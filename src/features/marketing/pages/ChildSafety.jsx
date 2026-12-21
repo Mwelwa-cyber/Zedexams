@@ -43,10 +43,10 @@ export default function ChildSafety() {
         description="ZedExams' standards against child sexual abuse and exploitation, how to report a concern, and how we protect learner data."
         path="/child-safety"
       />
-      <LegalLayout title="Child safety standards" lastUpdated="29 July 2026">
+      <LegalLayout title="Child safety standards" lastUpdated="21 December 2026">
         <P>
-          ZedExams is a learning platform used by Zambian children, most of them
-          between about 9 and 13 years old. This page sets out our standards for
+          ZedExams is a learning platform used by Zambian children. The learner app is
+          currently open to Grade 7, so most learners are about 12 or 13 years old. This page sets out our standards for
           keeping them safe, how to report a concern, and who to contact. It applies
           to zedexams.com and our Android app.
         </P>
@@ -69,8 +69,8 @@ export default function ChildSafety() {
         <UL>
           <li>
             <strong>In the app</strong> — open <strong>Settings → Help &amp;
-            support</strong> and tap <strong>Report a problem</strong>. Choose a
-            reason and a person reviews it. A child does not need to explain why.
+            support</strong> and tap <strong>Report a problem</strong>. Write a short
+            message and send it, and a person reads it.
           </li>
           <li>
             <strong>By email</strong> — write to{' '}
@@ -107,8 +107,8 @@ export default function ChildSafety() {
           <li>
             <strong>A parent or guardian must approve a learner account.</strong> When
             someone under 18 signs up we ask for a parent or guardian's contact and
-            send them a link. A parent can also approve by paying: a learner pays
-            with a parent's mobile money number, and the parent confirming that
+            send them a link. A parent can also approve by paying: on the website a
+            learner pays with a parent's mobile money number, and the parent confirming that
             payment on their own phone is recorded as the guardian's approval,
             together with the payment reference and the last four digits of the
             number. Until a guardian approves — by link or by payment — the account
@@ -129,24 +129,28 @@ export default function ChildSafety() {
           <li>
             <strong>The child can see who is linked to them, and say no.</strong>{' '}
             Linking is never silent: a guardian is connected only through the
-            address the learner gave, or once the learner confirms them by name on
-            their own device, and the learner's Guardian screen always lists who is linked, exactly
+            address the learner gave, and the learner's Guardian screen always lists who is linked, exactly
             what they can see, and a way to report an adult they do not recognise.
             Childline Zambia is one tap away from that screen and needs no
             guardian's permission.
           </li>
           <li>
             <strong>There is no open messaging between users.</strong> ZedExams has no
-            direct messaging, no friend requests, no public profiles, and no way for
-            one learner to contact another privately.
+            direct messaging, no public profiles, and no way for one learner to contact
+            another privately. On weekly leaderboards a learner appears only by first
+            name and last initial, and a learner can choose to be hidden from
+            leaderboards in Settings.
           </li>
           <li>
             <strong>Live races show a nickname only.</strong> Any learner can race
             another learner in their grade on the same quiz questions, after first
             agreeing to a short notice that says what a race is. Each racer appears
             only as a nickname we choose, such as &ldquo;Swift Kudu&rdquo; — never their
-            name, photo or school — and there is no chat or voice. A parent or
-            guardian can switch live races off in the Guardian Zone.
+            name, photo or school — and there is no chat or voice. Spelling Bee
+            challenges work the same way: a learner can challenge a friend using a
+            short friend code, or a learner of the same grade we pick, and both appear
+            only by nickname, with no messages. A parent or guardian can switch both
+            off with <strong>Live challenges</strong> in the Guardian Zone.
           </li>
           <li>
             <strong>There is no chatbot a child can talk to.</strong> ZedExams removed
@@ -175,7 +179,10 @@ export default function ChildSafety() {
           You can ask us at any time to show you, correct, or delete everything we
           hold about a child in your care — by email, on WhatsApp, or at{' '}
           <Link className="underline theme-accent-text" to="/delete-account">zedexams.com/delete-account</Link>.
-          You do not need an account to make that request.
+          You do not need an account to make that request. A guardian who approved a
+          learner&apos;s account can also sign in at{' '}
+          <Link className="underline theme-accent-text" to="/for-guardians">zedexams.com/for-guardians</Link>{' '}
+          to withdraw consent or answer a request to delete the account.
         </P>
         <P>
           If you received an approval request from us that you did not expect, the

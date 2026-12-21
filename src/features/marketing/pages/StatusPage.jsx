@@ -128,7 +128,7 @@ export default function StatusPage() {
     <main className="min-h-screen theme-bg flex flex-col items-center px-4 py-12">
       <SeoHelmet
         title="Service status"
-        description="Live health of ZedExams — website, database, quizzes, images, the daily quiz, and payments. If something seems broken, check here first."
+        description="Live health of ZedExams — website, database, quizzes, images, the daily quiz, and Android app payments. If something seems broken, check here first."
         path="/status"
       />
       <div className="w-full max-w-2xl">
