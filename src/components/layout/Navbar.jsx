@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import {
   Home,
-  BookOpen,
   FileText,
   Files,
   PencilLine,
@@ -46,12 +45,13 @@ export default function Navbar() {
   // the four tabs lead, then the destinations this chrome is the only door
   // to on self-chromed pages (quizzes, daily exams, results). "Practise"
   // became "Quizzes" so the retired tab's name doesn't live on here.
+  // No "Lessons" link: /lessons is a redirect to /notes, so it put the same
+  // page on the menu twice under two names.
   const learnerLinks = [
     { to: homePath,      label: 'Home',     icon: Home },
     { to: '/papers',     label: 'Papers',   icon: Files },
     { to: '/notes',      label: 'Notes',    icon: FileText },
     { to: '/games',      label: 'Games',    icon: Sparkles },
-    { to: '/lessons',    label: 'Lessons',  icon: BookOpen },
     { to: '/quizzes',    label: 'Quizzes',  icon: PencilLine },
     { to: '/daily',      label: 'Exams',    icon: TrophyIcon },
   ]
@@ -59,7 +59,6 @@ export default function Navbar() {
   // through on role alone — so this stays their menu.
   const adminLinks = [
     { to: '/notes',      label: 'Notes',    icon: FileText },
-    { to: '/lessons',    label: 'Lessons',  icon: BookOpen },
     { to: '/quizzes',    label: 'Practise', icon: PencilLine },
   ]
   // A TEACHER may open none of those. `/notes` and `/quizzes` are

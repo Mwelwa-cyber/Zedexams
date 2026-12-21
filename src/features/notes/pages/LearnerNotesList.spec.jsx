@@ -235,6 +235,36 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     expect(region).toHaveTextContent('2 subjects available')
   })
 
+  it('shows a subject once when its notes store the subject\'s label, not its id', () => {
+    // Real notes (the seed sets, the importer) store the label. Keying the
+    // hub by that label lowercased put the subject on the page twice: a card
+    // with its notes and an empty "Notes coming soon" card for the same subject.
+    notes = [
+      readerNote({ id: 'e1', title: '1.1 Greetings', subject: 'English' }),
+      readerNote({ id: 'm1', title: '1.1 Fractions', subject: 'Mathematics' }),
+      readerNote({ id: 's1', title: '1.1 The Digestive System', subject: 'Integrated Science' }),
+      readerNote({ id: 'c1', title: '1.1 What is Democracy?', subject: 'Social Studies' }),
+      readerNote({ id: 'c2', title: '1.2 Elections', subject: 'social_studies' }),
+    ]
+    renderHub()
+    const region = screen.getByRole('region', { name: 'Subjects' })
+    for (const label of ['English', 'Mathematics', 'Integrated Science', 'Social Studies']) {
+      expect(within(region).getAllByRole('button', { name: new RegExp(`^${label},`) })).toHaveLength(1)
+      expect(within(region).queryByRole('group', { name: `${label}, notes coming soon` })).toBeNull()
+    }
+    expect(within(region).getByRole('button', { name: /^Social Studies,/ })).toHaveTextContent('2 notes · by term')
+    expect(region).toHaveTextContent('4 subjects available')
+    // The other three subjects are still there, once each, as coming soon.
+    expect(within(region).getAllByRole('group')).toHaveLength(3)
+  })
+
+  it('still opens a subject from a link saved under its old key', async () => {
+    notes = [readerNote({ id: 'c1', title: '1.1 What is Democracy?', subject: 'Social Studies' })]
+    renderHub('/notes?subject=social%20studies&term=1')
+    expect(await screen.findByRole('button', { name: /^1\.1 What is Democracy/ })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Subjects' })).toBeNull()
+  })
+
   it('shows each subject\'s real notes and the learner\'s real completed count', () => {
     notes = grade7()
     progress = { e1: { status: 'completed' }, e2: { status: 'completed' }, e3: { status: 'in-progress', percent: 80 } }
