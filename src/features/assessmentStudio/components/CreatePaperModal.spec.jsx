@@ -66,7 +66,8 @@ vi.mock('../../../utils/teacherTools', () => ({
 // is the same stub 60 other specs here use.
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'test-uid' } }),
+  // A Pro teacher: the AI paper maker is for trial, Pro and Max (2026-12-21).
+  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: () => ({ ensureCanGenerate: () => true }),

@@ -30,7 +30,8 @@ import { useAssessmentBand } from '../hooks/useAssessmentBand'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { FreePreviewUpsell } from '../../teacherPaywall'
 import { capture } from '../../../utils/analytics'
-import { resolveTeacherPlan, FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import { QUESTION_ACTIVITIES, isLimitedSupport } from '../../../config/questionActivities'
 import PaperPlanPanel from './PaperPlanPanel'
 import { presetById } from '../lib/blueprintSummary'
@@ -158,7 +159,7 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
 }
 
 export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, isAdmin } = useAuth()
   // Free teachers generate a 5-question short-test preview (server-clamped);
   // say so up front instead of surprising them after the wait.
   const isFreePreview = resolveTeacherPlan(userProfile) === 'free'
@@ -595,6 +596,10 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
 
   async function onGenerate() {
     if (!readyToSend()) return
+    // The AI paper maker is for trial, Pro and Max teachers (2026-12-21); a
+    // Free teacher, or one whose plan ended, gets the upgrade pop-up and can
+    // still build a paper by hand. The server refuses too.
+    if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment' })) return
     // Fail fast: assessments are a Max studio — a capped Free/Pro teacher gets
     // the pay/upgrade prompt now, not after a wasted generation round-trip.
     if (!ensureCanGenerate('assessment')) return
@@ -976,8 +981,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
 
             {isFreePreview && (
               <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: 'var(--sv-muted)' }}>
-                Free plan: you’ll get a short test of up to {FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions
-                — upgrade for full-length papers.
+                Free plan: Zed’s AI papers come with Pro. You can still build a paper yourself and preview it.
               </p>
             )}
 

@@ -45,7 +45,7 @@ const {
 } = require("./assessmentChoiceCount");
 const {PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt} =
   require("./assessmentPromptV10");
-const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration, assertPaidTeacherPlan} = require("./usageMeter");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} = require("../aiOperations");
 const {FREE_PREVIEW_LIMITS} = require("./teacherPlans");
 const {clampAssessmentPreview} = require("./freePreview");
@@ -896,6 +896,10 @@ function createGenerateAssessment(anthropicApiKeySecret) {
               "Teacher tools are available to approved teachers only.",
           );
         }
+        // The AI paper maker is for trial, Pro and Max teachers (operator
+        // decision, 2026-12-21). Free teachers, and ended plans, build papers
+        // by hand instead. Checked before anything is reserved or charged.
+        await assertPaidTeacherPlan(uid);
         const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
         const idempotencyKey = request.data && request.data.idempotencyKey;
         return runAssessment({uid, rawInputs: request.data, apiKey, idempotencyKey});
