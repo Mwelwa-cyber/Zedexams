@@ -313,6 +313,9 @@
   display: block; width: 130px; margin: 0 auto 12px;
   border-radius: 14px;
 }
+/* picSize: 'large' — the same cards with a slightly bigger picture. */
+.lhx-organ-grid--big .lhx-organ-pic { width: 56px; height: 56px; border-radius: 13px; }
+.lhx-organ-hero--big { width: 165px; }
 .lhx-organ-title { font-size: 18px; font-weight: 900; text-align: center; margin: 0 0 8px; }
 .lhx-organ-role { font-size: 13.5px; font-weight: 700; line-height: 1.6; color: var(--lhx-ink); margin: 0 0 12px; }
 .lhx-organ-parts {

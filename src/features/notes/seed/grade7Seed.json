@@ -5875,48 +5875,54 @@
         {
           "id": "te1",
           "type": "tapexplore",
+          "picSize": "large",
           "items": [
             {
               "key": "mango",
               "name": "Mango 🥭",
-              "url": "/notes/g7-sci-4-3-mango.jpg",
+              "url": "/notes/g7-sci-4-3-mango-drawing.png",
               "role": "A **fleshy** fruit. Its ovary had one ovule.",
               "parts": "It has **one** big seed inside a hard stone in the middle. The juicy flesh around it is the fruit wall."
             },
             {
               "key": "orange",
               "name": "Orange 🍊",
+              "url": "/notes/g7-sci-4-3-orange-drawing.png",
               "role": "A **fleshy** fruit. Its ovary had many ovules.",
               "parts": "The peel and the juicy segments are the fruit wall. The small pips in the segments are the **seeds**."
             },
             {
               "key": "pawpaw",
               "name": "Pawpaw",
+              "url": "/notes/g7-sci-4-3-pawpaw-drawing.png",
               "role": "A **fleshy** fruit. Its ovary had very many ovules.",
               "parts": "Many small black **seeds** sit in the hollow middle of the fruit."
             },
             {
               "key": "tomato",
               "name": "Tomato 🍅",
+              "url": "/notes/g7-sci-4-3-tomato-drawing.png",
               "role": "A **fleshy** fruit, even though we cook it as a vegetable.",
               "parts": "Many flat seeds are inside the juicy flesh. Look for the two scars: one at the stalk and one tiny dot at the other end."
             },
             {
               "key": "bean",
               "name": "Bean pod 🫘",
+              "url": "/notes/g7-sci-4-3-bean-drawing.png",
               "role": "A **dry** fruit. When it is ripe and dry, it splits open.",
               "parts": "The pod is the fruit. Each bean inside is a **seed** with one scar (the hilum)."
             },
             {
               "key": "groundnut",
               "name": "Groundnut",
+              "url": "/notes/g7-sci-4-3-groundnut-drawing.png",
               "role": "A **dry** fruit that ripens under the ground.",
               "parts": "The shell is the fruit wall. The one to three nuts inside are the **seeds**, each with a thin red-brown testa."
             },
             {
               "key": "banana",
               "name": "Banana 🍌",
-              "url": "/notes/g7-sci-4-3-banana.jpg",
+              "url": "/notes/g7-sci-4-3-banana-drawing.png",
               "role": "A **fleshy** fruit that grows in big bunches.",
               "parts": "The tiny black dots inside a banana are seeds that never grew properly. They cannot grow, so farmers grow new banana plants from suckers."
             }

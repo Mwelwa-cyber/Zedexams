@@ -234,7 +234,7 @@ for (const [key, title, slug, min] of [
     assert(n && n.title === title, `${title} note missing or retitled (the term plan opens it by this title)`)
     const types = n.blocks.map((b) => b.type)
     assert((types.includes('tapexplore') || types.includes('labeldiagram')) && types.includes('glossary'), 'not in the reader format')
-    const urls = JSON.stringify(n.blocks).match(new RegExp(`/notes/g7-sci-${slug}-[a-z]+\\.jpg`, 'g')) || []
+    const urls = JSON.stringify(n.blocks).match(new RegExp(`/notes/g7-sci-${slug}-[a-z-]+\\.(?:jpg|png)`, 'g')) || []
     for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
     assert(new Set(urls).size >= min, `expected at least ${min} pictures from the two books`)
     const after = types.slice(types.lastIndexOf('heading') + 1)
