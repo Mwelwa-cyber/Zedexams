@@ -11,6 +11,7 @@
 // Pure: no DOM, no React, no Firebase.
 
 import { termProgress } from './topicList.js'
+import { SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
 
 /**
  * Each subject's colour, as the owner's picture has them: English lavender,
@@ -49,6 +50,28 @@ export function subjectCardTone(subjectId, index = 0) {
 }
 
 /**
+ * The curriculum id a note's subject belongs to, as the hub keys its
+ * subjects.
+ *
+ * Notes store their subject as the display label (what the importer and
+ * the seed sets write), older ones as the id, and a few as a knowledge-base
+ * slug with underscores. The grade's subject list is keyed by id. Keying
+ * the hub by the stored value lowercased let a two-word label miss its id,
+ * so the subject showed twice: once with its notes, under a name made from
+ * the label, and once more as an empty "coming soon" card under the id.
+ * A value that names no subject in the catalogue keeps its own lowercased
+ * form, so a stray subject still gets a card rather than vanishing.
+ */
+export function subjectKeyOf(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return 'other'
+  const lower = raw.toLowerCase()
+  const label = normalizeSubject(raw)
+  const hit = SUBJECTS.find((s) => s.id === lower || s.label === label)
+  return hit ? hit.id : lower
+}
+
+/**
  * The grade's subjects that have no notes yet, in the grade's own order.
  *
  * Pick a subject used to list only the subjects with notes, so a Grade 7
@@ -57,13 +80,16 @@ export function subjectCardTone(subjectId, index = 0) {
  * shown under the others as "Notes coming soon" cards that open nothing,
  * because there is nothing inside them to open.
  *
+ * The keys are compared by curriculum id ({@link subjectKeyOf}), so a key
+ * given as a label or a slug still counts its subject as having notes.
+ *
  * @param {Array<{id:string,label:string}>} gradeSubjects  getGradeSubjects(grade)
  * @param {Iterable<string>} keysWithNotes  the subject keys the hub has notes for
  */
 export function comingSoonSubjects(gradeSubjects, keysWithNotes) {
-  const have = new Set([...(keysWithNotes || [])].map((k) => String(k || '').toLowerCase()))
+  const have = new Set([...(keysWithNotes || [])].map(subjectKeyOf))
   return (Array.isArray(gradeSubjects) ? gradeSubjects : [])
-    .filter((s) => s && s.id && !have.has(String(s.id).toLowerCase()))
+    .filter((s) => s && s.id && !have.has(subjectKeyOf(s.id)))
     .map((s) => ({ key: String(s.id).toLowerCase(), label: s.label || s.id }))
 }
 

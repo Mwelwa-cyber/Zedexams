@@ -10,6 +10,7 @@
  */
 
 import { isMockPaperRecord } from '../../../utils/paperProvenance.js'
+import { normalizeSubject } from '../../../config/curriculum.js'
 
 // ── Greeting ────────────────────────────────────────────────────────
 
@@ -590,8 +591,12 @@ function topicTotals(results, { excludeMocks = true } = {}) {
     if (!scores || typeof scores !== 'object') continue
     for (const [topic, s] of Object.entries(scores)) {
       if (!s || !Number(s.total)) continue
-      const key = `${r.subject || ''}|${topic}`
-      const cur = agg.get(key) || { subject: r.subject, grade: r.grade, topic, correct: 0, total: 0, sources: [] }
+      // One subject however the quiz stored it: practice quizzes store the
+      // label, past-paper quizzes the id, and keyed by the raw value the
+      // same topic showed twice on the weak and strong lists.
+      const subject = r.subject ? normalizeSubject(r.subject) : r.subject
+      const key = `${subject || ''}|${topic}`
+      const cur = agg.get(key) || { subject, grade: r.grade, topic, correct: 0, total: 0, sources: [] }
       cur.correct += Number(s.correct) || 0
       cur.total += Number(s.total) || 0
       // The quizzes this topic was answered in, so Practise can send the

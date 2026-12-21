@@ -58,7 +58,7 @@ import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import {
   quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
 } from '../lib/topicList'
-import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted } from '../lib/subjectCards'
+import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf } from '../lib/subjectCards'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
@@ -194,8 +194,12 @@ export function LearnerNotesList() {
     // catch-all below.
     const subjects = getGradeSubjects(grade) || []
     const bySubject = new Map()
+    // Keyed by curriculum id, whatever form the note stores its subject in
+    // (most store the label). Lowercasing the stored label instead left a
+    // two-word subject under its own key, beside an empty "coming soon"
+    // card for the same subject under its id.
     for (const row of readerNotes) {
-      const key = String(row.subject || 'other').toLowerCase()
+      const key = subjectKeyOf(row.subject)
       if (!bySubject.has(key)) bySubject.set(key, [])
       bySubject.get(key).push(row)
     }
@@ -233,7 +237,11 @@ export function LearnerNotesList() {
 
   const q = search.trim()
   const subjectKey = params.get('subject')
-  const openSection = !q && subjectKey ? sections.find((s) => s.key === subjectKey) : null
+  // A link saved before the hub keyed subjects by id (?subject=social%20studies)
+  // still opens its subject.
+  const openSection = !q && subjectKey
+    ? sections.find((s) => s.key === subjectKey) || sections.find((s) => s.key === subjectKeyOf(subjectKey))
+    : null
 
   const downloadableIds = readerNotes.map((r) => r.id)
   const offline = offlineSummary({

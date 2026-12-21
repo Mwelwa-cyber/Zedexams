@@ -4,7 +4,8 @@
 // "N/M completed" count, and the download card's line and ring.
 
 import assert from 'node:assert/strict'
-import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted } from './subjectCards.js'
+import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf } from './subjectCards.js'
+import { getGradeSubjects } from '../../../config/curriculum.js'
 
 let pass = 0
 function test(name, fn) {
@@ -89,6 +90,29 @@ test('subjects with no notes come back in the grade order, to show as coming soo
   )
   assert.deepEqual(comingSoonSubjects(grade7, grade7.map((s) => s.id)), [])
   assert.deepEqual(comingSoonSubjects(undefined, ['english']), [])
+})
+
+test('a note\'s subject keys to its curriculum id, whatever form it is stored in', () => {
+  // The seed sets and the importer store the display label; older notes the
+  // id; the knowledge base an underscore slug. All must land on one key.
+  for (const s of getGradeSubjects(7)) {
+    for (const stored of [s.id, s.label, s.label.toUpperCase(), s.id.replace(/-/g, '_'), ` ${s.label} `]) {
+      assert.equal(subjectKeyOf(stored), s.id, `${JSON.stringify(stored)} should key to ${s.id}`)
+    }
+  }
+  assert.equal(subjectKeyOf('integrated_science'), 'science')
+  // A value the catalogue does not know keeps its own key, never dropped.
+  assert.equal(subjectKeyOf('Astronomy'), 'astronomy')
+  assert.equal(subjectKeyOf(''), 'other')
+  assert.equal(subjectKeyOf(undefined), 'other')
+})
+
+test('a subject whose notes are stored under its label is never also "coming soon"', () => {
+  // The duplicate the owner found on 2026-12-21: real notes tagged with the
+  // label, and an empty card for the same subject under its id.
+  const grade7 = getGradeSubjects(7)
+  const soon = comingSoonSubjects(grade7, grade7.slice(0, 4).map((s) => s.label))
+  assert.deepEqual(soon.map((s) => s.key), grade7.slice(4).map((s) => s.id))
 })
 
 console.log(`\nsubjectCards: ${pass} passed${process.exitCode ? ' (with failures)' : ''}`)

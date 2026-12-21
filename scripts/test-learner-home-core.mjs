@@ -679,4 +679,16 @@ test('My subjects counts the term about to open in the holiday, the running term
   assert.equal(core.subjectsTermFor(core.resolveActiveTerm({ savedTerm: 2 }), { nextTerm: { termNumber: 1 } }), 2)
 })
 
+test('a topic answered in quizzes that store the subject differently is one topic', () => {
+  const results = [
+    { subject: 'Social Studies', quizId: 'q1', topicScores: { Elections: { correct: 1, total: 4 } } },
+    { subject: 'social-studies', quizId: 'q2', topicScores: { Elections: { correct: 1, total: 4 } } },
+  ]
+  const all = core.topicScoreTotals(results)
+  assert.equal(all.length, 1)
+  assert.equal(all[0].subject, 'Social Studies')
+  assert.equal(all[0].total, 8)
+  assert.equal(core.extractWeakTopics(results).length, 1)
+})
+
 console.log(`\nlearner-home-core: ${passed} tests passed`)
