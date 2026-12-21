@@ -167,7 +167,7 @@ import { shouldBlockHydration } from '../lib/assessmentLoadGuard'
 
 import '../../../shared/styles/assessmentStudio.css'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
-import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
+import { requireTeacherDownload, requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 
 /* ------------------------------------------------------------------
  * Constants — kept compatible with library taxonomy and save schema.
@@ -2247,6 +2247,8 @@ export default function AssessmentStudio() {
 
   /* ------------ AI generation ------------ */
   async function handleGenerateQuestions(topicOverride) {
+    // Zed AI questions are for trial, Pro and Max teachers (2026-12-21).
+    if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment' })) return
     // Multi-topic: the picker collects an array of topics + sub-topics. Join
     // them for the generator (which grounds on the joined string + spreads the
     // questions across every listed topic), mirroring the full-paper modal.

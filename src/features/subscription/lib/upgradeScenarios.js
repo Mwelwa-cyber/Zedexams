@@ -19,7 +19,7 @@
 
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 
-export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 'max-feature', 'download-locked']
+export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 'max-feature', 'download-locked', 'ai-locked']
 
 // K25 top-up — existing offer string, kept verbatim from the previous paywall
 // (the amount itself is charged server-side from functions/plans.js
@@ -232,6 +232,26 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
         'Your work is saved and you can keep using it here. Upgrade to Pro to download it as a Word, Excel or PDF file, or to print it.',
       secondary: null,
     })
+  } else if (reason === 'ai-locked') {
+    // Zed AI questions in the Assessment Studio are for trial, Pro and Max
+    // teachers (teacherDownloads.js requirePaidTeacherAi).
+    scenario = ctx.tool === 'class_list'
+      ? proScenario({
+        icon: '📷',
+        tag: '✦ Pro feature',
+        heading: 'Capture class list comes with Pro',
+        description:
+          'You can still type learners in, paste names or import a file. Upgrade to Pro to have Zed read a photo of your register.',
+        secondary: null,
+      })
+      : proScenario({
+        icon: '✨',
+        tag: '✦ Pro feature',
+        heading: 'Zed AI questions come with Pro',
+        description:
+          'You can still type your own questions and preview the paper. Upgrade to Pro to have Zed write questions for you.',
+        secondary: null,
+      })
   } else if (reason === 'max-feature') {
     scenario = {
       ...PLAN_TARGETS.max,

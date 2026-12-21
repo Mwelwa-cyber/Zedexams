@@ -40,3 +40,16 @@ export function requireTeacherDownload({ userProfile, isAdmin = false, tool = nu
   paywall.show('download-locked', { feature: 'Downloads', tool, format })
   return false
 }
+
+/**
+ * The Zed AI question writer in the Assessment Studio is for the same plans
+ * (operator decision, 2026-12-21): a Free teacher, or one whose plan ended,
+ * can still type questions and preview the paper, but Zed's button opens the
+ * 'ai-locked' upgrade pop-up. The server refuses too
+ * (functions/teacherTools/usageMeter.js assertPaidTeacherPlan).
+ */
+export function requirePaidTeacherAi({ userProfile, isAdmin = false, tool = 'assessment' } = {}) {
+  if (canDownloadTeacherFiles({ userProfile, isAdmin })) return true
+  paywall.show('ai-locked', { feature: 'Zed AI questions', tool })
+  return false
+}

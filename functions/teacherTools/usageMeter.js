@@ -201,6 +201,23 @@ async function assertCanDownloadTeacherFiles(uid) {
   return plan;
 }
 
+// The Zed AI question writer (generateQuizQuestions, the Assessment Studio's
+// AI panel), the AI paper maker (generateAssessment) and Capture class list
+// (extractClassListPages) are for trial, Pro and Max teachers (operator
+// decision, 2026-12-21). Free teachers, and ended plans, can still type their own
+// questions and preview the paper. Admins resolve to max above.
+async function assertPaidTeacherPlan(uid, message) {
+  const {plan} = await getUserPlanContext(uid);
+  if (!DOWNLOAD_PLANS.has(plan)) {
+    throw new HttpsError(
+      "permission-denied",
+      message || "Zed AI questions come with Pro. You can still type your own questions and preview the paper.",
+      {reason: "ai-locked", plan},
+    );
+  }
+  return plan;
+}
+
 async function getUserTeacherPlan(uid) {
   return (await getUserPlanContext(uid)).plan;
 }
@@ -433,6 +450,7 @@ module.exports = {
   getUserTeacherPlan,
   getUserPlanContext,
   assertCanDownloadTeacherFiles,
+  assertPaidTeacherPlan,
   DOWNLOAD_PLANS,
   assertAndIncrement,
   refundGeneration,

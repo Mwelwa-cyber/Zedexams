@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { canDownloadTeacherFiles, requireTeacherDownload, DOWNLOAD_PLANS } from './teacherDownloads'
+import { canDownloadTeacherFiles, requireTeacherDownload, requirePaidTeacherAi, DOWNLOAD_PLANS } from './teacherDownloads'
 import { paywall } from './paywall'
 
 // Word and PDF downloads are for trial, Pro and Max teachers (2026-12-21).
@@ -62,5 +62,18 @@ describe('requireTeacherDownload', () => {
     expect(shown).toHaveLength(1)
     expect(shown[0].reason).toBe('download-locked')
     expect(shown[0].ctx.tool).toBe('worksheet')
+  })
+})
+
+describe('requirePaidTeacherAi', () => {
+  afterEach(() => paywall.hide())
+
+  it('lets trial, Pro and Max use Zed and opens the ai-locked pop-up for Free', () => {
+    expect(requirePaidTeacherAi({ userProfile: { teacherPlan: 'pro' } })).toBe(true)
+    const shown = []
+    const off = paywall.subscribe((s) => { if (s) shown.push(s) })
+    expect(requirePaidTeacherAi({ userProfile: {} })).toBe(false)
+    off()
+    expect(shown[0].reason).toBe('ai-locked')
   })
 })

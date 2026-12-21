@@ -259,6 +259,10 @@ exports.buildQuizAiHandlers = (deps) => {
           "Only teachers and admins can generate quiz questions.",
         );
       }
+      // Free teachers and ended plans cannot use the Zed AI question writer
+      // (2026-12-21); it had no plan check, so it was unlimited for them.
+      // Lazy require: keeps the usage meter off this module's load path.
+      await require("./teacherTools/usageMeter").assertPaidTeacherPlan(request.auth.uid);
 
       const subject = cleanAiString(request.data?.subject, LIMITS.subject);
       const grade = cleanAiString(request.data?.grade, LIMITS.grade);

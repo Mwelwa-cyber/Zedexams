@@ -20,7 +20,7 @@ const viewport = vi.hoisted(() => ({ mobile: false }))
 vi.mock('../../../shared/hooks/useIsMobile', () => ({ default: () => viewport.mobile }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }

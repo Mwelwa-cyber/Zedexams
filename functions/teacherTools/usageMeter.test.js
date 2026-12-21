@@ -130,7 +130,7 @@ Module._load = function (request, ...rest) {
   return origLoad.call(this, request, ...rest);
 };
 
-const {assertAndIncrement, refundGeneration, quotaMessage, assertCanDownloadTeacherFiles} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration, quotaMessage, assertCanDownloadTeacherFiles, assertPaidTeacherPlan} = require("./usageMeter");
 
 // Path helpers mirroring the module under test.
 function yyyymm(d = new Date()) {
@@ -312,6 +312,15 @@ async function caught(promise) {
   ok("download lock: active Max may download", (await dl("d6")) === null);
   ok("download lock: admin may download", (await dl("d7")) === null);
   ok("download lock: old premium flags alone are refused", (await dl("d8")) instanceof HttpsError);
+
+  // Zed AI questions (2026-12-21): same plans, its own reason.
+  const ai = async (uid) => caught(assertPaidTeacherPlan(uid));
+  const a1 = await ai("d1");
+  ok("ai lock: Free is refused with reason=ai-locked", a1 instanceof HttpsError && a1.details.reason === "ai-locked");
+  ok("ai lock: active trial is allowed", (await ai("d2")) === null);
+  ok("ai lock: ended Pro is refused", (await ai("d5")) instanceof HttpsError);
+  ok("ai lock: active Max is allowed", (await ai("d6")) === null);
+  ok("ai lock: admin is allowed", (await ai("d7")) === null);
 
   Module._load = origLoad;
   console.log(`\n${passed} passed`);
