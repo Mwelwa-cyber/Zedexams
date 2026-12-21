@@ -1044,6 +1044,8 @@
     "test:android-manifest": "node scripts/test-android-manifest.mjs",
     "test:android-downloads": "node scripts/test-android-downloads.mjs",
     "test:android-study-widget": "node scripts/test-android-study-widget.mjs",
+    "test:android-quiz-widget": "node scripts/test-android-quiz-widget.mjs",
+    "test:quiz-widget-core": "node functions/dailyQuiz/quizWidgetCore.test.js",
     "test:crash-page-log": "node scripts/test-crash-page-log.mjs",
     "audit:colors": "node scripts/audit-hardcoded-colors.mjs",
     "audit:dark": "node scripts/audit-dark-surfaces.mjs",

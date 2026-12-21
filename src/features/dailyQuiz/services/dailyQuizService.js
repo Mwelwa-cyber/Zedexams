@@ -37,6 +37,7 @@ const fns = getFunctions(app, 'us-central1')
 export const TODAYS_QUIZ_TIMEOUT_MS = 20_000
 const getTodaysQuizCallable = httpsCallable(fns, 'getTodaysQuiz', { timeout: TODAYS_QUIZ_TIMEOUT_MS })
 const answerCallable = httpsCallable(fns, 'answerDailyQuizQuestion')
+const issueWidgetKeyCallable = httpsCallable(fns, 'issueQuizWidgetKey')
 
 /**
  * The last `getTodaysQuiz` call, kept so the quiz page can open on what
@@ -155,4 +156,15 @@ export async function getMyWeekEntry({ grade, weekId, uid }) {
     doc(db, 'leaderboards', String(grade), 'weeks', String(weekId), 'entries', String(uid)),
   )
   return snap.exists() ? { uid: snap.id, ...snap.data() } : null
+}
+
+/**
+ * A key for the Android "Question of the day" widget, which reads and answers
+ * Today's Quiz while the app is closed and so cannot use this app's sign-in.
+ * Returns `{ key, expiresAt, reissueAfterDays }`. The server keeps only the
+ * key's hash; the key itself goes straight to the widget and nowhere else.
+ */
+export async function issueQuizWidgetKey() {
+  const res = await issueWidgetKeyCallable()
+  return res?.data || null
 }

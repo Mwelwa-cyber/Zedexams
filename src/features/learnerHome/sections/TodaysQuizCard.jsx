@@ -23,6 +23,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getTodaysQuiz, buildDailyCard, DAILY_CARD_STATE } from '../../dailyQuiz'
 import { capture } from '../../../utils/analytics'
+import { recordLearning } from '../../../utils/learningDay'
 
 const SLOW_AFTER_MS = 6000
 const RETRY_DELAY_MS = 1500
@@ -66,6 +67,25 @@ export default function TodaysQuizCard() {
     })()
     return () => { cancelled = true; clearTimeout(slowTimer) }
   }, [])
+
+  // Today's Quiz can be finished on the home screen widget, which cannot
+  // write the learner's streak. Once Home sees today's finished attempt it
+  // records the day here; recordLearning pays the daily quiz once per date, so
+  // a quiz finished in the app (which already recorded it) changes nothing.
+  const finishedToday = Boolean(payload?.alreadyPlayed && payload?.result?.submittedAt && payload?.date)
+  useEffect(() => {
+    if (!finishedToday) return
+    const r = payload.result
+    const flag = `zx:daily-quiz-learning:${payload.date}`
+    try {
+      if (sessionStorage.getItem(flag)) return
+      sessionStorage.setItem(flag, '1')
+    } catch { /* storage blocked: record anyway, it is idempotent */ }
+    recordLearning({
+      kind: 'daily_quiz',
+      percentage: Number(r.total) > 0 ? (Number(r.correct) / Number(r.total)) * 100 : null,
+    })
+  }, [finishedToday, payload])
 
   const card = buildDailyCard(payload, { loading, slow, error })
 
