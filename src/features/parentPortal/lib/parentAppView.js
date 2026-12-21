@@ -23,6 +23,7 @@ const FEATURE_LABELS = {
   NOTES_OTHER_TERMS: 'notes for the other terms',
   NOTES_CONTINUE: 'to finish reading a note',
   NOTES_LISTEN: 'to listen to the notes read aloud',
+  AFTER_WIN: 'all the study notes, and to listen to them',
   LIVE_CHALLENGE: 'live challenges',
 }
 

@@ -47,6 +47,7 @@ import { validateQuizSubjectIntegrity } from '../../../../utils/quizSubjectInteg
 import { reportClientError } from '../../../../utils/clientErrorReporting'
 import { capture } from '../../../../utils/analytics'
 import { PAPER_SUBJECTS } from '../../../../config/curriculum'
+import { WIN, publishLearnerWin } from '../../../../shared/utils/learnerWins'
 import SeoHelmet from '../../../../shared/components/SeoHelmet'
 import Skeleton from '../../../../shared/components/Skeleton'
 import { useQuizDisplayPrefs } from '../../../../hooks/useQuizDisplayPrefs'
@@ -275,6 +276,9 @@ export default function PaperQuizPage() {
     const out = await attempt.submit({ questions: attempt.questions })
     if (!out.ok) return
     setScreen(SCREEN.RESULTS)
+    // A paper quiz earns no XP (nothing calls recordLearning), so it says it
+    // was finished here. Handed in blank is not a win.
+    if (Object.keys(attempt.answers).length) publishLearnerWin({ event: WIN.QUIZ })
     if (isExam(mode)) {
       setHistoryVersion((v) => v + 1)
       capture(

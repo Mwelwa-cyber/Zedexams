@@ -201,6 +201,7 @@ const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/My
 const LearnerSubscriptionPage = lazy(() => import('../features/subscription/pages/LearnerSubscriptionPage'))
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
+const WinUpgradeHost = lazy(() => import('../features/subscription/components/WinUpgradeHost'))
 const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
@@ -1224,6 +1225,12 @@ export default function App() {
               interstitial above: that one spoke to everyone who had not paid,
               on every visit. */}
           <PlanEndingPopup />
+          {/* The upgrade pop-up for a learner on the free plan, after they
+              finish a quiz or carry their streak on (owner request
+              2026-12-21). Never on a mount, a sign-in or a page change: it
+              needs a win, waits until the learner has left their results, and
+              asks the interruption budget. */}
+          <WinUpgradeHost />
         </Suspense>
       </div>
       </PlatformSettingsProvider>

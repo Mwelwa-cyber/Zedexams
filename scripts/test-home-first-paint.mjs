@@ -89,7 +89,7 @@ test('no lazy popup host shares the page <Suspense fallback={<PageLoader />}>', 
   }
   assert(close !== -1, 'could not find the end of the page Suspense')
   const inside = appCode.slice(open, close)
-  for (const host of ['PaywallHost', 'PostUpgradeContinuation', 'LockedFeatureModal', 'QuizLimitPopup', 'UnlockSheetHost', 'PlanEndingPopup', 'NativePlayBillingSync']) {
+  for (const host of ['PaywallHost', 'PostUpgradeContinuation', 'LockedFeatureModal', 'QuizLimitPopup', 'UnlockSheetHost', 'PlanEndingPopup', 'WinUpgradeHost', 'NativePlayBillingSync']) {
     assert(!new RegExp(`<${host}\\b`).test(inside),
       `<${host} /> is inside the page Suspense: its chunk would hold every page behind the loader. Give it its own <Suspense fallback={null}>.`)
   }

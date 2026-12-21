@@ -441,6 +441,8 @@
     "test:dashboard-v2-tour": "node src/features/dashboardV2/lib/onboardingTourCore.test.js",
     "test:welcome-first-win": "node src/shared/utils/welcomeFirstWinCore.test.js",
     "test:survey-core": "node src/shared/utils/surveyCore.test.js",
+    "test:learner-wins": "node src/shared/utils/learnerWins.test.js",
+    "test:win-upgrade-core": "node src/features/subscription/lib/winUpgradeCore.test.js",
     "test:studio-feedback-core": "node src/features/studioFeedback/lib/studioFeedbackCore.test.js",
     "test:whatsapp-help": "node src/shared/utils/whatsAppHelpCore.test.js",
     "test:studio-report": "node src/shared/utils/studioReportCore.test.js",

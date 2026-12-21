@@ -17,6 +17,9 @@
  *
  * The interruption budget is consulted BEFORE the first frame, not after: a
  * modal that flashes and then removes itself has already interrupted.
+ *
+ * Learners reach it through WinUpgradeHost (2026-12-21), which waits for the
+ * learner to leave their results first. No teacher surface opens it yet.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -31,8 +34,9 @@ import {
   useUnlockFlow,
 } from '../../../services/entitlements'
 import { capture } from '../../../utils/analytics'
+import '../learnerPopupTheme.css'
 
-const SURFACE = 'moment-of-win'
+export const SURFACE = 'moment-of-win'
 
 /**
  * @param {object} props
@@ -40,6 +44,8 @@ const SURFACE = 'moment-of-win'
  * @param {string} props.title          e.g. "5 days in a row"
  * @param {string} [props.body]
  * @param {string} [props.emoji]
+ * @param {string} [props.gate]         gate whose sheet the button opens
+ * @param {string} [props.cta]          the button's words
  * @param {() => void} [props.onClose]
  */
 export default function MomentOfWinModal({
@@ -47,6 +53,8 @@ export default function MomentOfWinModal({
   title,
   body = '',
   emoji = '🔥',
+  gate: gateProp = null,
+  cta = 'See plans',
   onClose,
 }) {
   const { planState } = useEntitlements()
@@ -63,8 +71,9 @@ export default function MomentOfWinModal({
   })
 
   const gate = useMemo(
-    () => (planState?.role === 'teacher' ? 'TEACHER_AI_GEN' : 'PAPER_OPEN'),
-    [planState?.role],
+    // Never PAPER_OPEN: past papers are free, so that sheet sells nothing.
+    () => gateProp || (planState?.role === 'teacher' ? 'TEACHER_AI_GEN' : 'AFTER_WIN'),
+    [gateProp, planState?.role],
   )
 
   useEffect(() => {
@@ -105,7 +114,7 @@ export default function MomentOfWinModal({
       aria-labelledby="moment-of-win-title"
     >
       <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={handleClose} aria-hidden="true" />
-      <div ref={panelRef} className="relative w-full max-w-xs animate-scale-in rounded-2xl theme-card p-5 text-center shadow-2xl">
+      <div ref={panelRef} className={`${planState?.role === 'teacher' ? '' : 'lhx-popup-proto '}relative w-full max-w-sm animate-scale-in rounded-2xl theme-card p-6 text-center shadow-2xl`}>
         {/* A real ✕, same visual weight as the CTA, present from the first frame. */}
         <button
           type="button"
@@ -117,22 +126,22 @@ export default function MomentOfWinModal({
         </button>
 
         <div className="text-4xl leading-none" aria-hidden="true">{emoji}</div>
-        <h2 id="moment-of-win-title" className="mt-2 font-display text-lg font-black theme-text">
+        <h2 id="moment-of-win-title" className="mt-3 font-display text-xl font-black theme-text">
           {title}
         </h2>
-        {body && <p className="mt-1 text-[12px] leading-relaxed theme-text-muted">{body}</p>}
+        {body && <p className="mt-2 text-sm leading-relaxed theme-text">{body}</p>}
 
         <button
           type="button"
           onClick={() => { requestUnlock(gate, { screen: SURFACE }); onClose?.() }}
-          className="mt-4 w-full rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-4 py-3 text-sm font-black text-white"
+          className="mt-5 min-h-[48px] w-full rounded-xl bg-[#C65A24] px-4 py-3 text-sm font-black text-white"
         >
-          Keep it going
+          {cta}
         </button>
         <button
           type="button"
           onClick={handleClose}
-          className="w-full bg-transparent px-4 py-2 text-[12px] font-bold theme-text-muted shadow-none"
+          className="mt-1 min-h-[44px] w-full bg-transparent px-4 py-2 text-sm font-bold theme-text-muted shadow-none"
         >
           Maybe later
         </button>

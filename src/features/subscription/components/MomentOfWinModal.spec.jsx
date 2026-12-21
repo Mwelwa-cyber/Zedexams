@@ -86,6 +86,17 @@ describe('the new-account grace applies to it too', () => {
   })
 })
 
+describe('the button', () => {
+  it('opens the sheet about notes and Listen, never the past-paper one', async () => {
+    settleBudget()
+    const onClose = vi.fn()
+    render(<MomentOfWinModal trigger="quiz_completed" title="Nice" onClose={onClose} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'See plans' }))
+    expect(capture).toHaveBeenCalledWith('lock_tapped', expect.objectContaining({ gate: 'AFTER_WIN' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+
 describe('dismissal', () => {
   it('offers a real ✕ from the first frame and records the dismissal', async () => {
     settleBudget()

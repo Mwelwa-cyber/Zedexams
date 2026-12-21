@@ -1804,8 +1804,11 @@ Two rules override everything else in this area:
   The subscription front door eagerly exports `UpgradeModal`; `PlanChip` and
   `LockedCard` are in `src/shared/components/`, `PaperContinueLock` in
   `features/papers/`, and `UnlockSheetHost` / `GraceRibbon` are lazy route
-  mounts in App.jsx. `MomentOfWinModal` exists and is tested but is **not
-  mounted** — it is Part 9 of the rollout and has no trigger site yet.
+  mounts in App.jsx. `MomentOfWinModal` opens for free-plan learners through
+  `WinUpgradeHost` (2026-12): after a finished quiz or a streak carried on
+  (`shared/utils/learnerWins`), once they have left the results and reached a
+  learner tab's front page. It gives way to `PlanEndingPopup`. Teachers have no
+  trigger site yet.
 - Prices are data (`src/config/plans.js`, joined to the checkout catalogue by
   `checkoutPlanId` and guarded by `test:entitlements`); the exam countdown is
   one constant (`src/config/examDates.js` ← `PSLE_2026.startsAt`, mirrored
