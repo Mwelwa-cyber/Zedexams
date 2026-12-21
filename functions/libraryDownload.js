@@ -76,6 +76,9 @@ const createLibraryDownloadTicket = onCall(
         "Server download isn't available for this document type yet.",
       );
     }
+    // Word and PDF downloads are for trial, Pro and Max teachers; a Free or
+    // ended plan gets no ticket (lazy require: see exportService.js).
+    await require("./teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
 
     const now = Date.now();
     const ref = await db.collection("downloadTickets").add({

@@ -44,6 +44,7 @@ import { curriculumSeedFromProfile, preferredDifficulty, preferredTermYear } fro
 import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
 import CreatedFromLessonPlanNotice from '../../../shared/components/CreatedFromLessonPlanNotice'
 import StudioAssignmentChangeNotice from '../../../shared/components/StudioAssignmentChangeNotice'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 /**
  * Homework Studio — short take-home practice grounded on the stored
@@ -307,6 +308,7 @@ export default function HomeworkStudio() {
   }
 
   function onExport(includeAnswers) {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'homework' })) return
     if (!homework) return
     const name = buildDownloadName({
       docType: includeAnswers ? 'Homework' : 'Homework (pupil)',
@@ -321,6 +323,7 @@ export default function HomeworkStudio() {
   }
 
   function onExportPdf(includeAnswers) {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'homework' })) return
     if (!homework) return
     const name = buildDownloadName({
       docType: includeAnswers ? 'Homework' : 'Homework (pupil)',

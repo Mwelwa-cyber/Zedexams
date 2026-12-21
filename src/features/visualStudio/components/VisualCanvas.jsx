@@ -16,6 +16,7 @@ import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 import { visualDraftKey, canvasSignature, buildVisualDraftPayload } from '../lib/visualDraftCore'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { bakeVisual, downloadBlob } from '../lib/visualCanvasRaster'
 import {
   LETTER_SEQUENCE, labelTextForVersion, assignLetters, answerKeyLines,
@@ -85,7 +86,7 @@ function withLetters(objects) {
 // teacher is picking up unsaved work; its state seeds everything below and its
 // `visual` arrives as the `visual` prop.
 export default function VisualCanvas({ visual, resume = null, onBack, onToast }) {
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, isAdmin } = useAuth()
   const navigate = useNavigate()
   const uid = currentUser?.uid
 
@@ -460,6 +461,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
   }
 
   async function downloadPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'visual_studio' })) return
     setBusy('pdf'); setError('')
     try {
       const { blob } = await bake(version)

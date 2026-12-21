@@ -45,6 +45,7 @@ import SbaTaskView from '../components/SbaTaskView'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
 import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import TopicSubtopicPicker from '../../../shared/components/TopicSubtopicPicker'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const TERMS = [
   { value: '', label: '— Term (optional) —' },
@@ -330,6 +331,7 @@ export default function SbaTaskStudio() {
   }
 
   async function onExport(includeAnswers) {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_task' })) return
     if (!task) return
     const name = buildDownloadName({
       docType: includeAnswers ? 'SBA Task' : 'SBA Task (learner)',
@@ -359,6 +361,7 @@ export default function SbaTaskStudio() {
   }
 
   async function onExportPdf(includeAnswers) {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_task' })) return
     if (!task) return
     const name = buildDownloadName({
       docType: includeAnswers ? 'SBA Task' : 'SBA Task (learner)',

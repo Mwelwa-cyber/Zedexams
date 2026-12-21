@@ -16,7 +16,7 @@ import MarkScheduleStudio from './MarkScheduleStudio.jsx'
 // runs (its syllabus data hooks are mocked) because (a)/(b) are about it.
 
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: {}, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 vi.mock('../../../contexts/PlatformSettingsContext', () => ({
   usePlatformSettings: () => ({ settings: { featureFlags: {} } }),

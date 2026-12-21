@@ -24,7 +24,7 @@ vi.mock('../../../utils/teacherTools', () => ({
 // AuthContext + the generation gate are stubbed to "allowed" so the studio's
 // own behaviour is what's under test (and firebase/config stays out of jsdom).
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: {}, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: () => ({ ensureCanGenerate: () => true }),

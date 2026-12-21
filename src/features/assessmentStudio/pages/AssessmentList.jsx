@@ -13,6 +13,7 @@ import { PAGE_SIZES } from '../../../utils/pagination/cursors'
 import { buildAssessmentName } from '../../../utils/downloadFilename'
 import { isFreePlanTeacher } from '../../../utils/teacherLibraryService'
 import { printAssessmentAsPdf, openPrintWindow } from '../../../utils/assessmentToPdf'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { summarizeImportReview } from '../../../utils/importReviewSummary.js'
 import {
   markAssessmentDeleted,
@@ -408,6 +409,12 @@ export default function AssessmentList() {
   }
 
   async function handleExport(assessment, format, mode, win = null) {
+    // Word and PDF downloads are for trial, Pro and Max teachers. The row
+    // opened the print window before calling here, so close it when locked.
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'assessment' })) {
+      try { win?.close() } catch { /* already gone */ }
+      return
+    }
     try {
       const questions = await getAssessmentQuestions(assessment.id)
       if (!questions || questions.length === 0) {

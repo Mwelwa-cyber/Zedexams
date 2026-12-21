@@ -1,0 +1,40 @@
+// Teacher Word and PDF downloads are a paid feature.
+//
+// Operator decision (2026-12-21): only a teacher on the free trial or on an
+// active Pro or Max plan may download a studio's work as a Word file or a PDF
+// (print included, because the browser's print dialog is how most studios make
+// their PDF). A Free teacher, and a teacher whose plan or trial has ended, can
+// still make, see and save their work; the download button opens the upgrade
+// pop-up instead.
+//
+// The plan comes from resolveTeacherPlan, which reads teacherPlan together
+// with its expiry (teacherPlanExpiresAt / teacherTrialEndsAt), the same rule
+// the server's usage meter uses. It deliberately does NOT use the library's
+// getLibraryAccessLevel, whose subscription flags are never cleared when a
+// plan ends.
+//
+// Admins (isAdmin from useAuth) can always download.
+
+import { resolveTeacherPlan } from './teacherPlans'
+import { paywall } from './paywall'
+
+export const DOWNLOAD_PLANS = Object.freeze(['trial', 'pro', 'max'])
+
+export function canDownloadTeacherFiles({ userProfile, isAdmin = false, now = new Date() } = {}) {
+  if (isAdmin) return true
+  return DOWNLOAD_PLANS.includes(resolveTeacherPlan(userProfile, now))
+}
+
+/**
+ * Call at the top of a Word / PDF / print handler:
+ *
+ *   if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'worksheet' })) return
+ *
+ * Returns true when the teacher may download. Otherwise it opens the
+ * 'download-locked' upgrade pop-up and returns false.
+ */
+export function requireTeacherDownload({ userProfile, isAdmin = false, tool = null, format = null } = {}) {
+  if (canDownloadTeacherFiles({ userProfile, isAdmin })) return true
+  paywall.show('download-locked', { feature: 'Word and PDF downloads', tool, format })
+  return false
+}

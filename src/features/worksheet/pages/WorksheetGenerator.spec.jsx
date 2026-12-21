@@ -35,7 +35,7 @@ vi.mock('../../../engines/export-engine/worksheetToPdf', () => ({ downloadWorksh
 
 // AuthContext + the generation gate stubbed to "allowed".
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: {}, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: () => ({ ensureCanGenerate: () => true }),

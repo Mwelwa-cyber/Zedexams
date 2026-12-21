@@ -42,6 +42,7 @@ import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicato
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 /**
  * Flashcard Generator — grid preview + keyboard-driven study mode + DOCX
@@ -278,11 +279,13 @@ export default function FlashcardGenerator() {
   }
 
   function onExport() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'flashcards' })) return
     if (!flashcards) return
     downloadFlashcardsDocx(flashcards, buildFilename(), { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
   }
 
   function onExportPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'flashcards' })) return
     if (!flashcards) return
     const filename = buildDownloadName({
       docType: 'Flashcards',

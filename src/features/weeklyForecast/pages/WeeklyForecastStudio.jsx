@@ -76,6 +76,7 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import ListTextarea from '../../../shared/components/ListTextarea'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 // The standardized curriculum selector's payload already carries the
 // canonical KB subject slug (`curr.subject`, e.g. 'mathematics'), which is the
@@ -724,6 +725,7 @@ export default function WeeklyForecastStudio() {
   })
 
   async function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'weekly_forecast' })) return
     if (!artifact) return
     const name = buildDownloadName({ docType: 'Weekly Forecast', grade, subject: subjectLabel, term: header.term, week: header.weekNumber })
     try {

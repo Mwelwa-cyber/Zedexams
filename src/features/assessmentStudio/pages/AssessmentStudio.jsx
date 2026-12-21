@@ -167,6 +167,7 @@ import { shouldBlockHydration } from '../lib/assessmentLoadGuard'
 
 import '../../../shared/styles/assessmentStudio.css'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 /* ------------------------------------------------------------------
  * Constants — kept compatible with library taxonomy and save schema.
@@ -2910,6 +2911,7 @@ export default function AssessmentStudio() {
   // same buildPaperLayout print window the library list uses), so the printed
   // paper matches the studio preview and the marking key prints with answers.
   async function handleExport(kind, mode = 'paper') {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'assessment' })) return
     // An unfinished paper must not reach Word, PDF, Print or the answer sheet —
     // a blank question prints as a blank numbered line with empty options, and
     // a teacher only discovers it after running off 40 copies. The message

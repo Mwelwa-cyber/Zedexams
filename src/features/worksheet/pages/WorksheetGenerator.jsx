@@ -50,6 +50,7 @@ import { curriculumSeedFromProfile, preferredDifficulty, preferredTermYear } fro
 import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
 import CreatedFromLessonPlanNotice from '../../../shared/components/CreatedFromLessonPlanNotice'
 import StudioAssignmentChangeNotice from '../../../shared/components/StudioAssignmentChangeNotice'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 /**
  * Worksheet Generator — pupil-facing worksheet + separate answer-key export.
@@ -352,6 +353,7 @@ export default function WorksheetGenerator() {
   }
 
   function onExportPupil() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'worksheet' })) return
     if (!worksheet) return
     const filename = buildFilename('worksheet')
     guardDownload(filename)
@@ -359,6 +361,7 @@ export default function WorksheetGenerator() {
   }
 
   function onExportAnswerKey() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'worksheet' })) return
     if (!worksheet) return
     const filename = buildFilename('answer_key')
     guardDownload(filename)
@@ -366,6 +369,7 @@ export default function WorksheetGenerator() {
   }
 
   function onExportPupilPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'worksheet' })) return
     if (!worksheet) return
     const filename = buildDownloadName({
       docType: 'Worksheet', grade: curr.grade, subject: curr.subjectLabel || curr.subject,
@@ -378,6 +382,7 @@ export default function WorksheetGenerator() {
   }
 
   function onExportAnswerKeyPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'worksheet' })) return
     if (!worksheet) return
     const filename = buildDownloadName({
       docType: 'Worksheet', grade: curr.grade, subject: curr.subjectLabel || curr.subject,

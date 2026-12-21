@@ -72,6 +72,7 @@ import SchemeTermPreview from '../components/SchemeTermPreview'
 import { toTopicSelectionPayload } from '../lib/schemeTermDivision'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const CALENDAR_YEARS = getCalendarYears()
 
@@ -551,6 +552,7 @@ export default function SchemeOfWorkGenerator() {
   }
 
   async function onExportDocx() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'scheme_of_work' })) return
     if (!scheme) return
     const name = buildDownloadName({
       docType: 'Scheme of Work',
@@ -573,6 +575,7 @@ export default function SchemeOfWorkGenerator() {
   }
 
   async function onExportPdf() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'scheme_of_work' })) return
     if (!scheme) return
     const name = buildDownloadName({
       docType: 'Scheme of Work',

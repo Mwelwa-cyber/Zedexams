@@ -33,6 +33,7 @@ import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { sbaPlannerDescriptor } from '../../../hooks/draft/descriptors/handBuilt'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
+import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const TONE_CLASSES = {
   slate: 'bg-slate-100 text-slate-600 border-slate-300',
@@ -219,6 +220,7 @@ export default function SbaYearPlanner() {
   })
 
   async function onExport() {
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_planner' })) return
     if (!plan) return
     const name = buildDownloadName({ docType: 'SBA Year Plan', grade, subject, topic: header.className || header.year })
     try {

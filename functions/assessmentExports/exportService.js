@@ -287,6 +287,10 @@ const requestAssessmentExport = onCall(
     const {db, uid, assessment, questions} = await authorizeAndLoad(request);
     const typeCfg = core.resolveExportType(request.data?.exportType);
     if (!typeCfg) throw new HttpsError("invalid-argument", "Unknown export type.");
+    // Word and PDF downloads are for trial, Pro and Max teachers. Checked
+    // before anything is rendered or a ticket is minted (lazy require keeps
+    // the usage meter off this module's load path for the node tests).
+    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
     // BEFORE ensureExport, which is where the lease is taken, the document is
     // rendered, the object is uploaded and the ticket is minted. A refusal from
     // here therefore writes nothing, uploads nothing, mints no ticket and
@@ -305,6 +309,10 @@ const getAssessmentExportStatus = onCall(
     const {db, uid, assessment, questions} = await authorizeAndLoad(request);
     const typeCfg = core.resolveExportType(request.data?.exportType);
     if (!typeCfg) throw new HttpsError("invalid-argument", "Unknown export type.");
+    // Word and PDF downloads are for trial, Pro and Max teachers. Checked
+    // before anything is rendered or a ticket is minted (lazy require keeps
+    // the usage meter off this module's load path for the node tests).
+    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
     // Gated too, even though this callable generates nothing: it MINTS TICKETS
     // for cached objects. Exports written before this gate existed are still
     // sitting in Storage, and a paper that is blocked today may well have a
