@@ -1,0 +1,25 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": "ZedExams",
+    "identifier": "zedexams.com",
+    "documentationUrl": "https://zedexams.com/llms.txt",
+    "logoUrl": "https://zedexams.com/zedexams-logo.png"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:zedexams.com:site:llms-txt",
+      "displayName": "ZedExams site guide for AI agents (llms.txt)",
+      "type": "text/markdown",
+      "url": "https://zedexams.com/llms.txt",
+      "description": "Plain-text overview of ZedExams, a CBC-aligned learning platform for Zambian learners and teachers, with links to its public pages: pricing, past papers, games, grade packs, blog and legal pages.",
+      "representativeQueries": [
+        "What does ZedExams offer Zambian Grade 7 learners?",
+        "Where can I find ECZ past papers on ZedExams?",
+        "How much does a ZedExams subscription cost in ZMW?",
+        "What AI tools does ZedExams have for teachers?"
+      ],
+      "tags": ["education", "zambia", "ecz", "cbc", "exam-preparation"]
+    }
+  ]
+}
