@@ -24,7 +24,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 
-const ADULT = { id: 'learner-1', role: 'learner', isMinor: false }
+// The strip is for teachers now; learners get the pop-up (see the last test).
+const ADULT = { id: 'teacher-1', role: 'teacher' }
+const LEARNER = { id: 'learner-1', role: 'learner', isMinor: false }
 const CHILD = { id: 'learner-2', role: 'learner' }
 
 let mockAuth = { userProfile: ADULT }
@@ -92,24 +94,16 @@ describe('SubscriptionStatusBanner', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  describe('an under-18 learner on the web — a parent pays', () => {
-    beforeEach(() => { mockAuth = { userProfile: CHILD } })
-
-    it('is shown the normal strip, not the ask-a-grown-up one', () => {
-      renderBanner()
-      expect(screen.getByText('Expired Subscription')).toBeInTheDocument()
-      expect(screen.queryByText(/Ask a grown-up/i)).toBeNull()
-    })
-  })
-
-  describe('an under-18 learner in the Android build', () => {
-    beforeEach(() => { mockAuth = { userProfile: CHILD }; mockNative = true })
-
-    it('is shown the normal strip and goes to the plan page — Google Play owns the sheet', () => {
-      renderBanner()
-      expect(screen.getByText('Expired Subscription')).toBeInTheDocument()
-      expect(screen.queryByText(/Ask a grown-up/i)).toBeNull()
-    })
+  it('is never shown to a learner, adult or child, on the web or in the app: the pop-up tells them', () => {
+    for (const profile of [LEARNER, CHILD]) {
+      for (const native of [false, true]) {
+        mockAuth = { userProfile: profile }
+        mockNative = native
+        const { container, unmount } = renderBanner()
+        expect(container).toBeEmptyDOMElement()
+        unmount()
+      }
+    }
   })
 
   it('stands down while a shell has claimed the reminder slot (no second copy under the sidebar)', () => {

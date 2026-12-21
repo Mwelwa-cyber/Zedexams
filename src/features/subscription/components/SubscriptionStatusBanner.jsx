@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
-import { SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
+import { AUDIENCE, SUB_STATUS, audienceForProfile } from '../../../engines/payment-engine/subscriptionStatus'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { useReminderHostClaimed } from '../../../shared/utils/reminderHost'
 import Icon from '../../../shared/components/Icon'
@@ -33,6 +33,12 @@ export default function SubscriptionStatusBanner() {
   })
 
   if (!userProfile) return null
+  // Learners are not shown this strip (2026-12-21). It sat at the very top of
+  // the screen, and next to the grace ribbon it read "Expired Subscription"
+  // and "3 days of access left" at once. The owner chose a pop-up instead: an
+  // ended plan is told by PlanEndingPopup's 'ended' step, once a day, and the
+  // free plan by the learner shell's in-page card (PlanReminder).
+  if (audienceForProfile(userProfile) === AUDIENCE.LEARNER) return null
   // A shell that lays out its own chrome (the learner shell) draws this inside
   // its page column, where its sidebar cannot cover it. See reminderHost.js.
   if (shellOwnsReminder) return null

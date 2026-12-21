@@ -201,7 +201,6 @@ const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/My
 const LearnerSubscriptionPage = lazy(() => import('../features/subscription/pages/LearnerSubscriptionPage'))
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
-const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
 const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
@@ -602,13 +601,11 @@ export default function App() {
       <AnnouncementBanner />
       <AndroidUpdateBanner />
       {/* Subscription status strip — "Free Plan" / "Expired Subscription"
-          for users who still need to upgrade. Self-hides for Pro/Trial and
-          on marketing/auth/immersive routes. */}
+          for teachers who still need to upgrade. Self-hides for Pro/Trial,
+          on marketing/auth/immersive routes, and for every learner: an ended
+          learner plan is a once-a-day pop-up (PlanEndingPopup) instead. The
+          3-day grace ribbon that sat under it is gone with the grace window. */}
       <SubscriptionStatusBanner />
-      {/* Days 0–3 after expiry — a thin amber bar, not a barrier. Everything
-          stays unlocked during grace; this is the fade that replaced the wall.
-          Self-hides outside the grace window and on immersive routes. */}
-      <Suspense fallback={null}><GraceRibbon /></Suspense>
       {/* The ONE offline notice: a small pill in the bottom corner for offline
           and the sync states (syncing / updating / waiting to sync / saved
           offline). Hidden when fully online + synced. It replaced a bar across

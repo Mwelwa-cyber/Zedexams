@@ -48,8 +48,19 @@ export const AGE_BAND = Object.freeze({
   ADULT: 'adult',
 })
 
-/** Days of full access after a subscription expires. */
-export const GRACE_DAYS = 3
+/**
+ * Days of full access after a subscription expires: none (2026-12).
+ *
+ * It was 3, and the app said so ("3 days of access left — everything still
+ * works") while the quizzes, exams, notes and Listen all lock the moment the
+ * plan ends (hasPremiumAccess, and the same strict expiry in firestore.rules
+ * and storage.rules). A learner whose plan had just ended saw "Expired
+ * Subscription" and "3 days of access left" at the top of the same screen,
+ * over a locked note. The plan ends when it ends, so the reminders now say
+ * that. Kept as a constant so the window can come back in ONE place — and if
+ * it does, the access checks above have to grant it too, or the words lie.
+ */
+export const GRACE_DAYS = 0
 
 /**
  * Is this a teacher inside the free teacher trial (functions/teacherTrial/)?

@@ -21,6 +21,10 @@
  *
  * Each step shows once on this device: "Renew now" and "Remind me later" both
  * mark it shown, and the next step (or the next plan period) shows afresh.
+ *
+ * After the end, a learner gets the 'ended' step ("Your subscription has
+ * expired") once a day until they renew. The owner chose this pop-up on
+ * 2026-12-21 in place of the two strips at the top of the screen.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'

@@ -1,7 +1,7 @@
 /**
  * reminderHost — who is drawing the plan reminder on this screen.
  *
- * The app-root plan strips (SubscriptionStatusBanner, GraceRibbon) sit ABOVE
+ * The app-root plan strip (SubscriptionStatusBanner) sits ABOVE
  * the routed page in the document flow. That is fine on a plain page and wrong
  * inside the learner shell: from 1000px the shell's fixed 250px sidebar is
  * painted over the strip's left edge, so a learner read "…estore your ZedExams

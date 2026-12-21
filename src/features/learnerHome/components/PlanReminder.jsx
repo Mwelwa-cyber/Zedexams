@@ -1,5 +1,11 @@
 /**
- * PlanReminder — the learner shell's own plan reminder (expired, grace, free).
+ * PlanReminder — the learner shell's own plan reminder (the free plan).
+ *
+ * An ENDED plan is not told here any more (2026-12-21): the owner chose a
+ * pop-up for it (PlanEndingPopup's 'ended' step, once a day), in place of the
+ * strips at the top of the screen. The 3-day grace card is gone with the grace
+ * window itself (planState GRACE_DAYS = 0): it said "everything still works"
+ * while the notes and quizzes were already locked.
  *
  * It lives INSIDE the page column, between the shell's banners and the page,
  * and that placement is the whole fix. The app-root strip it replaces sat
@@ -38,7 +44,6 @@ import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibili
 import { claimReminderHost } from '../../../shared/utils/reminderHost'
 
 export const DISMISS_KEY = 'zedexams.planReminder.hiddenOn'
-const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 /** Local calendar day, YYYY-MM-DD — "today" is the learner's, not UTC's. */
 export function localDayKey(now = new Date()) {
@@ -56,33 +61,13 @@ function hiddenToday() {
  * The one decision: which reminder (if any) this account sees.
  * Pure so the three states and their precedence are testable without a DOM.
  *
- * @returns {null | {tone:'grace'|'expired'|'free', icon:string, title:string, sub:string, cta:string}}
+ * @returns {null | {tone:'free', icon:string, title:string, sub:string, cta:string}}
  */
-export function resolvePlanReminder({ planStatus, graceEndsAt, subStatus, shouldRemind, now = Date.now() }) {
-  if (planStatus === PLAN_STATUS.GRACE) {
-    const daysLeft = graceEndsAt
-      ? Math.max(0, Math.ceil((new Date(graceEndsAt).getTime() - now) / MS_PER_DAY))
-      : null
-    return {
-      tone: 'grace',
-      icon: '⏳',
-      title: 'Your plan has ended',
-      sub: daysLeft != null
-        ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} of access left — everything still works.`
-        : 'Everything still works while you renew.',
-      cta: 'Renew',
-    }
-  }
+export function resolvePlanReminder({ planStatus, subStatus, shouldRemind }) {
   if (!shouldRemind) return null
-  if (subStatus === SUB_STATUS.EXPIRED) {
-    return {
-      tone: 'expired',
-      icon: '🔒',
-      title: 'Your plan has expired',
-      sub: 'Renew to get your full quizzes, past papers and results back.',
-      cta: 'Renew',
-    }
-  }
+  // An ended plan (or the old grace state): the pop-up says it, once a day.
+  if (planStatus === PLAN_STATUS.GRACE || planStatus === PLAN_STATUS.EXPIRED) return null
+  if (subStatus === SUB_STATUS.EXPIRED) return null
   return {
     tone: 'free',
     icon: '✨',
@@ -110,7 +95,6 @@ export default function PlanReminder() {
 
   const reminder = resolvePlanReminder({
     planStatus: planState?.status,
-    graceEndsAt: planState?.graceEndsAt,
     subStatus: status,
     shouldRemind,
   })
