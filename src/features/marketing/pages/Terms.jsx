@@ -28,7 +28,7 @@ export default function Terms() {
         description="The terms governing how learners, teachers and schools use ZedExams, including AI-output disclaimers and how to cancel."
         path="/terms"
       />
-      <LegalLayout title="Terms & Conditions" lastUpdated="29 July 2026">
+      <LegalLayout title="Terms & Conditions" lastUpdated="21 December 2026">
       <P>
         Welcome to ZedExams. These Terms & Conditions ("Terms") govern your use of
         zedexams.com and any associated mobile or desktop apps (the "Service"). By creating

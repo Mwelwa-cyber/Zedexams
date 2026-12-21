@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
         description="How ZedExams collects, uses and protects learner, teacher and school data, including children's-data handling under the Zambia Data Protection Act."
         path="/privacy"
       />
-      <LegalLayout title="Privacy Policy" lastUpdated="29 July 2026">
+      <LegalLayout title="Privacy Policy" lastUpdated="21 December 2026">
       <P>
         ZedExams ("we", "us", "our") provides an online learning platform for Zambian
         upper-primary learners (Grades 4–7, currently open to Grade 7 while the other
@@ -277,7 +277,9 @@ export default function PrivacyPolicy() {
         PostHog profile and its associated events. We may retain a limited amount of data
         where the law or our accounting obligations require it (for example, payment/invoice
         records kept for the statutory period); any such data is no longer linked to your
-        profile. This action cannot be undone.
+        profile. A teacher account is deleted straight away and this cannot be undone. A
+        learner account can be cancelled in the app during its 30 days; once it is deleted,
+        this cannot be undone.
       </P>
 
       <H2>8. Your rights</H2>
