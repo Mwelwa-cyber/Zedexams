@@ -19,7 +19,7 @@
  * is called inside the press itself so phones and the Android webview
  * allow the sound.
  */
-import { createContext, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { createContext, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
   activeWordIndex,
   alignWords,
@@ -42,7 +42,14 @@ const SKIP = '[aria-hidden="true"], .lhx-mixed, script, style'
 
 const timingCache = new Map()
 
-async function loadTimings(url) {
+/** `source`: the timings file's address, or its data (a downloaded reading). */
+async function loadTimings(source) {
+  if (source && typeof source === 'object') {
+    const own = parseReadingWords(source)
+    if (!own) throw new Error('timings empty')
+    return own
+  }
+  const url = source
   if (timingCache.has(url)) return timingCache.get(url)
   const res = await fetch(url)
   if (!res.ok) throw new Error(`timings ${res.status}`)
@@ -52,12 +59,11 @@ async function loadTimings(url) {
   return words
 }
 
-/** Frees the object URLs a downloaded or device-kept reading plays from. */
+const isBlobUrl = (u) => typeof u === 'string' && u.startsWith('blob:')
+
+/** Frees the object URL a downloaded or device-kept reading plays from. */
 function revoke(s) {
-  if (typeof URL?.revokeObjectURL !== 'function') return
-  for (const u of [s?.audio, s?.words]) {
-    if (typeof u === 'string' && u.startsWith('blob:')) URL.revokeObjectURL(u)
-  }
+  if (typeof URL?.revokeObjectURL === 'function' && isBlobUrl(s?.audio)) URL.revokeObjectURL(s.audio)
 }
 
 export function highlightSupported() {
@@ -146,7 +152,13 @@ export const ReadFocusContext = createContext(null)
  * `readFromElement(el)`: start at that element's words (a deliberate
  * "Read from here" press, so it works either way).
  */
-export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, startAt = null, resumeLabel = null, onStart = null, locked = false, onLocked = null, ref = null }) {
+export default function ReadAlong({ reading: given, getRoots, onMissing, onLeaveCard, startAt = null, resumeLabel = null, onStart = null, locked = false, onLocked = null, ref = null }) {
+  // The note is checked against the server on every open, and comes back as
+  // a new object with the same reading in it. Only a reading that really
+  // differs may count as a new one: the player drops its sound and timings
+  // for that, which in the middle of listening loses the highlight.
+  const readingKey = given ? JSON.stringify(given) : ''
+  const reading = useMemo(() => (readingKey ? JSON.parse(readingKey) : null), [readingKey])
   const audioRef = useRef(null)
   // Where the sound and timings play from. A reading kept in the locked
   // Storage folder (`audioPath`) has none until it is downloaded or found
@@ -193,7 +205,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
     })
     return () => {
       alive = false
-      // The object URLs (from the device's copy or a download) belong to
+      // The object URL (from the device's copy or a download) belongs to
       // this reading only.
       const s = srcRef.current
       srcRef.current = null
@@ -347,6 +359,9 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
       if (Math.abs(a.currentTime - t) > 0.3) a.currentTime = t
       return
     }
+    // A downloaded reading is in memory already: there is nothing to fetch
+    // again, and the site's security policy refuses to fetch a blob: address.
+    if (isBlobUrl(srcRef.current?.audio)) { a.currentTime = t; return }
     if (blobRef.current || typeof fetch !== 'function' || typeof URL?.createObjectURL !== 'function') return
     blobRef.current = true
     a.pause()

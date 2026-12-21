@@ -163,16 +163,16 @@ describe('Listen is part of the paid note', () => {
     expect(downloadReading).toHaveBeenCalledWith(LOCKED_READING)
     expect(playSpy).not.toHaveBeenCalled()
     expect(screen.getByTestId('listen-download')).toHaveTextContent('Downloading the reading')
-    await act(async () => { finish({ audio: 'blob:audio', words: 'blob:words' }) })
+    await act(async () => { finish({ audio: 'blob:audio', words: TIMINGS }) })
     expect(screen.queryByTestId('listen-download')).toBeNull()
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     expect(document.querySelector('audio').getAttribute('src')).toBe('blob:audio')
-    expect(fetch).toHaveBeenCalledWith('blob:words')
+    expect(fetch).not.toHaveBeenCalled()
     expect(playSpy).toHaveBeenCalledTimes(1)
   })
 
   it('a reading already on the device plays on the first press, without data', async () => {
-    cachedReading.mockImplementation(() => Promise.resolve({ audio: 'blob:kept', words: 'blob:kept-words' }))
+    cachedReading.mockImplementation(() => Promise.resolve({ audio: 'blob:kept', words: TIMINGS }))
     await act(async () => { renderEngine({ reading: LOCKED_READING }) })
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     expect(downloadReading).not.toHaveBeenCalled()
@@ -185,9 +185,59 @@ describe('Listen is part of the paid note', () => {
     renderEngine({ reading: LOCKED_READING })
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     expect(screen.getByTestId('listen-download')).toHaveTextContent('The download did not finish')
-    downloadReading.mockImplementationOnce(() => Promise.resolve({ audio: 'blob:a', words: 'blob:w' }))
+    downloadReading.mockImplementationOnce(() => Promise.resolve({ audio: 'blob:a', words: TIMINGS }))
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     expect(downloadReading).toHaveBeenCalledTimes(2)
+  })
+
+  // The live site's Content-Security-Policy refuses fetch() of a blob:
+  // address (connect-src in firebase.json), so a downloaded reading must
+  // highlight and start from a tapped word without fetching anything.
+  it('a downloaded reading highlights the word and starts from a tapped word, fetching nothing', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class { constructor(...r) { this.ranges = r } })
+    cachedReading.mockImplementation(() => Promise.resolve({ audio: 'blob:kept', words: TIMINGS }))
+    const blocks = [{ id: 'p1', type: 'paragraph', text: 'A conjunction is a joining word.' }]
+    await act(async () => {
+      render(
+        <MemoryRouter>
+          <ReaderEngine note={{ title: 'Test' }} blocks={blocks} reading={LOCKED_READING} onBack={vi.fn()} />
+        </MemoryRouter>,
+      )
+    })
+    const audio = document.querySelector('audio')
+    const times = []
+    Object.defineProperty(audio, 'currentTime', { get: () => times.at(-1) ?? 0.4, set: (v) => { times.push(v) }, configurable: true })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { fireEvent(audio, new Event('playing')) })
+    expect(CSS.highlights.get('zx-read-along').ranges[0].toString()).toBe('conjunction')
+
+    const node = document.createTreeWalker(screen.getByText('A conjunction is a joining word.'), NodeFilter.SHOW_TEXT).nextNode()
+    document.caretRangeFromPoint = () => ({ startContainer: node, startOffset: 21 })
+    await act(async () => { fireEvent.click(node.parentElement, { clientX: 5, clientY: 5 }) })
+    delete document.caretRangeFromPoint
+    expect(times.at(-1)).toBeCloseTo(1.35) // "joining"
+    expect(screen.getByTestId('listen-caption')).not.toHaveTextContent('could not play')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('the note coming back from the server with the same reading leaves the player alone', async () => {
+    cachedReading.mockImplementation(() => Promise.resolve({ audio: 'blob:kept', words: TIMINGS }))
+    const page = (reading) => (
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Test' }} blocks={CONJUNCTIONS_BLOCKS} reading={reading} onBack={vi.fn()} />
+      </MemoryRouter>
+    )
+    let view
+    await act(async () => { view = render(page(LOCKED_READING)) })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { view.rerender(page({ ...LOCKED_READING })) })
+    expect(cachedReading).toHaveBeenCalledTimes(1)
+    const audio = document.querySelector('audio')
+    Object.defineProperty(audio, 'currentTime', { value: 1.5, configurable: true, writable: true })
+    act(() => { fireEvent(audio, new Event('playing')) })
+    expect(screen.getByTestId('listen-caption').querySelector('.is-on')).toHaveTextContent('joining')
   })
 })
 
