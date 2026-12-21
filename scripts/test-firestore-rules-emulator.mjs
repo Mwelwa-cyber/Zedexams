@@ -1119,6 +1119,26 @@ async function main() {
     }))
   })
 
+  await test('self-create cannot mint paid generation credits', async () => {
+    // usageMeter.js spends generationCredits to bypass the plan/daily cap,
+    // tools with a Free limit of 0 included. The update rule pinned the field;
+    // the create rule did not, so a crafted signup could start with credits.
+    const newUid = 'rogue_credits_signup'
+    const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+    await assertFails(setDoc(doc(newCtx, 'users', newUid), {
+      role: 'teacher',
+      ageConfirmed18Plus: true,
+      ...SIGNUP_DEFAULTS,
+      generationCredits: 999999,
+    }))
+    await assertFails(setDoc(doc(newCtx, 'users', newUid), {
+      role: 'teacher',
+      ageConfirmed18Plus: true,
+      ...SIGNUP_DEFAULTS,
+      generationCreditsUpdatedAt: new Date(),
+    }))
+  })
+
   await test('self-update cannot promote role', async () => {
     await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { role: 'admin' }))
   })

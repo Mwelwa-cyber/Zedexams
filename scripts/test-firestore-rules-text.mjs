@@ -260,6 +260,9 @@ test('user create pins paid-portal / referral / lifecycle fields', () => {
     // Lifetime/comp grant + learner trial: a crafted signup with
     // subscriptionLifetime: true would be premium the day it first pays.
     'subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry',
+    // Paid generation top-ups: usageMeter.js spends one whenever a cap
+    // would block, so a signup minting them opened every paid AI tool.
+    'generationCredits', 'generationCreditsUpdatedAt',
   ]
   for (const f of MUST_PIN) {
     assert(
