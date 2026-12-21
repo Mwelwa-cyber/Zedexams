@@ -21,7 +21,7 @@ import ReaderEngine from '../reader/ReaderEngine'
 import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
 import { readingForNote, wordClipFor } from '../reader/noteReadings'
 import { SITE_ORIGIN, isNativePlatform } from '../../../utils/runtime'
-import { useEntitlements, useUnlockFlow } from '../../../services/entitlements'
+import { useUnlockFlow } from '../../../services/entitlements'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resolveNotePreview } from '../lib/notePreview'
 import NoteContinueLock from '../components/NoteContinueLock'
@@ -64,14 +64,20 @@ function NoteRead({ id }) {
   const goUp = useGoUp('/notes')
   const [searchParams, setSearchParams] = useSearchParams()
   const { note, loading, error } = useOfflineNote(id)
-  const { planState } = useEntitlements()
-  // The quiz runner opens a note's quiz only for this same flag (or a demo
-  // quiz, which note quizzes never are), and the Firestore rules hold its
-  // questions to the same check. The note itself unlocks on planState, which
-  // also covers the 3-day grace after a plan ends, so a learner in grace
-  // could read the whole note, tap the quiz and be sent to the quiz list.
+  // ONE check opens the whole note, its end quiz, the quizzes and the exams:
+  // AuthContext's canAccessFullContent (hasPremiumAccess). The quiz runner
+  // opens a note's quiz only for this flag, and the Firestore rules hold its
+  // questions to the same check (hasValidEntitlement).
+  //
+  // The note used to unlock on planState.unlocked instead, which stays true
+  // for the 3 grace days after a plan ends, and also for a paid flag with no
+  // expiry date saved. So a learner whose plan had ended met the 30-question
+  // limit on quizzes and a locked exam, yet still read every note in full,
+  // the ones saved for offline included. Reading the same flag as the quizzes
+  // means a note locks the moment the quizzes do, online or offline.
   const { canAccessFullContent } = useAuth()
-  const quizOpen = Boolean(canAccessFullContent)
+  const fullAccess = Boolean(canAccessFullContent)
+  const quizOpen = fullAccess
   const { requestUnlock } = useUnlockFlow()
 
   // Which doorway the learner is standing in. Seeded from `?mode=` (the
@@ -102,13 +108,14 @@ function NoteRead({ id }) {
     [note],
   )
 
-  // Free preview: a learner without a paid plan reads the first sections and
-  // meets the lock at the end of them (NOTES_CONTINUE). `planState.unlocked`
-  // already covers paid, grace, lifetime and staff accounts.
+  // Free preview: a learner without an active plan (never paid, or a plan
+  // that has ended) reads the first sections and meets the lock at the end
+  // of them (NOTES_CONTINUE). Paid, trial, lifetime and staff accounts read
+  // the whole note.
   const fullMaxStep = useMemo(() => (studyData ? assignRevealSteps(studyData).maxStep : 0), [studyData])
   const preview = useMemo(
-    () => resolveNotePreview(fullMaxStep, planState?.unlocked),
-    [fullMaxStep, planState?.unlocked],
+    () => resolveNotePreview(fullMaxStep, fullAccess),
+    [fullMaxStep, fullAccess],
   )
 
   // The sections this learner may pace through (a locked note stops at

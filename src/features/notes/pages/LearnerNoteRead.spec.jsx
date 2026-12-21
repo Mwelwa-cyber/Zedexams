@@ -46,12 +46,14 @@ vi.mock('../hooks/useNoteResume', async () => {
     }),
   }
 })
+// Whether the learner's plan is active (AuthContext's canAccessFullContent).
 // Paid by default; individual tests flip it to exercise the free preview.
-let mockUnlocked = true
-// Whether the learner's plan opens quizzes (AuthContext's
-// canAccessFullContent). Notes can stay open without it, during the grace
-// days after a plan ends.
+// One flag opens the whole note, its end quiz, quizzes and exams alike.
 let mockFullAccess = true
+// planState.unlocked stays true for the grace days after a plan ends. The
+// note no longer reads it: a test sets it true with mockFullAccess false to
+// prove an ended plan still locks the note.
+let mockUnlocked = true
 const requestUnlock = vi.fn()
 vi.mock('../../../services/entitlements', () => ({
   useEntitlements: () => ({ planState: { unlocked: mockUnlocked } }),
@@ -122,10 +124,11 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     recordProgress.mockClear()
     window.localStorage.clear()
     mockUnlocked = true
+    mockFullAccess = true
   })
 
   it('a non-paying learner reads the free sections, meets the lock, and is not recorded as completing', () => {
-    mockUnlocked = false
+    mockFullAccess = false
     renderAt('/notes/note-1')
     expect(trackedNote()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
@@ -182,6 +185,18 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeNull()
   })
+
+  it('a learner whose plan has ended meets the lock too, even in the grace days', () => {
+    // planState still says unlocked during grace; quizzes and exams are
+    // already closed, so the note must close with them.
+    mockUnlocked = true
+    mockFullAccess = false
+    renderAt('/notes/note-1')
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect(screen.getByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeNull()
+  })
 })
 
 describe('LearnerNoteRead — up next', () => {
@@ -190,6 +205,7 @@ describe('LearnerNoteRead — up next', () => {
     nextSubjectNote.mockReset()
     window.localStorage.clear()
     mockUnlocked = true
+    mockFullAccess = true
     mockCompleted = new Set(['note-9'])
     mockSubjectNotes = [{ id: 'note-1' }, { id: 'note-2' }]
   })
@@ -224,7 +240,7 @@ describe('LearnerNoteRead — up next', () => {
   })
 
   it('a locked preview ends at the lock, with no next note asked for', async () => {
-    mockUnlocked = false
+    mockFullAccess = false
     nextSubjectNote.mockReturnValue({ id: 'note-2', title: 'Adverbs' })
     renderAt('/notes/note-1?mode=revise')
     expect(await screen.findByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
@@ -239,6 +255,7 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
     recordStep.mockClear()
     window.localStorage.clear()
     mockUnlocked = true
+    mockFullAccess = true
     mockRemote = null
   })
   afterEach(() => { mockNoteState = null; mockRemote = null })
@@ -322,14 +339,16 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
     mockFullAccess = false
     requestUnlock.mockClear()
     try {
+      // A short note (two sections) is free to read in full, so a learner
+      // without an active plan reaches its end quiz, which stays locked.
+      const shortNote = CONJUNCTIONS_BLOCKS.slice(0, CONJUNCTIONS_BLOCKS.findIndex((b) => b.id === 'h3'))
       mockNoteState = {
-        note: { ...NOTE, blocks: [...CONJUNCTIONS_BLOCKS, { id: 'qz', type: 'quiz', quizId: 'quiz-9', quizTitle: 'Conjunctions quiz', questionCount: 5 }] },
+        note: { ...NOTE, blocks: [...shortNote, { id: 'qz', type: 'quiz', quizId: 'quiz-9', quizTitle: 'Conjunctions quiz', questionCount: 5 }] },
         loading: false,
         error: null,
       }
       renderAt('/notes/note-1')
       fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
-      fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
       fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
       const card = screen.getByTestId('end-quiz')
       expect(card).toHaveTextContent(/needs an active plan/i)
