@@ -68,7 +68,7 @@ export default function Terms() {
       <H2>4. Teacher verification & content</H2>
       <UL>
         <li>To publish content visible to learners, teachers must complete the verification flow by providing their school name and proof of teaching status — for example a teaching certificate or a Teaching Council of Zambia (TCZ) registration document. We do not ask for your NRC or any other government ID number. We may contact your school to confirm your status.</li>
-        <li>You're responsible for the accuracy of any lesson plans, worksheets, quizzes, or other content you publish through ZedExams.</li>
+        <li>You're responsible for the accuracy of any lesson plans, assessment papers, quizzes, or other content you publish through ZedExams.</li>
         <li>You retain ownership of original content you create, and grant ZedExams a non-exclusive licence to host and serve it as part of the Service.</li>
         <li>We may remove content that breaks these Terms or any law.</li>
       </UL>
@@ -77,7 +77,7 @@ export default function Terms() {
       <P>
         ZedExams uses third-party AI models (e.g. Anthropic Claude, OpenAI, Google Gemini) to power
         the teacher generators, answer explanations and marking. AI output can be inaccurate, biased, or out of date.
-        Always review AI-generated lesson plans, worksheets, and answers before using them
+        Always review AI-generated lesson plans, papers, and answers before using them
         in a classroom or relying on them for important decisions. ZedExams is not
         responsible for harm caused by uncritical use of AI output.
       </P>
@@ -85,7 +85,8 @@ export default function Terms() {
       <H2>6. Pricing & payment</H2>
       <UL>
         <li>Some features are free; some require an upgrade. We'll show the price clearly before you pay.</li>
-        <li>Payments are processed by third parties (e.g. MTN MoMo). Their terms apply to the payment itself.</li>
+        <li>Payments are processed by third parties: Lenco (MTN, Airtel and Zamtel mobile money, and cards) on the website, and Google Play in the Android app. Their terms apply to the payment itself.</li>
+        <li>Plans bought on the website are paid in advance and do not renew by themselves. Weekly, monthly and yearly plans bought in the Android app are Google Play subscriptions that renew until you cancel them in Google Play; day and term passes bought there do not renew.</li>
         <li>We may change prices in future, but we'll give you reasonable notice before any change affects an active subscription.</li>
         <li>Unless required by law, we don't refund partially-used subscription periods. Get in touch if you think your situation is exceptional and we'll see what we can do.</li>
       </UL>
