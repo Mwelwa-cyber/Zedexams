@@ -67,6 +67,10 @@ const GRACE_LEARNER = 'grace_learner'
 const PREMIUM_LEARNER = 'premium_learner'
 const SUSPENDED_LEARNER = 'suspended_learner'
 const SUSPENDED_TEACHER = 'suspended_teacher'
+// note-audio (Listen readings): a plan that has ENDED (paid flags still set,
+// expiry passed) and a learner inside the free trial.
+const LAPSED_LEARNER = 'lapsed_learner'
+const TRIAL_LEARNER = 'trial_learner'
 // Role-CLAIM fixtures. These three deliberately have NO users/{uid} document:
 // their whole point is to prove the role decision can be made from the ID
 // token alone, with the cross-service Firestore lookup contributing nothing.
@@ -186,6 +190,13 @@ async function main() {
       status: 'suspended',
     })
     await setDoc(doc(db, 'users', SUSPENDED_TEACHER), { role: 'teacher', status: 'suspended' })
+    await setDoc(doc(db, 'users', LAPSED_LEARNER), {
+      role: 'learner', grade: '7', premium: true, isPremium: true, subscriptionStatus: 'active',
+      plan: 'premium', subscriptionExpiry: new Date(Date.now() - 24 * 60 * 60 * 1000),
+    })
+    await setDoc(doc(db, 'users', TRIAL_LEARNER), {
+      role: 'learner', grade: '7', learnerTrialEndsAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    })
   })
 
   const learnerAStorage = testEnv.authenticatedContext(LEARNER_A, verifiedToken(LEARNER_A)).storage()
@@ -201,6 +212,8 @@ async function main() {
   const premiumLearnerStorage = testEnv.authenticatedContext(PREMIUM_LEARNER, verifiedToken(PREMIUM_LEARNER)).storage()
   const suspendedLearnerStorage = testEnv.authenticatedContext(SUSPENDED_LEARNER, verifiedToken(SUSPENDED_LEARNER)).storage()
   const suspendedTeacherStorage = testEnv.authenticatedContext(SUSPENDED_TEACHER, verifiedToken(SUSPENDED_TEACHER)).storage()
+  const lapsedLearnerStorage = testEnv.authenticatedContext(LAPSED_LEARNER, verifiedToken(LAPSED_LEARNER)).storage()
+  const trialLearnerStorage = testEnv.authenticatedContext(TRIAL_LEARNER, verifiedToken(TRIAL_LEARNER)).storage()
   const claimTeacherStorage = testEnv.authenticatedContext(CLAIM_TEACHER, roleClaimToken(CLAIM_TEACHER, 'teacher')).storage()
   const claimAdminStorage = testEnv.authenticatedContext(CLAIM_ADMIN, roleClaimToken(CLAIM_ADMIN, 'admin')).storage()
   const claimLearnerStorage = testEnv.authenticatedContext(CLAIM_LEARNER, roleClaimToken(CLAIM_LEARNER, 'learner')).storage()
@@ -212,6 +225,10 @@ async function main() {
     const st = ctx.storage()
     await uploadBytes(ref(st, `papers/${TEACHER_A}/seed.pdf`), PDF_BYTES, {
       contentType: 'application/pdf',
+    })
+    // A Listen reading, as the deploy uploads it (scripts/deploy/uploadNoteAudio.mjs).
+    await uploadBytes(ref(st, 'note-audio/seed-reading.mp3'), PDF_BYTES, {
+      contentType: 'audio/mpeg',
     })
     // A single-file mark scheme, named the way uploadPaperPdf names one
     // (`{paperId}/mark-scheme-{filename}`) — the fixture the P0 entitlement
@@ -264,6 +281,35 @@ async function main() {
   // the path was removed, because this suite ran in no CI job (this PR wires it
   // up). Reframed as a regression guard: the retired path must stay CLOSED —
   // in particular it must not be quietly re-opened as a public-read bucket path.
+  section('note-audio/ — Listen readings: active plan, trial or staff only')
+
+  await test('a learner with an active plan CAN download a reading', async () => {
+    await assertSucceeds(getBytes(ref(premiumLearnerStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('a learner on the free trial CAN download a reading', async () => {
+    await assertSucceeds(getBytes(ref(trialLearnerStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('a free learner CANNOT download a reading', async () => {
+    await assertFails(getBytes(ref(learnerAStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('a learner whose plan has ended CANNOT download a reading (flags still set)', async () => {
+    await assertFails(getBytes(ref(lapsedLearnerStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('a suspended (but premium) learner CANNOT download a reading', async () => {
+    await assertFails(getBytes(ref(suspendedLearnerStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('signed out CANNOT download a reading', async () => {
+    await assertFails(getBytes(ref(guestStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('teacher and admin CAN download a reading', async () => {
+    await assertSucceeds(getBytes(ref(teacherAStorage, 'note-audio/seed-reading.mp3')))
+    await assertSucceeds(getBytes(ref(adminStorage, 'note-audio/seed-reading.mp3')))
+  })
+  await test('nobody can write a reading from the client, admin included', async () => {
+    await assertFails(uploadBytes(ref(adminStorage, 'note-audio/x.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
+    await assertFails(uploadBytes(ref(premiumLearnerStorage, 'note-audio/x.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
+  })
+
   section('syllabi — decommissioned, must stay closed')
 
   await test('retired /syllabi/ path denies reads (even to a guest)', async () => {

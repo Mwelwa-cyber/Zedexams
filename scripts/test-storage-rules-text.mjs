@@ -495,6 +495,20 @@ test('spelling-audio is public-read and NEVER client-writable', () => {
   assert(!/isAdmin\(\)/.test(body), 'an admin write path here would be a way to replace a pronunciation from the browser')
 })
 
+test('note-audio (Listen readings) needs a plan, trial or staff, and is never client-writable', () => {
+  const start = rules.indexOf('match /note-audio/')
+  assert(start >= 0, 'note-audio match block not found')
+  const end = rules.indexOf('match /', start + 10)
+  const body = rules.slice(start, end)
+  // A reading is part of the paid note: never public, never the open
+  // isVerified() alone, and the same strict expiry the quizzes use.
+  assert(!/allow read:\s*if true;/.test(body), 'note-audio must not be public')
+  assert(/hasValidEntitlement\(\)/.test(body), 'note-audio reads must check the plan (hasValidEntitlement)')
+  assert(/hasLearnerTrial\(\)/.test(body), 'note-audio reads must let a learner on the free trial listen')
+  assert(/callerActive\(\)/.test(body), 'note-audio reads must refuse a suspended account')
+  assert(/allow write:\s*if false;/.test(body), 'note-audio is written only by the deploy (admin SDK)')
+})
+
 // ── Report ──────────────────────────────────────────────────────
 
 console.log('')
