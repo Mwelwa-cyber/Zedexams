@@ -16,6 +16,11 @@ initializeApp();
 
 const {purgeUserData, evaluateDeletionAuth} = require("./accountDeletion");
 const {passwordResetRateLimitKeys} = require("./passwordResetRateLimitCore");
+const {
+  buildPasswordResetEmailHtml,
+  buildPasswordResetEmailText,
+  describePasswordResetRequest,
+} = require("./passwordResetEmailCore");
 const {createAssessment} = require("./recaptchaEnterprise");
 const {
   ANDROID_SITE_KEY,
@@ -592,6 +597,7 @@ const batch2HandlerDeps = {
   cleanAiString,
   cleanString,
   crypto,
+  describePasswordResetRequest,
   emailSmtpPassword,
   emailSmtpUser,
   getAnthropicApiKey,
@@ -784,66 +790,6 @@ function resolvePasswordResetContinueUrl(rawValue) {
   } catch {
     return fallbackUrl;
   }
-}
-
-function buildPasswordResetEmailHtml({resetLink, recipientEmail}) {
-  const logoUrl = "https://zedexams.com/password-reset-logo.png";
-  return `
-    <div style="margin:0;padding:24px;background-color:#f4f1ea;font-family:Arial,sans-serif;color:#1f2937;">
-      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
-        <div style="padding:28px 32px;background:#1a1f2e;color:#ffffff;">
-          <div style="margin-bottom:16px;">
-            <img
-              src="${logoUrl}"
-              alt="ZedExams"
-              width="96"
-              height="96"
-              style="display:block;width:96px;height:96px;border-radius:20px;"
-            />
-          </div>
-          <div style="font-size:28px;font-weight:700;letter-spacing:0.02em;">ZedExams</div>
-          <div style="margin-top:8px;font-size:14px;line-height:1.5;color:#d1d5db;">
-            Password reset request
-          </div>
-        </div>
-        <div style="padding:32px;">
-          <h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;color:#111827;">Reset your password</h1>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#374151;">
-            We received a request to reset the password for your ZedExams account.
-          </p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#374151;">
-            Use the button below to choose a new password. If you did not request this, you can ignore this message and your password will stay the same.
-          </p>
-          <div style="margin:0 0 24px;">
-            <a href="${resetLink}" style="display:inline-block;background:#c5613f;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:10px;">
-              Reset password
-            </a>
-          </div>
-          <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:#4b5563;">
-            If the button does not work, open this link:
-          </p>
-          <p style="margin:0 0 24px;padding:14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;font-size:12px;line-height:1.7;word-break:break-word;color:#374151;">
-            ${resetLink}
-          </p>
-          <p style="margin:0;font-size:13px;line-height:1.7;color:#6b7280;">
-            This email was sent to ${recipientEmail}.
-          </p>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function buildPasswordResetEmailText({resetLink}) {
-  return [
-    "ZedExams password reset request",
-    "",
-    "We received a request to reset the password for your ZedExams account.",
-    "Open the link below to choose a new password:",
-    resetLink,
-    "",
-    "If you did not request this, you can ignore this email.",
-  ].join("\n");
 }
 
 function buildBootstrappedUserProfile({

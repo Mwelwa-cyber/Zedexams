@@ -28,6 +28,7 @@ exports.buildMessagingHandlers = (deps) => {
     buildPasswordResetEmailText,
     cleanString,
     crypto,
+    describePasswordResetRequest,
     emailSmtpPassword,
     emailSmtpUser,
     passwordResetDayKey,
@@ -125,13 +126,19 @@ exports.buildMessagingHandlers = (deps) => {
           },
         });
 
+        // When and on what kind of device, so the reader can tell their own
+        // tap from somebody else's.
+        const requestInfo = describePasswordResetRequest({
+          headers: request.rawRequest?.headers,
+        });
+
         await transporter.sendMail({
           // From and Reply-To are support@zedexams.com (mailIdentity.js).
           ...supportMailHeaders(senderEmail, {to: email}),
           to: email,
           subject: "ZedExams password reset request",
-          text: buildPasswordResetEmailText({resetLink}),
-          html: buildPasswordResetEmailHtml({resetLink, recipientEmail: email}),
+          text: buildPasswordResetEmailText({resetLink, requestInfo}),
+          html: buildPasswordResetEmailHtml({resetLink, recipientEmail: email, requestInfo}),
           messageId: `<password-reset-${crypto.randomUUID()}@${senderDomain}>`,
           headers: {
             "X-Auto-Response-Suppress": "All",
