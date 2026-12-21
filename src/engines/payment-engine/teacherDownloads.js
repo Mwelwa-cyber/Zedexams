@@ -47,9 +47,13 @@ export function requireTeacherDownload({ userProfile, isAdmin = false, tool = nu
  * can still type questions and preview the paper, but Zed's button opens the
  * 'ai-locked' upgrade pop-up. The server refuses too
  * (functions/teacherTools/usageMeter.js assertPaidTeacherPlan).
+ *
+ * `allowCredit` lets a purchased top-up credit through. Set it only for the
+ * paper maker, the one tool here whose server call spends the credit.
  */
-export function requirePaidTeacherAi({ userProfile, isAdmin = false, tool = 'assessment' } = {}) {
+export function requirePaidTeacherAi({ userProfile, isAdmin = false, tool = 'assessment', allowCredit = false } = {}) {
   if (canDownloadTeacherFiles({ userProfile, isAdmin })) return true
+  if (allowCredit && Number(userProfile?.generationCredits || 0) > 0) return true
   paywall.show('ai-locked', { feature: 'Zed AI questions', tool })
   return false
 }

@@ -14,6 +14,7 @@
 
 import { useCallback, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
+import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import {
   addRosterEntry, updateRosterEntry, listRoster, parseRosterFile,
 } from '../../../utils/classRoster'
@@ -136,7 +137,11 @@ function ImportFileDialog({ onClose, onParsed, onNeedsCapture }) {
 
       <label className="mt-4 block rounded-radius-md border-2 border-dashed theme-border p-6 text-center cursor-pointer">
         <input type="file" accept=".csv,.txt,.xlsx,.xls,image/*,application/pdf" className="sr-only"
-          onChange={(e) => handleFile(e.target.files?.[0])} disabled={busy} />
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = '' // so picking the same file again is noticed
+            handleFile(file)
+          }} disabled={busy} />
         <span className="inline-grid place-items-center w-12 h-12 rounded-radius-md theme-bg-subtle theme-text-muted mx-auto">
           <Upload size={22} aria-hidden="true" />
         </span>
@@ -162,7 +167,7 @@ function ImportFileDialog({ onClose, onParsed, onNeedsCapture }) {
 }
 
 export default function ClassListPanel({ register, onRosterChange }) {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile, isAdmin } = useAuth()
   const toast = useToast()
   const className = classDisplayName(register)
 
@@ -290,6 +295,10 @@ export default function ClassListPanel({ register, onRosterChange }) {
           onClose={() => setFlow(null)}
           onParsed={(rows) => openReview(rows)}
           onNeedsCapture={() => {
+            // Reading a photo or PDF uses AI, the same lock as the Capture
+            // button. The import window stays open so an Excel or CSV file
+            // can still be picked.
+            if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'class_list' })) return
             toast.info('That looks like a scan — opening the page scanner so we can read it.')
             setFlow('capture')
           }}

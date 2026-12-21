@@ -144,12 +144,14 @@ async function getUserPlanContext(uid) {
   const snap = await getFirestore().doc(`users/${uid}`).get();
   const data = snap.exists ? (snap.data() || {}) : {};
 
+  const credits = Math.max(0, Number(data.generationCredits || 0));
+
   // Super admins always get the highest tier so they can exercise every
   // tool without hitting per-month quotas during testing or moderation.
   // No expiry check — the role itself is the entitlement. They also skip
   // the daily cap (bulk content sessions would hit 30/day immediately).
   if (isSuperAdminRole(data.role)) {
-    return {plan: "max", isSuperAdmin: true};
+    return {plan: "max", isSuperAdmin: true, credits};
   }
 
   // Accepts canonical ids (pro/max) and the pre-2026-06 legacy ids
@@ -164,20 +166,20 @@ async function getUserPlanContext(uid) {
   if (plan === "trial") {
     const exp = data.teacherTrialEndsAt;
     if (exp && typeof exp.toDate === "function" && exp.toDate() > new Date()) {
-      return {plan: "trial", isSuperAdmin: false};
+      return {plan: "trial", isSuperAdmin: false, credits};
     }
-    return {plan: "free", isSuperAdmin: false};
+    return {plan: "free", isSuperAdmin: false, credits};
   }
 
   if (plan === "pro" || plan === "max") {
     // honour expiry if present
     const exp = data.teacherPlanExpiresAt;
     if (exp && typeof exp.toDate === "function" && exp.toDate() < new Date()) {
-      return {plan: "free", isSuperAdmin: false};
+      return {plan: "free", isSuperAdmin: false, credits};
     }
-    return {plan, isSuperAdmin: false};
+    return {plan, isSuperAdmin: false, credits};
   }
-  return {plan: "free", isSuperAdmin: false};
+  return {plan: "free", isSuperAdmin: false, credits};
 }
 
 // Word and PDF downloads of a teacher's work are for the trial, Pro and Max
@@ -206,9 +208,14 @@ async function assertCanDownloadTeacherFiles(uid) {
 // (extractClassListPages) are for trial, Pro and Max teachers (operator
 // decision, 2026-12-21). Free teachers, and ended plans, can still type their own
 // questions and preview the paper. Admins resolve to max above.
-async function assertPaidTeacherPlan(uid, message) {
-  const {plan} = await getUserPlanContext(uid);
-  if (!DOWNLOAD_PLANS.has(plan)) {
+//
+// `allowCredit` is for metered tools only (the paper maker): a K25 top-up is
+// sold as one extra generation on any tool, so a teacher holding one passes,
+// and assertAndIncrement then spends it. Never set it for an unmetered tool:
+// nothing would spend the credit.
+async function assertPaidTeacherPlan(uid, message, {allowCredit = false} = {}) {
+  const {plan, credits} = await getUserPlanContext(uid);
+  if (!DOWNLOAD_PLANS.has(plan) && !(allowCredit && credits > 0)) {
     throw new HttpsError(
       "permission-denied",
       message || "Zed AI questions come with Pro. You can still type your own questions and preview the paper.",

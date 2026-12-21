@@ -92,8 +92,15 @@ describe('useGenerationGate', () => {
   it('lets a Free teacher through a preview-funded studio under its cap', () => {
     const { result } = mountGate({ teacherPlan: 'free' }, { counters: {} })
     expect(result.current.ensureCanGenerate('worksheet')).toBe(true)
-    expect(result.current.ensureCanGenerate('assessment')).toBe(true)
+    expect(result.current.ensureCanGenerate('homework')).toBe(true)
     expect(paywall.show).not.toHaveBeenCalled()
+  })
+
+  it('lets a Free teacher make an AI test paper only with a top-up credit', () => {
+    const without = mountGate({ teacherPlan: 'free' }, { counters: {} })
+    expect(without.result.current.ensureCanGenerate('assessment')).toBe(false)
+    const withCredit = mountGate({ teacherPlan: 'free', generationCredits: 1 }, { counters: {} })
+    expect(withCredit.result.current.ensureCanGenerate('assessment')).toBe(true)
   })
 
   it('shows monthly-limit when a Pro teacher exhausts a funded studio', () => {

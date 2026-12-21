@@ -28,7 +28,7 @@ export function describeStudioAllowance(data, { feature, label, resetClock } = {
   // Super admins are never metered (useTeacherUsage projects them as 'Admin').
   if (data.planLabel === 'Admin') return null
   const cap = Number(data.caps?.[feature] ?? 0)
-  // A studio the plan does not include renders LockedStudio, not this line.
+  // Nothing to count: the plan has no AI allowance for this studio.
   if (cap <= 0) return null
 
   const today = Number(data.today || 0)

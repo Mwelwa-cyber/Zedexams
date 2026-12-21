@@ -81,11 +81,11 @@ describe('useTeacherUsage', () => {
     expect(data.used.worksheets).toBe(1)
     expect(data.caps.plans).toBe(2) // free lesson_plan allowance
     // The free-preview tier (dashboard redesign §12) opens the weekly loop
-    // in limited form: worksheets/homework/short tests carry small monthly
+    // in limited form: worksheets/homework carry small monthly
     // caps and schemes a 2-week preview. Studios outside the loop stay
     // locked to a read-only sample (cap 0) until the teacher upgrades.
     expect(data.caps.worksheets).toBe(4) // free-preview allowance
-    expect(data.caps.assessments).toBe(2) // 5-question short-test previews
+    expect(data.caps.assessments).toBe(0) // AI papers need Pro or a top-up credit
     expect(data.caps.exams).toBe(0) // exam_paper locked → sample only
     expect(data.caps.notes).toBe(0) // notes locked → sample only
     expect(data.daily).toBe(2)
