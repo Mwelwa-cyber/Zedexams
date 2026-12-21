@@ -18,6 +18,12 @@
  * before it plays (ReadAlong's `locked`), and a learner whose plan has ended
  * has the copy removed (`forgetReading`) the next time they open the note.
  *
+ * The word timings are handed over as DATA, never as a `blob:` address. The
+ * site's Content-Security-Policy (firebase.json) lets sound play from
+ * `blob:` (media-src) but does not let the page fetch() one (connect-src),
+ * so timings given as an address were refused on the live site: the
+ * recording played, with no word highlight and no start from a tapped word.
+ *
  * Firebase is imported lazily: most notes are opened without Listen, and the
  * Storage SDK has no business in the reader's first paint.
  */
@@ -38,8 +44,9 @@ function objectUrl(blob) {
   return URL.createObjectURL(blob)
 }
 
-/** Has this reading been downloaded? Resolves `{ audio, words }` object
- * URLs from the device's copy, or null. Never touches the network. */
+/** Has this reading been downloaded? Resolves `{ audio, words }` from the
+ * device's copy (an object URL for the sound, the timings file's own data for
+ * the words), or null. Never touches the network. */
 export async function cachedReading(reading) {
   if (!reading?.audioPath || !reading?.wordsPath) return null
   const api = cacheApi()
@@ -48,9 +55,10 @@ export async function cachedReading(reading) {
     const cache = await api.open(CACHE_NAME)
     const [a, w] = await Promise.all([cache.match(keyFor(reading.audioPath)), cache.match(keyFor(reading.wordsPath))])
     if (!a || !w) return null
-    const [ab, wb] = await Promise.all([a.blob(), w.blob()])
-    if (!ab.size || !wb.size) return null
-    return { audio: objectUrl(ab), words: objectUrl(wb) }
+    // Unreadable timings throw here, and the reading is downloaded again.
+    const [ab, words] = await Promise.all([a.blob(), w.json()])
+    if (!ab.size || !words) return null
+    return { audio: objectUrl(ab), words }
   } catch {
     return null
   }
@@ -66,7 +74,7 @@ async function fetchBlob(path) {
 
 /**
  * Downloads a reading from the locked Storage folder, keeps it on the device
- * when the browser allows, and resolves `{ audio, words }` object URLs.
+ * when the browser allows, and resolves `{ audio, words }` as cachedReading does.
  * Rejects when the account may not have it or the network fails.
  */
 export async function downloadReading(reading) {
@@ -74,6 +82,7 @@ export async function downloadReading(reading) {
   // Timings first: they are small, and a refusal (no plan) shows up here
   // before megabytes of audio are spent.
   const wb = await fetchBlob(reading.wordsPath)
+  const words = await new Response(wb).json()
   const ab = await fetchBlob(reading.audioPath)
   const api = cacheApi()
   if (api) {
@@ -87,7 +96,7 @@ export async function downloadReading(reading) {
       /* full or private storage: it still plays now, just not offline */
     }
   }
-  return { audio: objectUrl(ab), words: objectUrl(wb) }
+  return { audio: objectUrl(ab), words }
 }
 
 /** Removes a downloaded reading from the device (a plan that has ended). */
