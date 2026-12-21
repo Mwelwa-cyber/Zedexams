@@ -1,9 +1,12 @@
 /**
  * WhatsAppHelpButton — a round WhatsApp button in the bottom-right corner.
  * One tap opens a chat with the ZedExams support number, with a greeting
- * already typed. App.jsx mounts it for signed-out visitors only
- * (showFloatingButtonFor): learners get none, and teachers use the WhatsApp
- * card on Help & Support.
+ * already typed.
+ *
+ * NOT MOUNTED (owner decision, 2026-12-21): the floating button was removed
+ * from every page. The component and its rules are kept so it can come back
+ * with one line in App.jsx; until then nothing renders it. Before that it
+ * was mounted for signed-out visitors only (showFloatingButtonFor).
  *
  * Now and then a small "Any questions?" bubble slides out beside it. Every
  * limit on that bubble (how often, where, when not) is in

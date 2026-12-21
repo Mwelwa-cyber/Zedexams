@@ -4,6 +4,9 @@
  * it tests under plain `node` (whatsAppHelpCore.test.js →
  * npm run test:whatsapp-help).
  *
+ * The floating button is not mounted anywhere since 2026-12-21 (owner
+ * decision); Help & Support still uses whatsAppHelpUrl and SUPPORT_GREETING.
+ *
  * Two parts with different rules:
  *   • The BUTTON is on every page (bar /admin) and never goes away on its own.
  *   • The NUDGE is a small "Any questions?" bubble beside it. It is the part

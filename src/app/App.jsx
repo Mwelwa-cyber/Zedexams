@@ -29,8 +29,6 @@ import { OfflineIndicator } from '../offline'
 import UpdatePrompt from '../shared/components/UpdatePrompt'
 import LearningMomentToasts from '../shared/components/LearningMomentToasts'
 import CookieConsentBanner from '../components/ui/CookieConsentBanner'
-import WhatsAppHelpButton from '../shared/components/WhatsAppHelpButton'
-import { showFloatingButtonFor } from '../shared/utils/whatsAppHelpCore.js'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
 import NativeBackFallback from './NativeBackFallback'
@@ -396,13 +394,6 @@ function SplashDismissal() {
   return null
 }
 
-// Mounts the floating WhatsApp button only for someone who is not signed in.
-function WhatsAppHelpForVisitors() {
-  const { currentUser, authReady } = useAuth()
-  if (!showFloatingButtonFor({ authReady, signedIn: !!currentUser })) return null
-  return <WhatsAppHelpButton />
-}
-
 function RootRedirect() {
   const { currentUser, userProfile, loading, authReady, isAdmin, isTeacher, profileIssue, needsEmailVerification } = useAuth()
   // Cold-start race: Firebase restores the persisted session asynchronously,
@@ -610,12 +601,11 @@ export default function App() {
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />
-      {/* Floating WhatsApp help button for SIGNED-OUT visitors only (owner
-          decision, 2026-12-13): learners get none, and teachers reach
-          WhatsApp from Help & Support. Lifts itself above bottom bars; its
-          occasional "Any questions?" bubble waits for the cookie answer.
-          Self-hides on /admin and in the Android app. */}
-      <WhatsAppHelpForVisitors />
+      {/* No floating WhatsApp button (owner decision, 2026-12-21): it was
+          removed from every page. Visitors reach WhatsApp from the footer
+          link and the contact form, teachers from Help & Support.
+          shared/components/WhatsAppHelpButton is kept, unmounted, so it can
+          come back with one line here if wanted. */}
       <ThemeApplicator />
       {/* Lifts the Android in-app splash once the auth boot decision is made
           and the first real screen has painted (see SplashDismissal above).
