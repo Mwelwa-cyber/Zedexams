@@ -6,6 +6,7 @@
  * three rows a group shows must be games a learner can open, not "Soon".
  */
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import {
   GAME_GROUPS,
   GROUP_PREVIEW_ROWS,
@@ -16,6 +17,8 @@ import {
   buildCatalogue,
   collectMapGames,
   gameGroupKey,
+  gameIconKey,
+  groupIconKey,
   groupCatalogue,
   groupCountLabel,
   mapGamesOf,
@@ -287,6 +290,33 @@ assert.equal(mapMenuLead(0), 'No map games for your grade yet')
     }
   }
   assert.ok(cards > 0, 'the seed has a grade with a Know Zambia card')
+}
+
+// ── The small pictures ──────────────────────────────────────────
+// Each row's picture follows its game: the owner picked them from a
+// screenshot on 2026-12-21, so a quiz pack must not fall back to the
+// controller when its title says what it is.
+{
+  assert.equal(gameIconKey({ type: 'word_builder', game: { title: 'Spell It' } }), 'spell')
+  assert.equal(gameIconKey({ type: 'fraction_ladder', game: {} }), 'ladder')
+  assert.equal(gameIconKey({ type: 'timed_quiz', game: { title: 'Ratio & Percentage' } }), 'percent')
+  assert.equal(gameIconKey({ type: 'timed_quiz', game: { title: 'Zambia: Land & Government' } }), 'government')
+  assert.equal(gameIconKey({ type: 'timed_quiz', game: { title: 'Body Systems & Energy' } }), 'controller',
+    'a quiz nothing recognises keeps the controller it had before')
+  assert.equal(gameIconKey({ type: 'map_place', collection: { games: [] } }), 'zambia')
+  assert.equal(gameIconKey({ teaser: true, name: 'Map Quest' }), 'map')
+  assert.equal(groupIconKey('words'), 'group-words')
+  assert.equal(groupIconKey('other'), 'controller')
+  // Every name the rule can return is one the component draws.
+  const drawn = fs.readFileSync(new URL('../components/GameIcon.jsx', import.meta.url), 'utf8')
+  const names = ['spell', 'book', 'brain', 'punctuation', 'story', 'path', 'ladder', 'label', 'zambia', 'percent',
+    'government', 'map', 'controller', 'group-words', 'group-maths', 'group-science', 'group-social']
+  for (const name of names) {
+    assert.ok(new RegExp(`(^|\\s)'?${name}'?: \\(`, 'm').test(drawn), `GameIcon draws "${name}"`)
+  }
+  for (const group of GAME_GROUPS) {
+    assert.notEqual(groupIconKey(group.key), 'controller', `${group.key} has its own header picture`)
+  }
 }
 
 console.log('✓ games hub groups — subject placement, lead order, teasers, counts, the shipped catalogue, the Know Zambia card and its menu')
