@@ -7,7 +7,11 @@
  * on a computer and the keyboard keys grow with it.
  */
 
-.bee-page { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 28px; }
+/* `width: 100%` matters: inside the learner shell `.bee-page` is a flex item
+   of `.lhx-page` (a flex column), and `margin: 0 auto` on a flex item turns
+   off the stretch. Without a width the column shrank to its content, so the
+   loading card was a thin white sliver and every card hugged its text. */
+.bee-page { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 28px; }
 .bee-play { padding-top: 10px; }
 
 .bee-card {

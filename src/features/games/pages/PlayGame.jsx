@@ -149,7 +149,7 @@ export default function PlayGame() {
   // the prototype palette (colours only, structure identical).
   if (!locked && game.type === 'timed_quiz') {
     return (
-      <div className="lhx">
+      <div className="lhx lhx-bare">
         <SeoHelmet
           title={game.title}
           description={game.description || `Play ${game.title} on ZedExams. CBC-aligned learning game for ${gradeMeta?.label || 'Zambian learners'}.`}
@@ -208,7 +208,7 @@ export default function PlayGame() {
  */
 function PlayPage({ title, sub, children }) {
   return (
-    <div className="lhx">
+    <div className="lhx lhx-bare">
       <div className="lhx-page">
         <div className="lhx-back-row">
           <LearnerBackButton label="Back to Games" to="/games" />

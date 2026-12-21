@@ -58,6 +58,15 @@ function Problem({ text, back = true }) {
   )
 }
 
+function Loading() {
+  return (
+    <div className="bee-card bee-centre" role="status">
+      <span className="bee-icon" aria-hidden="true">🐝</span>
+      <p className="bee-sub">Getting Spelling Bee ready…</p>
+    </div>
+  )
+}
+
 function Steps({ items }) {
   return (
     <div className="bee-card">
@@ -135,7 +144,7 @@ function BeeHub() {
   }
 
   if (error) return <Problem text={error} />
-  if (!home) return <div className="bee-card"><div className="lhx-skel" style={{ height: 120 }} /></div>
+  if (!home) return <Loading />
   if (!home.allowed) return <Problem text={reasonText(home.reason)} />
 
   const canSend = !sending && (mode === 'any' || (friend?.found && code.length === 5))
@@ -439,7 +448,7 @@ function BeeChallenge({ id }) {
   useEffect(() => load(), [load])
 
   if (error) return <Problem text={error} />
-  if (!view) return <div className="bee-card"><div className="lhx-skel" style={{ height: 120 }} /></div>
+  if (!view) return <Loading />
   const screen = screenFor(view)
   if (screen === 'invite') return <Invitation view={view} onChange={setView} />
   if (screen === 'myTurn') return <SentOrMyTurn view={view} justSent={params.get('sent') === '1'} />
