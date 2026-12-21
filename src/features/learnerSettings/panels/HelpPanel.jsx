@@ -30,15 +30,15 @@ const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.zedexa
 export const FAQS = [
   {
     q: 'How do points and streaks work?',
-    a: 'You earn points from the daily quiz and games, and the leaderboard shows how you rank. Play every day to keep your streak — miss a day and it resets, but your badges always stay.',
+    a: 'You earn points for finishing notes, quizzes, the daily quiz, game rounds and Focus room sessions, and the leaderboards show how you rank. Learn something every day to keep your streak. If you miss one day, it is forgiven once a week; miss more and it starts again. Your badges always stay.',
   },
   {
     q: 'How do I unlock Premium?',
-    a: 'Tap any locked feature and choose “Ask my guardian to unlock” — your grown-up gets the request and can pay with MTN, Airtel or Zamtel mobile money, or a card. Adults can also open Settings → Go Premium.',
+    a: 'Tap any locked feature, or open Settings → Premium, and choose a plan. If you are under 18, ask a parent or guardian to help you finish paying.',
   },
   {
     q: 'Is ZedExams safe for children?',
-    a: 'Yes. There is no chatting anywhere on ZedExams — not between learners, and not with a bot — and guardians stay in charge of Premium.',
+    a: 'Yes. There is no chatting anywhere on ZedExams — not between learners, and not with a bot. Leaderboards show only your first name and the first letter of your surname, and Spelling Bee challenges show only a nickname.',
   },
   {
     q: 'Does it work when my connection drops?',
@@ -46,7 +46,23 @@ export const FAQS = [
   },
   {
     q: 'Why do I only see my grade?',
-    a: 'ZedExams shows your grade’s lessons, papers, quizzes and games so you practise exactly what your exams cover. If your grade is wrong, change it in Settings → Learning.',
+    a: 'ZedExams shows your grade’s lessons, papers, quizzes and games so you practise exactly what your exams cover. If your grade is wrong, change it in Settings → Learning Preferences.',
+  },
+  {
+    q: 'What are the study tools on Home?',
+    a: 'Study a topic, Take a quiz, My timetable and the Focus room. My timetable can remind you when a study time starts; on the website it only reminds you while ZedExams is open. Set a goal for a topic from Study a topic, and see it on My progress.',
+  },
+  {
+    q: 'How do Spelling Bee challenges work?',
+    a: 'Open Spelling Bee in Games and challenge a friend with their friend code, or let us pick someone in your class level. You both spell the same 10 words in your own time. Nobody is out on a miss, the most right wins, and scores stay hidden until you have both played. A challenge closes after 2 days.',
+  },
+  {
+    q: 'How do I report a mistake in a question?',
+    a: 'Tap Report on the question, choose what is wrong, add a note if you like, and send it. You can send up to 20 reports a day.',
+  },
+  {
+    q: 'Can I send my results to my parent?',
+    a: 'Yes. Tap “Send to my parent on WhatsApp” on a quiz result or on My progress. WhatsApp opens with a message ready, and you choose who to send it to.',
   },
 ]
 

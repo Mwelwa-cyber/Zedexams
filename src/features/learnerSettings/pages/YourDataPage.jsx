@@ -51,8 +51,10 @@ export default function YourDataPage() {
       <div className="lhx-av-card">
         <div className="lhx-av-bigname">Download a copy</div>
         <p className="lhx-del-intro" style={{ marginTop: 6 }}>
-          Everything we hold about you, in one file you can keep. It saves
-          straight to this device — nobody else is sent a copy.
+          Your account details and profile, in one file you can keep. It saves
+          straight to this device — nobody else is sent a copy. For a copy of
+          everything else, such as your results and progress, ask us in
+          Settings → Help &amp; support.
         </p>
         <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={download}>
           ⬇ Download my data
@@ -67,7 +69,7 @@ export default function YourDataPage() {
           <span className="lhx-set-ic" aria-hidden="true">🛡️</span>
           <span className="lhx-set-txt">
             <span className="lhx-set-title">Who can see my progress</span>
-            <span className="lhx-set-desc">Your grown-up, and the link you can switch off</span>
+            <span className="lhx-set-desc">Your grown-up, and what they can see</span>
           </span>
           <span className="lhx-set-chev" aria-hidden="true">›</span>
         </button>
