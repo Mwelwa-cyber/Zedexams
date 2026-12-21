@@ -23,7 +23,9 @@
    TOKENS ONLY. Every colour is a `--lhx-*` from learnerTheme.css, so
    Night mode is the token flip and not a second set of rules to keep in
    step. The four game-icon skins are the one exception and say so where
-   they are declared.
+   they are declared. The hub's coloured subject groups (2026-12-21)
+   are the second, for the same reason, and set their Night colours in one
+   place beside them. Rows inside those groups may take two lines.
    ══════════════════════════════════════════════════════════════════ */
 
 /* Visually hidden, still read aloud. The streak chip is "🔥 3" on screen
@@ -355,6 +357,60 @@
   text-align: center; padding: 6px 0 0;
   font-size: 11.5px; font-weight: 700; color: var(--lhx-muted);
 }
+
+/* ── Hub: coloured subject groups (owner's pick, 2026-12-21) ──────
+ *
+ * Each subject is a coloured box: a tinted band with the subject's
+ * picture, name and count, and the games inside on white cards, each with
+ * its drawn picture (`GameIcon`) on a tile in the subject's colour. The
+ * five colour sets are local custom properties so Night mode flips one
+ * place, below. Text pairs are 4.5:1 or better on their grounds. */
+.lhx-gh-group {
+  --gh-panel: #f8f0ff; --gh-band: #ead7fd; --gh-edge: #d7b8f7; --gh-tile: #f1e6fd; --gh-ink: #6a2fa0;
+  border: 2px solid var(--gh-edge); border-radius: 20px; overflow: hidden;
+  background: var(--gh-panel);
+}
+.lhx-gh-group.g-math { --gh-panel: #eef8ff; --gh-band: #c9ecfb; --gh-edge: #9fd8f0; --gh-tile: #e4f5fd; --gh-ink: #16607f; }
+.lhx-gh-group.g-sci  { --gh-panel: #effbf2; --gh-band: #c9f0d4; --gh-edge: #9fdcb2; --gh-tile: #e2f7e8; --gh-ink: #17663b; }
+.lhx-gh-group.g-map  { --gh-panel: #fff7ea; --gh-band: #fde3b6; --gh-edge: #f2c983; --gh-tile: #fdf0d8; --gh-ink: #7a4204; }
+.lhx-gh-group.g-gold { --gh-panel: #fffbea; --gh-band: #fdedb0; --gh-edge: #efd77a; --gh-tile: #fdf5d4; --gh-ink: #6e5300; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group {
+  --gh-panel: #232025; --gh-band: #3a2c4a; --gh-edge: #4f3d66; --gh-tile: #3a3045; --gh-ink: #dcc2ff;
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group.g-math { --gh-panel: #1f2327; --gh-band: #1f3a4a; --gh-edge: #2f5266; --gh-tile: #2a3a46; --gh-ink: #9fd6f5; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group.g-sci  { --gh-panel: #1f2421; --gh-band: #1f3a2b; --gh-edge: #2d5440; --gh-tile: #28392f; --gh-ink: #9be3b9; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group.g-map  { --gh-panel: #26221d; --gh-band: #45341c; --gh-edge: #5e4826; --gh-tile: #3d3324; --gh-ink: #f6c987; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group.g-gold { --gh-panel: #25231b; --gh-band: #403718; --gh-edge: #5a4d22; --gh-tile: #3a3320; --gh-ink: #f2dc8a; }
+
+.lhx-gh-group .lhx-gh-group-head {
+  margin: 0; padding: 11px 14px; gap: 10px;
+  background: var(--gh-band); border-bottom: 1px solid var(--gh-edge);
+}
+.lhx-gh-group-ic { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.lhx-gh-group .lhx-gh-group-title { font-size: 17px; font-weight: 800; color: var(--gh-ink); }
+.lhx-gh-group .lhx-gh-group-count { font-size: 13px; font-weight: 700; color: var(--gh-ink); }
+.lhx-gh-group-body { padding: 8px; }
+
+/* Rows in a group may take two lines, so a long name such as
+   "Zambia: Land & Government" is read whole instead of cut. */
+.lhx-gh-group .lhx-game { height: auto; min-height: 72px; border-radius: 16px; }
+.lhx-gh-group .lhx-game-main b { white-space: normal; font-size: 16px; line-height: 1.25; }
+.lhx-gh-group .lhx-game-icon {
+  width: 48px; height: 48px; background: var(--gh-tile); border: 1px solid var(--gh-edge);
+}
+.lhx-gh-group .lhx-game-chev { display: none; }
+.lhx-gh-group .lhx-game-pill {
+  height: 32px; padding: 0 12px; gap: 5px; font-size: 13px; color: #ffffff;
+}
+.lhx-gh-group .lhx-game-pill.is-best { background: #c2570c; }
+.lhx-gh-group .lhx-game-pill.is-play { background: #2563eb; box-shadow: 0 3px 0 #1d4ed8; }
+.lhx-gh-group .lhx-game-pill.is-new  { background: #15803d; }
+.lhx-gh-group .lhx-game-pill.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-muted); }
+.lhx-gh-group .lhx-gh-group-more {
+  gap: 6px; border: 1px solid var(--lhx-line); background: var(--lhx-card);
+  color: var(--lhx-ink); font-size: 14px; font-weight: 800;
+}
+.lhx-gh-group-more-ic.is-open { transform: rotate(180deg); }
 
 /* ── Retired 2026-08-19 ─────────────────────────────────────────
  * `.lhx-daily*`, `.lhx-xp*` and `.lhx-duel-card` were the old hub's

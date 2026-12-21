@@ -88,7 +88,9 @@ import {
   buildCatalogue,
   collectMapGames,
   dailyHeroCopy,
+  gameIconKey,
   gameMetaLine,
+  groupIconKey,
   gameStatusPill,
   GROUP_PREVIEW_ROWS,
   groupCatalogue,
@@ -119,6 +121,7 @@ import { readLearnerProgress } from '../lib/learnerProgressStore'
 import { beeOpenForGrade } from '../lib/spellingBeeCore'
 import { GamesHubTour } from '../../../shared/components/learnerTours'
 import Skeleton from '../../../shared/components/Skeleton'
+import GameIcon from '../components/GameIcon'
 
 const SUBJECT_SKIN = {
   mathematics: { emoji: '🔢', cls: 'g-math' },
@@ -547,7 +550,7 @@ const MAP_QUEST_TEASER = {
   game: null,
   teaser: true,
   group: 'social',
-  icon: '🗺️',
+  iconKey: 'map',
   skin: 'g-map',
   meta: gameMetaLine('Social Studies', 'Maps'),
 }
@@ -566,12 +569,13 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
   const extra = group.rows.length - GROUP_PREVIEW_ROWS
   const listId = `lhx-gh-group-${group.key}`
   return (
-    <section className="lhx-gh-group" aria-labelledby={`${listId}-title`}>
+    <section className={`lhx-gh-group ${group.cls}`} aria-labelledby={`${listId}-title`}>
       <div className="lhx-gh-group-head">
-        <span className={`lhx-game-icon lhx-gh-group-ic ${group.cls}`} aria-hidden="true">{group.emoji}</span>
+        <span className="lhx-gh-group-ic" aria-hidden="true"><GameIcon name={groupIconKey(group.key)} size={26} /></span>
         <h3 className="lhx-gh-group-title" id={`${listId}-title`}>{group.name}</h3>
         <span className="lhx-gh-group-count">{groupCountLabel(group.count)}</span>
       </div>
+      <div className="lhx-gh-group-body">
       <div className="lhx-gh-list" id={listId}>
         {group.rows.map((entry, i) => {
           const hidden = !open && i >= GROUP_PREVIEW_ROWS
@@ -594,7 +598,7 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
               <UnavailableRow
                 key={entry.key}
                 name={entry.name}
-                icon={entry.icon}
+                icon={gameIconKey(entry)}
                 skin={entry.skin}
                 meta={entry.meta}
                 hidden={hidden}
@@ -609,7 +613,7 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
               key={entry.key}
               name={entry.name}
               grade={grade}
-              icon={TYPE_SKIN[entry.type]?.emoji}
+              icon={gameIconKey(entry)}
               skin={TYPE_SKIN[entry.type]?.cls}
               hidden={hidden}
             />
@@ -625,8 +629,10 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
           onClick={onToggle}
         >
           {open ? 'Show fewer' : `Show all ${group.rows.length}`}
+          <ChevronDown open={open} />
         </button>
       )}
+      </div>
     </section>
   )
 }
@@ -643,13 +649,13 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
 function CollectionCard({ entry, group, hidden = false }) {
   return (
     <Link to={entry.collection.to} className="lhx-game" hidden={hidden}>
-      <span className={`lhx-game-icon ${group.cls}`} aria-hidden="true">{group.emoji}</span>
+      <span className={`lhx-game-icon ${group.cls}`} aria-hidden="true"><GameIcon name={gameIconKey(entry)} /></span>
       <span className="lhx-game-main">
         <b>{entry.name}</b>
         <span>{gameMetaLine(group.name, groupCountLabel(entry.collection.games.length))}</span>
       </span>
       <span className="lhx-game-end">
-        <span className="lhx-game-pill is-play">Play</span>
+        <span className="lhx-game-pill is-play">Play<PillIcon kind="play" /></span>
         <span className="lhx-game-chev" aria-hidden="true">›</span>
       </span>
     </Link>
@@ -672,7 +678,7 @@ function UnavailableRow({ name, grade, icon, skin, meta, hidden = false }) {
   const copy = grade == null ? null : unavailableRowCopy(grade)
   return (
     <div className="lhx-game" aria-disabled="true" hidden={hidden}>
-      <span className={`lhx-game-icon ${skin || 'g-math'}`} aria-hidden="true">{icon || '🎮'}</span>
+      <span className={`lhx-game-icon ${skin || 'g-math'}`} aria-hidden="true"><GameIcon name={icon} /></span>
       <span className="lhx-game-main">
         <b>{name}</b>
         <span>{meta ?? copy.meta}</span>
@@ -710,15 +716,54 @@ function GameCard({ name, game, best, hidden = false }) {
 
   return (
     <Link to={`/games/play/${game.id}`} className="lhx-game" hidden={hidden}>
-      <span className={`lhx-game-icon ${skin.cls}`} aria-hidden="true">{skin.emoji}</span>
+      <span className={`lhx-game-icon ${skin.cls}`} aria-hidden="true"><GameIcon name={gameIconKey({ type: game.type, game, name })} /></span>
       <span className="lhx-game-main">
         <b>{name}</b>
         <span>{gameMetaLine(subjectLabel, topic)}</span>
       </span>
       <span className="lhx-game-end">
-        <span className={`lhx-game-pill is-${status.kind}`}>{status.label}</span>
+        <span className={`lhx-game-pill is-${status.kind}`}>{status.label}<PillIcon kind={status.kind} /></span>
         <span className="lhx-game-chev" aria-hidden="true">›</span>
       </span>
     </Link>
+  )
+}
+
+/**
+ * The small mark after a pill's word: a trophy beside a best score, a play
+ * triangle beside Play, a sparkle beside New. Decoration only — the word
+ * says it all — so it is aria-hidden.
+ */
+function PillIcon({ kind }) {
+  if (kind === 'best') {
+    return (
+      <svg className="lhx-game-pill-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" />
+      </svg>
+    )
+  }
+  if (kind === 'play') {
+    return (
+      <svg className="lhx-game-pill-ic" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M6 4 20 12 6 20z" fill="currentColor" />
+      </svg>
+    )
+  }
+  if (kind === 'new') {
+    return (
+      <svg className="lhx-game-pill-ic" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" fill="currentColor" />
+      </svg>
+    )
+  }
+  return null
+}
+
+/** The arrow on a group's Show all button, turned up once it is open. */
+function ChevronDown({ open }) {
+  return (
+    <svg className={`lhx-gh-group-more-ic${open ? ' is-open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   )
 }

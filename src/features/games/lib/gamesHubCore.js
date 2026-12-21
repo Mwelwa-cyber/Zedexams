@@ -723,3 +723,53 @@ export function progressStarterRow({ signedIn = false, badgeCount = 0 } = {}) {
       : 'Your XP, stickers and levels are saved to your account',
   }
 }
+
+/* ── The small pictures ─────────────────────────────────────────────
+ *
+ * Which drawn picture (`components/GameIcon.jsx`) sits on the left of a
+ * row. Chosen by the game's TYPE first, because a type is one game whatever
+ * pack it plays. `timed_quiz` packs are all different games under one type,
+ * so they are told apart by title. A row nothing here recognises keeps the
+ * game controller, which is what such a row showed before as 🎮.
+ */
+const TYPE_ICON = {
+  word_builder: 'spell',
+  word_power: 'book',
+  memory_match: 'brain',
+  punctuation: 'punctuation',
+  story_trail: 'story',
+  number_target: 'path',
+  fraction_ladder: 'ladder',
+  label_diagram: 'label',
+  map_place: 'zambia',
+}
+
+const TITLE_ICON = [
+  [/ratio|percent/i, 'percent'],
+  [/govern|land/i, 'government'],
+  [/spell/i, 'spell'],
+  [/map/i, 'map'],
+]
+
+/** The picture for one catalogue row (a game, a collection or a teaser). */
+export function gameIconKey(entry) {
+  if (entry?.iconKey) return entry.iconKey
+  if (entry?.collection) return 'zambia'
+  const byType = TYPE_ICON[entry?.type]
+  if (byType) return byType
+  const title = `${entry?.game?.title || ''} ${entry?.name || ''}`
+  for (const [pattern, key] of TITLE_ICON) {
+    if (pattern.test(title)) return key
+  }
+  return 'controller'
+}
+
+/** The picture on a subject group's header. */
+export function groupIconKey(groupKey) {
+  return {
+    words: 'group-words',
+    maths: 'group-maths',
+    science: 'group-science',
+    social: 'group-social',
+  }[groupKey] || 'controller'
+}
