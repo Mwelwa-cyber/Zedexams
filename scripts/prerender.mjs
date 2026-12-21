@@ -57,6 +57,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRouteList } from './prerenderRoutes.mjs'
 import { MIN_ROOT_TEXT, prerenderRouteWithRetry } from './prerenderRetry.mjs'
+import { stripPreviewOrigin, mentionsPreviewOrigin } from './prerenderLocalLinks.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -169,7 +170,7 @@ async function main() {
       // og:*, twitter:*) have flushed alongside the canonical we waited on.
       await new Promise((r) => setTimeout(r, 250))
 
-      return await page.evaluate(() => {
+      const snapshot = await page.evaluate(() => {
         // The shell (index.html) ships generic, homepage-flavoured <meta>
         // tags (description, og:*, twitter:*). react-helmet-async appends
         // its own per-route versions to the END of <head> but cannot remove
@@ -213,6 +214,15 @@ async function main() {
           rootLen: (root?.innerText || '').trim().length,
         }
       })
+      // Lazy chunks loaded during boot leave <link> tags whose href is this
+      // preview server (http://127.0.0.1:<port>/assets/…). Shipped as-is, they
+      // sent visitors' browsers to their own device for render-blocking CSS.
+      // See prerenderLocalLinks.mjs.
+      snapshot.html = stripPreviewOrigin(snapshot.html, base)
+      if (mentionsPreviewOrigin(snapshot.html, base)) {
+        throw new Error(`snapshot of ${route} still points at the prerender server (${base})`)
+      }
+      return snapshot
     } finally {
       await page.close().catch(() => {})
     }
