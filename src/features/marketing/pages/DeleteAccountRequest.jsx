@@ -13,10 +13,14 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
  *
  * Two things about the design are load-bearing rather than cosmetic:
  *
- *   • The in-app path is offered FIRST and prominently. It is authenticated,
- *     it is instant, and it is the only one that deletes without a human in
- *     the loop. Sending someone who could just sign in down the 7-day queue
- *     instead would be worse service, not better compliance.
+ *   • The in-app path is offered FIRST and prominently. It is authenticated
+ *     and needs no verification step. The steps differ by role and are
+ *     written out per role: a teacher deletes on Settings → Security at once;
+ *     a learner asks on Settings → Delete account, which opens the deletion
+ *     request flow (guardian or support first for a minor, then a 30-day
+ *     grace — functions/deletionFlow/deletionRequestCore.js). Sending someone
+ *     who could just sign in down the 7-day queue instead would be worse
+ *     service, not better compliance.
  *
  *   • The form promises nothing about whether the address has an account. The
  *     endpoint behind it is unauthenticated, so a response that distinguished
@@ -117,14 +121,35 @@ export default function DeleteAccountRequest() {
             Fastest way: delete inside the app
           </h2>
           <p className="theme-text-muted text-sm mb-3">
-            If you can still sign in, this removes your account immediately — no waiting
-            and no verification step.
+            If you can still sign in, you can delete your account yourself. Where the
+            button is depends on your account type.
           </p>
+
+          <h3 className="font-black text-sm theme-text mt-3 mb-1">Learners</h3>
           <ol className="list-decimal pl-5 space-y-1 theme-text-muted text-sm">
-            <li>Open ZedExams and go to <strong>Settings → Account → Delete account</strong>.</li>
-            <li>Type <strong>DELETE</strong> to confirm.</li>
-            <li>Choose <strong>Permanently delete</strong>.</li>
+            <li>Open ZedExams and go to <strong>Settings → Delete account</strong>.</li>
+            <li>Read what happens, then choose <strong>Continue to delete</strong>.</li>
+            <li>Choose <strong>Ask to delete my account</strong>.</li>
           </ol>
+          <p className="theme-text-muted text-sm mt-2">
+            A learner account is not removed straight away. For a learner under 18, a linked
+            parent or guardian is asked first (our team handles it if none is linked). The
+            account is then deleted after 30 days, and the learner can cancel in the app
+            until then.
+          </p>
+
+          <h3 className="font-black text-sm theme-text mt-4 mb-1">Teachers</h3>
+          <ol className="list-decimal pl-5 space-y-1 theme-text-muted text-sm">
+            <li>Open ZedExams and go to <strong>Settings → Security</strong>.</li>
+            <li>Under <strong>Danger zone</strong>, choose <strong>Delete my account</strong>.</li>
+            <li>
+              Confirm with your password (or your Google sign-in), then choose{' '}
+              <strong>Yes, permanently delete</strong>.
+            </li>
+          </ol>
+          <p className="theme-text-muted text-sm mt-2">
+            A teacher account is removed immediately and you are signed out.
+          </p>
         </section>
 
         <section className="theme-card border theme-border rounded-radius-md p-4">
