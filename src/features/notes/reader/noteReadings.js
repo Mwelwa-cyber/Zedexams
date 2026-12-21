@@ -8,9 +8,16 @@
  * so a reading shows on the published note without a re-import.
  *
  * A note document may also carry its own `reading` field
- * ({ audio, words, voice, part, seconds }) for readings stored in
- * Firebase Storage. Its URLs are only accepted from this site or the
- * project's Storage bucket.
+ * ({ audio, words, voice, part, seconds }). Its URLs are only accepted
+ * from this site or the project's Storage bucket.
+ *
+ * Why a shipped reading is ALSO written onto the note (2026-12): the
+ * Android app carries its own copy of this list and of public/notes/audio,
+ * so a reading recorded after an app build was missing from that app until
+ * the next Play release. The Grade-7 import now stores each shipped
+ * reading on its note as full site addresses (webReadingFor), and the app
+ * plays those from zedexams.com. A reading the app already carries is
+ * still played from its own copy, so it keeps working offline.
  *
  * Word clips are the short recordings played when a learner taps a
  * purple word (its meaning) or a tap-to-explore card (what that part
@@ -19,6 +26,7 @@
  * nothing.
  */
 import { normalizeKeyword, plainInline } from './readerCore.js'
+import { bundledNotePath } from '../lib/noteImageCore.js'
 
 export const NOTE_READINGS = Object.freeze({
   // 1.1 The Digestive System, read whole in Chinasa's voice: the opening,
@@ -48,16 +56,23 @@ const STORAGE_PREFIXES = [
   'https://storage.googleapis.com/examsprepzambia',
 ]
 
-/** A reading URL the player may load: a same-site path or the project's
- * own Storage bucket. */
-export function isReadingUrl(url) {
-  if (typeof url !== 'string' || !url) return false
-  if (url.startsWith('/') && !url.startsWith('//') && !url.includes('\\')) return true
-  return STORAGE_PREFIXES.some((p) => url.startsWith(p))
+function sitePath(url) {
+  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.includes('\\')
 }
 
-function clean(r) {
-  if (!r || !isReadingUrl(r.audio) || !isReadingUrl(r.words)) return null
+/** A reading URL the player may load: a same-site path, the project's
+ * own Storage bucket, or (with `origin`) a committed /notes/ file on the
+ * live site. */
+export function isReadingUrl(url, origin) {
+  if (typeof url !== 'string' || !url) return false
+  if (sitePath(url)) return true
+  if (STORAGE_PREFIXES.some((p) => url.startsWith(p))) return true
+  const path = origin ? bundledNotePath(url, origin) : null
+  return Boolean(path && sitePath(path))
+}
+
+function clean(r, origin) {
+  if (!r || !isReadingUrl(r.audio, origin) || !isReadingUrl(r.words, origin)) return null
   return {
     voice: typeof r.voice === 'string' && r.voice.trim() ? r.voice.trim() : null,
     part: typeof r.part === 'string' && r.part.trim() ? r.part.trim() : null,
@@ -67,10 +82,55 @@ function clean(r) {
   }
 }
 
-/** The reading for a note, or null when it has none. */
-export function readingForNote(note) {
+function siteBase(origin) {
+  return typeof origin === 'string' && /^https:\/\/[^/]+$/i.test(origin.replace(/\/+$/, ''))
+    ? origin.replace(/\/+$/, '')
+    : null
+}
+
+/** Where to load a committed /notes/ file from: the website uses its own
+ * path; the app uses the live site (its copy may predate the file). */
+function placeUrl(url, { native, origin }) {
+  const path = origin ? bundledNotePath(url, origin) : null
+  if (!path) return url
+  const base = siteBase(origin)
+  return native && base ? `${base}${path}` : path
+}
+
+/**
+ * The reading for a note, or null when it has none.
+ *   options.native  true inside the Android app
+ *   options.origin  the live site ("https://zedexams.com"), which lets a
+ *                   note carry its reading as full site addresses
+ */
+export function readingForNote(note, { native = false, origin } = {}) {
   if (!note) return null
-  return clean(note.reading) || clean(NOTE_READINGS[note.seedKey]) || null
+  const shipped = clean(NOTE_READINGS[note.seedKey])
+  const own = clean(note.reading, origin)
+  if (own) {
+    // The import's site copy of a reading this build already carries:
+    // play the build's own file (no download, works offline).
+    const ownPath = origin ? bundledNotePath(own.audio, origin) : null
+    if (shipped && ownPath && ownPath === shipped.audio) return shipped
+    return { ...own, audio: placeUrl(own.audio, { native, origin }), words: placeUrl(own.words, { native, origin }) }
+  }
+  return shipped || null
+}
+
+/**
+ * The shipped reading for `seedKey` with full site addresses, as the
+ * Grade-7 import stores it on the note. Null when the note has none.
+ */
+export function webReadingFor(seedKey, origin) {
+  const r = clean(NOTE_READINGS[seedKey])
+  const base = siteBase(origin)
+  if (!r || !base) return null
+  const full = (u) => (sitePath(u) ? `${base}${u}` : u)
+  const out = { audio: full(r.audio), words: full(r.words) }
+  if (r.voice) out.voice = r.voice
+  if (r.part) out.part = r.part
+  if (r.seconds) out.seconds = r.seconds
+  return out
 }
 
 /** "1 min", "3 min" — rounded up, never "0 min". */

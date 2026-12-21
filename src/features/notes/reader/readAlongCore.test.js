@@ -24,6 +24,7 @@ import {
   clipKey,
   isReadingUrl,
   readingForNote,
+  webReadingFor,
   readingLength,
   wordClipFor,
   wordClipScripts,
@@ -146,6 +147,30 @@ test('readingForNote: shipped readings by seedKey, and only safe URLs from a not
   assert.equal(readingLength(51), '1 min')
   assert.equal(readingLength(10), '1 min')
   assert.equal(readingLength(0), null)
+})
+
+test('readings stored on the note as site addresses: bundle first, else the site in the app', () => {
+  const SITE = 'https://zedexams.com'
+  const web = webReadingFor('g7sci_n_1_1', SITE)
+  assert.equal(web.audio, `${SITE}${NOTE_READINGS.g7sci_n_1_1.audio}`)
+  assert.equal(web.voice, 'Chinasa')
+  assert.equal(webReadingFor('no_such_note', SITE), null)
+  assert.equal(webReadingFor('g7sci_n_1_1', 'not a site'), null)
+  // The app already carries this reading: it plays its own copy.
+  const carried = readingForNote({ seedKey: 'g7sci_n_1_1', reading: web }, { native: true, origin: SITE })
+  assert.equal(carried.audio, NOTE_READINGS.g7sci_n_1_1.audio)
+  // A reading newer than the build: the app loads it from the site …
+  const newer = { audio: `${SITE}/notes/audio/new.mp3`, words: `${SITE}/notes/audio/new.words.json`, seconds: 30 }
+  const app = readingForNote({ seedKey: 'not_in_this_build', reading: newer }, { native: true, origin: SITE })
+  assert.equal(app.audio, `${SITE}/notes/audio/new.mp3`)
+  assert.equal(app.words, `${SITE}/notes/audio/new.words.json`)
+  // … and the website uses its own path.
+  const site = readingForNote({ seedKey: 'not_in_this_build', reading: newer }, { origin: SITE })
+  assert.equal(site.audio, '/notes/audio/new.mp3')
+  // Without an origin a site address is not trusted, and other hosts never are.
+  assert.equal(readingForNote({ reading: newer }), null)
+  assert.equal(readingForNote({ reading: { audio: 'https://evil.example/notes/a.mp3', words: '/w.json' } }, { origin: SITE }), null)
+  assert.equal(readingForNote({ reading: { audio: `${SITE}/other/a.mp3`, words: '/w.json' } }, { origin: SITE }), null)
 })
 
 test('word clips: keyed by kind and word, only safe URLs, nothing when missing', () => {

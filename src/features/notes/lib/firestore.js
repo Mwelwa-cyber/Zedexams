@@ -183,6 +183,8 @@ export async function createNote(data) {
     sourceGenerationId: noteFormat === NOTE_FORMAT.VISUAL ? (data.sourceGenerationId || null) : null,
     // Structured study notes store their block array (parallel to `deck`).
     blocks:           noteFormat === NOTE_FORMAT.STUDY ? (Array.isArray(data.blocks) ? data.blocks : []) : null,
+    // A study note's recorded reading (noteReadings.webReadingFor), when it has one.
+    ...(noteFormat === NOTE_FORMAT.STUDY && data.reading && typeof data.reading === 'object' ? { reading: data.reading } : {}),
     fileUrl:      noteFormat === NOTE_FORMAT.FILE ? (data.fileUrl || null) : null,
     fileName:     noteFormat === NOTE_FORMAT.FILE ? (data.fileName || null) : null,
     storagePath:  noteFormat === NOTE_FORMAT.FILE ? (data.storagePath || null) : null,
