@@ -877,6 +877,7 @@
     "test:proportion-core": "node src/features/notes/reader/proportionCore.test.js",
     "test:hub-terms": "node src/features/notes/lib/hubTerms.test.js",
     "test:notes-topic-list": "node src/features/notes/lib/topicList.test.js",
+    "test:notes-topic-drawings": "node src/features/notes/lib/topicDrawings.test.js",
     "test:notes-subject-cards": "node src/features/notes/lib/subjectCards.test.js",
     "test:reading-resume": "node src/features/notes/lib/readingResume.test.js",
     "test:notes-seed-sync": "node src/features/notes/lib/seedSyncCore.test.js",

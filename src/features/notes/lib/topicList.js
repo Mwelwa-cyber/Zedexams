@@ -27,11 +27,37 @@ export function splitTopicTitle(title) {
   return out
 }
 
+/** "g7math_n_1_2" → { number: '1.2', major: 1, minor: 2 }: the syllabus
+ * place a seeded note's key records. The Grade 7 Maths notes carry no
+ * number in their titles ("Addition of Fractions"), so without this they
+ * sorted A to Z — Addition, Direct Proportion, Division… — instead of in
+ * syllabus order. Null for a key with no "_n_<major>_<minor>" ending
+ * ("g7sci_n_tips"), or no key. */
+export function seedTopicNumber(seedKey) {
+  const m = /_n_(\d+)_(\d+)(?:_(\d+))?$/.exec(String(seedKey ?? ''))
+  if (!m) return null
+  const out = { number: `${m[1]}.${m[2]}`, major: Number(m[1]), minor: Number(m[2]) }
+  if (m[3] !== undefined) {
+    out.number += `.${m[3]}`
+    out.part = Number(m[3])
+  }
+  return out
+}
+
+/** A row's place in the syllabus: the number in its title, else the one its
+ * seed key records, else none. */
+function topicPlace(row) {
+  const fromTitle = splitTopicTitle(row?.title)
+  if (fromTitle.number) return fromTitle
+  return seedTopicNumber(row?.seedKey) || fromTitle
+}
+
 /** Sort comparator: numbered topics first in textbook order (1.2 before
- * 1.10), then unnumbered ones by title. Stable for equal keys. */
+ * 1.10), then unnumbered ones by title. A title with no number takes its
+ * place from its seed key. Stable for equal keys. */
 export function compareTopicRows(a, b) {
-  const x = splitTopicTitle(a?.title)
-  const y = splitTopicTitle(b?.title)
+  const x = topicPlace(a)
+  const y = topicPlace(b)
   if (x.number && !y.number) return -1
   if (!x.number && y.number) return 1
   if (x.number && y.number) {

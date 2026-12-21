@@ -389,3 +389,58 @@ describe('LearnerNotesList — a term\'s topic list (design A)', () => {
     expect(opened()).toBe('/notes/e1?mode=revise')
   })
 })
+
+describe('LearnerNotesList — Maths drawings (the owner\'s picture, 2026-12-21)', () => {
+  beforeEach(() => {
+    notes = []
+    progress = {}
+    quizScores = new Map()
+    downloaded = new Set()
+  })
+
+  // The Grade 7 Maths set: no numbers in the titles, newest published first.
+  const maths = () => [
+    ['m8', 'Graphs in Direct and Indirect Proportion', 'g7math_n_4_3'],
+    ['m7', 'Inverse / Indirect Proportion', 'g7math_n_4_2'],
+    ['m6', 'Direct Proportion', 'g7math_n_4_1'],
+    ['m5', 'Division of Fractions', 'g7math_n_1_5'],
+    ['m4', 'Multiplication of Fractions', 'g7math_n_1_4'],
+    ['m3', 'Subtraction of Fractions', 'g7math_n_1_3'],
+    ['m2', 'Addition of Fractions', 'g7math_n_1_2'],
+    ['m1', 'Operations on Fractions', 'g7math_n_1_1'],
+  ].map(([id, title, seedKey]) => readerNote({ id, title, seedKey, subject: 'Mathematics' }))
+
+  it('lists the Maths topics in syllabus order, not A to Z', async () => {
+    notes = maths()
+    renderHub('/notes?subject=mathematics&term=1')
+    await screen.findByRole('button', { name: /^Operations on Fractions/ })
+    // The topic rows only, not their Save for offline buttons.
+    const names = screen.getAllByRole('button', { name: /^(?!Save ).*(Fractions|Proportion)/ })
+      .map((b) => b.getAttribute('aria-label').split(',')[0])
+    expect(names).toEqual([
+      'Operations on Fractions', 'Addition of Fractions', 'Subtraction of Fractions',
+      'Multiplication of Fractions', 'Division of Fractions',
+      'Direct Proportion', 'Inverse / Indirect Proportion', 'Graphs in Direct and Indirect Proportion',
+    ])
+  })
+
+  it('gives every Maths topic a drawing, and the Maths card its faint drawings', async () => {
+    notes = maths()
+    const { container } = renderHub('/notes?subject=mathematics&term=1')
+    await screen.findByRole('button', { name: /^Addition of Fractions/ })
+    expect(container.querySelectorAll('.lhx-topic-drawing svg')).toHaveLength(8)
+    const card = screen.getByTestId('subject-card')
+    expect(card).toHaveClass('has-art')
+    expect(card.querySelectorAll('svg.lhx-subject-art').length).toBeGreaterThan(0)
+    // Decoration only: a screen reader hears the subject and the progress.
+    for (const svg of card.querySelectorAll('svg.lhx-subject-art')) expect(svg).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('leaves the other subjects as they were', async () => {
+    notes = [readerNote({ id: 'e1', title: '1.1 Greetings', subject: 'english' })]
+    const { container } = renderHub('/notes?subject=english&term=1')
+    await screen.findByRole('button', { name: /^1\.1 Greetings/ })
+    expect(container.querySelector('.lhx-topic-drawing')).toBeNull()
+    expect(screen.getByTestId('subject-card')).not.toHaveClass('has-art')
+  })
+})
