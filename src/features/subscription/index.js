@@ -71,7 +71,7 @@ export { default as PremiumGate, UpgradeBanner, AttemptCounter } from './compone
 //                                     src/services/entitlements)
 //   PaperContinueLock               → src/features/papers/components/ (one
 //                                     consumer: the free-set results screen)
-//   UnlockSheetHost, GraceRibbon    → lazy route mounts in App.jsx, under the
+//   UnlockSheetHost                 → lazy route mount in App.jsx, under the
 //                                     same exception as the six paywall hosts
 //   MomentOfWinModal                → stays in this feature, unexported: it
 //                                     has no mount yet (Part 9, the last step

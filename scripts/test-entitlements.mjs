@@ -122,7 +122,7 @@ test('an active paid learner is unlocked and reports their ladder rung', () => {
   assert.equal(s.unlocked, true)
 })
 
-test('a lapsed learner with the paid flags ACTIVATION leaves behind still gets a grace countdown', () => {
+test('a lapsed learner with the paid flags ACTIVATION leaves behind is expired the day the plan ends', () => {
   // The shape functions/subscriptionActivation.js writes. Nothing ever clears
   // premium / subscriptionStatus / plan at expiry, so every real lapsed
   // learner looks like this — and the fixture below, with no paid flags, is
@@ -134,10 +134,13 @@ test('a lapsed learner with the paid flags ACTIVATION leaves behind still gets a
     paymentStatus: 'active', subscriptionStatus: 'active',
     subscriptionPlan: 'weekly', subscriptionPaymentId: 'pay_1', subscriptionExpiry: expiry,
   }, { now: NOW })
-  assert.equal(s.status, PLAN_STATUS.GRACE)
-  assert.equal(s.unlocked, true)
-  assert.equal(s.graceEndsAt?.getTime(), expiry.getTime() + GRACE_DAYS * DAY)
-  assert.equal(planChipLabel(s, NOW), 'Grace · 2 days left')
+  // No grace window (GRACE_DAYS = 0): the quizzes, notes and exams lock the
+  // moment the plan ends, so the plan state must not say "still works".
+  assert.equal(GRACE_DAYS, 0)
+  assert.equal(s.status, PLAN_STATUS.EXPIRED)
+  assert.equal(s.unlocked, false)
+  assert.equal(s.graceEndsAt, null)
+  assert.equal(s.plan, 'free')
 })
 
 test('graceEndsAt is null outside grace — active and fully expired plans have nothing to count down', () => {
@@ -202,19 +205,15 @@ test('activeTeacherTrialEndsAt agrees with resolveTeacherPlan on every trial sha
   }
 })
 
-test('ACCEPTANCE 8 — within 3 days of expiry every gated feature stays unlocked', () => {
+test('the day after expiry the account is expired, with no grace (2026-12)', () => {
   const expiry = new Date(NOW.getTime() - 1 * DAY)
   const s = resolvePlanState({
     role: 'learner', isMinor: false, subscriptionPlan: 'monthly',
     subscriptionPaymentId: 'pay_1', subscriptionExpiry: expiry,
   }, { now: NOW, used: { papersThisWeek: 99 } })
-  assert.equal(s.status, PLAN_STATUS.GRACE)
-  assert.equal(s.unlocked, true)
-  for (const gate of GATE_IDS) {
-    assert.equal(isGateLocked(s, gate, FEATURE_GATES), false, `${gate} should be unlocked in grace`)
-  }
-  // Even an exhausted quota reports room, because nothing is being rationed.
-  assert.equal(quotaLeft(s, 'papersThisWeek'), Infinity)
+  assert.equal(s.status, PLAN_STATUS.EXPIRED)
+  assert.equal(s.unlocked, false)
+  assert.equal(s.graceEndsAt, null)
 })
 
 test('grace ends exactly GRACE_DAYS after expiry, then the account is expired', () => {
@@ -301,17 +300,12 @@ test('the chip says what is left, and switches to the warn wording at zero', () 
   assert.equal(planChipLabel(some), `Free · ${FREE_PAPERS_PER_WEEK - 1} left`)
   const none = resolvePlanState({ role: 'learner' }, { now: NOW, used: { papersThisWeek: 3 } })
   assert.equal(planChipLabel(none), '0 left')
-  const grace = resolvePlanState({
+  // A plan that ended yesterday has no grace to count down (GRACE_DAYS = 0).
+  const ended = resolvePlanState({
     role: 'learner', subscriptionPaymentId: 'p', subscriptionPlan: 'monthly',
     subscriptionExpiry: new Date(NOW.getTime() - DAY),
   }, { now: NOW })
-  // Grace says how long it lasts — the bare word explained nothing.
-  assert.equal(planChipLabel(grace, NOW), 'Grace · 2 days left')
-  const lastDay = resolvePlanState({
-    role: 'learner', subscriptionPaymentId: 'p', subscriptionPlan: 'monthly',
-    subscriptionExpiry: new Date(NOW.getTime() - 2.5 * DAY),
-  }, { now: NOW })
-  assert.equal(planChipLabel(lastDay, NOW), 'Grace · 1 day left')
+  assert.doesNotMatch(planChipLabel(ended, NOW), /Grace/)
 })
 
 test('a teacher chip shows used-of-cap generations', () => {

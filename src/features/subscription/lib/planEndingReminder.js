@@ -19,6 +19,13 @@
  * or whose plan a guardian pays for (the guardian is emailed instead — the
  * child has no way to pay).
  *
+ * After the end (2026-12), a LEARNER whose plan has ended gets one more
+ * step, 'ended': "Your subscription has expired", once a day on this device
+ * until they renew. The owner chose a pop-up for this (2026-12-21) in place
+ * of the two strips at the top of the screen ("Expired Subscription" and a
+ * "3 days of access left" ribbon that contradicted it). A Day pass gets it
+ * too; a plan a guardian pays for does not (the child has no way to pay).
+ *
  * A teacher's free trial (3 days) gets only the last two steps, "ends
  * tomorrow" and "ends today", worded as a trial with Teacher Pro and its
  * price to move on to. The owner asked for this day-before pop-up on
@@ -28,7 +35,7 @@
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 
-export const STEP = Object.freeze({ D3: 'd3', D1: 'd1', D0: 'd0' })
+export const STEP = Object.freeze({ D3: 'd3', D1: 'd1', D0: 'd0', ENDED: 'ended' })
 export const SHOWN_KEY = 'zedexams.planEndingPopup.shown'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
@@ -45,6 +52,14 @@ export function calendarDaysBetween(now, then) {
   const a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
   const b = Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())
   return Math.round((b - a) / MS_PER_DAY)
+}
+
+/** Local calendar day, YYYY-MM-DD: the 'ended' pop-up is once a day. */
+export function localDayKey(now = new Date()) {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 export function stepFor(daysLeft) {
@@ -103,7 +118,6 @@ export function resolvePlanEnding(profile, opts = {}) {
     planId = teacherPlanId(profile, tier)
   } else {
     if (!hasActiveLearnerFlag(profile)) return null
-    if (profile.subscriptionPlan === 'day_pass') return null
     if (typeof profile.subscriptionGrantedByGuardian === 'string' &&
       profile.subscriptionGrantedByGuardian.trim()) return null
     expiry = toDate(profile.subscriptionExpiry)
@@ -115,8 +129,12 @@ export function resolvePlanEnding(profile, opts = {}) {
   if (!expiry) return null
 
   const daysLeft = calendarDaysBetween(now, expiry)
-  const step = stepFor(daysLeft)
+  // A learner whose plan has ended (a day or more ago): the 'ended' step,
+  // once a day. Teachers keep their own reminders.
+  const step = audience === 'learner' && daysLeft < 0 ? STEP.ENDED : stepFor(daysLeft)
   if (!step) return null
+  // A Day pass is too short to warn about ahead; it is reminded once over.
+  if (audience === 'learner' && profile.subscriptionPlan === 'day_pass' && step !== STEP.ENDED) return null
   // A three-day trial would otherwise be told "ends in 3 days" the day it
   // starts; it hears only "tomorrow" and "today".
   if (trial && step === STEP.D3) return null
@@ -135,7 +153,10 @@ export function resolvePlanEnding(profile, opts = {}) {
     priceZMW: Number.isFinite(plan?.priceZMW) ? plan.priceZMW : null,
     // One pop-up per step per plan end: a renewal moves the end, which makes
     // a new key, so the next period is reminded afresh.
-    key: `${trial ? 'trial' : audience}:${expiry.toISOString()}:${step}`,
+    // 'ended' adds the day, so it comes back once a day until a renewal.
+    key: step === STEP.ENDED
+      ? `${audience}:${expiry.toISOString()}:${step}:${localDayKey(now)}`
+      : `${trial ? 'trial' : audience}:${expiry.toISOString()}:${step}`,
   }
 }
 
@@ -156,6 +177,17 @@ export function planEndingCopy(reminder, { native = false } = {}) {
       price: !native && priceZMW != null ? `K${priceZMW} a month` : null,
       primary: 'Upgrade to Pro',
       secondary: 'Remind me later',
+    }
+  }
+  if (step === STEP.ENDED) {
+    return {
+      heading: 'Your subscription has expired',
+      dateLine: `It ended on ${day}`,
+      body: 'Renew to get your full notes, quizzes, past papers and Listen back. What you have done so far is kept.',
+      planName: planName || `ZedExams ${planWord}`,
+      price: !native && priceZMW != null ? `K${priceZMW}` : null,
+      primary: 'Renew now',
+      secondary: 'Not now',
     }
   }
   const heading = step === STEP.D0

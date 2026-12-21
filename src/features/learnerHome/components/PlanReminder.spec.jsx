@@ -31,7 +31,13 @@ import { isReminderHostClaimed } from '../../../shared/utils/reminderHost'
 import { PLAN_STATUS } from '../../../services/entitlements'
 import { SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
 
-const LEARNER = { id: 'u1', role: 'learner', isMinor: false }
+// A learner on the free plan who has already used the free trial (so the
+// trial offer card does not take the slot).
+const LEARNER = {
+  id: 'u1', role: 'learner', isMinor: false,
+  learnerTrialStartedAt: new Date('2026-01-01T00:00:00Z'),
+  learnerTrialEndsAt: new Date('2026-01-02T00:00:00Z'),
+}
 
 function renderAt(path, ui = <PlanReminder />) {
   return render(
@@ -47,61 +53,49 @@ function renderAt(path, ui = <PlanReminder />) {
 beforeEach(() => {
   localStorage.clear()
   mockAuth = { currentUser: { uid: 'u1' }, userProfile: LEARNER }
-  mockPlan = { status: PLAN_STATUS.EXPIRED }
-  mockReminder = { status: SUB_STATUS.EXPIRED, shouldRemind: true, isExpired: true }
+  mockPlan = { status: PLAN_STATUS.ACTIVE }
+  mockReminder = { status: SUB_STATUS.FREE, shouldRemind: true, isExpired: false }
 })
 afterEach(() => { vi.useRealTimers() })
 
 describe('resolvePlanReminder — which reminder, if any', () => {
-  const now = new Date('2026-10-10T10:00:00Z').getTime()
-
-  it('grace beats everything and says how many days are left', () => {
-    const r = resolvePlanReminder({
-      planStatus: PLAN_STATUS.GRACE,
-      graceEndsAt: new Date(now + 2 * 24 * 3600 * 1000),
-      subStatus: SUB_STATUS.EXPIRED, shouldRemind: true, now,
-    })
-    expect(r.tone).toBe('grace')
-    expect(r.sub).toMatch(/2 days of access left/)
+  it('an ended plan gets no card: the once-a-day pop-up says it (2026-12-21)', () => {
+    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.EXPIRED, subStatus: SUB_STATUS.EXPIRED, shouldRemind: true })).toBeNull()
+    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.GRACE, subStatus: SUB_STATUS.EXPIRED, shouldRemind: true })).toBeNull()
+    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.ACTIVE, subStatus: SUB_STATUS.EXPIRED, shouldRemind: true })).toBeNull()
   })
 
-  it('says "1 day", not "1 days"', () => {
-    const r = resolvePlanReminder({
-      planStatus: PLAN_STATUS.GRACE, graceEndsAt: new Date(now + 3600 * 1000),
-      subStatus: SUB_STATUS.EXPIRED, shouldRemind: true, now,
-    })
-    expect(r.sub).toMatch(/1 day of access/)
-  })
-
-  it('expired is its own, firmer state', () => {
-    const r = resolvePlanReminder({ planStatus: PLAN_STATUS.EXPIRED, subStatus: SUB_STATUS.EXPIRED, shouldRemind: true, now })
-    expect(r.tone).toBe('expired')
-    expect(r.title).toMatch(/expired/i)
-  })
-
-  it('free is the quietest, and a paying account sees nothing', () => {
-    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.FREE, subStatus: SUB_STATUS.FREE, shouldRemind: true, now }).tone).toBe('free')
-    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.PAID, subStatus: SUB_STATUS.PRO, shouldRemind: false, now })).toBeNull()
-  })
-
-  it('never prints a Kwacha figure in any state (Android may not, web shows it a tap later)', () => {
-    for (const args of [
-      { planStatus: PLAN_STATUS.GRACE, graceEndsAt: new Date(now + 86400000), subStatus: SUB_STATUS.EXPIRED, shouldRemind: true },
-      { planStatus: PLAN_STATUS.EXPIRED, subStatus: SUB_STATUS.EXPIRED, shouldRemind: true },
-      { planStatus: PLAN_STATUS.FREE, subStatus: SUB_STATUS.FREE, shouldRemind: true },
-    ]) {
-      const r = resolvePlanReminder({ ...args, now })
-      expect(`${r.title} ${r.sub} ${r.cta}`).not.toMatch(/\bK\s?\d|ZMW|US\$/)
+  it('never says "days of access left" — there is no grace any more', () => {
+    for (const planStatus of [PLAN_STATUS.GRACE, PLAN_STATUS.EXPIRED, PLAN_STATUS.ACTIVE]) {
+      const r = resolvePlanReminder({ planStatus, subStatus: SUB_STATUS.EXPIRED, shouldRemind: true })
+      expect(r?.sub || '').not.toMatch(/access left|still works/)
     }
+  })
+
+  it('free is the one card, and a paying account sees nothing', () => {
+    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.ACTIVE, subStatus: SUB_STATUS.FREE, shouldRemind: true }).tone).toBe('free')
+    expect(resolvePlanReminder({ planStatus: PLAN_STATUS.ACTIVE, subStatus: SUB_STATUS.PRO, shouldRemind: false })).toBeNull()
+  })
+
+  it('never prints a Kwacha figure (Android may not, web shows it a tap later)', () => {
+    const r = resolvePlanReminder({ planStatus: PLAN_STATUS.ACTIVE, subStatus: SUB_STATUS.FREE, shouldRemind: true })
+    expect(`${r.title} ${r.sub} ${r.cta}`).not.toMatch(/\bK\s?\d|ZMW|US\$/)
   })
 })
 
 describe('PlanReminder', () => {
-  it('shows the expired card and Renew goes to My Subscription', () => {
+  it('shows the free-plan card and See plans goes to My Subscription', () => {
     renderAt('/dashboard')
-    expect(screen.getByText(/Your plan has expired/i)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Renew' }))
+    expect(screen.getByText(/You're on the free plan/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'See plans' }))
     expect(screen.getByText('MY SUBSCRIPTION')).toBeInTheDocument()
+  })
+
+  it('shows no card for a learner whose plan has ended (the pop-up does)', () => {
+    mockPlan = { status: PLAN_STATUS.EXPIRED }
+    mockReminder = { status: SUB_STATUS.EXPIRED, shouldRemind: true, isExpired: true }
+    renderAt('/dashboard')
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('hides until tomorrow when closed, and returns the next day', () => {
@@ -109,13 +103,13 @@ describe('PlanReminder', () => {
     vi.setSystemTime(new Date(2026, 9, 10, 9, 0, 0))
     const { unmount } = renderAt('/dashboard')
     fireEvent.click(screen.getByRole('button', { name: /Hide until tomorrow/i }))
-    expect(screen.queryByText(/Your plan has expired/i)).toBeNull()
+    expect(screen.queryByText(/You're on the free plan/i)).toBeNull()
     expect(localStorage.getItem(DISMISS_KEY)).toBe(localDayKey(new Date(2026, 9, 10)))
     unmount()
 
     // Same day, fresh mount: still hidden.
     renderAt('/dashboard')
-    expect(screen.queryByText(/Your plan has expired/i)).toBeNull()
+    expect(screen.queryByText(/You're on the free plan/i)).toBeNull()
   })
 
   it('comes back the next calendar day', () => {
@@ -124,12 +118,12 @@ describe('PlanReminder', () => {
     localStorage.setItem(DISMISS_KEY, localDayKey(new Date(2026, 9, 10)))
     vi.setSystemTime(new Date(2026, 9, 11, 0, 5, 0))
     renderAt('/dashboard')
-    expect(screen.getByText(/Your plan has expired/i)).toBeInTheDocument()
+    expect(screen.getByText(/You're on the free plan/i)).toBeInTheDocument()
   })
 
   it('stays quiet on immersive and marketing routes, and for a signed-out visitor', () => {
     renderAt('/quiz/abc')
-    expect(screen.queryByText(/Your plan has expired/i)).toBeNull()
+    expect(screen.queryByText(/You're on the free plan/i)).toBeNull()
   })
 
   it('renders nothing without a profile', () => {

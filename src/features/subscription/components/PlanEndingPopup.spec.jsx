@@ -64,7 +64,7 @@ beforeEach(() => {
 
 describe('resolvePlanEnding — which step', () => {
   it.each([
-    [4, null], [3, STEP.D3], [2, STEP.D3], [1, STEP.D1], [0, STEP.D0], [-1, null],
+    [4, null], [3, STEP.D3], [2, STEP.D3], [1, STEP.D1], [0, STEP.D0], [-1, STEP.ENDED], [-40, STEP.ENDED],
   ])('%i calendar days left → %s', (days, step) => {
     const r = resolvePlanEnding(learner({ subscriptionExpiry: at(days) }), { now: NOW })
     expect(r?.step ?? null).toBe(step)
@@ -78,6 +78,48 @@ describe('resolvePlanEnding — which step', () => {
     const r = resolvePlanEnding(learner({ subscriptionExpiry: at(0, 7) }), { now: NOW })
     expect(r.ended).toBe(true)
     expect(planEndingCopy(r).heading).toBe('Your Pro plan ended today')
+  })
+})
+
+describe('an ended learner plan — the pop-up in place of the top strips (2026-12-21)', () => {
+  it('says the subscription has expired, with no "days of access left"', () => {
+    const copy = planEndingCopy(resolvePlanEnding(learner({ subscriptionExpiry: at(-2) }), { now: NOW }))
+    expect(copy.heading).toBe('Your subscription has expired')
+    expect(copy.dateLine).toBe('It ended on Saturday 12 December')
+    expect(copy.body).toMatch(/Renew to get your full notes, quizzes, past papers and Listen back/)
+    expect(`${copy.heading} ${copy.body}`).not.toMatch(/access left|still works/)
+    expect(copy.primary).toBe('Renew now')
+    expect(copy.secondary).toBe('Not now')
+  })
+
+  it('comes back once a day: the key carries the day', () => {
+    const today = resolvePlanEnding(learner({ subscriptionExpiry: at(-2) }), { now: NOW })
+    const tomorrow = resolvePlanEnding(learner({ subscriptionExpiry: at(-2) }), { now: at(1, 9) })
+    expect(today.key).not.toBe(tomorrow.key)
+    expect(resolvePlanEnding(learner({ subscriptionExpiry: at(-2) }), { now: at(0, 18) }).key).toBe(today.key)
+  })
+
+  it('a Day pass is told it has ended too, though never warned ahead', () => {
+    expect(resolvePlanEnding(learner({ subscriptionPlan: 'day_pass', subscriptionExpiry: at(-1) }), { now: NOW }).step).toBe(STEP.ENDED)
+    expect(resolvePlanEnding(learner({ subscriptionPlan: 'day_pass', subscriptionExpiry: at(0) }), { now: NOW })).toBeNull()
+  })
+
+  it('not for a teacher (teachers keep their own strip), nor a child whose guardian pays', () => {
+    expect(resolvePlanEnding(teacher({ teacherPlanExpiresAt: at(-2) }), { now: NOW })).toBeNull()
+    expect(resolvePlanEnding(learner({ subscriptionExpiry: at(-2), subscriptionGrantedByGuardian: 'mum' }), { now: NOW })).toBeNull()
+  })
+
+  it('shows for a learner whose plan has ended, and Not now keeps it away for the day', async () => {
+    settleBudget()
+    mockProfile = learner({ subscriptionExpiry: new Date(Date.now() - 2 * DAY) })
+    const { unmount } = renderAt()
+    expect(screen.getByRole('dialog')).toHaveTextContent('Your subscription has expired')
+    await userEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    settleBudget()
+    renderAt()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
 
