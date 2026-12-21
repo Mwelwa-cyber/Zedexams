@@ -23,6 +23,7 @@ import { webReadingFor } from '../reader/noteReadings'
 
 const DIGESTION = 'g7sci_n_1_1'
 const DISEASES = 'g7sci_n_2_1'
+const NO_READING = 'g7sci_ss_1_1' // a published note with no recording yet
 // Still the first, flat version — retired from the learner app.
 const OLD_FLAT = 'g7sci_n_5_1'
 
@@ -276,7 +277,7 @@ describe('importGrade7Seed — recorded readings', () => {
       words: `${SITE_ORIGIN}/notes/audio/g7sci_n_1_1-chinasa.words.json`,
       voice: 'Chinasa',
     })
-    const plain = d.createNote.mock.calls.map((c) => c[0]).find((n) => n.seedKey === DISEASES)
+    const plain = d.createNote.mock.calls.map((c) => c[0]).find((n) => n.seedKey === NO_READING)
     expect(plain).not.toHaveProperty('reading')
   })
 
