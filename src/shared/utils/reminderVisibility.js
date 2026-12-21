@@ -16,6 +16,10 @@ const SUPPRESSED_EXACT = new Set([
 const SUPPRESSED_PREFIXES = [
   '/papers', '/share/', '/parent/', '/grade-', '/blog/',
   '/games/play', '/quiz/', '/exam/', '/exam-results', '/teacher/welcome-to-pro',
+  // The race screens (Race Zed at /games/duel, Live Challenge at
+  // /games/duel/live) are full-screen play surfaces like /games/play: the
+  // plan strip sat on top of a countdown and a live round.
+  '/games/duel',
   // The family app was retired; /family/* now redirects home. Kept in the
   // list so the redirect frame never paints a plan strip.
   '/family',

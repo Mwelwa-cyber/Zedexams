@@ -44,4 +44,11 @@ describe('isReminderSuppressedPath', () => {
     expect(isReminderSuppressedPath('/games')).toBe(false)
     expect(isReminderSuppressedPath('/games/play')).toBe(true)
   })
+
+  it('suppresses the race screens like the other play surfaces', () => {
+    expect(isReminderSuppressedPath('/games/duel')).toBe(true)
+    expect(isReminderSuppressedPath('/games/duel/live')).toBe(true)
+    expect(isReminderSuppressedPath('/games/leaderboard')).toBe(false)
+    expect(isReminderSuppressedPath('/games/bee')).toBe(false)
+  })
 })
