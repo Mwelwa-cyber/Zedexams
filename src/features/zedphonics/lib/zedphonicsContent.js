@@ -35,6 +35,7 @@ export const PICTURES = Object.freeze({
   belt: { drawing: 'belt', say: 'belt' },
   bike: { drawing: 'bike', say: 'bike' },
   bin: { drawing: 'bin', say: 'bin' },
+  bird: { drawing: 'bird', say: 'bird' },
   blanket: { drawing: 'blanket', say: 'blanket' },
   block: { drawing: 'block', say: 'block' },
   boat: { drawing: 'boat', say: 'boat' },
@@ -58,6 +59,7 @@ export const PICTURES = Object.freeze({
   coffee: { drawing: 'coffee', say: 'coffee' },
   coin: { drawing: 'coin', say: 'coin' },
   cone: { drawing: 'cone', say: 'cone' },
+  corn: { drawing: 'corn', say: 'corn' },
   cow: { file: 'cow', say: 'cow' },
   crab: { drawing: 'crab', say: 'crab' },
   cross: { drawing: 'cross', say: 'cross' },
@@ -76,6 +78,7 @@ export const PICTURES = Object.freeze({
   egg: { drawing: 'egg', say: 'egg' },
   elephant: { file: 'elephant', say: 'elephant' },
   fan: { file: 'fan', say: 'fan' },
+  farm: { drawing: 'farm', say: 'farm' },
   feet: { drawing: 'feet', say: 'feet' },
   fish: { file: 'fish', say: 'fish' },
   five: { drawing: 'five', say: 'five' },
@@ -84,12 +87,14 @@ export const PICTURES = Object.freeze({
   fly: { file: 'fly', say: 'fly' },
   food: { drawing: 'food', say: 'food' },
   foot: { drawing: 'foot', say: 'foot' },
+  fork: { drawing: 'fork', say: 'fork' },
   fox: { drawing: 'fox', say: 'fox' },
   fridge: { drawing: 'fridge', say: 'fridge' },
   frog: { drawing: 'frog', say: 'frog' },
   gate: { drawing: 'gate', say: 'gate' },
   gift: { drawing: 'present', say: 'gift' },
   giraffe: { file: 'giraffe', say: 'giraffe' },
+  girl: { drawing: 'girl', say: 'girl' },
   glass: { drawing: 'glass', say: 'glass' },
   globe: { drawing: 'globe', say: 'globe' },
   goat: { file: 'goat', say: 'goat' },
@@ -106,6 +111,7 @@ export const PICTURES = Object.freeze({
   igloo: { file: 'igloo', say: 'igloo' },
   insect: { file: 'insect', say: 'insect' },
   jam: { file: 'jam', say: 'jam' },
+  jar: { drawing: 'jar', say: 'jar' },
   jet: { drawing: 'jet', say: 'jet' },
   jug: { drawing: 'jug', say: 'jug' },
   juice: { file: 'juice', say: 'juice' },
@@ -151,6 +157,7 @@ export const PICTURES = Object.freeze({
   rain: { drawing: 'rain', say: 'rain' },
   rainbow: { file: 'rainbow', say: 'rainbow' },
   ring: { drawing: 'ring', say: 'ring' },
+  river: { drawing: 'river', say: 'river' },
   rod: { drawing: 'rod', say: 'rod' },
   rope: { drawing: 'rope', say: 'rope' },
   rose: { drawing: 'rose', say: 'rose' },
@@ -164,6 +171,7 @@ export const PICTURES = Object.freeze({
   shoe: { drawing: 'shoe', say: 'shoe' },
   shrub: { drawing: 'shrub', say: 'shrub' },
   sink: { drawing: 'sink', say: 'sink' },
+  sister: { drawing: 'sister', say: 'sister' },
   sitting: { drawing: 'sitting', say: 'someone sitting on a stool' },
   six: { drawing: 'six', say: 'six' },
   skirt: { drawing: 'skirt', say: 'skirt' },
@@ -175,6 +183,7 @@ export const PICTURES = Object.freeze({
   sock: { drawing: 'sock', say: 'sock' },
   spider: { drawing: 'spider', say: 'spider' },
   spoon: { drawing: 'spoon', say: 'spoon' },
+  sport: { drawing: 'sport', say: 'sport' },
   spring: { drawing: 'spring', say: 'spring' },
   square: { drawing: 'square', say: 'square' },
   star: { drawing: 'star', say: 'star' },
@@ -198,8 +207,10 @@ export const PICTURES = Object.freeze({
   truck: { drawing: 'truck', say: 'truck' },
   tub: { drawing: 'tub', say: 'tub' },
   tube: { drawing: 'tube', say: 'tube' },
+  turn: { drawing: 'turn', say: 'turn' },
   twelve: { drawing: 'twelve', say: 'twelve' },
   umbrella: { file: 'umbrella', say: 'umbrella' },
+  under: { drawing: 'under', say: 'under' },
   uniform: { file: 'uniform', say: 'uniform' },
   up: { drawing: 'up', say: 'up' },
   van: { file: 'van', say: 'van' },
@@ -264,7 +275,7 @@ export function soundLabel(letter, kind) {
  * the others are named so the child sees the road ahead. A group's `sounds` are
  * its lessons: letters in stage 1, word endings in stage 2, two letters with
  * one sound in stage 3, blends in stage 4, a vowel and its magic e in stage 5,
- * one vowel sound with all its spellings in stage 6.
+ * one vowel sound with all its spellings in stages 6 and 7.
  */
 export const STAGES = Object.freeze([
   {
@@ -343,7 +354,14 @@ export const STAGES = Object.freeze([
       { name: 'More vowel teams', sounds: ['oo-short', 'ow', 'oi', 'aw', 'ea-short'] },
     ],
   },
-  { n: 7, name: 'R sounds', icon: 'ar', tint: 'peach', opens: 'Opens after vowel teams' },
+  {
+    n: 7,
+    name: 'R sounds',
+    icon: 'ar',
+    tint: 'peach',
+    about: 'A vowel and r work together',
+    groups: [{ name: 'R sounds', sounds: ['ar', 'or', 'er', 'er-end'] }],
+  },
   { n: 8, name: 'Trigraphs', icon: 'igh', tint: 'blue', opens: 'Opens after R sounds' },
   { n: 9, name: 'Other spellings', icon: 'kn', tint: 'green', opens: 'Opens after trigraphs' },
 ])
@@ -685,13 +703,28 @@ const VOWEL_TEAMS = [
   { sound: 'ea-short', slot: soundSlot('e', 'short'), spellings: 'ea:bread', list: 'head bread thread', make: 'bread' },
 ]
 
-export const VOWEL_LESSONS = Object.freeze(VOWEL_TEAMS.map(({ list, ...lesson }) => {
+/**
+ * Stage 7: a vowel and r make one sound together, taught the same way. er at the
+ * end of a word is weaker than in her, so it has a lesson of its own, and its
+ * words are the first with two beats.
+ */
+const R_SOUNDS = [
+  { sound: 'ar', spellings: 'ar:car', list: 'car jar farm star', make: 'farm' },
+  { sound: 'or', spellings: 'or:fork', list: 'for corn fork sport', make: 'corn' },
+  { sound: 'er', spellings: 'er:her ur:turn ir:bird', list: 'her turn bird girl', make: 'bird' },
+  { sound: 'er-end', spellings: 'er:sister', list: 'under river never sister', make: 'river' },
+]
+
+const spelledLessons = (sounds) => Object.freeze(sounds.map(({ list, ...lesson }) => {
   const words = wordsFrom(list, lesson.sound)
   const spellings = lesson.spellings.split(' ').map((pair) => { const [text, word] = pair.split(':'); return { text, word } })
   return { slot: soundSlot(lesson.sound), ...lesson, vowels: true, shown: spellings[0].text, like: spellings[0].word, spellings, words, listen: words[0].text }
 }))
 
-const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS]
+export const VOWEL_LESSONS = spelledLessons(VOWEL_TEAMS)
+export const R_LESSONS = spelledLessons(R_SOUNDS)
+
+const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS]
 
 export const lessonFor = (sound) => EVERY_LESSON.find((l) => l.sound === sound) || null
 
@@ -709,10 +742,10 @@ export function soundAfter(sound) {
 }
 
 // Letters that go together as one part of a word: qu, two letters with one
-// sound, blends and vowel teams. The longest come first, so str is never read as st and r.
+// sound, blends, vowel teams and a vowel with r. The longest come first, so str is never read as st and r.
 const TOGETHER = [
   'qu', ...[...TEAMS, ...BLENDS].map(({ sound, shown = sound }) => shown),
-  ...VOWEL_LESSONS.flatMap(({ spellings }) => spellings.map(({ text }) => text)),
+  ...[...VOWEL_LESSONS, ...R_LESSONS].flatMap(({ spellings }) => spellings.map(({ text }) => text)),
 ]
 const PARTS = new RegExp([...new Set(TOGETHER)].sort((a, b) => b.length - a.length).concat('.').join('|'), 'g')
 
@@ -730,6 +763,7 @@ const partSlot = (part, word) => {
  * sh, qu, st and their like as one. A later stage can pass its own `parts`.
  * With magic e the last part keeps its `quiet` e: cake is c, a, ke. A vowel team
  * says the sound of its own lesson: ow is one sound in cow and another in snow.
+ * It is the part in the vowel's colour, also in a word with two beats: sister.
  * The colour says where the sound sits: before the vowel, the vowel, after it.
  */
 export function wordParts(word) {
@@ -744,11 +778,13 @@ export function wordParts(word) {
     ]
   }
   const parts = Array.isArray(word?.parts) ? word.parts : text.match(PARTS) || []
-  const vowelAt = parts.findIndex((p) => !p.endsWith('qu') && [...p].some((c) => VOWELS.has(c)))
+  const spelled = (p) => lesson?.spellings?.some((s) => s.text === p)
+  const taught = parts.findIndex(spelled)
+  const vowelAt = taught < 0 ? parts.findIndex((p) => !p.endsWith('qu') && [...p].some((c) => VOWELS.has(c))) : taught
   return parts.map((part, i) => ({
     text: part,
     tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
-    slot: lesson?.vowels && i === vowelAt ? lessonSlot(lesson) : partSlot(part, text),
+    slot: spelled(part) ? lessonSlot(lesson) : partSlot(part, text),
   }))
 }
 

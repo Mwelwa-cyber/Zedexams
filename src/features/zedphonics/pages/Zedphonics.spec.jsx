@@ -268,6 +268,20 @@ describe('a lesson', () => {
     for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
   })
 
+  it('keeps a vowel and its r as one part, and a word of two beats on one line', () => {
+    open('/admin/zedphonics/lesson/er-end')
+    expect(screen.getByRole('main', { name: 'The sound er, as in sister' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Two letters, one sound' })).toBeTruthy()
+    press('Hear sister')
+    expect(spoken).toEqual(['sister'])
+    next(); next(); next(); next(); next()
+    expect(screen.getByRole('slider', { name: 'Slide slowly: river' }).getAttribute('aria-valuemax')).toBe('4')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    expect(screen.getByText('You can read words with er')).toBeTruthy()
+    // The last lesson of its stage.
+    expect(screen.queryByRole('button', { name: 'Next sound' })).toBeNull()
+  })
+
   it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
     open('/admin/zedphonics?stage=1')
     press('The next group')
@@ -318,8 +332,8 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams')])
-    expect(stages.getByText('R sounds')).toBeTruthy()
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds')])
+    expect(stages.getByText('Trigraphs')).toBeTruthy()
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {
