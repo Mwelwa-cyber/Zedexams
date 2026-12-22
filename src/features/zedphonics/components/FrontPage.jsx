@@ -25,12 +25,12 @@ function Today({ sound, voice }) {
   const lesson = lessonFor(sound)
   return (
     <section className="zph-card zph-today">
-      <div className="zph-today-letter zph-reading" aria-hidden="true">{sound}</div>
+      <div className="zph-today-letter zph-reading" aria-hidden="true">{lesson.shown || sound}</div>
       <div className="zph-today-go">
         <div className="zph-today-name">
           <h2>{lesson.family ? 'Today\u2019s words' : 'Today\u2019s sound'}</h2>
           {!lesson.family && (
-            <button type="button" className="zph-round is-say" aria-label={`Hear today's sound, ${sound}`} onClick={() => voice.sound(soundSlot(sound, lesson.kind))}>
+            <button type="button" className="zph-round is-say" aria-label={`Hear today's sound, ${lesson.shown || sound}`} onClick={() => voice.sound(soundSlot(sound, lesson.kind))}>
               <SpeakerIcon />
             </button>
           )}
@@ -64,8 +64,9 @@ function GroupTiles({ group, done, today }) {
             key={sound} to={lessonPath(sound)} className={`zph-sound ${known ? 'is-known' : sound === today ? 'is-today' : ''}`}
             aria-label={`${lessonName(lesson)}${known ? ', done' : sound === today ? ', next' : ''}`}
           >
-            <span className="zph-reading">{sound}</span>
-            {(known || !lesson.family) && <Picture name={lesson.tile} />}
+            <span className="zph-reading">{lesson.shown || sound}</span>
+            {lesson.tile && (known || !lesson.family) && <Picture name={lesson.tile} />}
+            {lesson.like && !lesson.tile && <small>as in {lesson.like}</small>}
             {known && <span className="zph-tick"><TickIcon size={16} /></span>}
           </Link>
         )
@@ -94,14 +95,14 @@ function useGroup(stage, today) {
 
 function countDone(stage, done) {
   const all = stage.groups.flatMap((g) => g.sounds)
-  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${stage.n === 1 ? 'sounds' : 'sets of words'} done`
+  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${stage.n === 2 ? 'sets of words' : 'sounds'} done`
 }
 
 /** An open stage on a computer: a card on the front page. */
 function StageCard({ stage, done, today }) {
   const [group, picker] = useGroup(stage, today)
   return (
-    <section className="zph-card zph-stage-open" aria-label={stage.n === 1 ? 'My sounds' : 'My words'}>
+    <section className="zph-card zph-stage-open" aria-label={stage.n === 2 ? 'My words' : 'My sounds'}>
       <div className="zph-stage-head">
         <StageIcon stage={stage} />
         <span className="zph-row-words"><b>{stage.name}</b><small>{countDone(stage, done)}</small></span>

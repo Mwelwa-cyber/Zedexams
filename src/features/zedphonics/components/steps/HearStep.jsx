@@ -4,7 +4,7 @@ import { PICTURES, wordSlot } from '../../lib/zedphonicsContent'
 import { SpeakerIcon } from '../Icons'
 import Picture from '../Picture'
 
-/** Step 1: the letter, large, and pictures whose names carry its sound. */
+/** Step 1: the letter, large, and pictures whose names carry its sound, if any do. */
 export default function HearStep({ letter, slot, pics, voice }) {
   const [lit, setLit] = useState('')
   const { later, stop } = useTimers()
@@ -23,7 +23,7 @@ export default function HearStep({ letter, slot, pics, voice }) {
         <span className="zph-reading">{letter}</span>
         <span className="zph-badge"><SpeakerIcon size={28} /></span>
       </button>
-      <div className="zph-hear-pics">
+      {pics.length > 0 && <div className="zph-hear-pics">
         {pics.map((name) => (
           <button
             key={name} type="button" className={`zph-card ${lit === name ? 'is-lit' : ''}`}
@@ -33,7 +33,7 @@ export default function HearStep({ letter, slot, pics, voice }) {
             <Picture name={name} />
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

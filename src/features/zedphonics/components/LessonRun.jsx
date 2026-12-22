@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import useVoice from '../hooks/useVoice'
-import { lessonFor, lessonSteps, soundSlot } from '../lib/zedphonicsContent'
+import { lessonSteps, soundSlot, stageOf } from '../lib/zedphonicsContent'
 import LessonFrame, { NextButton, SoftButton } from './LessonFrame'
 import AllStep from './steps/AllStep'
 import DoneStep from './steps/DoneStep'
@@ -8,12 +8,14 @@ import FindStep from './steps/FindStep'
 import HearStep from './steps/HearStep'
 import ListenStep from './steps/ListenStep'
 import MakeStep from './steps/MakeStep'
+import SayStep from './steps/SayStep'
 import SlideStep from './steps/SlideStep'
 import TraceStep from './steps/TraceStep'
 import { TickIcon } from './Icons'
 
-const titleOf = (step, sound, ends) => ({
-  hear: `Tap and say it: ${sound}, ${sound}, ${sound}`,
+const titleOf = (step, sound, { ends, team }) => ({
+  hear: team ? 'Two letters, one sound' : `Tap and say it: ${sound}, ${sound}, ${sound}`,
+  say: `Your turn. Say ${sound}`,
   trace: 'Trace it with your finger',
   find: `Which ones ${ends ? 'end' : 'start'} with ${sound}?`,
   listen: 'Listen to the sounds',
@@ -26,17 +28,20 @@ const titleOf = (step, sound, ends) => ({
 
 // What the speaker beside the title reads out. The device voice would read "t"
 // as its name, so a title with a letter in it is said without the letter.
-const spokenOf = (step, ends) => ({
-  hear: 'Tap the letter, and say its sound',
+const spokenOf = (step, { ends, team }) => ({
+  hear: team ? 'Two letters, one sound' : 'Tap the letter, and say its sound',
+  say: 'Your turn. Say the sound five times',
   find: `Which ones ${ends ? 'end' : 'start'} with this sound?`,
 }[step.kind])
 
 const count = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`
 
 /** What the last page lists: every sound known so far, or the words just read. */
-function finishedWith({ family, words }, known) {
-  if (family) return { line: `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
-  const sounds = known.filter((s) => !lessonFor(s).family)
+function finishedWith({ family, team, sound, shown = sound, words }, known) {
+  if (family || team) {
+    return { line: team ? `You can read words with ${shown}` : `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
+  }
+  const sounds = known.filter((s) => stageOf(s).n === 1)
   return { line: `You know ${count(sounds.length, 'sound')}`, items: sounds }
 }
 
@@ -46,7 +51,7 @@ function finishedWith({ family, words }, known) {
  * after the last one of the stage.
  */
 export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
-  const { sound, shown = sound, ends, family } = lesson
+  const { sound, shown = sound, family, team } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
   const [at, setAt] = useState(0)
@@ -64,12 +69,12 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   let next = <NextButton onClick={() => go(at + 1)} />
   if (finished) {
     next = onNext
-      ? <NextButton onClick={onNext}>{family ? 'Next words' : 'Next letter'}</NextButton>
+      ? <NextButton onClick={onNext}>{family ? 'Next words' : team ? 'Next sound' : 'Next letter'}</NextButton>
       : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
   }
-  const frame = (body, tools = null) => (
+  const frame = (body, tools = null, tip = '') => (
     <LessonFrame
-      title={titleOf(step, shown, ends)} say={spokenOf(step, ends)} voice={voice} note={note} onLeave={onLeave} tools={tools} next={next}
+      title={titleOf(step, shown, lesson)} say={spokenOf(step, lesson)} voice={voice} note={note || tip} onLeave={onLeave} tools={tools} next={next}
       where={step.of > 1 ? `Word ${step.nth} of ${step.of}` : ''}
       bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
     >
@@ -79,7 +84,13 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
 
   switch (step.kind) {
     case 'hear':
-      return frame(<HearStep letter={shown} slot={slot} pics={lesson.hear} voice={voice} />)
+      return frame(<HearStep letter={shown} slot={slot} pics={lesson.hear} voice={voice} />, null, lesson.like && `As in ${lesson.like}`)
+    case 'say':
+      return (
+        <SayStep letter={shown} onNote={setNote}>
+          {({ panel, again, said }) => frame(panel, said > 0 && <SoftButton onClick={again}>Again</SoftButton>, 'Tap a star each time you say it')}
+        </SayStep>
+      )
     case 'trace':
       return frame(<TraceStep letter={sound} ink={ink} onInk={setInk} />, <SoftButton onClick={() => setInk('')}>Again</SoftButton>)
     case 'find':
