@@ -39233,7 +39233,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! You see length, width and height in one picture. That is 3 dimensions, or 3D."
+          "correctNote": "✓ Correct! An isometric drawing represents length, width and height. That is 3 dimensions, or 3D."
         },
         {
           "id": "pr8",
@@ -39959,29 +39959,29 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "Papers often use a thing you know, with lines and letters. This one is like question 49 in the 2022 paper, Creative and Technology Studies. Its four choices were **end**, **front**, **plan** and **side**."
+          "text": "Papers often use a thing you know, with lines and letters. This is question 49 from the 2022 paper, Creative and Technology Studies, drawn again. Its four choices were **end**, **front**, **plan** and **side**."
         },
         {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-tech-1-2-matchbox.png",
-          "caption": "A match box with the letters A, B and C",
+          "caption": "A match box with the letters A, B, C and D",
           "size": "small"
         },
         {
           "id": "nm2",
           "type": "numbers",
           "items": [
-            "Follow the **line** from the letter to the box. Which face does it touch? Do not look at where the letter is.",
-            "Is it on **top**? Choose **plan**.",
-            "Is there an **arrow F**, or the words “front view”? That face is the **front**.",
+            "Follow the **arrow** from the letter to the box. Which face does it touch?",
+            "Is it the **long** face on the side of the box? Choose **side**.",
+            "Is it the **short** end of the box? Choose **end**.",
             "Read all four choices before you pick one."
           ]
         },
         {
           "id": "pr6",
           "type": "practice",
-          "q": "The match box shows different views. What part is labelled A?",
+          "q": "The match box shows different views. What part is labelled D?",
           "options": [
             {
               "text": "end",
@@ -39993,43 +39993,55 @@
             },
             {
               "text": "plan",
+              "correct": false
+            },
+            {
+              "text": "side",
               "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! D is the long rectangular face on the side of the match box, so it is the side."
+        },
+        {
+          "id": "pr7",
+          "type": "practice",
+          "q": "On the same match box, what part is labelled A?",
+          "options": [
+            {
+              "text": "end",
+              "correct": true
+            },
+            {
+              "text": "front",
+              "correct": false
+            },
+            {
+              "text": "plan",
+              "correct": false
             },
             {
               "text": "side",
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! The line from A touches the top. From above you see the plan."
+          "correctNote": "✓ Correct! A is the short end of the match box, so it is the end."
         },
         {
-          "id": "pr7",
-          "type": "practice",
-          "q": "In another picture, arrow **F** points at one part of the box. What is that part called?",
-          "options": [
-            {
-              "text": "base",
-              "correct": false
-            },
-            {
-              "text": "end",
-              "correct": false
-            },
-            {
-              "text": "front",
-              "correct": true
-            },
-            {
-              "text": "plan",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Correct! Arrow F always points at the front."
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Did you choose **front** for D? Be careful. On a printed box like this one, the face with the name on it, “Fire”, is called the front."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "This is how that question names the faces of a **printed box**. In an orthographic drawing, arrow **F** or the words “front view” show you the front, and the **plan** is always the view from above."
+          ]
         },
         {
           "id": "pr8",
           "type": "practice",
-          "q": "Arrow **E** points at one part of the box. What is that part called?",
+          "q": "In an orthographic drawing question, arrow F points at one face of a block. What is that face called?",
           "options": [
             {
               "text": "base",
@@ -40037,18 +40049,18 @@
             },
             {
               "text": "end",
-              "correct": true
+              "correct": false
             },
             {
               "text": "front",
-              "correct": false
+              "correct": true
             },
             {
               "text": "plan",
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Arrow E always points at the end."
+          "correctNote": "✓ Correct! Arrow F always shows the front."
         },
         {
           "id": "h7",
@@ -40057,7 +40069,7 @@
           "text": "A view can show more than one face 🧱"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "A box shows one face in each view. Other solids have steps, so you may see **two or more faces** in one view."
         },
@@ -51570,7 +51582,7 @@
           "4"
         ],
         "answer": 2,
-        "explanation": "Length, width and height are seen together, so there are 3 dimensions.",
+        "explanation": "An isometric drawing represents length, width and height, so there are 3 dimensions.",
         "image": ""
       }
     ],
@@ -51720,19 +51732,19 @@
         "image": ""
       },
       {
-        "q": "The match box shows different views. What part is labelled A?",
+        "q": "The match box shows different views. What part is labelled C?",
         "options": [
           "end",
           "front",
           "plan",
           "side"
         ],
-        "answer": 2,
-        "explanation": "The line from A touches the top of the box. The view from above is the plan.",
+        "answer": 3,
+        "explanation": "The line from C touches the long face on the side of the box, so it is the side.",
         "image": "q_g7tech_matchbox.png"
       },
       {
-        "q": "On a picture of a box, arrow F points at one part. What is that part called?",
+        "q": "In an orthographic drawing question, arrow F points at one face of a block. What is that face called?",
         "options": [
           "base",
           "end",
