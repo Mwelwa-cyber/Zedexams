@@ -9,6 +9,8 @@ const XHEIGHT = 50
 const BASELINE = 100
 
 const letter = (over) => ({ view: [0, 0, 360, 340], scale: 4, at: [80, -110], guide: 46, ink: 36, ...over })
+// A letter that goes above or below the lines is drawn a little smaller.
+const TALL = { scale: 2.6, guide: 38, ink: 30 }
 
 export const TRACE_LETTERS = Object.freeze({
   s: letter({ scale: 4.4, at: [96, -160], guide: 40, ink: 32, strokes: ['M36 57C30 47 3 47 3 62C3 78 38 72 38 88C38 104 8 104 0 92'] }),
@@ -18,11 +20,18 @@ export const TRACE_LETTERS = Object.freeze({
     view: [0, 18, 354, 372], scale: 1, at: [0, 0], guide: 58, ink: 44, lines: [156, 360],
     strokes: ['M166 66V308C166 346 190 362 232 354', 'M98 156H248'],
   }),
-  p: letter({ scale: 2.6, at: [116, -80], guide: 38, ink: 30, strokes: ['M0 50V148', 'M0 66A25 25 0 1 1 0 84'] }),
+  p: letter({ ...TALL, at: [116, -80], strokes: ['M0 50V148', 'M0 66A25 25 0 1 1 0 84'] }),
   i: letter({ scale: 3.5, at: [166, -52], strokes: ['M4 50V100', 'M4 30H4.01'] }),
   n: letter({ at: [92, -122], strokes: ['M0 50V100', 'M0 70Q5 50 23 50T44 70V100'] }),
   c: letter({ at: [80, -122], strokes: ['M46 60A25 25 0 1 0 46 90'] }),
   m: letter({ scale: 3.9, at: [38, -115], strokes: ['M0 50V100', 'M0 68Q4 50 19 50T37 68V100', 'M37 68Q41 50 56 50T74 68V100'] }),
+  // Letter group 2.
+  o: letter({ at: [80, -122], strokes: ['M25 50A25 25 0 0 0 25 100A25 25 0 0 0 25 50'] }),
+  d: letter({ ...TALL, at: [115, 40], strokes: ['M49 64A25 25 0 1 0 49 86', 'M50 0V100'] }),
+  g: letter({ ...TALL, at: [115, -86], strokes: ['M49 64A25 25 0 1 0 49 86', 'M50 50V126C50 152 14 154 5 138'] }),
+  k: letter({ ...TALL, at: [130, 40], strokes: ['M0 0V100', 'M37 50L3 77L39 100'] }),
+  e: letter({ at: [80, -122], strokes: ['M0 75H50A25 25 0 1 0 43 92'] }),
+  r: letter({ at: [112, -122], strokes: ['M0 50V100', 'M0 70Q5 50 23 50Q30 50 35 54'] }),
 })
 
 /** Where a stroke starts, in `view` units: the numbered dot sits there. */

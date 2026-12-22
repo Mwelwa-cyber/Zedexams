@@ -4,6 +4,8 @@
  */
 const INK = { stroke: '#2b2d51', strokeWidth: 3.5, strokeLinejoin: 'round', strokeLinecap: 'round' }
 
+const ARMS = 'M32 56C28 72 20 78 10 74M42 60C42 78 36 88 25 90M58 60C58 78 64 88 75 90M68 56C72 72 80 78 90 74'
+
 const DRAWINGS = {
   city: (
     <>
@@ -13,6 +15,29 @@ const DRAWINGS = {
       <path d="M38 26h2M47 26h2M38 40h2M47 40h2M38 54h2M47 54h2M15 56h2M22 56h2M15 70h2M22 70h2M66 47h3M79 47h3M66 61h3M79 61h3" strokeWidth={6} />
       <path d="M38 90V72h10v18M68 90V74h12v16" fill="#ffffff" />
       <path d="M4 90h92" />
+    </>
+  ),
+  egg: (
+    <>
+      <path d="M50 10C72 10 86 42 86 60C86 80 70 92 50 92C30 92 14 80 14 60C14 42 28 10 50 10Z" fill="#fff2d6" />
+      <path d="M31 48C33 37 37 30 43 25" stroke="#ffffff" strokeWidth={6} />
+    </>
+  ),
+  gate: (
+    <>
+      <path d="M18 34H82V43H18ZM18 52H82V61H18ZM18 70H82V79H18Z" fill="#e0a868" />
+      <path d="M18 72L76 34H82V41L24 79H18Z" fill="#e0a868" />
+      <path d="M8 20H18V90H8ZM82 20H92V90H82Z" fill="#c98a4b" />
+      <path d="M4 90H96" />
+    </>
+  ),
+  octopus: (
+    <>
+      <path d={ARMS} strokeWidth={14} />
+      <path d={ARMS} stroke="#b07be0" strokeWidth={7} />
+      <path d="M50 8C70 8 78 24 76 40C75 52 70 62 50 62C30 62 25 52 24 40C22 24 30 8 50 8Z" fill="#b07be0" />
+      <path d="M41 34V35M59 34V35" strokeWidth={8} />
+      <path d="M42 46Q50 53 58 46" />
     </>
   ),
   sitting: (

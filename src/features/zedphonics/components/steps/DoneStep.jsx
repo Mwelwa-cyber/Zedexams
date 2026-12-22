@@ -6,7 +6,7 @@ export default function DoneStep({ sounds }) {
       <div>
         <h2>Well done!</h2>
         <p>You know {sounds.length} {sounds.length === 1 ? 'sound' : 'sounds'}</p>
-        <div className="zph-done-sounds">
+        <div className={`zph-done-sounds ${sounds.length > 16 ? 'is-lots' : sounds.length > 8 ? 'is-many' : ''}`}>
           {sounds.map((s) => <span key={s} className="zph-reading">{s}</span>)}
         </div>
       </div>
