@@ -231,6 +231,9 @@ function findNoteForRow(row, termNotes, subjectNotes, strandStems = []) {
       // contains "direct proportion", so the Direct Proportion row would
       // otherwise open whichever proportion note came first.
       || fits.find((n) => lower(n?.title) === needle)
+      // The same for a numbered title: "2.1 Joining Materials" is the note of
+      // that name, "2.4 Joining Materials by Nailing and with Screws" is not.
+      || fits.find((n) => lower(n?.title).replace(/^\d+(?:\.\d+)*\s+/, '') === needle)
       || fits.find((n) => lower(n?.title).includes(needle))
       || bestTitleMatch(fits, name, (n) => n?.topic || n?.title)
       || null

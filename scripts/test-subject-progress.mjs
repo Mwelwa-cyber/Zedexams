@@ -247,6 +247,19 @@ test('the Grade 7 proportion rows each open their own note', () => {
   assert.deepEqual(topics.map((t) => t.noteTarget?.id ?? null), ['direct', 'inverse', 'graphs'])
 })
 
+test('a numbered note titled exactly like the row wins over a longer title', () => {
+  // Both titles contain "Joining Materials", and the newest note comes first.
+  const rows = [{ name: 'Joining Materials' }, { name: 'Joining Materials by Nailing' }]
+  const notes = [
+    { id: 'nails', title: '2.4 Joining Materials by Nailing and with Screws' },
+    { id: 'joining', title: '2.1 Joining Materials' },
+  ]
+  for (const pool of [notes, [...notes].reverse()]) {
+    const topics = buildSubjectTopics({ rows, subjectNotes: pool, termNotes: pool })
+    assert.deepEqual(topics.map((t) => t.noteTarget?.id ?? null), ['joining', 'nails'])
+  }
+})
+
 test('a plan row that names its note gets that note exactly', () => {
   // "Fruits & Seeds as Food" (Health) and "Fruits & Seeds" (Plants) share
   // every meaningful word; only the stated title separates them.

@@ -38,8 +38,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('86 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 13 Technology Studies), 85 quiz banks', () => {
-  assert(bundle.notes.length === 86, `notes=${bundle.notes.length}`)
+test('85 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 12 Technology Studies), 84 quiz banks', () => {
+  assert(bundle.notes.length === 85, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -51,10 +51,10 @@ test('86 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 13
   // Grade 7 Maths: one note for each Fractions row (Unit 1) and each
   // Ratio and Proportion row (Unit 4) on the plan.
   assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
-  // Grade 7 Technology Studies: the six notes of 7.1 Drawing and the seven
+  // Grade 7 Technology Studies: the six notes of 7.1 Drawing and the six
   // of Construction (7.2 Materials).
-  assert(bySubject['Technology Studies'] === 13, `Technology Studies=${bySubject['Technology Studies']}`)
-  assert(Object.keys(bundle.quizzes).length === 85, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  assert(bySubject['Technology Studies'] === 12, `Technology Studies=${bySubject['Technology Studies']}`)
+  assert(Object.keys(bundle.quizzes).length === 84, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -77,7 +77,7 @@ test('every quiz item converts cleanly — no dropped questions (839 total)', ()
   assert(total === 839, `expected 839 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (85)', () => {
+test('each quiz-linked note references an existing quiz bank (84)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -87,7 +87,7 @@ test('each quiz-linked note references an existing quiz bank (85)', () => {
       }
     }
   }
-  assert(linked === 85, `expected 85 linked, got ${linked}`)
+  assert(linked === 84, `expected 84 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -371,10 +371,9 @@ for (const [key, title] of [
   ['g7tech_n_2_1', '2.1 Joining Materials'],
   ['g7tech_n_2_2', '2.2 Butt Joint'],
   ['g7tech_n_2_3', '2.3 Lapped Joint (Lap Joint)'],
-  ['g7tech_n_2_4', '2.4 Joining Materials by Nailing'],
-  ['g7tech_n_2_5', '2.5 Joining Materials with Screws'],
-  ['g7tech_n_2_6', '2.6 Building Materials'],
-  ['g7tech_n_2_7', '2.7 Methods of Burning Clay Bricks'],
+  ['g7tech_n_2_4', '2.4 Joining Materials by Nailing and with Screws'],
+  ['g7tech_n_2_5', '2.5 Building Materials'],
+  ['g7tech_n_2_6', '2.6 Methods of Burning Clay Bricks'],
 ]) {
   test(`Technology Studies ${title} is a hands-on reader-format note with checks and a quiz`, () => {
     const n = bundle.notes.find((x) => x.seedKey === key)

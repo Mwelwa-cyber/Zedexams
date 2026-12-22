@@ -43538,9 +43538,9 @@
             {
               "key": "screw",
               "name": "Screws",
-              "url": "/notes/g7-tech-2-5-countersunk-slot.jpg",
+              "url": "/notes/g7-tech-2-4-countersunk-slot.jpg",
               "role": "Hold parts together. You can turn them out again, so the joint is temporary.",
-              "parts": "You learn all about screws in note 2.5."
+              "parts": "You learn all about screws in note 2.4."
             },
             {
               "key": "bolt",
@@ -45631,7 +45631,7 @@
     },
     {
       "seedKey": "g7tech_n_2_4",
-      "title": "2.4 Joining Materials by Nailing",
+      "title": "2.4 Joining Materials by Nailing and with Screws",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -45694,6 +45694,54 @@
               "examples": [
                 "Hammer the head **flush** with the wood."
               ]
+            },
+            {
+              "word": "thread",
+              "meaning": "The ridge that goes round and round the screw 🌀",
+              "how": "It pulls the screw into the wood and grips it.",
+              "examples": [
+                "The **thread** holds the wood tightly."
+              ]
+            },
+            {
+              "word": "slot",
+              "meaning": "The cut in the head where the screwdriver fits",
+              "how": "It can be one line, a cross or a star.",
+              "examples": [
+                "Put the tip of the screwdriver in the **slot**."
+              ]
+            },
+            {
+              "word": "countersunk",
+              "meaning": "With a V-shaped head that goes into the wood",
+              "how": "The flat top is level with the wood when you finish.",
+              "examples": [
+                "Use a **countersunk** screw for a door hinge."
+              ]
+            },
+            {
+              "word": "pilot hole",
+              "meaning": "A small hole that you make before you put the screw in",
+              "how": "It is thinner than the screw.",
+              "examples": [
+                "Drill a **pilot hole** first."
+              ]
+            },
+            {
+              "word": "self-tapping",
+              "meaning": "Able to make its own hole",
+              "how": "The point of the screw is very sharp.",
+              "examples": [
+                "A **self-tapping** screw needs no pilot hole."
+              ]
+            },
+            {
+              "word": "fixing",
+              "meaning": "A thing that holds parts together",
+              "how": "Nails, screws, nuts and bolts are fixings.",
+              "examples": [
+                "A screw is a **fixing**."
+              ]
             }
           ]
         },
@@ -45704,13 +45752,26 @@
             "Name five kinds of nails and say what each one is used for.",
             "Choose between a claw hammer and a cross pein hammer.",
             "Show straight nailing and toe-nailing.",
-            "Explain why nails bend and why wood splits, and how to stop it."
+            "Explain why nails bend and why wood splits, and how to stop it.",
+            "Label the parts of a screw, and tell a countersunk screw from a round head screw.",
+            "Choose the right screwdriver and put in a screw, step by step."
           ]
         },
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "Nails join wood to wood, and they fix other things **onto** wood, like iron sheets on a roof. But not every nail does every job. In the 2023 exam many learners lost a mark on a question about nails. After this note you will not!"
+          "text": "You can join materials with nails or with screws. **Part 1** of this note is about nails, and **Part 2** is about screws."
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Part 1: Nails 🔨"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Nails join wood to wood, and they fix other things **onto** wood, like iron sheets on a roof. But not every nail does every job. In the 2023 exam many learners lost a mark on a question about nails. After Part 1 you will not!"
         },
         {
           "id": "th1",
@@ -45720,7 +45781,7 @@
           ]
         },
         {
-          "id": "h1",
+          "id": "h2",
           "type": "heading",
           "level": 2,
           "text": "Five kinds of nails 🔩"
@@ -45858,7 +45919,7 @@
           ]
         },
         {
-          "id": "p2",
+          "id": "p3",
           "type": "paragraph",
           "text": "**Thumbtacks**, or drawing pins, are not for joining wood. They are short pins with a wide head that you push in with your **thumb**. They hold paper on a notice board."
         },
@@ -45911,10 +45972,10 @@
           "correctNote": "✓ Correct! It has a very big head."
         },
         {
-          "id": "h2",
+          "id": "h3",
           "type": "heading",
           "level": 2,
-          "text": "Two hammers 🔨"
+          "text": "Two hammers 🔧"
         },
         {
           "id": "te2",
@@ -45972,7 +46033,7 @@
           ]
         },
         {
-          "id": "p3",
+          "id": "p4",
           "type": "paragraph",
           "text": "The **face** hits the nail. The **claw** pulls nails out. Hold the **handle** near its end, because then the hammer does more of the work."
         },
@@ -46001,13 +46062,13 @@
           "correctNote": "✓ Correct! It is a light hammer, and its thin side starts small nails."
         },
         {
-          "id": "h3",
+          "id": "h4",
           "type": "heading",
           "level": 2,
           "text": "Straight nailing ⬇️"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "In [[straight nailing]] the nail goes straight down through one piece and into the other."
         },
@@ -46057,13 +46118,13 @@
           "correctNote": "✓ Correct! 3 × 20 mm = 60 mm."
         },
         {
-          "id": "h4",
+          "id": "h5",
           "type": "heading",
           "level": 2,
           "text": "Toe-nailing ↘️"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "How do you fix an upright pole to a flat piece when you cannot nail from below? Use [[toe-nailing]]. The nail goes in at a **slant**, about 30° to the upright piece."
         },
@@ -46133,13 +46194,13 @@
           "correctNote": "✓ Correct! The nail goes in at a slant."
         },
         {
-          "id": "h5",
+          "id": "h6",
           "type": "heading",
           "level": 2,
           "text": "When nailing goes wrong 😬"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "Two things go wrong again and again: the nail **bends**, or the wood **splits**."
         },
@@ -46151,7 +46212,7 @@
           "size": "small"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A nail bends when you hit it from the side, when you are not steady, or when it meets a [[knot]]. Hit it straight, and practise often."
         },
@@ -46163,7 +46224,7 @@
           "size": "small"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "To stop wood from **splitting**:"
         },
@@ -46262,10 +46323,10 @@
           "correctNote": "✓ Correct! There is little wood at the end to hold together."
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
-          "text": "Take a nail out, fold a nail over 🔧"
+          "text": "Take a nail out, fold a nail over 🪝"
         },
         {
           "id": "img6",
@@ -46275,12 +46336,12 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "Slide the claw under the head of the nail. Pull the handle back slowly. If the nail is long, put a piece of waste wood under the hammer."
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Sometimes a nail is too long and its **point comes out** on the other side. Fold the point over and hammer it flat. This is called **clinching**. Do it on gates, doors and pallets, where a sharp point could cut somebody. It also stops the nail from coming loose."
         },
@@ -46312,10 +46373,10 @@
           "correctNote": "✓ Correct! A sharp point that sticks out is dangerous, for example on a gate."
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
-          "text": "Work safely ⛑️"
+          "text": "Work safely with a hammer ⛑️"
         },
         {
           "id": "b2",
@@ -46329,7 +46390,574 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Part 2: Screws 🪛"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "A screw is a [[fixing]]. It holds much better than a nail, and you can take it out again. **Butt joint, lap joint and screws** are the three things that the Grade 7 syllabus names for joining materials."
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "Look at the hinges of a door near you. Are they held by nails or by screws? Why do you think so?"
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Parts of a screw 🔩"
+        },
+        {
+          "id": "ld2",
+          "type": "labeldiagram",
+          "url": "/notes/g7-tech-2-4-label-screw.jpg",
+          "alt": "A screw with five empty label boxes",
+          "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
+          "items": [
+            {
+              "key": "head",
+              "label": "Head",
+              "x": 0.268,
+              "y": 0.152
+            },
+            {
+              "key": "slot",
+              "label": "Slot",
+              "x": 0.154,
+              "y": 0.879
+            },
+            {
+              "key": "shank",
+              "label": "Shank",
+              "x": 0.404,
+              "y": 0.879
+            },
+            {
+              "key": "thread",
+              "label": "Thread",
+              "x": 0.661,
+              "y": 0.152
+            },
+            {
+              "key": "point",
+              "label": "Point",
+              "x": 0.839,
+              "y": 0.879
+            }
+          ]
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Part",
+            "Job"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Head**",
+                "stops the screw from going right through"
+              ]
+            },
+            {
+              "cells": [
+                "**Slot**",
+                "the screwdriver fits in it"
+              ]
+            },
+            {
+              "cells": [
+                "**Shank**",
+                "the body. Its thickness is the **size** of the screw"
+              ]
+            },
+            {
+              "cells": [
+                "**Thread**",
+                "pulls the screw in and grips the wood"
+              ]
+            },
+            {
+              "cells": [
+                "**Point**",
+                "goes into the wood first"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "Screws are made of **steel** or **brass**. Brass does not rust, so it is good for wet places like a bathroom."
+        },
+        {
+          "id": "pr8",
+          "type": "practice",
+          "q": "Which part of a screw grips the wood?",
+          "options": [
+            {
+              "text": "head",
+              "correct": false
+            },
+            {
+              "text": "point",
+              "correct": false
+            },
+            {
+              "text": "slot",
+              "correct": false
+            },
+            {
+              "text": "thread",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The ridge of the thread cuts into the wood and holds it."
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Screw or nail? 🤔"
+        },
+        {
+          "id": "img8",
+          "type": "image",
+          "url": "/notes/g7-tech-2-4-grip.jpg",
+          "caption": "The sides of a nail are smooth. The thread of a screw bites into the wood.",
+          "size": "small"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Nail",
+            "Screw"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "smooth sides, can work loose",
+                "the thread grips, stays tight"
+              ]
+            },
+            {
+              "cells": [
+                "quick to put in",
+                "takes longer"
+              ]
+            },
+            {
+              "cells": [
+                "damages the wood when it comes out",
+                "turns out again without damage"
+              ]
+            },
+            {
+              "cells": [
+                "use a hammer",
+                "use a screwdriver"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki2",
+          "type": "keyidea",
+          "text": "A screw makes a **stronger** joint than a nail, because the **thread** grips the wood and stops the screw from getting loose."
+        },
+        {
+          "id": "pr9",
+          "type": "practice",
+          "q": "A school wants a cupboard that can be taken apart and moved. What do you use?",
+          "options": [
+            {
+              "text": "glue",
+              "correct": false
+            },
+            {
+              "text": "nails",
+              "correct": false
+            },
+            {
+              "text": "screws",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Screws hold well, and you can turn them out again."
+        },
+        {
+          "id": "h12",
+          "type": "heading",
+          "level": 2,
+          "text": "Kinds of screws 🗂️"
+        },
+        {
+          "id": "p14",
+          "type": "paragraph",
+          "text": "Look at two things: the **shape of the head** and the **shape of the slot**."
+        },
+        {
+          "id": "te3",
+          "type": "tapexplore",
+          "prompt": "Tap each screw.",
+          "picSize": "large",
+          "items": [
+            {
+              "key": "cslot",
+              "name": "Countersunk screw, one slot",
+              "url": "/notes/g7-tech-2-4-countersunk-slot.jpg",
+              "role": "The top is flat and the head is V-shaped. It goes into the wood until it is level.",
+              "parts": "Turn it with a flat tip screwdriver."
+            },
+            {
+              "key": "round",
+              "name": "Round head screw",
+              "url": "/notes/g7-tech-2-4-round-head.jpg",
+              "role": "The head is like a small dome. It sits above the surface.",
+              "parts": "Use it to fix thin things, like a metal plate, onto wood. This one has a cross in its head."
+            },
+            {
+              "key": "ccross",
+              "name": "Countersunk screw, cross",
+              "url": "/notes/g7-tech-2-4-countersunk-cross.jpg",
+              "role": "It also goes in level with the wood. The slot is a cross.",
+              "parts": "Turn it with a star tip screwdriver. The tip stays in the middle by itself."
+            }
+          ]
+        },
+        {
+          "id": "img9",
+          "type": "image",
+          "url": "/notes/g7-tech-2-4-heads.jpg",
+          "caption": "The countersunk head is flush with the wood. The round head sits above it.",
+          "size": "small"
+        },
+        {
+          "id": "p15",
+          "type": "paragraph",
+          "text": "**Countersunk** heads are good for hinges, because the door can close over them. The head must not stick out."
+        },
+        {
+          "id": "p16",
+          "type": "paragraph",
+          "text": "Screws also differ in length, thickness and thread. These rules help you to choose."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Screw",
+            "Good for"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "long or thick",
+                "large pieces and **hard** wood. More of the screw grips."
+              ]
+            },
+            {
+              "cells": [
+                "fewer threads",
+                "**soft** wood and chipboard. More wood stays between the threads."
+              ]
+            },
+            {
+              "cells": [
+                "self-tapping",
+                "quick work. The sharp point makes its own hole."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr10",
+          "type": "practice",
+          "q": "Which screw has a head that sits level with the wood?",
+          "options": [
+            {
+              "text": "countersunk screw",
+              "correct": true
+            },
+            {
+              "text": "raised head screw",
+              "correct": false
+            },
+            {
+              "text": "roofing screw",
+              "correct": false
+            },
+            {
+              "text": "round head screw",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Its V-shaped head goes into the wood."
+        },
+        {
+          "id": "h13",
+          "type": "heading",
+          "level": 2,
+          "text": "The right screwdriver 🎯"
+        },
+        {
+          "id": "p17",
+          "type": "paragraph",
+          "text": "The tip of the screwdriver must fit the slot **exactly**. A tip that is too small slips out, damages the screw and can cut your hand."
+        },
+        {
+          "id": "te4",
+          "type": "tapexplore",
+          "prompt": "Tap each screwdriver.",
+          "picSize": "large",
+          "items": [
+            {
+              "key": "flat",
+              "name": "Flat tip screwdriver",
+              "url": "/notes/g7-tech-2-4-driver-flat.jpg",
+              "role": "Its tip is flat and straight. It fits a screw with one slot."
+            },
+            {
+              "key": "star",
+              "name": "Star tip screwdriver",
+              "url": "/notes/g7-tech-2-4-driver-star.jpg",
+              "role": "Its tip is pointed, with the shape of a cross or a star. It fits a screw with a cross.",
+              "parts": "Many people call it a Phillips screwdriver."
+            }
+          ]
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "",
+            "Group"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**A screw with one straight line in its head**",
+                "Flat tip"
+              ]
+            },
+            {
+              "cells": [
+                "**A screw with a cross in its head**",
+                "Star tip"
+              ]
+            },
+            {
+              "cells": [
+                "**A Phillips screw**",
+                "Star tip"
+              ]
+            },
+            {
+              "cells": [
+                "**A slotted screw**",
+                "Flat tip"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ho3",
+          "type": "handson",
+          "mode": "sort",
+          "title": "Which screwdriver?",
+          "lead": "",
+          "groups": [
+            "Flat tip",
+            "Star tip"
+          ],
+          "items": [
+            {
+              "text": "A screw with one straight line in its head",
+              "group": 0,
+              "hint": "One line needs a flat blade."
+            },
+            {
+              "text": "A screw with a cross in its head",
+              "group": 1,
+              "hint": "The tip must have the shape of the cross."
+            },
+            {
+              "text": "A Phillips screw",
+              "group": 1,
+              "hint": "Phillips is another name for the cross shape."
+            },
+            {
+              "text": "A slotted screw",
+              "group": 0,
+              "hint": "Slotted means one straight slot."
+            }
+          ],
+          "correctNote": "✓ Correct! One slot: flat tip. Cross: star tip.",
+          "replaces": [
+            "tb5"
+          ]
+        },
+        {
+          "id": "pr11",
+          "type": "practice",
+          "q": "Which screwdriver fits a screw with a cross in its head?",
+          "options": [
+            {
+              "text": "claw tip",
+              "correct": false
+            },
+            {
+              "text": "flat tip",
+              "correct": false
+            },
+            {
+              "text": "round tip",
+              "correct": false
+            },
+            {
+              "text": "star tip",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The star tip has the same shape as the cross."
+        },
+        {
+          "id": "h14",
+          "type": "heading",
+          "level": 2,
+          "text": "Put in a screw 🛠️"
+        },
+        {
+          "id": "img10",
+          "type": "image",
+          "url": "/notes/g7-tech-2-4-step-4.jpg",
+          "caption": "The head of the screw is level with the wood",
+          "size": "small"
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "**Mark** the place for the screw. Hold the two pieces together with a clamp.",
+            "**Drill** a [[pilot hole]]. It must be a little thinner than the screw, so that the thread can still grip. A [[self-tapping]] screw does not need this hole.",
+            "**Turn.** Take the screwdriver that fits the slot. Keep it straight above the screw, at 90° to the wood. Press down and turn it **clockwise**.",
+            "**Stop** when the head is [[flush]] with the wood and the two pieces are tight."
+          ]
+        },
+        {
+          "id": "ho4",
+          "type": "handson",
+          "mode": "steps",
+          "title": "A screw in four steps",
+          "lead": "You look at the wood as if it was cut open. Tap **Next step**.",
+          "frames": [
+            {
+              "url": "/notes/g7-tech-2-4-step-1.jpg",
+              "alt": "A pencil marks a point on the wood",
+              "say": "**Mark** the place for the screw. Hold the two pieces together with a clamp."
+            },
+            {
+              "url": "/notes/g7-tech-2-4-step-2.jpg",
+              "alt": "A drill makes a thin hole through the top piece into the lower piece",
+              "say": "**Drill** a [[pilot hole]]. It must be a little thinner than the screw, so that the thread can still grip. A [[self-tapping]] screw does not need this hole."
+            },
+            {
+              "url": "/notes/g7-tech-2-4-step-3.jpg",
+              "alt": "A star tip screwdriver turns the screw clockwise",
+              "say": "**Turn.** Take the screwdriver that fits the slot. Keep it straight above the screw, at 90° to the wood. Press down and turn it **clockwise**."
+            },
+            {
+              "url": "/notes/g7-tech-2-4-step-4.jpg",
+              "alt": "The head of the screw is level with the wood",
+              "say": "**Stop** when the head is [[flush]] with the wood and the two pieces are tight."
+            }
+          ],
+          "correctNote": "",
+          "replaces": [
+            "img10",
+            "nm3"
+          ]
+        },
+        {
+          "id": "ki3",
+          "type": "keyidea",
+          "text": "Which way? **Right is tight, left is loose.** Clockwise goes in. Anticlockwise comes out."
+        },
+        {
+          "id": "nm4",
+          "type": "numbers",
+          "items": [
+            "Mark the place for the screw",
+            "Drill a pilot hole",
+            "Choose the screwdriver that fits the slot",
+            "Press down and turn clockwise",
+            "Stop when the head is flush"
+          ]
+        },
+        {
+          "id": "ho5",
+          "type": "handson",
+          "mode": "order",
+          "title": "Now you do it",
+          "lead": "Tap the steps in the right order.",
+          "steps": [
+            "Mark the place for the screw",
+            "Drill a pilot hole",
+            "Choose the screwdriver that fits the slot",
+            "Press down and turn clockwise",
+            "Stop when the head is flush"
+          ],
+          "correctNote": "✓ Perfect! Mark, drill, choose, turn, stop.",
+          "replaces": [
+            "nm4"
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Making the pilot hole as thick as the screw.",
+          "correct": "Then the thread has nothing to grip. The hole must be **thinner** than the screw."
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Rub a little soap or candle wax on the thread. The screw turns more easily in hard wood."
+          ]
+        },
+        {
+          "id": "pr12",
+          "type": "practice",
+          "q": "You want to take a screw **out**. Which way do you turn it?",
+          "options": [
+            {
+              "text": "clockwise",
+              "correct": false
+            },
+            {
+              "text": "anticlockwise",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Left is loose."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Stay safe.** Never hold the wood in your hand while you turn the screwdriver towards it. Put it on the bench or in the vice."
+          ]
+        },
+        {
+          "id": "h15",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -46340,7 +46968,7 @@
           "rows": [
             {
               "term": "Shank",
-              "def": "the body of a nail"
+              "def": "the body of a nail or a screw"
             },
             {
               "term": "Annular",
@@ -46365,6 +46993,30 @@
             {
               "term": "Pein",
               "def": "the thin side of a cross pein hammer"
+            },
+            {
+              "term": "Thread",
+              "def": "the ridge of a screw that grips the wood"
+            },
+            {
+              "term": "Slot",
+              "def": "where the screwdriver fits"
+            },
+            {
+              "term": "Countersunk",
+              "def": "with a head that goes in level"
+            },
+            {
+              "term": "Pilot hole",
+              "def": "a small hole made first"
+            },
+            {
+              "term": "Self-tapping",
+              "def": "makes its own hole"
+            },
+            {
+              "term": "Flush",
+              "def": "level with the surface"
             }
           ]
         },
@@ -46378,7 +47030,12 @@
             "Lost head nail: hidden head",
             "Round wire nail: strength",
             "Claw hammer: large nails. Cross pein: small nails",
-            "Stay away from ends, edges and knots"
+            "Stay away from ends, edges and knots",
+            "The thread makes a screw stronger than a nail",
+            "Countersunk: flush. Round head: above the wood",
+            "One slot: flat tip. Cross: star tip",
+            "Pilot hole first, thinner than the screw",
+            "Clockwise goes in, anticlockwise comes out"
           ]
         },
         {
@@ -46388,11 +47045,14 @@
             "Each kind of nail has its own job. Look at its head and its shank.",
             "A claw hammer is for general work. A cross pein hammer is for tacks and small nails.",
             "Straight nailing goes in at 90°. Toe-nailing goes in at a slant, from both sides.",
-            "Wood splits near ends, edges and knots. Make a small hole first and use a thin nail."
+            "Wood splits near ends, edges and knots. Make a small hole first and use a thin nail.",
+            "The thread of a screw grips the wood, so a screw holds better than a nail.",
+            "Countersunk heads sit flush with the wood. Round heads sit above it.",
+            "Mark, drill a pilot hole, turn clockwise with a screwdriver that fits, and stop when the head is flush."
           ]
         },
         {
-          "id": "h9",
+          "id": "h16",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -46499,757 +47159,7 @@
           }
         },
         {
-          "id": "qc1",
-          "type": "quickcheck",
-          "level": "Easy",
-          "q": "What does the claw of a claw hammer do?",
-          "a": "It pulls nails out."
-        },
-        {
-          "id": "qc2",
-          "type": "quickcheck",
-          "level": "Medium",
-          "q": "Give three ways to stop wood from splitting when you nail it.",
-          "a": "Stay away from the ends and edges, use a thin nail, and make a small hole first."
-        },
-        {
-          "id": "qc3",
-          "type": "quickcheck",
-          "level": "Hard",
-          "q": "Chanda folded a nail by mistake. Bwalya folded one on purpose. Explain both.",
-          "a": "Chanda did not hit the nail straight, so it bent on top of the wood. Bwalya folded the sharp point that came out at the back, so that nobody gets hurt."
-        },
-        {
-          "id": "qz1",
-          "type": "quiz",
-          "quizKey": "2.4 Joining Materials by Nailing",
-          "quizTitle": "2.4 Joining Materials by Nailing — Practice Quiz",
-          "questionCount": 14
-        },
-        {
-          "id": "xm1",
-          "type": "exam",
-          "q": "When you see a picture of nails, look at the heads first.",
-          "a": "Short with wide heads: tacks, for textiles. Very big head on a long nail: roofing, for iron sheets."
-        }
-      ]
-    },
-    {
-      "seedKey": "g7tech_n_2_5",
-      "title": "2.5 Joining Materials with Screws",
-      "subject": "Technology Studies",
-      "grade": "7",
-      "blocks": [
-        {
-          "id": "gl",
-          "type": "glossary",
-          "entries": [
-            {
-              "word": "thread",
-              "meaning": "The ridge that goes round and round the screw 🌀",
-              "how": "It pulls the screw into the wood and grips it.",
-              "examples": [
-                "The **thread** holds the wood tightly."
-              ]
-            },
-            {
-              "word": "shank",
-              "meaning": "The body of the screw between the head and the point",
-              "how": "Its thickness tells you the size of the screw.",
-              "examples": [
-                "A thick **shank** needs a bigger hole."
-              ]
-            },
-            {
-              "word": "slot",
-              "meaning": "The cut in the head where the screwdriver fits",
-              "how": "It can be one line, a cross or a star.",
-              "examples": [
-                "Put the tip of the screwdriver in the **slot**."
-              ]
-            },
-            {
-              "word": "countersunk",
-              "meaning": "With a V-shaped head that goes into the wood",
-              "how": "The flat top is level with the wood when you finish.",
-              "examples": [
-                "Use a **countersunk** screw for a door hinge."
-              ]
-            },
-            {
-              "word": "pilot hole",
-              "meaning": "A small hole that you make before you put the screw in",
-              "how": "It is thinner than the screw.",
-              "examples": [
-                "Drill a **pilot hole** first."
-              ]
-            },
-            {
-              "word": "self-tapping",
-              "meaning": "Able to make its own hole",
-              "how": "The point of the screw is very sharp.",
-              "examples": [
-                "A **self-tapping** screw needs no pilot hole."
-              ]
-            },
-            {
-              "word": "flush",
-              "meaning": "Level, with nothing sticking out",
-              "how": "Run your finger over it. You feel no step.",
-              "examples": [
-                "The screw head is **flush** with the wood."
-              ]
-            },
-            {
-              "word": "fixing",
-              "meaning": "A thing that holds parts together",
-              "how": "Nails, screws, nuts and bolts are fixings.",
-              "examples": [
-                "A screw is a **fixing**."
-              ]
-            }
-          ]
-        },
-        {
-          "id": "ob1",
-          "type": "objectives",
-          "items": [
-            "Label the parts of a screw.",
-            "Tell a countersunk screw from a round head screw.",
-            "Choose the right screwdriver for a screw.",
-            "Put in a screw correctly, step by step."
-          ]
-        },
-        {
-          "id": "p1",
-          "type": "paragraph",
-          "text": "A screw is a [[fixing]]. It holds much better than a nail, and you can take it out again. **Butt joint, lap joint and screws** are the three things that the Grade 7 syllabus names for joining materials."
-        },
-        {
-          "id": "th1",
-          "type": "think",
-          "lines": [
-            "Look at the hinges of a door near you. Are they held by nails or by screws? Why do you think so?"
-          ]
-        },
-        {
-          "id": "h1",
-          "type": "heading",
-          "level": 2,
-          "text": "Parts of a screw 🔩"
-        },
-        {
-          "id": "ld1",
-          "type": "labeldiagram",
-          "url": "/notes/g7-tech-2-5-label-screw.jpg",
-          "alt": "A screw with five empty label boxes",
-          "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
-          "items": [
-            {
-              "key": "head",
-              "label": "Head",
-              "x": 0.268,
-              "y": 0.152
-            },
-            {
-              "key": "slot",
-              "label": "Slot",
-              "x": 0.154,
-              "y": 0.879
-            },
-            {
-              "key": "shank",
-              "label": "Shank",
-              "x": 0.404,
-              "y": 0.879
-            },
-            {
-              "key": "thread",
-              "label": "Thread",
-              "x": 0.661,
-              "y": 0.152
-            },
-            {
-              "key": "point",
-              "label": "Point",
-              "x": 0.839,
-              "y": 0.879
-            }
-          ]
-        },
-        {
-          "id": "tb1",
-          "type": "table",
-          "headers": [
-            "Part",
-            "Job"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "**Head**",
-                "stops the screw from going right through"
-              ]
-            },
-            {
-              "cells": [
-                "**Slot**",
-                "the screwdriver fits in it"
-              ]
-            },
-            {
-              "cells": [
-                "**Shank**",
-                "the body. Its thickness is the **size** of the screw"
-              ]
-            },
-            {
-              "cells": [
-                "**Thread**",
-                "pulls the screw in and grips the wood"
-              ]
-            },
-            {
-              "cells": [
-                "**Point**",
-                "goes into the wood first"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "p2",
-          "type": "paragraph",
-          "text": "Screws are made of **steel** or **brass**. Brass does not rust, so it is good for wet places like a bathroom."
-        },
-        {
-          "id": "pr1",
-          "type": "practice",
-          "q": "Which part of a screw grips the wood?",
-          "options": [
-            {
-              "text": "head",
-              "correct": false
-            },
-            {
-              "text": "point",
-              "correct": false
-            },
-            {
-              "text": "slot",
-              "correct": false
-            },
-            {
-              "text": "thread",
-              "correct": true
-            }
-          ],
-          "correctNote": "✓ Correct! The ridge of the thread cuts into the wood and holds it."
-        },
-        {
-          "id": "h2",
-          "type": "heading",
-          "level": 2,
-          "text": "Screw or nail? 🤔"
-        },
-        {
-          "id": "img1",
-          "type": "image",
-          "url": "/notes/g7-tech-2-5-grip.jpg",
-          "caption": "The sides of a nail are smooth. The thread of a screw bites into the wood.",
-          "size": "small"
-        },
-        {
-          "id": "tb2",
-          "type": "table",
-          "headers": [
-            "Nail",
-            "Screw"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "smooth sides, can work loose",
-                "the thread grips, stays tight"
-              ]
-            },
-            {
-              "cells": [
-                "quick to put in",
-                "takes longer"
-              ]
-            },
-            {
-              "cells": [
-                "damages the wood when it comes out",
-                "turns out again without damage"
-              ]
-            },
-            {
-              "cells": [
-                "use a hammer",
-                "use a screwdriver"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "ki1",
-          "type": "keyidea",
-          "text": "A screw makes a **stronger** joint than a nail, because the **thread** grips the wood and stops the screw from getting loose."
-        },
-        {
-          "id": "pr2",
-          "type": "practice",
-          "q": "A school wants a cupboard that can be taken apart and moved. What do you use?",
-          "options": [
-            {
-              "text": "glue",
-              "correct": false
-            },
-            {
-              "text": "nails",
-              "correct": false
-            },
-            {
-              "text": "screws",
-              "correct": true
-            }
-          ],
-          "correctNote": "✓ Correct! Screws hold well, and you can turn them out again."
-        },
-        {
-          "id": "h3",
-          "type": "heading",
-          "level": 2,
-          "text": "Kinds of screws 🗂️"
-        },
-        {
-          "id": "p3",
-          "type": "paragraph",
-          "text": "Look at two things: the **shape of the head** and the **shape of the slot**."
-        },
-        {
-          "id": "te1",
-          "type": "tapexplore",
-          "prompt": "Tap each screw.",
-          "picSize": "large",
-          "items": [
-            {
-              "key": "cslot",
-              "name": "Countersunk screw, one slot",
-              "url": "/notes/g7-tech-2-5-countersunk-slot.jpg",
-              "role": "The top is flat and the head is V-shaped. It goes into the wood until it is level.",
-              "parts": "Turn it with a flat tip screwdriver."
-            },
-            {
-              "key": "round",
-              "name": "Round head screw",
-              "url": "/notes/g7-tech-2-5-round-head.jpg",
-              "role": "The head is like a small dome. It sits above the surface.",
-              "parts": "Use it to fix thin things, like a metal plate, onto wood. This one has a cross in its head."
-            },
-            {
-              "key": "ccross",
-              "name": "Countersunk screw, cross",
-              "url": "/notes/g7-tech-2-5-countersunk-cross.jpg",
-              "role": "It also goes in level with the wood. The slot is a cross.",
-              "parts": "Turn it with a star tip screwdriver. The tip stays in the middle by itself."
-            }
-          ]
-        },
-        {
-          "id": "img2",
-          "type": "image",
-          "url": "/notes/g7-tech-2-5-heads.jpg",
-          "caption": "The countersunk head is flush with the wood. The round head sits above it.",
-          "size": "small"
-        },
-        {
-          "id": "p4",
-          "type": "paragraph",
-          "text": "**Countersunk** heads are good for hinges, because the door can close over them. The head must not stick out."
-        },
-        {
-          "id": "p5",
-          "type": "paragraph",
-          "text": "Screws also differ in length, thickness and thread. These rules help you to choose."
-        },
-        {
-          "id": "tb3",
-          "type": "table",
-          "headers": [
-            "Screw",
-            "Good for"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "long or thick",
-                "large pieces and **hard** wood. More of the screw grips."
-              ]
-            },
-            {
-              "cells": [
-                "fewer threads",
-                "**soft** wood and chipboard. More wood stays between the threads."
-              ]
-            },
-            {
-              "cells": [
-                "self-tapping",
-                "quick work. The sharp point makes its own hole."
-              ]
-            }
-          ]
-        },
-        {
-          "id": "pr3",
-          "type": "practice",
-          "q": "Which screw has a head that sits level with the wood?",
-          "options": [
-            {
-              "text": "countersunk screw",
-              "correct": true
-            },
-            {
-              "text": "raised head screw",
-              "correct": false
-            },
-            {
-              "text": "roofing screw",
-              "correct": false
-            },
-            {
-              "text": "round head screw",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Correct! Its V-shaped head goes into the wood."
-        },
-        {
-          "id": "h4",
-          "type": "heading",
-          "level": 2,
-          "text": "The right screwdriver 🪛"
-        },
-        {
-          "id": "p6",
-          "type": "paragraph",
-          "text": "The tip of the screwdriver must fit the slot **exactly**. A tip that is too small slips out, damages the screw and can cut your hand."
-        },
-        {
-          "id": "te2",
-          "type": "tapexplore",
-          "prompt": "Tap each screwdriver.",
-          "picSize": "large",
-          "items": [
-            {
-              "key": "flat",
-              "name": "Flat tip screwdriver",
-              "url": "/notes/g7-tech-2-5-driver-flat.jpg",
-              "role": "Its tip is flat and straight. It fits a screw with one slot."
-            },
-            {
-              "key": "star",
-              "name": "Star tip screwdriver",
-              "url": "/notes/g7-tech-2-5-driver-star.jpg",
-              "role": "Its tip is pointed, with the shape of a cross or a star. It fits a screw with a cross.",
-              "parts": "Many people call it a Phillips screwdriver."
-            }
-          ]
-        },
-        {
-          "id": "tb4",
-          "type": "table",
-          "headers": [
-            "",
-            "Group"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "**A screw with one straight line in its head**",
-                "Flat tip"
-              ]
-            },
-            {
-              "cells": [
-                "**A screw with a cross in its head**",
-                "Star tip"
-              ]
-            },
-            {
-              "cells": [
-                "**A Phillips screw**",
-                "Star tip"
-              ]
-            },
-            {
-              "cells": [
-                "**A slotted screw**",
-                "Flat tip"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "ho1",
-          "type": "handson",
-          "mode": "sort",
-          "title": "Which screwdriver?",
-          "lead": "",
-          "groups": [
-            "Flat tip",
-            "Star tip"
-          ],
-          "items": [
-            {
-              "text": "A screw with one straight line in its head",
-              "group": 0,
-              "hint": "One line needs a flat blade."
-            },
-            {
-              "text": "A screw with a cross in its head",
-              "group": 1,
-              "hint": "The tip must have the shape of the cross."
-            },
-            {
-              "text": "A Phillips screw",
-              "group": 1,
-              "hint": "Phillips is another name for the cross shape."
-            },
-            {
-              "text": "A slotted screw",
-              "group": 0,
-              "hint": "Slotted means one straight slot."
-            }
-          ],
-          "correctNote": "✓ Correct! One slot: flat tip. Cross: star tip.",
-          "replaces": [
-            "tb4"
-          ]
-        },
-        {
-          "id": "pr4",
-          "type": "practice",
-          "q": "Which screwdriver fits a screw with a cross in its head?",
-          "options": [
-            {
-              "text": "claw tip",
-              "correct": false
-            },
-            {
-              "text": "flat tip",
-              "correct": false
-            },
-            {
-              "text": "round tip",
-              "correct": false
-            },
-            {
-              "text": "star tip",
-              "correct": true
-            }
-          ],
-          "correctNote": "✓ Correct! The star tip has the same shape as the cross."
-        },
-        {
-          "id": "h5",
-          "type": "heading",
-          "level": 2,
-          "text": "Put in a screw 🛠️"
-        },
-        {
-          "id": "img3",
-          "type": "image",
-          "url": "/notes/g7-tech-2-5-step-4.jpg",
-          "caption": "The head of the screw is level with the wood",
-          "size": "small"
-        },
-        {
-          "id": "nm1",
-          "type": "numbers",
-          "items": [
-            "**Mark** the place for the screw. Hold the two pieces together with a clamp.",
-            "**Drill** a [[pilot hole]]. It must be a little thinner than the screw, so that the thread can still grip. A [[self-tapping]] screw does not need this hole.",
-            "**Turn.** Take the screwdriver that fits the slot. Keep it straight above the screw, at 90° to the wood. Press down and turn it **clockwise**.",
-            "**Stop** when the head is [[flush]] with the wood and the two pieces are tight."
-          ]
-        },
-        {
-          "id": "ho2",
-          "type": "handson",
-          "mode": "steps",
-          "title": "A screw in four steps",
-          "lead": "You look at the wood as if it was cut open. Tap **Next step**.",
-          "frames": [
-            {
-              "url": "/notes/g7-tech-2-5-step-1.jpg",
-              "alt": "A pencil marks a point on the wood",
-              "say": "**Mark** the place for the screw. Hold the two pieces together with a clamp."
-            },
-            {
-              "url": "/notes/g7-tech-2-5-step-2.jpg",
-              "alt": "A drill makes a thin hole through the top piece into the lower piece",
-              "say": "**Drill** a [[pilot hole]]. It must be a little thinner than the screw, so that the thread can still grip. A [[self-tapping]] screw does not need this hole."
-            },
-            {
-              "url": "/notes/g7-tech-2-5-step-3.jpg",
-              "alt": "A star tip screwdriver turns the screw clockwise",
-              "say": "**Turn.** Take the screwdriver that fits the slot. Keep it straight above the screw, at 90° to the wood. Press down and turn it **clockwise**."
-            },
-            {
-              "url": "/notes/g7-tech-2-5-step-4.jpg",
-              "alt": "The head of the screw is level with the wood",
-              "say": "**Stop** when the head is [[flush]] with the wood and the two pieces are tight."
-            }
-          ],
-          "correctNote": "",
-          "replaces": [
-            "img3",
-            "nm1"
-          ]
-        },
-        {
-          "id": "ki2",
-          "type": "keyidea",
-          "text": "Which way? **Right is tight, left is loose.** Clockwise goes in. Anticlockwise comes out."
-        },
-        {
-          "id": "nm2",
-          "type": "numbers",
-          "items": [
-            "Mark the place for the screw",
-            "Drill a pilot hole",
-            "Choose the screwdriver that fits the slot",
-            "Press down and turn clockwise",
-            "Stop when the head is flush"
-          ]
-        },
-        {
-          "id": "ho3",
-          "type": "handson",
-          "mode": "order",
-          "title": "Now you do it",
-          "lead": "Tap the steps in the right order.",
-          "steps": [
-            "Mark the place for the screw",
-            "Drill a pilot hole",
-            "Choose the screwdriver that fits the slot",
-            "Press down and turn clockwise",
-            "Stop when the head is flush"
-          ],
-          "correctNote": "✓ Perfect! Mark, drill, choose, turn, stop.",
-          "replaces": [
-            "nm2"
-          ]
-        },
-        {
-          "id": "mk1",
-          "type": "mistake",
-          "wrong": "Making the pilot hole as thick as the screw.",
-          "correct": "Then the thread has nothing to grip. The hole must be **thinner** than the screw."
-        },
-        {
-          "id": "t1",
-          "type": "tip",
-          "lines": [
-            "Rub a little soap or candle wax on the thread. The screw turns more easily in hard wood."
-          ]
-        },
-        {
-          "id": "pr5",
-          "type": "practice",
-          "q": "You want to take a screw **out**. Which way do you turn it?",
-          "options": [
-            {
-              "text": "clockwise",
-              "correct": false
-            },
-            {
-              "text": "anticlockwise",
-              "correct": true
-            }
-          ],
-          "correctNote": "✓ Correct! Left is loose."
-        },
-        {
-          "id": "n1",
-          "type": "note",
-          "lines": [
-            "**Stay safe.** Never hold the wood in your hand while you turn the screwdriver towards it. Put it on the bench or in the vice."
-          ]
-        },
-        {
-          "id": "h6",
-          "type": "heading",
-          "level": 2,
-          "text": "Words to know 📖"
-        },
-        {
-          "id": "kt1",
-          "type": "keyterms",
-          "rows": [
-            {
-              "term": "Thread",
-              "def": "the ridge that grips the wood"
-            },
-            {
-              "term": "Shank",
-              "def": "the body of the screw"
-            },
-            {
-              "term": "Slot",
-              "def": "where the screwdriver fits"
-            },
-            {
-              "term": "Countersunk",
-              "def": "with a head that goes in level"
-            },
-            {
-              "term": "Pilot hole",
-              "def": "a small hole made first"
-            },
-            {
-              "term": "Self-tapping",
-              "def": "makes its own hole"
-            },
-            {
-              "term": "Flush",
-              "def": "level with the surface"
-            }
-          ]
-        },
-        {
-          "id": "kp1",
-          "type": "keypoints",
-          "items": [
-            "The thread makes a screw stronger than a nail",
-            "Countersunk: flush. Round head: above the wood",
-            "One slot: flat tip. Cross: star tip",
-            "Pilot hole first, thinner than the screw",
-            "Clockwise goes in, anticlockwise comes out"
-          ]
-        },
-        {
-          "id": "su1",
-          "type": "summary",
-          "items": [
-            "A screw is a fixing. Its thread grips the wood, so it holds better than a nail.",
-            "Countersunk heads sit flush with the wood. Round heads sit above it.",
-            "The screwdriver must fit the slot: flat tip for one slot, star tip for a cross.",
-            "Mark, drill a pilot hole, turn clockwise and stop when the head is flush."
-          ]
-        },
-        {
-          "id": "h7",
-          "type": "heading",
-          "level": 2,
-          "text": "Check yourself ✅"
-        },
-        {
-          "id": "sc1",
+          "id": "sc4",
           "type": "sectioncheck",
           "q": "Why does a screw hold better than a nail?",
           "options": [
@@ -47284,7 +47194,7 @@
           }
         },
         {
-          "id": "sc2",
+          "id": "sc5",
           "type": "sectioncheck",
           "q": "Which head is flush with the wood?",
           "options": [
@@ -47315,7 +47225,7 @@
           }
         },
         {
-          "id": "sc3",
+          "id": "sc6",
           "type": "sectioncheck",
           "q": "What do you do before you turn an ordinary screw into hard wood?",
           "options": [
@@ -47353,18 +47263,39 @@
           "id": "qc1",
           "type": "quickcheck",
           "level": "Easy",
+          "q": "What does the claw of a claw hammer do?",
+          "a": "It pulls nails out."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give three ways to stop wood from splitting when you nail it.",
+          "a": "Stay away from the ends and edges, use a thin nail, and make a small hole first."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Chanda folded a nail by mistake. Bwalya folded one on purpose. Explain both.",
+          "a": "Chanda did not hit the nail straight, so it bent on top of the wood. Bwalya folded the sharp point that came out at the back, so that nobody gets hurt."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Easy",
           "q": "Which way do you turn a screw to put it in?",
           "a": "Clockwise."
         },
         {
-          "id": "qc2",
+          "id": "qc5",
           "type": "quickcheck",
           "level": "Medium",
           "q": "Name two metals that screws are made of.",
           "a": "Steel and brass."
         },
         {
-          "id": "qc3",
+          "id": "qc6",
           "type": "quickcheck",
           "level": "Hard",
           "q": "Describe how to put in a screw. Use these words: screw, screwdriver, pilot hole, slot, head.",
@@ -47373,21 +47304,21 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "2.5 Joining Materials with Screws",
-          "quizTitle": "2.5 Joining Materials with Screws — Practice Quiz",
-          "questionCount": 13
+          "quizKey": "2.4 Joining Materials by Nailing and with Screws",
+          "quizTitle": "2.4 Joining Materials by Nailing and with Screws — Practice Quiz",
+          "questionCount": 27
         },
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Questions about screws often show only the **head**.",
-          "a": "One line: slotted, use a flat tip. A cross: use a star tip. Flat top: countersunk. Dome: round head."
+          "q": "When you see a picture of nails or screws, look at the **heads** first.",
+          "a": "Nails: short with wide heads are tacks, for textiles. A very big head is a roofing nail, for iron sheets. Screws: one line needs a flat tip, and a cross needs a star tip. A flat top is countersunk, and a dome is a round head."
         }
       ]
     },
     {
-      "seedKey": "g7tech_n_2_6",
-      "title": "2.6 Building Materials",
+      "seedKey": "g7tech_n_2_5",
+      "title": "2.5 Building Materials",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -47498,41 +47429,41 @@
             {
               "key": "clay",
               "name": "Clay",
-              "url": "/notes/g7-tech-2-6-clay.png",
+              "url": "/notes/g7-tech-2-5-clay.png",
               "role": "Sticky soil. We make bricks from it."
             },
             {
               "key": "poles",
               "name": "Poles",
-              "url": "/notes/g7-tech-2-6-poles.png",
+              "url": "/notes/g7-tech-2-5-poles.png",
               "role": "Make the frame of a wall or a roof.",
               "parts": "Termites eat wood, so builders treat the poles first."
             },
             {
               "key": "grass",
               "name": "Thatching grass",
-              "url": "/notes/g7-tech-2-6-grass.png",
+              "url": "/notes/g7-tech-2-5-grass.png",
               "role": "Covers a roof and keeps the house cool.",
               "parts": "It is cheap, but it burns easily and must be changed after some years."
             },
             {
               "key": "sheets",
               "name": "Iron sheets",
-              "url": "/notes/g7-tech-2-6-sheets.png",
+              "url": "/notes/g7-tech-2-5-sheets.png",
               "role": "Cover a roof and keep out the rain.",
               "parts": "They last long, but the house gets hot. Fix them with roofing nails."
             },
             {
               "key": "block",
               "name": "Concrete blocks",
-              "url": "/notes/g7-tech-2-6-block.png",
+              "url": "/notes/g7-tech-2-5-block.png",
               "role": "Make strong walls.",
               "parts": "They are made from cement, sand, small stones and water. They are not burnt."
             },
             {
               "key": "brick",
               "name": "Burnt bricks",
-              "url": "/notes/g7-tech-2-6-brick-burnt.jpg",
+              "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
               "role": "Make strong walls that stand in the rain.",
               "parts": "They are made from clay and burnt in a kiln."
             }
@@ -47623,7 +47554,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-mould.png",
+          "url": "/notes/g7-tech-2-5-mould.png",
           "caption": "The wooden mould gives every brick the same size.",
           "size": "small"
         },
@@ -47679,14 +47610,14 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-shade.png",
+          "url": "/notes/g7-tech-2-5-shade.png",
           "caption": "Natural drying under a grass roof. The spaces between the bricks let the air pass.",
           "size": "small"
         },
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-dryer.png",
+          "url": "/notes/g7-tech-2-5-dryer.png",
           "caption": "Artificial drying in a heated room",
           "size": "small"
         },
@@ -47802,21 +47733,21 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-rain.png",
+          "url": "/notes/g7-tech-2-5-rain.png",
           "caption": "What happens after many days of rain?",
           "size": "small"
         },
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-brick-unburnt.jpg",
+          "url": "/notes/g7-tech-2-5-brick-unburnt.jpg",
           "caption": "An unburnt brick",
           "size": "small"
         },
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-brick-burnt.jpg",
+          "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
           "caption": "A burnt brick",
           "size": "small"
         },
@@ -48123,8 +48054,8 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "2.6 Building Materials",
-          "quizTitle": "2.6 Building Materials — Practice Quiz",
+          "quizKey": "2.5 Building Materials",
+          "quizTitle": "2.5 Building Materials — Practice Quiz",
           "questionCount": 12
         },
         {
@@ -48136,8 +48067,8 @@
       ]
     },
     {
-      "seedKey": "g7tech_n_2_7",
-      "title": "2.7 Methods of Burning Clay Bricks",
+      "seedKey": "g7tech_n_2_6",
+      "title": "2.6 Methods of Burning Clay Bricks",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -48239,7 +48170,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-2-7-intermittent.png",
+          "url": "/notes/g7-tech-2-6-intermittent.png",
           "caption": "The four parts of the intermittent method. Then it starts again.",
           "size": "small"
         },
@@ -48284,7 +48215,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-2-7-continuous.png",
+          "url": "/notes/g7-tech-2-6-continuous.png",
           "caption": "The bricks go in on one side and come out on the other side. The middle is hottest.",
           "size": "small"
         },
@@ -48476,7 +48407,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-brick-burnt.jpg",
+          "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
           "caption": "A burnt brick",
           "size": "small"
         },
@@ -48498,22 +48429,22 @@
           "lead": "Tap **Next step**.",
           "frames": [
             {
-              "url": "/notes/g7-tech-2-7-arranging.jpg",
+              "url": "/notes/g7-tech-2-6-arranging.jpg",
               "alt": "Dry bricks arranged to form a kiln with two tunnels",
               "say": "**Arrange.** Make sure that the bricks are dry. Pack them neatly to form a kiln. Leave **tunnels** for the firewood."
             },
             {
-              "url": "/notes/g7-tech-2-7-mud.jpg",
+              "url": "/notes/g7-tech-2-6-mud.jpg",
               "alt": "A kiln covered with mud",
               "say": "**Cover with mud.** The mud keeps the heat in. All the bricks burn evenly, and cold wind does not crack them."
             },
             {
-              "url": "/notes/g7-tech-2-7-fire.jpg",
+              "url": "/notes/g7-tech-2-6-fire.jpg",
               "alt": "Fire burns in the tunnels of a kiln",
               "say": "**Light the fire.** Put a mixture of dry and wet firewood into the tunnels. Dry wood catches fire quickly. Wet wood burns slowly, so the fire lasts longer. Let it burn for up to **2 days**."
             },
             {
-              "url": "/notes/g7-tech-2-6-brick-burnt.jpg",
+              "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
               "alt": "A burnt brick",
               "say": "**Stop and cool.** The bricks are ready when they are hard and **red brown**. Let the fire die. Wait until the whole kiln is cool before you take out the bricks."
             }
@@ -48527,14 +48458,14 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-tech-2-7-parts.png",
+          "url": "/notes/g7-tech-2-6-parts.png",
           "caption": "A traditional kiln, as if it was cut open",
           "size": "small"
         },
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-tech-2-7-plain.png",
+          "url": "/notes/g7-tech-2-6-plain.png",
           "caption": "Fire, bricks and mud. Do you know what each one does?",
           "size": "small"
         },
@@ -48544,7 +48475,7 @@
           "mode": "spot",
           "title": "Know your kiln",
           "lead": "",
-          "url": "/notes/g7-tech-2-7-plain.png",
+          "url": "/notes/g7-tech-2-6-plain.png",
           "alt": "A kiln cut open: mud outside, bricks inside, fire in the tunnels",
           "spots": [
             {
@@ -48930,8 +48861,8 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "2.7 Methods of Burning Clay Bricks",
-          "quizTitle": "2.7 Methods of Burning Clay Bricks — Practice Quiz",
+          "quizKey": "2.6 Methods of Burning Clay Bricks",
+          "quizTitle": "2.6 Methods of Burning Clay Bricks — Practice Quiz",
           "questionCount": 13
         },
         {
@@ -58550,7 +58481,7 @@
         "image": ""
       }
     ],
-    "2.4 Joining Materials by Nailing": [
+    "2.4 Joining Materials by Nailing and with Screws": [
       {
         "q": "The nails in the picture are used to fix ... to wood.",
         "options": [
@@ -58718,9 +58649,7 @@
         "answer": 3,
         "explanation": "You push them in with your thumb. They do not join wood.",
         "image": ""
-      }
-    ],
-    "2.5 Joining Materials with Screws": [
+      },
       {
         "q": "Look at the head of this screw. Which screwdriver do you need?",
         "options": [
@@ -58731,41 +58660,41 @@
         ],
         "answer": 2,
         "explanation": "The slot is a cross, so you need a star tip.",
-        "image": "g7-tech-2-5-q-head.jpg"
+        "image": "g7-tech-2-4-q-head.jpg"
       },
       {
         "q": "Which part of a screw does the screwdriver fit into?",
         "options": [
           "point",
+          "slot",
           "shank",
-          "thread",
-          "slot"
+          "thread"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "The slot is the cut in the head.",
         "image": ""
       },
       {
         "q": "Why does a screw make a stronger joint than a nail?",
         "options": [
-          "it is cheaper",
           "its thread grips the wood",
+          "it is cheaper",
           "it is painted",
           "it is shorter"
         ],
-        "answer": 1,
+        "answer": 0,
         "explanation": "The thread cuts into the wood and stops the screw from getting loose.",
         "image": ""
       },
       {
         "q": "What is a pilot hole?",
         "options": [
-          "a small hole made before the screw goes in",
           "a hole for the glue",
           "a hole in the head of a screw",
-          "a knot in the wood"
+          "a knot in the wood",
+          "a small hole made before the screw goes in"
         ],
-        "answer": 0,
+        "answer": 3,
         "explanation": "The pilot hole guides the screw and stops the wood from splitting.",
         "image": ""
       },
@@ -58784,24 +58713,24 @@
       {
         "q": "Which screw makes its own hole?",
         "options": [
-          "self-tapping screw",
           "brass screw",
+          "self-tapping screw",
           "countersunk screw",
           "round head screw"
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": "It has a very sharp point.",
         "image": ""
       },
       {
         "q": "To drive a screw into wood you turn it ...",
         "options": [
-          "anticlockwise",
           "clockwise",
+          "anticlockwise",
           "backwards",
           "upwards"
         ],
-        "answer": 1,
+        "answer": 0,
         "explanation": "Right is tight, left is loose.",
         "image": ""
       },
@@ -58809,25 +58738,25 @@
         "q": "The head of a countersunk screw should be ... the wood.",
         "options": [
           "above",
+          "flush with",
           "beside",
-          "far from",
-          "flush with"
+          "far from"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "Its V-shaped head goes in until the top is level with the wood.",
         "image": ""
       },
       {
         "q": "What type of screw is shown in the picture?",
         "options": [
-          "round head screw",
           "countersunk screw",
           "self-tapping nail",
-          "slotted bolt"
+          "slotted bolt",
+          "round head screw"
         ],
-        "answer": 0,
+        "answer": 3,
         "explanation": "The head is a dome that sits above the surface.",
-        "image": "g7-tech-2-5-round-head.jpg"
+        "image": "g7-tech-2-4-round-head.jpg"
       },
       {
         "q": "Screws are made from steel or ...",
@@ -58844,12 +58773,12 @@
       {
         "q": "Which screws are best for large pieces of hard wood?",
         "options": [
+          "long, thick screws",
           "short, thin screws",
           "short, wide tacks",
-          "thin pins",
-          "long, thick screws"
+          "thin pins"
         ],
-        "answer": 3,
+        "answer": 0,
         "explanation": "More of the screw grips the wood.",
         "image": ""
       },
@@ -58857,11 +58786,11 @@
         "q": "Why must the screwdriver fit the slot exactly?",
         "options": [
           "so that it does not rust",
-          "so that it does not slip",
           "so that it looks new",
-          "so that it stays cool"
+          "so that it stays cool",
+          "so that it does not slip"
         ],
-        "answer": 1,
+        "answer": 3,
         "explanation": "A tip that slips damages the screw and can hurt you.",
         "image": ""
       },
@@ -58878,28 +58807,28 @@
         "image": ""
       }
     ],
-    "2.6 Building Materials": [
+    "2.5 Building Materials": [
       {
         "q": "Look at the picture. This type of drying bricks is known as ...",
         "options": [
-          "natural",
           "artificial",
           "chemical",
+          "natural",
           "physical"
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": "The air dries the bricks. The shade stops them from drying too fast.",
-        "image": "g7-tech-2-6-q-shade.png"
+        "image": "g7-tech-2-5-q-shade.png"
       },
       {
         "q": "Why do builders dry bricks under a shade?",
         "options": [
           "to keep them wet",
           "to make them heavy",
-          "to prevent cracking and twisting",
-          "to turn them red"
+          "to turn them red",
+          "to prevent cracking and twisting"
         ],
-        "answer": 2,
+        "answer": 3,
         "explanation": "In the hot sun the outside dries too fast.",
         "image": ""
       },
@@ -58907,47 +58836,47 @@
         "q": "Drying bricks in a heated room is called ... drying.",
         "options": [
           "chemical",
+          "artificial",
           "natural",
-          "open",
-          "artificial"
+          "open"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "People make the heat, so it is artificial.",
         "image": ""
       },
       {
         "q": "What gives a brick its shape?",
         "options": [
-          "a kiln",
           "a mould",
+          "a kiln",
           "a spade",
           "a trowel"
         ],
-        "answer": 1,
+        "answer": 0,
         "explanation": "The clay is pressed into the mould, and then the mould is lifted off.",
         "image": ""
       },
       {
         "q": "Which of these is made from cement, sand, stones and water?",
         "options": [
-          "concrete block",
           "burnt brick",
           "clay pot",
+          "concrete block",
           "iron sheet"
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": "Bricks are made from clay. Concrete blocks are made with cement.",
         "image": ""
       },
       {
         "q": "What is another name for burning bricks?",
         "options": [
-          "drying",
           "firing",
+          "drying",
           "mixing",
           "moulding"
         ],
-        "answer": 1,
+        "answer": 0,
         "explanation": "Firing happens in a kiln.",
         "image": ""
       },
@@ -58955,11 +58884,11 @@
         "q": "What colour do most clay bricks have after burning?",
         "options": [
           "black",
+          "red brown",
           "green",
-          "white",
-          "red brown"
+          "white"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "The heat changes the iron in the clay.",
         "image": ""
       },
@@ -58968,34 +58897,34 @@
         "options": [
           "they become harder",
           "they burn",
-          "they wash away",
-          "they turn into stone"
+          "they turn into stone",
+          "they wash away"
         ],
-        "answer": 2,
+        "answer": 3,
         "explanation": "Water makes unburnt clay soft again.",
         "image": ""
       },
       {
         "q": "Which one is an advantage of burnt bricks?",
         "options": [
-          "they are soft",
           "they are strong",
+          "they are soft",
           "they break easily",
           "they need no firewood"
         ],
-        "answer": 1,
+        "answer": 0,
         "explanation": "Burning makes the clay hard and strong.",
         "image": ""
       },
       {
         "q": "What do you do first when you make bricks?",
         "options": [
-          "dig the clay",
           "burn the bricks",
           "dry the bricks",
+          "dig the clay",
           "fill the mould"
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": "First you need clay without stones and roots.",
         "image": ""
       },
@@ -59015,37 +58944,37 @@
         "q": "Which nails do builders use to fix iron sheets on a roof?",
         "options": [
           "lost head nails",
-          "tacks",
           "roofing nails",
+          "tacks",
           "thumbtacks"
         ],
-        "answer": 2,
+        "answer": 1,
         "explanation": "The very big head holds the sheet in the wind.",
         "image": ""
       }
     ],
-    "2.7 Methods of Burning Clay Bricks": [
+    "2.6 Methods of Burning Clay Bricks": [
       {
         "q": "What are the two methods of burning clay bricks?",
         "options": [
+          "intermittent and continuous",
           "natural and artificial",
           "permanent and temporary",
-          "intermittent and continuous",
           "straight and toe"
         ],
-        "answer": 2,
+        "answer": 0,
         "explanation": "Natural and artificial are ways of drying bricks.",
         "image": ""
       },
       {
         "q": "In which method are the bricks burnt one batch at a time?",
         "options": [
-          "intermittent",
           "artificial",
           "continuous",
+          "intermittent",
           "natural"
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": "Intermittent means that it stops and starts.",
         "image": ""
       },
@@ -59083,17 +59012,17 @@
         ],
         "answer": 0,
         "explanation": "X is a tunnel. The fire burns in the tunnels under the bricks.",
-        "image": "g7-tech-2-7-q-kiln.png"
+        "image": "g7-tech-2-6-q-kiln.png"
       },
       {
         "q": "What is a kiln?",
         "options": [
           "a box for shaping bricks",
+          "a structure for burning bricks",
           "a shade for drying bricks",
-          "a tool for laying bricks",
-          "a structure for burning bricks"
+          "a tool for laying bricks"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "Bricks are fired in a kiln.",
         "image": ""
       },
@@ -59101,11 +59030,11 @@
         "q": "Why is a traditional kiln covered with mud?",
         "options": [
           "to cool the bricks",
-          "to keep the heat in",
           "to keep out insects",
-          "to make the fire smoke"
+          "to make the fire smoke",
+          "to keep the heat in"
         ],
-        "answer": 1,
+        "answer": 3,
         "explanation": "Then the bricks burn evenly and less firewood is needed.",
         "image": ""
       },
@@ -59119,17 +59048,17 @@
         ],
         "answer": 2,
         "explanation": "The openings are tunnels. The firewood goes in there.",
-        "image": "g7-tech-2-7-arranging.jpg"
+        "image": "g7-tech-2-6-arranging.jpg"
       },
       {
         "q": "For how long are bricks burnt in a traditional kiln?",
         "options": [
           "up to 2 minutes",
+          "up to 2 days",
           "up to 2 months",
-          "up to 2 years",
-          "up to 2 days"
+          "up to 2 years"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "The fire burns for up to 2 days. Then the kiln must cool.",
         "image": ""
       },
@@ -59149,11 +59078,11 @@
         "q": "What happens when hot bricks are cooled suddenly with water?",
         "options": [
           "they become bigger",
-          "they crack",
           "they become stronger",
-          "they turn green"
+          "they turn green",
+          "they crack"
         ],
-        "answer": 1,
+        "answer": 3,
         "explanation": "Let the kiln cool slowly by itself.",
         "image": ""
       },
