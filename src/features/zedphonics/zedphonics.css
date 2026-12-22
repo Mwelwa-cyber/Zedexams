@@ -95,6 +95,8 @@
 .zph .zph-round { flex: none; align-self: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: var(--lift); color: var(--blue); display: flex; align-items: center; justify-content: center; }
 .zph .zph-round.is-say { background: var(--soft); box-shadow: none; }
 .zph .zph-soft { width: 100%; min-height: 48px; padding: 6px 8px; border-radius: 24px; background: #fff; box-shadow: var(--lift); color: var(--blue); font-size: 15px; line-height: 1.2; font-weight: 900; text-align: center; display: flex; align-items: center; justify-content: center; }
+/* The ways out sit at the top of the left column, in words. */
+.zph .zph-exit { min-height: 44px; padding: 4px 6px; gap: 4px; font-size: 14px; }
 .zph .zph-next { width: 100%; min-height: 64px; padding: 6px 8px; border-radius: 20px; background: linear-gradient(135deg, #ff9057, #ff5c39); box-shadow: 0 4px 0 #e04f22, var(--lift); color: #fff; font-size: 18px; line-height: 1.2; font-weight: 900; text-shadow: 0 1px 2px rgba(120, 30, 0, .45); display: flex; align-items: center; justify-content: center; gap: 8px; }
 .zph .zph-next svg { flex: none; }
 .zph .zph-foot .zph-soft { width: auto; min-width: 150px; padding: 6px 22px; font-size: 16px; }
@@ -263,7 +265,7 @@
 
 /* ── Front page ────────────────────────────────────────────────────────── */
 .zph .zph-chip { flex: none; min-width: 48px; height: 44px; padding: 0 8px; border-radius: 14px; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-.zph .zph-friends { display: block; width: 100%; height: 84px; object-fit: contain; }
+.zph .zph-friends { display: block; width: 100%; height: 72px; object-fit: contain; }
 .zph .zph-lock { position: absolute; top: 4px; right: 5px; color: #7c81ad; }
 .zph .zph-today { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .zph .zph-today-letter { flex: 1; min-height: 0; border-radius: 22px; background: #fff2d6; font-size: min(calc(var(--h) * .44), calc(var(--w) * .25), calc(var(--w) * .34 / var(--ems))); line-height: 1.1; display: flex; align-items: center; justify-content: center; }

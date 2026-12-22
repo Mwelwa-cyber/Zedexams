@@ -234,6 +234,9 @@ async function run(size, browser, base) {
 
   await open('/admin/zedphonics')
   await look('front')
+  for (const words of ['Back to admin', 'ZedExams home']) {
+    if (!(await page.evaluate((want) => [...document.querySelectorAll('.zph a')].some((a) => a.textContent.trim() === want && a.getBoundingClientRect().width), words))) problems.push(`front: no way out that says "${words}"`)
+  }
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
   if (size.touch) {

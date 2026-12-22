@@ -1,10 +1,19 @@
 /**
  * Where Zedphonics lives. It is admin-only for now, so it sits under /admin and
  * wears the same two guards as every admin page (see the routes in App.jsx).
- * Opening it to learners means new routes there and this one line here.
+ * Opening it to learners means new routes there and the lines here.
  */
 export const ZEDPHONICS_BASE = '/admin/zedphonics'
-export const ZEDPHONICS_EXIT = '/admin'
+
+/**
+ * The ways out, on the front page at every size, always in words: a screen
+ * without the app's own menu must say how to leave it. The first belongs to
+ * admins; take it out when Zedphonics opens to learners.
+ */
+export const ZEDPHONICS_EXITS = [
+  { to: '/admin', label: 'Back to admin' },
+  { to: '/dashboard', label: 'ZedExams home' },
+]
 
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
 export const lessonPath = (sound) => `${ZEDPHONICS_BASE}/lesson/${sound}`
