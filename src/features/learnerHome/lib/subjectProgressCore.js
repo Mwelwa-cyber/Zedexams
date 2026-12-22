@@ -58,7 +58,7 @@
  * Pure: no DOM, no React, no Firebase. Both callers hand it the same inputs,
  * which is what stops the two screens disagreeing again.
  */
-import { getTopics, getSubtopics, SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
+import { getTopics, getSubtopics, getSubtopicNote, SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
 import {
   getTermPlan, planTopicsForTerm, strandLabel, strandTone, unplacedCatalogueTopics,
   bestTitleMatch, titlesMatch,
@@ -120,7 +120,11 @@ export function buildSubjectTermRows({ subjectId, grade, term, quizzes = [] } = 
   const subtopicsOf = (topic) => getSubtopics(subjectId, gradeNum, topic) || []
 
   const authored = getTermPlan(subjectId, gradeNum)
-  const plan = authored || deriveTermPlan(catalogueTopics, subtopicsOf)
+  const plan = authored || deriveTermPlan(
+    catalogueTopics,
+    subtopicsOf,
+    (topic, subtopic) => getSubtopicNote(subjectId, gradeNum, topic, subtopic),
+  )
   const planRows = plan ? planTopicsForTerm(plan, termNum) : []
   const unplaced = authored
     ? unplacedCatalogueTopics(authored, catalogueTopics.flatMap((t) => {
@@ -169,6 +173,12 @@ export function buildSubjectTermRows({ subjectId, grade, term, quizzes = [] } = 
  * reason: a loose matcher that returns the FIRST overlap credits "Energy" to
  * both "Energy" and "Materials and Energy". One item, one row, or none.
  *
+ * The exception is a row that NAMES its note. A note's own quiz files its
+ * questions under the note's title, so that title is evidence for every row
+ * naming the note (Grade 7 Technology Studies 7.1 has two rows on note 1.1)
+ * and for no other. Word matching would send "1.6 Orthographic Drawing of a
+ * Simple House" to the row "Orthographic Drawings".
+ *
  * Rows are indexed rather than compared by name because a name is only unique
  * within its parent topic — Grade 7 Mathematics carries "Multiplication" under
  * both Fractions and Decimals.
@@ -182,6 +192,11 @@ function attributeToRows(rows, items, getName) {
     const key = lower(row.name)
     if (key && !exact.has(key)) exact.set(key, index)
   })
+  const byNote = new Map()
+  indexed.forEach(({ row, index }) => {
+    const key = lower(row.note)
+    if (key) byNote.set(key, [...(byNote.get(key) || []), index])
+  })
 
   for (const item of items) {
     const raw = getName(item)
@@ -190,6 +205,10 @@ function attributeToRows(rows, items, getName) {
     // field says "General" is refused on the same terms as a topicScores key
     // that does. Both are the absence of a topic written down.
     if (!name || !isRealTopicKey(name)) continue
+    if (byNote.has(name)) {
+      for (const i of byNote.get(name)) buckets[i].push(item)
+      continue
+    }
     let index = exact.has(name) ? exact.get(name) : -1
     if (index < 0) {
       const candidates = indexed.filter(({ row }) => titlesMatch(row.name, raw))

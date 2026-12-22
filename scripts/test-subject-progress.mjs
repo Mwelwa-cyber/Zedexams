@@ -6,6 +6,7 @@
  * subject with nothing published in it, never opened, reading 100%.
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   TOPIC_PASS_MARK,
   buildSubjectTermRows,
@@ -17,6 +18,7 @@ import {
   isQuietSubject,
   orderSubjectsForHome,
 } from '../src/features/learnerHome/lib/subjectProgressCore.js'
+import { TOPICS, SUBTOPICS, SUBTOPIC_NOTES } from '../src/config/curriculum.js'
 
 const tests = []
 const test = (name, fn) => tests.push([name, fn])
@@ -400,6 +402,73 @@ test('a subject whose notes are all in another term says where they are, not "co
   // A subject with no notes anywhere is still "coming soon".
   const none = computeSubjectProgress({ subjectId: 'home-economics', grade: 7, term: 3 })
   assert.equal(none.summary.state, 'no-material')
+})
+
+// ── Grade 7 Technology Studies: the book's headings, opening the notes ──
+
+const techNotes = () => JSON.parse(readFileSync(
+  new URL('../src/features/notes/seed/grade7Seed.json', import.meta.url), 'utf8',
+)).notes
+  .filter((n) => n.subject === 'Technology Studies')
+  .map((n) => ({ id: n.seedKey, title: n.title, noteFormat: 'study' }))
+
+const techTopics = (extra = {}) => [1, 2, 3].flatMap((term) => computeSubjectProgress({
+  subjectId: 'technology', grade: 7, term, subjectNotes: techNotes(), termNotes: techNotes(), ...extra,
+}).topics.map((t) => ({ ...t, term })))
+
+test('every sub-topic that names a note names a real sub-topic and a real note', () => {
+  const titles = new Set(techNotes().map((n) => n.title))
+  for (const [topic, map] of Object.entries(SUBTOPIC_NOTES.technology[7])) {
+    for (const [subtopic, title] of Object.entries(map)) {
+      assert.ok(SUBTOPICS.technology[7][topic].includes(subtopic), `${topic}: no sub-topic "${subtopic}"`)
+      assert.ok(titles.has(title), `"${subtopic}" names "${title}", which is not a Grade 7 note title`)
+    }
+  }
+})
+
+test('all seven Technology Studies units are split, and none is cut between two terms', () => {
+  assert.deepEqual(Object.keys(SUBTOPICS.technology[7]), TOPICS.technology[7])
+  const termsByUnit = new Map()
+  for (const t of techTopics()) termsByUnit.set(t.strand, new Set([...(termsByUnit.get(t.strand) || []), t.term]))
+  assert.deepEqual([...termsByUnit.keys()], TOPICS.technology[7])
+  for (const [unit, terms] of termsByUnit) assert.equal(terms.size, 1, `${unit} is on ${terms.size} tabs`)
+})
+
+test('each Drawing row opens its own note, and every Drawing note has a row', () => {
+  const rows = techTopics().filter((t) => t.strand === 'Drawing')
+  assert.deepEqual(rows.map((t) => [t.name, t.noteTarget?.id]), [
+    ['Drawing Tools', 'g7tech_n_1_1'],
+    ['Review of Isometric Drawings', 'g7tech_n_1_1'],
+    ['The Faces of a Solid', 'g7tech_n_1_2'],
+    ['Orthographic Drawings', 'g7tech_n_1_3'],
+    ['First and Third Angle Projections', 'g7tech_n_1_4'],
+    ['Drawing Orthographic Projections', 'g7tech_n_1_5'],
+    ['Basic Building Drawing', 'g7tech_n_1_6'],
+  ])
+})
+
+test('each Calculator row opens its own note, and every Calculator note has a row', () => {
+  const rows = techTopics().filter((t) => t.strand === 'Calculator')
+  assert.deepEqual(rows.map((t) => [t.name, t.noteTarget?.id]), [
+    ['System Calculation', 'g7tech_n_3_1'],
+    ['Opening a Calculator in a Computer', 'g7tech_n_3_2'],
+    ['Switching Between the Different Types of System Calculators', 'g7tech_n_3_3'],
+    ['Using a Standard System Calculator', 'g7tech_n_3_4'],
+    ['Using a Scientific System Calculator', 'g7tech_n_3_5'],
+    ['Percentages', 'g7tech_n_3_6'],
+    ['Copying to Word', 'g7tech_n_3_7'],
+  ])
+})
+
+test('a note\'s quiz counts for the rows that name the note, and for no other', () => {
+  // Question topics on a seeded quiz are the note's title. By words alone
+  // "1.6 Orthographic Drawing of a Simple House" is "Orthographic Drawings".
+  const passed = (title) => techTopics({
+    results: [{ quizId: 'q', percentage: 100, topicScores: { [title]: { correct: 5, total: 5 } } }],
+  }).filter((t) => t.status === 'completed').map((t) => t.name)
+  assert.deepEqual(passed('1.6 Orthographic Drawing of a Simple House'), ['Basic Building Drawing'])
+  assert.deepEqual(passed('1.5 From Isometric to Orthographic Projection'), ['Drawing Orthographic Projections'])
+  assert.deepEqual(passed('1.1 Isometric and Orthographic Drawing'), ['Drawing Tools', 'Review of Isometric Drawings'])
 })
 
 test('Grade 7 Mathematics Term 3 really is 23 distinct sub-topics', () => {
