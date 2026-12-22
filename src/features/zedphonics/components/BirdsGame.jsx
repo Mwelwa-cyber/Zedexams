@@ -85,7 +85,7 @@ export default function BirdsGame({ group, at, points, onPoint, onDone, onLeave 
       </div>
       <div className="zph-mid zph-sky" ref={sky} style={{ '--u': `${size}px` }}>
         <Cloud /><Cloud />
-        <div key={state.at} className={`zph-flock ${turn.few ? 'is-few' : ''} ${leaving ? 'is-leaving' : ''}`}>
+        <div key={state.at} className={`zph-flock ${turn.few ? 'is-fewer' : ''} ${leaving ? 'is-leaving' : ''}`}>
           {birds.map((text, i) => {
             const got = state.found.includes(i)
             const mood = got ? 'is-got' : state.near === i ? 'is-near' : state.help && text === t ? 'is-glowing' : ''

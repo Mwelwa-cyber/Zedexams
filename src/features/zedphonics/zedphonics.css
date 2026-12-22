@@ -428,7 +428,7 @@
   /* The birds sit still in two rows, and leave without flying. */
   .zph .zph-flock, .zph .zph-lane, .zph .zph-bird, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
   .zph .zph-flock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; justify-items: center; row-gap: calc(44 * var(--u)); padding-top: calc(44 * var(--u)); }
-  .zph .zph-flock.is-few { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .zph .zph-flock.is-fewer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .zph .zph-lane { position: static; width: auto; }
   .zph .zph-bird.is-near, .zph .zph-bird.is-got, .zph .zph-flock.is-leaving { animation: none; }
   .zph .zph-bird.is-got, .zph .zph-flock.is-leaving { visibility: hidden; }
