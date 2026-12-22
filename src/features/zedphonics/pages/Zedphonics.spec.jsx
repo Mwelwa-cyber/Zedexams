@@ -143,7 +143,7 @@ describe('a lesson', () => {
     for (const word of ['cat', 'hat', 'mat', 'rat']) press(`Read ${word}`)
     expect(screen.getByText('You read them all!')).toBeTruthy()
     expect(document.querySelectorAll('.zph-all .zph-pic')).toHaveLength(3)
-    next()
+    next(); next()
     expect(screen.getByText('You read 4 words')).toBeTruthy()
     press('Next words')
     expect(screen.getByRole('main', { name: 'Words with an' })).toBeTruthy()
@@ -291,6 +291,23 @@ describe('a lesson', () => {
     while (screen.queryByRole('button', { name: 'Next' })) next()
     press('Next sound')
     expect(screen.getByRole('main', { name: 'The sound tch, as in match' })).toBeTruthy()
+  })
+
+  it('ends with a sentence, said and with its picture only once it has been read', () => {
+    open('/admin/zedphonics/lesson/sh')
+    while (!screen.queryByRole('heading', { name: 'Slide and read' })) next()
+    expect(screen.getByText('Sentence 1 of 2')).toBeTruthy()
+    const line = screen.getByRole('slider', { name: 'Slide and read: The fish is on the dish.' })
+    expect(line.getAttribute('aria-valuemax')).toBe('6')
+    expect([...line.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['sh', 'sh'])
+    press('Hear fish')
+    expect(document.querySelector('.zph-read .zph-pic')).toBeNull()
+    fireEvent.keyDown(line, { key: 'ArrowRight' })
+    expect(document.querySelector('.zph-read.is-done .zph-pic')).toBeTruthy()
+    press('Read it again')
+    expect(screen.getByRole('slider', { name: 'Slide and read: The fish is on the dish.' })).toBeTruthy()
+    next()
+    expect(screen.getByText('Sentence 2 of 2')).toBeTruthy()
   })
 
   it('teaches other spellings, each word in its own parts', () => {

@@ -118,20 +118,22 @@ function cutOff() {
   const name = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')} "${(el.getAttribute('aria-label') || el.textContent || '').slice(0, 30)}"`
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph img, .zph svg, .zph .zph-reading, .zph [role="slider"], .zph .zph-note')) {
     const r = el.getBoundingClientRect()
-    if (!r.width || !r.height || el.closest('.zph-runner')) continue
+    // A sentence is longer than its card on purpose: the line moves along inside it.
+    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line')) continue
     if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
   }
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title')) {
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth) out.push(`${name(el)} spills ${el.scrollWidth - el.clientWidth}px sideways`)
     if (el.scrollHeight > el.clientHeight + 6 && el.clientHeight && !el.querySelector('.zph-reading') && !el.classList.contains('zph-reading')) out.push(`${name(el)} spills ${el.scrollHeight - el.clientHeight}px down`)
   }
+  for (const el of document.querySelectorAll('.zph-read.is-done')) if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) out.push('a sentence that was read does not fit its card')
   for (const rail of document.querySelectorAll('.zph-rail')) {
     const kids = [...rail.children].map((k) => [k.offsetTop, k.offsetTop + k.offsetHeight])
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
   const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic')]
-    .filter((el) => !(el.matches('.zph-note') && !el.textContent)).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
+    .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
     const over = Math.min(Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top))
@@ -210,6 +212,7 @@ const lessonsFor = (size) => {
   return [...LESSONS, ...share]
 }
 const GLIDE = 320
+const PHOTOS = ['phone-upright', 'computer']
 const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
 
 async function run(size, browser, base) {
@@ -226,8 +229,10 @@ async function run(size, browser, base) {
   const look = async (what, still = 80) => {
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
     await settle(still)
-    for (const p of await page.evaluate(cutOff)) problems.push(`${what}: ${p}`)
-    if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
+    const wrong = await page.evaluate(cutOff)
+    for (const p of wrong) problems.push(`${what}: ${p}`)
+    // A picture takes longer than the check itself: two sizes keep them all, the rest only what is wrong.
+    if (PICTURES && (wrong.length || PHOTOS.includes(size.name) || what.startsWith('front'))) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
   }
   const open = async (path) => { await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 30_000 }); await page.waitForSelector('.zph-page') }
   const has = (selector) => page.evaluate((s) => Boolean(document.querySelector(s)), selector)
@@ -303,6 +308,12 @@ async function run(size, browser, base) {
       if (step.kind === 'all') {
         if (await has('.zph-all .zph-pic')) problems.push(`${what}: a picture shows before its word is tapped`)
         for (const word of lesson.words) await press(`Read ${word.text}`)
+        await look(`${what}-read`)
+      }
+      if (step.kind === 'read') {
+        if (await has('.zph-read .zph-pic')) problems.push(`${what}: the picture shows before the sentence is read`)
+        await drag(page, size, ...(await lineEnds(page, '.zph-read')))
+        if (!(await has('.zph-read.is-done'))) problems.push(`${what}: a finger under the words does not read them`)
         await look(`${what}-read`)
       }
       if (step.kind !== 'done') await press('Next')

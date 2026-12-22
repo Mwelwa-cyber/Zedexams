@@ -213,6 +213,24 @@
 .zph .zph-reveal.is-open { border: 3px solid var(--ok); background: #f0faf4; }
 .zph .zph-reveal .zph-pic { flex: none; width: min(calc(var(--w) * .22), calc(var(--h) * .6)); height: min(calc(var(--w) * .22), calc(var(--h) * .6)); }
 
+/* ── A sentence ─────────────────────────────────────────────────────────── */
+/* One line, which moves along under the finger; its far end fades out. */
+.zph .zph-read { overflow: hidden; touch-action: none; cursor: grab; }
+.zph .zph-read.is-held { cursor: grabbing; }
+.zph .zph-read:not(.is-done)::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 44px; border-radius: 0 28px 28px 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); pointer-events: none; }
+.zph .zph-read-line { position: absolute; left: 0; top: calc(50% - var(--size) * .625 - 24px); display: inline-flex; gap: calc(var(--size) * .24); padding: 0 26px; white-space: nowrap; transition: transform .5s ease-out; }
+.zph .zph-read-word { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.zph .zph-read-word button { height: calc(var(--size) * 1.25); padding: 0 6px; border-radius: 16px; background: transparent; font-size: var(--size); line-height: 1.25; touch-action: none; }
+.zph .zph-read-word button.is-lit { background: #ffe1d3; }
+.zph .zph-read-word b { font-weight: 700; color: var(--read); }
+.zph .zph-read-word .zph-fill { background: var(--ok); }
+.zph .zph-read-knob { position: absolute; top: calc(var(--size) * 1.25 - 12px); width: 60px; height: 60px; margin-left: -30px; pointer-events: none; transition: left .3s ease-out; }
+.zph .zph-read-knob > span { width: 60px; height: 60px; border: 5px solid var(--now); border-radius: 50%; background: #fff; box-shadow: var(--lift); color: var(--now); display: flex; align-items: center; justify-content: center; }
+.zph .is-held .zph-read-line, .zph .is-held .zph-read-knob { transition: none; }
+.zph .zph-read.is-done { cursor: default; border: 3px solid var(--ok); background: #f0faf4; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 6px 20px; }
+.zph .zph-read.is-done .zph-pic { flex: none; width: min(calc(var(--w) * .3), calc(var(--h) * .6)); height: min(calc(var(--w) * .3), calc(var(--h) * .6)); }
+.zph .zph-read.is-done .zph-reading { min-width: 0; font-size: min(calc(var(--h) * .14), calc((var(--w) * .7 - 66px) / var(--longest) / .62)); line-height: 1.25; }
+
 /* ── Make ──────────────────────────────────────────────────────────────── */
 .zph .zph-make { display: flex; flex-direction: column; gap: 12px; }
 .zph .zph-make-row { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 14px; }
@@ -340,5 +358,5 @@
 .zph .is-nudging { animation: zph-nudge 1.7s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .zph .is-nudging, .zph .zph-trace-here { animation: none; }
-  .zph .zph-fill, .zph .zph-runner, .zph .zph-knob { transition: none; }
+  .zph .zph-fill, .zph .zph-runner, .zph .zph-knob, .zph .zph-read-line, .zph .zph-read-knob { transition: none; }
 }

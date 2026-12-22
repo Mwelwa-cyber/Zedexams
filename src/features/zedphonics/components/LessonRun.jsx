@@ -8,6 +8,7 @@ import FindStep from './steps/FindStep'
 import HearStep from './steps/HearStep'
 import ListenStep from './steps/ListenStep'
 import MakeStep from './steps/MakeStep'
+import ReadStep from './steps/ReadStep'
 import RuleStep from './steps/RuleStep'
 import SayStep from './steps/SayStep'
 import SlideStep from './steps/SlideStep'
@@ -37,6 +38,7 @@ const titleOf = (step, sound, lesson) => ({
   fast: 'Slide fast and say it',
   make: 'Make the word',
   all: 'Read them all',
+  read: 'Slide and read',
   done: 'All finished',
 }[step.kind])
 
@@ -90,7 +92,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   const frame = (body, tools = null, tip = '') => (
     <LessonFrame
       title={titleOf(step, shown, lesson)} say={spokenOf(step, lesson)} voice={voice} note={note || (voice.waiting ? '' : tip)} onLeave={onLeave} tools={tools} next={next}
-      where={step.of > 1 ? `Word ${step.nth} of ${step.of}` : ''}
+      where={step.of > 1 ? `${step.kind === 'read' ? 'Sentence' : 'Word'} ${step.nth} of ${step.of}` : ''}
       bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
     >
       {body}
@@ -139,6 +141,12 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
       )
     case 'all':
       return frame(<AllStep words={lesson.words} voice={voice} onNote={setNote} />)
+    case 'read':
+      return (
+        <ReadStep key={at} text={step.text} lesson={lesson} voice={voice}>
+          {({ panel, again, done }) => frame(panel, done && <SoftButton onClick={again}>Read it again</SoftButton>, done ? 'You read it!' : 'Slide a finger under the words')}
+        </ReadStep>
+      )
     default:
       return frame(<DoneStep {...finishedWith(lesson, known)} />, onNext && <SoftButton onClick={onLeave}>My sounds</SoftButton>)
   }

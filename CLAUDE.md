@@ -711,7 +711,9 @@ part of its word with one line under it, so splash is spl, a, sh
 every spelling of it, so ee has tree, sea and chief (`VOWEL_LESSONS`),
 stage 7: a vowel with r, taught the same way (`R_LESSONS`), stage 8: three
 letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), and stage 9: other
-spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`).
+spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`). From
+stage 2 on a lesson ends with one or two short sentences (`lib/sentences.js`),
+read by sliding a finger under each word on one line that moves along.
 
 - **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
