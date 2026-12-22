@@ -244,7 +244,7 @@ describe('⌘K over the shipped registry', () => {
 
   it('finds a grouped entry\'s pages by the entry\'s name', () => {
     const found = searchAdminCommands(commands, 'learner practice').map((c) => c.to)
-    expect(found).toEqual(['/admin/daily-quiz', '/admin/games-seed', '/admin/spelling'])
+    expect(found).toEqual(['/admin/daily-quiz', '/admin/games-seed', '/admin/spelling', '/admin/zedphonics'])
   })
 
   it('shows a tab under its entry, so the palette says where the page now lives', () => {

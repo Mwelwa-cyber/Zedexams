@@ -1,0 +1,181 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import useVoice from '../hooks/useVoice'
+import { ZEDPHONICS_EXIT, alphabetPath, lessonPath } from '../lib/paths'
+import { ALPHABET, LESSONS, STAGES, lessonFor, nextSound, soundSlot } from '../lib/zedphonicsContent'
+import { BackIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
+import { Note } from './LessonFrame'
+import LetterPair from './LetterPair'
+import Picture from './Picture'
+import { useStage } from './stageContext'
+
+const FRIENDS = '/images/characters/zed-zara-reading.webp'
+
+const Dots = () => (
+  <svg width="34" height="12" viewBox="0 0 34 12" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="6" r="4.5" /><circle cx="17" cy="6" r="4.5" /><circle cx="29" cy="6" r="4.5" />
+  </svg>
+)
+
+const StageIcon = ({ stage }) => (
+  <span className={`zph-chip zph-reading is-${stage.tint}`} aria-hidden="true">{stage.icon || <Dots />}</span>
+)
+
+function Today({ sound, voice }) {
+  return (
+    <section className="zph-card zph-today">
+      <div className="zph-today-letter zph-reading" aria-hidden="true">{sound}</div>
+      <div className="zph-today-go">
+        <div className="zph-today-name">
+          <h2>Today&apos;s sound</h2>
+          <button type="button" className="zph-round is-say" aria-label={`Hear today's sound, ${sound}`} onClick={() => voice.sound(soundSlot(sound, lessonFor(sound).kind))}>
+            <SpeakerIcon />
+          </button>
+        </div>
+        <Link className="zph-next" to={lessonPath(sound)}><NextIcon />Start</Link>
+      </div>
+    </section>
+  )
+}
+
+/** One letter group: open sounds as pictures, sounds still to be built as plain letters. */
+function GroupTiles({ group, done, today }) {
+  return (
+    <div className="zph-sounds" style={{ '--many': group.sounds.length }}>
+      {group.sounds.map((sound) => {
+        const lesson = lessonFor(sound)
+        if (!lesson) {
+          return (
+            <div key={sound} className="zph-sound is-shut">
+              <span className="zph-reading">{sound}</span>
+              <span className="zph-lock"><LockIcon /><span className="sr-only">Not open yet</span></span>
+            </div>
+          )
+        }
+        const known = done.includes(sound)
+        return (
+          <Link
+            key={sound} to={lessonPath(sound)} className={`zph-sound ${known ? 'is-known' : sound === today ? 'is-today' : ''}`}
+            aria-label={`The sound ${sound}${known ? ', done' : sound === today ? ', next' : ''}`}
+          >
+            <span className="zph-reading">{sound}</span>
+            <Picture name={lesson.tile} />
+            {known && <span className="zph-tick"><TickIcon size={16} /></span>}
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Turns through a stage's groups, with one bar for each. */
+function GroupPicker({ stage, at, onPick }) {
+  const last = stage.groups.length - 1
+  return (
+    <div className="zph-groups">
+      <button type="button" className="zph-round" aria-label="The group before" disabled={at === 0} onClick={() => onPick(at - 1)}><BackIcon /></button>
+      <h2>{stage.groups[at].name}</h2>
+      <button type="button" className="zph-round" aria-label="The next group" disabled={at === last} onClick={() => onPick(at + 1)}><NextIcon /></button>
+    </div>
+  )
+}
+
+/**
+ * The Zedphonics front page: today's sound, the alphabet and the nine stages.
+ * On a phone a stage opens as its own page (`open`); a computer has the room to
+ * show it all at once.
+ */
+export default function FrontPage({ done, open, onOpen }) {
+  const { wide } = useStage()
+  const voice = useVoice()
+  const today = nextSound(done)
+  const [group, setGroup] = useState(() => {
+    const at = STAGES[0].groups.findIndex((g) => g.sounds.includes(today))
+    return Math.max(0, at)
+  })
+  const count = `${done.length} of ${LESSONS.length} sounds done`
+
+  if (wide) {
+    const [first, ...later] = STAGES
+    return (
+      <div className="zph-front">
+        <div className="zph-front-top">
+          <Link className="zph-back" to={ZEDPHONICS_EXIT}><BackIcon size={20} />Back</Link>
+          <h1>Zedphonics</h1>
+          <Note waiting={voice.waiting} />
+        </div>
+        <div className="zph-front-first">
+          <Today sound={today} voice={voice} />
+          <img className="zph-friends" src={FRIENDS} alt="Zed and Zara reading a book" />
+        </div>
+        <Link className="zph-card zph-row-link" to={alphabetPath()}>
+          <span className="zph-chip zph-reading is-yellow" aria-hidden="true">Aa</span>
+          <span className="zph-row-words"><b>The alphabet</b><small>Every letter and its sounds, A to Z</small></span>
+          <span className="zph-row-letters zph-reading" aria-hidden="true">
+            {ALPHABET.slice(0, 5).map(({ letter }) => <span key={letter}><LetterPair letter={letter} /></span>)}
+          </span>
+          <NextIcon size={24} />
+        </Link>
+        <section className="zph-card zph-stage-open" aria-label="My sounds">
+          <div className="zph-stage-head">
+            <StageIcon stage={first} />
+            <span className="zph-row-words"><b>{first.name}</b><small>{count}</small></span>
+            <GroupPicker stage={first} at={group} onPick={setGroup} />
+          </div>
+          <GroupTiles group={first.groups[group]} done={done} today={today} />
+        </section>
+        <ul className="zph-later">
+          {later.map((s) => (
+            <li key={s.n}><StageIcon stage={s} /><span className="zph-row-words"><b>{s.name}</b><small>{s.opens}</small></span><LockIcon size={20} /></li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  const stage = STAGES.find((s) => s.n === open && s.groups)
+  if (stage) {
+    return (
+      <>
+        <div className="zph-rail">
+          <div className="zph-rail-top">
+            <button type="button" className="zph-round" aria-label="Back to the front page" onClick={() => onOpen(null)}><BackIcon /></button>
+          </div>
+          <StageIcon stage={stage} />
+          <h1 className="zph-title">{stage.name}</h1>
+          <span className="zph-where">{count}</span>
+        </div>
+        <div className="zph-mid zph-stage-page">
+          <GroupPicker stage={stage} at={group} onPick={setGroup} />
+          <GroupTiles group={stage.groups[group]} done={done} today={today} />
+        </div>
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="zph-rail">
+        <div className="zph-rail-top">
+          <Link className="zph-round" aria-label="Leave Zedphonics" to={ZEDPHONICS_EXIT}><BackIcon /></Link>
+        </div>
+        <h1 className="zph-title">Zedphonics</h1>
+        <img className="zph-friends" src={FRIENDS} alt="Zed and Zara reading a book" />
+        <Link className="zph-soft" to={alphabetPath()}>The alphabet</Link>
+        <Note waiting={voice.waiting} />
+      </div>
+      <div className="zph-mid zph-front-side">
+        <Today sound={today} voice={voice} />
+        <section className="zph-stages" aria-label="My sounds">
+          <h2>My sounds</h2>
+          <div>
+            {STAGES.map((s) => (s.groups ? (
+              <button key={s.n} type="button" className="is-today" onClick={() => onOpen(s.n)}><StageIcon stage={s} />{s.name}</button>
+            ) : (
+              <div key={s.n}><StageIcon stage={s} />{s.name}<span className="zph-lock"><LockIcon /><span className="sr-only">{s.opens}</span></span></div>
+            )))}
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}

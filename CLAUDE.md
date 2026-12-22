@@ -698,6 +698,35 @@ stacked underneath on a computer as on a phone (the side-by-side computer
 grid is gone). The soft answer edge applies in every quiz reading theme; High
 contrast keeps a thin black edge. `test:quiz-game-look` holds both, as text.
 
+### Zedphonics is admin-only until the owner opens it (2026-12)
+
+Reading lessons for young children (`src/features/zedphonics/`). Part one: the
+front page, the alphabet and lessons for letter group 1 (s a t p i n c m).
+
+- **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
+  `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
+  link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
+  may link to it. `lib/paths.js` holds the base path, and
+  `swPrecacheIgnores.mjs` keeps its chunk and font off every other phone.
+- **The content is data**, in `lib/zedphonicsContent.js`. A new sound is a new
+  entry there plus a tracing shape in `traceLetters.js`. The rules in
+  `zedphonicsContent.test.js` are the owner's: only sounds already taught, one
+  word at a time, easiest first, and no picture of a word before the child has
+  read it (the alphabet is the one exception).
+- **Sounds, never letter names.** `lib/recordings.js` is empty until the sounds
+  are recorded. A letter with no recording is silent and the screen says so;
+  it must not fall back to the device voice, which reads "t" as "tee". The
+  device voice reads whole words and instructions only.
+- **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
+  phone and scales it to the room left by the browser's bars. Read a finger
+  through `spotIn`/`moveIn`, never from `clientX` alone.
+- **Nothing is stored on the server.** Finished sounds sit in localStorage per
+  account (`progressStore.js`).
+
+Tests: `test:zedphonics-content`, `test:zedphonics-screens`,
+`Zedphonics.spec.jsx`, and `smoke:zedphonics`, which drags through every step
+of every lesson at seven sizes in a real Chromium (CI, "Build + mobile smoke").
+
 ### Deleting a game is a Firestore act, not a catalogue edit (2026-08-19)
 
 `/admin/games-seed` compares the curated SEED (`src/data/gamesSeed.js`, a

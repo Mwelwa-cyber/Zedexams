@@ -1,0 +1,143 @@
+/**
+ * What Zedphonics teaches, checked as data: a lesson may only use sounds the
+ * child has been taught, may not show a word's picture early, and every picture
+ * it names must exist.
+ *
+ * Run: npm run test:zedphonics-content
+ */
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  ALPHABET, LESSONS, PICTURES, STAGES, findCards, lessonFor, lessonSteps, mixedTiles, nextSound, pictureUrl,
+  soundLabel, soundSlot, wordParts,
+} from './zedphonicsContent.js'
+import { RECORDINGS, recordingFor } from './recordings.js'
+import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const PUBLIC = join(HERE, '../../../../public')
+const first = (pic) => PICTURES[pic].say[0]
+
+// Pictures: every file is there, every drawing is drawn, nothing is left over.
+const drawings = readFileSync(join(HERE, '../components/WordDrawing.jsx'), 'utf8')
+const used = new Set(['tortoise', 'hare']) // the two that walk the slide line
+for (const [name, pic] of Object.entries(PICTURES)) {
+  assert.ok(pic.say, `${name} has no words to say`)
+  if (pic.drawing) { assert.match(drawings, new RegExp(`\\n  ${pic.drawing}: \\(`), `${name}: no drawing`); continue }
+  used.add(pic.file)
+  assert.ok(existsSync(join(PUBLIC, pictureUrl(pic.file))), `${name}: no picture file`)
+}
+for (const animal of ['tortoise', 'hare']) assert.ok(existsSync(join(PUBLIC, pictureUrl(animal))))
+const files = readdirSync(join(PUBLIC, 'images/zedphonics')).map((f) => f.replace(/\.webp$/, ''))
+assert.deepEqual(files.filter((f) => !used.has(f)), [], 'pictures nobody uses')
+
+// The alphabet: 26 letters in order, every picture known, no sound twice.
+assert.equal(ALPHABET.map((a) => a.letter).join(''), 'abcdefghijklmnopqrstuvwxyz')
+for (const { letter, sounds } of ALPHABET) {
+  assert.equal(new Set(sounds.map((s) => s.kind)).size, sounds.length, `${letter}: a sound twice`)
+  for (const { kind, pics } of sounds) {
+    assert.ok(pics.length >= 1 && pics.length <= 2, `${letter} ${kind}: one or two pictures`)
+    for (const pic of pics) {
+      assert.ok(PICTURES[pic], `${letter}: unknown picture ${pic}`)
+      assert.ok(PICTURES[pic].say.includes(letter), `${letter}: ${pic} has no ${letter}`)
+    }
+    if (sounds.length > 1) assert.ok(kind, `${letter}: each of its sounds needs a name`)
+  }
+}
+assert.equal(soundLabel('b', ''), 'the sound of b')
+assert.equal(soundLabel('a', 'short'), 'the short sound of a')
+assert.equal(soundLabel('y', 'at the end'), 'the sound of y at the end')
+
+// Stages: nine, only the first open, its groups holding each letter once.
+assert.equal(STAGES.length, 9)
+assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1])
+const letters = STAGES[0].groups.flatMap((g) => g.sounds)
+assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
+assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups[0].sounds, 'group 1 is the lessons, in order')
+
+// Lessons.
+LESSONS.forEach((lesson, i) => {
+  const { sound } = lesson
+  const taught = new Set(LESSONS.slice(0, i + 1).map((l) => l.sound))
+  const words = lesson.words || []
+  const kinds = ALPHABET.find((a) => a.letter === sound).sounds.map((s) => s.kind)
+  assert.ok(kinds.includes(lesson.kind || ''), `${sound}: must name a sound the alphabet has`)
+  assert.ok(TRACE_LETTERS[sound], `${sound}: nothing to trace`)
+
+  for (const text of [lesson.listen, lesson.make, ...words.map((w) => w.text)].filter(Boolean)) {
+    for (const c of text) assert.ok(taught.has(c), `${sound}: "${text}" needs ${c}, not taught yet`)
+    assert.ok(text.includes(sound), `${sound}: "${text}" does not practise it`)
+  }
+  // Easiest first: never a shorter word after a longer one.
+  words.forEach((w, n) => assert.ok(!n || w.text.length >= words[n - 1].text.length, `${sound}: words out of order`))
+  if (words.length) assert.ok(lesson.listen && lesson.make, `${sound}: words need a listen and a make step`)
+
+  // No picture of a word before the child has read it.
+  const early = new Set([...lesson.hear, ...lesson.find.yes, ...lesson.find.no].map((p) => PICTURES[p].say))
+  for (const { text, pic } of words) {
+    if (pic) assert.ok(PICTURES[pic], `${sound}: unknown picture ${pic}`)
+    const at = words.findIndex((w) => w.text === text)
+    assert.equal(words.slice(0, at).some((w) => w.pic === pic && pic), false, `${sound}: ${text}'s picture is shown early`)
+    assert.ok(!early.has(text), `${sound}: ${text} is pictured before it is read`)
+  }
+
+  // Hear and find: right pictures start with the sound, wrong ones do not.
+  for (const pic of [lesson.tile, ...lesson.hear, ...lesson.find.yes]) assert.equal(first(pic), sound, `${sound}: ${pic}`)
+  for (const pic of lesson.find.no) assert.notEqual(first(pic), sound, `${sound}: ${pic} is a second right answer`)
+  assert.ok(lesson.hear.length >= 2 && lesson.hear.length <= 3)
+  const cards = findCards(lesson.find)
+  assert.equal(new Set(cards.map((c) => c.pic)).size, 4)
+  assert.equal(cards.filter((c) => c.right).length, 2)
+
+  // Steps: hear first, done last, every word slow and then fast on one bar.
+  const steps = lessonSteps(lesson)
+  assert.equal(steps[0].kind, 'hear')
+  assert.equal(steps.at(-1).kind, 'done')
+  assert.equal(steps.filter((s) => s.kind === 'slow').length, words.length)
+  steps.forEach((s, n) => {
+    if (s.kind !== 'fast') return
+    assert.equal(steps[n - 1].kind, 'slow')
+    assert.equal(steps[n - 1].word, s.word)
+    assert.equal(steps[n - 1].bar, s.bar)
+  })
+  assert.deepEqual([...new Set(steps.map((s) => s.bar))], Array.from({ length: steps.at(-1).bar + 1 }, (_, n) => n))
+})
+assert.equal(lessonFor('z'), null)
+
+// Words as sounds.
+assert.deepEqual(wordParts({ text: 'sat' }).map((p) => [p.text, p.tint, p.slot]), [
+  ['s', 'blue', 'sound:s'], ['a', 'yellow', 'sound:a:short'], ['t', 'peach', 'sound:t'],
+])
+assert.deepEqual(wordParts({ text: 'ship', parts: ['sh', 'i', 'p'] }).map((p) => p.text), ['sh', 'i', 'p'])
+for (const { make } of LESSONS.filter((l) => l.make)) {
+  const tiles = mixedTiles(wordParts(make))
+  assert.notEqual(tiles.map((t) => t.text).join(''), make, `${make}: the tiles already spell it`)
+  assert.equal(tiles.map((t) => t.text).sort().join(''), [...make].sort().join(''))
+}
+
+// Today's sound.
+assert.equal(nextSound([]), 's')
+assert.equal(nextSound(['s', 'a']), 't')
+assert.equal(nextSound(LESSONS.map((l) => l.sound)), 's')
+
+// Recordings: any that are added must exist, and none falls back by itself.
+for (const [slot, url] of Object.entries(RECORDINGS)) {
+  assert.match(slot, /^(sound|word):/)
+  assert.ok(existsSync(join(PUBLIC, url)), `${slot}: no file at ${url}`)
+}
+assert.equal(recordingFor('sound:not-there'), null)
+assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
+
+// Tracing: every stroke starts inside the picture, on or above the base line.
+for (const [name, shape] of Object.entries(TRACE_LETTERS)) {
+  const [x0, y0, w, h] = shape.view
+  assert.equal(writingLines(shape).length, 2)
+  for (const stroke of shape.strokes) {
+    const [x, y] = strokeStart(shape, stroke)
+    assert.ok(x > x0 + 17 && x < x0 + w - 17 && y > y0 + 17 && y < y0 + h - 17, `${name}: a stroke starts off the page`)
+  }
+}
+
+console.log('zedphonics content: all assertions passed')

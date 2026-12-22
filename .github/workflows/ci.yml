@@ -333,6 +333,22 @@ jobs:
       # layout), which is why it lives here and not in the Tests job.
       - name: Learner Z-Study Home layout (every width)
         run: npm run smoke:zstudy-home
+      # Zedphonics turns itself sideways on an upright phone and is worked with
+      # a finger: draws every step of every lesson at seven sizes, checks that
+      # nothing is cut off, and drags through each word. The pictures are kept
+      # with the run so the screens can be looked at.
+      - name: Zedphonics screens (every size, real finger)
+        run: npm run smoke:zedphonics
+        env:
+          ZEDPHONICS_PICTURES: ${{ runner.temp }}/zedphonics-pictures
+      - name: Keep the Zedphonics pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zedphonics-pictures
+          path: ${{ runner.temp }}/zedphonics-pictures
+          if-no-files-found: ignore
+          retention-days: 7
       # WCAG AA in the two dark themes: live-walks the public routes under a
       # saved Midnight theme (also proving navigation keeps the saved theme)
       # and renders each gated teacher/settings route's risk surfaces against

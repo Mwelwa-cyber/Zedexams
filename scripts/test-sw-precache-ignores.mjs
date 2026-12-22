@@ -31,7 +31,8 @@ assert.ok(ignored('studio/vendor/html-docx.js'))
 // Teacher- and admin-only screens stay out of every learner's install.
 for (const chunk of ['assets/seedImport-BpmIOUCr.js', 'assets/TeacherNotesGuides-CqeM9RUi.js',
   'assets/AssessmentStudio-CutEGS9t.js', 'assets/LessonPlanStudio-Bk7PiHtM.js',
-  'assets/ClassTimetableStudio-D2hHGrll.js']) {
+  'assets/ClassTimetableStudio-D2hHGrll.js', 'assets/Zedphonics-B1OjMJsW.js',
+  'assets/Zedphonics-B25C64B0.css', 'assets/andika-latin-700-normal-CEI3Ihzt.woff2']) {
   assert.ok(ignored(chunk), `${chunk} should not be precached`)
 }
 // ...but nothing a learner opens may be caught by those patterns.

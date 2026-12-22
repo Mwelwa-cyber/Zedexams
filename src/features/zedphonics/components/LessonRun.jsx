@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useState } from 'react'
+import useVoice from '../hooks/useVoice'
+import { lessonSteps, soundSlot } from '../lib/zedphonicsContent'
+import LessonFrame, { NextButton, SoftButton } from './LessonFrame'
+import DoneStep from './steps/DoneStep'
+import FindStep from './steps/FindStep'
+import HearStep from './steps/HearStep'
+import ListenStep from './steps/ListenStep'
+import MakeStep from './steps/MakeStep'
+import SlideStep from './steps/SlideStep'
+import TraceStep from './steps/TraceStep'
+import { TickIcon } from './Icons'
+
+const titleOf = (step, sound) => ({
+  hear: `Tap and say it: ${sound}, ${sound}, ${sound}`,
+  trace: 'Trace it with your finger',
+  find: `Which ones start with ${sound}?`,
+  listen: 'Listen to the sounds',
+  slow: 'Slide slowly',
+  fast: 'Slide fast and say it',
+  make: 'Make the word',
+  done: 'All finished',
+}[step.kind])
+
+// What the speaker beside the title reads out. The device voice would read "t"
+// as its name, so a title with a letter in it is said without the letter.
+const SPOKEN = {
+  hear: 'Tap the letter, and say its sound',
+  find: 'Which ones start with this sound?',
+}
+
+/** One sound's lesson, step by step. `onFinish` returns the sounds now known. */
+export default function LessonRun({ lesson, onLeave, onFinish }) {
+  const { sound } = lesson
+  const steps = lessonSteps(lesson)
+  const voice = useVoice()
+  const [at, setAt] = useState(0)
+  const [note, setNote] = useState('')
+  const [ink, setInk] = useState('')
+  const [made, setMade] = useState(false)
+  const [known, setKnown] = useState([])
+  const step = steps[at]
+  const slot = soundSlot(sound, lesson.kind)
+
+  const go = useCallback((to) => { setNote(''); setAt(to) }, [])
+  const finished = step.kind === 'done'
+  useEffect(() => { if (finished) setKnown(onFinish(sound)) }, [finished, onFinish, sound])
+
+  const next = finished
+    ? <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
+    : <NextButton onClick={() => go(at + 1)} />
+  const frame = (body, tools = null) => (
+    <LessonFrame
+      title={titleOf(step, sound)} say={SPOKEN[step.kind]} voice={voice} note={note} onLeave={onLeave} tools={tools} next={next}
+      where={step.of > 1 ? `Word ${step.nth} of ${step.of}` : ''}
+      bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
+    >
+      {body}
+    </LessonFrame>
+  )
+
+  switch (step.kind) {
+    case 'hear':
+      return frame(<HearStep letter={sound} slot={slot} pics={lesson.hear} voice={voice} />)
+    case 'trace':
+      return frame(<TraceStep letter={sound} ink={ink} onInk={setInk} />, <SoftButton onClick={() => setInk('')}>Again</SoftButton>)
+    case 'find':
+      return frame(<FindStep find={lesson.find} voice={voice} onNote={setNote} />)
+    case 'listen':
+      return <ListenStep key={at} word={step.word} voice={voice}>{({ panel, button }) => frame(panel, button)}</ListenStep>
+    case 'slow':
+    case 'fast':
+      return (
+        <SlideStep key={at} word={step.word} fast={step.kind === 'fast'} voice={voice}>
+          {({ panel, again }) => frame(panel, <SoftButton onClick={again}>Hear it again</SoftButton>)}
+        </SlideStep>
+      )
+    case 'make':
+      return (
+        <MakeStep key={at} word={step.word} voice={voice} onNote={setNote} onDone={setMade}>
+          {({ panel, again }) => frame(panel, (
+            <>
+              <SoftButton onClick={() => voice.words(step.word.text)}>Hear the word</SoftButton>
+              {made && <SoftButton onClick={again}>Again</SoftButton>}
+            </>
+          ))}
+        </MakeStep>
+      )
+    default:
+      return frame(<DoneStep sounds={known} />)
+  }
+}
