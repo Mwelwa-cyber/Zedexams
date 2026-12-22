@@ -185,7 +185,7 @@ async function run(size, browser, base) {
   await look('front')
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
-  if (size.touch) { await open('/admin/zedphonics?stage=1'); await look('front-letter-sounds') }
+  if (size.touch) { await open('/admin/zedphonics?stage=1'); await look('front-letter-sounds'); await press('The next group'); await look('front-letter-sounds-2') }
 
   await open('/admin/zedphonics/alphabet')
   await look('alphabet-a')

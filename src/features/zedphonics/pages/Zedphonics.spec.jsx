@@ -99,6 +99,18 @@ describe('a lesson', () => {
     for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
   })
 
+  it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
+    open('/admin/zedphonics?stage=1')
+    press('The next group')
+    fireEvent.click(screen.getByRole('link', { name: 'The sound d' }))
+    expect(screen.getByRole('heading', { name: 'Tap and say it: d, d, d' })).toBeTruthy()
+    next(); next(); next(); next(); next()
+    expect(screen.getByRole('slider', { name: 'Slide fast and say it: dad' })).toBeTruthy()
+    arrows(4)
+    expect(screen.getByText('You read dad')).toBeTruthy()
+    expect(document.querySelector('[data-reveal] .zph-pic')).toBeNull()
+  })
+
   it('sends an unknown sound to the front page', () => {
     open('/admin/zedphonics/lesson/zz')
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()

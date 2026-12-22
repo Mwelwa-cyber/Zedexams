@@ -55,7 +55,7 @@ assert.equal(STAGES.length, 9)
 assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1])
 const letters = STAGES[0].groups.flatMap((g) => g.sounds)
 assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
-assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups[0].sounds, 'group 1 is the lessons, in order')
+assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups.slice(0, 2).flatMap((g) => g.sounds), 'groups 1 and 2 are the lessons, in order')
 
 // Lessons.
 LESSONS.forEach((lesson, i) => {
@@ -86,6 +86,9 @@ LESSONS.forEach((lesson, i) => {
   // Hear and find: right pictures start with the sound, wrong ones do not.
   for (const pic of [lesson.tile, ...lesson.hear, ...lesson.find.yes]) assert.equal(first(pic), sound, `${sound}: ${pic}`)
   for (const pic of lesson.find.no) assert.notEqual(first(pic), sound, `${sound}: ${pic} is a second right answer`)
+  // c and k make one sound: neither may stand as a wrong answer for the other.
+  const same = { c: 'k', k: 'c' }[sound]
+  for (const pic of lesson.find.no) assert.notEqual(first(pic), same, `${sound}: ${pic} starts with the same sound`)
   assert.ok(lesson.hear.length >= 2 && lesson.hear.length <= 3)
   const cards = findCards(lesson.find)
   assert.equal(new Set(cards.map((c) => c.pic)).size, 4)

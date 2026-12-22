@@ -39,10 +39,12 @@ export const PICTURES = Object.freeze({
   dog: { file: 'dog', say: 'dog' },
   drum: { file: 'drum', say: 'drum' },
   eagle: { file: 'eagle', say: 'eagle' },
+  egg: { drawing: 'egg', say: 'egg' },
   elephant: { file: 'elephant', say: 'elephant' },
   fan: { file: 'fan', say: 'fan' },
   fish: { file: 'fish', say: 'fish' },
   fly: { file: 'fly', say: 'fly' },
+  gate: { drawing: 'gate', say: 'gate' },
   giraffe: { file: 'giraffe', say: 'giraffe' },
   goat: { file: 'goat', say: 'goat' },
   hat: { file: 'hat', say: 'hat' },
@@ -64,6 +66,7 @@ export const PICTURES = Object.freeze({
   nest: { file: 'nest', say: 'nest' },
   net: { file: 'net', say: 'net' },
   ocean: { file: 'wave', say: 'ocean' },
+  octopus: { drawing: 'octopus', say: 'octopus' },
   orange: { file: 'orange', say: 'orange' },
   pen: { file: 'pen', say: 'pen' },
   pin: { drawing: 'pin', say: 'pin' },
@@ -210,6 +213,38 @@ export const LESSONS = Object.freeze([
     sound: 'm', tile: 'mango', hear: ['mango', 'moon', 'monkey'],
     find: { yes: ['monkey', 'mango'], no: ['car', 'pen'] },
     listen: 'mat', words: [{ text: 'am' }, { text: 'mat', pic: 'mat' }, { text: 'map', pic: 'map' }], make: 'map',
+  },
+  // Letter group 2.
+  {
+    sound: 'o', kind: 'short', tile: 'orange', hear: ['orange', 'octopus'],
+    find: { yes: ['octopus', 'orange'], no: ['sun', 'tap'] },
+    listen: 'top', words: [{ text: 'on' }, { text: 'pot', pic: 'pot' }], make: 'pot',
+  },
+  {
+    sound: 'd', tile: 'dog', hear: ['dog', 'drum'],
+    find: { yes: ['drum', 'dog'], no: ['mango', 'net'] },
+    listen: 'sad', words: [{ text: 'dad' }, { text: 'sad' }], make: 'sad',
+  },
+  {
+    sound: 'g', kind: 'hard', tile: 'goat', hear: ['goat', 'gate'],
+    find: { yes: ['gate', 'goat'], no: ['sun', 'pen'] },
+    listen: 'got', words: [{ text: 'got' }, { text: 'dog', pic: 'dog' }, { text: 'pig' }], make: 'dog',
+  },
+  {
+    // The same sound as c, so nothing that starts with c may be a wrong answer.
+    sound: 'k', tile: 'key', hear: ['key', 'kite'],
+    find: { yes: ['kite', 'key'], no: ['moon', 'orange'] },
+    listen: 'kit', words: [{ text: 'kit' }, { text: 'kid' }], make: 'kid',
+  },
+  {
+    sound: 'e', kind: 'short', tile: 'egg', hear: ['egg', 'elephant'],
+    find: { yes: ['elephant', 'egg'], no: ['tomato', 'dog'] },
+    listen: 'ten', words: [{ text: 'ten' }, { text: 'pen', pic: 'pen' }], make: 'pen',
+  },
+  {
+    sound: 'r', tile: 'rabbit', hear: ['rabbit', 'rainbow'],
+    find: { yes: ['rainbow', 'rabbit'], no: ['goat', 'sun'] },
+    listen: 'red', words: [{ text: 'red' }, { text: 'rat' }, { text: 'rag' }], make: 'red',
   },
 ])
 
