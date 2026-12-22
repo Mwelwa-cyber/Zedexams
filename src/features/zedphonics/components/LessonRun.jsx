@@ -66,9 +66,10 @@ function finishedWith({ family, team, blend, magic, spellings, sound, shown = so
 /**
  * One lesson, step by step: a sound, or a few words with one ending. `onFinish`
  * returns the sounds now known; `onNext` opens the next lesson, and is null
- * after the last one of the stage.
+ * after the last one of the stage, where `onCheck` opens the stage's quick
+ * check, or is null once that has been passed.
  */
-export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
+export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish }) {
   const { sound, shown = sound, family, team, blend, magic, spellings } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
@@ -87,7 +88,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   if (finished) {
     next = onNext
       ? <NextButton onClick={onNext}>{family ? 'Next words' : team || magic || spellings ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
-      : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
+      : <NextButton onClick={onCheck || onLeave} icon={<TickIcon />}>{onCheck ? 'Quick check' : 'My sounds'}</NextButton>
   }
   const frame = (body, tools = null, tip = '') => (
     <LessonFrame

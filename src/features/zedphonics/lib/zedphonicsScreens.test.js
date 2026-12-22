@@ -12,7 +12,7 @@ import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './al
 import { ALPHABET } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
-import { ZEDPHONICS_BASE, alphabetPath, birdsPath, lessonPath } from './paths.js'
+import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, lessonPath, stagePath } from './paths.js'
 import { BIRD_GROUPS } from './birds.js'
 import { RIGHT, birdScale, crossingOf, flockOf, nextTurn, startPart, tapBird, turnDone } from './birdsCore.js'
 
@@ -179,7 +179,7 @@ globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k),
 }
 globalThis.window = { localStorage: globalThis.localStorage }
-const { markBirds, markDone, readBirds, readDone } = await import('./progressStore.js')
+const { markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen } = await import('./progressStore.js')
 assert.deepEqual(readDone('one'), [])
 assert.deepEqual(markDone('one', 's'), ['s'])
 assert.deepEqual(markDone('one', 's'), ['s'], 'once is enough')
@@ -269,5 +269,21 @@ assert.equal(markBirds('one', 1, 0)[1], 2, 'playing an early part again loses no
 assert.equal(readBirds('two')[1], 0)
 store.set('zedexams:zedphonics:birds:one', '{"1":99,"2":"x","3":-4,"5":null}')
 assert.deepEqual([1, 2, 3, 5].map((n) => readBirds('one')[n]), [4, 0, 0, 0], 'a spoilt record is read safely')
+
+// ── What is open ───────────────────────────────────────────────────────────
+assert.deepEqual([checkPath(2), stagePath(3), stagePath(1, 2)], [`${ZEDPHONICS_BASE}/check/2`, `${ZEDPHONICS_BASE}?stage=3`, `${ZEDPHONICS_BASE}?stage=1&group=2`])
+assert.deepEqual(readAccess('one'), { passed: 0, allOpen: false, openTo: 1 })
+markPassed('one', 3)
+markPassed('one', 1)
+assert.deepEqual(readAccess('one'), { passed: 3, allOpen: false, openTo: 4 }, 'an easier check later closes nothing')
+writeAllOpen('one', true)
+assert.deepEqual(readAccess('one'), { passed: 3, allOpen: true, openTo: 9 }, 'the switch opens stages, it passes none')
+writeAllOpen('one', false)
+markPassed('one', 9)
+assert.equal(readAccess('one').openTo, 9)
+assert.equal(readAccess('two').openTo, 1)
+store.set('zedexams:zedphonics:passed:one', '{broken')
+store.set('zedexams:zedphonics:all-open:one', '"yes"')
+assert.deepEqual(readAccess('one'), { passed: 0, allOpen: false, openTo: 1 })
 
 console.log('zedphonics screens: all assertions passed')

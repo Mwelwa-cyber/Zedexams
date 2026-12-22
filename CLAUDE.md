@@ -715,9 +715,10 @@ spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`). From
 stage 2 on a lesson ends with one or two short sentences (`lib/sentences.js`),
 read by sliding a finger under each word on one line that moves along. The
 birds game (`BirdsGame.jsx`) has a group for each stage: birds carry letters
-across the sky and the child taps the ones asked for.
+across the sky and the child taps the ones asked for. The quick check
+(`CheckRun.jsx`) is a few questions that open the next stage.
 
-- **Hidden.** Four routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Five routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -741,8 +742,13 @@ across the sky and the child taps the ones asked for.
   right ones glow, and the sound comes back next turn with fewer birds. What
   they carry is `lib/birds.js`: only the group's own sounds, and never a bird
   that could also be right by ear (`CLOSE`). The letters asked for stay on the
-  screen because the sounds have no recordings yet. All nine groups are open
-  until the quick check exists; then a group opens with its stage.
+  screen because the sounds have no recordings yet. A group opens with its stage.
+- **A stage opens when the check of the one before it is passed**, and only then
+  (`readAccess` in `progressStore.js`). A child may take a check at any time, and
+  a harder one passes every stage before it. Each question is in
+  `lib/quickCheck.js`; a sound is asked for through a picture, because it has no
+  recording, and no answer is ever called wrong. "Admins: open every stage" is a
+  switch for looking around: take it out when Zedphonics opens to learners.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.
