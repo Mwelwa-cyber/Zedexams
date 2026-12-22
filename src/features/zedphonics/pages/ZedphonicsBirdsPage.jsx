@@ -17,7 +17,8 @@ function GroupRun({ group, done, points, openTo, voice, onPoint, onPartDone, onG
   if (over) return <BirdsEnd group={group} at={at} points={points} openTo={openTo} voice={voice} onPart={open} onGroup={onGroup} onPick={onPick} />
   return (
     <BirdsGame
-      key={go} group={group} at={at} points={points} onPoint={onPoint} onLeave={onPick}
+      key={go} part={group.parts[at]} points={points} onPoint={onPoint} onLeave={onPick}
+      where={`Group ${group.n}${group.parts.length > 1 ? `, part ${at + 1} of ${group.parts.length}` : ''}`}
       onDone={() => { onPartDone(at); setPart({ at, over: true, go }) }}
     />
   )

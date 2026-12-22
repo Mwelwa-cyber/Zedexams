@@ -15,6 +15,7 @@ import {
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
 import { BIRD_GROUPS } from './birds.js'
+import { EARLY_WORDS, EVERYDAY_GROUPS, EVERYDAY_WORDS, everydayBirds, marksOf } from './everydayWords.js'
 import { ASKS, passes, practiseFirst, questionsFor } from './quickCheck.js'
 import { SENTENCES, plainWord } from './sentences.js'
 import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
@@ -467,5 +468,25 @@ for (const { n, name } of STAGES) {
 }
 assert.deepEqual(practiseFirst(questionsFor(3), [2, 5]), { stage: 1, group: 3, name: 'letter group 3' })
 assert.deepEqual(practiseFirst(questionsFor(3), [5, 6]), { stage: 3, group: 0, name: 'Digraphs' })
+
+// The everyday words: five in a group, the owner's first, each with a mark for every sound.
+assert.deepEqual(EVERYDAY_GROUPS[0], ['is', 'they', 'and', 'she', 'on'])
+for (const group of EVERYDAY_GROUPS) assert.equal(group.length, 5)
+assert.equal(new Set(EVERYDAY_WORDS).size, EVERYDAY_WORDS.length, 'an everyday word twice')
+for (const word of EVERYDAY_WORDS) {
+  const bits = marksOf(word).flatMap((m) => m.bits)
+  assert.equal(bits.map((b) => b.t).join(''), word, `${word}: its marks spell another word`)
+  for (const { t, mark } of bits) if (t.length > 1) assert.equal(mark, 'dash', `${word}: ${t}`)
+}
+assert.deepEqual(marksOf('they').map((m) => m.bits.map((b) => b.mark).join()), ['dash', 'dash'])
+assert.deepEqual(marksOf('like')[1], { split: true, bits: [{ t: 'i', mark: 'dash' }, { t: 'k', mark: 'dot' }, { t: 'e', mark: 'dash' }] })
+assert.equal(marksOf('every').flatMap((m) => m.bits)[2].mark, '', 'the silent e has no mark')
+for (const word of EARLY_WORDS) assert.ok(marksOf(word).every((m) => !m.split && m.bits[0].t.length === 1), `${word}: not one letter a sound`)
+const flying = everydayBirds(EVERYDAY_GROUPS[0])
+assert.deepEqual(flying.map((x) => x.t), EVERYDAY_GROUPS[0])
+for (const { t, slot, o } of flying) {
+  assert.equal(slot, `word:${t}`)
+  assert.deepEqual([...o, t].sort(), [...EVERYDAY_GROUPS[0]].sort())
+}
 
 console.log('zedphonics content: all assertions passed')

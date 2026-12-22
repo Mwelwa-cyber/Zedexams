@@ -15,7 +15,8 @@
  *   • a word can be read with a finger: slid slowly, slid fast, and built by
  *     dragging, whichever way the phone is held;
  *   • the word's picture stays away until it has been read;
- *   • a finger catches a flying bird, and a miss costs nothing.
+ *   • a finger catches a flying bird, and a miss costs nothing;
+ *   • a swipe turns the everyday words, whichever way the phone is held.
  *
  * Why not the real route: /admin/zedphonics is behind ProtectedRoute and the
  * admin MFA gate. The pages, their CSS and the app's built stylesheet are the
@@ -35,6 +36,7 @@ import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
+import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
 import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
 import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
@@ -56,13 +58,14 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
     <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
     <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
     <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
+    <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
 `
@@ -138,7 +141,7 @@ function cutOff() {
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
-  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds')]
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds, .zph .zph-day, .zph .zph-day-line, .zph .zph-day-words, .zph .zph-marks, .zph .zph-card > .zph-day-stars, .zph .zph-day-back')]
     .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line, .zph-flock')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
@@ -279,6 +282,51 @@ async function playBirds(page, size, { open, look, press }) {
   }
   return problems
 }
+
+/** The everyday words: every group met, one practised with a miss in it, and the game's own birds. */
+async function practiseWords(page, size, { open, look, press }) {
+  const problems = []
+  // The groups before are known and one word was missed, so the group shows with every mark a card can wear.
+  const begin = async (at, show = '') => {
+    const stars = Object.fromEntries(EVERYDAY_GROUPS.slice(0, at).flat().map((w) => [w, 3]))
+    await page.evaluate((saved) => localStorage.setItem('zedexams:zedphonics:everyday:smoke', JSON.stringify(saved)), { stars, missed: [EVERYDAY_GROUPS[at][0]], words: EVERYDAY_GROUPS[at], days: 12, last: 'before' })
+    await open(`/admin/zedphonics/everyday${show && `?show=${show}`}`)
+  }
+  const count = () => page.evaluate(() => [...document.querySelectorAll('.zph-where')].map((el) => el.textContent).find((t) => / of 5/.test(t)))
+  for (const at of EVERYDAY_GROUPS.keys()) {
+    await begin(at)
+    await look(`everyday-${at + 1}`)
+    await press('One by one')
+    for (let n = 1; n <= 5; n += 1) { await look(`everyday-${at + 1}-word-${n}`); await press('Next word') }
+    if (at) continue
+    const [x, y] = await page.evaluate(() => { const r = document.querySelector('.zph-flash').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
+    await drag(page, size, size.up ? [x, y + 60] : [x + 60, y], size.up ? [x, y - 60] : [x - 60, y])
+    if ((await count()) !== '2 of 5') problems.push(`everyday: a swipe shows ${await count()}`)
+  }
+  await press('See all the words')
+  await look('everyday-all')
+  for (const at of EVERYDAY_GROUPS.keys()) { await begin(at, 'birds'); await look(`everyday-birds-${at + 1}`) }
+
+  await begin(4, 'tap')
+  await look('everyday-tap')
+  const bar = (n, of) => page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 6000 }, `Word ${n} of ${of}`)
+  for (let n = 1; n <= 10; n += 1) {
+    await bar(n, Math.min(10, 4 + n))
+    await press('I don\u2019t know yet')
+    if (n === 1) await look('everyday-tap-shown')
+  }
+  await page.waitForSelector('.zph-day-end', { timeout: 6000 })
+  await look('everyday-end-back')
+  // A good day: the last group again, with every word right and three stars each.
+  await page.evaluate((words) => localStorage.setItem('zedexams:zedphonics:everyday:smoke', JSON.stringify({ stars: Object.fromEntries(words.map((w, i) => [w, i < words.length - 5 ? 3 : 2])), missed: [], words: words.slice(-5), days: 12, last: 'before' })), EVERYDAY_GROUPS.flat())
+  await open('/admin/zedphonics/everyday?show=tap')
+  for (const [i, word] of EVERYDAY_GROUPS[4].entries()) { await bar(i + 1, 5); await press(word) }
+  await page.waitForSelector('.zph-day-end', { timeout: 6000 })
+  await look('everyday-end')
+  await open('/admin/zedphonics')
+  await look('front-practised')
+  return problems
+}
 const PHOTOS = ['phone-upright', 'computer']
 const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
 
@@ -287,6 +335,14 @@ async function run(size, browser, base) {
   const page = await browser.newPage()
   page.on('pageerror', (err) => problems.push(`error on the page: ${err.message}`))
   await page.setViewport({ width: size.width, height: size.height, deviceScaleFactor: 1, isMobile: size.touch, hasTouch: size.touch })
+  // A machine with no mouse plugged in, like a CI runner, may say it has none: a computer always has one here.
+  if (!size.touch) {
+    await page.evaluateOnNewDocument(() => {
+      const real = window.matchMedia.bind(window)
+      window.realMouse = real('(hover: hover) and (pointer: fine)').matches
+      window.matchMedia = (query) => (query.includes('pointer: fine') ? { matches: true, media: query, addEventListener() {}, removeEventListener() {} } : real(query))
+    })
+  }
   const press = (label) => page.evaluate((want) => {
     const el = [...document.querySelectorAll('.zph button, .zph a')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim() === want)
     if (!el) throw new Error(`no button "${want}"`)
@@ -309,6 +365,9 @@ async function run(size, browser, base) {
   for (const words of ['Back to admin', 'ZedExams home']) {
     if (!(await page.evaluate((want) => [...document.querySelectorAll('.zph a')].some((a) => a.textContent.trim() === want && a.getBoundingClientRect().width), words))) problems.push(`front: no way out that says "${words}"`)
   }
+  const wide = await has('.zph-page.is-wide')
+  if (wide === size.touch) problems.push(wide ? 'a computer\u2019s layout on a touch screen' : 'not a computer\u2019s layout on a computer')
+  if (!size.touch) console.log(`[zedphonics] ${size.name}: the browser itself ${(await page.evaluate(() => window.realMouse)) ? 'sees' : 'does not see'} a mouse`)
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
   // Shut stages: what a child sees, then an admin's switch that opens them all.
@@ -349,6 +408,8 @@ async function run(size, browser, base) {
   }
 
   for (const p of await playBirds(page, size, { open, look, press })) problems.push(p)
+
+  for (const p of await practiseWords(page, size, { open, look, press })) problems.push(p)
 
   // The quick check: one with every question in it, passed; then a short one that isn't.
   await open('/admin/zedphonics/check/9')
