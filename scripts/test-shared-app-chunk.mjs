@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { SHARED_APP_CHUNK, firstLoadIcons, heroiconKey, sharedAppModules } from './lib/sharedAppChunk.mjs'
-import { buildGraph, importersOf } from './lib/bundleGraph.mjs'
+import { buildGraph, importersOf, renameCounts } from './lib/bundleGraph.mjs'
 
 const graph = {
   'index.html': { importedIds: ['main'] },
@@ -57,6 +57,16 @@ const chunks = buildGraph({
 })
 assert.deepEqual(importersOf(chunks, 'index'), ['Bad'])
 assert.deepEqual(importersOf(chunks, SHARED_APP_CHUNK), ['Page', 'index'])
+
+// A rename travels to every file that mentions the renamed one, import() too,
+// and stops where nothing mentions it. Cycles end.
+const counts = renameCounts({
+  'index-AAAAAAAA.js': 'import"./app-shared-BBBBBBBB.js";import("./Page-CCCCCCCC.js")',
+  'Page-CCCCCCCC.js': 'import"./app-shared-BBBBBBBB.js";const d=["assets/Loop-EEEEEEEE.js"]',
+  'app-shared-BBBBBBBB.js': 'export{a}',
+  'Loop-EEEEEEEE.js': 'import("./Page-CCCCCCCC.js")',
+})
+assert.deepEqual([...counts.values()], [1, 3, 4, 3])
 
 // vite.config.js must actually use it.
 const config = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')

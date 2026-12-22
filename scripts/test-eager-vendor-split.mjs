@@ -4,7 +4,7 @@
  * Guard: libraries only lazy pages use must not be grouped into a chunk every
  * visitor downloads first.
  *
- * vite.config.js's manualChunks used to end with a catch-all `return 'vendor'`
+ * vite.config.js's chunk rules used to end with a catch-all `return 'vendor'`
  * and to group every @heroicons icon and every @firebase package into one
  * chunk each. Rollup loads a chunk whole, so a single eager user of any one
  * library in such a group made the WHOLE group eager: zod, canvg, jszip,
@@ -23,8 +23,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'vite.config.js'), 'utf8')
-const start = src.indexOf('manualChunks(id')
-if (start === -1) { console.error('manualChunks(id, …) not found in vite.config.js'); process.exit(1) }
+const start = src.indexOf("debugName: 'npm packages'")
+if (start === -1) { console.error('the npm packages code-splitting group was not found in vite.config.js'); process.exit(1) }
 const body = src.slice(start, src.indexOf('\n          },', start))
 const code = body.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')
 
@@ -35,7 +35,7 @@ function check(name, ok, why) {
 }
 
 check('no catch-all vendor chunk', !/return\s+['"]vendor['"]/.test(code),
-  "manualChunks must not send every remaining node_module to one 'vendor' chunk: it makes lazy-only libraries eager. Return undefined and let Rollup place them.")
+  "the npm packages group must not send every remaining node_module to one 'vendor' chunk: it makes lazy-only libraries eager. Return undefined and let Rollup place them.")
 check('icons are not grouped', !/return\s+['"]heroicons-vendor['"]/.test(code),
   'grouping @heroicons into one chunk makes every icon the app uses part of the first download.')
 const fbLine = code.split('\n').find((l) => l.includes('@firebase') && l.includes('test(normalizedId)')) || ''

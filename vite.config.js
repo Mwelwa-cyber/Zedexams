@@ -180,7 +180,7 @@ function firebaseMessagingSwConfig(env) {
  * or go blind to regressions in every other chunk (limit above it). Instead:
  * pdfjs gets its own cap with modest headroom, everything else keeps the
  * tight one. A warning from this plugin is a real signal — a heavy dep fell
- * into the wrong chunk (check rollupOptions.output.manualChunks below) or a
+ * into the wrong chunk (check rollupOptions.output.codeSplitting below) or a
  * dependency upgrade ballooned a chunk.
  */
 /**
@@ -245,7 +245,7 @@ export default defineConfig(async ({ mode }) => {
   // Emit maps only when we're actually uploading them; 'hidden' keeps the
   // sourceMappingURL comment out of the shipped JS so browsers never fetch them.
   const uploadingSourceMaps = sentryPlugins.length > 0
-  // Worked out once per build, from the finished module graph (manualChunks).
+  // Worked out once per build, from the finished module graph (codeSplitting).
   let sharedModules
   let firstIcons
   return {
@@ -443,14 +443,14 @@ export default defineConfig(async ({ mode }) => {
       chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {
-          manualChunks(id, { getModuleInfo }) {
-            // Code the entry shares with lazy pages gets a chunk of its own, so
-            // a change to one page no longer renames ~340 other files that
-            // every returning visitor then downloads again. The npm packages
-            // named below keep their own chunks.
-            sharedModules ??= sharedAppModules(ENTRY_HTML, getModuleInfo)
-            const unnamed = sharedModules.has(id) ? SHARED_APP_CHUNK : undefined
-            if (!id.includes('node_modules')) return unnamed
+          // Two groups, in order. The npm packages go first, so each keeps its
+          // own chunk; with one group the shared app chunk swallowed every
+          // package it imports (Firebase, Sentry, …) and grew to 1.2 MB.
+          codeSplitting: { groups: [{
+          debugName: 'npm packages',
+          priority: 1,
+          name(id) {
+            if (!id.includes('node_modules')) return undefined
 
             const normalizedId = id.replace(/\\/g, '/')
 
@@ -534,11 +534,8 @@ export default defineConfig(async ({ mode }) => {
             // next to the page that draws it. One shared 'heroicons-vendor'
             // chunk made every visitor download every icon the app uses (~160
             // kB rendered) before the first page could run.
-            // The few the first load itself draws go with the shared app code.
-            if (normalizedId.includes('/node_modules/@heroicons/')) {
-              firstIcons ??= firstLoadIcons(ENTRY_HTML, getModuleInfo)
-              return firstIcons.has(heroiconKey(normalizedId)) ? SHARED_APP_CHUNK : undefined
-            }
+            // (The few the first load draws go with the shared app code, below.)
+            if (normalizedId.includes('/node_modules/@heroicons/')) return undefined
 
             // DOCX export + file-saver are only reached from the teacher export
             // flows (worksheet/lesson-plan/scheme-of-work/rubric/notes/assessment
@@ -584,8 +581,23 @@ export default defineConfig(async ({ mode }) => {
             // the chunks that import it. A single catch-all 'vendor' chunk put
             // libraries only lazy pages use (zod, canvg, jszip, qrcode, …,
             // ~850 kB rendered) into the bundle every visitor downloads first.
-            return unnamed
+            return undefined
           },
+          }, {
+          // Code the entry shares with lazy pages gets a chunk of its own, so a
+          // change to one page no longer renames ~340 other files that every
+          // returning visitor then downloads again.
+          debugName: 'shared app code',
+          name(id, ctx) {
+            const getModuleInfo = (moduleId) => ctx.getModuleInfo(moduleId)
+            if (id.includes('/node_modules/@heroicons/')) {
+              firstIcons ??= firstLoadIcons(ENTRY_HTML, getModuleInfo)
+              return firstIcons.has(heroiconKey(id)) ? SHARED_APP_CHUNK : undefined
+            }
+            sharedModules ??= sharedAppModules(ENTRY_HTML, getModuleInfo)
+            return sharedModules.has(id) ? SHARED_APP_CHUNK : undefined
+          },
+          }] },
         },
       },
     },

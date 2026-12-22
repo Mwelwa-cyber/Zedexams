@@ -51,7 +51,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildGraph, chunksNamed, findPath, hasDirectEdge, importersOf, withoutEdge } from './lib/bundleGraph.mjs';
+import { buildGraph, chunkName, chunksNamed, findPath, hasDirectEdge, importersOf, renameCounts, withoutEdge } from './lib/bundleGraph.mjs';
 import { SHARED_APP_CHUNK } from './lib/sharedAppChunk.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -298,7 +298,14 @@ for (const [key, { why }] of ACKNOWLEDGED) {
  * and every returning visitor downloads both again. See lib/sharedAppChunk.mjs.
  */
 if (chunksNamed(graph, SHARED_APP_CHUNK).length !== 1) {
-  fail(`expected one "${SHARED_APP_CHUNK}" chunk, found ${chunksNamed(graph, SHARED_APP_CHUNK).length} — see manualChunks in vite.config.js.`);
+  fail(`expected one "${SHARED_APP_CHUNK}" chunk, found ${chunksNamed(graph, SHARED_APP_CHUNK).length} — see codeSplitting in vite.config.js.`);
+}
+// The shared chunk is for the app's own code. An npm package that lands in it is
+// downloaded again on every edit to that code.
+for (const vendor of ['react-vendor', 'router-vendor', 'firebase-vendor', 'firebase-firestore', 'sentry-vendor', 'i18n-vendor']) {
+  if (!chunksNamed(graph, vendor).length) {
+    fail(`no chunk is named "${vendor}": it has probably been swallowed by "${SHARED_APP_CHUNK}" — see codeSplitting in vite.config.js.`);
+  }
 }
 const entryImporters = importersOf(graph, 'index');
 if (entryImporters.length) {
@@ -318,4 +325,13 @@ console.log(
   `ok: ${Object.keys(LIGHT_PAGES).length} light pages checked against ${Object.keys(HEAVY_VENDORS).length} heavy vendors ` +
   `over ${graph.size} chunks; ${ACKNOWLEDGED.size} known violation(s) recorded, and no new ones; ` +
   `${importersOf(graph, SHARED_APP_CHUNK).length} chunks share ${SHARED_APP_CHUNK} and none imports the entry`,
+);
+
+// Not a limit, a figure to compare between builds: what one edit makes every
+// returning visitor download again.
+const renames = [...renameCounts(sources)].map(([file, count]) => ({ name: chunkName(file), count })).sort((a, b) => b.count - a.count);
+const wide = renames.filter(({ count }) => count > 100);
+console.log(
+  `renames: changing one of the ${renames.length} files renames ${renames[Math.floor(renames.length / 2)].count} file(s) in the middle case; ` +
+  `${wide.length} file(s) would rename more than 100: ${wide.map(({ name, count }) => `${name} ${count}`).join(', ') || 'none'}`,
 );

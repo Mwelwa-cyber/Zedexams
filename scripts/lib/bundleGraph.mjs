@@ -137,3 +137,33 @@ export function importersOf(graph, name) {
     .map(([file]) => chunkName(file))
     .sort();
 }
+
+/**
+ * How many files a change to each file renames, itself included.
+ *
+ * A file's name carries a hash of its content, and its content carries the
+ * names of the files it loads, so a rename travels to every file that mentions
+ * the renamed one, `import()` included. Renamed files are what a returning
+ * visitor's browser downloads again after a deploy, so this count is what one
+ * small edit costs them.
+ *
+ * @param {Map<string,string>|Record<string,string>} sources fileName → code
+ * @returns {Map<string, number>} fileName → files renamed when it changes
+ */
+export function renameCounts(sources) {
+  const entries = sources instanceof Map ? [...sources] : Object.entries(sources);
+  const names = new Set(entries.map(([file]) => file));
+  const mentionedBy = new Map([...names].map((file) => [file, new Set()]));
+  for (const [file, code] of entries) {
+    for (const [mention] of code.matchAll(/[A-Za-z0-9_.-]+\.js\b/g)) {
+      if (mention !== file && names.has(mention)) mentionedBy.get(mention).add(file);
+    }
+  }
+  const counts = new Map();
+  for (const file of names) {
+    const renamed = new Set([file]);
+    for (const current of renamed) for (const next of mentionedBy.get(current)) renamed.add(next);
+    counts.set(file, renamed.size);
+  }
+  return counts;
+}
