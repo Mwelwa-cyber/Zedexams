@@ -29,8 +29,11 @@ const SPOKEN = {
   find: 'Which ones start with this sound?',
 }
 
-/** One sound's lesson, step by step. `onFinish` returns the sounds now known. */
-export default function LessonRun({ lesson, onLeave, onFinish }) {
+/**
+ * One sound's lesson, step by step. `onFinish` returns the sounds now known;
+ * `onNext` opens the next letter's lesson, and is null after the last one.
+ */
+export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   const { sound } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
@@ -46,9 +49,12 @@ export default function LessonRun({ lesson, onLeave, onFinish }) {
   const finished = step.kind === 'done'
   useEffect(() => { if (finished) setKnown(onFinish(sound)) }, [finished, onFinish, sound])
 
-  const next = finished
-    ? <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
-    : <NextButton onClick={() => go(at + 1)} />
+  let next = <NextButton onClick={() => go(at + 1)} />
+  if (finished) {
+    next = onNext
+      ? <NextButton onClick={onNext}>Next letter</NextButton>
+      : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
+  }
   const frame = (body, tools = null) => (
     <LessonFrame
       title={titleOf(step, sound)} say={SPOKEN[step.kind]} voice={voice} note={note} onLeave={onLeave} tools={tools} next={next}
@@ -87,6 +93,6 @@ export default function LessonRun({ lesson, onLeave, onFinish }) {
         </MakeStep>
       )
     default:
-      return frame(<DoneStep sounds={known} />)
+      return frame(<DoneStep sounds={known} />, onNext && <SoftButton onClick={onLeave}>My sounds</SoftButton>)
   }
 }

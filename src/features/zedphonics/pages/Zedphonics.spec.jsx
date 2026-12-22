@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LESSONS } from '../lib/zedphonicsContent'
 import { ZedphonicsAlphabetPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
 
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
@@ -88,6 +89,25 @@ describe('a lesson', () => {
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Letter sounds/ }))
     expect(screen.getByRole('link', { name: 'The sound t, done' })).toBeTruthy()
+  })
+
+  it('goes straight on to the next letter, and only the last one ends at My sounds', () => {
+    open('/admin/zedphonics/lesson/m')
+    const toTheEnd = () => { while (screen.queryByRole('button', { name: 'Next' })) next() }
+    toTheEnd()
+    expect(screen.getByRole('button', { name: 'My sounds' })).toBeTruthy()
+    press('Next letter')
+    // On to the next group, from its first step, with m remembered.
+    expect(screen.getByRole('heading', { name: 'Tap and say it: o, o, o' })).toBeTruthy()
+    toTheEnd()
+    expect(screen.getByText('You know 2 sounds')).toBeTruthy()
+
+    cleanup()
+    open(`/admin/zedphonics/lesson/${LESSONS.at(-1).sound}`)
+    toTheEnd()
+    expect(screen.queryByRole('button', { name: 'Next letter' })).toBeNull()
+    press('My sounds')
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
 
   it('never reads a single letter aloud with the device voice', () => {

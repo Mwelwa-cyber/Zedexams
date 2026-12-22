@@ -27,15 +27,19 @@ export const PICTURES = Object.freeze({
   ape: { file: 'ape', say: 'ape' },
   apple: { file: 'apple', say: 'apple' },
   axe: { file: 'axe', say: 'axe' },
+  bag: { drawing: 'bag', say: 'bag' },
   ball: { file: 'ball', say: 'ball' },
+  bed: { drawing: 'bed', say: 'bed' },
   bell: { file: 'bell', say: 'bell' },
   box: { file: 'box', say: 'box' },
+  bus: { drawing: 'bus', say: 'bus' },
   cake: { file: 'cake', say: 'cake' },
   cap: { file: 'cap', say: 'cap' },
   car: { file: 'car', say: 'car' },
   cat: { file: 'cat', say: 'cat' },
   city: { drawing: 'city', say: 'city' },
   cow: { file: 'cow', say: 'cow' },
+  cup: { drawing: 'cup', say: 'cup' },
   dog: { file: 'dog', say: 'dog' },
   drum: { file: 'drum', say: 'drum' },
   eagle: { file: 'eagle', say: 'eagle' },
@@ -48,16 +52,21 @@ export const PICTURES = Object.freeze({
   giraffe: { file: 'giraffe', say: 'giraffe' },
   goat: { file: 'goat', say: 'goat' },
   hat: { file: 'hat', say: 'hat' },
+  heart: { drawing: 'heart', say: 'heart' },
   hen: { file: 'hen', say: 'hen' },
+  house: { drawing: 'house', say: 'house' },
   icecream: { file: 'icecream', say: 'ice cream' },
   igloo: { file: 'igloo', say: 'igloo' },
   insect: { file: 'insect', say: 'insect' },
   jam: { file: 'jam', say: 'jam' },
+  jet: { drawing: 'jet', say: 'jet' },
+  jug: { drawing: 'jug', say: 'jug' },
   juice: { file: 'juice', say: 'juice' },
   key: { file: 'key', say: 'key' },
   kite: { file: 'kite', say: 'kite' },
   leaf: { file: 'leaf', say: 'leaf' },
   lion: { file: 'lion', say: 'lion' },
+  log: { drawing: 'log', say: 'log' },
   mango: { file: 'mango', say: 'mango' },
   map: { drawing: 'map', say: 'map' },
   mat: { drawing: 'mat', say: 'mat' },
@@ -84,6 +93,7 @@ export const PICTURES = Object.freeze({
   tree: { file: 'tree', say: 'tree' },
   umbrella: { file: 'umbrella', say: 'umbrella' },
   uniform: { file: 'uniform', say: 'uniform' },
+  up: { drawing: 'up', say: 'up' },
   van: { file: 'van', say: 'van' },
   volcano: { file: 'volcano', say: 'volcano' },
   watch: { file: 'watch', say: 'watch' },
@@ -246,9 +256,49 @@ export const LESSONS = Object.freeze([
     find: { yes: ['rainbow', 'rabbit'], no: ['goat', 'sun'] },
     listen: 'red', words: [{ text: 'red' }, { text: 'rat' }, { text: 'rag' }], make: 'red',
   },
+  // Letter group 3.
+  {
+    sound: 'h', tile: 'hat', hear: ['house', 'heart'],
+    find: { yes: ['house', 'heart'], no: ['tap', 'orange'] },
+    listen: 'hot', words: [{ text: 'hot' }, { text: 'hat', pic: 'hat' }, { text: 'hen', pic: 'hen' }], make: 'hat',
+  },
+  {
+    // b and d look alike, so no picture that starts with d is a wrong answer.
+    sound: 'b', tile: 'ball', hear: ['ball', 'bell', 'box'],
+    find: { yes: ['box', 'ball'], no: ['sun', 'key'] },
+    listen: 'big', words: [{ text: 'big' }, { text: 'bag', pic: 'bag' }, { text: 'bed', pic: 'bed' }], make: 'bed',
+  },
+  {
+    sound: 'u', kind: 'short', tile: 'umbrella', hear: ['umbrella', 'up'],
+    find: { yes: ['up', 'umbrella'], no: ['goat', 'net'] },
+    listen: 'mud', words: [{ text: 'sun', pic: 'sun' }, { text: 'cup', pic: 'cup' }, { text: 'bus', pic: 'bus' }], make: 'sun',
+  },
+  {
+    sound: 'f', tile: 'fish', hear: ['fish', 'fly'],
+    find: { yes: ['fish', 'fly'], no: ['mango', 'tomato'] },
+    listen: 'fun', words: [{ text: 'if' }, { text: 'fun' }, { text: 'fan', pic: 'fan' }], make: 'fan',
+  },
+  {
+    // l and r are easily mixed up, so no picture that starts with r is a wrong answer.
+    sound: 'l', tile: 'lion', hear: ['lion', 'leaf'],
+    find: { yes: ['leaf', 'lion'], no: ['cat', 'moon'] },
+    listen: 'lip', words: [{ text: 'lip' }, { text: 'leg' }, { text: 'log', pic: 'log' }], make: 'log',
+  },
+  {
+    // Soft g makes this sound too, so no picture that starts with g is a wrong answer.
+    sound: 'j', tile: 'juice', hear: ['juice', 'jam'],
+    find: { yes: ['jam', 'juice'], no: ['hen', 'pot'] },
+    listen: 'job', words: [{ text: 'job' }, { text: 'jug', pic: 'jug' }, { text: 'jet', pic: 'jet' }], make: 'jug',
+  },
 ])
 
 export const lessonFor = (sound) => LESSONS.find((l) => l.sound === sound) || null
+
+/** The sound taught after this one, or null when it is the last with a lesson. */
+export function soundAfter(sound) {
+  const at = LESSONS.findIndex((l) => l.sound === sound)
+  return (at >= 0 && LESSONS[at + 1]?.sound) || null
+}
 
 /**
  * A word as the sounds a finger slides under, one line each. A later stage can

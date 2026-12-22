@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   ALPHABET, LESSONS, PICTURES, STAGES, findCards, lessonFor, lessonSteps, mixedTiles, nextSound, pictureUrl,
-  soundLabel, soundSlot, wordParts,
+  soundAfter, soundLabel, soundSlot, wordParts,
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
 import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
@@ -55,7 +55,7 @@ assert.equal(STAGES.length, 9)
 assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1])
 const letters = STAGES[0].groups.flatMap((g) => g.sounds)
 assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
-assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups.slice(0, 2).flatMap((g) => g.sounds), 'groups 1 and 2 are the lessons, in order')
+assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups.slice(0, 3).flatMap((g) => g.sounds), 'groups 1 to 3 are the lessons, in order')
 
 // Lessons.
 LESSONS.forEach((lesson, i) => {
@@ -89,6 +89,9 @@ LESSONS.forEach((lesson, i) => {
   // c and k make one sound: neither may stand as a wrong answer for the other.
   const same = { c: 'k', k: 'c' }[sound]
   for (const pic of lesson.find.no) assert.notEqual(first(pic), same, `${sound}: ${pic} starts with the same sound`)
+  // Letters or sounds a child mixes up may not stand as wrong answers either.
+  const mixedUp = { b: 'd', d: 'b', f: 'v', j: 'g', l: 'r', r: 'l' }[sound]
+  for (const pic of lesson.find.no) assert.notEqual(first(pic), mixedUp, `${sound}: ${pic} is easily mixed up with it`)
   assert.ok(lesson.hear.length >= 2 && lesson.hear.length <= 3)
   const cards = findCards(lesson.find)
   assert.equal(new Set(cards.map((c) => c.pic)).size, 4)
@@ -124,6 +127,12 @@ for (const { make } of LESSONS.filter((l) => l.make)) {
 assert.equal(nextSound([]), 's')
 assert.equal(nextSound(['s', 'a']), 't')
 assert.equal(nextSound(LESSONS.map((l) => l.sound)), 's')
+
+// Straight on from one letter to the next, in teaching order, to the last one.
+assert.equal(soundAfter('s'), 'a')
+assert.equal(soundAfter('m'), 'o')
+assert.equal(soundAfter(LESSONS.at(-1).sound), null)
+assert.equal(soundAfter('zz'), null)
 
 // Recordings: any that are added must exist, and none falls back by itself.
 for (const [slot, url] of Object.entries(RECORDINGS)) {

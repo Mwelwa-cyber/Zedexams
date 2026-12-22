@@ -29,7 +29,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
-import { LESSONS, lessonSteps } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { LESSONS, lessonSteps, soundAfter } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -185,7 +185,11 @@ async function run(size, browser, base) {
   await look('front')
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
-  if (size.touch) { await open('/admin/zedphonics?stage=1'); await look('front-letter-sounds'); await press('The next group'); await look('front-letter-sounds-2') }
+  if (size.touch) {
+    await open('/admin/zedphonics?stage=1')
+    await look('front-letter-sounds')
+    for (const group of [2, 3]) { await press('The next group'); await look(`front-letter-sounds-${group}`) }
+  }
 
   await open('/admin/zedphonics/alphabet')
   await look('alphabet-a')
@@ -233,6 +237,11 @@ async function run(size, browser, base) {
         await look(`${what}-built`)
       }
       if (step.kind !== 'done') await press('Next')
+    }
+    const after = soundAfter(lesson.sound)
+    if (after) {
+      await press('Next letter')
+      if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: Next letter does not open ${after}`)
     }
   }
   await page.close()
