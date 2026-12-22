@@ -14,7 +14,8 @@
  *     never leaves the letter;
  *   • a word can be read with a finger: slid slowly, slid fast, and built by
  *     dragging, whichever way the phone is held;
- *   • the word's picture stays away until it has been read.
+ *   • the word's picture stays away until it has been read;
+ *   • a finger catches a flying bird, and a miss costs nothing.
  *
  * Why not the real route: /admin/zedphonics is behind ProtectedRoute and the
  * admin MFA gate. The pages, their CSS and the app's built stylesheet are the
@@ -33,6 +34,7 @@ import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
+import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
 import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -53,11 +55,12 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
     <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
+    <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
 `
@@ -118,11 +121,12 @@ function cutOff() {
   const name = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')} "${(el.getAttribute('aria-label') || el.textContent || '').slice(0, 30)}"`
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph img, .zph svg, .zph .zph-reading, .zph [role="slider"], .zph .zph-note')) {
     const r = el.getBoundingClientRect()
-    // A sentence is longer than its card on purpose: the line moves along inside it.
-    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line')) continue
+    // A sentence is longer than its card on purpose: the line moves along inside it. Birds fly in and out of theirs.
+    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock')) continue
     if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
   }
-  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title')) {
+  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask')) {
+    if (el.closest('.zph-flock')) { if (el.querySelector('.zph-bird-says').offsetWidth > el.clientWidth) out.push(`${name(el)}: its letters are wider than the bird`); continue }
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth) out.push(`${name(el)} spills ${el.scrollWidth - el.clientWidth}px sideways`)
     if (el.scrollHeight > el.clientHeight + 6 && el.clientHeight && !el.querySelector('.zph-reading') && !el.classList.contains('zph-reading')) out.push(`${name(el)} spills ${el.scrollHeight - el.clientHeight}px down`)
   }
@@ -132,8 +136,8 @@ function cutOff() {
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
-  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic')]
-    .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-points, .zph .zph-dots, .zph .zph-birds-end p, .zph .zph-done-sounds')]
+    .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line, .zph-flock')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
     const over = Math.min(Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top))
@@ -212,6 +216,67 @@ const lessonsFor = (size) => {
   return [...LESSONS, ...share]
 }
 const GLIDE = 320
+
+/** Catches a bird that says `right`, or one that doesn't, with a finger, once one is well inside the sky. */
+async function catchBird(page, size, right) {
+  for (let tries = 0; tries < 300; tries += 1) {
+    const spot = await page.evaluate((want) => {
+      const sky = document.querySelector('.zph-sky').getBoundingClientRect()
+      const ask = document.querySelector('.zph-ask b').textContent
+      for (const el of document.querySelectorAll('.zph-bird:not(:disabled)')) {
+        const r = el.getBoundingClientRect()
+        if ((el.getAttribute('aria-label') === ask) === want && r.left > sky.left && r.right < sky.right && r.top > sky.top && r.bottom < sky.bottom) return [r.left + r.width / 2, r.top + r.height / 2]
+      }
+      return null
+    }, right)
+    if (spot) { await (size.touch ? page.touchscreen.tap(...spot) : page.mouse.click(...spot)); return }
+    await settle(100)
+  }
+  throw new Error(`no ${right ? 'right' : 'other'} bird came into the sky`)
+}
+
+/** The birds game: every part's first turn at every size, and one part played to its end. */
+async function playBirds(page, size, { open, look, press }) {
+  const problems = []
+  const begin = async (group, part) => {
+    await page.evaluate((saved) => localStorage.setItem('zedexams:zedphonics:birds:smoke', JSON.stringify(saved)), { [group]: part })
+    await open(`/admin/zedphonics/birds?group=${group}`)
+  }
+  const said = () => page.evaluate(() => ({ points: Number(document.querySelector('.zph-points span').textContent), glowing: document.querySelectorAll('.is-glowing').length, birds: document.querySelectorAll('.zph-bird').length }))
+  await open('/admin/zedphonics/birds')
+  await look('birds')
+  for (const { n, parts } of BIRD_GROUPS) for (const part of parts.keys()) { await begin(n, part); await look(`birds-${n}-${part + 1}`) }
+
+  // The smallest screen plays the part with the longest letters and hints, the others the shortest part.
+  const [group, part] = size.name === 'small-phone-with-bars' ? [9, 3] : [3, 1]
+  await begin(group, part)
+  await settle(1400)
+  for (const right of [true, false, false]) await catchBird(page, size, right)
+  await settle(60)
+  const helped = await said()
+  if (helped.points !== 1 || helped.glowing !== 2) problems.push(`birds: one right and two wrong taps give ${helped.points} points and ${helped.glowing} glowing birds`)
+  await look('birds-help')
+  await catchBird(page, size, true)
+  await catchBird(page, size, true)
+  const turns = BIRD_GROUPS[group - 1].parts[part].length + 1
+  for (let turn = 1; turn < turns; turn += 1) {
+    await page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 8000 }, `Turn ${turn + 1} of ${turns}`)
+    const now = await said()
+    if (now.points !== turn * 3) problems.push(`birds: ${now.points} points after ${turn} turns`)
+    if (now.birds !== (turn === 1 ? 6 : 8)) problems.push(`birds: ${now.birds} birds in turn ${turn + 1}`)
+    await look(`birds-turn-${turn + 1}`)
+    await page.evaluate(() => { const ask = document.querySelector('.zph-ask b').textContent; document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === ask) b.click() }) })
+  }
+  await page.waitForSelector('.zph-birds-end', { timeout: 8000 })
+  await look('birds-end')
+  // The end of a whole group leads on to the next one.
+  if (group === 3) {
+    await press('Go to group 4 st fl')
+    await page.waitForSelector('.zph-sky')
+    await look('birds-next-group')
+  }
+  return problems
+}
 const PHOTOS = ['phone-upright', 'computer']
 const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
 
@@ -271,6 +336,8 @@ async function run(size, browser, base) {
     await look(`alphabet-${letter}`)
     await press('All letters')
   }
+
+  for (const p of await playBirds(page, size, { open, look, press })) problems.push(p)
 
   for (const lesson of lessonsFor(size)) {
     await open(`/admin/zedphonics/lesson/${lesson.sound}`)

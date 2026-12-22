@@ -13,6 +13,11 @@ export const NextIcon = (p) => <Line size={22} {...p}><path d="M5 12h14M13 6l6 6
 export const BackIcon = (p) => <Line size={22} {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></Line>
 export const TickIcon = (p) => <Line size={22} width={3.4} {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Line>
 export const LockIcon = (p) => <Line size={16} {...p}><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Line>
+export const StarIcon = ({ size = 30 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z" fill="#ffc542" stroke="#2b2d51" strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+)
 export const SpeakerIcon = (p) => (
   <Line width={2.2} {...p}>
     <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" />

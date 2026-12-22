@@ -3,4 +3,5 @@
 // (scripts/lib/swPrecacheIgnores.mjs).
 export { default as ZedphonicsHomePage } from './ZedphonicsHomePage'
 export { default as ZedphonicsAlphabetPage } from './ZedphonicsAlphabetPage'
+export { default as ZedphonicsBirdsPage } from './ZedphonicsBirdsPage'
 export { default as ZedphonicsLessonPage } from './ZedphonicsLessonPage'

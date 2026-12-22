@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_EXITS, alphabetPath, lessonPath } from '../lib/paths'
+import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, lessonPath } from '../lib/paths'
 import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
 import { wideOf } from '../lib/slideCore'
+import Bird from './Bird'
 import { BackIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
 import { Note } from './LessonFrame'
 import LetterPair from './LetterPair'
@@ -165,6 +166,11 @@ export default function FrontPage({ done, open, onOpen }) {
           </span>
           <NextIcon size={24} />
         </Link>
+        <Link className="zph-card zph-row-link" to={birdsPath()}>
+          <Bird />
+          <span className="zph-row-words"><b>Birds game</b><small>Tap the right letters as they fly past, and earn points</small></span>
+          <NextIcon size={24} />
+        </Link>
         <StageCard key={shown.n} stage={shown} done={done} today={today} />
         <ul className="zph-later">
           {STAGES.filter((s) => s !== shown).map((s) => {
@@ -195,8 +201,11 @@ export default function FrontPage({ done, open, onOpen }) {
       <div className="zph-mid zph-front-side">
         <Today sound={today} voice={voice} />
         <section className="zph-stages" aria-label="My sounds">
-          <h2>My sounds</h2>
-          <div>
+          <div className="zph-stages-head">
+            <h2>My sounds</h2>
+            <Link className="zph-play" to={birdsPath()}><Bird />Birds game</Link>
+          </div>
+          <div className="zph-stage-tiles">
             {STAGES.map((s) => (s.groups ? (
               <button key={s.n} type="button" className={s === stageOf(today) ? 'is-today' : 'is-open'} onClick={() => onOpen(s.n)}><StageIcon stage={s} />{s.name}</button>
             ) : (

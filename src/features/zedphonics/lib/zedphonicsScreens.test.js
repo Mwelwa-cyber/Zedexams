@@ -12,7 +12,9 @@ import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './al
 import { ALPHABET } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
-import { ZEDPHONICS_BASE, alphabetPath, lessonPath } from './paths.js'
+import { ZEDPHONICS_BASE, alphabetPath, birdsPath, lessonPath } from './paths.js'
+import { BIRD_GROUPS } from './birds.js'
+import { RIGHT, birdScale, crossingOf, flockOf, nextTurn, startPart, tapBird, turnDone } from './birdsCore.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
 const near = (a, b, by = 2) => Math.abs(a - b) <= by
@@ -177,7 +179,7 @@ globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k),
 }
 globalThis.window = { localStorage: globalThis.localStorage }
-const { markDone, readDone } = await import('./progressStore.js')
+const { markBirds, markDone, readBirds, readDone } = await import('./progressStore.js')
 assert.deepEqual(readDone('one'), [])
 assert.deepEqual(markDone('one', 's'), ['s'])
 assert.deepEqual(markDone('one', 's'), ['s'], 'once is enough')
@@ -207,5 +209,65 @@ r = freshRead()
 for (const want of [146, 366, 466]) { r = readStep(r, 1, line); assert.equal(r.at, want) }
 assert.equal(readStep(r, -1, line).at, 366)
 assert.equal(readStep(r, 1, line).done, true)
+
+// ── The birds game ─────────────────────────────────────────────────────────
+for (const { n, parts } of BIRD_GROUPS) {
+  for (const part of parts) {
+    let game = startPart(part)
+    let turns = 0
+    while (game) {
+      const { t } = game.turns[game.at]
+      const birds = flockOf(game)
+      const right = birds.flatMap((text, i) => (text === t ? [i] : []))
+      assert.deepEqual([birds.length, right.length], [8, RIGHT], `group ${n}, ${t}`)
+      // Both rows carry one to find, so neither can be ignored.
+      assert.equal(new Set(right.map((i) => i % 2)).size, 2, `group ${n}, ${t}: all in one row`)
+      for (const i of right) { assert.equal(turnDone(game), false); game = tapBird(game, i) }
+      assert.equal(turnDone(game), true)
+      assert.equal(tapBird(game, birds.findIndex((text) => text !== t)), game, 'a finished turn takes no more taps')
+      turns += 1
+      assert.equal(game.points, turns * RIGHT)
+      game = nextTurn(game)
+    }
+    assert.equal(turns, part.length)
+  }
+}
+let play = startPart(BIRD_GROUPS[0].parts[0])
+const [yes, no] = [flockOf(play).indexOf('s'), flockOf(play).findIndex((text) => text !== 's')]
+play = tapBird(play, yes)
+assert.equal(tapBird(play, yes), play, 'the same bird counts once')
+assert.equal(tapBird(play, 99), play)
+play = tapBird(play, no)
+assert.deepEqual([play.points, play.near, play.help, play.turns.length], [1, no, false, 8], 'a miss costs nothing')
+play = tapBird(play, no)
+assert.deepEqual([play.points, play.help, play.turns.length], [1, true, 9], 'two misses bring help, and the sound comes back')
+play = tapBird(play, no)
+assert.equal(play.turns.length, 9, 'it comes back once')
+play = nextTurn(play)
+assert.deepEqual([play.turns[play.at].t, flockOf(play).length, flockOf(play).filter((text) => text === 's').length, play.help, play.misses], ['s', 6, RIGHT, false, 0], 'with fewer birds')
+play = tapBird(tapBird(play, 1), 1)
+assert.deepEqual([play.help, play.turns.length], [true, 9], 'a sound that came back does not come back again')
+
+// Four birds fit across every screen, two rows fit down it, and all of them move.
+for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [1366, 768, { mouse: true, rails: true }], [1920, 1000, { mouse: true, rails: true }]]) {
+  const fit = fitStage(w, h, opts)
+  const u = birdScale(fit)
+  assert.ok(u > 0.9 && u <= 2, `${w}x${h}: birds at ${u}`)
+  assert.ok((fit.midW + 134 * u) / 4 > 116 * u, `${w}x${h}: birds touch`)
+  assert.ok(138 * u * 2 <= fit.midH, `${w}x${h}: two rows do not fit`)
+  for (let i = 0; i < 8; i += 1) {
+    const { animationDuration, animationDelay } = crossingOf(i, 8, fit)
+    assert.ok(parseFloat(animationDuration) > 9 && parseFloat(animationDuration) < 40, `${w}x${h}: ${animationDuration}`)
+    assert.ok(parseFloat(animationDelay) < 0 && -parseFloat(animationDelay) < parseFloat(animationDuration))
+  }
+}
+
+assert.deepEqual([birdsPath(), birdsPath(3)], [`${ZEDPHONICS_BASE}/birds`, `${ZEDPHONICS_BASE}/birds?group=3`])
+assert.deepEqual(readBirds('one'), { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 })
+assert.equal(markBirds('one', 1, 1)[1], 2)
+assert.equal(markBirds('one', 1, 0)[1], 2, 'playing an early part again loses nothing')
+assert.equal(readBirds('two')[1], 0)
+store.set('zedexams:zedphonics:birds:one', '{"1":99,"2":"x","3":-4,"5":null}')
+assert.deepEqual([1, 2, 3, 5].map((n) => readBirds('one')[n]), [4, 0, 0, 0], 'a spoilt record is read safely')
 
 console.log('zedphonics screens: all assertions passed')
