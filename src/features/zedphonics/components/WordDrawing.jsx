@@ -748,6 +748,84 @@ const DRAWINGS = {
       <path d="M12 32L30 14V86M52 34C52 8 90 8 88 36C86 54 60 64 52 86H92" stroke="#2f7fe0" strokeWidth={13} />
     </>
   ),
+  bike: (
+    <>
+      <path d="M6 66A17 17 0 1 0 40 66A17 17 0 1 0 6 66ZM60 66A17 17 0 1 0 94 66A17 17 0 1 0 60 66Z" fill="#d9e9ff" />
+      <path d="M23 66L38 40H68L50 66ZM38 40L50 66M77 66L66 28" stroke="#ef5a5f" strokeWidth={6} />
+      <path d="M58 26H74M30 32H44M37 32L39 40" strokeWidth={5} />
+    </>
+  ),
+  bone: (
+    <>
+      <path d="M30 58C18 54 8 64 16 74C10 86 26 94 34 82L70 42C82 46 92 36 84 26C90 14 74 6 66 18Z" fill="#fff2d6" />
+    </>
+  ),
+  cone: (
+    <>
+      <path d="M44 10H56L78 82H22Z" fill="#ff8a3d" />
+      <path d="M38 30H62L67 46H33ZM30 58H70L74 70H26Z" fill="#ffffff" />
+      <path d="M10 82H90V92H10Z" fill="#ff8a3d" />
+    </>
+  ),
+  five: (
+    <>
+      <path d="M70 14H36L32 46C50 36 74 42 72 64C70 88 40 90 28 76" stroke="#8a4fc0" strokeWidth={14} />
+    </>
+  ),
+  flute: (
+    <>
+      <path d="M8 74L80 14L92 28L20 88Z" fill="#ffc542" />
+      <path d="M30 68V69M42 58V59M54 48V49M66 38V39" strokeWidth={8} />
+      <path d="M20 64L32 78" />
+    </>
+  ),
+  plane: (
+    <>
+      <path d="M44 44L26 12H38L66 44ZM44 56L26 88H38L66 56Z" fill="#6cb2ff" />
+      <path d="M12 44L4 28H14L24 42Z" fill="#6cb2ff" />
+      <path d="M12 42H76C90 42 96 46 96 50C96 54 90 58 76 58H20C14 58 12 50 12 42Z" fill="#ffffff" />
+      <path d="M36 50V51M48 50V51M60 50V51" stroke="#2f7fe0" strokeWidth={7} />
+      <path d="M80 44V50H94" />
+    </>
+  ),
+  rope: (
+    <>
+      <path d="M74 90C96 66 88 20 50 20C14 20 12 74 48 74C78 74 72 40 50 40C36 40 36 56 48 56" stroke="#2b2d51" strokeWidth={15} />
+      <path d="M74 90C96 66 88 20 50 20C14 20 12 74 48 74C78 74 72 40 50 40C36 40 36 56 48 56" stroke="#e0a868" strokeWidth={8} />
+    </>
+  ),
+  rose: (
+    <>
+      <path d="M50 52V96" stroke="#2e9e5b" strokeWidth={6} />
+      <path d="M50 78C62 62 76 62 84 68C76 82 62 84 50 78ZM50 88C38 72 24 72 16 78C24 92 38 94 50 88Z" fill="#4fbf7a" />
+      <path d="M24 30C24 8 76 8 76 30C76 50 64 58 50 58C36 58 24 50 24 30Z" fill="#ef5a5f" />
+      <path d="M40 32C40 22 60 22 60 32C60 42 46 42 46 34M30 42C38 52 62 52 70 42" />
+    </>
+  ),
+  stone: (
+    <>
+      <path d="M8 78C6 56 20 34 42 28C64 22 90 44 92 78C92 86 10 88 8 78Z" fill="#b9bdd2" />
+      <path d="M30 48C36 42 42 40 48 40M62 62H70M36 68H42" stroke="#ffffff" strokeWidth={5} />
+    </>
+  ),
+  stove: (
+    <>
+      <path d="M12 26H88V92H12Z" fill="#cfd4ea" />
+      <path d="M12 26H88V42H12Z" fill="#ffffff" />
+      <path d="M26 34V35M42 34V35M58 34V35M74 34V35" stroke="#ef5a5f" strokeWidth={8} />
+      <path d="M24 52H76V82H24Z" fill="#2b2d51" />
+      <path d="M40 76C32 66 44 64 42 56C54 62 64 68 58 76Z" fill="#ff8a3d" />
+      <path d="M22 22H42M58 22H78" strokeWidth={6} />
+    </>
+  ),
+  tube: (
+    <>
+      <path d="M24 28L38 88H62L76 28Z" fill="#6cb2ff" />
+      <path d="M20 18H80V30H20Z" fill="#2f7fe0" />
+      <path d="M36 88H64V98H36Z" fill="#ef5a5f" />
+      <path d="M36 46H64" stroke="#ffffff" strokeWidth={7} />
+    </>
+  ),
 }
 
 export default function WordDrawing({ name }) {

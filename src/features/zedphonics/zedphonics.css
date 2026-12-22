@@ -116,6 +116,23 @@
 .zph .zph-hear-pics { flex: none; width: calc(var(--h) * .31); display: flex; flex-direction: column; gap: 10px; }
 .zph .zph-hear-pics button { flex: 1; min-height: 0; padding: 8px; }
 
+/* ── Magic e ───────────────────────────────────────────────────────────── */
+.zph .zph-quiet { color: var(--muted); }
+.zph .zph-rule { display: flex; flex-direction: column; gap: 12px; padding: 5px; }
+.zph .zph-rule-words { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 10px; font-size: min(calc(var(--h) * .3), calc(var(--w) * .58 / var(--ems))); }
+.zph .zph-rule-words > svg { flex: none; align-self: center; color: var(--now); }
+.zph .zph-rule-words button { flex: 1 1 0; min-width: 0; padding: 0 12px; display: flex; align-items: center; justify-content: center; font-size: inherit; line-height: 1.2; }
+.zph .zph-rule-words .is-after { background: #fff2d6; }
+.zph .zph-rule-say { position: absolute; right: 10px; bottom: 8px; color: var(--blue); }
+.zph .zph-rule p { flex: none; font-size: 18px; line-height: 1.35; font-weight: 800; text-align: center; }
+.zph .is-wide .zph-rule p { font-size: 24px; }
+.zph .zph-rule b { font-weight: 700; color: var(--read); }
+.zph .zph-magic { display: inline-flex; padding-top: .76em; }
+.zph .zph-magic-end { position: relative; display: inline-flex; }
+.zph .zph-magic-arrow { position: absolute; left: 0; bottom: calc(100% - .41em); width: 100%; height: 1.18em; overflow: visible; }
+.zph .zph-magic-e { position: relative; }
+.zph .zph-magic-e svg { position: absolute; left: 50%; top: .06em; width: .76em; height: .47em; transform: translateX(-50%); }
+
 /* ── Trace ─────────────────────────────────────────────────────────────── */
 .zph .zph-trace { overflow: hidden; }
 .zph .zph-trace svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
