@@ -273,6 +273,174 @@ const DRAWINGS = {
       <path d="M22 40A7 7 0 1 0 36 40A7 7 0 1 0 22 40ZM36 32A9 9 0 1 0 54 32A9 9 0 1 0 36 32ZM54 39A7 7 0 1 0 68 39A7 7 0 1 0 54 39Z" fill="#d9ecff" />
     </>
   ),
+  shell: (
+    <>
+      <path d="M50 86C28 86 8 62 12 40C16 20 34 12 50 12C66 12 84 20 88 40C92 62 72 86 50 86Z" fill="#ffb7a0" />
+      <path d="M50 82V18M43 82L26 26M57 82L74 26M37 80L14 46M63 80L86 46" />
+      <path d="M36 80H64V92H36Z" fill="#ff8a3d" />
+    </>
+  ),
+  sheep: (
+    <>
+      <path d="M34 72V90M62 72V90" strokeWidth={8} />
+      <path d="M24 72C10 72 6 58 14 52C8 40 20 30 32 36C36 24 54 24 60 34C70 28 82 38 78 48C88 54 84 72 70 70C62 78 52 76 48 72C42 78 30 78 24 72Z" fill="#ffffff" />
+      <path d="M66 50A12 14 0 1 0 90 50A12 14 0 1 0 66 50Z" fill="#5f6592" />
+      <path d="M80 46V47" stroke="#ffffff" strokeWidth={5} />
+    </>
+  ),
+  shoe: (
+    <>
+      <path d="M12 32H38C42 46 52 52 66 54C80 56 88 62 88 76H12Z" fill="#2f7fe0" />
+      <path d="M8 74H92V86H8Z" fill="#ffffff" />
+      <path d="M44 42L36 50M52 49L45 57M62 53L56 62" stroke="#ffffff" />
+    </>
+  ),
+  ship: (
+    <>
+      <path d="M8 60H92L78 86H22Z" fill="#ef5a5f" />
+      <path d="M26 42H74V60H26Z" fill="#ffffff" />
+      <path d="M36 20H48V42H36ZM56 20H68V42H56Z" fill="#ffc542" />
+      <path d="M38 51V52M50 51V52M62 51V52" strokeWidth={6} />
+      <path d="M4 92Q14 86 24 92Q34 98 44 92Q54 86 64 92Q74 98 84 92Q90 88 96 92" stroke="#2f7fe0" strokeWidth={5} />
+    </>
+  ),
+  chair: (
+    <>
+      <path d="M24 10H34V92H24Z" fill="#c98a4b" />
+      <path d="M66 60H76V92H66Z" fill="#c98a4b" />
+      <path d="M34 18H62V30H34ZM34 36H62V46H34Z" fill="#e0a868" />
+      <path d="M62 14H70V56H62Z" fill="#c98a4b" />
+      <path d="M20 52H82V64H20Z" fill="#e0a868" />
+    </>
+  ),
+  cheese: (
+    <>
+      <path d="M8 54L70 22C84 24 92 38 92 54Z" fill="#ffe08a" />
+      <path d="M8 54H92V84H8Z" fill="#ffc542" />
+      <path d="M21 68A7 7 0 1 0 35 68A7 7 0 1 0 21 68ZM51 74A5 5 0 1 0 61 74A5 5 0 1 0 51 74ZM66 66A8 7 0 1 0 82 66A8 7 0 1 0 66 66Z" fill="#e59a1f" />
+    </>
+  ),
+  clock: (
+    <>
+      <path d="M8 50A42 42 0 1 0 92 50A42 42 0 1 0 8 50Z" fill="#6cb2ff" />
+      <path d="M18 50A32 32 0 1 0 82 50A32 32 0 1 0 18 50Z" fill="#ffffff" />
+      <path d="M50 50V28M50 50L66 58" strokeWidth={6} />
+      <path d="M50 21V23M50 77V79M21 50H23M77 50H79" strokeWidth={5} />
+    </>
+  ),
+  truck: (
+    <>
+      <path d="M4 26H60V70H4Z" fill="#4fbf7a" />
+      <path d="M60 40H78L94 56V70H60Z" fill="#ffc542" />
+      <path d="M68 46H76L84 56H68Z" fill="#d9ecff" />
+      <path d="M13 74A11 11 0 1 0 35 74A11 11 0 1 0 13 74ZM63 74A11 11 0 1 0 85 74A11 11 0 1 0 63 74Z" fill="#4a4d75" />
+      <path d="M24 73V75M74 73V75" stroke="#ffffff" strokeWidth={6} />
+    </>
+  ),
+  duck: (
+    <>
+      <path d="M10 58C22 60 36 58 46 50H70C88 54 90 70 82 80C70 90 34 90 22 80C14 74 10 66 10 58Z" fill="#ffc542" />
+      <path d="M47 32A19 19 0 1 0 85 32A19 19 0 1 0 47 32Z" fill="#ffc542" />
+      <path d="M82 28L97 34L83 41Z" fill="#ff8a3d" />
+      <path d="M69 27V28" strokeWidth={7} />
+      <path d="M34 66Q48 78 62 66" />
+    </>
+  ),
+  sock: (
+    <>
+      <path d="M36 8H68V50C68 58 62 62 54 66L34 78C20 86 8 74 16 62C20 56 36 52 36 42Z" fill="#ef5a5f" />
+      <path d="M36 8H68V22H36Z" fill="#ffffff" />
+      <path d="M40 32H64M40 41H64" stroke="#ffffff" />
+    </>
+  ),
+  king: (
+    <>
+      <path d="M24 40H76V62C76 80 64 92 50 92C36 92 24 80 24 62Z" fill="#a4511b" />
+      <path d="M16 12L34 24L50 6L66 24L84 12L78 42H22Z" fill="#ffc542" />
+      <path d="M26 66C34 72 42 64 50 70C58 64 66 72 74 66C74 82 64 92 50 92C36 92 26 82 26 66Z" fill="#2b2d51" />
+      <path d="M40 53V54M60 53V54" strokeWidth={7} />
+      <path d="M44 78Q50 82 56 78" stroke="#ffffff" />
+    </>
+  ),
+  swing: (
+    <>
+      <path d="M6 92L22 10H78L94 92" strokeWidth={7} />
+      <path d="M36 12V68M64 12V68" stroke="#7a4a1e" />
+      <path d="M28 66H72V76H28Z" fill="#ef5a5f" />
+    </>
+  ),
+  ring: (
+    <>
+      <path d="M24 64A26 26 0 1 0 76 64A26 26 0 1 0 24 64Z" strokeWidth={13} />
+      <path d="M24 64A26 26 0 1 0 76 64A26 26 0 1 0 24 64Z" stroke="#ffc542" strokeWidth={6} />
+      <path d="M50 40L32 22L40 10H60L68 22Z" fill="#9fd0ff" />
+      <path d="M32 22H68M44 10L42 22L50 40L58 22L56 10" />
+    </>
+  ),
+  thumb: (
+    <>
+      <path d="M34 46C44 40 48 28 48 14C48 6 62 6 64 18C66 28 62 38 60 42H82C92 42 92 54 84 56C92 58 90 68 82 70C88 74 84 82 76 82C80 88 74 92 68 92H46C40 92 36 88 34 86Z" fill="#a4511b" />
+      <path d="M10 42H34V92H10Z" fill="#2f7fe0" />
+      <path d="M66 56H82M66 70H80M64 82H74" />
+    </>
+  ),
+  three: (
+    <>
+      <path d="M32 26A18 18 0 1 0 68 26A18 18 0 1 0 32 26Z" fill="#ef5a5f" />
+      <path d="M8 70A18 18 0 1 0 44 70A18 18 0 1 0 8 70Z" fill="#6cb2ff" />
+      <path d="M56 70A18 18 0 1 0 92 70A18 18 0 1 0 56 70Z" fill="#ffc542" />
+    </>
+  ),
+  wheel: (
+    <>
+      <path d="M8 50A42 42 0 1 0 92 50A42 42 0 1 0 8 50Z" fill="#4a4d75" />
+      <path d="M22 50A28 28 0 1 0 78 50A28 28 0 1 0 22 50Z" fill="#d9ecff" />
+      <path d="M50 22V78M22 50H78M30 30L70 70M70 30L30 70" />
+      <path d="M42 50A8 8 0 1 0 58 50A8 8 0 1 0 42 50Z" fill="#ffc542" />
+    </>
+  ),
+  whale: (
+    <>
+      <path d="M6 58C6 36 28 30 48 34C66 38 72 52 82 50C78 40 76 30 80 24C86 26 88 32 88 36C92 32 96 32 98 34C98 46 94 58 86 66C78 80 56 86 38 84C18 82 6 74 6 58Z" fill="#6cb2ff" />
+      <path d="M10 66C24 76 48 76 62 66" />
+      <path d="M24 52V53" strokeWidth={7} />
+      <path d="M36 28V18M36 18Q34 8 24 12M36 18Q38 8 48 12" stroke="#2f7fe0" />
+    </>
+  ),
+  dress: (
+    <>
+      <path d="M34 8L42 18H58L66 8L74 14L64 40L86 90H14L36 40L26 14Z" fill="#f08fa8" />
+      <path d="M36 40H64" />
+      <path d="M28 74H72M22 84H78" stroke="#ffffff" />
+    </>
+  ),
+  cross: (
+    <>
+      <path d="M24 8L50 34L76 8L92 24L66 50L92 76L76 92L50 66L24 92L8 76L34 50L8 24Z" fill="#ef5a5f" />
+    </>
+  ),
+  coffee: (
+    <>
+      <path d="M70 48H78C94 48 94 74 78 74H70" strokeWidth={10} />
+      <path d="M70 48H78C94 48 94 74 78 74H70" stroke="#ffffff" strokeWidth={4} />
+      <path d="M14 40H72V72C72 82 64 88 56 88H30C22 88 14 82 14 72Z" fill="#ffffff" />
+      <path d="M14 40A29 7 0 1 0 72 40A29 7 0 1 0 14 40Z" fill="#7a4a1e" />
+      <path d="M32 26Q26 20 32 14Q38 8 32 4M52 26Q46 20 52 14Q58 8 52 4" stroke="#8a90b8" />
+    </>
+  ),
+  hill: (
+    <>
+      <path d="M2 90C18 40 34 26 48 26C64 26 82 46 98 90Z" fill="#4fbf7a" />
+      <path d="M62 30V14" strokeWidth={5} />
+      <path d="M52 12A10 9 0 1 0 72 12A10 9 0 1 0 52 12Z" fill="#2e9e5b" />
+      <path d="M30 60L34 54L38 60M56 72L60 66L64 72M66 54L70 48L74 54" />
+    </>
+  ),
+  puzzle: (
+    <>
+      <path d="M10 34H34C28 22 34 10 44 10C54 10 60 22 54 34H78V56C90 50 98 56 98 66C98 76 90 82 78 76V94H10Z" fill="#b07be0" />
+    </>
+  ),
 }
 
 export default function WordDrawing({ name }) {

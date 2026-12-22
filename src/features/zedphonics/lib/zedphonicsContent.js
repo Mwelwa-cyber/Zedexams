@@ -38,11 +38,18 @@ export const PICTURES = Object.freeze({
   cap: { file: 'cap', say: 'cap' },
   car: { file: 'car', say: 'car' },
   cat: { file: 'cat', say: 'cat' },
+  chair: { drawing: 'chair', say: 'chair' },
+  cheese: { drawing: 'cheese', say: 'cheese' },
   city: { drawing: 'city', say: 'city' },
+  clock: { drawing: 'clock', say: 'clock' },
+  coffee: { drawing: 'coffee', say: 'coffee' },
   cow: { file: 'cow', say: 'cow' },
+  cross: { drawing: 'cross', say: 'cross' },
   cup: { drawing: 'cup', say: 'cup' },
   dog: { file: 'dog', say: 'dog' },
+  dress: { drawing: 'dress', say: 'dress' },
   drum: { file: 'drum', say: 'drum' },
+  duck: { drawing: 'duck', say: 'duck' },
   eagle: { file: 'eagle', say: 'eagle' },
   egg: { drawing: 'egg', say: 'egg' },
   elephant: { file: 'elephant', say: 'elephant' },
@@ -55,9 +62,10 @@ export const PICTURES = Object.freeze({
   goat: { file: 'goat', say: 'goat' },
   hat: { file: 'hat', say: 'hat' },
   heart: { drawing: 'heart', say: 'heart' },
-  hut: { drawing: 'hut', say: 'hut' },
   hen: { file: 'hen', say: 'hen' },
+  hill: { drawing: 'hill', say: 'hill' },
   house: { drawing: 'house', say: 'house' },
+  hut: { drawing: 'hut', say: 'hut' },
   icecream: { file: 'icecream', say: 'ice cream' },
   igloo: { file: 'igloo', say: 'igloo' },
   insect: { file: 'insect', say: 'insect' },
@@ -66,6 +74,7 @@ export const PICTURES = Object.freeze({
   jug: { drawing: 'jug', say: 'jug' },
   juice: { file: 'juice', say: 'juice' },
   key: { file: 'key', say: 'key' },
+  king: { drawing: 'king', say: 'king' },
   kite: { file: 'kite', say: 'kite' },
   leaf: { file: 'leaf', say: 'leaf' },
   leg: { drawing: 'leg', say: 'leg' },
@@ -89,19 +98,30 @@ export const PICTURES = Object.freeze({
   pig: { drawing: 'pig', say: 'pig' },
   pin: { drawing: 'pin', say: 'pin' },
   pot: { file: 'pot', say: 'pot' },
+  puzzle: { drawing: 'puzzle', say: 'puzzle' },
   quail: { file: 'quail', say: 'quail' },
   queen: { file: 'queen', say: 'queen' },
   rabbit: { file: 'rabbit', say: 'rabbit' },
   rainbow: { file: 'rainbow', say: 'rainbow' },
+  ring: { drawing: 'ring', say: 'ring' },
   rod: { drawing: 'rod', say: 'rod' },
+  sheep: { drawing: 'sheep', say: 'sheep' },
+  shell: { drawing: 'shell', say: 'shell' },
+  ship: { drawing: 'ship', say: 'ship' },
+  shoe: { drawing: 'shoe', say: 'shoe' },
   sitting: { drawing: 'sitting', say: 'someone sitting on a stool' },
   six: { drawing: 'six', say: 'six' },
   snake: { file: 'snake', say: 'snake' },
+  sock: { drawing: 'sock', say: 'sock' },
   sun: { file: 'sun', say: 'sun' },
+  swing: { drawing: 'swing', say: 'swing' },
   tap: { file: 'tap', say: 'tap' },
+  three: { drawing: 'three', say: 'three' },
+  thumb: { drawing: 'thumb', say: 'thumb' },
   tin: { file: 'tin', say: 'tin' },
   tomato: { file: 'tomato', say: 'tomato' },
   tree: { file: 'tree', say: 'tree' },
+  truck: { drawing: 'truck', say: 'truck' },
   tub: { drawing: 'tub', say: 'tub' },
   umbrella: { file: 'umbrella', say: 'umbrella' },
   uniform: { file: 'uniform', say: 'uniform' },
@@ -112,6 +132,8 @@ export const PICTURES = Object.freeze({
   watch: { file: 'watch', say: 'watch' },
   web: { drawing: 'web', say: 'web' },
   well: { file: 'well', say: 'well' },
+  whale: { drawing: 'whale', say: 'whale' },
+  wheel: { drawing: 'wheel', say: 'wheel' },
   yarn: { file: 'yarn', say: 'yarn' },
   yoghurt: { file: 'yoghurt', say: 'yoghurt' },
   zebra: { file: 'zebra', say: 'zebra' },
@@ -164,7 +186,8 @@ export function soundLabel(letter, kind) {
 /**
  * The nine stages, in teaching order. Only a stage with `groups` can be opened;
  * the others are named so the child sees the road ahead. A group's `sounds` are
- * its lessons: letters in stage 1, word endings in stage 2.
+ * its lessons: letters in stage 1, word endings in stage 2, two letters with
+ * one sound in stage 3.
  */
 export const STAGES = Object.freeze([
   {
@@ -194,7 +217,18 @@ export const STAGES = Object.freeze([
       { name: 'Words with u', sounds: ['un', 'ug', 'ut', 'ub'] },
     ],
   },
-  { n: 3, name: 'Digraphs', icon: 'sh', tint: 'peach', opens: 'Opens after CVC words' },
+  {
+    n: 3,
+    name: 'Digraphs',
+    icon: 'sh',
+    tint: 'peach',
+    about: 'Two letters, one sound',
+    groups: [
+      { name: 'Group 1', sounds: ['sh', 'ch', 'ck', 'ng'] },
+      { name: 'Group 2', sounds: ['th', 'th-voice', 'wh'] },
+      { name: 'Group 3', sounds: ['ss', 'ff', 'll', 'zz'] },
+    ],
+  },
   { n: 4, name: 'Blends', icon: 'st', tint: 'blue', opens: 'Opens after digraphs' },
   { n: 5, name: 'Magic e', icon: 'a_e', tint: 'yellow', opens: 'Opens after blends' },
   { n: 6, name: 'Vowel teams', icon: 'ai', tint: 'green', opens: 'Opens after magic e' },
@@ -386,45 +420,79 @@ const FAMILIES = {
 }
 const WORD_PICTURES = { sit: 'sitting' }
 
+/** "cat hat" as words, each with its picture if there is one. */
+const wordsFrom = (list, sound) => list.split(' ').map((text) => {
+  const pic = WORD_PICTURES[text] || (PICTURES[text] ? text : '')
+  return pic ? { text, sound, pic } : { text, sound }
+})
+
 export const WORD_LESSONS = Object.freeze(Object.entries(FAMILIES).map(([sound, list]) => {
-  const words = list.split(' ').map((text) => {
-    const pic = WORD_PICTURES[text] || (PICTURES[text] ? text : '')
-    return pic ? { text, pic } : { text }
-  })
+  const words = wordsFrom(list, sound)
   return { sound, family: true, tile: words[0].pic, words, listen: words[0].text, make: words[1].text }
 }))
 
-const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS]
+/**
+ * Stage 3: two letters, one sound. The child hears the sound, says it five
+ * times, then reads words with it. `hear` is empty where no picture has the
+ * sound in its name. th makes two sounds, so it has two lessons: the quiet one
+ * in thin and the one with the voice in this. ph waits for a later stage: its
+ * words are all long.
+ */
+const TEAMS = [
+  { sound: 'sh', hear: ['shell', 'sheep', 'shoe'], list: 'ship shop fish dish' },
+  { sound: 'ch', hear: ['chair', 'cheese'], list: 'chin chop rich much' },
+  { sound: 'ck', hear: ['clock', 'truck'], list: 'duck sock kick neck' },
+  { sound: 'ng', hear: ['king', 'swing'], list: 'ring song long wing' },
+  { sound: 'th', like: 'thin', hear: ['thumb', 'three'], list: 'thin thick thing moth' },
+  { sound: 'th-voice', shown: 'th', like: 'this', hear: [], list: 'this that them then' },
+  { sound: 'wh', hear: ['wheel', 'whale'], list: 'when which whip whack' },
+  { sound: 'ss', hear: ['dress', 'cross'], list: 'kiss mess miss boss' },
+  { sound: 'ff', hear: ['giraffe', 'coffee'], list: 'off puff cuff huff' },
+  { sound: 'll', hear: ['ball', 'shell'], list: 'bell well hill doll' },
+  { sound: 'zz', hear: ['puzzle'], list: 'buzz fizz jazz fuzz' },
+]
+
+export const TEAM_LESSONS = Object.freeze(TEAMS.map(({ list, ...lesson }) => {
+  const words = wordsFrom(list, lesson.sound)
+  return { ...lesson, team: true, tile: lesson.hear[0], words, listen: words[0].text, make: words[1].text }
+}))
+
+const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS]
 
 export const lessonFor = (sound) => EVERY_LESSON.find((l) => l.sound === sound) || null
 
-/** What a lesson is called: "The sound s", "Words with at". */
-export const lessonName = ({ sound, family }) => (family ? `Words with ${sound}` : `The sound ${sound}`)
+/** What a lesson is called: "The sound s", "Words with at", "The sound th, as in this". */
+export const lessonName = ({ sound, shown = sound, family, like }) =>
+  (family ? `Words with ${sound}` : `The sound ${shown}${like ? `, as in ${like}` : ''}`)
 
 /** The lesson after this one in its stage, or null when it is the stage's last. */
 export function soundAfter(sound) {
-  const all = lessonFor(sound)?.family ? WORD_LESSONS : LESSONS
-  const at = all.findIndex((l) => l.sound === sound)
-  return (at >= 0 && all[at + 1]?.sound) || null
+  const all = stageOf(sound)?.groups.flatMap((g) => g.sounds) || []
+  return all[all.indexOf(sound) + 1] || null
 }
 
-const partSlot = (part) => {
-  const sound = part === 'qu' ? 'q' : part
+// Letters that make one sound together, so one part of a word.
+const PARTS = /qu|sh|ch|ck|ng|th|wh|ss|ff|ll|zz|./g
+
+// th has two sounds, so a word's own lesson says which: thin or this.
+const partSlot = (part, lesson) => {
+  const sound = lesson?.shown === part ? lesson.sound : part === 'qu' ? 'q' : part
   return soundSlot(sound, lessonFor(sound)?.kind || '')
 }
 
 /**
  * A word as the sounds a finger slides under, one line each. A later stage can
- * pass `parts` ("sh", "i", "p"); a plain word is its letters, with qu as one.
+ * pass `parts` ("spl", "a", "sh"); a plain word is its letters, with sh, qu and
+ * their like as one.
  * The colour says where the sound sits: before the vowel, the vowel, after it.
  */
 export function wordParts(word) {
-  const parts = Array.isArray(word?.parts) ? word.parts : String(word?.text ?? word ?? '').match(/qu|./g) || []
+  const parts = Array.isArray(word?.parts) ? word.parts : String(word?.text ?? word ?? '').match(PARTS) || []
   const vowelAt = parts.findIndex((p) => p !== 'qu' && [...p].some((c) => VOWELS.has(c)))
   return parts.map((text, i) => ({
     text,
     tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
-    slot: partSlot(text),
+    slot: partSlot(text, lessonFor(word?.sound)),
   }))
 }
 
@@ -449,14 +517,17 @@ export function findCards({ yes, no }) {
  * the slow and the fast slide of one word share a mark.
  */
 export function lessonSteps(lesson) {
-  const steps = lesson.family ? [] : [{ kind: 'hear' }, { kind: 'trace' }, { kind: 'find' }]
-  if (lesson.listen) steps.push({ kind: 'listen', word: { text: lesson.listen } })
+  const sound = lesson.team ? lesson.sound : undefined
+  const steps = lesson.family ? [] : [{ kind: 'hear' }]
+  if (lesson.team) steps.push({ kind: 'say' })
+  else if (!lesson.family) steps.push({ kind: 'trace' }, { kind: 'find' })
+  if (lesson.listen) steps.push({ kind: 'listen', word: { text: lesson.listen, sound } })
   for (const [i, word] of (lesson.words || []).entries()) {
     const which = { word, nth: i + 1, of: lesson.words.length }
     steps.push({ kind: 'slow', ...which }, { kind: 'fast', ...which })
   }
-  if (lesson.make) steps.push({ kind: 'make', word: { text: lesson.make } })
-  if (lesson.family) steps.push({ kind: 'all' })
+  if (lesson.make) steps.push({ kind: 'make', word: { text: lesson.make, sound } })
+  if (lesson.family || lesson.team) steps.push({ kind: 'all' })
   steps.push({ kind: 'done' })
   let bar = -1
   return steps.map((s) => {

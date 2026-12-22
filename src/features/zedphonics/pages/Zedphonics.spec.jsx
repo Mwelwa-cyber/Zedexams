@@ -147,6 +147,24 @@ describe('a lesson', () => {
     expect(screen.getByRole('main', { name: 'Words with an' })).toBeTruthy()
   })
 
+  it('teaches sh: hear it, say it five times, then read words with it', () => {
+    open('/admin/zedphonics/lesson/sh')
+    expect(screen.getByRole('heading', { name: 'Two letters, one sound' })).toBeTruthy()
+    next()
+    expect(screen.getByText('Tap a star each time you say it')).toBeTruthy()
+    for (let i = 0; i < 5; i += 1) press('Star 5')
+    expect(screen.getByText('Five times!')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Star/, pressed: true })).toHaveLength(5)
+    next(); next()
+    // Three marks for the finger, not four: sh is one sound.
+    expect(screen.getByRole('slider', { name: 'Slide slowly: ship' }).getAttribute('aria-valuemax')).toBe('3')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    expect(screen.getByText('You can read words with sh')).toBeTruthy()
+    expect(spoken.join(' ')).not.toMatch(/\bsh\b/)
+    press('Next sound')
+    expect(screen.getByRole('main', { name: 'The sound ch' })).toBeTruthy()
+  })
+
   it('never reads a single letter aloud with the device voice', () => {
     open('/admin/zedphonics/lesson/s')
     press('Hear: Tap the letter, and say its sound')
@@ -169,7 +187,7 @@ describe('a lesson', () => {
   })
 
   it('sends an unknown sound to the front page', () => {
-    open('/admin/zedphonics/lesson/zz')
+    open('/admin/zedphonics/lesson/nope')
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
 })
@@ -206,7 +224,7 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words'])
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs')])
     expect(stages.getByText('Magic e')).toBeTruthy()
   })
 

@@ -85,7 +85,7 @@ export default function MakeStep({ word, voice, onNote, onDone, children }) {
   }
 
   const panel = (
-    <div className="zph-make" ref={board}>
+    <div className={`zph-make ${parts.some((p) => p.text.length > 1) ? 'has-pair' : ''}`} ref={board}>
       <div className="zph-make-row">
         {slots.map((t, i) => (
           <div key={i} data-slot className={`zph-slot zph-reading ${t === null ? '' : `is-full is-${tiles[t].tint}`}`}>{t === null ? '' : tiles[t].text}</div>
