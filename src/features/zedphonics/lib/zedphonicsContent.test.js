@@ -18,6 +18,7 @@ import { BIRD_GROUPS } from './birds.js'
 import { EARLY_WORDS, EVERYDAY_GROUPS, EVERYDAY_WORDS, everydayBirds, marksOf } from './everydayWords.js'
 import { ASKS, passes, practiseFirst, questionsFor } from './quickCheck.js'
 import { SENTENCES, plainWord } from './sentences.js'
+import { STORIES, storyAfter, storyFor, storySteps, withGap } from './stories.js'
 import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -356,6 +357,27 @@ assert.deepEqual(sentenceWords('The fish is on the dish.', lessonFor('sh')), {
 })
 assert.equal(sentenceWords('A cat sat on the mat.', lessonFor('r')).pic, 'cat')
 assert.deepEqual(lessonSteps(lessonFor('ee')).filter((s) => s.kind === 'read').map((s) => [s.text, s.nth, s.of]), [['I see a tree.', 1, 2], ['The chief is at the sea.', 2, 2]])
+
+// The short stories: only letters taught by then or everyday words, and the missing word is one of the two.
+const scenes = readFileSync(join(HERE, '../components/StoryScene.jsx'), 'utf8')
+for (const story of STORIES) {
+  const taught = new Set(STAGES[0].groups.slice(0, story.group).flatMap((g) => g.sounds))
+  const said = (text) => text.split(' ').map(plainWord)
+  for (const word of [...said(story.title), ...story.lines.flatMap(said), ...story.ends.flat()]) {
+    if (!EVERYDAY.includes(word) && word !== 'and') for (const c of word) assert.ok(taught.has(c), `${story.id}: "${word}" has ${c}, which is not taught yet`)
+  }
+  assert.equal(story.ends.length, story.lines.length)
+  for (const [i, text] of story.lines.entries()) {
+    const { start, end, stop } = withGap(text)
+    assert.equal(`${start} ${end}${stop}`, text)
+    assert.ok(story.ends[i].length === 2 && story.ends[i].includes(end), `${story.id}: "${text}" can't be finished`)
+  }
+  assert.match(scenes, new RegExp(`\\n  ${story.id}: \\{`), `${story.id}: no picture`)
+  const kinds = storySteps(story).map((s) => s.kind)
+  assert.deepEqual(kinds, [...story.lines.map(() => 'read'), 'picture', ...story.lines.map(() => 'finish'), 'end'], 'the picture comes after the reading')
+}
+assert.deepEqual([storyAfter(1, 1)?.id, storyAfter(1, 2)?.id, storyAfter(1, 3), storyAfter(2, 1)], ['sam', 'ted', null, null])
+assert.equal(storyFor('nobody'), null)
 
 // Words as sounds.
 assert.deepEqual(wordParts({ text: 'sat' }).map((p) => [p.text, p.tint, p.slot]), [

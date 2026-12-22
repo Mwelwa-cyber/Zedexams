@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath } from '../lib/paths'
+import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, storiesPath } from '../lib/paths'
 import { EVERYDAY_GROUPS } from '../lib/everydayWords'
 import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
+import { storyAfter } from '../lib/stories'
 import { wideOf } from '../lib/slideCore'
 import Bird from './Bird'
-import { BackIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
+import { BackIcon, BookIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
 import { Note } from './LessonFrame'
 import LetterPair from './LetterPair'
 import Picture from './Picture'
@@ -90,6 +91,13 @@ function GroupTiles({ group, done, today }) {
   )
 }
 
+/** The short story a letter group ends with, by its title only. */
+const StoryLink = ({ story }) => (
+  <Link className="zph-story-link" to={storiesPath(story.id)}>
+    <BookIcon size={28} /><span><small>A short story</small><b className="zph-reading">{story.title}</b></span><NextIcon />
+  </Link>
+)
+
 /** Turns through a stage's groups, with one bar for each. */
 function GroupPicker({ stage, at, onPick }) {
   const last = stage.groups.length - 1
@@ -105,7 +113,7 @@ function GroupPicker({ stage, at, onPick }) {
 /** A stage's groups, opened at the one asked for (from 1), or the one with the next lesson in it. */
 function useGroup(stage, today, group) {
   const [at, setAt] = useState(() => (stage.groups[group - 1] ? group - 1 : Math.max(0, stage.groups.findIndex((g) => g.sounds.includes(today)))))
-  return [stage.groups[at], <GroupPicker key="pick" stage={stage} at={at} onPick={setAt} />]
+  return [{ ...stage.groups[at], story: storyAfter(stage.n, at + 1) }, <GroupPicker key="pick" stage={stage} at={at} onPick={setAt} />]
 }
 
 function countDone(stage, done) {
@@ -151,6 +159,7 @@ function StageCard({ stage, done, today, group: wanted, access, onAllOpen }) {
         {!shut && picker}
       </div>
       {shut ? <ShutStage stage={stage} access={access} onAllOpen={onAllOpen} /> : <GroupTiles group={group} done={done} today={today} />}
+      {!shut && group.story && <StoryLink story={group.story} />}
     </section>
   )
 }
@@ -169,7 +178,7 @@ function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBac
         {!shut && <StageWays stage={stage} access={access} done={done} onAllOpen={onAllOpen} />}
       </div>
       <div className="zph-mid zph-stage-page">
-        {shut ? <ShutStage stage={stage} access={access} onAllOpen={onAllOpen} /> : <>{picker}<GroupTiles group={group} done={done} today={today} /></>}
+        {shut ? <ShutStage stage={stage} access={access} onAllOpen={onAllOpen} /> : <>{picker}<GroupTiles group={group} done={done} today={today} />{group.story && <StoryLink story={group.story} />}</>}
       </div>
     </>
   )
@@ -218,6 +227,11 @@ export default function FrontPage({ done, access, open, group, practised, onOpen
           <span className="zph-row-letters zph-reading" aria-hidden="true">{EVERYDAY_GROUPS[0].map((w) => <span key={w}>{w}</span>)}</span>
           <NextIcon size={24} />
         </Link>
+        <Link className="zph-card zph-row-link" to={storiesPath()}>
+          <span className="zph-chip is-peach" aria-hidden="true"><BookIcon size={28} /></span>
+          <span className="zph-row-words"><b>Short stories</b><small>Read a story, then see its picture</small></span>
+          <NextIcon size={24} />
+        </Link>
         <Link className="zph-card zph-row-link" to={birdsPath()}>
           <Bird />
           <span className="zph-row-words"><b>Birds game</b><small>Tap the right letters as they fly past, and earn points</small></span>
@@ -255,7 +269,10 @@ export default function FrontPage({ done, access, open, group, practised, onOpen
       <div className="zph-mid zph-front-side">
         <Today sound={today} check={check} voice={voice} />
         <section className="zph-stages" aria-label="My sounds">
-          <h2>My sounds</h2>
+          <div className="zph-stages-head">
+            <h2>My sounds</h2>
+            <Link className="zph-stories-link" to={storiesPath()}><BookIcon size={22} />Short stories</Link>
+          </div>
           <div className="zph-stage-tiles">
             {STAGES.map((s) => {
               const shut = s.n > access.openTo

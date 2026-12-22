@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage } from './Zedphonics'
 
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
 
@@ -21,6 +21,7 @@ const open = (path) => render(
       <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
       <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
       <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
+      <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
     </Routes>
   </MemoryRouter>,
@@ -595,6 +596,58 @@ describe('the everyday words', () => {
     expect(screen.getByText('15 points')).toBeTruthy()
     press('Everyday words')
     expect(cards()).toHaveLength(5)
+  })
+})
+
+describe('the short stories', () => {
+  const read = () => { while (screen.queryByRole('slider')) arrows(1); expect(document.querySelector('.zph-read.is-done')).toBeTruthy() }
+
+  it('reads a story to its picture, then fills in the missing words', () => {
+    open('/admin/zedphonics')
+    fireEvent.click(screen.getByRole('link', { name: 'Short stories' }))
+    // A cover never gives the story away.
+    expect(document.querySelector('.zph-shelf .zph-pic')).toBeNull()
+    press('Open the story Sam the cat')
+    for (const n of [1, 2, 3]) {
+      expect(screen.getByText(`Sentence ${n} of 3`)).toBeTruthy()
+      expect(screen.queryByText('Read it again')).toBeNull()
+      read()
+      expect(document.querySelector('.zph-pic')).toBeNull()
+      next()
+    }
+    expect(spoken).toEqual(['Sam sat in a tin.', 'The tin is on a mat.', 'Sam can nap.'])
+    expect(screen.getByRole('img', { name: 'Sam the cat sits in a tin. The tin is on a mat.' }).querySelector('.zph-pic')).toBeTruthy()
+    next()
+
+    // The missing word is never said or shown before it is found.
+    expect(screen.getByRole('img', { name: 'Sam sat in a, then a missing word' })).toBeTruthy()
+    press('Hear it again')
+    press('The word cap')
+    expect(spoken.slice(3)).toEqual(['Sam sat in a', 'Sam sat in a'])
+    expect(document.querySelector('.is-right')).toBeNull()
+    press('The word tin')
+    expect(spoken.at(-1)).toBe('Sam sat in a tin.')
+    expect(document.querySelector('.is-right').textContent).toBe('tin')
+    next(); press('The word mat'); next(); press('The word nap'); next()
+    expect(screen.getByRole('heading', { name: 'You read the story!' })).toBeTruthy()
+    press('One page back')
+    expect(screen.getByText('Finish 3 of 3')).toBeTruthy()
+    next()
+    press('Finish')
+    expect(screen.getByRole('button', { name: 'Open the story Sam the cat, read' })).toBeTruthy()
+    press('Back to my sounds')
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+  })
+
+  it('offers each story after its letter group', () => {
+    open('/admin/zedphonics?stage=1')
+    fireEvent.click(screen.getByRole('link', { name: /A short story.*Sam the cat/ }))
+    expect(screen.getByRole('main', { name: 'Sam the cat' })).toBeTruthy()
+    cleanup()
+    open('/admin/zedphonics?stage=1&group=2')
+    expect(screen.getByRole('link', { name: /A short story/ }).getAttribute('href')).toBe('/admin/zedphonics/stories?story=ted')
+    press('The next group')
+    expect(screen.queryByRole('link', { name: /A short story/ })).toBeNull()
   })
 })
 

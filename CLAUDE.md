@@ -718,8 +718,10 @@ birds game (`BirdsGame.jsx`) has a group for each stage: birds carry letters
 across the sky and the child taps the ones asked for. The quick check
 (`CheckRun.jsx`) is a few questions that open the next stage. The everyday
 words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
+The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
+and 2: read each sentence, see the picture, then find each missing last word.
 
-- **Hidden.** Six routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Seven routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -729,7 +731,7 @@ words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
   entry there plus a tracing shape in `traceLetters.js`. The rules in
   `zedphonicsContent.test.js` are the owner's: only sounds already taught, one
   word at a time, easiest first, and no picture of a word before the child has
-  read it (the alphabet is the one exception).
+  read it (the alphabet is the one exception; a story's cover has none either).
 - **Tracing stays on the letter.** The child drags a mark along the letter's own
   strokes, in the order of their numbers (`lib/traceCore.js`): no free drawing,
   nothing moves by itself, and a finger put down anywhere else is shown where to

@@ -17,9 +17,10 @@ const measure = (box) => ({
 /**
  * A short sentence on one line. The child slides a finger under the words and
  * the line moves along with it. It is said, and its picture opens, only once it
- * has been read. A tap on a word says that word.
+ * has been read. A tap on a word says that word. A `bare` sentence, in a story,
+ * has no lesson of its own and no picture yet.
  */
-export default function ReadStep({ text, lesson, voice, children }) {
+export default function ReadStep({ text, lesson = {}, bare = false, voice, children }) {
   const fit = useStage()
   const { words, pic } = sentenceWords(text, lesson)
   const [read, setRead] = useState(freshRead)
@@ -103,7 +104,7 @@ export default function ReadStep({ text, lesson, voice, children }) {
 
   const panel = done ? (
     <div className="zph-card zph-read is-done" role="status" style={{ '--longest': Math.max(...words.map((w) => w.text.length)) }}>
-      {pic && <Picture name={pic} />}
+      {pic && !bare && <Picture name={pic} />}
       <span className="zph-reading">{text}</span>
     </div>
   ) : (
