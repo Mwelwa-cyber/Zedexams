@@ -337,6 +337,18 @@ describe('the alphabet', () => {
 })
 
 describe('the front page', () => {
+  it('says in words how to leave, and a stage how to go back', () => {
+    open('/admin/zedphonics')
+    // The words are on the screen, not only in a label: an arrow alone was not found.
+    expect(screen.getByRole('link', { name: 'Back to admin' }).textContent).toBe('Back to admin')
+    expect(screen.getByRole('link', { name: 'Back to admin' }).getAttribute('href')).toBe('/admin')
+    expect(screen.getByRole('link', { name: 'ZedExams home' }).getAttribute('href')).toBe('/dashboard')
+    press(/Letter sounds/)
+    expect(screen.getByRole('button', { name: 'Back to the front page' }).textContent).toBe('Back')
+    press('Back to the front page')
+    expect(screen.getByRole('link', { name: 'Back to admin' })).toBeTruthy()
+  })
+
   it('offers the next sound, the alphabet and the stages to come', () => {
     localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(['s', 'a']))
     open('/admin/zedphonics')
