@@ -5,6 +5,68 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-22
+
+### Added
+
+- Lock Listen readings to a plan; download once for offline (#3300)
+
+### Fixed
+
+- One expired-plan pop-up for learners, no contradicting top strips (#3305)
+- Question bank Master Bank readable by teachers only, not learners (#3299)
+- Lock notes when a learner's plan has ended, same check as quizzes (#3297)
+- Readings load from the site in older app builds (#3266)
+
+### Changed
+
+- Free teachers: honest test paper offer, working K25 top-up, right import pop-up (#3315)
+- Learner: show the upgrade pop-up after a win (#3314)
+- Password reset: ask first in Settings, show time and device in the email (#3313)
+- Learner header: no plan label on the free plan (#3312)
+- Notes: "Read from here" starts at the word after the first download (#3311)
+- Notes Listen: highlight words and start from a tapped word again (#3310)
+- Notes: a drawing on each Maths topic, faint maths drawings behind the Maths card, topics in syllabus order (#3309)
+- Fruits and Seeds tap cards: a drawing for every fruit, a little bigger (#3308)
+- Games page: coloured subject groups and a drawn picture for each game (#3307)
+- Add a Report a problem button to every teacher studio (#3306)
+- Lock Zed AI, the AI paper maker and Capture class list for Free teachers (#3304)
+- Stop new accounts giving themselves paid AI credits at sign-up (#3303)
+- Lock teacher Word and PDF downloads to trial, Pro and Max (#3302)
+- AppCheckPing: allow 60s so a cold start doesn't fail the self-test (#3301)
+- Practice quiz: let learners go back to earlier questions (#3298)
+- Android 1.5.9: next Play release after 1.5.7, with the Notes fix (#3291)
+- Read eight more Grade 7 Science notes aloud in Mahenga's voice (#3295)
+- Question of the day widget: answer Today's Quiz on the home screen (#3296)
+- Android reminders: stop wiping them on every app start; own status-bar icon (#3292)
+- App fixes for 1.5.9: downloads save, read-aloud says when it can't, reminders ask for on-time, failed offline save says so (#3294)
+- Fix the status page "Your connection" check in the Android app (#3293)
+- Notes: show each subject once; drop the duplicate Lessons menu link and weak-topic doubles (#3290)
+- Load reCAPTCHA on the home page only once the visitor acts (#3288)
+- Prerender: stop baking render-blocking fonts and lazy CSS into snapshots (#3287)
+- Serve an ARD manifest at /.well-known/ard.json (#3286)
+- Bump the observability group across 1 directory with 2 updates (#3282)
+- Today's plan: picked for each learner, with a reason on every row (#3285)
+- Home page LCP: keep the first paint the largest; size the hero photo (#3284)
+- Bump marked from 18.4.1 to 18.4.2 in the editor group (#3280)
+- Bump i18next-browser-languagedetector (#3281)
+- Bump the functions-minor-and-patch group in /functions with 6 updates (#3279)
+- Smaller first download: stop grouping lazy-only libraries into eager chunks (#3283)
+- Bump the build-tooling group with 2 updates (#3278)
+- Bump react-router-dom from 7.18.7 to 7.18.8 in the react group (#3277)
+- Prerender: stop shipping links to the build machine's preview server (#3275)
+- Sitemap: stop listing the noindex leaderboard; date the new home page (#3276)
+- Home page: keep the prerendered page on screen while the app boots (#3274)
+- Remove the floating WhatsApp button from every page (#3273)
+- Race Zed and Live Challenge: no plan strip over the race (#3272)
+- Games on a computer: Spelling Bee fills its column; race and game screens centred (#3271)
+- Home page hero: use the teacher and learner photo (#3270)
+- Pricing and teachers pages: correct payment methods and plan limits (#3268)
+- Child safety, privacy preferences and status pages: correct out-of-date facts (#3267)
+- Help pages and Your data: correct out-of-date answers, add current features (#3269)
+- Privacy Policy and Terms: correct delete steps and out-of-date facts (#3265)
+- Delete account page: give learner and teacher steps separately (#3264)
+
 ## 2026-12-20
 
 ### Changed
