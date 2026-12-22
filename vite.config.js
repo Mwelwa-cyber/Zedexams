@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
 import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
+import { SHARED_APP_CHUNK, firstLoadIcons, heroiconKey, sharedAppModules } from './scripts/lib/sharedAppChunk.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
 import { BUILD_META_NAME } from './src/utils/buildStamp.js'
@@ -233,6 +234,9 @@ function chunkSizeBudgets({ defaultBudget, budgets }) {
   }
 }
 
+/** The build's one entry, by the id Vite gives it. */
+const ENTRY_HTML = resolve(__dirname, 'index.html')
+
 export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   // Source-map upload to Sentry (empty unless SENTRY_AUTH_TOKEN + org/project
@@ -241,6 +245,9 @@ export default defineConfig(async ({ mode }) => {
   // Emit maps only when we're actually uploading them; 'hidden' keeps the
   // sourceMappingURL comment out of the shipped JS so browsers never fetch them.
   const uploadingSourceMaps = sentryPlugins.length > 0
+  // Worked out once per build, from the finished module graph (manualChunks).
+  let sharedModules
+  let firstIcons
   return {
     plugins: [
       react(),
@@ -436,8 +443,14 @@ export default defineConfig(async ({ mode }) => {
       chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined
+          manualChunks(id, { getModuleInfo }) {
+            // Code the entry shares with lazy pages gets a chunk of its own, so
+            // a change to one page no longer renames ~340 other files that
+            // every returning visitor then downloads again. The npm packages
+            // named below keep their own chunks.
+            sharedModules ??= sharedAppModules(ENTRY_HTML, getModuleInfo)
+            const unnamed = sharedModules.has(id) ? SHARED_APP_CHUNK : undefined
+            if (!id.includes('node_modules')) return unnamed
 
             const normalizedId = id.replace(/\\/g, '/')
 
@@ -521,7 +534,11 @@ export default defineConfig(async ({ mode }) => {
             // next to the page that draws it. One shared 'heroicons-vendor'
             // chunk made every visitor download every icon the app uses (~160
             // kB rendered) before the first page could run.
-            if (normalizedId.includes('/node_modules/@heroicons/')) return undefined
+            // The few the first load itself draws go with the shared app code.
+            if (normalizedId.includes('/node_modules/@heroicons/')) {
+              firstIcons ??= firstLoadIcons(ENTRY_HTML, getModuleInfo)
+              return firstIcons.has(heroiconKey(normalizedId)) ? SHARED_APP_CHUNK : undefined
+            }
 
             // DOCX export + file-saver are only reached from the teacher export
             // flows (worksheet/lesson-plan/scheme-of-work/rubric/notes/assessment
@@ -567,7 +584,7 @@ export default defineConfig(async ({ mode }) => {
             // the chunks that import it. A single catch-all 'vendor' chunk put
             // libraries only lazy pages use (zod, canvg, jszip, qrcode, …,
             // ~850 kB rendered) into the bundle every visitor downloads first.
-            return undefined
+            return unnamed
           },
         },
       },

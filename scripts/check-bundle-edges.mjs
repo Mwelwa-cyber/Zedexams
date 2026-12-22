@@ -51,7 +51,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildGraph, chunksNamed, findPath, hasDirectEdge, withoutEdge } from './lib/bundleGraph.mjs';
+import { buildGraph, chunksNamed, findPath, hasDirectEdge, importersOf, withoutEdge } from './lib/bundleGraph.mjs';
+import { SHARED_APP_CHUNK } from './lib/sharedAppChunk.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = join(ROOT, 'dist', 'assets');
@@ -291,6 +292,23 @@ for (const [key, { why }] of ACKNOWLEDGED) {
   }
 }
 
+/**
+ * No chunk may import the ENTRY. The entry names every lazy page's file, so it
+ * is renamed by any page change; a chunk that imports it is renamed with it,
+ * and every returning visitor downloads both again. See lib/sharedAppChunk.mjs.
+ */
+if (chunksNamed(graph, SHARED_APP_CHUNK).length !== 1) {
+  fail(`expected one "${SHARED_APP_CHUNK}" chunk, found ${chunksNamed(graph, SHARED_APP_CHUNK).length} — see manualChunks in vite.config.js.`);
+}
+const entryImporters = importersOf(graph, 'index');
+if (entryImporters.length) {
+  fail(
+    `${entryImporters.length} chunk(s) import the entry chunk, so every deploy renames them and every returning ` +
+    `visitor downloads them again: ${entryImporters.slice(0, 8).join(', ')}${entryImporters.length > 8 ? ', …' : ''}.\n` +
+    `       Code shared with the entry belongs in "${SHARED_APP_CHUNK}" (scripts/lib/sharedAppChunk.mjs).`,
+  );
+}
+
 if (failures) {
   console.error(`\n${failures} bundle-edge failure(s).`);
   process.exit(1);
@@ -298,5 +316,6 @@ if (failures) {
 
 console.log(
   `ok: ${Object.keys(LIGHT_PAGES).length} light pages checked against ${Object.keys(HEAVY_VENDORS).length} heavy vendors ` +
-  `over ${graph.size} chunks; ${ACKNOWLEDGED.size} known violation(s) recorded, and no new ones`,
+  `over ${graph.size} chunks; ${ACKNOWLEDGED.size} known violation(s) recorded, and no new ones; ` +
+  `${importersOf(graph, SHARED_APP_CHUNK).length} chunks share ${SHARED_APP_CHUNK} and none imports the entry`,
 );

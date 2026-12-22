@@ -129,3 +129,11 @@ export function hasDirectEdge(graph, fromFile, toName) {
 export function chunksNamed(graph, name) {
   return [...graph.keys()].filter((file) => chunkName(file) === name);
 }
+
+/** The names of every chunk that statically imports a chunk named `name`. */
+export function importersOf(graph, name) {
+  return [...graph]
+    .filter(([, targets]) => [...targets].some((target) => chunkName(target) === name))
+    .map(([file]) => chunkName(file))
+    .sort();
+}

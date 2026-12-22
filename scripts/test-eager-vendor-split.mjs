@@ -23,8 +23,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'vite.config.js'), 'utf8')
-const start = src.indexOf('manualChunks(id)')
-if (start === -1) { console.error('manualChunks(id) not found in vite.config.js'); process.exit(1) }
+const start = src.indexOf('manualChunks(id')
+if (start === -1) { console.error('manualChunks(id, …) not found in vite.config.js'); process.exit(1) }
 const body = src.slice(start, src.indexOf('\n          },', start))
 const code = body.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')
 
