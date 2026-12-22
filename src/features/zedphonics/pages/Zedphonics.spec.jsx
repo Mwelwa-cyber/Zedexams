@@ -282,6 +282,17 @@ describe('a lesson', () => {
     expect(screen.queryByRole('button', { name: 'Next sound' })).toBeNull()
   })
 
+  it('teaches three letters with one sound, after the vowel too', () => {
+    open('/admin/zedphonics/lesson/dge')
+    expect(screen.getByRole('main', { name: 'The sound dge, as in bridge' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Three letters, one sound' })).toBeTruthy()
+    next(); next(); next()
+    expect(screen.getByRole('slider', { name: 'Slide slowly: edge' }).getAttribute('aria-valuemax')).toBe('2')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    press('Next sound')
+    expect(screen.getByRole('main', { name: 'The sound tch, as in match' })).toBeTruthy()
+  })
+
   it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
     open('/admin/zedphonics?stage=1')
     press('The next group')
@@ -332,8 +343,8 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds')])
-    expect(stages.getByText('Trigraphs')).toBeTruthy()
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs')])
+    expect(stages.getByText('Other spellings')).toBeTruthy()
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {
