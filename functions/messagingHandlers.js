@@ -88,8 +88,9 @@ exports.buildMessagingHandlers = (deps) => {
       // refused it" — two different outages with two different fixes.
       let stage = "lookup";
       try {
+        let account;
         try {
-          await getAuth().getUserByEmail(email);
+          account = await getAuth().getUserByEmail(email);
         } catch (lookupError) {
           if (lookupError.code === "auth/user-not-found") {
             // No account: do not send, do not reveal. Uniform reply.
@@ -126,10 +127,12 @@ exports.buildMessagingHandlers = (deps) => {
           },
         });
 
-        // When and on what kind of device, so the reader can tell their own
-        // tap from somebody else's.
+        // When, on what kind of device, and whether they were signed in to
+        // THIS account, so the reader can tell their own tap from somebody
+        // else's. `request.auth` is the verified token, not caller input.
         const requestInfo = describePasswordResetRequest({
           headers: request.rawRequest?.headers,
+          signedIn: Boolean(request.auth?.uid) && request.auth.uid === account.uid,
         });
 
         await transporter.sendMail({
