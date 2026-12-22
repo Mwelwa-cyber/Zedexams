@@ -49,6 +49,10 @@ export const PRECACHE_GLOB_IGNORES = [
   '**/AssessmentStudio-*.js',
   '**/LessonPlanStudio-*.js',
   '**/ClassTimetableStudio-*.js',
+  // Zedphonics (src/features/zedphonics) — admin-only while it is being
+  // built, with its own reading font. Take these out when learners get it.
+  '**/Zedphonics-*.{js,css}',
+  '**/andika-*.woff2',
   // Referenced only by the password-reset EMAIL (functions/index.js), which
   // loads it from https://zedexams.com — never by the app itself.
   '**/password-reset-logo.png',

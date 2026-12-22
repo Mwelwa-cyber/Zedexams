@@ -1,0 +1,37 @@
+/**
+ * The tracing shapes: each letter as the strokes a pencil makes, in order.
+ *
+ * `strokes` are drawn in the letter's own units, where 0 is the top of a tall
+ * letter, 50 the top of a small one and 100 the line it stands on; `scale` and
+ * `at` place them in `view`. Widths are given in `view` units.
+ */
+const XHEIGHT = 50
+const BASELINE = 100
+
+const letter = (over) => ({ view: [0, 0, 360, 340], scale: 4, at: [80, -110], guide: 46, ink: 36, ...over })
+
+export const TRACE_LETTERS = Object.freeze({
+  s: letter({ scale: 4.4, at: [96, -160], guide: 40, ink: 32, strokes: ['M36 57C30 47 3 47 3 62C3 78 38 72 38 88C38 104 8 104 0 92'] }),
+  a: letter({ at: [84, -122], strokes: ['M49 64A25 25 0 1 0 49 86', 'M50 50V100'] }),
+  // The mockup's own t, drawn larger, with a curl at the foot.
+  t: letter({
+    view: [0, 18, 354, 372], scale: 1, at: [0, 0], guide: 58, ink: 44, lines: [156, 360],
+    strokes: ['M166 66V308C166 346 190 362 232 354', 'M98 156H248'],
+  }),
+  p: letter({ scale: 2.6, at: [116, -80], guide: 38, ink: 30, strokes: ['M0 50V148', 'M0 66A25 25 0 1 1 0 84'] }),
+  i: letter({ scale: 3.5, at: [166, -52], strokes: ['M4 50V100', 'M4 30H4.01'] }),
+  n: letter({ at: [92, -122], strokes: ['M0 50V100', 'M0 70Q5 50 23 50T44 70V100'] }),
+  c: letter({ at: [80, -122], strokes: ['M46 60A25 25 0 1 0 46 90'] }),
+  m: letter({ scale: 3.9, at: [38, -115], strokes: ['M0 50V100', 'M0 68Q4 50 19 50T37 68V100', 'M37 68Q41 50 56 50T74 68V100'] }),
+})
+
+/** Where a stroke starts, in `view` units: the numbered dot sits there. */
+export function strokeStart(shape, stroke) {
+  const [, x, y] = /^M(-?[\d.]+) (-?[\d.]+)/.exec(stroke)
+  return [Number(x) * shape.scale + shape.at[0], Number(y) * shape.scale + shape.at[1]]
+}
+
+/** The two dotted writing lines, in `view` units: small-letter height and base. */
+export function writingLines(shape) {
+  return shape.lines || [XHEIGHT, BASELINE].map((y) => y * shape.scale + shape.at[1])
+}

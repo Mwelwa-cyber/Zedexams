@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+/* global console, process, document, window */
+/**
+ * Zedphonics in a real browser: does every child's screen fit, and does a
+ * finger work on it?
+ *
+ * The screens turn themselves a quarter on an upright phone and scale to the
+ * room there is (src/features/zedphonics/lib/stageFitCore.js), so jsdom cannot
+ * judge them. This draws the REAL pages, on every size below, and checks that
+ *
+ *   • nothing is cut off, in either direction, on any step of any lesson;
+ *   • an upright phone is turned and a sideways one is not turned again;
+ *   • a word can be read with a finger: slid slowly, slid fast, and built by
+ *     dragging, whichever way the phone is held;
+ *   • the word's picture stays away until it has been read.
+ *
+ * Why not the real route: /admin/zedphonics is behind ProtectedRoute and the
+ * admin MFA gate. The pages, their CSS and the app's built stylesheet are the
+ * real ones; only the signed-in account is a stand-in.
+ *
+ * Needs a real Chromium and a `dist/` build, so it is NOT a `test:*` script.
+ * It runs in the "Build + mobile smoke" CI job. Locally:
+ *     npm run build && npm run smoke:zedphonics
+ * Set ZEDPHONICS_PICTURES=<folder> to keep a picture of each screen.
+ */
+import { createServer } from 'node:http'
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, extname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import esbuild from 'esbuild'
+import puppeteer from 'puppeteer'
+import { LESSONS, lessonSteps } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const PUBLIC = join(ROOT, 'public')
+const ASSETS = join(ROOT, 'dist/assets')
+const PICTURES = process.env.ZEDPHONICS_PICTURES || ''
+
+const SIZES = [
+  { name: 'phone-upright', width: 390, height: 844, touch: true, up: true },
+  { name: 'phone-sideways', width: 844, height: 390, touch: true, up: false },
+  { name: 'small-phone-with-bars', width: 360, height: 560, touch: true, up: true },
+  { name: 'small-phone-sideways-with-bars', width: 640, height: 280, touch: true, up: false },
+  { name: 'tablet-upright', width: 820, height: 1180, touch: true, up: true },
+  { name: 'computer', width: 1366, height: 768, touch: false, up: false },
+  { name: 'computer-large', width: 1920, height: 1000, touch: false, up: false },
+]
+
+const ENTRY = `
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { ZedphonicsAlphabetPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
+createRoot(document.getElementById('root')).render(
+  <BrowserRouter><Routes>
+    <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
+    <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
+    <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
+  </Routes></BrowserRouter>)
+`
+
+async function bundle() {
+  const out = await esbuild.build({
+    stdin: { contents: ENTRY, resolveDir: ROOT, loader: 'jsx' },
+    bundle: true, write: false, outdir: '/out', format: 'iife', jsx: 'automatic', logLevel: 'error',
+    loader: { '.js': 'jsx', '.woff2': 'dataurl' },
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' },
+    plugins: [{
+      name: 'signed-in-account',
+      setup(b) {
+        b.onResolve({ filter: /contexts\/AuthContext$/ }, () => ({ path: 'auth', namespace: 'stand-in' }))
+        b.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({ contents: 'const me = { currentUser: { uid: "smoke" } }; export const useAuth = () => me' }))
+      },
+    }],
+  })
+  const of = (ext) => out.outputFiles.find((f) => f.path.endsWith(ext)).text
+  return { js: of('.js'), css: of('.css') }
+}
+
+const TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' }
+
+/** Serves the page at every /admin/zedphonics path, and the public pictures. */
+function serve({ js, css }) {
+  const app = readdirSync(ASSETS).filter((f) => /^index-.*\.css$/.test(f)).map((f) => readFileSync(join(ASSETS, f), 'utf8')).join('\n')
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/zph.css"></head>
+<body><div id="root"></div><script src="/app.js"></script></body></html>`
+  const made = { '/app.js': [js, 'text/javascript'], '/zph.css': [css, 'text/css'], '/app.css': [app, 'text/css'] }
+  const server = createServer((req, res) => {
+    const { pathname } = new URL(req.url, 'http://x')
+    const [body, type] = made[pathname] || []
+    if (body !== undefined) { res.writeHead(200, { 'content-type': type }); res.end(body); return }
+    const file = join(PUBLIC, pathname)
+    if (extname(pathname)) {
+      const ok = file.startsWith(PUBLIC + sep) && existsSync(file)
+      res.writeHead(ok ? 200 : 404, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' })
+      res.end(ok ? readFileSync(file) : '')
+      return
+    }
+    res.writeHead(200, { 'content-type': 'text/html' })
+    res.end(html)
+  })
+  return new Promise((done) => { server.listen(0, '127.0.0.1', () => done(server)) })
+}
+
+/** Runs in the page: anything drawn outside the window, or spilling out of its own box. */
+function cutOff() {
+  const page = document.querySelector('.zph-page')
+  const scrolls = page.classList.contains('is-wide') && Boolean(document.querySelector('.zph-front'))
+  const W = window.innerWidth
+  const H = window.innerHeight
+  const out = []
+  const name = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')} "${(el.getAttribute('aria-label') || el.textContent || '').slice(0, 30)}"`
+  for (const el of document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph img, .zph svg, .zph .zph-reading, .zph [role="slider"], .zph .zph-note')) {
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height || el.closest('.zph-runner')) continue
+    if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
+  }
+  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title')) {
+    if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth) out.push(`${name(el)} spills ${el.scrollWidth - el.clientWidth}px sideways`)
+    if (el.scrollHeight > el.clientHeight + 6 && el.clientHeight && !el.querySelector('.zph-reading') && !el.classList.contains('zph-reading')) out.push(`${name(el)} spills ${el.scrollHeight - el.clientHeight}px down`)
+  }
+  for (const rail of document.querySelectorAll('.zph-rail')) {
+    const kids = [...rail.children].map((k) => [k.offsetTop, k.offsetTop + k.offsetHeight])
+    if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
+  }
+  // Nothing sits on top of anything else, and every button is big enough for a small finger.
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends')]
+    .filter((el) => !(el.matches('.zph-note') && !el.textContent)).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
+  parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
+    if (a.el.contains(b.el) || b.el.contains(a.el)) return
+    const over = Math.min(Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top))
+    if (over > 3) out.push(`${name(a.el)} and ${name(b.el)} overlap by ${Math.round(over)}px`)
+  }))
+  for (const { el, r } of parts) if (el.matches('button, a') && Math.min(r.width, r.height) < Math.min(40, Math.min(W, H) / 10)) out.push(`${name(el)} is only ${Math.round(Math.min(r.width, r.height))}px`)
+  for (const img of document.querySelectorAll('.zph img')) if (img.complete && !img.naturalWidth) out.push(`${img.getAttribute('src')} did not load`)
+  return out
+}
+
+const settle = (ms) => new Promise((done) => { setTimeout(done, ms) })
+
+async function drag(page, size, from, to) {
+  const steps = 14
+  const at = (i) => [from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]
+  const hand = size.touch
+    ? { down: (p) => page.touchscreen.touchStart(...p), move: (p) => page.touchscreen.touchMove(...p), up: () => page.touchscreen.touchEnd() }
+    : { down: async (p) => { await page.mouse.move(...p); await page.mouse.down() }, move: (p) => page.mouse.move(...p), up: () => page.mouse.up() }
+  await hand.down(at(0))
+  for (let i = 1; i <= steps; i += 1) await hand.move(at(i))
+  await hand.up()
+  await settle(60)
+}
+
+/** The two ends of the line under the word, as the child sees them: left, right. */
+const lineEnds = (page, what) => page.evaluate((selector) => {
+  const up = document.querySelector('.zph-window').dataset.turned === 'yes'
+  const all = [...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect())
+  const a = all[0]
+  const b = all.at(-1)
+  const mid = (r) => (up ? r.left + r.width / 2 : r.top + r.height / 2)
+  return up ? [[mid(a), a.top + 4], [mid(b), b.bottom - 1]] : [[a.left + 4, mid(a)], [b.right - 1, mid(b)]]
+}, what)
+
+async function run(size, browser, base) {
+  const problems = []
+  const page = await browser.newPage()
+  page.on('pageerror', (err) => problems.push(`error on the page: ${err.message}`))
+  await page.setViewport({ width: size.width, height: size.height, deviceScaleFactor: 1, isMobile: size.touch, hasTouch: size.touch })
+  const press = (label) => page.evaluate((want) => {
+    const el = [...document.querySelectorAll('.zph button, .zph a')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim() === want)
+    if (!el) throw new Error(`no button "${want}"`)
+    el.click()
+  }, label)
+  const look = async (what) => {
+    await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
+    await settle(320) // the slide line's own .3s glide
+    for (const p of await page.evaluate(cutOff)) problems.push(`${what}: ${p}`)
+    if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
+  }
+  const open = async (path) => { await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 30_000 }); await page.waitForSelector('.zph-page') }
+  const has = (selector) => page.evaluate((s) => Boolean(document.querySelector(s)), selector)
+
+  await open('/admin/zedphonics')
+  await look('front')
+  const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
+  if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
+  if (size.touch) { await open('/admin/zedphonics?stage=1'); await look('front-letter-sounds') }
+
+  await open('/admin/zedphonics/alphabet')
+  await look('alphabet-a')
+  await drag(page, size, ...(await lineEnds(page, '[data-line]')))
+  if (!(await has('.zph-letter-card.is-done'))) problems.push('alphabet: a finger along the line does not finish the sound')
+  await look('alphabet-a-done')
+  await press('All letters')
+  await look('alphabet-all')
+  for (const letter of ['m', 'o', 'y', 'w']) {
+    await press(letter === 'm' ? 'Capital M and small m' : `${letter.toUpperCase()}${letter}`).catch(async () => {
+      await page.evaluate(() => [...document.querySelectorAll('.zph-letters button')][12].click())
+    })
+    await look(`alphabet-${letter}`)
+    await press('All letters')
+  }
+
+  for (const lesson of LESSONS) {
+    await open(`/admin/zedphonics/lesson/${lesson.sound}`)
+    const steps = lessonSteps(lesson)
+    for (const [n, step] of steps.entries()) {
+      const what = `lesson-${lesson.sound}-${String(n + 1).padStart(2, '0')}-${step.kind}${step.word ? `-${step.word.text}` : ''}`
+      await look(what)
+      if (step.kind === 'trace') {
+        const spot = await page.evaluate(() => { const r = document.querySelector('.zph-trace').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
+        await drag(page, size, [spot[0] - 30, spot[1] - 30], [spot[0] + 30, spot[1] + 30])
+        if (!(await has('[data-ink]'))) problems.push(`${what}: a finger leaves no line`)
+      }
+      if (step.kind === 'slow' || step.kind === 'fast') {
+        if (step.kind === 'fast' && (await has('[data-reveal] .zph-pic'))) problems.push(`${what}: the picture shows before the word is read`)
+        await drag(page, size, ...(await lineEnds(page, '[data-part]')))
+        if (!(await has('.zph-line.is-done'))) problems.push(`${what}: a finger under the word does not read it`)
+        if (step.kind === 'fast' && step.word.pic && !(await has('[data-reveal="open"] .zph-pic'))) problems.push(`${what}: no picture after reading`)
+        await look(`${what}-read`)
+      }
+      if (step.kind === 'make') {
+        for (const letter of step.word.text) {
+          const move = await page.evaluate((c) => {
+            const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }
+            const tile = [...document.querySelectorAll('.zph-tile-space button')].find((b) => b.textContent === c)
+            return [mid(tile), mid(document.querySelector('.zph-slot:not(.is-full)'))]
+          }, letter)
+          await drag(page, size, ...move)
+        }
+        if (!(await has('.zph-cheer'))) problems.push(`${what}: dragging the letters does not build the word`)
+        await look(`${what}-built`)
+      }
+      if (step.kind !== 'done') await press('Next')
+    }
+  }
+  await page.close()
+  return problems
+}
+
+async function main() {
+  if (!existsSync(ASSETS)) throw new Error('no dist/ build: run `npm run build` first')
+  if (PICTURES) mkdirSync(PICTURES, { recursive: true })
+  const server = await serve(await bundle())
+  const browser = await puppeteer.launch({
+    headless: true,
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  })
+  let failed = 0
+  try {
+    // Every size at once, each in a window of its own: most of the time is
+    // spent waiting for a screen to settle, not drawing it.
+    const base = `http://127.0.0.1:${server.address().port}`
+    const results = await Promise.all(SIZES.map(async (size) => {
+      const own = await browser.createBrowserContext()
+      try { return { size, problems: [...new Set(await run(size, own, base))] } } catch (err) { return { size, problems: [`stopped: ${err.message}`] } }
+    }))
+    for (const { size, problems } of results) {
+      if (problems.length) failed += 1
+      console[problems.length ? 'error' : 'log'](`[zedphonics] ${size.name} ${size.width}x${size.height} ${problems.length ? `FAIL\n  - ${problems.join('\n  - ')}` : 'ok'}`)
+    }
+  } finally {
+    await browser.close()
+    server.close()
+  }
+  if (failed) { console.error(`[zedphonics] ${failed} of ${SIZES.length} sizes failed`); process.exitCode = 1 }
+}
+
+main().catch((err) => { console.error(err); process.exitCode = 1 })

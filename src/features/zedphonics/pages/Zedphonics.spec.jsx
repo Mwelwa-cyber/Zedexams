@@ -1,0 +1,143 @@
+/**
+ * Zedphonics as a child meets it: a whole lesson, the alphabet and the front
+ * page. The sums are covered by lib/*.test.js; this is what is on the screen.
+ */
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ZedphonicsAlphabetPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
+
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
+
+const spoken = []
+const open = (path) => render(
+  <MemoryRouter initialEntries={[path]}>
+    <Routes>
+      <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
+      <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
+      <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
+    </Routes>
+  </MemoryRouter>,
+)
+const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
+const next = () => press('Next')
+const arrows = (n) => { for (let i = 0; i < n; i += 1) fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' }) }
+const wait = (ms) => act(() => { vi.advanceTimersByTime(ms) })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  localStorage.clear()
+  spoken.length = 0
+  window.SpeechSynthesisUtterance = function Utterance(text) { this.text = text }
+  window.speechSynthesis = { speak: (u) => spoken.push(u.text), cancel: () => {}, getVoices: () => [{ lang: 'en-GB' }] }
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  delete window.speechSynthesis
+  delete window.SpeechSynthesisUtterance
+})
+
+describe('a lesson', () => {
+  it('goes from hearing t to building sat, and is remembered', () => {
+    open('/admin/zedphonics/lesson/t')
+    expect(screen.getByRole('heading', { name: 'Tap and say it: t, t, t' })).toBeTruthy()
+    // No recording yet: the letter is silent and says so. Never the device voice.
+    press('Hear the sound t')
+    expect(screen.getByText(/Sound to come/)).toBeTruthy()
+    expect(spoken).toEqual([])
+    press('Hear tomato')
+    expect(spoken).toEqual(['tomato'])
+
+    next()
+    expect(screen.getByRole('img', { name: /dotted letter t/ })).toBeTruthy()
+
+    next()
+    press('sun')
+    expect(screen.getByText('Try again')).toBeTruthy()
+    press('tomato')
+    press('tap')
+    expect(screen.getByText('You found them!')).toBeTruthy()
+
+    next()
+    expect(screen.getByRole('heading', { name: 'Listen to the sounds' })).toBeTruthy()
+    next()
+    expect(screen.getByRole('heading', { name: 'Slide slowly' })).toBeTruthy()
+    arrows(3)
+
+    next()
+    expect(screen.getByRole('heading', { name: 'Slide fast and say it' })).toBeTruthy()
+    // Nothing on the page gives the word away until the child has read it.
+    const page = document.body
+    expect(page.querySelector('[data-reveal="open"]')).toBeNull()
+    expect(page.querySelector('[data-reveal] .zph-pic')).toBeNull()
+    arrows(4)
+    expect(page.querySelector('[data-reveal="open"] .zph-pic')).toBeTruthy()
+
+    next()
+    // A wrong letter only says try again; the right ones build the word.
+    press('Letter t')
+    expect(screen.getByText('Try again')).toBeTruthy()
+    press('Letter s'); press('Letter a'); press('Letter t')
+    expect(screen.getByText('You made sat!')).toBeTruthy()
+
+    next()
+    expect(screen.getByRole('heading', { name: 'Well done!' })).toBeTruthy()
+    expect(screen.getByText('You know 1 sound')).toBeTruthy()
+    press('My sounds')
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Letter sounds/ }))
+    expect(screen.getByRole('link', { name: 'The sound t, done' })).toBeTruthy()
+  })
+
+  it('never reads a single letter aloud with the device voice', () => {
+    open('/admin/zedphonics/lesson/s')
+    press('Hear: Tap the letter, and say its sound')
+    next(); next()
+    press('Hear: Which ones start with this sound?')
+    expect(spoken).toHaveLength(2)
+    for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
+  })
+
+  it('sends an unknown sound to the front page', () => {
+    open('/admin/zedphonics/lesson/zz')
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+  })
+})
+
+describe('the alphabet', () => {
+  it('teaches the sound and never the name', () => {
+    open('/admin/zedphonics/alphabet')
+    press('Listen to the sound')
+    expect(screen.getByText(/Sound to come/)).toBeTruthy()
+    arrows(4)
+    // The second sound of a comes by itself.
+    wait(1400)
+    expect(screen.getByRole('slider', { name: 'Slide under the long sound of a' })).toBeTruthy()
+    next()
+    expect(screen.getByText('Letter 2 of 26')).toBeTruthy()
+    expect(spoken).toEqual([])
+  })
+
+  it('shows all 26 and opens any of them', () => {
+    open('/admin/zedphonics/alphabet')
+    press('All letters')
+    expect(screen.getByText('A to Z')).toBeTruthy()
+    press('Capital M and small m')
+    expect(screen.getByText('Letter 13 of 26')).toBeTruthy()
+    press('The letter before')
+    expect(screen.getByText('Letter 12 of 26')).toBeTruthy()
+  })
+})
+
+describe('the front page', () => {
+  it('offers the next sound, the alphabet and the stages to come', () => {
+    localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(['s', 'a']))
+    open('/admin/zedphonics')
+    expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
+    expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
+    const stages = within(screen.getByRole('region', { name: 'My sounds' }))
+    expect(stages.getAllByRole('button')).toHaveLength(1)
+    expect(stages.getByText('Magic e')).toBeTruthy()
+  })
+})

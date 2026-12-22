@@ -1,0 +1,21 @@
+/** The few line icons Zedphonics uses, drawn as in the mockup. */
+const Line = ({ size = 24, width = 2.6, children }) => (
+  <svg
+    width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+  >
+    {children}
+  </svg>
+)
+
+export const CloseIcon = (p) => <Line size={22} width={2.8} {...p}><path d="M6 6l12 12M18 6 6 18" /></Line>
+export const NextIcon = (p) => <Line size={22} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Line>
+export const BackIcon = (p) => <Line size={22} {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></Line>
+export const TickIcon = (p) => <Line size={22} width={3.4} {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Line>
+export const LockIcon = (p) => <Line size={16} {...p}><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Line>
+export const SpeakerIcon = (p) => (
+  <Line width={2.2} {...p}>
+    <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" />
+  </Line>
+)

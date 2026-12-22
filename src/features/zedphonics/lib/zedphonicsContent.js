@@ -1,0 +1,273 @@
+/**
+ * Everything Zedphonics teaches, as data. The screens hold no letters, words or
+ * pictures of their own: a new sound is a new entry here.
+ *
+ * Rules the content keeps (zedphonicsContent.test.js checks each one):
+ *   • a lesson's words use only sounds taught up to and including that lesson;
+ *   • no picture of a word is shown inside its own lesson until the child has
+ *     read it, so it never appears on the hear or find step;
+ *   • the letters come from the alphabet, where pictures show from the start.
+ *
+ * A sound's `slot` names the recording it plays (see recordings.js).
+ */
+
+const VOWELS = new Set(['a', 'e', 'i', 'o', 'u'])
+
+/** `kind` tells apart the sounds one letter can make; '' when it has only one. */
+export const soundSlot = (letter, kind = '') =>
+  `sound:${letter}${kind ? `:${kind.replace(/\s+/g, '-')}` : ''}`
+export const wordSlot = (word) => `word:${word}`
+
+/**
+ * Pictures. `file` is under public/images/zedphonics; `drawing` is a small
+ * outline in WordDrawing.jsx, used until there is a picture for the word.
+ */
+export const PICTURES = Object.freeze({
+  ant: { file: 'ant', say: 'ant' },
+  ape: { file: 'ape', say: 'ape' },
+  apple: { file: 'apple', say: 'apple' },
+  axe: { file: 'axe', say: 'axe' },
+  ball: { file: 'ball', say: 'ball' },
+  bell: { file: 'bell', say: 'bell' },
+  box: { file: 'box', say: 'box' },
+  cake: { file: 'cake', say: 'cake' },
+  cap: { file: 'cap', say: 'cap' },
+  car: { file: 'car', say: 'car' },
+  cat: { file: 'cat', say: 'cat' },
+  city: { drawing: 'city', say: 'city' },
+  cow: { file: 'cow', say: 'cow' },
+  dog: { file: 'dog', say: 'dog' },
+  drum: { file: 'drum', say: 'drum' },
+  eagle: { file: 'eagle', say: 'eagle' },
+  elephant: { file: 'elephant', say: 'elephant' },
+  fan: { file: 'fan', say: 'fan' },
+  fish: { file: 'fish', say: 'fish' },
+  fly: { file: 'fly', say: 'fly' },
+  giraffe: { file: 'giraffe', say: 'giraffe' },
+  goat: { file: 'goat', say: 'goat' },
+  hat: { file: 'hat', say: 'hat' },
+  hen: { file: 'hen', say: 'hen' },
+  icecream: { file: 'icecream', say: 'ice cream' },
+  igloo: { file: 'igloo', say: 'igloo' },
+  insect: { file: 'insect', say: 'insect' },
+  jam: { file: 'jam', say: 'jam' },
+  juice: { file: 'juice', say: 'juice' },
+  key: { file: 'key', say: 'key' },
+  kite: { file: 'kite', say: 'kite' },
+  leaf: { file: 'leaf', say: 'leaf' },
+  lion: { file: 'lion', say: 'lion' },
+  mango: { file: 'mango', say: 'mango' },
+  map: { drawing: 'map', say: 'map' },
+  mat: { drawing: 'mat', say: 'mat' },
+  monkey: { file: 'monkey', say: 'monkey' },
+  moon: { file: 'moon', say: 'moon' },
+  nest: { file: 'nest', say: 'nest' },
+  net: { file: 'net', say: 'net' },
+  ocean: { file: 'wave', say: 'ocean' },
+  orange: { file: 'orange', say: 'orange' },
+  pen: { file: 'pen', say: 'pen' },
+  pin: { drawing: 'pin', say: 'pin' },
+  pot: { file: 'pot', say: 'pot' },
+  quail: { file: 'quail', say: 'quail' },
+  queen: { file: 'queen', say: 'queen' },
+  rabbit: { file: 'rabbit', say: 'rabbit' },
+  rainbow: { file: 'rainbow', say: 'rainbow' },
+  sitting: { drawing: 'sitting', say: 'someone sitting on a stool' },
+  snake: { file: 'snake', say: 'snake' },
+  sun: { file: 'sun', say: 'sun' },
+  tap: { file: 'tap', say: 'tap' },
+  tin: { file: 'tin', say: 'tin' },
+  tomato: { file: 'tomato', say: 'tomato' },
+  tree: { file: 'tree', say: 'tree' },
+  umbrella: { file: 'umbrella', say: 'umbrella' },
+  uniform: { file: 'uniform', say: 'uniform' },
+  van: { file: 'van', say: 'van' },
+  volcano: { file: 'volcano', say: 'volcano' },
+  watch: { file: 'watch', say: 'watch' },
+  well: { file: 'well', say: 'well' },
+  yarn: { file: 'yarn', say: 'yarn' },
+  yoghurt: { file: 'yoghurt', say: 'yoghurt' },
+  zebra: { file: 'zebra', say: 'zebra' },
+  zip: { file: 'zip', say: 'zip' },
+})
+
+export const pictureUrl = (file) => `/images/zedphonics/${file}.webp`
+
+/**
+ * A to Z. Short before long, hard before soft; one sound on the screen at a
+ * time. It teaches each letter's SOUND: letter names are never said or shown.
+ */
+export const ALPHABET = Object.freeze([
+  { letter: 'a', sounds: [{ kind: 'short', pics: ['apple'] }, { kind: 'long', pics: ['ape'] }] },
+  { letter: 'b', sounds: [{ kind: '', pics: ['ball', 'bell'] }] },
+  { letter: 'c', sounds: [{ kind: 'hard', pics: ['cat', 'car'] }, { kind: 'soft', pics: ['city'] }] },
+  { letter: 'd', sounds: [{ kind: '', pics: ['dog', 'drum'] }] },
+  { letter: 'e', sounds: [{ kind: 'short', pics: ['elephant'] }, { kind: 'long', pics: ['eagle'] }] },
+  { letter: 'f', sounds: [{ kind: '', pics: ['fish', 'fan'] }] },
+  { letter: 'g', sounds: [{ kind: 'hard', pics: ['goat'] }, { kind: 'soft', pics: ['giraffe'] }] },
+  { letter: 'h', sounds: [{ kind: '', pics: ['hat', 'hen'] }] },
+  { letter: 'i', sounds: [{ kind: 'short', pics: ['igloo'] }, { kind: 'long', pics: ['icecream'] }] },
+  { letter: 'j', sounds: [{ kind: '', pics: ['juice', 'jam'] }] },
+  { letter: 'k', sounds: [{ kind: '', pics: ['key', 'kite'] }] },
+  { letter: 'l', sounds: [{ kind: '', pics: ['lion', 'leaf'] }] },
+  { letter: 'm', sounds: [{ kind: '', pics: ['mango', 'moon'] }] },
+  { letter: 'n', sounds: [{ kind: '', pics: ['nest', 'net'] }] },
+  { letter: 'o', sounds: [{ kind: 'short', pics: ['orange'] }, { kind: 'long', pics: ['ocean'] }, { kind: 'unusual', pics: ['monkey'] }] },
+  { letter: 'p', sounds: [{ kind: '', pics: ['pen', 'pot'] }] },
+  { letter: 'q', sounds: [{ kind: '', pics: ['queen', 'quail'] }] },
+  { letter: 'r', sounds: [{ kind: '', pics: ['rabbit', 'rainbow'] }] },
+  { letter: 's', sounds: [{ kind: '', pics: ['sun', 'snake'] }] },
+  { letter: 't', sounds: [{ kind: '', pics: ['tomato', 'tree'] }] },
+  { letter: 'u', sounds: [{ kind: 'short', pics: ['umbrella'] }, { kind: 'long', pics: ['uniform'] }] },
+  { letter: 'v', sounds: [{ kind: '', pics: ['volcano', 'van'] }] },
+  { letter: 'w', sounds: [{ kind: '', pics: ['watch', 'well'] }] },
+  { letter: 'x', sounds: [{ kind: '', pics: ['box'] }] },
+  { letter: 'y', sounds: [{ kind: 'at the start', pics: ['yoghurt', 'yarn'] }, { kind: 'at the end', pics: ['fly'] }] },
+  { letter: 'z', sounds: [{ kind: '', pics: ['zebra', 'zip'] }] },
+])
+
+/** How a letter's sound is named to a grown-up: "the short sound of a". */
+export function soundLabel(letter, kind) {
+  if (!kind) return `the sound of ${letter}`
+  if (kind.startsWith('at ')) return `the sound of ${letter} ${kind}`
+  return `the ${kind} sound of ${letter}`
+}
+
+/**
+ * The nine stages, in teaching order. Only a stage with `groups` can be opened;
+ * the others are named so the child sees the road ahead.
+ */
+export const STAGES = Object.freeze([
+  {
+    n: 1,
+    name: 'Letter sounds',
+    icon: 's',
+    tint: 'blue',
+    about: 'The 26 letters, in 4 groups',
+    groups: [
+      { name: 'Group 1', sounds: ['s', 'a', 't', 'p', 'i', 'n', 'c', 'm'] },
+      { name: 'Group 2', sounds: ['o', 'd', 'g', 'k', 'e', 'r'] },
+      { name: 'Group 3', sounds: ['h', 'b', 'u', 'f', 'l', 'j'] },
+      { name: 'Group 4', sounds: ['v', 'w', 'x', 'y', 'z', 'q'] },
+    ],
+  },
+  { n: 2, name: 'CVC words', icon: '', tint: 'yellow', opens: 'Opens after letter sounds' },
+  { n: 3, name: 'Digraphs', icon: 'sh', tint: 'peach', opens: 'Opens after CVC words' },
+  { n: 4, name: 'Blends', icon: 'st', tint: 'blue', opens: 'Opens after digraphs' },
+  { n: 5, name: 'Magic e', icon: 'a_e', tint: 'yellow', opens: 'Opens after blends' },
+  { n: 6, name: 'Vowel teams', icon: 'ai', tint: 'green', opens: 'Opens after magic e' },
+  { n: 7, name: 'R sounds', icon: 'ar', tint: 'peach', opens: 'Opens after vowel teams' },
+  { n: 8, name: 'Trigraphs', icon: 'igh', tint: 'blue', opens: 'Opens after R sounds' },
+  { n: 9, name: 'Other spellings', icon: 'kn', tint: 'green', opens: 'Opens after trigraphs' },
+])
+
+/**
+ * One lesson per sound, in teaching order.
+ *   tile   the picture beside the sound on the front page
+ *   hear   pictures whose names carry the sound
+ *   find   four pictures; `yes` ones start with the sound
+ *   listen the word sounded out for the child
+ *   words  read by the child, one at a time, easiest first: slowly, then fast.
+ *          `pic` opens only after the fast slide; a word with none gets a tick
+ *   make   the word built from its letters
+ * s and a have no word steps: no word can be read with those two sounds alone.
+ */
+export const LESSONS = Object.freeze([
+  {
+    sound: 's', tile: 'sun', hear: ['sun', 'snake'],
+    find: { yes: ['sun', 'snake'], no: ['tomato', 'ant'] },
+  },
+  {
+    sound: 'a', kind: 'short', tile: 'ant', hear: ['ant', 'apple', 'axe'],
+    find: { yes: ['apple', 'ant'], no: ['sun', 'mango'] },
+  },
+  {
+    sound: 't', tile: 'tomato', hear: ['tomato', 'tap', 'tin'],
+    find: { yes: ['tomato', 'tap'], no: ['sun', 'orange'] },
+    listen: 'sat', words: [{ text: 'sat', pic: 'sitting' }], make: 'sat',
+  },
+  {
+    sound: 'p', tile: 'pot', hear: ['pot', 'pen'],
+    find: { yes: ['pen', 'pot'], no: ['sun', 'ant'] },
+    listen: 'pat', words: [{ text: 'pat' }, { text: 'tap', pic: 'tap' }], make: 'tap',
+  },
+  {
+    sound: 'i', kind: 'short', tile: 'insect', hear: ['insect', 'igloo'],
+    find: { yes: ['igloo', 'insect'], no: ['tomato', 'pen'] },
+    listen: 'sit', words: [{ text: 'it' }, { text: 'sit', pic: 'sitting' }], make: 'sit',
+  },
+  {
+    sound: 'n', tile: 'nest', hear: ['nest', 'net'],
+    find: { yes: ['nest', 'net'], no: ['apple', 'pot'] },
+    listen: 'pin', words: [{ text: 'in' }, { text: 'tin', pic: 'tin' }, { text: 'pin', pic: 'pin' }], make: 'pin',
+  },
+  {
+    sound: 'c', kind: 'hard', tile: 'cat', hear: ['car', 'cow', 'cake'],
+    find: { yes: ['car', 'cow'], no: ['sun', 'net'] },
+    listen: 'cat', words: [{ text: 'cat', pic: 'cat' }, { text: 'cap', pic: 'cap' }], make: 'cat',
+  },
+  {
+    sound: 'm', tile: 'mango', hear: ['mango', 'moon', 'monkey'],
+    find: { yes: ['monkey', 'mango'], no: ['car', 'pen'] },
+    listen: 'mat', words: [{ text: 'am' }, { text: 'mat', pic: 'mat' }, { text: 'map', pic: 'map' }], make: 'map',
+  },
+])
+
+export const lessonFor = (sound) => LESSONS.find((l) => l.sound === sound) || null
+
+/**
+ * A word as the sounds a finger slides under, one line each. A later stage can
+ * pass `parts` ("sh", "i", "p"); a plain word is its letters. The colour says
+ * where the sound sits: before the vowel, the vowel, after it.
+ */
+export function wordParts(word) {
+  const parts = Array.isArray(word?.parts) ? word.parts : [...String(word?.text ?? word ?? '')]
+  const vowelAt = parts.findIndex((p) => [...p].some((c) => VOWELS.has(c)))
+  return parts.map((text, i) => ({
+    text,
+    tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
+    slot: soundSlot(text, lessonFor(text)?.kind || ''),
+  }))
+}
+
+/** The letters of a word out of order, never in the order that spells it. */
+export function mixedTiles(parts) {
+  const n = parts.length
+  return parts.map((_, i) => ({ ...parts[(i + n - 1) % n], home: (i + n - 1) % n }))
+}
+
+/** The four cards of the find step, right answers never side by side in a row. */
+export function findCards({ yes, no }) {
+  return [
+    { pic: yes[0], right: true },
+    { pic: no[0], right: false },
+    { pic: no[1], right: false },
+    { pic: yes[1], right: true },
+  ]
+}
+
+/**
+ * A lesson as its steps. `bar` is the mark the step fills in the progress bar:
+ * the slow and the fast slide of one word share a mark.
+ */
+export function lessonSteps(lesson) {
+  const steps = [{ kind: 'hear' }, { kind: 'trace' }, { kind: 'find' }]
+  if (lesson.listen) steps.push({ kind: 'listen', word: { text: lesson.listen } })
+  for (const [i, word] of (lesson.words || []).entries()) {
+    const which = { word, nth: i + 1, of: lesson.words.length }
+    steps.push({ kind: 'slow', ...which }, { kind: 'fast', ...which })
+  }
+  if (lesson.make) steps.push({ kind: 'make', word: { text: lesson.make } })
+  steps.push({ kind: 'done' })
+  let bar = -1
+  return steps.map((s) => {
+    if (s.kind !== 'fast') bar += 1
+    return { ...s, bar }
+  })
+}
+
+/** The next sound to learn: the first lesson not finished, or the first of all. */
+export function nextSound(done) {
+  const left = LESSONS.find((l) => !done.includes(l.sound))
+  return (left || LESSONS[0]).sound
+}

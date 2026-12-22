@@ -160,6 +160,7 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/daily-quiz', label: 'Daily quiz', keywords: 'generator cron runway bank health leaderboard five questions' },
           { to: '/admin/games-seed', label: 'Games seed', keywords: 'games data seed' },
           { to: '/admin/spelling', label: 'Spelling content', keywords: 'spelling words chunks coach approve bank ladder stages tricky' },
+          { to: '/admin/zedphonics', label: 'Zedphonics', keywords: 'phonics letter sounds alphabet reading lessons preview' },
         ],
       },
     ],

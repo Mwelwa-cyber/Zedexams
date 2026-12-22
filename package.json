@@ -962,7 +962,8 @@
     "smoke:dashboard": "node scripts/test-dashboard-responsive.mjs",
     "smoke:zstudy-home": "node scripts/test-zstudy-home-layout.mjs",
     "smoke:games-hub": "node scripts/test-games-hub-layout.mjs",
-    "smoke": "npm run smoke:build && npm run smoke:mobile && npm run smoke:dashboard && npm run smoke:zstudy-home && npm run smoke:games-hub",
+    "smoke:zedphonics": "node scripts/test-zedphonics-layout.mjs",
+    "smoke": "npm run smoke:build && npm run smoke:mobile && npm run smoke:dashboard && npm run smoke:zstudy-home && npm run smoke:games-hub && npm run smoke:zedphonics",
     "android:sync": "vite build && cap sync android",
     "android:open": "cap open android",
     "capacitor:copy:after": "node scripts/strip-note-audio-from-app.mjs",
@@ -1192,7 +1193,9 @@
     "test:payment-input-labels": "node scripts/test-payment-input-labels.mjs",
     "test:demo-trial-results": "node functions/demoTrialResultCore.test.js",
     "test:weak-topic-practice": "node scripts/test-weak-topic-practice.mjs",
-    "test:teacher-guides": "node scripts/test-teacher-guides.mjs"
+    "test:teacher-guides": "node scripts/test-teacher-guides.mjs",
+    "test:zedphonics-content": "node src/features/zedphonics/lib/zedphonicsContent.test.js",
+    "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",
