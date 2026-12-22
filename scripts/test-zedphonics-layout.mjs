@@ -33,7 +33,7 @@ import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
-import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, STAGES, TEAM_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, STAGES, TEAM_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -201,15 +201,16 @@ async function trace(page, size, letter) {
 
 /**
  * The lessons one size goes through: every letter, and a share of the word,
- * two-letter, blend and magic e lessons. Those differ only in their words, so each is read at
+ * two-letter, blend, magic e and vowel team lessons. Those differ only in their words, so each is read at
  * one size, and the ones with the widest words at every size.
  */
 const lessonsFor = (size) => {
   const at = SIZES.indexOf(size)
-  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
+  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
   return [...LESSONS, ...share]
 }
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more'] // mop, which, lamp, sprung, squ itself, them and theme, smoke
+const GLIDE = 320
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch
 
 async function run(size, browser, base) {
   const problems = []
@@ -221,9 +222,10 @@ async function run(size, browser, base) {
     if (!el) throw new Error(`no button "${want}"`)
     el.click()
   }, label)
-  const look = async (what) => {
+  // `still`: how long the screen needs to come to rest. Only the slide line glides (.3s).
+  const look = async (what, still = 80) => {
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
-    await settle(320) // the slide line's own .3s glide
+    await settle(still)
     for (const p of await page.evaluate(cutOff)) problems.push(`${what}: ${p}`)
     if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
   }
@@ -251,7 +253,7 @@ async function run(size, browser, base) {
   await look('alphabet-a')
   await drag(page, size, ...(await lineEnds(page, '[data-line]')))
   if (!(await has('.zph-letter-card.is-done'))) problems.push('alphabet: a finger along the line does not finish the sound')
-  await look('alphabet-a-done')
+  await look('alphabet-a-done', GLIDE)
   await press('All letters')
   await look('alphabet-all')
   for (const letter of ['m', 'o', 'y', 'w']) {
@@ -270,7 +272,7 @@ async function run(size, browser, base) {
       await look(what)
       if (step.kind === 'trace') {
         for (const p of await trace(page, size, lesson.sound)) problems.push(`${what}: ${p}`)
-        await look(`${what}-traced`)
+        await look(`${what}-traced`, GLIDE)
       }
       if (step.kind === 'say') {
         for (let n = 1; n <= 5; n += 1) await press(`Star ${n}`)
@@ -281,7 +283,7 @@ async function run(size, browser, base) {
         await drag(page, size, ...(await lineEnds(page, '[data-part]')))
         if (!(await has('.zph-line.is-done'))) problems.push(`${what}: a finger under the word does not read it`)
         if (step.kind === 'fast' && step.word.pic && !(await has('[data-reveal="open"] .zph-pic'))) problems.push(`${what}: no picture after reading`)
-        await look(`${what}-read`)
+        await look(`${what}-read`, GLIDE)
       }
       if (step.kind === 'make') {
         for (const { text: letter } of wordParts(step.word)) {
@@ -293,7 +295,7 @@ async function run(size, browser, base) {
           await drag(page, size, ...move)
         }
         if (!(await has('.zph-cheer'))) problems.push(`${what}: dragging the letters does not build the word`)
-        await look(`${what}-built`)
+        await look(`${what}-built`, GLIDE)
       }
       if (step.kind === 'all') {
         if (await has('.zph-all .zph-pic')) problems.push(`${what}: a picture shows before its word is tapped`)
@@ -304,7 +306,7 @@ async function run(size, browser, base) {
     }
     const after = soundAfter(lesson.sound)
     if (after) {
-      await press(lesson.family ? 'Next words' : lesson.team || lesson.magic ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
+      await press(lesson.family ? 'Next words' : lesson.team || lesson.magic || lesson.vowels ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
       if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
     }
   }

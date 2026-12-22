@@ -826,6 +826,182 @@ const DRAWINGS = {
       <path d="M36 46H64" stroke="#ffffff" strokeWidth={7} />
     </>
   ),
+  bee: (
+    <>
+      <path d="M44 40C28 34 22 12 36 10C50 8 56 28 52 40Z" fill="#d9e9ff" />
+      <path d="M56 40C52 24 64 6 76 14C86 22 72 40 60 42Z" fill="#d9e9ff" />
+      <path d="M82 58A29 20 0 0 1 24 58A29 20 0 0 1 82 58Z" fill="#ffc542" />
+      <path d="M44 41V75M60 41V75" strokeWidth={9} />
+      <path d="M82 58L93 58M31 53V54" strokeWidth={6} />
+      <path d="M30 44C26 34 20 32 14 34M27 48C20 42 14 42 9 46" />
+      <path d="M27 64Q32 68 36 64" />
+    </>
+  ),
+  feet: (
+    <>
+      <path d="M20 8H40V56C40 66 36 74 38 82C38 92 8 92 8 82C8 72 20 66 20 56Z" fill="#a4511b" />
+      <path d="M60 8H80V56C80 66 92 72 92 82C92 92 62 92 62 82C64 74 60 66 60 56Z" fill="#a4511b" />
+      <path d="M16 82V88M23 83V89M30 83V89M70 83V89M77 83V89M84 82V88" />
+      <path d="M16 6H44V22H16ZM56 6H84V22H56Z" fill="#2f7fe0" />
+    </>
+  ),
+  rain: (
+    <>
+      <path d="M26 52C10 52 8 32 24 30C24 12 50 8 56 22C72 14 84 26 78 34C94 36 92 52 78 52Z" fill="#cfd4ea" />
+      <path d="M26 64L20 78M44 64L38 78M62 64L56 78M80 64L74 78M34 82L30 92M52 82L48 92M70 82L66 92" stroke="#2f7fe0" strokeWidth={6} />
+    </>
+  ),
+  pie: (
+    <>
+      <path d="M12 54H88L78 84H22Z" fill="#cfd4ea" />
+      <path d="M8 54C10 26 32 22 50 22C68 22 90 26 92 54Z" fill="#e0a868" />
+      <path d="M36 34L32 44M50 32V43M64 34L68 44" />
+      <path d="M8 54Q15 62 22 54Q29 62 36 54Q43 62 50 54Q57 62 64 54Q71 62 78 54Q85 62 92 54" fill="#c98a4b" />
+      <path d="M40 14Q36 9 40 4M58 14Q54 9 58 4" stroke="#7c81ad" />
+    </>
+  ),
+  tie: (
+    <>
+      <path d="M12 12L50 26L88 12L78 38L50 26L22 38Z" fill="#ffffff" />
+      <path d="M42 24H58L62 38H38Z" fill="#ef5a5f" />
+      <path d="M40 38H60L70 80L50 96L30 80Z" fill="#ef5a5f" />
+      <path d="M37 56L58 44M33 72L64 54M40 84L67 68" stroke="#ffffff" strokeWidth={4} />
+    </>
+  ),
+  boat: (
+    <>
+      <path d="M50 8V64" strokeWidth={5} />
+      <path d="M55 12C76 24 84 42 84 56H55Z" fill="#ffc542" />
+      <path d="M45 20C34 32 24 44 20 56H45Z" fill="#fff2d6" />
+      <path d="M8 64H92C88 78 80 84 72 84H28C20 84 12 78 8 64Z" fill="#ef5a5f" />
+      <path d="M4 90Q12 82 20 90Q28 98 36 90Q44 82 52 90Q60 98 68 90Q76 82 84 90Q90 96 96 90" stroke="#2f7fe0" strokeWidth={5} />
+    </>
+  ),
+  snow: (
+    <>
+      <path d="M50 8V92M14 29L86 71M14 71L86 29" stroke="#2f7fe0" strokeWidth={6} />
+      <path d="M38 14L50 26L62 14M38 86L50 74L62 86M14 43L30 38L26 22M86 57L70 62L74 78M26 78L30 62L14 57M74 22L70 38L86 43" stroke="#2f7fe0" strokeWidth={6} />
+    </>
+  ),
+  food: (
+    <>
+      <path d="M96 60A46 26 0 0 1 4 60A46 26 0 0 1 96 60Z" fill="#ffffff" />
+      <path d="M80 57A30 16 0 0 1 20 57A30 16 0 0 1 80 57Z" fill="#eef1ff" />
+      <path d="M22 56C22 36 52 34 52 56C46 64 28 64 22 56Z" fill="#fff2d6" />
+      <path d="M50 58C52 44 62 48 64 44C72 44 80 50 78 58C70 66 56 66 50 58Z" fill="#4fbf7a" />
+      <path d="M36 66C38 58 54 58 58 66C52 72 42 72 36 66Z" fill="#c98a4b" />
+      <path d="M36 28Q31 22 36 16M52 28Q47 22 52 16M68 28Q63 22 68 16" stroke="#7c81ad" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M6 24V84H94V24Z" fill="#2f7fe0" />
+      <path d="M50 26C40 14 22 14 12 18V76C24 72 40 72 50 82Z" fill="#ffffff" />
+      <path d="M50 26C60 14 78 14 88 18V76C76 72 60 72 50 82Z" fill="#ffffff" />
+      <path d="M20 32Q32 28 42 35M20 45Q32 41 42 48M20 58Q32 54 42 61M80 32Q68 28 58 35M80 45Q68 41 58 48M80 58Q68 54 58 61" stroke="#7c81ad" />
+    </>
+  ),
+  foot: (
+    <>
+      <path d="M26 24H54V56C62 66 88 66 92 80C92 88 88 90 82 90H28C18 90 20 76 24 66C27 58 26 40 26 24Z" fill="#a4511b" />
+      <path d="M20 8H60V28H20Z" fill="#2f7fe0" />
+      <path d="M72 82V89M80 81V89M64 82V89" />
+    </>
+  ),
+  boy: (
+    <>
+      <path d="M18 96C18 78 32 72 50 72C68 72 82 78 82 96Z" fill="#4fbf7a" />
+      <path d="M42 62H58V78H42Z" fill="#a4511b" />
+      <path d="M20 44C12 42 12 54 21 55M80 44C88 42 88 54 79 55" fill="#a4511b" />
+      <path d="M78 42A28 30 0 0 1 22 42A28 30 0 0 1 78 42Z" fill="#a4511b" />
+      <path d="M22 40C18 2 82 2 78 40C70 26 60 24 50 24C40 24 30 26 22 40Z" fill="#2b2d51" />
+      <path d="M40 44V46M60 44V46" strokeWidth={7} />
+      <path d="M40 57Q50 66 60 57" />
+    </>
+  ),
+  toy: (
+    <>
+      <path d="M8 72V52H24L34 30H66L78 52H92V72Z" fill="#ef5a5f" />
+      <path d="M33 52L40 37H48V52ZM54 37H62L69 52H54Z" fill="#d9e9ff" />
+      <path d="M40 74A13 13 0 0 1 14 74A13 13 0 0 1 40 74Z" fill="#ffc542" />
+      <path d="M86 74A13 13 0 0 1 60 74A13 13 0 0 1 86 74Z" fill="#ffc542" />
+      <path d="M27 74V75M73 74V75" strokeWidth={7} />
+      <path d="M92 62C98 62 98 50 96 44" />
+    </>
+  ),
+  oil: (
+    <>
+      <path d="M40 8H60V20H40Z" fill="#ef5a5f" />
+      <path d="M42 20H58V32C70 38 74 46 74 56V84C74 90 70 94 64 94H36C30 94 26 90 26 84V56C26 46 30 38 42 32Z" fill="#ffc542" />
+      <path d="M26 56H74V80H26Z" fill="#ffffff" />
+      <path d="M50 59C56 67 58 70 56 74C53 78 47 78 44 74C42 70 44 67 50 59Z" fill="#ffc542" />
+    </>
+  ),
+  coin: (
+    <>
+      <path d="M90 50A40 40 0 0 1 10 50A40 40 0 0 1 90 50Z" fill="#ffc542" />
+      <path d="M78 50A28 28 0 0 1 22 50A28 28 0 0 1 78 50Z" fill="#ffdf8f" />
+      <path d="M44 40L52 34V66M42 66H62" strokeWidth={7} />
+    </>
+  ),
+  saw: (
+    <>
+      <path d="M38 32L96 46V56L90 66L84 57L78 67L72 58L66 68L60 59L54 69L48 60L42 70L36 62Z" fill="#cfd4ea" />
+      <path d="M8 34C10 26 34 24 40 30V66C30 74 14 74 8 64C14 54 14 44 8 34Z" fill="#c98a4b" />
+      <path d="M20 40H29V58H20Z" fill="#ffffff" />
+    </>
+  ),
+  paw: (
+    <>
+      <path d="M50 46C66 46 82 66 78 80C74 92 60 86 50 86C40 86 26 92 22 80C18 66 34 46 50 46Z" fill="#c98a4b" />
+      <path d="M26 44A9 12 0 0 1 8 44A9 12 0 0 1 26 44Z" fill="#c98a4b" />
+      <path d="M46 24A9 13 0 0 1 28 24A9 13 0 0 1 46 24Z" fill="#c98a4b" />
+      <path d="M72 24A9 13 0 0 1 54 24A9 13 0 0 1 72 24Z" fill="#c98a4b" />
+      <path d="M92 44A9 12 0 0 1 74 44A9 12 0 0 1 92 44Z" fill="#c98a4b" />
+    </>
+  ),
+  draw: (
+    <>
+      <path d="M8 14H78V90H8Z" fill="#ffffff" />
+      <path d="M18 74C22 46 32 46 36 62C40 78 48 74 50 66" stroke="#2f7fe0" strokeWidth={5} />
+      <path d="M50 66L54 50L80 12L94 22L66 58Z" fill="#ffc542" />
+      <path d="M50 66L54 50L66 58Z" fill="#fff2d6" />
+      <path d="M80 12L86 4L98 13L94 22Z" fill="#ef5a5f" />
+    </>
+  ),
+  launch: (
+    <>
+      <path d="M40 74C36 84 44 86 50 98C56 86 64 84 60 74Z" fill="#ffc542" />
+      <path d="M34 48L16 66V80L36 70ZM66 48L84 66V80L64 70Z" fill="#ef5a5f" />
+      <path d="M50 4C68 18 72 44 64 74H36C28 44 32 18 50 4Z" fill="#ffffff" />
+      <path d="M50 4C58 10 62 18 65 27H35C38 18 42 10 50 4Z" fill="#ef5a5f" />
+      <path d="M59 44A9 9 0 0 1 41 44A9 9 0 0 1 59 44Z" fill="#6cb2ff" />
+    </>
+  ),
+  head: (
+    <>
+      <path d="M38 72H62V94H38Z" fill="#a4511b" />
+      <path d="M14 48C4 46 4 60 15 62M86 48C96 46 96 60 85 62" fill="#a4511b" />
+      <path d="M86 46A36 38 0 0 1 14 46A36 38 0 0 1 86 46Z" fill="#a4511b" />
+      <path d="M14 44C10 -4 90 -4 86 44C76 26 64 22 50 22C36 22 24 26 14 44Z" fill="#2b2d51" />
+      <path d="M37 47V49M63 47V49" strokeWidth={8} />
+      <path d="M36 63Q50 75 64 63" />
+    </>
+  ),
+  thread: (
+    <>
+      <path d="M28 24H72V78H28Z" fill="#b07be0" />
+      <path d="M28 34L72 42M28 46L72 54M28 58L72 66" stroke="#ffffff" />
+      <path d="M20 10H80V24H20ZM20 78H80V92H20Z" fill="#e0a868" />
+      <path d="M72 72C90 74 94 60 88 48" stroke="#b07be0" strokeWidth={5} />
+    </>
+  ),
+  down: (
+    <>
+      <path d="M50 94L84 58H64V8H36V58H16Z" fill="#ff8a3d" />
+      <path d="M44 18V54" stroke="#ffffff" strokeWidth={5} />
+    </>
+  ),
 }
 
 export default function WordDrawing({ name }) {

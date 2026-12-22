@@ -48,7 +48,7 @@ function Today({ sound, voice }) {
  */
 function GroupTiles({ group, done, today }) {
   return (
-    <div className={`zph-sounds ${group.sounds.length > 4 ? '' : 'is-few'} ${group.sounds.some((s) => lessonFor(s)?.blend || lessonFor(s)?.magic) ? 'is-tall' : ''}`} style={{ '--many': group.sounds.length }}>
+    <div className={`zph-sounds ${group.sounds.length > 4 ? '' : 'is-few'} ${stageOf(group.sounds[0]).n > 3 ? 'is-tall' : ''}`} style={{ '--many': group.sounds.length }}>
       {group.sounds.map((sound) => {
         const lesson = lessonFor(sound)
         if (!lesson) {

@@ -61,5 +61,5 @@ export const wideOf = (text) => [...text].reduce((sum, c) => sum + (WIDE[c] || 0
 export function wordSize(parts, w, h, most = 240) {
   const n = parts.length
   const ems = parts.reduce((sum, t) => sum + Math.max(0.6, wideOf(t)), 0)
-  return Math.max(40, Math.round(Math.min(most, (h - 76) / 1.2, (w - 56 - n * 20 - (n - 1) * 12) / ems)))
+  return Math.max(30, Math.round(Math.min(most, (h - 76) / 1.2, (w - 56 - n * 20 - (n - 1) * 12) / ems)))
 }

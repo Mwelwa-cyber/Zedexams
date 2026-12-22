@@ -30,14 +30,18 @@ export const PICTURES = Object.freeze({
   bag: { drawing: 'bag', say: 'bag' },
   ball: { file: 'ball', say: 'ball' },
   bed: { drawing: 'bed', say: 'bed' },
+  bee: { drawing: 'bee', say: 'bee' },
   bell: { file: 'bell', say: 'bell' },
   belt: { drawing: 'belt', say: 'belt' },
   bike: { drawing: 'bike', say: 'bike' },
   bin: { drawing: 'bin', say: 'bin' },
   blanket: { drawing: 'blanket', say: 'blanket' },
   block: { drawing: 'block', say: 'block' },
+  boat: { drawing: 'boat', say: 'boat' },
   bone: { drawing: 'bone', say: 'bone' },
+  book: { drawing: 'book', say: 'book' },
   box: { file: 'box', say: 'box' },
+  boy: { drawing: 'boy', say: 'boy' },
   bread: { drawing: 'bread', say: 'bread' },
   brick: { drawing: 'brick', say: 'brick' },
   brush: { drawing: 'brush', say: 'brush' },
@@ -52,6 +56,7 @@ export const PICTURES = Object.freeze({
   clock: { drawing: 'clock', say: 'clock' },
   cloud: { drawing: 'cloud', say: 'cloud' },
   coffee: { drawing: 'coffee', say: 'coffee' },
+  coin: { drawing: 'coin', say: 'coin' },
   cone: { drawing: 'cone', say: 'cone' },
   cow: { file: 'cow', say: 'cow' },
   crab: { drawing: 'crab', say: 'crab' },
@@ -61,6 +66,8 @@ export const PICTURES = Object.freeze({
   cup: { drawing: 'cup', say: 'cup' },
   desk: { drawing: 'desk', say: 'desk' },
   dog: { file: 'dog', say: 'dog' },
+  down: { drawing: 'down', say: 'down' },
+  draw: { drawing: 'draw', say: 'draw' },
   dress: { drawing: 'dress', say: 'dress' },
   drop: { drawing: 'drop', say: 'drop' },
   drum: { file: 'drum', say: 'drum' },
@@ -69,11 +76,14 @@ export const PICTURES = Object.freeze({
   egg: { drawing: 'egg', say: 'egg' },
   elephant: { file: 'elephant', say: 'elephant' },
   fan: { file: 'fan', say: 'fan' },
+  feet: { drawing: 'feet', say: 'feet' },
   fish: { file: 'fish', say: 'fish' },
   five: { drawing: 'five', say: 'five' },
   flag: { drawing: 'flag', say: 'flag' },
   flute: { drawing: 'flute', say: 'flute' },
   fly: { file: 'fly', say: 'fly' },
+  food: { drawing: 'food', say: 'food' },
+  foot: { drawing: 'foot', say: 'foot' },
   fox: { drawing: 'fox', say: 'fox' },
   fridge: { drawing: 'fridge', say: 'fridge' },
   frog: { drawing: 'frog', say: 'frog' },
@@ -86,6 +96,7 @@ export const PICTURES = Object.freeze({
   grapes: { drawing: 'grapes', say: 'grapes' },
   grass: { drawing: 'grass', say: 'grass' },
   hat: { file: 'hat', say: 'hat' },
+  head: { drawing: 'head', say: 'head' },
   heart: { drawing: 'heart', say: 'heart' },
   hen: { file: 'hen', say: 'hen' },
   hill: { drawing: 'hill', say: 'hill' },
@@ -102,6 +113,7 @@ export const PICTURES = Object.freeze({
   king: { drawing: 'king', say: 'king' },
   kite: { file: 'kite', say: 'kite' },
   lamp: { drawing: 'lamp', say: 'lamp' },
+  launch: { drawing: 'launch', say: 'launch' },
   leaf: { file: 'leaf', say: 'leaf' },
   leg: { drawing: 'leg', say: 'leg' },
   lion: { file: 'lion', say: 'lion' },
@@ -118,9 +130,12 @@ export const PICTURES = Object.freeze({
   nut: { drawing: 'nut', say: 'nut' },
   ocean: { file: 'wave', say: 'ocean' },
   octopus: { drawing: 'octopus', say: 'octopus' },
+  oil: { drawing: 'oil', say: 'oil' },
   orange: { file: 'orange', say: 'orange' },
   pan: { drawing: 'pan', say: 'pan' },
+  paw: { drawing: 'paw', say: 'paw' },
   pen: { file: 'pen', say: 'pen' },
+  pie: { drawing: 'pie', say: 'pie' },
   pig: { drawing: 'pig', say: 'pig' },
   pin: { drawing: 'pin', say: 'pin' },
   plane: { drawing: 'plane', say: 'plane' },
@@ -133,11 +148,13 @@ export const PICTURES = Object.freeze({
   quail: { file: 'quail', say: 'quail' },
   queen: { file: 'queen', say: 'queen' },
   rabbit: { file: 'rabbit', say: 'rabbit' },
+  rain: { drawing: 'rain', say: 'rain' },
   rainbow: { file: 'rainbow', say: 'rainbow' },
   ring: { drawing: 'ring', say: 'ring' },
   rod: { drawing: 'rod', say: 'rod' },
   rope: { drawing: 'rope', say: 'rope' },
   rose: { drawing: 'rose', say: 'rose' },
+  saw: { drawing: 'saw', say: 'saw' },
   scarf: { drawing: 'scarf', say: 'scarf' },
   screen: { drawing: 'screen', say: 'screen' },
   sheep: { drawing: 'sheep', say: 'sheep' },
@@ -154,6 +171,7 @@ export const PICTURES = Object.freeze({
   slide: { drawing: 'slide', say: 'slide' },
   smile: { drawing: 'smile', say: 'smile' },
   snake: { file: 'snake', say: 'snake' },
+  snow: { drawing: 'snow', say: 'snow' },
   sock: { drawing: 'sock', say: 'sock' },
   spider: { drawing: 'spider', say: 'spider' },
   spoon: { drawing: 'spoon', say: 'spoon' },
@@ -168,11 +186,14 @@ export const PICTURES = Object.freeze({
   swing: { drawing: 'swing', say: 'swing' },
   tap: { file: 'tap', say: 'tap' },
   tent: { drawing: 'tent', say: 'tent' },
+  thread: { drawing: 'thread', say: 'thread' },
   three: { drawing: 'three', say: 'three' },
   thumb: { drawing: 'thumb', say: 'thumb' },
+  tie: { drawing: 'tie', say: 'tie' },
   tin: { file: 'tin', say: 'tin' },
   toast: { drawing: 'toast', say: 'toast' },
   tomato: { file: 'tomato', say: 'tomato' },
+  toy: { drawing: 'toy', say: 'toy' },
   tree: { file: 'tree', say: 'tree' },
   truck: { drawing: 'truck', say: 'truck' },
   tub: { drawing: 'tub', say: 'tub' },
@@ -242,7 +263,8 @@ export function soundLabel(letter, kind) {
  * The nine stages, in teaching order. Only a stage with `groups` can be opened;
  * the others are named so the child sees the road ahead. A group's `sounds` are
  * its lessons: letters in stage 1, word endings in stage 2, two letters with
- * one sound in stage 3, blends in stage 4, a vowel and its magic e in stage 5.
+ * one sound in stage 3, blends in stage 4, a vowel and its magic e in stage 5,
+ * one vowel sound with all its spellings in stage 6.
  */
 export const STAGES = Object.freeze([
   {
@@ -310,7 +332,17 @@ export const STAGES = Object.freeze([
       { name: 'More magic e', sounds: ['a_e-more', 'i_e-more', 'o_e-more', 'u_e-oo'] },
     ],
   },
-  { n: 6, name: 'Vowel teams', icon: 'ai', tint: 'green', opens: 'Opens after magic e' },
+  {
+    n: 6,
+    name: 'Vowel teams',
+    icon: 'ai',
+    tint: 'green',
+    about: 'Two letters, one vowel sound',
+    groups: [
+      { name: 'Long sounds', sounds: ['ee', 'ay', 'ie', 'oa', 'oo'] },
+      { name: 'More vowel teams', sounds: ['oo-short', 'ow', 'oi', 'aw', 'ea-short'] },
+    ],
+  },
   { n: 7, name: 'R sounds', icon: 'ar', tint: 'peach', opens: 'Opens after vowel teams' },
   { n: 8, name: 'Trigraphs', icon: 'igh', tint: 'blue', opens: 'Opens after R sounds' },
   { n: 9, name: 'Other spellings', icon: 'kn', tint: 'green', opens: 'Opens after trigraphs' },
@@ -497,7 +529,7 @@ const FAMILIES = {
   ut: 'nut hut cut but',
   ub: 'tub rub cub',
 }
-const WORD_PICTURES = { sit: 'sitting', home: 'house' }
+const WORD_PICTURES = { sit: 'sitting', home: 'house', sea: 'ocean' }
 
 /** "cat hat" as words, each with its picture if there is one. */
 const wordsFrom = (list, sound) => list.split(' ').map((text) => {
@@ -630,7 +662,36 @@ export const MAGIC_LESSONS = Object.freeze(MAGIC.map(({ list, rule, ...lesson })
   }
 }))
 
-const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS]
+/**
+ * Stage 6: vowel teams. From here a lesson is one SOUND with every spelling that
+ * makes it: ee in tree, ea in sea and ie in chief. The first page shows each
+ * spelling with a word (`spellings`), and the words then come one at a time,
+ * easiest first, whatever their spelling. The same letters can make another
+ * sound in another lesson (ow in cow and in snow), so a team plays the
+ * recording of the lesson it is read in. The long and short vowels here are the
+ * alphabet's own sounds, so they share its recordings. `make` is a word of three
+ * parts where the sound has one that is easy.
+ */
+const VOWEL_TEAMS = [
+  { sound: 'ee', slot: soundSlot('e', 'long'), spellings: 'ee:tree ea:sea ie:chief', list: 'see bee tree feet sea chief', make: 'feet' },
+  { sound: 'ay', slot: soundSlot('a', 'long'), spellings: 'ay:day ai:rain', list: 'day say play rain tail', make: 'rain' },
+  { sound: 'ie', slot: soundSlot('i', 'long'), spellings: 'ie:pie', list: 'pie tie lie', make: 'tie' },
+  { sound: 'oa', slot: soundSlot('o', 'long'), spellings: 'oa:boat ow:snow oe:toe', list: 'boat goat toe snow grow', make: 'goat' },
+  { sound: 'oo', slot: soundSlot('oo'), spellings: 'oo:moon ue:blue ew:flew', list: 'zoo moon food blue flew', make: 'moon' },
+  { sound: 'oo-short', slot: soundSlot('oo', 'short'), spellings: 'oo:book', list: 'book look foot good', make: 'look' },
+  { sound: 'ow', spellings: 'ow:cow ou:cloud', list: 'cow now down out cloud', make: 'down' },
+  { sound: 'oi', spellings: 'oi:coin oy:boy', list: 'boy toy joy oil coin', make: 'coin' },
+  { sound: 'aw', spellings: 'aw:saw au:launch', list: 'saw paw jaw draw launch', make: 'paw' },
+  { sound: 'ea-short', slot: soundSlot('e', 'short'), spellings: 'ea:bread', list: 'head bread thread', make: 'bread' },
+]
+
+export const VOWEL_LESSONS = Object.freeze(VOWEL_TEAMS.map(({ list, ...lesson }) => {
+  const words = wordsFrom(list, lesson.sound)
+  const spellings = lesson.spellings.split(' ').map((pair) => { const [text, word] = pair.split(':'); return { text, word } })
+  return { slot: soundSlot(lesson.sound), ...lesson, vowels: true, shown: spellings[0].text, like: spellings[0].word, spellings, words, listen: words[0].text }
+}))
+
+const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS]
 
 export const lessonFor = (sound) => EVERY_LESSON.find((l) => l.sound === sound) || null
 
@@ -648,8 +709,11 @@ export function soundAfter(sound) {
 }
 
 // Letters that go together as one part of a word: qu, two letters with one
-// sound, and blends. The longest come first, so str is never read as st and r.
-const TOGETHER = ['qu', ...[...TEAMS, ...BLENDS].map(({ sound, shown = sound }) => shown)]
+// sound, blends and vowel teams. The longest come first, so str is never read as st and r.
+const TOGETHER = [
+  'qu', ...[...TEAMS, ...BLENDS].map(({ sound, shown = sound }) => shown),
+  ...VOWEL_LESSONS.flatMap(({ spellings }) => spellings.map(({ text }) => text)),
+]
 const PARTS = new RegExp([...new Set(TOGETHER)].sort((a, b) => b.length - a.length).concat('.').join('|'), 'g')
 
 // Letters that do not say their usual sound in a word: th as in this, s as in these.
@@ -664,7 +728,8 @@ const partSlot = (part, word) => {
 /**
  * A word as the parts a finger slides under, one line each: its letters, with
  * sh, qu, st and their like as one. A later stage can pass its own `parts`.
- * With magic e the last part keeps its `quiet` e: cake is c, a, ke.
+ * With magic e the last part keeps its `quiet` e: cake is c, a, ke. A vowel team
+ * says the sound of its own lesson: ow is one sound in cow and another in snow.
  * The colour says where the sound sits: before the vowel, the vowel, after it.
  */
 export function wordParts(word) {
@@ -683,7 +748,7 @@ export function wordParts(word) {
   return parts.map((part, i) => ({
     text: part,
     tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
-    slot: partSlot(part, text),
+    slot: lesson?.vowels && i === vowelAt ? lessonSlot(lesson) : partSlot(part, text),
   }))
 }
 
@@ -708,7 +773,7 @@ export function findCards({ yes, no }) {
  * the slow and the fast slide of one word share a mark.
  */
 export function lessonSteps(lesson) {
-  const together = lesson.team || lesson.blend || lesson.magic
+  const together = lesson.team || lesson.blend || lesson.magic || lesson.vowels
   const sound = together ? lesson.sound : undefined
   const steps = lesson.rule ? [{ kind: 'rule' }] : []
   if (!lesson.family) steps.push({ kind: 'hear' })

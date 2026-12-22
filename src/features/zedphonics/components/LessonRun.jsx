@@ -11,12 +11,18 @@ import MakeStep from './steps/MakeStep'
 import RuleStep from './steps/RuleStep'
 import SayStep from './steps/SayStep'
 import SlideStep from './steps/SlideStep'
+import SpellingsStep from './steps/SpellingsStep'
 import TraceStep from './steps/TraceStep'
 import { TickIcon } from './Icons'
 
 // What a lesson for letters that go together opens with; '' for a single letter.
-const openingOf = ({ team, blend, magic }) =>
-  (team ? 'Two letters, one sound' : blend ? 'Say them close together' : magic ? 'Hear the long sound' : '')
+const openingOf = ({ team, blend, magic, spellings }) => {
+  if (spellings?.length > 1) return `One sound, ${spellings.length === 2 ? 'two' : 'three'} spellings`
+  return team || spellings ? 'Two letters, one sound' : blend ? 'Say them close together' : magic ? 'Hear the long sound' : ''
+}
+
+/** "ee, ea and ie" */
+const listOf = (texts) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts[0])
 
 const titleOf = (step, sound, lesson) => ({
   rule: 'Magic e',
@@ -44,9 +50,10 @@ const spokenOf = (step, lesson) => ({
 const count = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`
 
 /** What the last page lists: every sound known so far, or the words just read. */
-function finishedWith({ family, team, blend, magic, sound, shown = sound, words }, known) {
-  if (family || team || blend || magic) {
-    return { line: !family ? `You can read words with ${shown}` : `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
+function finishedWith({ family, team, blend, magic, spellings, sound, shown = sound, words }, known) {
+  if (family || team || blend || magic || spellings) {
+    const letters = spellings ? listOf(spellings.map((s) => s.text)) : shown
+    return { line: !family ? `You can read words with ${letters}` : `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
   }
   const sounds = known.filter((s) => stageOf(s).n === 1)
   return { line: `You know ${count(sounds.length, 'sound')}`, items: sounds }
@@ -58,7 +65,7 @@ function finishedWith({ family, team, blend, magic, sound, shown = sound, words 
  * after the last one of the stage.
  */
 export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
-  const { sound, shown = sound, family, team, blend, magic } = lesson
+  const { sound, shown = sound, family, team, blend, magic, spellings } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
   const [at, setAt] = useState(0)
@@ -75,12 +82,12 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   let next = <NextButton onClick={() => go(at + 1)} />
   if (finished) {
     next = onNext
-      ? <NextButton onClick={onNext}>{family ? 'Next words' : team || magic ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
+      ? <NextButton onClick={onNext}>{family ? 'Next words' : team || magic || spellings ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
       : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
   }
   const frame = (body, tools = null, tip = '') => (
     <LessonFrame
-      title={titleOf(step, shown, lesson)} say={spokenOf(step, lesson)} voice={voice} note={note || tip} onLeave={onLeave} tools={tools} next={next}
+      title={titleOf(step, shown, lesson)} say={spokenOf(step, lesson)} voice={voice} note={note || (voice.waiting ? '' : tip)} onLeave={onLeave} tools={tools} next={next}
       where={step.of > 1 ? `Word ${step.nth} of ${step.of}` : ''}
       bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
     >
@@ -92,6 +99,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
     case 'rule':
       return frame(<RuleStep rule={lesson.rule} vowel={lesson.vowel} voice={voice} />, null, 'Tap each word to hear it')
     case 'hear':
+      if (spellings) return frame(<SpellingsStep spellings={spellings} slot={slot} voice={voice} />, null, 'Tap a word to hear it')
       return frame(<HearStep letter={shown} slot={slot} pics={lesson.hear} voice={voice} />, null, lesson.like && `As in ${lesson.like}`)
     case 'say':
       return (

@@ -116,6 +116,15 @@
 .zph .zph-hear-pics { flex: none; width: calc(var(--h) * .31); display: flex; flex-direction: column; gap: 10px; }
 .zph .zph-hear-pics button { flex: 1; min-height: 0; padding: 8px; }
 
+/* ── Vowel teams: one sound, a card for each of its spellings ──────────── */
+.zph .zph-spellings { display: flex; gap: 10px; padding: 5px; }
+.zph .zph-spellings .zph-card { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+.zph .zph-spelling { position: relative; flex: 1; min-height: 0; background: #ffe1d3; border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .42), calc(var(--w) * .74 / var(--cards) / var(--ems))); line-height: 1.1; }
+.zph .zph-spelling svg { position: absolute; right: 12px; bottom: 10px; color: var(--blue); }
+.zph .zph-spelling-word { flex: none; min-height: 34%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: min(calc(var(--h) * .18), calc((var(--w) / var(--cards) - 60px) / var(--word-ems))); line-height: 1.2; }
+.zph .zph-spelling-word b { font-weight: 700; color: var(--read); }
+.zph .zph-spelling-word svg { flex: none; color: var(--blue); }
+
 /* ── Magic e ───────────────────────────────────────────────────────────── */
 .zph .zph-quiet { color: var(--muted); }
 .zph .zph-rule { display: flex; flex-direction: column; gap: 12px; padding: 5px; }
@@ -158,8 +167,15 @@
 /* The words of a lesson together: the picture opens beside the word. */
 .zph .zph-all button { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .zph .zph-all.is-two { grid-template-rows: minmax(0, 1fr); }
+/* Five or six words: three across, with the picture over the word. */
+.zph .zph-all.is-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zph .is-six button { flex-direction: column; gap: 2px; }
+.zph .is-six .zph-tick { top: 4px; right: 4px; width: 26px; height: 26px; }
+.zph .is-six .zph-tick svg { width: 18px; height: 18px; }
 .zph .zph-all .zph-reading { font-size: min(calc(var(--h) * .24), calc(var(--w) * .115), calc(var(--w) * var(--room) / var(--ems))); line-height: 1.15; }
 .zph .zph-all .zph-pic { flex: none; width: min(calc(var(--h) * .3), calc(var(--w) * .13)); height: min(calc(var(--h) * .3), calc(var(--w) * .13)); }
+.zph .zph-all.is-six .zph-reading { font-size: min(calc(var(--h) * .16), calc(var(--w) * .24 / var(--ems))); }
+.zph .zph-all.is-six .zph-pic { width: min(calc(var(--h) * .2), calc(var(--w) * .16)); height: min(calc(var(--h) * .2), calc(var(--w) * .16)); }
 
 /* ── Listen ────────────────────────────────────────────────────────────── */
 .zph .zph-part { border-radius: 24px; line-height: 1.2; color: var(--ink); }
