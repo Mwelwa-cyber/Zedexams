@@ -175,6 +175,11 @@
 .zph .zph-done p { font-size: 20px; font-weight: 800; color: var(--muted); }
 .zph .zph-done-sounds { display: flex; flex-wrap: wrap; gap: 8px; }
 .zph .zph-done-sounds span { min-width: 56px; padding: 4px 12px 8px; border-radius: 16px; background: #fff; box-shadow: var(--lift); font-size: 32px; line-height: 1.2; text-align: center; }
+/* The list grows to 26 sounds, and must still fit a small phone beside Zed. */
+.zph .is-many { gap: 6px; }
+.zph .is-many span { min-width: 40px; padding: 2px 8px 5px; border-radius: 12px; font-size: 24px; }
+.zph .is-lots { gap: 5px; }
+.zph .is-lots span { min-width: 32px; padding: 1px 6px 4px; border-radius: 10px; font-size: 18px; }
 
 /* ── The alphabet ──────────────────────────────────────────────────────── */
 .zph .zph-far { height: 10px; border-radius: 99px; background: var(--grey); overflow: hidden; }
