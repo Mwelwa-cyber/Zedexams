@@ -118,7 +118,11 @@
 
 /* ── Trace ─────────────────────────────────────────────────────────────── */
 .zph .zph-trace { overflow: hidden; }
-.zph .zph-trace svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.zph .zph-trace svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+/* The ring that says where the finger goes. */
+.zph .zph-trace-here { transform-box: fill-box; transform-origin: center; animation: zph-here 1.3s ease-in-out infinite; }
+.zph .zph-trace-here.is-lost { animation-duration: .6s; }
+@keyframes zph-here { 50% { transform: scale(1.35); opacity: .45; } }
 
 /* ── Say ───────────────────────────────────────────────────────────────── */
 .zph .zph-say { display: flex; flex-direction: column; gap: 12px; }
@@ -298,6 +302,6 @@
 @keyframes zph-nudge { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(16px); } }
 .zph .is-nudging { animation: zph-nudge 1.7s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .zph .is-nudging { animation: none; }
+  .zph .is-nudging, .zph .zph-trace-here { animation: none; }
   .zph .zph-fill, .zph .zph-runner, .zph .zph-knob { transition: none; }
 }

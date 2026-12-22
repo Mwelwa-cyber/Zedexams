@@ -5,6 +5,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { spotAt, traceStrokes } from '../lib/traceCore'
+import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
 import { ZedphonicsAlphabetPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
 
@@ -51,7 +53,7 @@ describe('a lesson', () => {
     expect(spoken).toEqual(['tomato'])
 
     next()
-    expect(screen.getByRole('img', { name: /dotted letter t/ })).toBeTruthy()
+    expect(screen.getByRole('slider', { name: 'Trace the letter t, from number 1' })).toBeTruthy()
 
     next()
     press('sun')
@@ -163,6 +165,44 @@ describe('a lesson', () => {
     expect(spoken.join(' ')).not.toMatch(/\bsh\b/)
     press('Next sound')
     expect(screen.getByRole('main', { name: 'The sound ch' })).toBeTruthy()
+  })
+
+  it('keeps the tracing on the letter, in the order of its numbers', () => {
+    open('/admin/zedphonics/lesson/d')
+    next()
+    const pad = screen.getByRole('slider', { name: 'Trace the letter d, from number 1' })
+    const [, , w, h] = pad.getAttribute('viewBox').split(' ').map(Number)
+    pad.getBoundingClientRect = () => ({ left: 0, top: 0, width: w, height: h })
+    const touch = (kind, [x, y]) => fireEvent(pad, Object.assign(new MouseEvent(`pointer${kind}`, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1, isPrimary: true }))
+    const inked = () => document.querySelectorAll('[data-ink]').length
+    const [one, two] = traceStrokes(TRACE_LETTERS.d)
+
+    // Number 2 first: nothing is drawn, and it says where to start.
+    touch('down', two.points[0])
+    expect(screen.getByText('Start at number 1')).toBeTruthy()
+    expect(spoken).toEqual(['Start at number 1'])
+    touch('up', two.points[0])
+    expect(inked()).toBe(0)
+
+    // Halfway round, then off the letter: the mark waits on the letter.
+    touch('down', one.points[0])
+    for (let at = 0; at < one.length / 2; at += 10) { const p = spotAt(one, at); touch('move', [p.x, p.y]) }
+    const there = pad.getAttribute('aria-valuenow')
+    expect(Number(there)).toBeGreaterThan(20)
+    touch('move', [5, 5])
+    expect(screen.getByText('Stay on the letter')).toBeTruthy()
+    touch('up', [5, 5])
+    expect(pad.getAttribute('aria-valuenow')).toBe(there)
+
+    // Back on where it was left, up to number 2 and down without lifting.
+    const from = spotAt(one, one.length / 2 - 10)
+    touch('down', [from.x, from.y])
+    for (const s of [one, two]) for (let at = s === one ? one.length / 2 : 0; at <= s.length; at += 10) { const p = spotAt(s, at); touch('move', [p.x, p.y]) }
+    touch('move', two.points.at(-1))
+    expect(screen.getByText('You traced it!')).toBeTruthy()
+    expect([pad.dataset.traced, inked()]).toEqual(['yes', 2])
+    press('Again')
+    expect(inked()).toBe(0)
   })
 
   it('never reads a single letter aloud with the device voice', () => {

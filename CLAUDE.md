@@ -718,6 +718,10 @@ part of its word with one line under it, so splash is spl, a, sh
   `zedphonicsContent.test.js` are the owner's: only sounds already taught, one
   word at a time, easiest first, and no picture of a word before the child has
   read it (the alphabet is the one exception).
+- **Tracing stays on the letter.** The child drags a mark along the letter's own
+  strokes, in the order of their numbers (`lib/traceCore.js`): no free drawing,
+  nothing moves by itself, and a finger put down anywhere else is shown where to
+  start. Stroke order lives in `traceLetters.js`; d goes around, up and down.
 - **Sounds, never letter names.** `lib/recordings.js` is empty until the sounds
   are recorded. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The

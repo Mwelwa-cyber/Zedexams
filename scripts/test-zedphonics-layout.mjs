@@ -10,6 +10,8 @@
  *
  *   • nothing is cut off, in either direction, on any step of any lesson;
  *   • an upright phone is turned and a sideways one is not turned again;
+ *   • a letter can be traced with a finger, from its number 1, and the mark
+ *     never leaves the letter;
  *   • a word can be read with a finger: slid slowly, slid fast, and built by
  *     dragging, whichever way the phone is held;
  *   • the word's picture stays away until it has been read.
@@ -29,6 +31,8 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
+import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
+import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BLEND_LESSONS, LESSONS, STAGES, TEAM_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -162,6 +166,39 @@ const lineEnds = (page, what) => page.evaluate((selector) => {
   return up ? [[mid(a), a.top + 4], [mid(b), b.bottom - 1]] : [[a.left + 4, mid(a)], [b.right - 1, mid(b)]]
 }, what)
 
+/** Traces a letter with a finger, as a child would, and says what went wrong. */
+async function trace(page, size, letter) {
+  const shape = TRACE_LETTERS[letter]
+  const strokes = traceStrokes(shape)
+  const box = await page.evaluate(() => { const r = document.querySelector('.zph-trace svg').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } })
+  const [vx, vy, vw, vh] = shape.view
+  const one = size.up ? Math.min(box.h / vw, box.w / vh) : Math.min(box.w / vw, box.h / vh)
+  // From the letter's own drawing to the screen, a quarter turned on an upright phone.
+  const on = ({ x, y }) => {
+    const [a, b] = [(x - vx - vw / 2) * one, (y - vy - vh / 2) * one]
+    return size.up ? [box.x - b, box.y + a] : [box.x + a, box.y + b]
+  }
+  const hand = size.touch
+    ? { down: (p) => page.touchscreen.touchStart(...p), move: (p) => page.touchscreen.touchMove(...p), up: () => page.touchscreen.touchEnd() }
+    : { down: async (p) => { await page.mouse.move(...p); await page.mouse.down() }, move: (p) => page.mouse.move(...p), up: () => page.mouse.up() }
+  const said = () => page.evaluate(() => ({ done: document.querySelector('.zph-trace svg').dataset.traced === 'yes', ink: document.querySelectorAll('[data-ink]').length }))
+  const out = []
+  // A finger that starts in the corner leaves nothing.
+  await hand.down(on({ x: vx + 8, y: vy + 8 }))
+  await hand.move(on({ x: vx + 30, y: vy + 30 }))
+  await hand.up()
+  if ((await said()).ink) out.push('a finger off the letter leaves a line')
+  for (const s of strokes) {
+    await hand.down(on(spotAt(s, 0)))
+    for (let at = 0; at < s.length; at += 24) await hand.move(on(spotAt(s, at)))
+    await hand.move(on(spotAt(s, s.length)))
+    await hand.up()
+  }
+  await settle(60)
+  if (!(await said()).done) out.push('a finger along the letter does not trace it')
+  return out
+}
+
 /**
  * The lessons one size goes through: every letter, and a share of the word,
  * two-letter and blend lessons. Those differ only in their words, so each is read at
@@ -232,9 +269,8 @@ async function run(size, browser, base) {
       const what = `lesson-${lesson.sound}-${String(n + 1).padStart(2, '0')}-${step.kind}${step.word ? `-${step.word.text}` : ''}`
       await look(what)
       if (step.kind === 'trace') {
-        const spot = await page.evaluate(() => { const r = document.querySelector('.zph-trace').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
-        await drag(page, size, [spot[0] - 30, spot[1] - 30], [spot[0] + 30, spot[1] + 30])
-        if (!(await has('[data-ink]'))) problems.push(`${what}: a finger leaves no line`)
+        for (const p of await trace(page, size, lesson.sound)) problems.push(`${what}: ${p}`)
+        await look(`${what}-traced`)
       }
       if (step.kind === 'say') {
         for (let n = 1; n <= 5; n += 1) await press(`Star ${n}`)
