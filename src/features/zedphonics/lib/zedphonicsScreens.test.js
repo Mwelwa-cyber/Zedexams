@@ -12,7 +12,7 @@ import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './al
 import { ALPHABET } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
-import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath } from './paths.js'
+import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
 import { BIRD_GROUPS } from './birds.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
 import { EVERYDAY_GROUPS, EVERYDAY_WORDS } from './everydayWords.js'
@@ -181,7 +181,7 @@ globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k),
 }
 globalThis.window = { localStorage: globalThis.localStorage }
-const { markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen, readEveryday, writeEveryday } = await import('./progressStore.js')
+const { markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen, readEveryday, writeEveryday, markStory, readStories } = await import('./progressStore.js')
 assert.deepEqual(readDone('one'), [])
 assert.deepEqual(markDone('one', 's'), ['s'])
 assert.deepEqual(markDone('one', 's'), ['s'], 'once is enough')
@@ -273,6 +273,7 @@ store.set('zedexams:zedphonics:birds:one', '{"1":99,"2":"x","3":-4,"5":null}')
 assert.deepEqual([1, 2, 3, 5].map((n) => readBirds('one')[n]), [4, 0, 0, 0], 'a spoilt record is read safely')
 
 // ── What is open ───────────────────────────────────────────────────────────
+assert.deepEqual([storiesPath(), storiesPath('sam')], [`${ZEDPHONICS_BASE}/stories`, `${ZEDPHONICS_BASE}/stories?story=sam`])
 assert.equal(everydayPath(), `${ZEDPHONICS_BASE}/everyday`)
 assert.deepEqual([checkPath(2), stagePath(3), stagePath(1, 2)], [`${ZEDPHONICS_BASE}/check/2`, `${ZEDPHONICS_BASE}?stage=3`, `${ZEDPHONICS_BASE}?stage=1&group=2`])
 assert.deepEqual(readAccess('one'), { passed: 0, allOpen: false, openTo: 1 })
@@ -346,5 +347,11 @@ store.set('zedexams:zedphonics:everyday:one', JSON.stringify({ stars: { is: 99, 
 const broken = readEveryday('one')
 assert.deepEqual([broken.stars.is, broken.stars.nope, broken.missed, broken.days, broken.last], [KNOWN, undefined, [], 0, ''])
 assert.equal(wordsOn(broken, 'd1').length, A_DAY)
+
+// The stories that were read, each once and in the order of the shelf.
+assert.deepEqual(readStories('one'), [])
+markStory('one', 'ted')
+assert.deepEqual(markStory('one', 'sam'), ['sam', 'ted'])
+assert.deepEqual([markStory('one', 'sam'), markStory('one', 'nobody'), readStories('two')], [['sam', 'ted'], ['sam', 'ted'], []])
 
 console.log('zedphonics screens: all assertions passed')

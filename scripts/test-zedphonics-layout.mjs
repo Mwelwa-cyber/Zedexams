@@ -37,6 +37,7 @@ import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.j
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
 import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
+import { STORIES, storySteps, withGap } from '../src/features/zedphonics/lib/stories.js'
 import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
 import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
@@ -58,7 +59,7 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
@@ -66,6 +67,7 @@ createRoot(document.getElementById('root')).render(
     <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
     <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
     <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
+    <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
 `
@@ -141,7 +143,7 @@ function cutOff() {
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
-  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds, .zph .zph-day, .zph .zph-day-line, .zph .zph-day-words, .zph .zph-marks, .zph .zph-card > .zph-day-stars, .zph .zph-day-back')]
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds, .zph .zph-day, .zph .zph-day-line, .zph .zph-day-words, .zph .zph-marks, .zph .zph-card > .zph-day-stars, .zph .zph-day-back, .zph .zph-tip, .zph .zph-scene, .zph .zph-story-page > .zph-reading, .zph .zph-finish-line > span, .zph .zph-story-end img')]
     .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line, .zph-flock')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
@@ -327,6 +329,37 @@ async function practiseWords(page, size, { open, look, press }) {
   await look('front-practised')
   return problems
 }
+
+/** Each story from its cover to its end, read with a finger. */
+async function readStoriesThrough(page, size, { open, look, press, has }) {
+  const problems = []
+  await open('/admin/zedphonics/stories')
+  await look('stories')
+  for (const story of STORIES) {
+    await open(`/admin/zedphonics/stories?story=${story.id}`)
+    for (const [n, step] of storySteps(story).entries()) {
+      const what = `story-${story.id}-${n + 1}-${step.kind}`
+      await look(what)
+      if (step.kind === 'read') {
+        await drag(page, size, ...(await lineEnds(page, '.zph-read')))
+        if (!(await has('.zph-read.is-done'))) problems.push(`${what}: a finger under the words does not read them`)
+        if (await has('.zph-pic')) problems.push(`${what}: the picture shows before the story is read`)
+        await look(`${what}-read`)
+      }
+      if (step.kind === 'finish') {
+        const { end } = withGap(step.text)
+        await press(`The word ${story.ends[step.i].find((w) => w !== end)}`)
+        await look(`${what}-near`)
+        await press(`The word ${end}`)
+        await look(`${what}-right`)
+      }
+      if (step.kind !== 'end') await press('Next')
+    }
+    await press('Finish')
+  }
+  await look('stories-read')
+  return problems
+}
 const PHOTOS = ['phone-upright', 'computer']
 const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
 
@@ -410,6 +443,8 @@ async function run(size, browser, base) {
   for (const p of await playBirds(page, size, { open, look, press })) problems.push(p)
 
   for (const p of await practiseWords(page, size, { open, look, press })) problems.push(p)
+
+  for (const p of await readStoriesThrough(page, size, { open, look, press, has })) problems.push(p)
 
   // The quick check: one with every question in it, passed; then a short one that isn't.
   await open('/admin/zedphonics/check/9')

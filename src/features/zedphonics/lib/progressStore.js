@@ -1,11 +1,12 @@
 /**
- * Which lessons, birds games, everyday words and quick checks have been finished, kept on this device only and
+ * Which lessons, birds games, everyday words, stories and quick checks have been finished, kept on this device only and
  * apart for each signed-in account. Nothing is written to the database in this first part.
  */
 import { readArray, readJson, readPositiveInt, writeJson } from '../../../shared/utils/safeStorage.js'
 import { BIRD_GROUPS } from './birds.js'
 import { A_DAY, KNOWN, NO_DAYS } from './everydayCore.js'
 import { EVERYDAY_WORDS } from './everydayWords.js'
+import { STORIES } from './stories.js'
 import { STAGES, lessonFor } from './zedphonicsContent.js'
 
 const keyFor = (uid) => `zedexams:zedphonics:done:${uid || 'guest'}`
@@ -38,6 +39,22 @@ export function markBirds(uid, n, at) {
   const next = { ...saved, [n]: at + 1 }
   writeJson(birdsKey(uid), next)
   return next
+}
+
+const storiesKey = (uid) => `zedexams:zedphonics:stories:${uid || 'guest'}`
+
+/** The short stories read to the end. */
+export const readStories = (uid) => {
+  const saved = readArray(storiesKey(uid))
+  return STORIES.map((s) => s.id).filter((id) => saved.includes(id))
+}
+
+/** Marks a story read and returns them all. */
+export function markStory(uid, id) {
+  const read = readStories(uid)
+  if (read.includes(id)) return read
+  writeJson(storiesKey(uid), [...read, id])
+  return readStories(uid)
 }
 
 const passedKey = (uid) => `zedexams:zedphonics:passed:${uid || 'guest'}`
