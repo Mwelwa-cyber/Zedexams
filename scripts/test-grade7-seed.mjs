@@ -39,8 +39,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('86 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 13 Technology Studies), 85 quiz banks', () => {
-  assert(bundle.notes.length === 86, `notes=${bundle.notes.length}`)
+test('92 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 19 Technology Studies), 91 quiz banks', () => {
+  assert(bundle.notes.length === 92, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -52,9 +52,10 @@ test('86 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 13
   // Grade 7 Maths: one note for each Fractions row (Unit 1) and each
   // Ratio and Proportion row (Unit 4) on the plan.
   assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
-  // Grade 7 Technology Studies: the six notes of 7.1 Drawing and the seven of 7.3 Calculator.
-  assert(bySubject['Technology Studies'] === 13, `Technology Studies=${bySubject['Technology Studies']}`)
-  assert(Object.keys(bundle.quizzes).length === 85, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // Grade 7 Technology Studies: the six notes of 7.1 Drawing, the six
+  // of Construction (7.2 Materials) and the seven of 7.3 Calculator.
+  assert(bySubject['Technology Studies'] === 19, `Technology Studies=${bySubject['Technology Studies']}`)
+  assert(Object.keys(bundle.quizzes).length === 91, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -64,7 +65,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (823 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (914 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -74,10 +75,10 @@ test('every quiz item converts cleanly — no dropped questions (823 total)', ()
       total++
     }
   }
-  assert(total === 823, `expected 823 questions, got ${total}`)
+  assert(total === 914, `expected 914 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (85)', () => {
+test('each quiz-linked note references an existing quiz bank (91)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -87,7 +88,7 @@ test('each quiz-linked note references an existing quiz bank (85)', () => {
       }
     }
   }
-  assert(linked === 85, `expected 85 linked, got ${linked}`)
+  assert(linked === 91, `expected 91 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -397,6 +398,45 @@ for (const [key, title] of [
     // An app that has not updated drops the drawing explorer, so a still picture must stand in for it.
     assert(n.blocks.some((b) => b.type === 'viewslab' && b.replaces.length > 0), 'no still picture for older apps')
     const pictures = n.blocks.flatMap((b) => [b.url, ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
+    for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
+    for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
+      assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
+    }
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    assert(n.blocks.find((b) => b.type === 'quiz').quizKey === title, 'the quiz block must point at this note\'s own bank')
+    assert(bundle.quizzes[title].length >= 10, 'expected ten or more quiz questions')
+  })
+}
+
+// Grade 7 Technology Studies, Construction (syllabus 7.2 Materials): the notes
+// where the learner watches a joint being made, sorts, orders and taps.
+for (const [key, title] of [
+  ['g7tech_n_2_1', '2.1 Joining Materials'],
+  ['g7tech_n_2_2', '2.2 Butt Joint'],
+  ['g7tech_n_2_3', '2.3 Lapped Joint (Lap Joint)'],
+  ['g7tech_n_2_4', '2.4 Joining Materials by Nailing and with Screws'],
+  ['g7tech_n_2_5', '2.5 Building Materials'],
+  ['g7tech_n_2_6', '2.6 Methods of Burning Clay Bricks'],
+]) {
+  test(`Technology Studies ${title} is a hands-on reader-format note with checks and a quiz`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled (its topic row opens it by this title)`)
+    assert(n.subject === 'Technology Studies' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('glossary') && types.includes('objectives'), 'expected a glossary and objectives')
+    const ids = n.blocks.map((b) => b.id)
+    assert(new Set(ids).size === ids.length, 'two blocks share an id')
+    const hands = n.blocks.filter((b) => b.type === 'handson')
+    assert(hands.length >= 2, `expected two or more hands-on cards, got ${hands.length}`)
+    for (const b of hands) {
+      // An app that has not updated drops these cards, so a picture, list or table stands in.
+      assert(b.replaces.length > 0, `${b.id} has nothing for older apps`)
+      for (const r of b.replaces) assert(ids.includes(r), `${b.id} replaces missing block ${r}`)
+    }
+    const pictures = n.blocks.flatMap((b) => [b.url, ...(b.frames || []).map((f) => f.url), ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
     for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
     for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
       assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')

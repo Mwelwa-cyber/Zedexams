@@ -28,6 +28,8 @@ export const READER_BLOCK_TYPES = [
   'viewslab',
   // The calculator that works (Grade 7 Technology Studies 7.3).
   'calclab',
+  // Hands-on cards (Construction): steps in pictures, sorting, ordering, tap the place.
+  'handson',
 ]
 
 /** True when a study note should render through the new ReaderEngine. */
@@ -312,7 +314,7 @@ export function readerMeta(blocks) {
   for (const b of blocks || []) {
     if (!b) continue
     if (b.type === 'heading' && (b.level ?? 2) === 2) sections += 1
-    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab'].includes(b.type)) interactive += 1
+    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson'].includes(b.type)) interactive += 1
     const texts = [b.text, b.q, b.caption, ...(b.items || []), ...(b.lines || [])]
     for (const t of texts) if (typeof t === 'string') words += t.split(/\s+/).filter(Boolean).length
   }

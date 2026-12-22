@@ -73,6 +73,7 @@ export const STUDY_BLOCK_LABELS = {
   proportionlab: '📈 Proportion explorer',
   viewslab: '📐 Drawing explorer',
   calclab: '🧮 Calculator card',
+  handson: '🛠️ Hands-on card',
 }
 
 export const STUDY_BLOCK_TYPES = Object.keys(STUDY_BLOCK_LABELS)
@@ -195,6 +196,7 @@ export function newStudyBlock(type) {
     case 'proportionlab': return { id: uid(), type, mode: 'direct', title: '', lead: '', k: 12, x: { label: 'Packets', values: [1, 2, 3, 4, 5, 6] }, y: { label: 'Cost (K)', prefix: 'K ', money: true }, start: 1, say: '{x} packets cost K {y}.', graph: true, replaces: [] }
     case 'viewslab': return { id: uid(), type, mode: 'explore', solid: 'lblock', angle: 'first', title: '', lead: '', ask: '', options: [], correctNote: '', replaces: [] }
     case 'calclab': return { id: uid(), type, mode: 'use', look: 'computer', start: 'standard', title: '', lead: '', end: '', replaces: [] }
+    case 'handson': return { id: uid(), type, mode: 'order', title: '', lead: '', frames: [], groups: [], items: [], steps: ['First step', 'Second step', 'Third step'], url: '', alt: '', spots: [], asks: [], correctNote: '', replaces: [] }
     case 'tapexplore': return { id: uid(), type, prompt: 'Tap each part to find out what it does.', items: [{ key: 'part-1', name: 'Part one', url: '', role: 'What this part does.', parts: '' }, { key: 'part-2', name: 'Part two', url: '', role: 'What this part does.', parts: '' }] }
     case 'flow':       return { id: uid(), type, steps: [{ text: 'First step', note: '' }, { text: 'Second step', note: '' }] }
     case 'startend':   return { id: uid(), type, startLabel: 'STARTS IN', endLabel: 'ENDS IN', start: 'Where it starts', end: 'Where it ends' }
