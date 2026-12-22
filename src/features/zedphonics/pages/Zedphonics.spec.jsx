@@ -125,6 +125,28 @@ describe('a lesson', () => {
     expect(screen.getByText('You made quiz!')).toBeTruthy()
   })
 
+  it('reads words with one ending, and shows them together only at the end', () => {
+    open('/admin/zedphonics/lesson/at')
+    expect(screen.getByRole('heading', { name: 'Listen to the sounds' })).toBeTruthy()
+    for (const word of ['cat', 'hat', 'mat', 'rat']) {
+      next()
+      expect(screen.getByRole('slider', { name: `Slide slowly: ${word}` })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Read them all' })).toBeNull()
+      next()
+      expect(document.querySelector('[data-reveal] .zph-pic')).toBeNull()
+    }
+    next(); next()
+    expect(screen.getByRole('heading', { name: 'Read them all' })).toBeTruthy()
+    expect(document.querySelector('.zph-all .zph-pic')).toBeNull()
+    for (const word of ['cat', 'hat', 'mat', 'rat']) press(`Read ${word}`)
+    expect(screen.getByText('You read them all!')).toBeTruthy()
+    expect(document.querySelectorAll('.zph-all .zph-pic')).toHaveLength(3)
+    next()
+    expect(screen.getByText('You read 4 words')).toBeTruthy()
+    press('Next words')
+    expect(screen.getByRole('main', { name: 'Words with an' })).toBeTruthy()
+  })
+
   it('never reads a single letter aloud with the device voice', () => {
     open('/admin/zedphonics/lesson/s')
     press('Hear: Tap the letter, and say its sound')
@@ -184,7 +206,18 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button')).toHaveLength(1)
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words'])
     expect(stages.getByText('Magic e')).toBeTruthy()
+  })
+
+  it('opens the words, and gives a set its picture only once it has been read', () => {
+    localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify([...LESSONS.map((l) => l.sound), 'at']))
+    open('/admin/zedphonics')
+    expect(screen.getByRole('heading', { name: 'Today\u2019s words' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/an')
+    press('CVC words')
+    expect(screen.getByText('1 of 20 sets of words done')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Words with at, done' }).querySelector('.zph-pic')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Words with an, next' }).querySelector('.zph-pic')).toBeNull()
   })
 })

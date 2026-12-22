@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
 import { ZEDPHONICS_EXIT, alphabetPath, lessonPath } from '../lib/paths'
-import { ALPHABET, LESSONS, STAGES, lessonFor, nextSound, soundSlot } from '../lib/zedphonicsContent'
+import { ALPHABET, STAGES, lessonFor, lessonName, nextSound, soundSlot, stageOf } from '../lib/zedphonicsContent'
 import { BackIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
 import { Note } from './LessonFrame'
 import LetterPair from './LetterPair'
@@ -22,15 +22,18 @@ const StageIcon = ({ stage }) => (
 )
 
 function Today({ sound, voice }) {
+  const lesson = lessonFor(sound)
   return (
     <section className="zph-card zph-today">
       <div className="zph-today-letter zph-reading" aria-hidden="true">{sound}</div>
       <div className="zph-today-go">
         <div className="zph-today-name">
-          <h2>Today&apos;s sound</h2>
-          <button type="button" className="zph-round is-say" aria-label={`Hear today's sound, ${sound}`} onClick={() => voice.sound(soundSlot(sound, lessonFor(sound).kind))}>
-            <SpeakerIcon />
-          </button>
+          <h2>{lesson.family ? 'Today\u2019s words' : 'Today\u2019s sound'}</h2>
+          {!lesson.family && (
+            <button type="button" className="zph-round is-say" aria-label={`Hear today's sound, ${sound}`} onClick={() => voice.sound(soundSlot(sound, lesson.kind))}>
+              <SpeakerIcon />
+            </button>
+          )}
         </div>
         <Link className="zph-next" to={lessonPath(sound)}><NextIcon />Start</Link>
       </div>
@@ -38,10 +41,13 @@ function Today({ sound, voice }) {
   )
 }
 
-/** One letter group: open sounds as pictures, sounds still to be built as plain letters. */
+/**
+ * One group's lessons. A letter wears its picture from the start; words get
+ * theirs once they have been read, because a picture gives the word away.
+ */
 function GroupTiles({ group, done, today }) {
   return (
-    <div className="zph-sounds" style={{ '--many': group.sounds.length }}>
+    <div className={`zph-sounds ${group.sounds.length > 4 ? '' : 'is-few'}`} style={{ '--many': group.sounds.length }}>
       {group.sounds.map((sound) => {
         const lesson = lessonFor(sound)
         if (!lesson) {
@@ -56,10 +62,10 @@ function GroupTiles({ group, done, today }) {
         return (
           <Link
             key={sound} to={lessonPath(sound)} className={`zph-sound ${known ? 'is-known' : sound === today ? 'is-today' : ''}`}
-            aria-label={`The sound ${sound}${known ? ', done' : sound === today ? ', next' : ''}`}
+            aria-label={`${lessonName(lesson)}${known ? ', done' : sound === today ? ', next' : ''}`}
           >
             <span className="zph-reading">{sound}</span>
-            <Picture name={lesson.tile} />
+            {(known || !lesson.family) && <Picture name={lesson.tile} />}
             {known && <span className="zph-tick"><TickIcon size={16} /></span>}
           </Link>
         )
@@ -80,23 +86,66 @@ function GroupPicker({ stage, at, onPick }) {
   )
 }
 
+/** A stage's groups, opened at the one with the next lesson in it. */
+function useGroup(stage, today) {
+  const [at, setAt] = useState(() => Math.max(0, stage.groups.findIndex((g) => g.sounds.includes(today))))
+  return [stage.groups[at], <GroupPicker key="pick" stage={stage} at={at} onPick={setAt} />]
+}
+
+function countDone(stage, done) {
+  const all = stage.groups.flatMap((g) => g.sounds)
+  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${stage.n === 1 ? 'sounds' : 'sets of words'} done`
+}
+
+/** An open stage on a computer: a card on the front page. */
+function StageCard({ stage, done, today }) {
+  const [group, picker] = useGroup(stage, today)
+  return (
+    <section className="zph-card zph-stage-open" aria-label={stage.n === 1 ? 'My sounds' : 'My words'}>
+      <div className="zph-stage-head">
+        <StageIcon stage={stage} />
+        <span className="zph-row-words"><b>{stage.name}</b><small>{countDone(stage, done)}</small></span>
+        {picker}
+      </div>
+      <GroupTiles group={group} done={done} today={today} />
+    </section>
+  )
+}
+
+/** An open stage on a phone or tablet: a page of its own. */
+function StagePage({ stage, done, today, onBack }) {
+  const [group, picker] = useGroup(stage, today)
+  return (
+    <>
+      <div className="zph-rail">
+        <div className="zph-rail-top">
+          <button type="button" className="zph-round" aria-label="Back to the front page" onClick={onBack}><BackIcon /></button>
+        </div>
+        <StageIcon stage={stage} />
+        <h1 className="zph-title">{stage.name}</h1>
+        <span className="zph-where">{countDone(stage, done)}</span>
+      </div>
+      <div className="zph-mid zph-stage-page">
+        {picker}
+        <GroupTiles group={group} done={done} today={today} />
+      </div>
+    </>
+  )
+}
+
 /**
  * The Zedphonics front page: today's sound, the alphabet and the nine stages.
  * On a phone a stage opens as its own page (`open`); a computer has the room to
- * show it all at once.
+ * show one stage opened on the page itself.
  */
 export default function FrontPage({ done, open, onOpen }) {
   const { wide } = useStage()
   const voice = useVoice()
   const today = nextSound(done)
-  const [group, setGroup] = useState(() => {
-    const at = STAGES[0].groups.findIndex((g) => g.sounds.includes(today))
-    return Math.max(0, at)
-  })
-  const count = `${done.length} of ${LESSONS.length} sounds done`
+  const openStage = STAGES.find((s) => s.n === open && s.groups)
 
   if (wide) {
-    const [first, ...later] = STAGES
+    const shown = openStage || stageOf(today)
     return (
       <div className="zph-front">
         <div className="zph-front-top">
@@ -116,42 +165,24 @@ export default function FrontPage({ done, open, onOpen }) {
           </span>
           <NextIcon size={24} />
         </Link>
-        <section className="zph-card zph-stage-open" aria-label="My sounds">
-          <div className="zph-stage-head">
-            <StageIcon stage={first} />
-            <span className="zph-row-words"><b>{first.name}</b><small>{count}</small></span>
-            <GroupPicker stage={first} at={group} onPick={setGroup} />
-          </div>
-          <GroupTiles group={first.groups[group]} done={done} today={today} />
-        </section>
+        <StageCard key={shown.n} stage={shown} done={done} today={today} />
         <ul className="zph-later">
-          {later.map((s) => (
-            <li key={s.n}><StageIcon stage={s} /><span className="zph-row-words"><b>{s.name}</b><small>{s.opens}</small></span><LockIcon size={20} /></li>
-          ))}
+          {STAGES.filter((s) => s !== shown).map((s) => {
+            const words = <><StageIcon stage={s} /><span className="zph-row-words"><b>{s.name}</b><small>{s.opens || s.about}</small></span></>
+            return (
+              <li key={s.n}>
+                {s.groups
+                  ? <button type="button" className="is-open" onClick={() => onOpen(s.n)}>{words}<NextIcon size={20} /></button>
+                  : <div>{words}<LockIcon size={20} /></div>}
+              </li>
+            )
+          })}
         </ul>
       </div>
     )
   }
 
-  const stage = STAGES.find((s) => s.n === open && s.groups)
-  if (stage) {
-    return (
-      <>
-        <div className="zph-rail">
-          <div className="zph-rail-top">
-            <button type="button" className="zph-round" aria-label="Back to the front page" onClick={() => onOpen(null)}><BackIcon /></button>
-          </div>
-          <StageIcon stage={stage} />
-          <h1 className="zph-title">{stage.name}</h1>
-          <span className="zph-where">{count}</span>
-        </div>
-        <div className="zph-mid zph-stage-page">
-          <GroupPicker stage={stage} at={group} onPick={setGroup} />
-          <GroupTiles group={stage.groups[group]} done={done} today={today} />
-        </div>
-      </>
-    )
-  }
+  if (openStage) return <StagePage key={openStage.n} stage={openStage} done={done} today={today} onBack={() => onOpen(null)} />
   return (
     <>
       <div className="zph-rail">
@@ -169,7 +200,7 @@ export default function FrontPage({ done, open, onOpen }) {
           <h2>My sounds</h2>
           <div>
             {STAGES.map((s) => (s.groups ? (
-              <button key={s.n} type="button" className="is-today" onClick={() => onOpen(s.n)}><StageIcon stage={s} />{s.name}</button>
+              <button key={s.n} type="button" className={s === stageOf(today) ? 'is-today' : 'is-open'} onClick={() => onOpen(s.n)}><StageIcon stage={s} />{s.name}</button>
             ) : (
               <div key={s.n}><StageIcon stage={s} />{s.name}<span className="zph-lock"><LockIcon /><span className="sr-only">{s.opens}</span></span></div>
             )))}

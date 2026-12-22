@@ -10,8 +10,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  ALPHABET, LESSONS, PICTURES, STAGES, findCards, lessonFor, lessonSteps, mixedTiles, nextSound, pictureUrl,
-  soundAfter, soundLabel, soundSlot, wordParts,
+  ALPHABET, LESSONS, PICTURES, STAGES, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
+  soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
 import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
@@ -50,9 +50,10 @@ assert.equal(soundLabel('b', ''), 'the sound of b')
 assert.equal(soundLabel('a', 'short'), 'the short sound of a')
 assert.equal(soundLabel('y', 'at the end'), 'the sound of y at the end')
 
-// Stages: nine, only the first open, its groups holding each letter once.
+// Stages: nine, the first two open. Stage 1 holds each letter once.
 assert.equal(STAGES.length, 9)
-assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1])
+assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1, 2])
+assert.ok(STAGES.every((s) => (s.groups ? s.about : s.opens)), 'an open stage says what it is, a shut one when it opens')
 const letters = STAGES[0].groups.flatMap((g) => g.sounds)
 assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
 assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups.flatMap((g) => g.sounds), 'every letter has a lesson, in order')
@@ -115,6 +116,27 @@ LESSONS.forEach((lesson, i) => {
 })
 assert.equal(lessonFor('zz'), null)
 
+// Three-sound words: every stage 2 tile is a lesson, in order.
+assert.deepEqual(WORD_LESSONS.map((l) => l.sound), STAGES[1].groups.flatMap((g) => g.sounds))
+assert.equal(new Set([...LESSONS, ...WORD_LESSONS].map((l) => l.sound)).size, LESSONS.length + WORD_LESSONS.length, 'a letter and an ending share a name')
+for (const group of STAGES[1].groups) for (const s of group.sounds) assert.equal(s[0], group.name.at(-1), `${s} is in the wrong group`)
+for (const lesson of WORD_LESSONS) {
+  const { sound, words, tile } = lesson
+  const texts = words.map((w) => w.text)
+  assert.ok(texts.length >= 3 && texts.length <= 4 && new Set(texts).size === texts.length, `${sound}: three or four different words`)
+  for (const { text, pic } of words) {
+    assert.match(text, /^[^aeiou][aeiou][^aeiou]$/, `${sound}: "${text}" is not three sounds`)
+    assert.ok(text.endsWith(sound), `${sound}: "${text}" has another ending`)
+    if (pic) assert.ok(PICTURES[pic], `${sound}: unknown picture ${pic}`)
+  }
+  assert.ok(PICTURES[tile], `${sound}: no picture for its tile once it is read`)
+  // All the words together only after each has been read, slowly and then fast.
+  const kinds = lessonSteps(lesson).map((s) => s.kind)
+  assert.deepEqual(kinds, ['listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', 'done'])
+}
+assert.deepEqual([lessonName(lessonFor('s')), lessonName(lessonFor('at'))], ['The sound s', 'Words with at'])
+assert.deepEqual([stageOf('q').n, stageOf('at').n], [1, 2])
+
 // Words as sounds.
 assert.deepEqual(wordParts({ text: 'sat' }).map((p) => [p.text, p.tint, p.slot]), [
   ['s', 'blue', 'sound:s'], ['a', 'yellow', 'sound:a:short'], ['t', 'peach', 'sound:t'],
@@ -133,12 +155,15 @@ for (const { make } of LESSONS.filter((l) => l.make)) {
 // Today's sound.
 assert.equal(nextSound([]), 's')
 assert.equal(nextSound(['s', 'a']), 't')
-assert.equal(nextSound(LESSONS.map((l) => l.sound)), 's')
+assert.equal(nextSound(LESSONS.map((l) => l.sound)), 'at', 'the words follow the letters')
+assert.equal(nextSound([...LESSONS, ...WORD_LESSONS].map((l) => l.sound)), 's')
 
 // Straight on from one letter to the next, in teaching order, to the last one.
 assert.equal(soundAfter('s'), 'a')
 assert.equal(soundAfter('m'), 'o')
 assert.equal(soundAfter(LESSONS.at(-1).sound), null)
+assert.equal(soundAfter('at'), 'an')
+assert.equal(soundAfter(WORD_LESSONS.at(-1).sound), null)
 assert.equal(soundAfter('zz'), null)
 
 // Recordings: any that are added must exist, and none falls back by itself.

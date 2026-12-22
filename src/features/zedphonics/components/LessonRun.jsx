@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import useVoice from '../hooks/useVoice'
-import { lessonSteps, soundSlot } from '../lib/zedphonicsContent'
+import { lessonFor, lessonSteps, soundSlot } from '../lib/zedphonicsContent'
 import LessonFrame, { NextButton, SoftButton } from './LessonFrame'
+import AllStep from './steps/AllStep'
 import DoneStep from './steps/DoneStep'
 import FindStep from './steps/FindStep'
 import HearStep from './steps/HearStep'
@@ -19,6 +20,7 @@ const titleOf = (step, sound, ends) => ({
   slow: 'Slide slowly',
   fast: 'Slide fast and say it',
   make: 'Make the word',
+  all: 'Read them all',
   done: 'All finished',
 }[step.kind])
 
@@ -29,12 +31,22 @@ const spokenOf = (step, ends) => ({
   find: `Which ones ${ends ? 'end' : 'start'} with this sound?`,
 }[step.kind])
 
+const count = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`
+
+/** What the last page lists: every sound known so far, or the words just read. */
+function finishedWith({ family, words }, known) {
+  if (family) return { line: `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
+  const sounds = known.filter((s) => !lessonFor(s).family)
+  return { line: `You know ${count(sounds.length, 'sound')}`, items: sounds }
+}
+
 /**
- * One sound's lesson, step by step. `onFinish` returns the sounds now known;
- * `onNext` opens the next letter's lesson, and is null after the last one.
+ * One lesson, step by step: a sound, or a few words with one ending. `onFinish`
+ * returns the sounds now known; `onNext` opens the next lesson, and is null
+ * after the last one of the stage.
  */
 export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
-  const { sound, shown = sound, ends } = lesson
+  const { sound, shown = sound, ends, family } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
   const [at, setAt] = useState(0)
@@ -52,7 +64,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   let next = <NextButton onClick={() => go(at + 1)} />
   if (finished) {
     next = onNext
-      ? <NextButton onClick={onNext}>Next letter</NextButton>
+      ? <NextButton onClick={onNext}>{family ? 'Next words' : 'Next letter'}</NextButton>
       : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
   }
   const frame = (body, tools = null) => (
@@ -92,7 +104,9 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
           ))}
         </MakeStep>
       )
+    case 'all':
+      return frame(<AllStep words={lesson.words} voice={voice} onNote={setNote} />)
     default:
-      return frame(<DoneStep sounds={known} />, onNext && <SoftButton onClick={onLeave}>My sounds</SoftButton>)
+      return frame(<DoneStep {...finishedWith(lesson, known)} />, onNext && <SoftButton onClick={onLeave}>My sounds</SoftButton>)
   }
 }

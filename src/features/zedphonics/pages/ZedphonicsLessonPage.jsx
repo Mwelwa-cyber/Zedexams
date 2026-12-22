@@ -5,7 +5,7 @@ import LessonRun from '../components/LessonRun'
 import Stage from '../components/Stage'
 import { ZEDPHONICS_BASE, lessonPath } from '../lib/paths'
 import { markDone } from '../lib/progressStore'
-import { lessonFor, soundAfter } from '../lib/zedphonicsContent'
+import { lessonFor, lessonName, soundAfter } from '../lib/zedphonicsContent'
 
 export default function ZedphonicsLessonPage() {
   const { sound } = useParams()
@@ -20,7 +20,7 @@ export default function ZedphonicsLessonPage() {
   const after = soundAfter(sound)
   const onNext = after ? () => navigate(lessonPath(after), { replace: true }) : null
   return (
-    <Stage label={`The sound ${sound}`}>
+    <Stage label={lessonName(lesson)}>
       <LessonRun
         key={sound} lesson={lesson} onNext={onNext} onFinish={finish}
         onLeave={() => navigate(ZEDPHONICS_BASE)}

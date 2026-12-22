@@ -29,7 +29,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
-import { LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -162,6 +162,17 @@ const lineEnds = (page, what) => page.evaluate((selector) => {
   return up ? [[mid(a), a.top + 4], [mid(b), b.bottom - 1]] : [[a.left + 4, mid(a)], [b.right - 1, mid(b)]]
 }, what)
 
+/**
+ * The lessons one size goes through: every letter, and a share of the word
+ * lessons. Those differ only in their words, so each is read at one size, and
+ * the set with the widest words at every size.
+ */
+const lessonsFor = (size) => {
+  const at = SIZES.indexOf(size)
+  return [...LESSONS, ...WORD_LESSONS.filter((l, i) => l.sound === WIDEST || i % SIZES.length === at)]
+}
+const WIDEST = 'op' // mop
+
 async function run(size, browser, base) {
   const problems = []
   const page = await browser.newPage()
@@ -190,6 +201,12 @@ async function run(size, browser, base) {
     await look('front-letter-sounds')
     for (const group of [2, 3, 4]) { await press('The next group'); await look(`front-letter-sounds-${group}`) }
   }
+  await open('/admin/zedphonics?stage=2')
+  await look('front-words')
+  for (const group of [2, 3, 4, 5]) {
+    await press('The next group')
+    await look(`front-words-${group}`)
+  }
 
   await open('/admin/zedphonics/alphabet')
   await look('alphabet-a')
@@ -206,7 +223,7 @@ async function run(size, browser, base) {
     await press('All letters')
   }
 
-  for (const lesson of LESSONS) {
+  for (const lesson of lessonsFor(size)) {
     await open(`/admin/zedphonics/lesson/${lesson.sound}`)
     const steps = lessonSteps(lesson)
     for (const [n, step] of steps.entries()) {
@@ -236,14 +253,24 @@ async function run(size, browser, base) {
         if (!(await has('.zph-cheer'))) problems.push(`${what}: dragging the letters does not build the word`)
         await look(`${what}-built`)
       }
+      if (step.kind === 'all') {
+        if (await has('.zph-all .zph-pic')) problems.push(`${what}: a picture shows before its word is tapped`)
+        for (const word of lesson.words) await press(`Read ${word.text}`)
+        await look(`${what}-read`)
+      }
       if (step.kind !== 'done') await press('Next')
     }
     const after = soundAfter(lesson.sound)
     if (after) {
-      await press('Next letter')
-      if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: Next letter does not open ${after}`)
+      await press(lesson.family ? 'Next words' : 'Next letter')
+      if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
     }
   }
+  // The front page of a child who has done it all: every letter, and words with pictures.
+  await open('/admin/zedphonics')
+  await look('front-later')
+  await open('/admin/zedphonics?stage=2')
+  await look('front-words-later')
   await page.close()
   return problems
 }

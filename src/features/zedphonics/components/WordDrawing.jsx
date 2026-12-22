@@ -194,6 +194,85 @@ const DRAWINGS = {
       <path d="M8 66L26 30L44 66L62 30L80 66L92 42" stroke="#ffc542" strokeWidth={8} />
     </>
   ),
+  bin: (
+    <>
+      <path d="M20 30H80L74 90H26Z" fill="#9fb3d9" />
+      <path d="M12 20H88V30H12Z" fill="#7d93c0" />
+      <path d="M42 20V12H58V20M38 42L41 78M50 42V78M62 42L59 78" />
+    </>
+  ),
+  hut: (
+    <>
+      <path d="M22 48H78V90H22Z" fill="#e0a868" />
+      <path d="M50 8L94 52H6Z" fill="#c98a4b" />
+      <path d="M50 10V24M36 30L30 44M50 34V46M64 30L70 44" stroke="#7a4a1e" />
+      <path d="M42 62H58V90H42Z" fill="#7a4a1e" />
+      <path d="M4 90H96" />
+    </>
+  ),
+  leg: (
+    <>
+      <path d="M32 8H60C62 30 58 44 58 66C74 70 86 74 88 86H36C28 86 28 78 30 66C34 44 30 30 32 8Z" fill="#a4511b" />
+      <path d="M28 8H64V24H28Z" fill="#2f7fe0" />
+      <path d="M74 78V84M82 80V84" />
+    </>
+  ),
+  mop: (
+    <>
+      <path d="M46 6H54V56H46Z" fill="#c98a4b" />
+      <path d="M34 54H66V64H34Z" fill="#6cb2ff" />
+      <path d="M34 64H66L80 92H20Z" fill="#fff2d6" />
+      <path d="M40 66L32 90M50 66V90M60 66L68 90" />
+    </>
+  ),
+  mug: (
+    <>
+      <path d="M70 36H78C96 36 96 70 78 70H70" strokeWidth={10} />
+      <path d="M70 36H78C96 36 96 70 78 70H70" stroke="#ef5a5f" strokeWidth={4} />
+      <path d="M16 22H70V86H16Z" fill="#ef5a5f" />
+      <path d="M24 40H62M24 68H62" stroke="#ffffff" strokeWidth={5} />
+    </>
+  ),
+  nut: (
+    <>
+      <path d="M36 8C54 4 64 20 60 34C58 42 62 46 70 52C86 64 84 90 64 94C44 97 32 82 36 66C38 56 34 52 27 44C16 30 20 12 36 8Z" fill="#e0a868" />
+      <path d="M36 20L40 24M48 18L46 24M34 34L40 36M48 34L50 40M48 56L54 60M66 62L64 68M46 72L52 74M62 80L58 84M72 74L72 78" stroke="#a86b2d" />
+    </>
+  ),
+  pan: (
+    <>
+      <path d="M66 50L94 38" strokeWidth={13} />
+      <path d="M66 50L94 38" stroke="#c98a4b" strokeWidth={6} />
+      <path d="M8 56A32 26 0 1 0 72 56A32 26 0 1 0 8 56Z" fill="#4a4d75" />
+      <path d="M18 56A22 17 0 1 0 62 56A22 17 0 1 0 18 56Z" fill="#8a90b8" />
+    </>
+  ),
+  pig: (
+    <>
+      <path d="M22 34L18 12L40 22ZM78 34L82 12L60 22Z" fill="#f08fa8" />
+      <path d="M12 54A38 36 0 1 0 88 54A38 36 0 1 0 12 54Z" fill="#ffb3c4" />
+      <path d="M34 64A16 12 0 1 0 66 64A16 12 0 1 0 34 64Z" fill="#f08fa8" />
+      <path d="M44 63V66M56 63V66" strokeWidth={6} />
+      <path d="M34 42V43M66 42V43" strokeWidth={8} />
+    </>
+  ),
+  rod: (
+    <>
+      <path d="M10 92L70 10" strokeWidth={7} />
+      <path d="M10 92L28 67" stroke="#c98a4b" strokeWidth={10} />
+      <path d="M70 10C86 24 84 40 84 54" strokeWidth={2} />
+      <path d="M84 54C96 62 96 76 84 84L76 94H92L84 84C72 76 72 62 84 54Z" fill="#6cb2ff" />
+      <path d="M84 64V65" strokeWidth={5} />
+    </>
+  ),
+  tub: (
+    <>
+      <path d="M8 46H92V54H8Z" fill="#ffffff" />
+      <path d="M14 54H86C86 74 78 82 66 82H34C22 82 14 74 14 54Z" fill="#6cb2ff" />
+      <path d="M28 82L24 92M72 82L76 92" strokeWidth={6} />
+      <path d="M22 40A7 7 0 1 0 36 40A7 7 0 1 0 22 40ZM36 32A9 9 0 1 0 54 32A9 9 0 1 0 36 32ZM54 39A7 7 0 1 0 68 39A7 7 0 1 0 54 39Z" fill="#d9ecff" />
+    </>
+  ),
 }
 
 export default function WordDrawing({ name }) {
