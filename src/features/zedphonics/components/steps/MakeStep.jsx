@@ -3,6 +3,7 @@ import useTimers from '../../hooks/useTimers'
 import { mixedTiles, wordParts } from '../../lib/zedphonicsContent'
 import { wideOf } from '../../lib/slideCore'
 import { moveIn } from '../../lib/stageFitCore'
+import PartText from '../PartText'
 import { useStage } from '../stageContext'
 
 /** Step 7: build the word from its letters, by dragging or tapping them. */
@@ -92,7 +93,7 @@ export default function MakeStep({ word, voice, onNote, onDone, children }) {
     >
       <div className="zph-make-row">
         {slots.map((t, i) => (
-          <div key={i} data-slot className={`zph-slot zph-reading ${t === null ? '' : `is-full is-${tiles[t].tint}`}`}>{t === null ? '' : tiles[t].text}</div>
+          <div key={i} data-slot className={`zph-slot zph-reading ${t === null ? '' : `is-full is-${tiles[t].tint}`}`}>{t !== null && <PartText part={tiles[t]} />}</div>
         ))}
       </div>
       <div className="zph-make-row">
@@ -107,7 +108,7 @@ export default function MakeStep({ word, voice, onNote, onDone, children }) {
                   style={drag?.i === i ? { transform: `translate(${drag.x}px, ${drag.y}px)`, zIndex: 5 } : undefined}
                   onPointerDown={(e) => down(e, i)} onPointerMove={move} onPointerUp={drop} onPointerCancel={cancel}
                 >
-                  {t.text}
+                  <PartText part={t} />
                 </button>
               )}
             </div>

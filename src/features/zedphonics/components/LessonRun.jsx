@@ -8,15 +8,18 @@ import FindStep from './steps/FindStep'
 import HearStep from './steps/HearStep'
 import ListenStep from './steps/ListenStep'
 import MakeStep from './steps/MakeStep'
+import RuleStep from './steps/RuleStep'
 import SayStep from './steps/SayStep'
 import SlideStep from './steps/SlideStep'
 import TraceStep from './steps/TraceStep'
 import { TickIcon } from './Icons'
 
 // What a lesson for letters that go together opens with; '' for a single letter.
-const openingOf = ({ team, blend }) => (team ? 'Two letters, one sound' : blend ? 'Say them close together' : '')
+const openingOf = ({ team, blend, magic }) =>
+  (team ? 'Two letters, one sound' : blend ? 'Say them close together' : magic ? 'Hear the long sound' : '')
 
 const titleOf = (step, sound, lesson) => ({
+  rule: 'Magic e',
   hear: openingOf(lesson) || `Tap and say it: ${sound}, ${sound}, ${sound}`,
   say: `Your turn. Say ${sound}`,
   trace: 'Trace it with your finger',
@@ -32,6 +35,7 @@ const titleOf = (step, sound, lesson) => ({
 // What the speaker beside the title reads out. The device voice would read "t"
 // as its name, so a title with a letter in it is said without the letter.
 const spokenOf = (step, lesson) => ({
+  rule: 'The last letter is quiet. It tells the other letter to say its long sound.',
   hear: openingOf(lesson) || 'Tap the letter, and say its sound',
   say: 'Your turn. Say the sound five times',
   find: `Which ones ${lesson.ends ? 'end' : 'start'} with this sound?`,
@@ -40,8 +44,8 @@ const spokenOf = (step, lesson) => ({
 const count = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`
 
 /** What the last page lists: every sound known so far, or the words just read. */
-function finishedWith({ family, team, blend, sound, shown = sound, words }, known) {
-  if (family || team || blend) {
+function finishedWith({ family, team, blend, magic, sound, shown = sound, words }, known) {
+  if (family || team || blend || magic) {
     return { line: !family ? `You can read words with ${shown}` : `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
   }
   const sounds = known.filter((s) => stageOf(s).n === 1)
@@ -54,7 +58,7 @@ function finishedWith({ family, team, blend, sound, shown = sound, words }, know
  * after the last one of the stage.
  */
 export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
-  const { sound, shown = sound, family, team, blend } = lesson
+  const { sound, shown = sound, family, team, blend, magic } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
   const [at, setAt] = useState(0)
@@ -71,7 +75,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   let next = <NextButton onClick={() => go(at + 1)} />
   if (finished) {
     next = onNext
-      ? <NextButton onClick={onNext}>{family ? 'Next words' : team ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
+      ? <NextButton onClick={onNext}>{family ? 'Next words' : team || magic ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
       : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
   }
   const frame = (body, tools = null, tip = '') => (
@@ -85,6 +89,8 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   )
 
   switch (step.kind) {
+    case 'rule':
+      return frame(<RuleStep rule={lesson.rule} vowel={lesson.vowel} voice={voice} />, null, 'Tap each word to hear it')
     case 'hear':
       return frame(<HearStep letter={shown} slot={slot} pics={lesson.hear} voice={voice} />, null, lesson.like && `As in ${lesson.like}`)
     case 'say':

@@ -3,6 +3,7 @@ import useTimers from '../../hooks/useTimers'
 import { wordParts, wordSlot } from '../../lib/zedphonicsContent'
 import { wideOf } from '../../lib/slideCore'
 import { SpeakerIcon } from '../Icons'
+import PartText from '../PartText'
 
 /** Step 4: the word sounded out. `play` is handed to the frame's big button. */
 export default function ListenStep({ word, voice, children }) {
@@ -43,7 +44,7 @@ export default function ListenStep({ word, voice, children }) {
             style={pair ? { flexGrow: shares[i] } : undefined}
             className={`zph-part zph-reading is-${p.tint} ${lit === i ? 'is-lit' : ''}`}
           >
-            {p.text}
+            <PartText part={p} />
           </button>
         ))}
       </div>

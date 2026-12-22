@@ -33,7 +33,7 @@ import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
-import { BLEND_LESSONS, LESSONS, STAGES, TEAM_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, STAGES, TEAM_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -130,7 +130,7 @@ function cutOff() {
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
-  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends')]
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic')]
     .filter((el) => !(el.matches('.zph-note') && !el.textContent)).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
@@ -201,15 +201,15 @@ async function trace(page, size, letter) {
 
 /**
  * The lessons one size goes through: every letter, and a share of the word,
- * two-letter and blend lessons. Those differ only in their words, so each is read at
+ * two-letter, blend and magic e lessons. Those differ only in their words, so each is read at
  * one size, and the ones with the widest words at every size.
  */
 const lessonsFor = (size) => {
   const at = SIZES.indexOf(size)
-  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
+  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
   return [...LESSONS, ...share]
 }
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ'] // mop, which, lamp, sprung, squ itself
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more'] // mop, which, lamp, sprung, squ itself, them and theme, smoke
 
 async function run(size, browser, base) {
   const problems = []
@@ -304,7 +304,7 @@ async function run(size, browser, base) {
     }
     const after = soundAfter(lesson.sound)
     if (after) {
-      await press(lesson.family ? 'Next words' : lesson.team ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
+      await press(lesson.family ? 'Next words' : lesson.team || lesson.magic ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
       if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
     }
   }

@@ -4,6 +4,7 @@ import { PICTURES, pictureUrl, wordParts, wordSlot } from '../../lib/zedphonicsC
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from '../../lib/slideCore'
 import { spotIn } from '../../lib/stageFitCore'
 import { TickIcon } from '../Icons'
+import PartText from '../PartText'
 import Picture from '../Picture'
 import { useStage } from '../stageContext'
 
@@ -131,7 +132,7 @@ export default function SlideStep({ word, fast, voice, children }) {
                 type="button" tabIndex={-1} aria-label={`Hear ${line.text}`} onClick={() => hear(i)}
                 className={`zph-reading is-${line.tint} ${!fast && now === i ? 'is-lit' : !fast && (done || (begun && at >= i + 1)) ? 'is-read' : ''}`}
               >
-                {fast ? inked.map(({ c, ink }, n) => <span key={n} className={ink}>{c}</span>) : line.text}
+                {fast ? inked.map(({ c, ink }, n) => <span key={n} className={ink}>{c}</span>) : <PartText part={line} />}
               </button>
               <span className="zph-track" aria-hidden="true">
                 <span className="zph-fill" style={{ width: pct(i) }} />
