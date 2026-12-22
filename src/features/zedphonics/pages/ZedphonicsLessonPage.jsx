@@ -3,9 +3,9 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import LessonRun from '../components/LessonRun'
 import Stage from '../components/Stage'
-import { ZEDPHONICS_BASE, lessonPath } from '../lib/paths'
-import { markDone } from '../lib/progressStore'
-import { lessonFor, lessonName, soundAfter } from '../lib/zedphonicsContent'
+import { ZEDPHONICS_BASE, checkPath, lessonPath } from '../lib/paths'
+import { markDone, readPassed } from '../lib/progressStore'
+import { lessonFor, lessonName, soundAfter, stageOf } from '../lib/zedphonicsContent'
 
 export default function ZedphonicsLessonPage() {
   const { sound } = useParams()
@@ -19,10 +19,12 @@ export default function ZedphonicsLessonPage() {
   // instead of walking back through every letter.
   const after = soundAfter(sound)
   const onNext = after ? () => navigate(lessonPath(after), { replace: true }) : null
+  const { n } = stageOf(sound)
+  const onCheck = !after && n > readPassed(uid) ? () => navigate(checkPath(n), { replace: true }) : null
   return (
     <Stage label={lessonName(lesson)}>
       <LessonRun
-        key={sound} lesson={lesson} onNext={onNext} onFinish={finish}
+        key={sound} lesson={lesson} onNext={onNext} onCheck={onCheck} onFinish={finish}
         onLeave={() => navigate(ZEDPHONICS_BASE)}
       />
     </Stage>

@@ -15,6 +15,7 @@ import {
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
 import { BIRD_GROUPS } from './birds.js'
+import { ASKS, passes, practiseFirst, questionsFor } from './quickCheck.js'
 import { SENTENCES, plainWord } from './sentences.js'
 import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
 
@@ -373,15 +374,14 @@ for (const { make } of LESSONS.filter((l) => l.make)) {
 // Today's sound.
 assert.equal(nextSound([]), 's')
 assert.equal(nextSound(['s', 'a']), 't')
-assert.equal(nextSound(LESSONS.map((l) => l.sound)), 'at', 'the words follow the letters')
-assert.equal(nextSound([...LESSONS, ...WORD_LESSONS].map((l) => l.sound)), 'sh')
-assert.equal(nextSound([...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS].map((l) => l.sound)), 'bl')
-assert.equal(nextSound([...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].map((l) => l.sound)), 'a_e')
-assert.equal(nextSound(every.filter((s) => stageOf(s).n < 6)), 'ee')
-assert.equal(nextSound(every.filter((s) => stageOf(s).n < 7)), 'ar')
-assert.equal(nextSound(every.filter((s) => stageOf(s).n < 8)), 'air')
-assert.equal(nextSound(every.filter((s) => stageOf(s).n < 9)), 'kn')
-assert.equal(nextSound(every), 's')
+// A stage that is finished waits for its quick check; a stage that was passed is left behind.
+const allLetters = LESSONS.map((l) => l.sound)
+assert.equal(nextSound(allLetters), null, 'the quick check is due')
+assert.equal(nextSound(allLetters, 1), 'at')
+assert.equal(nextSound([], 1), 'at', 'a child who knows the letters starts at the words')
+assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map((passed) => nextSound([], passed)), ['sh', 'bl', 'a_e', 'ee', 'ar', 'air', 'kn'])
+assert.equal(nextSound(every.filter((x) => x !== 'igh'), 9), 'igh', 'with every stage passed, whatever is left')
+assert.equal(nextSound(every, 9), 's')
 
 // Straight on from one letter to the next, in teaching order, to the last one.
 assert.equal(soundAfter('s'), 'a')
@@ -435,5 +435,37 @@ for (const { n, parts } of BIRD_GROUPS) {
   assert.equal(new Set(asked.map((x) => x.t + x.slot)).size, asked.length, `birds, group ${n}: a sound twice`)
   for (const part of parts) assert.ok(part.length <= 9, `birds, group ${n}: a part is too long`)
 }
+
+// The quick check: every stage up to the one asked for, each question with one right answer.
+for (const { n, name } of STAGES) {
+  const list = questionsFor(n)
+  assert.deepEqual([...new Set(list.map((q) => q.stage))], STAGES.slice(0, n).map((x) => x.n), `check ${n}: a stage is missing`)
+  assert.equal(list.length, n === 1 ? 4 : n === 2 ? 5 : n + 4, `check ${n}: how many questions`)
+  for (const q of list) {
+    const at = `check ${n}, ${name}, ${q.right}`
+    assert.ok(ASKS[q.kind], at)
+    assert.equal(new Set(q.opts).size, 3, at)
+    assert.ok(q.opts.includes(q.right), at)
+    if (q.kind === 'read') {
+      for (const pic of q.opts) assert.ok(PICTURES[pic], `${at}: no picture of ${pic}`)
+      assert.equal(PICTURES[q.right].say, q.right, `${at}: its picture says another word`)
+      continue
+    }
+    const { say } = PICTURES[q.pic]
+    const has = (text) => {
+      const shape = text.replace('_e', '[a-z]+e')
+      return new RegExp({ start: `^${shape}`, end: `${shape}$`, inside: shape }[q.kind]).test(say)
+    }
+    assert.deepEqual(q.opts.filter(has), [q.right], `${at}: ${say}`)
+    // Every letter group and stage asks only for what it teaches.
+    const taught = STAGES[q.stage - 1].groups.filter((g, i) => !q.group || i === q.group - 1).flatMap((g) => g.sounds).map(lessonFor).flatMap((l) => l.spellings?.map((x) => x.text) || l.shown || l.sound)
+    assert.ok(taught.includes(q.right), `${at}: not taught there`)
+  }
+  assert.equal(passes(list, []), true)
+  assert.equal(passes(list, [0, 1]), list.length > 6)
+  assert.equal(passes(list, [0, 1, 2]), false)
+}
+assert.deepEqual(practiseFirst(questionsFor(3), [2, 5]), { stage: 1, group: 3, name: 'letter group 3' })
+assert.deepEqual(practiseFirst(questionsFor(3), [5, 6]), { stage: 3, group: 0, name: 'Digraphs' })
 
 console.log('zedphonics content: all assertions passed')

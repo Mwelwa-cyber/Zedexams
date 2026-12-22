@@ -310,6 +310,7 @@ const UiAuditPage     = lazy(() => import('../features/uiAudit/pages/UiAuditPage
 const ZedphonicsHomePage     = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsHomePage })))
 const ZedphonicsAlphabetPage = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsAlphabetPage })))
 const ZedphonicsBirdsPage    = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsBirdsPage })))
+const ZedphonicsCheckPage    = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsCheckPage })))
 const ZedphonicsLessonPage   = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsLessonPage })))
 
 
@@ -1190,6 +1191,7 @@ export default function App() {
           <Route path="/admin/zedphonics"               element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsHomePage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/alphabet"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsAlphabetPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/birds"         element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsBirdsPage /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/zedphonics/check/:stage"  element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsCheckPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/lesson/:sound" element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsLessonPage /></AdminMfaGate></ProtectedRoute>} />
 
 

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
 
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
 
@@ -19,6 +19,7 @@ const open = (path) => render(
       <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
       <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
       <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
+      <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
     </Routes>
   </MemoryRouter>,
@@ -109,8 +110,9 @@ describe('a lesson', () => {
     open(`/admin/zedphonics/lesson/${LESSONS.at(-1).sound}`)
     toTheEnd()
     expect(screen.queryByRole('button', { name: 'Next letter' })).toBeNull()
-    press('My sounds')
-    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+    // The last letter leads to the check that opens the words.
+    press('Quick check')
+    expect(screen.getByRole('main', { name: 'Quick check, Letter sounds' })).toBeTruthy()
   })
 
   it('asks what ends with x, and keeps qu together', () => {
@@ -422,6 +424,14 @@ describe('the birds game', () => {
     press('Next letters v w x')
     for (let i = 0; i < 6; i += 1) catchAll()
     expect(screen.getByRole('heading', { name: 'You did every sound in group 1!' })).toBeTruthy()
+    // Group 2 is shut until the letters have been checked.
+    expect(screen.getByText(/Group 2 opens after Letter sounds/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Quick check' }).getAttribute('href')).toBe('/admin/zedphonics/check/1')
+    cleanup()
+    localStorage.setItem('zedexams:zedphonics:passed:tester', '1')
+    localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 1: 3 }))
+    open('/admin/zedphonics/birds?group=1')
+    for (let i = 0; i < 6; i += 1) catchAll()
     press('Hear: Shall we go to group 2?')
     expect(spoken).toEqual(['Shall we go to group 2?'])
     press('Go to group 2 mat')
@@ -430,6 +440,8 @@ describe('the birds game', () => {
     expect(spoken.at(-1)).toBe('mat')
     press('Back to the groups')
     expect(screen.getByRole('button', { name: 'Group 1, Letter sounds, done' })).toBeTruthy()
+    press('Group 3, Digraphs, not open yet')
+    expect(screen.getByRole('status').textContent).toBe('Group 3 opens after CVC words.')
     press('Leave the birds game')
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
@@ -438,6 +450,63 @@ describe('the birds game', () => {
     localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 6: 2 }))
     open('/admin/zedphonics/birds?group=6')
     expect(document.querySelector('.zph-ask').textContent).toBe('Tap on the owas in cow')
+  })
+})
+
+describe('the quick check', () => {
+  const pick = (name) => { press(name); wait(500) }
+
+  it('opens the next stage, and never says which answer was wrong', () => {
+    open('/admin/zedphonics/check/1')
+    expect(screen.getByRole('heading', { name: 'What does it start with?' })).toBeTruthy()
+    // The word is said, never the letter.
+    expect(spoken).toEqual(['pen'])
+    pick('p')
+    pick('k')
+    expect(document.body.textContent).not.toMatch(/wrong|try again/i)
+    pick('b')
+    pick('w')
+    expect(screen.getByRole('heading', { name: 'You know these!' })).toBeTruthy()
+    expect(screen.getByText('Stage 2, CVC words, is open now.')).toBeTruthy()
+    press('Go to CVC words')
+    expect(screen.getByRole('heading', { name: 'CVC words' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Words with at, next' })).toBeTruthy()
+    expect(spoken).toEqual(['pen', 'goat', 'ball', 'well'])
+  })
+
+  it('says kindly what to practise first, and opens that group', () => {
+    open('/admin/zedphonics/check/2')
+    pick('p')
+    press('I don\u2019t know yet')
+    press('I don\u2019t know yet')
+    pick('w')
+    expect(screen.getByRole('heading', { name: 'Read it. Tap the picture.' })).toBeTruthy()
+    expect(document.querySelector('.zph-check-top').textContent).toBe('cat')
+    pick('Picture 2: cat')
+    // The word to read is not given away.
+    expect(spoken).not.toContain('cat')
+    expect(screen.getByRole('heading', { name: 'Good try!' })).toBeTruthy()
+    press('Practise letter group 2')
+    expect(screen.getByRole('heading', { name: 'Group 2' })).toBeTruthy()
+    expect(localStorage.getItem('zedexams:zedphonics:passed:tester')).toBeNull()
+  })
+
+  it('keeps a stage shut until then, with a way in for admins', () => {
+    open('/admin/zedphonics?stage=3')
+    expect(screen.getByRole('heading', { name: 'Digraphs open after CVC words' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Quick check' }).getAttribute('href')).toBe('/admin/zedphonics/check/2')
+    press('Admins: open every stage')
+    expect(screen.getByRole('link', { name: 'The sound sh' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Already know these?' }).getAttribute('href')).toBe('/admin/zedphonics/check/3')
+    press('Lock again')
+    expect(screen.getByRole('heading', { name: 'Digraphs open after CVC words' })).toBeTruthy()
+  })
+
+  it('is what comes next once a stage is finished', () => {
+    localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(LESSONS.map((l) => l.sound)))
+    open('/admin/zedphonics')
+    expect(screen.getByRole('heading', { name: 'Quick check' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/check/1')
   })
 })
 
@@ -460,11 +529,12 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs'), expect.stringContaining('Other spellings')])
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words, not open yet', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs'), expect.stringContaining('Other spellings')])
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {
     localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify([...LESSONS.map((l) => l.sound), 'at']))
+    localStorage.setItem('zedexams:zedphonics:passed:tester', '1')
     open('/admin/zedphonics')
     expect(screen.getByRole('heading', { name: 'Today\u2019s words' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/an')

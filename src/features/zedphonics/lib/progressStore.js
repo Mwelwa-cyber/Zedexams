@@ -1,10 +1,10 @@
 /**
- * Which lessons and birds games have been finished, kept on this device only and apart for each
+ * Which lessons, birds games and quick checks have been finished, kept on this device only and apart for each
  * signed-in account. Nothing is written to the database in this first part.
  */
-import { readArray, readJson, writeJson } from '../../../shared/utils/safeStorage.js'
+import { readArray, readJson, readPositiveInt, writeJson } from '../../../shared/utils/safeStorage.js'
 import { BIRD_GROUPS } from './birds.js'
-import { lessonFor } from './zedphonicsContent.js'
+import { STAGES, lessonFor } from './zedphonicsContent.js'
 
 const keyFor = (uid) => `zedexams:zedphonics:done:${uid || 'guest'}`
 
@@ -36,4 +36,26 @@ export function markBirds(uid, n, at) {
   const next = { ...saved, [n]: at + 1 }
   writeJson(birdsKey(uid), next)
   return next
+}
+
+const passedKey = (uid) => `zedexams:zedphonics:passed:${uid || 'guest'}`
+const openKey = (uid) => `zedexams:zedphonics:all-open:${uid || 'guest'}`
+
+/** The highest stage whose quick check was passed, 0 to 9. */
+export const readPassed = (uid) => Math.min(STAGES.length, readPositiveInt(passedKey(uid)) || 0)
+
+/** Passing a check passes every stage before it too. */
+export function markPassed(uid, stage) {
+  if (stage > readPassed(uid)) writeJson(passedKey(uid), stage)
+}
+
+/** An admin's own switch: every stage open, whatever has been passed. */
+export const readAllOpen = (uid) => readJson(openKey(uid), false) === true
+export const writeAllOpen = (uid, open) => writeJson(openKey(uid), Boolean(open))
+
+/** What is open: `passed`, `allOpen`, and `openTo`, the highest open stage. */
+export function readAccess(uid) {
+  const passed = readPassed(uid)
+  const allOpen = readAllOpen(uid)
+  return { passed, allOpen, openTo: allOpen ? STAGES.length : Math.min(STAGES.length, passed + 1) }
 }

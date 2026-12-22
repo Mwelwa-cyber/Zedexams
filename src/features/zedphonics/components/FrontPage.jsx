@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, lessonPath } from '../lib/paths'
+import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, lessonPath } from '../lib/paths'
 import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
 import { wideOf } from '../lib/slideCore'
 import Bird from './Bird'
@@ -23,7 +23,19 @@ const StageIcon = ({ stage }) => (
   <span className={`zph-chip zph-reading is-${stage.tint}`} aria-hidden="true">{stage.icon || <Dots />}</span>
 )
 
-function Today({ sound, voice }) {
+/** Today's lesson, or the quick check once the stage's lessons are all done. */
+function Today({ sound, check, voice }) {
+  if (!sound) {
+    return (
+      <section className="zph-card zph-today">
+        <div className="zph-today-letter" aria-hidden="true"><TickIcon size={96} /></div>
+        <div className="zph-today-go">
+          <div className="zph-today-name"><h2>Quick check</h2></div>
+          <Link className="zph-next" to={checkPath(check)}><NextIcon />Start</Link>
+        </div>
+      </section>
+    )
+  }
   const lesson = lessonFor(sound)
   return (
     <section className="zph-card zph-today">
@@ -89,9 +101,9 @@ function GroupPicker({ stage, at, onPick }) {
   )
 }
 
-/** A stage's groups, opened at the one with the next lesson in it. */
-function useGroup(stage, today) {
-  const [at, setAt] = useState(() => Math.max(0, stage.groups.findIndex((g) => g.sounds.includes(today))))
+/** A stage's groups, opened at the one asked for (from 1), or the one with the next lesson in it. */
+function useGroup(stage, today, group) {
+  const [at, setAt] = useState(() => (stage.groups[group - 1] ? group - 1 : Math.max(0, stage.groups.findIndex((g) => g.sounds.includes(today)))))
   return [stage.groups[at], <GroupPicker key="pick" stage={stage} at={at} onPick={setAt} />]
 }
 
@@ -100,35 +112,63 @@ function countDone(stage, done) {
   return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${{ 2: 'sets of words', 4: 'blends' }[stage.n] || 'sounds'} done`
 }
 
+/** What a stage that is not open yet says, and the way in. */
+function ShutStage({ stage, access, onAllOpen }) {
+  const before = STAGES[stage.n - 2]
+  return (
+    <div className="zph-card zph-shut">
+      <LockIcon size={44} />
+      <h2>{stage.name} open{stage.n === 5 ? 's' : ''} after {before.name}</h2>
+      <p>A quick check on {before.name} opens {stage.n === 5 ? 'it' : 'them'}.</p>
+      <Link className="zph-next" to={checkPath(before.n)}><NextIcon />Quick check</Link>
+      {!access.allOpen && <button type="button" className="zph-soft" onClick={() => onAllOpen(true)}>Admins: open every stage</button>}
+    </div>
+  )
+}
+
+/** The ways on from an open stage: its quick check, and the admins' switch back. */
+function StageWays({ stage, access, done, onAllOpen }) {
+  const finished = stage.groups.every((g) => g.sounds.every((s) => done.includes(s)))
+  return (
+    <>
+      {stage.n > access.passed && <Link className="zph-soft" to={checkPath(stage.n)}>{finished ? 'Quick check' : 'Already know these?'}</Link>}
+      {access.allOpen && stage.n > access.passed + 1 && <button type="button" className="zph-soft zph-exit" onClick={() => onAllOpen(false)}>Lock again</button>}
+    </>
+  )
+}
+
 /** An open stage on a computer: a card on the front page. */
-function StageCard({ stage, done, today }) {
-  const [group, picker] = useGroup(stage, today)
+function StageCard({ stage, done, today, group: wanted, access, onAllOpen }) {
+  const [group, picker] = useGroup(stage, today, wanted)
+  const shut = stage.n > access.openTo
   return (
     <section className="zph-card zph-stage-open" aria-label={stage.n === 2 ? 'My words' : 'My sounds'}>
       <div className="zph-stage-head">
         <StageIcon stage={stage} />
         <span className="zph-row-words"><b>{stage.name}</b><small>{countDone(stage, done)}</small></span>
-        {picker}
+        {!shut && <div className="zph-stage-ways"><StageWays stage={stage} access={access} done={done} onAllOpen={onAllOpen} /></div>}
+        {!shut && picker}
       </div>
-      <GroupTiles group={group} done={done} today={today} />
+      {shut ? <ShutStage stage={stage} access={access} onAllOpen={onAllOpen} /> : <GroupTiles group={group} done={done} today={today} />}
     </section>
   )
 }
 
 /** An open stage on a phone or tablet: a page of its own. */
-function StagePage({ stage, done, today, onBack }) {
-  const [group, picker] = useGroup(stage, today)
+function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBack }) {
+  const [group, picker] = useGroup(stage, today, wanted)
+  const shut = stage.n > access.openTo
   return (
     <>
       <div className="zph-rail">
         <button type="button" className="zph-soft zph-exit" aria-label="Back to the front page" onClick={onBack}><BackIcon size={18} />Back</button>
         <StageIcon stage={stage} />
         <h1 className="zph-title">{stage.name}</h1>
-        <span className="zph-where">{countDone(stage, done)}</span>
+        <span className="zph-where">{shut ? 'Not open yet' : countDone(stage, done)}</span>
+        {!shut && <StageWays stage={stage} access={access} done={done} onAllOpen={onAllOpen} />}
       </div>
       <div className="zph-mid zph-stage-page">
-        {picker}
-        <GroupTiles group={group} done={done} today={today} />
+        {shut ? <ShutStage stage={stage} access={access} onAllOpen={onAllOpen} /> : <>{picker}<GroupTiles group={group} done={done} today={today} /></>}
       </div>
     </>
   )
@@ -137,16 +177,20 @@ function StagePage({ stage, done, today, onBack }) {
 /**
  * The Zedphonics front page: today's sound, the alphabet and the nine stages.
  * On a phone a stage opens as its own page (`open`); a computer has the room to
- * show one stage opened on the page itself.
+ * show one stage opened on the page itself. A stage past `access.openTo` is shut
+ * until the quick check of the one before it has been passed.
  */
-export default function FrontPage({ done, open, onOpen }) {
+export default function FrontPage({ done, access, open, group, onOpen, onAllOpen }) {
   const { wide } = useStage()
   const voice = useVoice()
-  const today = nextSound(done)
-  const openStage = STAGES.find((s) => s.n === open && s.groups)
+  const today = nextSound(done, access.passed)
+  const check = Math.min(STAGES.length, access.passed + 1)
+  const now = STAGES[check - 1]
+  const openStage = STAGES.find((s) => s.n === open)
+  const ways = { done, today, group, access, onAllOpen }
 
   if (wide) {
-    const shown = openStage || stageOf(today)
+    const shown = openStage || (today ? stageOf(today) : now)
     return (
       <div className="zph-front">
         <div className="zph-front-top">
@@ -155,7 +199,7 @@ export default function FrontPage({ done, open, onOpen }) {
           <Note waiting={voice.waiting} />
         </div>
         <div className="zph-front-first">
-          <Today sound={today} voice={voice} />
+          <Today sound={today} check={check} voice={voice} />
           <img className="zph-friends" src={FRIENDS} alt="Zed and Zara reading a book" />
         </div>
         <Link className="zph-card zph-row-link" to={alphabetPath()}>
@@ -171,15 +215,17 @@ export default function FrontPage({ done, open, onOpen }) {
           <span className="zph-row-words"><b>Birds game</b><small>Tap the right letters as they fly past, and earn points</small></span>
           <NextIcon size={24} />
         </Link>
-        <StageCard key={shown.n} stage={shown} done={done} today={today} />
+        <StageCard key={`${shown.n}-${group}`} stage={shown} {...ways} />
         <ul className="zph-later">
           {STAGES.filter((s) => s !== shown).map((s) => {
-            const words = <><StageIcon stage={s} /><span className="zph-row-words"><b>{s.name}</b><small>{s.opens || s.about}</small></span></>
+            const shut = s.n > access.openTo
             return (
               <li key={s.n}>
-                {s.groups
-                  ? <button type="button" className="is-open" onClick={() => onOpen(s.n)}>{words}<NextIcon size={20} /></button>
-                  : <div>{words}<LockIcon size={20} /></div>}
+                <button type="button" className={shut ? '' : 'is-open'} onClick={() => onOpen(s.n)}>
+                  <StageIcon stage={s} />
+                  <span className="zph-row-words"><b>{s.name}</b><small>{shut ? `Opens after ${STAGES[s.n - 2].name}` : s.about}</small></span>
+                  {shut ? <LockIcon size={20} /> : <NextIcon size={20} />}
+                </button>
               </li>
             )
           })}
@@ -188,7 +234,7 @@ export default function FrontPage({ done, open, onOpen }) {
     )
   }
 
-  if (openStage) return <StagePage key={openStage.n} stage={openStage} done={done} today={today} onBack={() => onOpen(null)} />
+  if (openStage) return <StagePage key={`${openStage.n}-${group}`} stage={openStage} {...ways} onBack={() => onOpen(null)} />
   return (
     <>
       <div className="zph-rail">
@@ -199,18 +245,23 @@ export default function FrontPage({ done, open, onOpen }) {
         <Note waiting={voice.waiting} />
       </div>
       <div className="zph-mid zph-front-side">
-        <Today sound={today} voice={voice} />
+        <Today sound={today} check={check} voice={voice} />
         <section className="zph-stages" aria-label="My sounds">
           <div className="zph-stages-head">
             <h2>My sounds</h2>
             <Link className="zph-play" to={birdsPath()}><Bird />Birds game</Link>
           </div>
           <div className="zph-stage-tiles">
-            {STAGES.map((s) => (s.groups ? (
-              <button key={s.n} type="button" className={s === stageOf(today) ? 'is-today' : 'is-open'} onClick={() => onOpen(s.n)}><StageIcon stage={s} />{s.name}</button>
-            ) : (
-              <div key={s.n}><StageIcon stage={s} />{s.name}<span className="zph-lock"><LockIcon /><span className="sr-only">{s.opens}</span></span></div>
-            )))}
+            {STAGES.map((s) => {
+              const shut = s.n > access.openTo
+              return (
+                <button key={s.n} type="button" className={s === now ? 'is-today' : shut ? 'is-shut' : 'is-open'} onClick={() => onOpen(s.n)}>
+                  <StageIcon stage={s} />{s.name}
+                  {shut && <span className="zph-lock"><LockIcon /><span className="sr-only">, not open yet</span></span>}
+                  {s.n <= access.passed && <span className="zph-tick"><TickIcon size={14} /></span>}
+                </button>
+              )
+            })}
           </div>
         </section>
       </div>

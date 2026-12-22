@@ -35,6 +35,7 @@ import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
+import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
 import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -55,12 +56,13 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
     <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
     <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
+    <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
 `
@@ -136,7 +138,7 @@ function cutOff() {
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
-  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-points, .zph .zph-dots, .zph .zph-birds-end p, .zph .zph-done-sounds')]
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds')]
     .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line, .zph-flock')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
@@ -267,7 +269,7 @@ async function playBirds(page, size, { open, look, press }) {
     await look(`birds-turn-${turn + 1}`)
     await page.evaluate(() => { const ask = document.querySelector('.zph-ask b').textContent; document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === ask) b.click() }) })
   }
-  await page.waitForSelector('.zph-birds-end', { timeout: 8000 })
+  await page.waitForSelector('.zph-end-card', { timeout: 8000 })
   await look('birds-end')
   // The end of a whole group leads on to the next one.
   if (group === 3) {
@@ -309,6 +311,15 @@ async function run(size, browser, base) {
   }
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
+  // Shut stages: what a child sees, then an admin's switch that opens them all.
+  await open('/admin/zedphonics/birds')
+  await press('Group 9, Other spellings, not open yet')
+  await look('birds-shut')
+  await open('/admin/zedphonics?stage=9')
+  await look('front-shut')
+  await press('Admins: open every stage')
+  await settle(60)
+  if (await has('.zph-shut')) problems.push('front: the admins\u2019 switch does not open a stage')
   if (size.touch) {
     await open('/admin/zedphonics?stage=1')
     await look('front-letter-sounds')
@@ -338,6 +349,27 @@ async function run(size, browser, base) {
   }
 
   for (const p of await playBirds(page, size, { open, look, press })) problems.push(p)
+
+  // The quick check: one with every question in it, passed; then a short one that isn't.
+  await open('/admin/zedphonics/check/9')
+  for (const [n, q] of questionsFor(9).entries()) {
+    await page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 5000 }, `Question ${n + 1} of ${questionsFor(9).length}`)
+    await look(`check-${n + 1}`)
+    await page.evaluate((i) => document.querySelectorAll('.zph-check-picks button')[i].click(), q.opts.indexOf(q.right))
+  }
+  await page.waitForSelector('.zph-end-card', { timeout: 5000 })
+  await look('check-passed')
+  if (!(await page.evaluate(() => document.querySelector('.zph-end-card').textContent.includes('You know every stage')))) problems.push('check: right answers do not pass it')
+  await page.evaluate(() => localStorage.removeItem('zedexams:zedphonics:passed:smoke'))
+  await open('/admin/zedphonics/check/2')
+  for (let n = 0; n < questionsFor(2).length; n += 1) await press('I don\u2019t know yet')
+  await look('check-practise')
+  await press('Practise letter group 1')
+  await page.waitForSelector('.zph-sounds')
+  await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), LESSONS.map((l) => l.sound))
+  await open('/admin/zedphonics')
+  await look('front-check-due')
+  await page.evaluate(() => localStorage.setItem('zedexams:zedphonics:passed:smoke', '9'))
 
   for (const lesson of lessonsFor(size)) {
     await open(`/admin/zedphonics/lesson/${lesson.sound}`)

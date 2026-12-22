@@ -967,10 +967,15 @@ export function lessonSteps(lesson) {
   })
 }
 
-/** The next lesson to do: the first one not finished, or the first of all. */
-export function nextSound(done) {
-  const left = EVERY_LESSON.find((l) => !done.includes(l.sound))
-  return (left || EVERY_LESSON[0]).sound
+/**
+ * The next lesson to do: the first one not finished in the stage after the last
+ * one passed. Null when that stage is finished and its quick check is due. With
+ * every stage passed it is any lesson left, or the first of all.
+ */
+export function nextSound(done, passed = 0) {
+  const left = (sounds) => sounds.find((s) => !done.includes(s))
+  if (passed < STAGES.length) return left(STAGES[passed].groups.flatMap((g) => g.sounds)) || null
+  return left(EVERY_LESSON.map((l) => l.sound)) || EVERY_LESSON[0].sound
 }
 
 /** The stage a lesson belongs to. */
