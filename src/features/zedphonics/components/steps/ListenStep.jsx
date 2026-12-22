@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import useTimers from '../../hooks/useTimers'
 import { wordParts, wordSlot } from '../../lib/zedphonicsContent'
+import { wideOf } from '../../lib/slideCore'
 import { SpeakerIcon } from '../Icons'
 
 /** Step 4: the word sounded out. `play` is handed to the frame's big button. */
@@ -30,13 +31,17 @@ export default function ListenStep({ word, voice, children }) {
     parts.forEach((p, i) => later(i * 800, () => { setLit(i); voice.sound(p.slot) }))
     later(parts.length * 800, sayWord)
   }
+  // Letters that go together need a wider card, and room for it from the others.
+  const shares = parts.map((p) => (p.text.length > 1 ? Math.max(1, wideOf(p.text)) : 0.75))
+  const pair = parts.some((p) => p.text.length > 1)
   const panel = (
-    <div className="zph-listen">
-      <div className="zph-listen-parts">
+    <div className="zph-listen" style={{ '--ems': wideOf(word.text), '--shares': shares.reduce((a, b) => a + b, 0) }}>
+      <div className={`zph-listen-parts ${pair ? 'has-pair' : ''}`}>
         {parts.map((p, i) => (
           <button
             key={`${p.text}${i}`} type="button" aria-label={`Hear ${p.text}`} onClick={() => tapPart(i)}
-            className={`zph-part zph-reading is-${p.tint} ${p.text.length > 1 ? 'is-pair' : ''} ${lit === i ? 'is-lit' : ''}`}
+            style={pair ? { flexGrow: shares[i] } : undefined}
+            className={`zph-part zph-reading is-${p.tint} ${lit === i ? 'is-lit' : ''}`}
           >
             {p.text}
           </button>

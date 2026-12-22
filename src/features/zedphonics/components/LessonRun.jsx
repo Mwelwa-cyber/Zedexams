@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import useVoice from '../hooks/useVoice'
-import { lessonSteps, soundSlot, stageOf } from '../lib/zedphonicsContent'
+import { lessonSlot, lessonSteps, stageOf } from '../lib/zedphonicsContent'
 import LessonFrame, { NextButton, SoftButton } from './LessonFrame'
 import AllStep from './steps/AllStep'
 import DoneStep from './steps/DoneStep'
@@ -13,11 +13,14 @@ import SlideStep from './steps/SlideStep'
 import TraceStep from './steps/TraceStep'
 import { TickIcon } from './Icons'
 
-const titleOf = (step, sound, { ends, team }) => ({
-  hear: team ? 'Two letters, one sound' : `Tap and say it: ${sound}, ${sound}, ${sound}`,
+// What a lesson for letters that go together opens with; '' for a single letter.
+const openingOf = ({ team, blend }) => (team ? 'Two letters, one sound' : blend ? 'Say them close together' : '')
+
+const titleOf = (step, sound, lesson) => ({
+  hear: openingOf(lesson) || `Tap and say it: ${sound}, ${sound}, ${sound}`,
   say: `Your turn. Say ${sound}`,
   trace: 'Trace it with your finger',
-  find: `Which ones ${ends ? 'end' : 'start'} with ${sound}?`,
+  find: `Which ones ${lesson.ends ? 'end' : 'start'} with ${sound}?`,
   listen: 'Listen to the sounds',
   slow: 'Slide slowly',
   fast: 'Slide fast and say it',
@@ -28,18 +31,18 @@ const titleOf = (step, sound, { ends, team }) => ({
 
 // What the speaker beside the title reads out. The device voice would read "t"
 // as its name, so a title with a letter in it is said without the letter.
-const spokenOf = (step, { ends, team }) => ({
-  hear: team ? 'Two letters, one sound' : 'Tap the letter, and say its sound',
+const spokenOf = (step, lesson) => ({
+  hear: openingOf(lesson) || 'Tap the letter, and say its sound',
   say: 'Your turn. Say the sound five times',
-  find: `Which ones ${ends ? 'end' : 'start'} with this sound?`,
+  find: `Which ones ${lesson.ends ? 'end' : 'start'} with this sound?`,
 }[step.kind])
 
 const count = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`
 
 /** What the last page lists: every sound known so far, or the words just read. */
-function finishedWith({ family, team, sound, shown = sound, words }, known) {
-  if (family || team) {
-    return { line: team ? `You can read words with ${shown}` : `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
+function finishedWith({ family, team, blend, sound, shown = sound, words }, known) {
+  if (family || team || blend) {
+    return { line: !family ? `You can read words with ${shown}` : `You read ${count(words.length, 'word')}`, items: words.map((w) => w.text) }
   }
   const sounds = known.filter((s) => stageOf(s).n === 1)
   return { line: `You know ${count(sounds.length, 'sound')}`, items: sounds }
@@ -51,7 +54,7 @@ function finishedWith({ family, team, sound, shown = sound, words }, known) {
  * after the last one of the stage.
  */
 export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
-  const { sound, shown = sound, family, team } = lesson
+  const { sound, shown = sound, family, team, blend } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
   const [at, setAt] = useState(0)
@@ -60,7 +63,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   const [made, setMade] = useState(false)
   const [known, setKnown] = useState([])
   const step = steps[at]
-  const slot = soundSlot(sound, lesson.kind)
+  const slot = lessonSlot(lesson)
 
   const go = useCallback((to) => { setNote(''); setAt(to) }, [])
   const finished = step.kind === 'done'
@@ -69,7 +72,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   let next = <NextButton onClick={() => go(at + 1)} />
   if (finished) {
     next = onNext
-      ? <NextButton onClick={onNext}>{family ? 'Next words' : team ? 'Next sound' : 'Next letter'}</NextButton>
+      ? <NextButton onClick={onNext}>{family ? 'Next words' : team ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
       : <NextButton onClick={onLeave} icon={<TickIcon />}>My sounds</NextButton>
   }
   const frame = (body, tools = null, tip = '') => (

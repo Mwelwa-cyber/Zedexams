@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
 import { ZEDPHONICS_EXIT, alphabetPath, lessonPath } from '../lib/paths'
-import { ALPHABET, STAGES, lessonFor, lessonName, nextSound, soundSlot, stageOf } from '../lib/zedphonicsContent'
+import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
+import { wideOf } from '../lib/slideCore'
 import { BackIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
 import { Note } from './LessonFrame'
 import LetterPair from './LetterPair'
@@ -25,12 +26,12 @@ function Today({ sound, voice }) {
   const lesson = lessonFor(sound)
   return (
     <section className="zph-card zph-today">
-      <div className="zph-today-letter zph-reading" aria-hidden="true">{lesson.shown || sound}</div>
+      <div className="zph-today-letter zph-reading" style={{ '--ems': wideOf(lesson.shown || sound) }} aria-hidden="true">{lesson.shown || sound}</div>
       <div className="zph-today-go">
         <div className="zph-today-name">
-          <h2>{lesson.family ? 'Today\u2019s words' : 'Today\u2019s sound'}</h2>
+          <h2>{lesson.family ? 'Today\u2019s words' : lesson.blend ? 'Today\u2019s blend' : 'Today\u2019s sound'}</h2>
           {!lesson.family && (
-            <button type="button" className="zph-round is-say" aria-label={`Hear today's sound, ${lesson.shown || sound}`} onClick={() => voice.sound(soundSlot(sound, lesson.kind))}>
+            <button type="button" className="zph-round is-say" aria-label={`Hear today's ${lesson.blend ? 'blend' : 'sound'}, ${lesson.shown || sound}`} onClick={() => voice.sound(lessonSlot(lesson))}>
               <SpeakerIcon />
             </button>
           )}
@@ -47,7 +48,7 @@ function Today({ sound, voice }) {
  */
 function GroupTiles({ group, done, today }) {
   return (
-    <div className={`zph-sounds ${group.sounds.length > 4 ? '' : 'is-few'}`} style={{ '--many': group.sounds.length }}>
+    <div className={`zph-sounds ${group.sounds.length > 4 ? '' : 'is-few'} ${lessonFor(group.sounds[0])?.blend ? 'is-tall' : ''}`} style={{ '--many': group.sounds.length }}>
       {group.sounds.map((sound) => {
         const lesson = lessonFor(sound)
         if (!lesson) {
@@ -95,7 +96,7 @@ function useGroup(stage, today) {
 
 function countDone(stage, done) {
   const all = stage.groups.flatMap((g) => g.sounds)
-  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${stage.n === 2 ? 'sets of words' : 'sounds'} done`
+  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${{ 2: 'sets of words', 4: 'blends' }[stage.n] || 'sounds'} done`
 }
 
 /** An open stage on a computer: a card on the front page. */

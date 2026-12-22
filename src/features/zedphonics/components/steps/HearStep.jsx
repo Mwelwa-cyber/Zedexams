@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import useTimers from '../../hooks/useTimers'
 import { PICTURES, wordSlot } from '../../lib/zedphonicsContent'
+import { wideOf } from '../../lib/slideCore'
 import { SpeakerIcon } from '../Icons'
 import Picture from '../Picture'
 
@@ -18,6 +19,7 @@ export default function HearStep({ letter, slot, pics, voice }) {
     <div className="zph-hear">
       <button
         type="button" className={`zph-card zph-hear-letter ${letter.length > 1 ? 'is-pair' : ''} ${lit === 'letter' ? 'is-lit' : ''}`}
+        style={{ '--ems': wideOf(letter) }}
         aria-label={`Hear the sound ${letter}`} onClick={() => tap('letter', () => voice.sound(slot))}
       >
         <span className="zph-reading">{letter}</span>

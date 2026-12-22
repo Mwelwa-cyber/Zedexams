@@ -31,8 +31,14 @@ export const PICTURES = Object.freeze({
   ball: { file: 'ball', say: 'ball' },
   bed: { drawing: 'bed', say: 'bed' },
   bell: { file: 'bell', say: 'bell' },
+  belt: { drawing: 'belt', say: 'belt' },
   bin: { drawing: 'bin', say: 'bin' },
+  blanket: { drawing: 'blanket', say: 'blanket' },
+  block: { drawing: 'block', say: 'block' },
   box: { file: 'box', say: 'box' },
+  bread: { drawing: 'bread', say: 'bread' },
+  brick: { drawing: 'brick', say: 'brick' },
+  brush: { drawing: 'brush', say: 'brush' },
   bus: { drawing: 'bus', say: 'bus' },
   cake: { file: 'cake', say: 'cake' },
   cap: { file: 'cap', say: 'cap' },
@@ -42,12 +48,17 @@ export const PICTURES = Object.freeze({
   cheese: { drawing: 'cheese', say: 'cheese' },
   city: { drawing: 'city', say: 'city' },
   clock: { drawing: 'clock', say: 'clock' },
+  cloud: { drawing: 'cloud', say: 'cloud' },
   coffee: { drawing: 'coffee', say: 'coffee' },
   cow: { file: 'cow', say: 'cow' },
+  crab: { drawing: 'crab', say: 'crab' },
   cross: { drawing: 'cross', say: 'cross' },
+  crown: { drawing: 'crown', say: 'crown' },
   cup: { drawing: 'cup', say: 'cup' },
+  desk: { drawing: 'desk', say: 'desk' },
   dog: { file: 'dog', say: 'dog' },
   dress: { drawing: 'dress', say: 'dress' },
+  drop: { drawing: 'drop', say: 'drop' },
   drum: { file: 'drum', say: 'drum' },
   duck: { drawing: 'duck', say: 'duck' },
   eagle: { file: 'eagle', say: 'eagle' },
@@ -55,11 +66,19 @@ export const PICTURES = Object.freeze({
   elephant: { file: 'elephant', say: 'elephant' },
   fan: { file: 'fan', say: 'fan' },
   fish: { file: 'fish', say: 'fish' },
+  flag: { drawing: 'flag', say: 'flag' },
   fly: { file: 'fly', say: 'fly' },
   fox: { drawing: 'fox', say: 'fox' },
+  fridge: { drawing: 'fridge', say: 'fridge' },
+  frog: { drawing: 'frog', say: 'frog' },
   gate: { drawing: 'gate', say: 'gate' },
+  gift: { drawing: 'present', say: 'gift' },
   giraffe: { file: 'giraffe', say: 'giraffe' },
+  glass: { drawing: 'glass', say: 'glass' },
+  globe: { drawing: 'globe', say: 'globe' },
   goat: { file: 'goat', say: 'goat' },
+  grapes: { drawing: 'grapes', say: 'grapes' },
+  grass: { drawing: 'grass', say: 'grass' },
   hat: { file: 'hat', say: 'hat' },
   heart: { drawing: 'heart', say: 'heart' },
   hen: { file: 'hen', say: 'hen' },
@@ -76,6 +95,7 @@ export const PICTURES = Object.freeze({
   key: { file: 'key', say: 'key' },
   king: { drawing: 'king', say: 'king' },
   kite: { file: 'kite', say: 'kite' },
+  lamp: { drawing: 'lamp', say: 'lamp' },
   leaf: { file: 'leaf', say: 'leaf' },
   leg: { drawing: 'leg', say: 'leg' },
   lion: { file: 'lion', say: 'lion' },
@@ -97,7 +117,11 @@ export const PICTURES = Object.freeze({
   pen: { file: 'pen', say: 'pen' },
   pig: { drawing: 'pig', say: 'pig' },
   pin: { drawing: 'pin', say: 'pin' },
+  plate: { drawing: 'plate', say: 'plate' },
+  plum: { drawing: 'plum', say: 'plum' },
+  plus: { drawing: 'plus', say: 'plus' },
   pot: { file: 'pot', say: 'pot' },
+  present: { drawing: 'present', say: 'present' },
   puzzle: { drawing: 'puzzle', say: 'puzzle' },
   quail: { file: 'quail', say: 'quail' },
   queen: { file: 'queen', say: 'queen' },
@@ -105,24 +129,43 @@ export const PICTURES = Object.freeze({
   rainbow: { file: 'rainbow', say: 'rainbow' },
   ring: { drawing: 'ring', say: 'ring' },
   rod: { drawing: 'rod', say: 'rod' },
+  scarf: { drawing: 'scarf', say: 'scarf' },
+  screen: { drawing: 'screen', say: 'screen' },
   sheep: { drawing: 'sheep', say: 'sheep' },
+  shelf: { drawing: 'shelf', say: 'shelf' },
   shell: { drawing: 'shell', say: 'shell' },
   ship: { drawing: 'ship', say: 'ship' },
   shoe: { drawing: 'shoe', say: 'shoe' },
+  shrub: { drawing: 'shrub', say: 'shrub' },
+  sink: { drawing: 'sink', say: 'sink' },
   sitting: { drawing: 'sitting', say: 'someone sitting on a stool' },
   six: { drawing: 'six', say: 'six' },
+  skirt: { drawing: 'skirt', say: 'skirt' },
+  sled: { drawing: 'sled', say: 'sled' },
+  slide: { drawing: 'slide', say: 'slide' },
+  smile: { drawing: 'smile', say: 'smile' },
   snake: { file: 'snake', say: 'snake' },
   sock: { drawing: 'sock', say: 'sock' },
+  spider: { drawing: 'spider', say: 'spider' },
+  spoon: { drawing: 'spoon', say: 'spoon' },
+  spring: { drawing: 'spring', say: 'spring' },
+  square: { drawing: 'square', say: 'square' },
+  star: { drawing: 'star', say: 'star' },
+  straw: { drawing: 'straw', say: 'straw' },
   sun: { file: 'sun', say: 'sun' },
+  sweets: { drawing: 'sweets', say: 'sweets' },
   swing: { drawing: 'swing', say: 'swing' },
   tap: { file: 'tap', say: 'tap' },
+  tent: { drawing: 'tent', say: 'tent' },
   three: { drawing: 'three', say: 'three' },
   thumb: { drawing: 'thumb', say: 'thumb' },
   tin: { file: 'tin', say: 'tin' },
+  toast: { drawing: 'toast', say: 'toast' },
   tomato: { file: 'tomato', say: 'tomato' },
   tree: { file: 'tree', say: 'tree' },
   truck: { drawing: 'truck', say: 'truck' },
   tub: { drawing: 'tub', say: 'tub' },
+  twelve: { drawing: 'twelve', say: 'twelve' },
   umbrella: { file: 'umbrella', say: 'umbrella' },
   uniform: { file: 'uniform', say: 'uniform' },
   up: { drawing: 'up', say: 'up' },
@@ -187,7 +230,7 @@ export function soundLabel(letter, kind) {
  * The nine stages, in teaching order. Only a stage with `groups` can be opened;
  * the others are named so the child sees the road ahead. A group's `sounds` are
  * its lessons: letters in stage 1, word endings in stage 2, two letters with
- * one sound in stage 3.
+ * one sound in stage 3, blends in stage 4.
  */
 export const STAGES = Object.freeze([
   {
@@ -229,7 +272,21 @@ export const STAGES = Object.freeze([
       { name: 'Group 3', sounds: ['ss', 'ff', 'll', 'zz'] },
     ],
   },
-  { n: 4, name: 'Blends', icon: 'st', tint: 'blue', opens: 'Opens after digraphs' },
+  {
+    n: 4,
+    name: 'Blends',
+    icon: 'st',
+    tint: 'blue',
+    about: 'Sounds said close together',
+    groups: [
+      { name: 'With l', sounds: ['bl', 'cl', 'fl', 'gl', 'pl', 'sl'] },
+      { name: 'With r', sounds: ['br', 'cr', 'dr', 'fr', 'gr', 'pr', 'tr'] },
+      { name: 'With s, and tw', sounds: ['sc', 'sk', 'sm', 'sn', 'sp', 'st', 'sw', 'tw'] },
+      { name: 'At the end', sounds: ['nd', 'nt', 'st-end', 'sk-end', 'sp-end', 'ft', 'mp', 'nk'] },
+      { name: 'More at the end', sounds: ['lt', 'lp', 'lf', 'ld', 'ct', 'pt', 'xt'] },
+      { name: 'Three letters', sounds: ['str', 'spl', 'spr', 'scr', 'squ', 'shr', 'thr'] },
+    ],
+  },
   { n: 5, name: 'Magic e', icon: 'a_e', tint: 'yellow', opens: 'Opens after blends' },
   { n: 6, name: 'Vowel teams', icon: 'ai', tint: 'green', opens: 'Opens after magic e' },
   { n: 7, name: 'R sounds', icon: 'ar', tint: 'peach', opens: 'Opens after vowel teams' },
@@ -457,13 +514,80 @@ export const TEAM_LESSONS = Object.freeze(TEAMS.map(({ list, ...lesson }) => {
   return { ...lesson, team: true, tile: lesson.hear[0], words, listen: words[0].text, make: words[1].text }
 }))
 
-const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS]
+/**
+ * Stage 4: blends, two or three sounds said close together. A blend is one part
+ * of its word, with one line under it, so splash is spl, a, sh. The steps are
+ * those of stage 3. A blend at the end of its words names one of them (`like`),
+ * and st, sk and sp come at both ends, so each has two lessons. dw is left out:
+ * a child meets it in no short word but dwell.
+ */
+const BLENDS = [
+  // With l.
+  { sound: 'bl', hear: ['blanket'], list: 'black block bled blob' },
+  { sound: 'cl', hear: ['clock', 'cloud'], list: 'clap clip club class' },
+  { sound: 'fl', hear: ['fly'], list: 'flag flat flip flock' },
+  { sound: 'gl', hear: ['globe'], list: 'glad glass glum gloss' },
+  { sound: 'pl', hear: ['plate'], list: 'plum plus plan plug' },
+  { sound: 'sl', hear: ['slide'], list: 'slip sled slug slam' },
+  // With r.
+  { sound: 'br', hear: ['bread'], list: 'brick brush brag bring' },
+  { sound: 'cr', hear: ['crown'], list: 'crab cross crop crack' },
+  { sound: 'dr', hear: ['dress'], list: 'drop drum drip drag' },
+  { sound: 'fr', hear: ['fridge'], list: 'frog fresh frill frock' },
+  { sound: 'gr', hear: ['grapes'], list: 'grin grass grab grub' },
+  { sound: 'pr', hear: ['present'], list: 'press pram prod prop' },
+  { sound: 'tr', hear: ['tree'], list: 'trip truck trap trim' },
+  // With s, and tw.
+  { sound: 'sc', hear: ['scarf'], list: 'scan scab scam scuff' },
+  { sound: 'sk', hear: ['skirt'], list: 'skip skin skid skill' },
+  { sound: 'sm', hear: ['smile'], list: 'smell smash smog smug' },
+  { sound: 'sn', hear: ['snake'], list: 'snap snack snug sniff' },
+  { sound: 'sp', hear: ['spoon', 'spider'], list: 'spin spot spell spill' },
+  { sound: 'st', hear: ['star'], list: 'stop step stick stem' },
+  { sound: 'sw', hear: ['sweets'], list: 'swim swing swell swish' },
+  { sound: 'tw', hear: ['twelve'], list: 'twin twig twist' },
+  // At the end.
+  { sound: 'nd', like: 'hand', hear: [], list: 'hand sand pond bend' },
+  { sound: 'nt', like: 'tent', hear: ['elephant'], list: 'tent ant mint hunt' },
+  { sound: 'st-end', shown: 'st', like: 'nest', hear: ['toast'], list: 'nest vest fist dust' },
+  { sound: 'sk-end', shown: 'sk', like: 'desk', hear: [], list: 'desk mask risk dusk' },
+  { sound: 'sp-end', shown: 'sp', like: 'gasp', hear: [], list: 'gasp crisp wisp' },
+  { sound: 'ft', like: 'gift', hear: [], list: 'gift left soft raft' },
+  { sound: 'mp', like: 'lamp', hear: [], list: 'lamp jump camp bump' },
+  { sound: 'nk', like: 'sink', hear: [], list: 'sink pink bank think' },
+  // More at the end.
+  { sound: 'lt', like: 'belt', hear: [], list: 'belt melt felt tilt' },
+  { sound: 'lp', like: 'help', hear: [], list: 'help gulp yelp scalp' },
+  { sound: 'lf', like: 'shelf', hear: [], list: 'shelf self elf golf' },
+  { sound: 'ld', like: 'held', hear: [], list: 'held weld' },
+  { sound: 'ct', like: 'fact', hear: ['insect'], list: 'fact act duct pact' },
+  { sound: 'pt', like: 'kept', hear: [], list: 'kept wept slept crept' },
+  { sound: 'xt', like: 'next', hear: [], list: 'next text' },
+  // Three letters.
+  { sound: 'str', hear: ['straw'], list: 'strong string strap stress' },
+  { sound: 'spl', like: 'splash', hear: [], list: 'splash split splat splint' },
+  { sound: 'spr', like: 'spring', hear: [], list: 'spring sprig sprint sprung' },
+  { sound: 'scr', hear: ['screen'], list: 'scrub scrap scruff script' },
+  { sound: 'squ', hear: ['square'], list: 'squid squish squint' },
+  { sound: 'shr', like: 'shrub', hear: [], list: 'shrub shrug shred shrink' },
+  { sound: 'thr', hear: ['three'], list: 'thrush thrill throb thrust' },
+]
+
+export const BLEND_LESSONS = Object.freeze(BLENDS.map(({ list, ...lesson }) => {
+  const words = wordsFrom(list, lesson.sound)
+  return { ...lesson, blend: true, tile: lesson.hear[0], words, listen: words[0].text, make: words[1].text }
+}))
+
+const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS]
 
 export const lessonFor = (sound) => EVERY_LESSON.find((l) => l.sound === sound) || null
 
-/** What a lesson is called: "The sound s", "Words with at", "The sound th, as in this". */
-export const lessonName = ({ sound, shown = sound, family, like }) =>
-  (family ? `Words with ${sound}` : `The sound ${shown}${like ? `, as in ${like}` : ''}`)
+/** What a lesson is called: "The sound s", "Words with at", "The blend st, as in nest". */
+export const lessonName = ({ sound, shown = sound, family, blend, like }) =>
+  (family ? `Words with ${sound}` : `The ${blend ? 'blend' : 'sound'} ${shown}${like ? `, as in ${like}` : ''}`)
+
+/** The recording a lesson's sound plays. A blend sounds the same at either end of a word. */
+export const lessonSlot = ({ sound, shown = sound, blend, kind }) => soundSlot(blend ? shown : sound, kind)
 
 /** The lesson after this one in its stage, or null when it is the stage's last. */
 export function soundAfter(sound) {
@@ -471,24 +595,25 @@ export function soundAfter(sound) {
   return all[all.indexOf(sound) + 1] || null
 }
 
-// Letters that make one sound together, so one part of a word.
-const PARTS = /qu|sh|ch|ck|ng|th|wh|ss|ff|ll|zz|./g
+// Letters that go together as one part of a word: qu, two letters with one
+// sound, and blends. The longest come first, so str is never read as st and r.
+const TOGETHER = ['qu', ...[...TEAMS, ...BLENDS].map(({ sound, shown = sound }) => shown)]
+const PARTS = new RegExp([...new Set(TOGETHER)].sort((a, b) => b.length - a.length).concat('.').join('|'), 'g')
 
 // th has two sounds, so a word's own lesson says which: thin or this.
 const partSlot = (part, lesson) => {
-  const sound = lesson?.shown === part ? lesson.sound : part === 'qu' ? 'q' : part
-  return soundSlot(sound, lessonFor(sound)?.kind || '')
+  const own = lesson?.shown === part ? lesson : lessonFor(part === 'qu' ? 'q' : part)
+  return own ? lessonSlot(own) : soundSlot(part)
 }
 
 /**
- * A word as the sounds a finger slides under, one line each. A later stage can
- * pass `parts` ("spl", "a", "sh"); a plain word is its letters, with sh, qu and
- * their like as one.
+ * A word as the parts a finger slides under, one line each: its letters, with
+ * sh, qu, st and their like as one. A later stage can pass its own `parts`.
  * The colour says where the sound sits: before the vowel, the vowel, after it.
  */
 export function wordParts(word) {
   const parts = Array.isArray(word?.parts) ? word.parts : String(word?.text ?? word ?? '').match(PARTS) || []
-  const vowelAt = parts.findIndex((p) => p !== 'qu' && [...p].some((c) => VOWELS.has(c)))
+  const vowelAt = parts.findIndex((p) => !p.endsWith('qu') && [...p].some((c) => VOWELS.has(c)))
   return parts.map((text, i) => ({
     text,
     tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
@@ -517,9 +642,10 @@ export function findCards({ yes, no }) {
  * the slow and the fast slide of one word share a mark.
  */
 export function lessonSteps(lesson) {
-  const sound = lesson.team ? lesson.sound : undefined
+  const together = lesson.team || lesson.blend
+  const sound = together ? lesson.sound : undefined
   const steps = lesson.family ? [] : [{ kind: 'hear' }]
-  if (lesson.team) steps.push({ kind: 'say' })
+  if (together) steps.push({ kind: 'say' })
   else if (!lesson.family) steps.push({ kind: 'trace' }, { kind: 'find' })
   if (lesson.listen) steps.push({ kind: 'listen', word: { text: lesson.listen, sound } })
   for (const [i, word] of (lesson.words || []).entries()) {
@@ -527,7 +653,7 @@ export function lessonSteps(lesson) {
     steps.push({ kind: 'slow', ...which }, { kind: 'fast', ...which })
   }
   if (lesson.make) steps.push({ kind: 'make', word: { text: lesson.make, sound } })
-  if (lesson.family || lesson.team) steps.push({ kind: 'all' })
+  if (lesson.family || together) steps.push({ kind: 'all' })
   steps.push({ kind: 'done' })
   let bar = -1
   return steps.map((s) => {

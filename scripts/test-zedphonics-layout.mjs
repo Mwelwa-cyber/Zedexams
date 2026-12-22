@@ -29,7 +29,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
-import { LESSONS, STAGES, TEAM_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { BLEND_LESSONS, LESSONS, STAGES, TEAM_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -163,16 +163,16 @@ const lineEnds = (page, what) => page.evaluate((selector) => {
 }, what)
 
 /**
- * The lessons one size goes through: every letter, and a share of the word
- * and two-letter lessons. Those differ only in their words, so each is read at
+ * The lessons one size goes through: every letter, and a share of the word,
+ * two-letter and blend lessons. Those differ only in their words, so each is read at
  * one size, and the ones with the widest words at every size.
  */
 const lessonsFor = (size) => {
   const at = SIZES.indexOf(size)
-  const share = [...WORD_LESSONS, ...TEAM_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
+  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
   return [...LESSONS, ...share]
 }
-const WIDEST = ['op', 'wh'] // mop, which
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ'] // mop, which, lamp, sprung, squ itself
 
 async function run(size, browser, base) {
   const problems = []
@@ -268,7 +268,7 @@ async function run(size, browser, base) {
     }
     const after = soundAfter(lesson.sound)
     if (after) {
-      await press(lesson.family ? 'Next words' : lesson.team ? 'Next sound' : 'Next letter')
+      await press(lesson.family ? 'Next words' : lesson.team ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
       if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
     }
   }
@@ -277,6 +277,12 @@ async function run(size, browser, base) {
   await look('front-later')
   await open('/admin/zedphonics?stage=2')
   await look('front-words-later')
+  // Today's lesson is the widest of all: squ.
+  const done = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].map((l) => l.sound)
+  await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), done.slice(0, done.indexOf('squ')))
+  await open('/admin/zedphonics')
+  await look('front-squ')
+  if (!(await page.evaluate(() => document.querySelector('.zph-today-letter').textContent === 'squ'))) problems.push('front: squ is not today\u2019s blend')
   await page.close()
   return problems
 }
