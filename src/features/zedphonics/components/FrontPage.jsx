@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, lessonPath } from '../lib/paths'
+import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath } from '../lib/paths'
+import { EVERYDAY_GROUPS } from '../lib/everydayWords'
 import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
 import { wideOf } from '../lib/slideCore'
 import Bird from './Bird'
@@ -180,7 +181,7 @@ function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBac
  * show one stage opened on the page itself. A stage past `access.openTo` is shut
  * until the quick check of the one before it has been passed.
  */
-export default function FrontPage({ done, access, open, group, onOpen, onAllOpen }) {
+export default function FrontPage({ done, access, open, group, practised, onOpen, onAllOpen }) {
   const { wide } = useStage()
   const voice = useVoice()
   const today = nextSound(done, access.passed)
@@ -188,6 +189,7 @@ export default function FrontPage({ done, access, open, group, onOpen, onAllOpen
   const now = STAGES[check - 1]
   const openStage = STAGES.find((s) => s.n === open)
   const ways = { done, today, group, access, onAllOpen }
+  const daily = practised ? 'Done for today' : '5 words to practise today'
 
   if (wide) {
     const shown = openStage || (today ? stageOf(today) : now)
@@ -208,6 +210,12 @@ export default function FrontPage({ done, access, open, group, onOpen, onAllOpen
           <span className="zph-row-letters zph-reading" aria-hidden="true">
             {ALPHABET.slice(0, 5).map(({ letter }) => <span key={letter}><LetterPair letter={letter} /></span>)}
           </span>
+          <NextIcon size={24} />
+        </Link>
+        <Link className="zph-card zph-row-link" to={everydayPath()}>
+          <span className="zph-chip zph-reading is-green" aria-hidden="true">and</span>
+          <span className="zph-row-words"><b>Everyday words</b><small>{daily}</small></span>
+          <span className="zph-row-letters zph-reading" aria-hidden="true">{EVERYDAY_GROUPS[0].map((w) => <span key={w}>{w}</span>)}</span>
           <NextIcon size={24} />
         </Link>
         <Link className="zph-card zph-row-link" to={birdsPath()}>
@@ -247,10 +255,7 @@ export default function FrontPage({ done, access, open, group, onOpen, onAllOpen
       <div className="zph-mid zph-front-side">
         <Today sound={today} check={check} voice={voice} />
         <section className="zph-stages" aria-label="My sounds">
-          <div className="zph-stages-head">
-            <h2>My sounds</h2>
-            <Link className="zph-play" to={birdsPath()}><Bird />Birds game</Link>
-          </div>
+          <h2>My sounds</h2>
           <div className="zph-stage-tiles">
             {STAGES.map((s) => {
               const shut = s.n > access.openTo
@@ -264,6 +269,13 @@ export default function FrontPage({ done, access, open, group, onOpen, onAllOpen
             })}
           </div>
         </section>
+      </div>
+      <div className="zph-rail">
+        <Link className="zph-side-card" to={everydayPath()}>
+          <span className="zph-chip zph-reading is-green" aria-hidden="true">and</span>
+          <b>Everyday words</b><small>{daily}</small>
+        </Link>
+        <Link className="zph-side-card is-sky" to={birdsPath()}><Bird /><b>Birds game</b></Link>
       </div>
     </>
   )

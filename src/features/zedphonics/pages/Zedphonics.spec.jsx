@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
 
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
 
@@ -20,6 +20,7 @@ const open = (path) => render(
       <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
       <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
       <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
+      <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
     </Routes>
   </MemoryRouter>,
@@ -507,6 +508,93 @@ describe('the quick check', () => {
     open('/admin/zedphonics')
     expect(screen.getByRole('heading', { name: 'Quick check' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/check/1')
+  })
+})
+
+describe('the everyday words', () => {
+  const picks = () => [...document.querySelectorAll('.zph-day-picks button')]
+  const cards = () => [...document.querySelectorAll('.zph-day-cards button')].map((b) => b.getAttribute('aria-label'))
+  const saved = () => JSON.parse(localStorage.getItem('zedexams:zedphonics:everyday:tester'))
+
+  it('shows the five of the day, says each when tapped, and turns them one by one', () => {
+    open('/admin/zedphonics')
+    expect(screen.getByText('5 words to practise today')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: /Everyday words/ }))
+    expect(screen.getByRole('heading', { name: 'Look, tap and say' })).toBeTruthy()
+    expect(cards()).toEqual(['Hear is', 'Hear they', 'Hear and', 'Hear she', 'Hear on'])
+    press('Hear they')
+    expect(spoken).toEqual(['they'])
+
+    press('One by one')
+    expect(screen.getByText('1 of 5')).toBeTruthy()
+    press('Next word')
+    const card = screen.getByRole('button', { name: 'Hear they' })
+    // A swipe to the left turns to the next word, and is not a tap.
+    fireEvent.pointerDown(card, { clientX: 200, clientY: 10 })
+    fireEvent.pointerUp(card, { clientX: 100, clientY: 10 })
+    fireEvent.click(card)
+    expect(screen.getByText('3 of 5')).toBeTruthy()
+    expect(spoken).toEqual(['they'])
+    press('Hear and')
+    expect(spoken).toEqual(['they', 'and'])
+
+    press('See all the words')
+    expect(document.querySelectorAll('.zph-day-group')).toHaveLength(5)
+    press('Back to today')
+    expect(cards()).toHaveLength(5)
+  })
+
+  it('says a word to find, brings a missed one back, and remembers the day', () => {
+    open('/admin/zedphonics/everyday')
+    press('Start')
+    const right = (word) => { press(word); expect(screen.getByRole('status').textContent).toBe('Yes!'); wait(900) }
+    expect(spoken).toEqual(['is'])
+    fireEvent.click(picks().find((b) => b.textContent !== 'is'))
+    expect(screen.getByRole('status').textContent).toBe('Try again')
+    right('is')
+    // The word to find is only said, never written.
+    expect(spoken).toEqual(['is', 'they'])
+    expect(screen.queryByText(/Grown-up/)).toBeNull()
+    press('I don\u2019t know yet')
+    expect(screen.getByRole('status').textContent).toBe('It is this one.')
+    expect(picks().find((b) => b.className.includes('is-right')).textContent).toBe('they')
+    wait(1700)
+    for (const word of ['and', 'she', 'on']) right(word)
+    expect(screen.getByRole('img', { name: 'Word 6 of 7' })).toBeTruthy()
+    right('is'); right('they')
+    expect(screen.getByRole('heading', { name: 'Done for today!' })).toBeTruthy()
+    const lists = [...document.querySelectorAll('.zph-day-words')].map((l) => l.textContent)
+    expect(lists).toEqual(['andsheon', 'isthey'])
+    expect(saved()).toMatchObject({ stars: { and: 1, is: 0 }, missed: ['is', 'they'], days: 1 })
+    press('My sounds')
+    expect(screen.getByText('Done for today')).toBeTruthy()
+
+    // Tomorrow the two that were missed come first, marked.
+    cleanup()
+    vi.setSystemTime(Date.now() + 26 * 3600 * 1000)
+    open('/admin/zedphonics/everyday')
+    expect(screen.getByText('Day 2')).toBeTruthy()
+    expect(cards()).toEqual(['Hear is, back from last time', 'Hear they, back from last time', 'Hear and', 'Hear she', 'Hear on'])
+  })
+
+  it('shows a grown-up the word to say on a phone with no voice', () => {
+    delete window.speechSynthesis
+    open('/admin/zedphonics/everyday?show=tap')
+    expect(screen.getByText(/Grown-up, say:/).textContent).toBe('Grown-up, say: is')
+  })
+
+  it('has a birds game of its own with the same five words', () => {
+    open('/admin/zedphonics/everyday')
+    press('Birds game')
+    for (const word of ['is', 'they', 'and', 'she', 'on']) {
+      expect(document.querySelector('.zph-ask').textContent).toBe(`Tap the word ${word}`)
+      document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === word) fireEvent.click(b) })
+      wait(2100)
+    }
+    expect(screen.getByRole('heading', { name: 'You found every word!' })).toBeTruthy()
+    expect(screen.getByText('15 points')).toBeTruthy()
+    press('Everyday words')
+    expect(cards()).toHaveLength(5)
   })
 })
 

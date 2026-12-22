@@ -17,6 +17,7 @@ export const ZEDPHONICS_EXITS = [
 
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
 export const birdsPath = (group) => `${ZEDPHONICS_BASE}/birds${group ? `?group=${group}` : ''}`
+export const everydayPath = () => `${ZEDPHONICS_BASE}/everyday`
 export const checkPath = (stage) => `${ZEDPHONICS_BASE}/check/${stage}`
 /** The front page with a stage opened, at one of its groups. */
 export const stagePath = (stage, group) => `${ZEDPHONICS_BASE}?stage=${stage}${group ? `&group=${group}` : ''}`

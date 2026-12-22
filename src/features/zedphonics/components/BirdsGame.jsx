@@ -17,16 +17,17 @@ const Cloud = () => (
 )
 
 /**
- * One part of a group: birds cross the sky with letters, and the child taps the
+ * One part of the game: birds cross the sky with letters, and the child taps the
  * ones that were asked for. The letters to find stay on the screen, because
- * most sounds have no recording yet. `points` were earned before this part.
+ * most sounds have no recording yet. `points` were earned before this part, and
+ * `where` says which part it is.
  */
-export default function BirdsGame({ group, at, points, onPoint, onDone, onLeave }) {
+export default function BirdsGame({ part, where, back = 'Back to the groups', points, onPoint, onDone, onLeave }) {
   const fit = useStage()
   const voice = useVoice()
   const { later, stop } = useTimers()
   const sky = useRef(null)
-  const [state, setState] = useState(() => startPart(group.parts[at]))
+  const [state, setState] = useState(() => startPart(part))
   const [note, setNote] = useState('')
   const [leaving, setLeaving] = useState(false)
   // The live state for taps, which can come faster than a render.
@@ -78,7 +79,7 @@ export default function BirdsGame({ group, at, points, onPoint, onDone, onLeave 
   return (
     <>
       <div className="zph-rail">
-        <button type="button" className="zph-round" aria-label="Back to the groups" onClick={onLeave}><CloseIcon /></button>
+        <button type="button" className="zph-round" aria-label={back} onClick={onLeave}><CloseIcon /></button>
         <button type="button" className="zph-big-say" aria-label="Hear what to tap" onClick={hear}><SpeakerIcon size={38} /></button>
         <p className="zph-ask">{askFor(turn)} <b className="zph-reading">{t}</b>{like && <span>as in {like}</span>}</p>
         <Note waiting={voice.waiting} />
@@ -112,7 +113,7 @@ export default function BirdsGame({ group, at, points, onPoint, onDone, onLeave 
       </div>
       <div className="zph-rail">
         <Points points={points} />
-        <span className="zph-where">Group {group.n}{group.parts.length > 1 && `, part ${at + 1} of ${group.parts.length}`}</span>
+        <span className="zph-where">{where}</span>
         <div className="zph-bars" role="img" aria-label={`Turn ${state.at + 1} of ${state.turns.length}`}>
           {state.turns.map((_, i) => <span key={i} className={i < state.at ? 'is-done' : i === state.at ? 'is-now' : ''} />)}
         </div>
