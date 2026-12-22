@@ -110,6 +110,21 @@ describe('a lesson', () => {
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
 
+  it('asks what ends with x, and keeps qu together', () => {
+    open('/admin/zedphonics/lesson/x')
+    next(); next()
+    expect(screen.getByRole('heading', { name: 'Which ones end with x?' })).toBeTruthy()
+    press('axe'); press('box')
+    expect(screen.getByText('You found them!')).toBeTruthy()
+
+    cleanup()
+    open('/admin/zedphonics/lesson/q')
+    expect(screen.getByRole('heading', { name: 'Tap and say it: qu, qu, qu' })).toBeTruthy()
+    while (screen.queryByRole('button', { name: 'Next' }) && !screen.queryByRole('button', { name: 'Letter qu' })) next()
+    press('Letter qu'); press('Letter i'); press('Letter z')
+    expect(screen.getByText('You made quiz!')).toBeTruthy()
+  })
+
   it('never reads a single letter aloud with the device voice', () => {
     open('/admin/zedphonics/lesson/s')
     press('Hear: Tap the letter, and say its sound')

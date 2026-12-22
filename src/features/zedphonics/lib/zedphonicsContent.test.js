@@ -55,7 +55,7 @@ assert.equal(STAGES.length, 9)
 assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1])
 const letters = STAGES[0].groups.flatMap((g) => g.sounds)
 assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
-assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups.slice(0, 3).flatMap((g) => g.sounds), 'groups 1 to 3 are the lessons, in order')
+assert.deepEqual(LESSONS.map((l) => l.sound), STAGES[0].groups.flatMap((g) => g.sounds), 'every letter has a lesson, in order')
 
 // Lessons.
 LESSONS.forEach((lesson, i) => {
@@ -84,14 +84,17 @@ LESSONS.forEach((lesson, i) => {
   }
 
   // Hear and find: right pictures start with the sound, wrong ones do not.
-  for (const pic of [lesson.tile, ...lesson.hear, ...lesson.find.yes]) assert.equal(first(pic), sound, `${sound}: ${pic}`)
-  for (const pic of lesson.find.no) assert.notEqual(first(pic), sound, `${sound}: ${pic} is a second right answer`)
+  // One sound comes at the end of its words instead: x.
+  const has = (pic) => (lesson.ends ? new RegExp(`${sound}e?$`).test(PICTURES[pic].say) : first(pic) === sound)
+  assert.equal(Boolean(lesson.ends), sound === 'x')
+  for (const pic of [lesson.tile, ...lesson.hear, ...lesson.find.yes]) assert.ok(has(pic), `${sound}: ${pic}`)
+  for (const pic of lesson.find.no) assert.ok(!has(pic), `${sound}: ${pic} is a second right answer`)
   // c and k make one sound: neither may stand as a wrong answer for the other.
   const same = { c: 'k', k: 'c' }[sound]
   for (const pic of lesson.find.no) assert.notEqual(first(pic), same, `${sound}: ${pic} starts with the same sound`)
   // Letters or sounds a child mixes up may not stand as wrong answers either.
-  const mixedUp = { b: 'd', d: 'b', f: 'v', j: 'g', l: 'r', r: 'l' }[sound]
-  for (const pic of lesson.find.no) assert.notEqual(first(pic), mixedUp, `${sound}: ${pic} is easily mixed up with it`)
+  const mixedUp = { b: 'd', d: 'b', f: 'v', j: 'g', l: 'r', r: 'l', v: 'fbw', w: 'vu', y: 'ju', z: 's', q: 'ck' }[sound] || ''
+  for (const pic of lesson.find.no) assert.ok(!mixedUp.includes(first(pic)), `${sound}: ${pic} is easily mixed up with it`)
   assert.ok(lesson.hear.length >= 2 && lesson.hear.length <= 3)
   const cards = findCards(lesson.find)
   assert.equal(new Set(cards.map((c) => c.pic)).size, 4)
@@ -110,17 +113,21 @@ LESSONS.forEach((lesson, i) => {
   })
   assert.deepEqual([...new Set(steps.map((s) => s.bar))], Array.from({ length: steps.at(-1).bar + 1 }, (_, n) => n))
 })
-assert.equal(lessonFor('z'), null)
+assert.equal(lessonFor('zz'), null)
 
 // Words as sounds.
 assert.deepEqual(wordParts({ text: 'sat' }).map((p) => [p.text, p.tint, p.slot]), [
   ['s', 'blue', 'sound:s'], ['a', 'yellow', 'sound:a:short'], ['t', 'peach', 'sound:t'],
 ])
+// qu is one sound, before the vowel, and plays the recording of q.
+assert.deepEqual(wordParts({ text: 'quit' }).map((p) => [p.text, p.tint, p.slot]), [
+  ['qu', 'blue', 'sound:q'], ['i', 'yellow', 'sound:i:short'], ['t', 'peach', 'sound:t'],
+])
 assert.deepEqual(wordParts({ text: 'ship', parts: ['sh', 'i', 'p'] }).map((p) => p.text), ['sh', 'i', 'p'])
 for (const { make } of LESSONS.filter((l) => l.make)) {
   const tiles = mixedTiles(wordParts(make))
   assert.notEqual(tiles.map((t) => t.text).join(''), make, `${make}: the tiles already spell it`)
-  assert.equal(tiles.map((t) => t.text).sort().join(''), [...make].sort().join(''))
+  assert.equal([...tiles.map((t) => t.text).join('')].sort().join(''), [...make].sort().join(''))
 }
 
 // Today's sound.

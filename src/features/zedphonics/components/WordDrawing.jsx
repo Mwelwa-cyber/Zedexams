@@ -155,6 +155,45 @@ const DRAWINGS = {
       <path d="M44 46V82" stroke="#ffffff" strokeWidth={5} />
     </>
   ),
+  fox: (
+    <>
+      <path d="M14 10L36 30H64L86 10L88 52L50 90L12 52Z" fill="#ff8a3d" />
+      <path d="M12 52L34 50L50 74L66 50L88 52L50 90Z" fill="#ffffff" />
+      <path d="M22 24L23 38L32 32ZM78 24L77 38L68 32Z" fill="#2b2d51" />
+      <path d="M38 40V41M62 40V41" strokeWidth={8} />
+      <path d="M45 84H55L50 90Z" fill="#2b2d51" strokeWidth={5} />
+    </>
+  ),
+  six: (
+    <>
+      <path d="M9 32A11 11 0 1 0 31 32A11 11 0 1 0 9 32Z" fill="#ef5a5f" />
+      <path d="M39 32A11 11 0 1 0 61 32A11 11 0 1 0 39 32Z" fill="#ffc542" />
+      <path d="M69 32A11 11 0 1 0 91 32A11 11 0 1 0 69 32Z" fill="#6cb2ff" />
+      <path d="M9 68A11 11 0 1 0 31 68A11 11 0 1 0 9 68Z" fill="#4fbf7a" />
+      <path d="M39 68A11 11 0 1 0 61 68A11 11 0 1 0 39 68Z" fill="#b07be0" />
+      <path d="M69 68A11 11 0 1 0 91 68A11 11 0 1 0 69 68Z" fill="#ff8a3d" />
+    </>
+  ),
+  vest: (
+    <>
+      <path d="M28 10H38C38 34 62 34 62 10H72C72 28 76 38 86 42V90H14V42C24 38 28 28 28 10Z" fill="#6cb2ff" />
+      <path d="M22 80H78" stroke="#ffffff" />
+    </>
+  ),
+  web: (
+    <>
+      <path d="M50 50L93 68M50 50L68 93M50 50L32 93M50 50L7 68M50 50L7 32M50 50L32 7M50 50L68 7M50 50L93 32M91 67Q72 72 67 91Q50 82 33 91Q28 72 9 67Q18 50 9 33Q28 28 33 9Q50 18 67 9Q72 28 91 33Q82 50 91 67M79 62Q66 66 62 79Q50 72 38 79Q34 66 21 62Q28 50 21 38Q34 34 38 21Q50 28 62 21Q66 34 79 38Q72 50 79 62M67 57Q59 59 57 67Q50 63 43 67Q41 59 33 57Q37 50 33 43Q41 41 43 33Q50 37 57 33Q59 41 67 43Q63 50 67 57" stroke="#7d86ad" strokeWidth={2} />
+      <path d="M52 58L40 50M52 62L38 62M54 66L42 76M72 58L84 50M72 62L86 62M70 66L82 76" strokeWidth={3} />
+      <path d="M50 62A12 12 0 1 0 74 62A12 12 0 1 0 50 62Z" fill="#b07be0" />
+      <path d="M58 60V61M66 60V61" strokeWidth={5} />
+    </>
+  ),
+  zigzag: (
+    <>
+      <path d="M8 66L26 30L44 66L62 30L80 66L92 42" strokeWidth={15} />
+      <path d="M8 66L26 30L44 66L62 30L80 66L92 42" stroke="#ffc542" strokeWidth={8} />
+    </>
+  ),
 }
 
 export default function WordDrawing({ name }) {

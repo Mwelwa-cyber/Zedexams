@@ -701,8 +701,8 @@ contrast keeps a thin black edge. `test:quiz-game-look` holds both, as text.
 ### Zedphonics is admin-only until the owner opens it (2026-12)
 
 Reading lessons for young children (`src/features/zedphonics/`). So far: the
-front page, the alphabet and lessons for letter groups 1 (s a t p i n c m),
-2 (o d g k e r) and 3 (h b u f l j).
+front page, the alphabet and a lesson for each of the 26 letters, in four
+groups (s a t p i n c m, o d g k e r, h b u f l j, v w x y z q).
 
 - **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
