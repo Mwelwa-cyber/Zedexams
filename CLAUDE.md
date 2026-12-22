@@ -721,7 +721,7 @@ words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
 The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
 and 2: read each sentence, see the picture, then find each missing last word.
 
-- **Hidden.** Eight routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Eleven routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -770,7 +770,15 @@ and 2: read each sentence, see the picture, then find each missing last word.
   sheets blank. Pictures are our own black outlines (`pictures.js`); the words
   from the owner's Book 2 are for the sheets only, never the lessons.
 
-Tests: `test:zedphonics-content`, `test:zedphonics-screens`, `test:zedphonics-worksheets`,
+- **For teachers.** `/teacher` leads to the guide (nine short parts,
+  `lib/teacher/guideParts.js`), a card on how to teach each sound
+  (`soundCards.js`, 132 of them) and the worksheets, and all but the worksheet
+  downloads are free. Nothing a teacher opens is locked. `?for=class` on a
+  lesson, the alphabet or the stories shows it to a class: nothing is saved,
+  and leaving goes back to the teacher. A long vowel is "its long sound", never
+  "its name".
+
+Tests: `test:zedphonics-content`, `test:zedphonics-screens`, `test:zedphonics-worksheets`, `test:zedphonics-guide`,
 `Zedphonics.spec.jsx`, and `smoke:zedphonics`, which drags through every step
 of every lesson at seven sizes in a real Chromium (CI, "Build + mobile smoke").
 

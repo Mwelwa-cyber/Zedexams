@@ -69,7 +69,7 @@ function finishedWith({ family, team, blend, magic, spellings, sound, shown = so
  * after the last one of the stage, where `onCheck` opens the stage's quick
  * check, or is null once that has been passed.
  */
-export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish }) {
+export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish, leaveText = 'My sounds' }) {
   const { sound, shown = sound, family, team, blend, magic, spellings } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
@@ -88,7 +88,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish }
   if (finished) {
     next = onNext
       ? <NextButton onClick={onNext}>{family ? 'Next words' : team || magic || spellings ? 'Next sound' : blend ? 'Next blend' : 'Next letter'}</NextButton>
-      : <NextButton onClick={onCheck || onLeave} icon={<TickIcon />}>{onCheck ? 'Quick check' : 'My sounds'}</NextButton>
+      : <NextButton onClick={onCheck || onLeave} icon={<TickIcon />}>{onCheck ? 'Quick check' : leaveText}</NextButton>
   }
   const frame = (body, tools = null, tip = '') => (
     <LessonFrame
@@ -149,6 +149,6 @@ export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish }
         </ReadStep>
       )
     default:
-      return frame(<DoneStep {...finishedWith(lesson, known)} />, onNext && <SoftButton onClick={onLeave}>My sounds</SoftButton>)
+      return frame(<DoneStep {...finishedWith(lesson, known)} />, onNext && <SoftButton onClick={onLeave}>{leaveText}</SoftButton>)
   }
 }

@@ -11,6 +11,7 @@ const Line = ({ size = 24, width = 2.6, children }) => (
 export const CloseIcon = (p) => <Line size={22} width={2.8} {...p}><path d="M6 6l12 12M18 6 6 18" /></Line>
 export const NextIcon = (p) => <Line size={22} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Line>
 export const BackIcon = (p) => <Line size={22} {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></Line>
+export const DownIcon = (p) => <Line size={20} width={2} {...p}><path d="m6 9 6 6 6-6" /></Line>
 export const TickIcon = (p) => <Line size={22} width={3.4} {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Line>
 export const LockIcon = (p) => <Line size={16} {...p}><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Line>
 export const BookIcon = (p) => <Line size={44} width={2.4} {...p}><path d="M12 6.5c-2-1.7-5-2-8.5-1.7v13c3.5-.3 6.5 0 8.5 1.7 2-1.7 5-2 8.5-1.7v-13C17 4.5 14 4.8 12 6.5zM12 6.5v13" /></Line>

@@ -580,6 +580,93 @@
 .zph-desk-bar .zph-desk-ways { margin: 0; flex-direction: row; }
 .zph-desk .zph-desk-note:empty { display: none; }
 .zph-desk .zph-desk-note { position: fixed; left: 50%; bottom: 24px; z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 20px; border-radius: 14px; background: var(--zt-sidebar-bg); color: #fff; }
+.zph-desk h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.3; font-weight: 700; color: var(--zt-text-muted); }
+.zph-desk header > p { margin-top: 6px; }
+.zph-desk .zph-reading { font-family: Andika, Nunito, sans-serif; font-weight: 700; }
+
+/* For teachers: where to go, how to teach reading, and a card for each sound.
+   The tints are paper, light in every teacher theme, so their ink is fixed. */
+.zph-desk-chip { flex: none; min-width: 48px; height: 48px; padding: 0 8px; border-radius: 14px; background: #ffe1d3; color: #2e2a24; font: 700 22px/1 Andika, Nunito, sans-serif; display: flex; align-items: center; justify-content: center; }
+.zph-desk-chip.is-blue { background: #d9e9ff; }
+.zph-desk-chip.is-yellow { background: #fff2d6; }
+.zph-desk-chip.is-green { background: #e3f3e8; }
+.zph-desk-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.zph-desk-doors a { min-height: 88px; color: inherit; text-decoration: none; display: flex; align-items: center; gap: 14px; }
+.zph-desk b { font-size: 17px; line-height: 1.3; font-weight: 700; }
+.zph-desk small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--zt-text-muted); }
+
+.zph-parts { display: inline-flex; gap: 3px; }
+.zph-parts.is-apart { gap: 10px; }
+.zph-parts > span { padding: 2px .32em 4px; border-radius: 9px; background: #d9e9ff; color: #2e2a24; font: 700 26px/1.25 Andika, Nunito, sans-serif; }
+.zph-parts > .is-taught { background: #ffe1d3; }
+.zph-parts > .is-vowel { background: #fff2d6; }
+.zph-parts-row { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+
+.zph-guide { display: flex; flex-direction: column; gap: 10px; }
+.zph-guide > section { border: 1px solid var(--zt-line); border-radius: 16px; background: var(--zt-card); }
+.zph-guide > .is-open { border-color: var(--zt-accent-deep); }
+.zph-guide-door { width: 100%; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 16px; background: none; color: var(--zt-text); text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.zph-guide-door b { flex: 1; font-size: 16px; }
+.zph-guide-door > span { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--zt-surface); color: var(--zt-accent-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.zph-guide-door > svg { flex: none; }
+.zph-desk [aria-expanded='true'] > svg { transform: rotate(180deg); }
+.is-open > .zph-guide-door > span { background: var(--zt-accent-deep); color: var(--zt-on-accent); }
+.zph-guide-part { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.zph-guide-part > h2 { display: none; }
+.zph-desk .zph-guide-part p, .zph-desk .zph-card-facts p { font-size: 16px; line-height: 1.5; color: var(--zt-text); }
+.zph-guide-step { display: flex; align-items: flex-start; gap: 10px; }
+.zph-guide-step > span, .zph-card-facts li > span { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--zt-surface); color: var(--zt-accent-text); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.zph-desk .zph-guide-note { padding: 11px 14px; border-radius: 12px; background: var(--zt-surface); }
+.zph-guide-set { display: flex; align-items: center; gap: 10px; }
+.zph-guide-set > h3 { flex: none; width: 66px; margin: 0; }
+.zph-guide-set > .zph-parts-row { gap: 6px; }
+.zph-guide-try { padding: 16px; border: 2px solid var(--zt-accent-deep); border-radius: 18px; }
+.zph-guide-try > h3 { color: var(--zt-accent-text); font-size: 17px; }
+.zph-guide-try .zph-desk-topics button { min-width: 60px; font-size: 20px; }
+.zph-guide-word { min-height: 120px; display: flex; align-items: center; justify-content: center; }
+.zph-guide-word .zph-parts > span { font-size: clamp(38px, 12vw, 62px); border-radius: 14px; }
+.zph-guide-word .zph-parts.is-apart > span { box-shadow: 0 8px 0 -1px var(--zt-card), 0 12px 0 -1px #2ec06a; }
+.zph-guide-flip { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.zph-pick-mode { max-width: 460px; padding: 4px; border: 1px solid var(--zt-line); border-radius: 15px; background: var(--zt-card); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.zph-pick-mode button { min-height: 48px; padding: 4px 8px; border: 0; border-radius: 11px; background: none; color: var(--zt-text); font-size: 15px; font-weight: 700; cursor: pointer; }
+.zph-pick-mode button[aria-pressed='true'] { background: var(--zt-accent-deep); color: var(--zt-on-accent); }
+.zph-pick-mode p { grid-column: 1 / -1; margin: 4px 6px 6px; font-size: 14px; }
+.zph-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); grid-auto-flow: row dense; align-items: start; gap: 14px; }
+.zph-pick > section { padding: 0; }
+.zph-pick > .is-open { grid-column: 1 / -1; border-color: var(--zt-accent-deep); }
+.zph-pick > section > div { padding: 0 16px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.zph-pick-stage { width: 100%; min-height: 76px; padding: 14px 16px; border: 0; border-radius: 18px; background: none; color: var(--zt-text); text-align: left; display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.zph-pick-stage > span:nth-child(2) { flex: 1; min-width: 0; }
+.zph-pick-stage > svg { flex: none; }
+.zph-pick-tiles { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px; }
+.zph-pick-tiles a { min-height: 76px; padding: 4px 2px; border: 1px solid var(--zt-line); border-radius: 14px; background: #fff2d6; color: #2e2a24; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Andika, Nunito, sans-serif; }
+.zph-pick-tiles b { font-size: 27px; line-height: 1.15; }
+.zph-pick-tiles small { margin: 0; color: #6a6153; font-weight: 700; }
+
+.zph-card-head { display: flex; align-items: center; gap: 16px; }
+.zph-card-big { flex: none; min-width: 84px; height: 84px; padding: 0 12px; border-radius: 22px; background: #ffe1d3; color: #2e2a24; font: 700 40px/1 Andika, Nunito, sans-serif; display: flex; align-items: center; justify-content: center; }
+.zph-card-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.zph-card-facts > section { padding: 14px 18px; border: 1px solid var(--zt-line); border-radius: 18px; background: var(--zt-card); }
+.zph-card-facts h2 { margin-bottom: 6px; font-size: 15px; color: var(--zt-accent-text); }
+.zph-desk .zph-card-facts .zph-card-few { margin-top: 8px; font-size: 14px; color: var(--zt-text-muted); }
+.zph-card-facts ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 15px; font-weight: 600; }
+.zph-card-facts li { display: inline-flex; align-items: center; gap: 6px; }
+.zph-card-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zph-card-ways .is-main { grid-column: 1 / -1; }
+.zph-card-ways .zph-desk-go { min-height: 52px; }
+
+/* On a computer the part being read stands beside the list. */
+@media (min-width: 900px) {
+  .zph-guide { display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: repeat(9, auto) 1fr; gap: 10px 18px; }
+  .zph-guide > section { display: contents; }
+  .zph-guide-door { grid-column: 1; border: 1px solid var(--zt-line); background: var(--zt-card); }
+  .is-open > .zph-guide-door { border-color: var(--zt-accent-deep); }
+  .zph-guide-door > svg { display: none; }
+  .zph-guide-part { grid-column: 2; grid-row: 1 / -1; padding: 24px 28px; border: 1px solid var(--zt-line); border-radius: 20px; background: var(--zt-card); }
+  .zph-guide-part > h2 { display: block; font-size: 24px; }
+  .zph-desk .zph-guide-part p, .zph-desk .zph-card-facts p { font-size: 18px; }
+}
 /* The browser's own Print must not be a way round the Print button. */
 @media print { .zph-desk-paper { display: none; } }
 

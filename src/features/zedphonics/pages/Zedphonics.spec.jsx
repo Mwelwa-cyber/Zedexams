@@ -9,7 +9,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage, ZedphonicsWorksheetsPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWorksheetsPage } from './Zedphonics'
 
 const account = vi.hoisted(() => ({ currentUser: { uid: 'tester' } }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => account }))
@@ -26,6 +26,9 @@ const open = (path) => render(
       <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
       <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
       <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
+      <Route path="/admin/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
+      <Route path="/admin/zedphonics/teacher/guide" element={<ZedphonicsGuidePage />} />
+      <Route path="/admin/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
       <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
     </Routes>
@@ -664,7 +667,8 @@ describe('the worksheets', () => {
 
   it('opens from the front page and shows the sheets of the sound picked', () => {
     open('/admin/zedphonics')
-    fireEvent.click(screen.getByRole('link', { name: 'Worksheets' }))
+    fireEvent.click(screen.getByRole('link', { name: 'For teachers' }))
+    fireEvent.click(screen.getByRole('link', { name: /^Worksheets/ }))
     expect(screen.getByRole('img', { name: 'The worksheet Trace the letter s' }).getAttribute('src')).toMatch(/^data:image\/svg/)
     press('Worksheets: the sound sh')
     expect(screen.getAllByRole('article')).toHaveLength(2)
@@ -672,6 +676,7 @@ describe('the worksheets', () => {
     expect(screen.getByRole('dialog', { name: 'Read the words: sh' })).toBeTruthy()
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'For teachers' }))
     fireEvent.click(screen.getByRole('link', { name: 'Back to Zedphonics' }))
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
@@ -701,6 +706,67 @@ describe('the worksheets', () => {
     open('/admin/zedphonics/worksheets')
     await act(async () => press('Download Trace the letter s'))
     expect(screen.getByRole('status').textContent).toMatch(/did not work/)
+  })
+})
+
+describe('for teachers', () => {
+  const tap = (name) => fireEvent.click(screen.getByRole('link', { name }))
+  const saved = () => Object.keys(localStorage).filter((k) => k.includes('zedphonics'))
+
+  it('reads the guide one part at a time, and breaks a word into its sounds', () => {
+    open('/admin/zedphonics/teacher')
+    tap(/How to teach reading/)
+    expect(screen.getByText(/Children read with the sound/)).toBeTruthy()
+    press('Break a word into its sounds')
+    expect(screen.queryByText(/Children read with the sound/)).toBeNull()
+    const tryIt = within(screen.getByRole('region', { name: 'Try it' }))
+    fireEvent.click(tryIt.getByRole('button', { name: 'duck' }))
+    expect(tryIt.getByRole('status').textContent).toBe('One word')
+    fireEvent.click(tryIt.getByRole('button', { name: 'Break it up' }))
+    expect(tryIt.getByRole('status').textContent).toBe('3 sounds')
+    expect(tryIt.getByRole('img', { name: 'd, u, ck' })).toBeTruthy()
+    tap('See how to teach one sound')
+    expect(screen.getByRole('heading', { name: 'Pick a sound to teach' })).toBeTruthy()
+  })
+
+  it('opens a card for a sound, goes on to the next and back to its stage', () => {
+    open('/admin/zedphonics/teacher/sounds')
+    press(/Digraphs/)
+    tap('How to teach sh as in ship')
+    expect(screen.getByRole('heading', { name: 'How to teach sh' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Show it to the class' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/sh?for=class')
+    press('Next sound')
+    expect(screen.getByRole('heading', { name: 'How to teach ch' })).toBeTruthy()
+    press('All the sounds')
+    expect(screen.getByRole('button', { name: /Digraphs/ }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('offers no lesson where there is none yet', () => {
+    open('/admin/zedphonics/teacher/sounds?card=gg')
+    expect(screen.getByRole('heading', { name: 'How to teach gg' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Show it to the class' })).toBeNull()
+    cleanup()
+    open('/admin/zedphonics/teacher/sounds?show=1&stage=3')
+    expect(screen.queryByRole('link', { name: 'Show gg as in egg' })).toBeNull()
+  })
+
+  it('shows any lesson to the class with nothing locked, saves nothing, and comes back to the list', () => {
+    open('/admin/zedphonics/teacher')
+    tap(/Teach a sound to the class/)
+    press(/Other spellings/)
+    tap('Show kn as in knot')
+    expect(screen.queryByRole('heading', { name: 'Pick a sound to teach' })).toBeNull()
+    press('Leave the lesson')
+    expect(screen.getByRole('button', { name: /Other spellings/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Show it to the class' }).getAttribute('aria-pressed')).toBe('true')
+    expect(saved()).toEqual([])
+  })
+
+  it('goes back to the teacher from the alphabet and the stories too', () => {
+    open('/admin/zedphonics/stories?for=class&story=sam')
+    press('Back to the stories')
+    press('Back to my sounds')
+    expect(screen.getByRole('heading', { name: 'Zedphonics for teachers' })).toBeTruthy()
   })
 })
 
