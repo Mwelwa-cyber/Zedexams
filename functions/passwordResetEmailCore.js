@@ -1,8 +1,9 @@
 "use strict";
 
 /**
- * The password-reset email: its text, its HTML, and the two lines that say
- * when the reset was asked for and on what kind of device.
+ * The password-reset email: its text, its HTML, and the lines that say when
+ * the reset was asked for, on what kind of device, and whether whoever asked
+ * was signed in to the account.
  *
  * Mahenga kept getting reset emails nobody had asked for, and the email gave
  * no clue where they came from (21 December 2026). The time and device let
@@ -13,6 +14,11 @@
  * send, and this email goes to somebody else's inbox: echoing it would let
  * them write in our email. It is also only a hint, since it can be faked.
  * No internet address or place is shown.
+ *
+ * The signed-in line is not a hint: the caller must compare the uid from the
+ * request's VERIFIED sign-in token with the account's own. The device line
+ * reads the same for a phone signed in to the account and for a stranger who
+ * typed the address into "Forgot password"; this line tells them apart.
  *
  * Pure: no firebase import, so it tests under bare `node`.
  */
@@ -66,26 +72,32 @@ function describeTime(at) {
 }
 
 /**
- * @param {{headers?: Object<string, string|string[]|undefined>, at?: Date}} args
- * @returns {{time: string, device: string}}
+ * @param {{
+ *   headers?: Object<string, string|string[]|undefined>,
+ *   signedIn?: boolean, at?: Date,
+ * }} args signedIn: the request carried a verified token for THIS account.
+ * @returns {{time: string, device: string, signedIn: string}}
  */
-function describePasswordResetRequest({headers, at = new Date()} = {}) {
+function describePasswordResetRequest({headers, signedIn = false, at = new Date()} = {}) {
   return {
     time: describeTime(at),
     device: describeDevice(headers?.["user-agent"], headers?.origin),
+    signedIn: signedIn === true ? "Yes" : "No, only your email address was entered",
   };
 }
 
 function requestInfoLines(info) {
   if (!info) return [];
-  return ["", `Asked for: ${info.time}`, `Device: ${info.device}`, ""];
+  return ["", `Asked for: ${info.time}`, `Device: ${info.device}`,
+    `Signed in to your account: ${info.signedIn}`, ""];
 }
 
 function requestInfoHtml(info) {
   if (!info) return "";
   return `<p style="margin:0 0 16px;padding:14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;font-size:14px;line-height:1.7;color:#374151;">
             <strong>Asked for:</strong> ${info.time}<br />
-            <strong>Device:</strong> ${info.device}
+            <strong>Device:</strong> ${info.device}<br />
+            <strong>Signed in to your account:</strong> ${info.signedIn}
           </p>
           `;
 }

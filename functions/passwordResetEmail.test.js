@@ -1,7 +1,8 @@
 /**
- * The password-reset email says when the reset was asked for and on what kind
- * of device (functions/passwordResetEmailCore.js), and the callable passes the
- * request's own headers in.
+ * The password-reset email says when the reset was asked for, on what kind of
+ * device, and whether whoever asked was signed in to the account
+ * (functions/passwordResetEmailCore.js); the callable passes in the request's
+ * own headers and verified sign-in.
  *
  * The property worth pinning hardest: nothing a caller typed into a header is
  * ever printed. The endpoint is public and the email goes to someone else.
@@ -63,6 +64,16 @@ assert.equal(timeAt("2026-12-21T20:45:00Z"), "21 December 2026, 22:45 (Zambian t
 assert.equal(timeAt("2026-12-21T22:05:00Z"), "22 December 2026, 00:05 (Zambian time)");
 passed += 2;
 
+// Anything but a definite yes reads as "No": never claim a sign-in unproved.
+const signedInLine = (signedIn) => describePasswordResetRequest({signedIn}).signedIn;
+const NOT_SIGNED_IN = "No, only your email address was entered";
+assert.equal(signedInLine(true), "Yes");
+for (const other of [false, undefined, null, "true", 1]) {
+  assert.equal(signedInLine(other), NOT_SIGNED_IN);
+  passed += 1;
+}
+passed += 1;
+
 // Not a real address: the builders print whatever link they are given.
 const link = "RESET-LINK-FOR-TEST";
 const info = describePasswordResetRequest({
@@ -76,7 +87,7 @@ for (const [name, body] of [["html", html], ["text", text]]) {
   ok(`${name}: device`, body.includes("ZedExams app on an Android phone"));
   ok(`${name}: link`, body.includes(link));
 }
-ok("no info → no empty lines about it", !/Asked for|Device|undefined/.test(
+ok("no info → no empty lines about it", !/Asked for|Device|Signed in|undefined/.test(
     buildPasswordResetEmailHtml({resetLink: link, recipientEmail: "a@example.com"}) +
     buildPasswordResetEmailText({resetLink: link})));
 
@@ -89,7 +100,7 @@ const nodemailerPath = (() => {
   }
 })();
 
-async function sendWith(headers) {
+async function sendWith(headers, extra = {}) {
   const sent = [];
   // `test:all` runs without functions/node_modules, so nodemailer is stubbed
   // by name rather than loaded.
@@ -124,8 +135,9 @@ async function sendWith(headers) {
       supportMailHeaders: () => ({}),
     });
     await handlers.sendPasswordResetEmail({
-      data: {email: "a@example.com"},
+      data: {email: "a@example.com", ...extra.data},
       rawRequest: {ip: "192.0.2.1", headers},
+      auth: extra.auth,
     });
   } finally {
     Module._load = realLoad;
@@ -147,6 +159,16 @@ async function sendWith(headers) {
 
   const bare = await sendWith(undefined);
   ok("handler: missing headers still send", bare.text.includes("Device: Unknown device"));
+
+  // ── signed in to this account, or not ──
+  const bodies = (m) => [m.text, m.html.replace(/<\/?strong>/g, "")];
+  const says = (m, line) => bodies(m).every((b) => b.includes(`Signed in to your account: ${line}`));
+  ok("handler: signed in to this account", says(await sendWith({}, {auth: {uid: "u1"}}), "Yes"));
+  ok("handler: signed out", says(await sendWith({}), NOT_SIGNED_IN));
+  ok("handler: signed in to a different account is a no",
+      says(await sendWith({}, {auth: {uid: "someone-else"}}), NOT_SIGNED_IN));
+  ok("handler: a caller cannot claim it in the request's data",
+      says(await sendWith({}, {data: {signedIn: true, uid: "u1", auth: {uid: "u1"}}}), NOT_SIGNED_IN));
 
   console.log(`passwordResetEmail: ${passed} checks passed`);
 })().catch((err) => {
