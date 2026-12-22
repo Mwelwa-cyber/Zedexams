@@ -33,7 +33,7 @@ import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
-import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -201,16 +201,16 @@ async function trace(page, size, letter) {
 
 /**
  * The lessons one size goes through: every letter, and a share of the word,
- * two-letter, blend, magic e, vowel team and r lessons. Those differ only in their words, so each is read at
+ * two-letter, blend, magic e, vowel team, r and three-letter lessons. Those differ only in their words, so each is read at
  * one size, and the ones with the widest words at every size.
  */
 const lessonsFor = (size) => {
   const at = SIZES.indexOf(size)
-  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
+  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
   return [...LESSONS, ...share]
 }
 const GLIDE = 320
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters
 
 async function run(size, browser, base) {
   const problems = []
