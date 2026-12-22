@@ -714,7 +714,8 @@ stage 7: a vowel with r, taught the same way (`R_LESSONS`).
 - **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
-  may link to it. `lib/paths.js` holds the base path, and
+  may link to it. `lib/paths.js` holds the base path and the ways out
+  (`ZEDPHONICS_EXITS`: words on the front page, never an arrow alone), and
   `swPrecacheIgnores.mjs` keeps its chunk and font off every other phone.
 - **The content is data**, in `lib/zedphonicsContent.js`. A new sound is a new
   entry there plus a tracing shape in `traceLetters.js`. The rules in
