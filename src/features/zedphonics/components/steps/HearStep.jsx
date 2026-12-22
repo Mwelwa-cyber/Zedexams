@@ -17,7 +17,7 @@ export default function HearStep({ letter, slot, pics, voice }) {
   return (
     <div className="zph-hear">
       <button
-        type="button" className={`zph-card zph-hear-letter ${lit === 'letter' ? 'is-lit' : ''}`}
+        type="button" className={`zph-card zph-hear-letter ${letter.length > 1 ? 'is-pair' : ''} ${lit === 'letter' ? 'is-lit' : ''}`}
         aria-label={`Hear the sound ${letter}`} onClick={() => tap('letter', () => voice.sound(slot))}
       >
         <span className="zph-reading">{letter}</span>

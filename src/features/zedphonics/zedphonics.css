@@ -109,6 +109,7 @@
 /* ── Hear ──────────────────────────────────────────────────────────────── */
 .zph .zph-hear { display: flex; gap: 10px; padding: 5px; }
 .zph .zph-hear-letter { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .78), calc(var(--w) * .5)); line-height: 1; }
+.zph .zph-hear-letter.is-pair { font-size: min(calc(var(--h) * .66), calc(var(--w) * .42)); }
 .zph .zph-hear-letter .zph-reading { line-height: 1.1; }
 .zph .zph-badge { position: absolute; right: 12px; bottom: 12px; width: 48px; height: 48px; border-radius: 50%; background: var(--soft); color: var(--blue); display: flex; align-items: center; justify-content: center; }
 .zph .zph-hear-pics { flex: none; width: calc(var(--h) * .31); display: flex; flex-direction: column; gap: 10px; }
