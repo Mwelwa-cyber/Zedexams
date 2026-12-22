@@ -51,7 +51,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildGraph, chunksNamed, findPath, hasDirectEdge, withoutEdge } from './lib/bundleGraph.mjs';
+import { buildGraph, chunkName, chunksNamed, findPath, hasDirectEdge, importersOf, renameCounts, withoutEdge } from './lib/bundleGraph.mjs';
+import { SHARED_APP_CHUNK } from './lib/sharedAppChunk.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = join(ROOT, 'dist', 'assets');
@@ -291,6 +292,31 @@ for (const [key, { why }] of ACKNOWLEDGED) {
   }
 }
 
+/**
+ * No chunk may import the ENTRY. The entry names every lazy page's file, so it
+ * is renamed by any page change; a chunk that imports it is renamed with it,
+ * and every returning visitor downloads both again. See lib/sharedAppChunk.mjs.
+ */
+if (chunksNamed(graph, SHARED_APP_CHUNK).length !== 1) {
+  fail(`expected one "${SHARED_APP_CHUNK}" chunk, found ${chunksNamed(graph, SHARED_APP_CHUNK).length} — see codeSplitting in vite.config.js.`);
+}
+// The shared chunk is for the app's own code. An npm package that lands in it is
+// downloaded again on every edit to that code. (Not sentry-vendor: a build with
+// no Sentry address, such as CI's, has none.)
+for (const vendor of ['react-vendor', 'router-vendor', 'firebase-vendor', 'firebase-firestore', 'i18n-vendor']) {
+  if (!chunksNamed(graph, vendor).length) {
+    fail(`no chunk is named "${vendor}": it has probably been swallowed by "${SHARED_APP_CHUNK}" — see codeSplitting in vite.config.js.`);
+  }
+}
+const entryImporters = importersOf(graph, 'index');
+if (entryImporters.length) {
+  fail(
+    `${entryImporters.length} chunk(s) import the entry chunk, so every deploy renames them and every returning ` +
+    `visitor downloads them again: ${entryImporters.slice(0, 8).join(', ')}${entryImporters.length > 8 ? ', …' : ''}.\n` +
+    `       Code shared with the entry belongs in "${SHARED_APP_CHUNK}" (scripts/lib/sharedAppChunk.mjs).`,
+  );
+}
+
 if (failures) {
   console.error(`\n${failures} bundle-edge failure(s).`);
   process.exit(1);
@@ -298,5 +324,15 @@ if (failures) {
 
 console.log(
   `ok: ${Object.keys(LIGHT_PAGES).length} light pages checked against ${Object.keys(HEAVY_VENDORS).length} heavy vendors ` +
-  `over ${graph.size} chunks; ${ACKNOWLEDGED.size} known violation(s) recorded, and no new ones`,
+  `over ${graph.size} chunks; ${ACKNOWLEDGED.size} known violation(s) recorded, and no new ones; ` +
+  `${importersOf(graph, SHARED_APP_CHUNK).length} chunks share ${SHARED_APP_CHUNK} and none imports the entry`,
+);
+
+// Not a limit, a figure to compare between builds: what one edit makes every
+// returning visitor download again.
+const renames = [...renameCounts(sources)].map(([file, count]) => ({ name: chunkName(file), count })).sort((a, b) => b.count - a.count);
+const wide = renames.filter(({ count }) => count > 100);
+console.log(
+  `renames: changing one of the ${renames.length} files renames ${renames[Math.floor(renames.length / 2)].count} file(s) in the middle case; ` +
+  `${wide.length} file(s) would rename more than 100: ${wide.map(({ name, count }) => `${name} ${count}`).join(', ') || 'none'}`,
 );
