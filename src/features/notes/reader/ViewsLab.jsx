@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { InlineText } from './ReaderBlock'
 import {
-  VIEW_ANGLES, flatPicture, getSolid, isoBuildSteps, isoPicture, sheet, sheetLayout, sheetSteps, viewOf, viewShapes,
+  VIEW_ANGLES, facePicture, flatPicture, getSolid, isoBuildSteps, isoPicture, sheet, sheetLayout, sheetSteps, viewOf, viewShapes,
 } from './solidViewsCore'
 
 const VIEW_NAMES = { front: 'Front view', end: 'End view', plan: 'Plan' }
@@ -132,6 +132,84 @@ function Explore({ block, solid, onWord }) {
         <InlineText text={spot === 'iso' ? (block.ask || 'Tap **F**, **E** or **P** to walk round the solid.') : VIEW_SAYS[spot]} onWord={onWord} />
       </p>
       {found.length === 3 && <p className="lhx-try-fb is-ok">✓ You have found all three views!</p>}
+    </>
+  )
+}
+
+const FACE_NAMES = { front: 'front face', end: 'end face', plan: 'top face' }
+const SIDE_NAMES = { left: 'Left-hand face', right: 'Right-hand face', top: 'Top face' }
+const FACE_SAYS = {
+  front: 'That is the **front face**. Arrow **F** points at it.',
+  end: 'That is the **end face**. Arrow **E** points at it.',
+  plan: 'That is the **top face**. Arrow **P** points down at it.',
+}
+
+/** Tap the face the question asks for. The solid starts white, because the colours would tell. */
+function Faces({ block, solid, onWord }) {
+  const pic = useMemo(() => facePicture(solid, { front: block.front, arrows: block.arrows !== false }), [solid, block.front, block.arrows])
+  const asks = block.asks || []
+  const [at, setAt] = useState(0)
+  const [painted, setPainted] = useState([])
+  const [wrong, setWrong] = useState(null)
+  const ask = asks[at]
+  const want = pic.faces.map((f, i) => (f.role === ask?.face ? i : -1)).filter((i) => i >= 0)
+  const left = want.filter((i) => !painted.includes(i)).length
+  const [won, setWon] = useState(false)
+
+  const tap = (i) => {
+    if (won) return
+    const role = pic.faces[i].role
+    if (role !== ask.face) { setWrong(role); return }
+    setWrong(null)
+    if (!ask.every) { setPainted((p) => [...new Set([...p, ...want])]); setWon(true); return }
+    if (painted.includes(i)) return
+    setPainted((p) => [...p, i])
+    if (left === 1) setWon(true)
+  }
+  const next = () => {
+    const wants = asks[at + 1]
+    // A question that asks for every face of one kind starts with those faces white again.
+    if (wants.every) setPainted((p) => p.filter((i) => pic.faces[i].role !== wants.face))
+    setAt(at + 1); setWon(false); setWrong(null)
+  }
+  const again = () => { setAt(0); setPainted([]); setWon(false); setWrong(null) }
+  if (!ask) return null
+  const last = at === asks.length - 1
+
+  return (
+    <>
+      <Head tag="👆 TAP THE FACE" block={block} onWord={onWord} />
+      {asks.length > 1 && <div className="lhx-gs-num">QUESTION {at + 1} OF {asks.length}</div>}
+      <div className="lhx-gs-ask"><InlineText text={ask.q} onWord={onWord} /></div>
+      <svg className="lhx-vl-paper" viewBox={pic.viewBox.join(' ')} role="group" aria-label={`${solid.name}. Tap a face.`}>
+        {pic.faces.map((f, i) => (
+          <path
+            key={i}
+            d={f.d}
+            fillRule="evenodd"
+            role="button"
+            tabIndex={0}
+            aria-label={SIDE_NAMES[f.side]}
+            aria-pressed={painted.includes(i)}
+            className={`lhx-vl-face${painted.includes(i) ? ` lhx-vl-f-${f.role}` : ''}`}
+            onClick={() => tap(i)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(i) } }}
+          />
+        ))}
+        <g className="lhx-vl-over"><Shapes list={pic.shapes} font={pic.font} /></g>
+      </svg>
+      <p className={`lhx-try-fb${won ? ' is-ok' : wrong ? ' is-no' : ''}`} role="status">
+        {won ? <InlineText text={ask.yes || `✓ Correct! That is the **${FACE_NAMES[ask.face]}**.`} onWord={onWord} /> : null}
+        {!won && wrong ? <InlineText text={`${FACE_SAYS[wrong]} Look for the ${FACE_NAMES[ask.face]}.`} onWord={onWord} /> : null}
+        {!won && !wrong && ask.every && left < want.length ? `Good. ${left} more to find.` : null}
+      </p>
+      {won && (
+        <div className="lhx-fb-row">
+          {last
+            ? <button type="button" className="lhx-fb-again" onClick={again}>↺ Start again</button>
+            : <button type="button" className="lhx-fb-go" onClick={next}>Next question →</button>}
+        </div>
+      )}
     </>
   )
 }
@@ -327,7 +405,7 @@ function Reveal({ block, solid, onWord }) {
   )
 }
 
-const MODES = { explore: Explore, angle: Angles, build: Build, isobuild: IsoBuild, spot: Spot, reveal: Reveal }
+const MODES = { explore: Explore, angle: Angles, build: Build, isobuild: IsoBuild, spot: Spot, reveal: Reveal, faces: Faces }
 
 export default function ViewsLab({ block, onWord }) {
   const solid = getSolid(block?.solid)

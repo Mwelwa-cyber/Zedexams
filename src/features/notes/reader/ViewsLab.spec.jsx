@@ -68,4 +68,26 @@ describe('drawing explorer', () => {
     const { container } = lab({ mode: 'explore', solid: 'castle' })
     expect(container.innerHTML).toBe('')
   })
+
+  it('asks for a face by name, and the front moves when arrow F moves', () => {
+    const asks = [{ q: 'Tap the front face.', face: 'front' }, { q: 'Tap the end face.', face: 'end' }]
+    lab({ mode: 'faces', solid: 'box', front: 'right', asks })
+    fireEvent.click(screen.getByRole('button', { name: 'Left-hand face' }))
+    expect(screen.getByRole('status').textContent).toBe('That is the end face. Arrow E points at it. Look for the front face.')
+    fireEvent.click(screen.getByRole('button', { name: 'Right-hand face' }))
+    expect(screen.getByRole('status').textContent).toMatch(/Correct! That is the front face/)
+    fireEvent.click(screen.getByRole('button', { name: /Next question/ }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Left-hand face' }), { key: 'Enter' })
+    expect(screen.getByRole('button', { name: /Start again/ })).toBeTruthy()
+  })
+
+  it('waits for every face when a view shows more than one', () => {
+    lab({ mode: 'faces', solid: 'lblock', asks: [{ q: 'Tap both top faces.', face: 'plan', every: true }] })
+    const tops = screen.getAllByRole('button', { name: 'Top face' })
+    expect(tops.length).toBe(2)
+    fireEvent.click(tops[0])
+    expect(screen.getByRole('status').textContent).toBe('Good. 1 more to find.')
+    fireEvent.click(tops[1])
+    expect(screen.getByRole('status').textContent).toMatch(/Correct/)
+  })
 })

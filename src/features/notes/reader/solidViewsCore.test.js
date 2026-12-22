@@ -1,7 +1,7 @@
 // node src/features/notes/reader/solidViewsCore.test.js
 import assert from 'node:assert/strict'
 import {
-  SOLID_KEYS, VIEW_ANGLES, flatPicture, getSolid, isoBuildSteps, isoPicture, projectPoint, sheet, sheetLayout, sheetSteps, viewBasis, viewOf,
+  SOLID_KEYS, VIEW_ANGLES, facePicture, flatPicture, getSolid, isoBuildSteps, isoPicture, projectPoint, sheet, sheetLayout, sheetSteps, viewBasis, viewOf,
 } from './solidViewsCore.js'
 import { coerceStudyBlocks, studyBlockSchema } from '../lib/studySchema.js'
 import { newStudyBlock } from '../lib/studyBlocks.js'
@@ -62,6 +62,39 @@ test('isometric: upright edges upright, the others at 30°, and all in true leng
   const deg = (v) => (Math.atan2(v[1], v[0]) * 180) / Math.PI
   assert.ok(Math.abs(deg(x) + 30) < 1e-6 && Math.abs(deg(y) - 30) < 1e-6 && Math.abs(deg(z) - 90) < 1e-6)
   for (const v of [x, y, z]) assert.ok(Math.abs(Math.hypot(...v) - 10) < 1e-6)
+})
+
+test('nothing drawn or written runs off the edge of its paper', () => {
+  // A letter is about 0.6 of its size wide. Lined paper on a phone has no room to spare.
+  const check = (what, { viewBox: [x, y, w, h], font }, shapes) => {
+    for (const s of shapes) {
+      const pts = []
+      if (s.k === 'text') {
+        const size = s.cls.startsWith('letter') ? font * 1.35 : font
+        const [a, half] = [((s.rot || 0) * Math.PI) / 180, String(s.s).length * size * 0.3]
+        for (const e of [-half, half]) pts.push([s.x + e * Math.cos(a), s.y + e * Math.sin(a)])
+      } else if (!s.d.includes('A')) {
+        const n = s.d.match(/-?\d+(\.\d+)?/g).map(Number)
+        for (let i = 0; i < n.length; i += 2) pts.push([n[i], n[i + 1]])
+      }
+      for (const [px, py] of pts) assert.ok(px > x && px < x + w && py > y && py < y + h, `${what}: ${s.s || s.cls || s.tone} is cut off`)
+    }
+  }
+  for (const key of SOLID_KEYS) {
+    const solid = getSolid(key)
+    for (const opts of [{ arrows: ['F', 'E', 'P'] }, { dims: true, letters: true }]) { const p = isoPicture(solid, opts); check(`${key} isometric`, p, p.shapes) }
+    for (const front of ['left', 'right']) { const p = facePicture(solid, { front }); check(`${key} faces`, p, p.shapes) }
+    for (const angle of ['first', 'third']) { const p = sheet(solid, angle); check(`${key} ${angle} angle`, p, Object.values(p.layers).flat()) }
+  }
+  const b = isoBuildSteps()
+  check('isometric box', b, b.steps.flatMap((s) => s.shapes))
+})
+
+test('the front face is the one arrow F points at, on either side', () => {
+  const roles = (front) => Object.fromEntries(facePicture(getSolid('box'), { front }).faces.map((f) => [f.side, f.role]))
+  assert.deepEqual(roles('left'), { left: 'front', right: 'end', top: 'plan' })
+  assert.deepEqual(roles('right'), { left: 'end', right: 'front', top: 'plan' })
+  assert.equal(facePicture(getSolid('lblock')).faces.filter((f) => f.role === 'plan').length, 2)
 })
 
 test('first angle flips the views, third angle keeps them on their own side', () => {

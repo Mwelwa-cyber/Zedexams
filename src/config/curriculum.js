@@ -546,10 +546,10 @@ export const SUBTOPICS = {
     },
   },
   // Grade 7 Technology Studies: only 7.1 Drawing is split, one row for each
-  // of its five notes. As one row it could open only the first of them.
+  // of its six notes. As one row it could open only the first of them.
   technology: {
     7: {
-      'Drawing': ['Drawing Tools and Isometric Drawing', 'Front View, End View and Plan', 'First Angle and Third Angle Projection', 'From Isometric to Three Views', 'Drawing a Simple House'],
+      'Drawing': ['Drawing Tools and Isometric Drawing', 'The Faces of a Solid', 'Front View, End View and Plan', 'First Angle and Third Angle Projection', 'From Isometric to Three Views', 'Drawing a Simple House'],
     },
   },
   science: {

@@ -294,10 +294,12 @@ const blockSchemas = {
   //   isobuild— an isometric box drawn one step at a time
   //   spot    — choose the right view from small drawings (`options`)
   //   reveal  — draw it yourself, then open the finished sheet
+  //   faces   — tap the front, end or top face (`asks`); `front` is the side of
+  //             the picture that arrow F points at
   viewslab: z.object({
     id: str.optional(),
     type: z.literal('viewslab'),
-    mode: z.enum(['explore', 'angle', 'build', 'isobuild', 'spot', 'reveal']),
+    mode: z.enum(['explore', 'angle', 'build', 'isobuild', 'spot', 'reveal', 'faces']),
     solid: str,
     angle: z.enum(['first', 'third']).optional().default('first'),
     title: str.optional().default(''),
@@ -312,8 +314,18 @@ const blockSchemas = {
       correct: z.boolean().optional().default(false),
       hint: str.optional().default(''),
     })).optional().default([]),
+    front: z.enum(['left', 'right']).optional(),
+    arrows: z.boolean().optional(),
+    asks: z.array(z.object({
+      q: str,
+      face: z.enum(['front', 'end', 'plan']),
+      every: z.boolean().optional(),
+      yes: str.optional().default(''),
+    })).optional(),
     correctNote: str.optional().default(''),
     replaces: strArr.optional().default([]),
+  }).refine((b) => b.mode !== 'faces' || (b.asks?.length > 0), {
+    message: 'a tap-the-face card needs one or more questions',
   }).refine((b) => b.mode !== 'spot' || (b.options.length >= 2 && b.options.some((o) => o.correct) && !!b.view), {
     message: 'a spot-the-view card needs a view, two or more drawings and a right one',
   }),

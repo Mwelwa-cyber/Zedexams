@@ -38,8 +38,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('78 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 5 Technology Studies), 77 quiz banks', () => {
-  assert(bundle.notes.length === 78, `notes=${bundle.notes.length}`)
+test('79 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 6 Technology Studies), 78 quiz banks', () => {
+  assert(bundle.notes.length === 79, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -51,9 +51,9 @@ test('78 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 5 
   // Grade 7 Maths: one note for each Fractions row (Unit 1) and each
   // Ratio and Proportion row (Unit 4) on the plan.
   assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
-  // Grade 7 Technology Studies: the five notes of 7.1 Drawing.
-  assert(bySubject['Technology Studies'] === 5, `Technology Studies=${bySubject['Technology Studies']}`)
-  assert(Object.keys(bundle.quizzes).length === 77, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // Grade 7 Technology Studies: the six notes of 7.1 Drawing.
+  assert(bySubject['Technology Studies'] === 6, `Technology Studies=${bySubject['Technology Studies']}`)
+  assert(Object.keys(bundle.quizzes).length === 78, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -63,7 +63,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (716 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (734 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -73,10 +73,10 @@ test('every quiz item converts cleanly — no dropped questions (716 total)', ()
       total++
     }
   }
-  assert(total === 716, `expected 716 questions, got ${total}`)
+  assert(total === 734, `expected 734 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (77)', () => {
+test('each quiz-linked note references an existing quiz bank (78)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -86,7 +86,7 @@ test('each quiz-linked note references an existing quiz bank (77)', () => {
       }
     }
   }
-  assert(linked === 77, `expected 77 linked, got ${linked}`)
+  assert(linked === 78, `expected 78 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -327,10 +327,11 @@ for (const [key, title] of [
 // Grade 7 Technology Studies 7.1 Drawing: the notes where the solid turns.
 for (const [key, title] of [
   ['g7tech_n_1_1', '1.1 Drawing Tools and Isometric Drawing'],
-  ['g7tech_n_1_2', '1.2 Front View, End View and Plan'],
-  ['g7tech_n_1_3', '1.3 First Angle and Third Angle Projection'],
-  ['g7tech_n_1_4', '1.4 From Isometric to Three Views'],
-  ['g7tech_n_1_5', '1.5 Drawing a Simple House'],
+  ['g7tech_n_1_2', '1.2 The Faces of a Solid'],
+  ['g7tech_n_1_3', '1.3 Front View, End View and Plan'],
+  ['g7tech_n_1_4', '1.4 First Angle and Third Angle Projection'],
+  ['g7tech_n_1_5', '1.5 From Isometric to Three Views'],
+  ['g7tech_n_1_6', '1.6 Drawing a Simple House'],
 ]) {
   test(`Technology Studies ${title} is an interactive reader-format note with checks and a quiz`, () => {
     const n = bundle.notes.find((x) => x.seedKey === key)
@@ -343,6 +344,7 @@ for (const [key, title] of [
     const ids = n.blocks.map((b) => b.id)
     assert(new Set(ids).size === ids.length, 'two blocks share an id')
     for (const b of n.blocks.filter((x) => x.type === 'viewslab')) {
+      if (b.mode === 'faces') assert(b.asks.length > 0, `${b.id} asks for no face`)
       assert(SOLID_KEYS.includes(b.solid), `${b.id} names an unknown solid "${b.solid}"`)
       for (const o of b.options || []) assert(SOLID_KEYS.includes(o.solid), `${b.id} offers an unknown solid "${o.solid}"`)
       for (const r of b.replaces || []) assert(ids.includes(r), `${b.id} replaces missing block ${r}`)
@@ -358,7 +360,7 @@ for (const [key, title] of [
     assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
     assert(after.includes('quiz'), 'practice quiz link should close the note')
     assert(n.blocks.find((b) => b.type === 'quiz').quizKey === title, 'the quiz block must point at this note\'s own bank')
-    assert(bundle.quizzes[title].length === 10, 'expected ten quiz questions')
+    assert(bundle.quizzes[title].length >= 10, 'expected ten or more quiz questions')
   })
 }
 

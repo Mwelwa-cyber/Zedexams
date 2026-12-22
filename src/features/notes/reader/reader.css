@@ -79,16 +79,18 @@
 
 /* Term rows (prototype .mean-row). */
 .lhx-mean-row {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
   background: var(--lhx-card); border-radius: 14px; box-shadow: var(--lhx-shadow);
   padding: 10px 13px; margin-bottom: 8px;
 }
 .lhx-mean-row .lhx-mean-term {
-  min-width: 64px; text-align: center; flex-shrink: 0;
+  min-width: 64px; max-width: 100%; text-align: center; flex-shrink: 0;
   display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
   font-weight: 900; border-radius: 8px; padding: 1px 8px; font-size: 14px;
 }
-.lhx-mean-row .lhx-mean-def { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
+/* Beside a long word on a narrow phone the meaning has no room, so it goes
+   on the next line instead of running off the page. */
+.lhx-mean-row .lhx-mean-def { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-mean-row .lhx-mean-term { background: #3a3a3d; color: #b9c2ff; }
 
 /* Key points (revise mode; prototype .keypoints). */
@@ -281,7 +283,7 @@
 /* ── Tap to explore (`tapexplore`) ────────────────────────────────── */
 .lhx-organ-grid {
   list-style: none; margin: 0 0 16px; padding: 0;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
 }
 .lhx-organ-chip {
   width: 100%; display: flex; align-items: center; gap: 10px;
@@ -296,7 +298,7 @@
   background: var(--lhx-indigo-soft); font-size: 18px;
 }
 .lhx-organ-pic img { width: 100%; height: 100%; object-fit: contain; }
-.lhx-organ-name { line-height: 1.25; }
+.lhx-organ-name { line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
 
 .lhx-organ-backdrop {
   position: fixed; inset: 0; z-index: 60;
@@ -322,6 +324,16 @@
   font-size: 13px; font-weight: 700; line-height: 1.55;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   border-radius: 14px; padding: 11px 13px; margin: 0 0 14px;
+}
+
+/* A narrow phone on lined paper leaves about 48px for the name beside a big
+   picture, and "compasses" needs 66, so the picture and the gaps shrink. */
+@media (max-width: 420px) {
+  .lhx-organ-grid--big .lhx-organ-chip { padding: 10px 8px; gap: 8px; }
+  .lhx-organ-grid--big .lhx-organ-pic { width: 44px; height: 44px; }
+}
+@media (max-width: 350px) {
+  .lhx-organ-grid--big { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 700px) {
@@ -931,7 +943,13 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-vl-go.is-on { background: var(--lhx-indigo-soft); border-color: var(--lhx-indigo2); color: var(--lhx-indigo-text); }
 .lhx-vl-move { transition: transform 0.8s ease; }
 .lhx-vl-say { min-height: 4.8em; }
-.lhx-vl-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.lhx-vl-face { fill: #f3f5fb; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.lhx-vl-face:is(:hover, :focus-visible):not([aria-pressed='true']) { fill: #dfe5fb; }
+.lhx-vl-face.lhx-vl-f-front { fill: #a9cdf7; }
+.lhx-vl-face.lhx-vl-f-end { fill: #fbc894; }
+.lhx-vl-face.lhx-vl-f-plan { fill: #b4e3b5; }
+.lhx-vl-over { pointer-events: none; }
+.lhx-vl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
 .lhx-vl-card {
   position: relative; padding: 8px; border-radius: 14px; border: 2px solid var(--lhx-line); background: #fff; cursor: pointer; font-family: inherit;
 }

@@ -38777,7 +38777,72 @@
           ]
         },
         {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Exam questions also use special words for the **direction** of a line. Learn them, so that a word never stops you."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Exam word",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Horizontal**",
+                "level, like the floor"
+              ]
+            },
+            {
+              "cells": [
+                "**Vertical**",
+                "straight up, like a wall"
+              ]
+            },
+            {
+              "cells": [
+                "**Oblique** or inclined",
+                "slanting"
+              ]
+            },
+            {
+              "cells": [
+                "**Perpendicular**",
+                "at 90° to another line"
+              ]
+            },
+            {
+              "cells": [
+                "**Parallel**",
+                "side by side, never meeting"
+              ]
+            }
+          ]
+        },
+        {
           "id": "pr2",
+          "type": "practice",
+          "q": "Which word describes the upright edges of a box?",
+          "options": [
+            {
+              "text": "horizontal",
+              "correct": false
+            },
+            {
+              "text": "vertical",
+              "correct": true
+            },
+            {
+              "text": "oblique",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Vertical means straight up."
+        },
+        {
+          "id": "pr3",
           "type": "practice",
           "q": "You cannot see an edge because it is at the back of the block. How do you draw it?",
           "options": [
@@ -38809,9 +38874,31 @@
           "text": "What is an isometric drawing? 📦"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
-          "text": "An [[isometric]] drawing is a picture of a [[solid]] that shows its length, width and height together. One corner points at you, and three sides meet at that corner."
+          "text": "An [[isometric]] drawing is a picture of a [[solid]] that shows its length, width and height together. One corner points at you, and three sides meet at that corner. It is also called a **pictorial view**, because it looks like a picture."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Shape",
+            "Sizes it has"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**2D** (flat), like a square",
+                "length and width"
+              ]
+            },
+            {
+              "cells": [
+                "**3D** (solid), like a brick",
+                "length, width and height"
+              ]
+            }
+          ]
         },
         {
           "id": "img2",
@@ -38831,7 +38918,7 @@
           ]
         },
         {
-          "id": "tb1",
+          "id": "tb3",
           "type": "table",
           "headers": [
             "Edge of the box",
@@ -38871,7 +38958,7 @@
           "text": "Draw an isometric box ✍️"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "Take a sheet of paper and draw with me. The box is 60 mm long, 30 mm wide and 40 mm high."
         },
@@ -39101,7 +39188,7 @@
           "type": "quiz",
           "quizKey": "1.1 Drawing Tools and Isometric Drawing",
           "quizTitle": "1.1 Drawing Tools and Isometric Drawing — Practice Quiz",
-          "questionCount": 10
+          "questionCount": 12
         },
         {
           "id": "xm1",
@@ -39113,7 +39200,758 @@
     },
     {
       "seedKey": "g7tech_n_1_2",
-      "title": "1.2 Front View, End View and Plan",
+      "title": "1.2 The Faces of a Solid",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "face",
+              "meaning": "One flat side of a solid 🧊",
+              "how": "Put your hand flat on a box. Your hand is on one face.",
+              "examples": [
+                "A brick has six **faces**."
+              ]
+            },
+            {
+              "word": "edge",
+              "meaning": "The line where two faces meet",
+              "how": "Run your finger along it. An edge is a line.",
+              "examples": [
+                "A box has 12 **edges**."
+              ]
+            },
+            {
+              "word": "corner",
+              "meaning": "The point where edges meet",
+              "how": "In mathematics it is called a vertex.",
+              "examples": [
+                "Three edges meet at each **corner** of a box."
+              ]
+            },
+            {
+              "word": "front face",
+              "meaning": "The face you look at from the front, where arrow F points",
+              "how": "It gives you the front view.",
+              "examples": [
+                "The door of a house is on the **front face**."
+              ]
+            },
+            {
+              "word": "plane",
+              "meaning": "Any flat surface, like a wall, a table top or a face of a box",
+              "how": "Do not mix it up with plan. A plan is a view from above.",
+              "examples": [
+                "Each face of a brick is a flat **plane**."
+              ]
+            },
+            {
+              "word": "plan",
+              "meaning": "The view from above, like a bird sees it 🐦",
+              "how": "It comes from the top face.",
+              "examples": [
+                "Look down at the top face and draw the **plan**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Name the front face, the end face and the top face of a solid.",
+            "Find the front face when the picture has arrows, letters or nothing at all.",
+            "Say which view each face gives.",
+            "Tell the difference between a face, a plane and a plan."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "In a test you may see a block and this question: “Which is the **front face**?” It looks easy, but many learners guess. After this note you will not guess. You will know where to look."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Hold a matchbox in front of you. Which side would you call the front? Would your friend on the other side of the desk say the same?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Face, edge and corner 🧊"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[face]] is a flat side of a solid. Two faces meet at an [[edge]]. Edges meet at a [[corner]]."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-parts.png",
+          "caption": "A face, an edge and a corner of a box",
+          "size": "small"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "A box has",
+            "How many?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Faces",
+                "6: front and back, two ends, top and bottom"
+              ]
+            },
+            {
+              "cells": [
+                "Edges",
+                "12"
+              ]
+            },
+            {
+              "cells": [
+                "Corners",
+                "8"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "A box has 6 faces. In an isometric drawing you see only 3 of them. How many faces are **hidden**?",
+          "number": {
+            "value": 3,
+            "unit": "faces"
+          },
+          "numberHints": [
+            {
+              "value": 6,
+              "text": "6 is all the faces. Take away the ones you can see."
+            },
+            {
+              "value": 0,
+              "text": "Turn a real box in your hand. Can you see the back?"
+            }
+          ],
+          "hint": "6 − 3 = ?",
+          "correctNote": "✓ Correct! The back, the bottom and one end are hidden."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Name the three faces 🏷️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "The three faces that you can see have names. The names tell you **where to stand**."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-faces.png",
+          "caption": "The front face is blue, the end face is orange and the top face is green.",
+          "size": "small"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Face",
+            "Arrow",
+            "View"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Front face**",
+                "F",
+                "front view"
+              ]
+            },
+            {
+              "cells": [
+                "**End face** or side face",
+                "E",
+                "end view"
+              ]
+            },
+            {
+              "cells": [
+                "**Top face**",
+                "P",
+                "plan"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "faces",
+          "solid": "box",
+          "title": "Name the faces of this box",
+          "lead": "Look at the arrows, then tap a face. It gets its colour when you are right.",
+          "front": "left",
+          "asks": [
+            {
+              "q": "Tap the **front face**.",
+              "face": "front",
+              "yes": "✓ Correct! Arrow **F** points at the front face. It gives the front view."
+            },
+            {
+              "q": "Tap the **top face**.",
+              "face": "plan",
+              "yes": "✓ Correct! Arrow **P** points down at the top face. It gives the plan."
+            },
+            {
+              "q": "Tap the face that gives the **end view**.",
+              "face": "end",
+              "yes": "✓ Correct! Arrow **E** points at the end face. It gives the end view."
+            }
+          ],
+          "replaces": [
+            "img2"
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Front face gives the **front view**. End face gives the **end view**. Top face gives the **plan**."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which face do you look at to draw the plan?",
+          "options": [
+            {
+              "text": "the front face",
+              "correct": false
+            },
+            {
+              "text": "the end face",
+              "correct": false
+            },
+            {
+              "text": "the top face",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The plan is the view from above, so you look at the top face."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Face, plane or plan? 🤔"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "These words look alike, and questions use all three. Learn the difference now."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Word",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Face**",
+                "one flat side of a solid"
+              ]
+            },
+            {
+              "cells": [
+                "**Plane**",
+                "any flat surface: a wall, a floor, a sheet of paper or a face"
+              ]
+            },
+            {
+              "cells": [
+                "**Plan**",
+                "the **drawing** of what you see from above"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "So every face of a brick is a flat [[plane]]. The front face is the plane that you see from the front. But the [[plan]] is not a face. It is a view."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“Plane” and “plan” mean the same thing.",
+          "correct": "A **plane** is a flat surface. A **plan** is the view from above. Read the last letter!"
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which one of these is a flat surface?",
+          "options": [
+            {
+              "text": "a plan",
+              "correct": false
+            },
+            {
+              "text": "a plane",
+              "correct": true
+            },
+            {
+              "text": "an edge",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A plane is a flat surface. A plan is a drawing, and an edge is a line."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "How do you find the front face? 🔎"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "The front is **not** always on the left. Ask these three questions, in this order."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Is there an **arrow F**, or an arrow with the words “front view”? The face it points at is the front face.",
+            "Are there **other letters**, like X or A? Read the question. It tells you which letter is the front.",
+            "Is there **nothing**? Choose the face that shows the most about the shape. On a house, it is the side with the door."
+          ]
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-two-fronts.png",
+          "caption": "The same box twice. The front face moves when arrow F moves.",
+          "size": "small"
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "faces",
+          "solid": "box",
+          "title": "The arrows have moved!",
+          "lead": "It is the same box, but somebody walked round it.",
+          "front": "right",
+          "asks": [
+            {
+              "q": "Tap the **front face** now.",
+              "face": "front",
+              "yes": "✓ Correct! This time arrow **F** points at the right-hand face."
+            },
+            {
+              "q": "Tap the **end face**.",
+              "face": "end",
+              "yes": "✓ Correct! Arrow **E** points at the left-hand face."
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Saying “the left side is the front” without looking for the arrow.",
+          "correct": "Find arrow **F** first. Then name the face."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "When the faces have letters 🔤"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Some questions write a letter **on** each face. Then they ask you for the letter."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-letters.png",
+          "caption": "A clay block with the letters A, B and C on its faces. You look at the front from arrow F.",
+          "size": "small"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Look at the clay block. Which letter is on the **front face**?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": false
+            },
+            {
+              "text": "C",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Arrow F points at the face with C."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Which letter do you see in the **plan** of the clay block?",
+          "options": [
+            {
+              "text": "A",
+              "correct": true
+            },
+            {
+              "text": "B",
+              "correct": false
+            },
+            {
+              "text": "C",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A is on the top face, and the plan shows the top face."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Which letter do you see in the **end view** of the clay block?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": true
+            },
+            {
+              "text": "C",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! B is on the end face."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "A view can show more than one face 🧱"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "A box shows one face in each view. Other solids have steps, so you may see **two or more faces** in one view."
+        },
+        {
+          "id": "vl3",
+          "type": "viewslab",
+          "mode": "faces",
+          "solid": "lblock",
+          "title": "The L-shaped block",
+          "lead": "",
+          "front": "left",
+          "asks": [
+            {
+              "q": "Tap the **front face**.",
+              "face": "front",
+              "yes": "✓ Correct! The front face has the shape of the letter L."
+            },
+            {
+              "q": "You see **two** faces in the plan. Tap them both.",
+              "face": "plan",
+              "yes": "✓ Correct! From P you see the high top face and the low top face.",
+              "every": true
+            },
+            {
+              "q": "You see **two** faces in the end view. Tap them both.",
+              "face": "end",
+              "yes": "✓ Correct! From E you see the near end face and the far end face.",
+              "every": true
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-numbers.png",
+          "caption": "The faces of the L-shaped block have numbers. Which numbers do you see from F, E and P?",
+          "size": "small"
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "View",
+            "Faces you see"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Front view (F)",
+                "1"
+              ]
+            },
+            {
+              "cells": [
+                "End view (E)",
+                "3 and 5"
+              ]
+            },
+            {
+              "cells": [
+                "Plan (P)",
+                "2 and 4"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "Look at the numbers on the L-shaped block. Which face do you see in the front view?",
+          "options": [
+            {
+              "text": "face 1",
+              "correct": true
+            },
+            {
+              "text": "face 2",
+              "correct": false
+            },
+            {
+              "text": "face 5",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Only face 1 looks towards arrow F."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Face",
+              "def": "a flat side of a solid"
+            },
+            {
+              "term": "Edge",
+              "def": "the line where two faces meet"
+            },
+            {
+              "term": "Corner",
+              "def": "the point where edges meet"
+            },
+            {
+              "term": "Plane",
+              "def": "any flat surface"
+            },
+            {
+              "term": "Plan",
+              "def": "the view from above"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Arrow F points at the front face",
+            "Front face: front view",
+            "End face: end view",
+            "Top face: plan",
+            "A plane is a flat surface, a plan is a view from above"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A box has 6 faces, 12 edges and 8 corners. An isometric drawing shows 3 of the faces.",
+            "Find arrow F first. It points at the front face, and that can be on the left or on the right.",
+            "The front face gives the front view, the end face gives the end view and the top face gives the plan.",
+            "Some views show more than one face."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Arrow F points at the right-hand face of a block. Which face is the front face?",
+          "options": [
+            {
+              "text": "the left-hand face",
+              "correct": false
+            },
+            {
+              "text": "the right-hand face",
+              "correct": true
+            },
+            {
+              "text": "the top face",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The front face is always the one that arrow **F** points at. It does not matter on which side it is.",
+            "example": "Walk round a table. The side in front of you changes, but you still call it the front.",
+            "retryQ": "Try again: arrow E points at the left-hand face. What is that face called?",
+            "retryOptions": [
+              {
+                "text": "the end face",
+                "correct": true
+              },
+              {
+                "text": "the front face",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: E is for end."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which view do you get from the top face?",
+          "options": [
+            {
+              "text": "the front view",
+              "correct": false
+            },
+            {
+              "text": "the end view",
+              "correct": false
+            },
+            {
+              "text": "the plan",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "Look straight down at the top face. What you draw is the [[plan]].",
+            "example": "A bird above your school sees the plan of the roof.",
+            "retryQ": "Try again: which view do you get from the end face?",
+            "retryOptions": [
+              {
+                "text": "the end view",
+                "correct": true
+              },
+              {
+                "text": "the plan",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the names match."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What is a plane?",
+          "options": [
+            {
+              "text": "a flat surface",
+              "correct": true
+            },
+            {
+              "text": "a view from above",
+              "correct": false
+            },
+            {
+              "text": "a kind of pencil line",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[plane]] is any flat surface. The view from above is a plan, with no e at the end.",
+            "example": "The top of your desk is a plane.",
+            "retryQ": "Try again: what is a plan?",
+            "retryOptions": [
+              {
+                "text": "the view from above",
+                "correct": true
+              },
+              {
+                "text": "a flat surface",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a bird sees it."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "How many faces of a box can you see in an isometric drawing?",
+          "a": "Three: the front face, the end face and the top face."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A house has a door on one side and only small windows on the other side. There is no arrow. Which side is the front?",
+          "a": "The side with the door. It shows the most about the house."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A set of three steps stands on the floor. How many faces do you see in the plan?",
+          "a": "Three: the top of each step."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.2 The Faces of a Solid",
+          "quizTitle": "1.2 The Faces of a Solid — Practice Quiz",
+          "questionCount": 12
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: when the question asks for a face, look for arrow F before you look at the answers.",
+          "a": "Then match: front face with front view, end face with end view, top face with plan."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_1_3",
+      "title": "1.3 Front View, End View and Plan",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -39184,7 +40022,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "An isometric drawing is a good picture, but a builder needs exact shapes. So we draw the solid again as **three flat views**. This is called an [[orthographic]] drawing. If you can see the three views in your mind, the rest of this topic is easy."
+          "text": "You can name the faces of a solid. Now we draw what you see when you look straight at each one. We draw the solid as **three flat views**. This is called an [[orthographic]] drawing. If you can see the three views in your mind, the rest of this topic is easy."
         },
         {
           "id": "th1",
@@ -39207,7 +40045,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-1-2-three-views.png",
+          "url": "/notes/g7-tech-1-3-three-views.png",
           "caption": "An L-shaped block and its three views",
           "size": "small"
         },
@@ -39227,33 +40065,29 @@
           "id": "tb1",
           "type": "table",
           "headers": [
-            "Letter",
-            "Where you look from",
+            "Look from",
             "Name of the view",
             "Sizes you see"
           ],
           "rows": [
             {
               "cells": [
-                "F",
-                "the front",
-                "front view (front elevation)",
+                "**F**, the front",
+                "front view or front elevation",
                 "length and height"
               ]
             },
             {
               "cells": [
-                "E",
-                "the end",
-                "end view (side view, end elevation)",
+                "**E**, the end",
+                "end view, side view or end elevation",
                 "width and height"
               ]
             },
             {
               "cells": [
-                "P",
-                "above",
-                "plan (top view)",
+                "**P**, above",
+                "plan or top view",
                 "length and width"
               ]
             }
@@ -39319,7 +40153,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-1-2-box-arrows.jpg",
+          "url": "/notes/g7-tech-1-3-box-arrows.jpg",
           "caption": "On this wooden box the front (F) is on the right and the end (E) is on the left.",
           "size": "small"
         },
@@ -39401,7 +40235,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-1-2-f-end.png",
+          "url": "/notes/g7-tech-1-3-f-end.png",
           "caption": "From E you see the ends of the two arms and the upright part behind them.",
           "size": "small"
         },
@@ -39476,7 +40310,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-tech-1-2-hidden.png",
+          "url": "/notes/g7-tech-1-3-hidden.png",
           "caption": "A bridge block with a round hole. The dashes show the tunnel and the hole.",
           "size": "small"
         },
@@ -39564,7 +40398,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-tech-1-2-hut.png",
+          "url": "/notes/g7-tech-1-3-hut.png",
           "caption": "A round hut and its three views. The dashes in the plan are the wall under the roof.",
           "size": "small"
         },
@@ -39615,16 +40449,16 @@
               "def": "a drawing with separate flat views of a solid"
             },
             {
-              "term": "Front view (front elevation)",
-              "def": "what you see from F: length and height"
+              "term": "Front view",
+              "def": "what you see from F: length and height. Also called the front elevation"
             },
             {
-              "term": "End view (end elevation)",
-              "def": "what you see from E: width and height"
+              "term": "End view",
+              "def": "what you see from E: width and height. Also called the side view or end elevation"
             },
             {
               "term": "Plan",
-              "def": "what you see from P, above: length and width"
+              "def": "what you see from P, above: length and width. Also called the top view"
             },
             {
               "term": "Hidden detail",
@@ -39788,8 +40622,8 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "1.2 Front View, End View and Plan",
-          "quizTitle": "1.2 Front View, End View and Plan — Practice Quiz",
+          "quizKey": "1.3 Front View, End View and Plan",
+          "quizTitle": "1.3 Front View, End View and Plan — Practice Quiz",
           "questionCount": 10
         },
         {
@@ -39801,8 +40635,8 @@
       ]
     },
     {
-      "seedKey": "g7tech_n_1_3",
-      "title": "1.3 First Angle and Third Angle Projection",
+      "seedKey": "g7tech_n_1_4",
+      "title": "1.4 First Angle and Third Angle Projection",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -39880,14 +40714,14 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-1-3-first.png",
+          "url": "/notes/g7-tech-1-4-first.png",
           "caption": "First angle: plan below the front view, end view on the left",
           "size": "small"
         },
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-1-3-third.png",
+          "url": "/notes/g7-tech-1-4-third.png",
           "caption": "Third angle: plan above the front view, end view on the right",
           "size": "small"
         },
@@ -40175,6 +41009,10 @@
               "def": "plan above the front view, and the view from the right goes on the right"
             },
             {
+              "term": "Projectors",
+              "def": "another name for projection lines. They can be vertical or horizontal"
+            },
+            {
               "term": "45° line",
               "def": "the slanting line that carries the width between the plan and the end view"
             }
@@ -40334,8 +41172,8 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "1.3 First Angle and Third Angle Projection",
-          "quizTitle": "1.3 First Angle and Third Angle Projection — Practice Quiz",
+          "quizKey": "1.4 First Angle and Third Angle Projection",
+          "quizTitle": "1.4 First Angle and Third Angle Projection — Practice Quiz",
           "questionCount": 10
         },
         {
@@ -40347,8 +41185,8 @@
       ]
     },
     {
-      "seedKey": "g7tech_n_1_4",
-      "title": "1.4 From Isometric to Three Views",
+      "seedKey": "g7tech_n_1_5",
+      "title": "1.5 From Isometric to Three Views",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -40481,7 +41319,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-1-4-l-first.png",
+          "url": "/notes/g7-tech-1-5-l-first.png",
           "caption": "The finished first angle drawing of the L-shaped block",
           "size": "small"
         },
@@ -40559,7 +41397,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-1-4-bridge-third.png",
+          "url": "/notes/g7-tech-1-5-bridge-third.png",
           "caption": "The finished third angle drawing of the bridge block",
           "size": "small"
         },
@@ -40691,7 +41529,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-1-4-practice.png",
+          "url": "/notes/g7-tech-1-5-practice.png",
           "caption": "Two solids to draw: A, the F-shaped block, and B, the steps",
           "size": "small"
         },
@@ -40735,6 +41573,57 @@
         },
         {
           "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Work backwards 🔁"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Some questions give you the three views and ask you for the **solid**. Read one view at a time and throw out the solids that do not fit."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-which-solid.png",
+          "caption": "Three views, and four solids: A, B, C and D",
+          "size": "small"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Look at the **front view**. Which solids have that shape from F?",
+            "Look at the **end view**. Throw out the ones that do not fit.",
+            "Check with the **plan**. One solid is left."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which solid has the three views in the picture?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": true
+            },
+            {
+              "text": "C",
+              "correct": false
+            },
+            {
+              "text": "D",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Only B has an L shape from the front and one line across its end view."
+        },
+        {
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "Mark your own drawing ✔️"
@@ -40792,7 +41681,7 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -40839,7 +41728,7 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -40973,9 +41862,9 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "1.4 From Isometric to Three Views",
-          "quizTitle": "1.4 From Isometric to Three Views — Practice Quiz",
-          "questionCount": 10
+          "quizKey": "1.5 From Isometric to Three Views",
+          "quizTitle": "1.5 From Isometric to Three Views — Practice Quiz",
+          "questionCount": 12
         },
         {
           "id": "xm1",
@@ -40986,8 +41875,8 @@
       ]
     },
     {
-      "seedKey": "g7tech_n_1_5",
-      "title": "1.5 Drawing a Simple House",
+      "seedKey": "g7tech_n_1_6",
+      "title": "1.6 Drawing a Simple House",
       "subject": "Technology Studies",
       "grade": "7",
       "blocks": [
@@ -41078,7 +41967,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-1-5-parts.png",
+          "url": "/notes/g7-tech-1-6-parts.png",
           "caption": "The parts of a simple house",
           "size": "small"
         },
@@ -41111,7 +42000,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-1-5-house.png",
+          "url": "/notes/g7-tech-1-6-house.png",
           "caption": "Our house: 9 m long, 5 m wide and 4.5 m to the top of the roof",
           "size": "small"
         },
@@ -41132,29 +42021,25 @@
           "type": "table",
           "headers": [
             "View",
-            "What the walls look like",
-            "What the roof looks like"
+            "What you see"
           ],
           "rows": [
             {
               "cells": [
                 "Front elevation",
-                "a rectangle with the door and a window",
-                "a long rectangle on top"
+                "**Walls:** a rectangle with the door and a window. **Roof:** a long rectangle on top."
               ]
             },
             {
               "cells": [
                 "End elevation",
-                "a wall that rises to a point",
-                "two sloping lines that meet at the ridge"
+                "**Walls:** a wall that rises to a point. **Roof:** two sloping lines that meet at the ridge."
               ]
             },
             {
               "cells": [
                 "Plan",
-                "hidden under the roof, so dashed",
-                "a big rectangle with the ridge line across it"
+                "**Roof:** a big rectangle with the ridge line across it. **Walls:** hidden under the roof, so dashed."
               ]
             }
           ]
@@ -41321,7 +42206,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-1-5-house-first.png",
+          "url": "/notes/g7-tech-1-6-house-first.png",
           "caption": "The finished house in first angle: end elevation, front elevation and plan",
           "size": "small"
         },
@@ -41348,10 +42233,128 @@
           "id": "h5",
           "type": "heading",
           "level": 2,
-          "text": "A house with one slope 🛖"
+          "text": "Read a finished drawing 🕵️"
         },
         {
           "id": "p4",
+          "type": "paragraph",
+          "text": "A builder must also **read** a drawing. Look at the finished drawing of our house and answer like a builder."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "What do you want to know?",
+            "Where do you look?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Where is the door?",
+                "front elevation"
+              ]
+            },
+            {
+              "cells": [
+                "How long is the house?",
+                "front elevation or plan"
+              ]
+            },
+            {
+              "cells": [
+                "How wide is the house?",
+                "plan or end elevation"
+              ]
+            },
+            {
+              "cells": [
+                "How high is the roof?",
+                "front or end elevation"
+              ]
+            },
+            {
+              "cells": [
+                "Which kind of roof is it?",
+                "end elevation"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-read.png",
+          "caption": "The finished drawing of our house",
+          "size": "small"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "How many windows are there in the **front** elevation of our house?",
+          "options": [
+            {
+              "text": "one",
+              "correct": true
+            },
+            {
+              "text": "two",
+              "correct": false
+            },
+            {
+              "text": "three",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! One door and one window at the front."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "How many windows are there in the **end** elevation?",
+          "options": [
+            {
+              "text": "none",
+              "correct": false
+            },
+            {
+              "text": "one",
+              "correct": false
+            },
+            {
+              "text": "two",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Two small windows at the end."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Which size can you NOT read from the plan?",
+          "options": [
+            {
+              "text": "the length",
+              "correct": false
+            },
+            {
+              "text": "the width",
+              "correct": false
+            },
+            {
+              "text": "the height",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The plan is seen from above, so it does not show the height."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "A house with one slope 🛖"
+        },
+        {
+          "id": "p5",
           "type": "paragraph",
           "text": "Many small houses have a roof with only **one** slope. One wall is high and the opposite wall is low. Now the front elevation shows the slope, and the end elevation shows a rectangle of roof."
         },
@@ -41366,9 +42369,9 @@
           "replaces": []
         },
         {
-          "id": "img4",
+          "id": "img5",
           "type": "image",
-          "url": "/notes/g7-tech-1-5-lean-third.png",
+          "url": "/notes/g7-tech-1-6-lean-third.png",
           "caption": "The one-slope house in third angle",
           "size": "small"
         },
@@ -41383,11 +42386,11 @@
           "ask": "Draw the three views in **third angle**, at 1 : 100. The roof hangs over by 0.5 m all round.",
           "correctNote": "There is no ridge line in this plan, because the roof has only one slope.",
           "replaces": [
-            "img4"
+            "img5"
           ]
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "Exam practice 📝"
@@ -41412,25 +42415,25 @@
           "a": "80 mm. The walls are 70 mm, and the roof hangs over by 5 mm at each end."
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "A plan of a homestead 🏡"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "You can draw the plan of a whole place, not only of one house. Think like a bird. Round huts become circles, and houses with straight walls become rectangles."
         },
         {
-          "id": "img5",
+          "id": "img6",
           "type": "image",
-          "url": "/notes/g7-tech-1-5-homestead.png",
+          "url": "/notes/g7-tech-1-6-homestead.png",
           "caption": "A homestead seen from above",
           "size": "small"
         },
         {
-          "id": "pr3",
+          "id": "pr6",
           "type": "practice",
           "q": "On a plan of a village, a round hut is drawn as",
           "options": [
@@ -41457,7 +42460,7 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -41513,7 +42516,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -41647,9 +42650,9 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "1.5 Drawing a Simple House",
-          "quizTitle": "1.5 Drawing a Simple House — Practice Quiz",
-          "questionCount": 10
+          "quizKey": "1.6 Drawing a Simple House",
+          "quizTitle": "1.6 Drawing a Simple House — Practice Quiz",
+          "questionCount": 12
         },
         {
           "id": "xm1",
@@ -49917,9 +50920,179 @@
         "answer": 2,
         "explanation": "1 cm = 10 mm, so 7 cm = 70 mm.",
         "image": ""
+      },
+      {
+        "q": "An object that has length, width and height is",
+        "options": [
+          "one-dimensional (1D)",
+          "two-dimensional (2D)",
+          "three-dimensional (3D)",
+          "flat"
+        ],
+        "answer": 2,
+        "explanation": "Three sizes make a three-dimensional (3D) object, also called a solid.",
+        "image": ""
+      },
+      {
+        "q": "A horizontal line is a line that is",
+        "options": [
+          "level",
+          "upright",
+          "slanting",
+          "curved"
+        ],
+        "answer": 0,
+        "explanation": "Horizontal means level, like the floor. Vertical means upright.",
+        "image": ""
       }
     ],
-    "1.2 Front View, End View and Plan": [
+    "1.2 The Faces of a Solid": [
+      {
+        "q": "Look at the arrows. Which face is the front face?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "none of them"
+        ],
+        "answer": 2,
+        "explanation": "Arrow F points at face C, so C is the front face.",
+        "image": "q_g7tech_faces_right.png"
+      },
+      {
+        "q": "Which face do you see when you look from arrow P?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "all of them"
+        ],
+        "answer": 0,
+        "explanation": "Arrow P points down at the top face, which is A.",
+        "image": "q_g7tech_faces_right.png"
+      },
+      {
+        "q": "Which face gives the end view?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "A and C"
+        ],
+        "answer": 1,
+        "explanation": "Arrow E points at face B, so B is the end face.",
+        "image": "q_g7tech_faces_right.png"
+      },
+      {
+        "q": "The front view is seen from arrow X. Which face is the front face?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "none of them"
+        ],
+        "answer": 0,
+        "explanation": "Arrow X points at face 1, so face 1 is the front face.",
+        "image": "q_g7tech_faces_x.png"
+      },
+      {
+        "q": "Which two faces do you see in the plan of this block?",
+        "options": [
+          "1 and 2",
+          "2 and 4",
+          "3 and 5",
+          "1 and 5"
+        ],
+        "answer": 1,
+        "explanation": "From above you see the two top faces, 2 and 4.",
+        "image": "q_g7tech_faces_l.png"
+      },
+      {
+        "q": "Which two faces do you see in the end view of this block?",
+        "options": [
+          "1 and 3",
+          "2 and 4",
+          "3 and 5",
+          "4 and 5"
+        ],
+        "answer": 2,
+        "explanation": "From E you see the two end faces, 3 and 5.",
+        "image": "q_g7tech_faces_l.png"
+      },
+      {
+        "q": "What is a face of a solid?",
+        "options": [
+          "a line where two sides meet",
+          "a flat side",
+          "a corner",
+          "a size"
+        ],
+        "answer": 1,
+        "explanation": "A face is a flat side of a solid. The line where two faces meet is an edge.",
+        "image": ""
+      },
+      {
+        "q": "How many faces does a box have?",
+        "options": [
+          "3",
+          "4",
+          "6",
+          "8"
+        ],
+        "answer": 2,
+        "explanation": "Front and back, two ends, top and bottom make 6.",
+        "image": ""
+      },
+      {
+        "q": "How many faces of a box can you see in an isometric drawing?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "6"
+        ],
+        "answer": 2,
+        "explanation": "You see the front face, the end face and the top face.",
+        "image": ""
+      },
+      {
+        "q": "Which word means a flat surface?",
+        "options": [
+          "plan",
+          "plane",
+          "edge",
+          "elevation"
+        ],
+        "answer": 1,
+        "explanation": "A plane is a flat surface. A plan is the view from above.",
+        "image": ""
+      },
+      {
+        "q": "The top face of a solid gives the",
+        "options": [
+          "front elevation",
+          "end elevation",
+          "plan",
+          "base line"
+        ],
+        "answer": 2,
+        "explanation": "You look straight down at the top face to see the plan.",
+        "image": ""
+      },
+      {
+        "q": "A drawing of a block has no arrows. Which face do you choose as the front?",
+        "options": [
+          "the smallest one",
+          "the one that shows the most about the shape",
+          "always the left one",
+          "the bottom one"
+        ],
+        "answer": 1,
+        "explanation": "The front view should show the most detail.",
+        "image": ""
+      }
+    ],
+    "1.3 Front View, End View and Plan": [
       {
         "q": "How many views does an orthographic drawing usually show?",
         "options": [
@@ -50041,7 +51214,7 @@
         "image": ""
       }
     ],
-    "1.3 First Angle and Third Angle Projection": [
+    "1.4 First Angle and Third Angle Projection": [
       {
         "q": "In first angle projection the plan is drawn",
         "options": [
@@ -50163,7 +51336,7 @@
         "image": ""
       }
     ],
-    "1.4 From Isometric to Three Views": [
+    "1.5 From Isometric to Three Views": [
       {
         "q": "When you convert a solid to three views, which view is drawn first?",
         "options": [
@@ -50283,9 +51456,33 @@
         "answer": 1,
         "explanation": "Label the views: front view, end view and plan.",
         "image": ""
+      },
+      {
+        "q": "Which solid has these three views?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 2,
+        "explanation": "The end view is a zigzag, and only the steps in C have that shape from E.",
+        "image": "q_g7tech_which_solid.png"
+      },
+      {
+        "q": "Which sentence is true?",
+        "options": [
+          "An isometric drawing shows three separate views.",
+          "An orthographic drawing shows separate flat views.",
+          "In an orthographic drawing one corner points at you.",
+          "The plan shows the height."
+        ],
+        "answer": 1,
+        "explanation": "Orthographic drawings have separate flat views. In an isometric drawing one corner points at you.",
+        "image": ""
       }
     ],
-    "1.5 Drawing a Simple House": [
+    "1.6 Drawing a Simple House": [
       {
         "q": "The front view of a house is also called the",
         "options": [
@@ -50405,6 +51602,30 @@
         "answer": 0,
         "explanation": "The council checks and approves building plans.",
         "image": ""
+      },
+      {
+        "q": "How many doors and windows are in the front elevation?",
+        "options": [
+          "1 door and 1 window",
+          "1 door and 2 windows",
+          "2 doors and 1 window",
+          "no door and 2 windows"
+        ],
+        "answer": 0,
+        "explanation": "The front elevation shows one door and one window. The two small windows are in the end elevation.",
+        "image": "g7-tech-1-6-read.png"
+      },
+      {
+        "q": "How wide is this house?",
+        "options": [
+          "9 m",
+          "5 m",
+          "4.5 m",
+          "3 m"
+        ],
+        "answer": 1,
+        "explanation": "The width is written beside the plan: 5 m.",
+        "image": "g7-tech-1-6-read.png"
       }
     ]
   }

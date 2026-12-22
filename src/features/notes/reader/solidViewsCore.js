@@ -217,6 +217,7 @@ const SOLID_BUILDERS = {
       { a: [0, 30, 40], b: [20, 30, 40], off: [0, 1, 0], text: '20 mm' },
     ],
     spots: { F: [10, 22], E: [15, 7.5], P: [40, 15] },
+    aim: { F: [34, 5], P: [10, 15] },
     vd: [
       { view: 'front', axis: 'x', from: 0, to: 20, text: '20' },
       { view: 'end', axis: 'z', from: 0, to: 15, text: '15' },
@@ -697,20 +698,44 @@ export function dimension(a, b, text, { font = 4.4, away = [0, 0], cls = 'dim' }
 }
 
 const grow = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]
+/** The room a list of shapes needs, words included, so no size is ever cut off at the edge of the paper. */
+function shapesBox(shapes, font) {
+  const xs = []
+  const ys = []
+  for (const s of shapes) {
+    if (s.k !== 'text') {
+      if (s.d.includes('A')) continue // the 30° arcs sit inside their own lines
+      const n = s.d.match(/-?\d+(\.\d+)?/g).map(Number)
+      n.forEach((v, i) => (i % 2 ? ys : xs).push(v))
+      continue
+    }
+    const size = s.cls.startsWith('letter') ? font * 1.35 : font
+    const w = String(s.s).length * size * 0.33
+    const a = ((s.rot || 0) * Math.PI) / 180
+    const [c, d] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))]
+    xs.push(s.x - w * c - size * 0.6 * d, s.x + w * c + size * 0.6 * d)
+    ys.push(s.y - w * d - size * 0.6 * c, s.y + w * d + size * 0.6 * c)
+  }
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+}
 const toViewBox = (b, pad) => [round(b[0] - pad), round(b[1] - pad), round(b[2] - b[0] + 2 * pad), round(b[3] - b[1] + 2 * pad)]
 
 /**
  * The isometric picture, with its sizes and/or the F, E and P arrows.
+ * `names` writes other letters at the three arrows (F: 'E', E: 'F' puts the
+ * front on the right), and `tags` writes a letter or number on a face:
+ * `[{ at: [x, y, z], s: 'A' }]`. Both stay one plain colour, since the blue,
+ * orange and green would give the answer away.
  * `{ viewBox: [x, y, w, h], shapes, font }`.
  */
-export function isoPicture(solid, { dims = false, arrows = null, letters = false, hidden = false, ground = false } = {}) {
+export function isoPicture(solid, { dims = false, arrows = null, letters = false, hidden = false, ground = false, names = null, tags = [], fill = true } = {}) {
   const view = viewOf(solid, 'iso', { hidden })
   const basis = viewBasis(VIEW_ANGLES.iso)
   const P = (p) => flip(projectPoint(p, basis))
   let b = [view.box.x0, -view.box.y1, view.box.x1, -view.box.y0]
   const size = Math.max(b[2] - b[0], b[3] - b[1])
   const font = Math.max(3.2, size * 0.056)
-  const shapes = viewShapes(view)
+  const shapes = viewShapes(view, [0, 0], { fill })
   if (ground) {
     // The two 30° lines and the flat base line they are measured from.
     const o = P([solid.lim[0][1], solid.lim[1][0], 0])
@@ -742,19 +767,22 @@ export function isoPicture(solid, { dims = false, arrows = null, letters = false
     const [[x0, x1], [y0, y1], [z0, z1]] = solid.lim
     const mid = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]
     const long = size * 0.2
+    // An arrow must end on a face it points at, so a solid with a step can say where.
+    const [fx, fz] = solid.aim?.F || [mid[0], mid[2] * 0.8]
+    const [px, py] = solid.aim?.P || [mid[0], mid[1]]
     const spots = {
-      F: { tip: [mid[0], y0 - size * 0.05, mid[2] * 0.8], from: [mid[0], y0 - size * 0.05 - long, mid[2] * 0.8], tone: 'front' },
+      F: { tip: [fx, y0 - size * 0.05, fz], from: [fx, y0 - size * 0.05 - long, fz], tone: 'front' },
       E: { tip: [x1 + size * 0.05, mid[1], mid[2] * 0.8], from: [x1 + size * 0.05 + long, mid[1], mid[2] * 0.8], tone: 'end' },
-      P: { tip: [mid[0], mid[1], z1 + size * 0.05], from: [mid[0], mid[1], z1 + size * 0.05 + long], tone: 'plan' },
+      P: { tip: [px, py, z1 + size * 0.05], from: [px, py, z1 + size * 0.05 + long], tone: 'plan' },
     }
     for (const key of arrows) {
       const s = spots[key]
       const [a, z] = [P(s.from), P(s.tip)]
-      const made = bigArrow(a, z, font, s.tone)
+      const made = bigArrow(a, z, font, names ? null : s.tone)
       shapes.push(...made)
       const len = Math.hypot(a[0] - z[0], a[1] - z[1])
       const n = [round(a[0] + ((a[0] - z[0]) / len) * font), round(a[1] + ((a[1] - z[1]) / len) * font)]
-      shapes.push({ k: 'text', cls: `letter is-${s.tone}`, s: key, x: n[0], y: n[1], anchor: 'middle' })
+      shapes.push({ k: 'text', cls: names ? 'letter' : `letter is-${s.tone}`, s: names ? names[key] : key, x: n[0], y: n[1], anchor: 'middle' })
       b = grow(b, [n[0] - font, n[1] - font, n[0] + font, n[1] + font])
     }
   }
@@ -769,7 +797,31 @@ export function isoPicture(solid, { dims = false, arrows = null, letters = false
       shapes.push({ k: 'text', cls: `letter is-${tone}`, s: key, x: q[0], y: q[1], anchor: 'middle' })
     }
   }
-  return { viewBox: toViewBox(b, font * 0.7), shapes, font: round(font) }
+  for (const g of tags) {
+    const q = P(g.at)
+    shapes.push({ k: 'text', cls: 'letter', s: g.s, x: q[0], y: q[1], anchor: 'middle' })
+  }
+  return { viewBox: toViewBox(grow(b, shapesBox(shapes, font)), font * 0.7), shapes, font: round(font) }
+}
+
+/**
+ * The same picture for the tap-the-face card: each visible face on its own,
+ * with the side of the picture it is on. `front` says which side the F arrow
+ * points at, so the learner cannot simply learn "the left one is the front".
+ */
+export const FACE_ROLES = Object.freeze({
+  left: Object.freeze({ left: 'front', right: 'end', top: 'plan' }),
+  right: Object.freeze({ left: 'end', right: 'front', top: 'plan' }),
+})
+export function facePicture(solid, { front = 'left', arrows = true } = {}) {
+  const roles = FACE_ROLES[front] || FACE_ROLES.left
+  const names = front === 'right' ? { F: 'E', E: 'F', P: 'P' } : { F: 'F', E: 'E', P: 'P' }
+  const made = isoPicture(solid, { arrows: arrows ? ['F', 'E', 'P'] : null, names, fill: false })
+  const side = { front: 'left', end: 'right', plan: 'top' }
+  const faces = viewOf(solid, 'iso', { hidden: false }).fills.map((f) => ({
+    d: path(f.p.map(flip), true) + f.h.map((l) => path(l.map(flip), true)).join(''), side: side[f.tone], role: roles[side[f.tone]],
+  }))
+  return { ...made, faces }
 }
 
 /** The nearest face to the eye at one spot of a flat view: its x, y or z. */
@@ -791,7 +843,7 @@ function bigArrow(from, tip, font, tone) {
   const hw = font * 0.62
   const hl = font * 0.95
   const at = (d, s) => [round(from[0] + ux * d - uy * s), round(from[1] + uy * d + ux * s)]
-  return [{ k: 'fill', tone: `go-${tone}`, d: path([at(0, w), at(len - hl, w), at(len - hl, hw), at(len, 0), at(len - hl, -hw), at(len - hl, -w), at(0, -w)], true) }]
+  return [{ k: 'fill', tone: tone ? `go-${tone}` : 'arrow', d: path([at(0, w), at(len - hl, w), at(len - hl, hw), at(len, 0), at(len - hl, -hw), at(len - hl, -w), at(0, -w)], true) }]
 }
 
 /** One flat view on its own, for the answer cards: `{ viewBox, shapes }`. */
@@ -926,7 +978,7 @@ export function sheet(solid, angle, { hidden = true, sizes = true } = {}) {
   const ysAll = [z0, z1, at.planY(at.y0), at.planY(at.y1), low - font * 1.6, high + font * 1.6]
   const side = off + font * 1.4
   const b = [Math.min(...xsAll) - (third || small('end', 'z').length ? side : 2), -(Math.max(...ysAll) + (third ? font * 1.6 : 0)), Math.max(...xsAll) + (!third || small('end', 'z').length ? side : 2), -(Math.min(...ysAll) - (third ? 0 : font * 1.8))]
-  return { viewBox: toViewBox(b, 3), layers, font, layout: at, views, hasHidden: layers.hidden.length > 0 }
+  return { viewBox: toViewBox(grow(b, shapesBox(Object.values(layers).flat(), font)), 3), layers, font, layout: at, views, hasHidden: layers.hidden.length > 0 }
 }
 
 /** How far the front view reaches at x (or at height z) towards the next view. */
@@ -991,5 +1043,5 @@ export function isoBuildSteps(w = 60, d = 30, h = 40) {
     { say: 'Close the top with two more 30° lines. They meet at the back corner.', shapes: [ln(At, Ct, 'edge'), ln(Bt, Ct, 'edge')] },
     { say: 'Go over the edges of the box with a dark line. Leave the building lines thin and light. Your isometric box is done!', shapes: [ln(A, o, 'edge'), ln(o, B, 'edge')] },
   ]
-  return { viewBox: [round(o[0] - L - 2), round(Ct[1] - 5), round(2 * L + 4), round(o[1] - Ct[1] + 18)], steps, font }
+  return { viewBox: toViewBox(grow([o[0] - L, Ct[1], o[0] + L, o[1] + 14], shapesBox(steps.flatMap((s) => s.shapes), font)), 4), steps, font }
 }
