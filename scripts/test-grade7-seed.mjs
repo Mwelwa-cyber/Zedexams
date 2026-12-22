@@ -63,7 +63,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (741 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (748 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -73,7 +73,7 @@ test('every quiz item converts cleanly — no dropped questions (741 total)', ()
       total++
     }
   }
-  assert(total === 741, `expected 741 questions, got ${total}`)
+  assert(total === 748, `expected 748 questions, got ${total}`)
 })
 
 test('each quiz-linked note references an existing quiz bank (78)', () => {
