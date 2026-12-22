@@ -249,6 +249,25 @@ describe('a lesson', () => {
     for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
   })
 
+  it('shows one vowel sound with each of its spellings, and reads words with them all', () => {
+    open('/admin/zedphonics/lesson/ee')
+    expect(screen.getByRole('heading', { name: 'One sound, three spellings' })).toBeTruthy()
+    // The letters wait for a recording; the words say themselves.
+    for (const letters of ['ee', 'ea', 'ie']) press(`Hear the sound ${letters}`)
+    expect(screen.getByText(/Sound to come/)).toBeTruthy()
+    expect(spoken).toEqual([])
+    press('Hear tree'); press('Hear sea'); press('Hear chief')
+    expect(spoken).toEqual(['tree', 'sea', 'chief'])
+    next(); next(); next()
+    expect(screen.getByRole('slider', { name: 'Slide slowly: see' }).getAttribute('aria-valuemax')).toBe('2')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    expect(screen.getByText('You can read words with ee, ea and ie')).toBeTruthy()
+    press('Next sound')
+    expect(screen.getByRole('main', { name: 'The sound ay, as in day' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'One sound, two spellings' })).toBeTruthy()
+    for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
+  })
+
   it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
     open('/admin/zedphonics?stage=1')
     press('The next group')
@@ -299,8 +318,8 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e')])
-    expect(stages.getByText('Vowel teams')).toBeTruthy()
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams')])
+    expect(stages.getByText('R sounds')).toBeTruthy()
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {

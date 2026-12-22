@@ -18,7 +18,7 @@ export default function AllStep({ words, voice, onNote }) {
   }
   return (
     <div
-      className={`zph-find zph-all ${words.length < 3 ? 'is-two' : ''}`}
+      className={`zph-find zph-all ${words.length < 3 ? 'is-two' : words.length > 4 ? 'is-six' : ''}`}
       style={{ '--ems': Math.max(...words.map((w) => wideOf(w.text))), '--room': words.some((w) => w.pic) ? 0.26 : 0.32 }}
     >
       {words.map((word) => {

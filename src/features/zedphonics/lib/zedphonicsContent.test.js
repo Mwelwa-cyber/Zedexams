@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  ALPHABET, BLEND_LESSONS, LESSONS, MAGIC_LESSONS, PICTURES, STAGES, TEAM_LESSONS, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
+  ALPHABET, BLEND_LESSONS, LESSONS, MAGIC_LESSONS, PICTURES, STAGES, TEAM_LESSONS, VOWEL_LESSONS, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
   lessonSlot, soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
@@ -50,9 +50,9 @@ assert.equal(soundLabel('b', ''), 'the sound of b')
 assert.equal(soundLabel('a', 'short'), 'the short sound of a')
 assert.equal(soundLabel('y', 'at the end'), 'the sound of y at the end')
 
-// Stages: nine, the first five open. Stage 1 holds each letter once.
+// Stages: nine, the first six open. Stage 1 holds each letter once.
 assert.equal(STAGES.length, 9)
-assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1, 2, 3, 4, 5])
+assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1, 2, 3, 4, 5, 6])
 assert.ok(STAGES.every((s) => (s.groups ? s.about : s.opens)), 'an open stage says what it is, a shut one when it opens')
 const letters = STAGES[0].groups.flatMap((g) => g.sounds)
 assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
@@ -118,7 +118,7 @@ assert.equal(lessonFor('nope'), null)
 
 // Three-sound words: every stage 2 tile is a lesson, in order.
 assert.deepEqual(WORD_LESSONS.map((l) => l.sound), STAGES[1].groups.flatMap((g) => g.sounds))
-const every = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS].map((l) => l.sound)
+const every = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS].map((l) => l.sound)
 assert.equal(new Set(every).size, every.length, 'two lessons share a name')
 for (const group of STAGES[1].groups) for (const s of group.sounds) assert.equal(s[0], group.name.at(-1), `${s} is in the wrong group`)
 for (const lesson of WORD_LESSONS) {
@@ -136,7 +136,7 @@ for (const lesson of WORD_LESSONS) {
   assert.deepEqual(kinds, ['listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', 'done'])
 }
 assert.deepEqual([lessonName(lessonFor('s')), lessonName(lessonFor('at'))], ['The sound s', 'Words with at'])
-assert.deepEqual([stageOf('q').n, stageOf('at').n, stageOf('sh').n, stageOf('st-end').n, stageOf('u_e-oo').n], [1, 2, 3, 4, 5])
+assert.deepEqual([stageOf('q').n, stageOf('at').n, stageOf('sh').n, stageOf('st-end').n, stageOf('u_e-oo').n, stageOf('oo-short').n], [1, 2, 3, 4, 5, 6])
 
 // Two letters, one sound: every stage 3 tile is a lesson, in order.
 assert.deepEqual(TEAM_LESSONS.map((l) => l.sound), STAGES[2].groups.flatMap((g) => g.sounds))
@@ -236,6 +236,40 @@ assert.deepEqual(wordParts({ text: 'cake', sound: 'a_e' }).map((p) => [p.text, p
 assert.deepEqual(wordParts({ text: 'these', sound: 'e_e' }).map((p) => p.slot), ['sound:th-voice', 'sound:e:long', 'sound:z'])
 assert.equal(lessonName(lessonFor('a_e-more')), 'The sound a_e, as in snake')
 
+// Vowel teams: every stage 6 tile is a lesson, in order. A lesson is one sound
+// with all its spellings, and each of its words has exactly one of them.
+assert.deepEqual(VOWEL_LESSONS.map((l) => l.sound), STAGES[5].groups.flatMap((g) => g.sounds))
+for (const lesson of VOWEL_LESSONS) {
+  const { sound, words, spellings, shown, like } = lesson
+  const teams = spellings.map((s) => s.text)
+  const texts = words.map((w) => w.text)
+  assert.ok(texts.length >= 3 && texts.length <= 6 && new Set(texts).size === texts.length, `${sound}: three to six different words`)
+  assert.ok(teams.length >= 1 && teams.length <= 3 && new Set(teams).size === teams.length, `${sound}: one to three spellings`)
+  assert.deepEqual([shown, like], [teams[0], spellings[0].word])
+  for (const { text, word } of spellings) {
+    assert.equal(text.length, 2)
+    assert.ok(word.includes(text) && texts.includes(word), `${sound}: "${word}" is not one of its words with ${text}`)
+  }
+  for (const { text, pic } of words) {
+    const parts = wordParts({ text, sound })
+    assert.equal(parts.map((p) => p.text).join(''), text)
+    const vowels = parts.filter((p) => /[aeiou]/.test(p.text))
+    assert.equal(vowels.length, 1, `${sound}: "${text}" has more than one vowel sound`)
+    assert.ok(teams.includes(vowels[0].text), `${sound}: "${text}" does not practise it`)
+    assert.deepEqual([vowels[0].tint, vowels[0].slot], ['yellow', lessonSlot(lesson)], `${sound}: "${text}" plays another sound`)
+    for (const p of parts) assert.ok(p === vowels[0] || p.text.length === 1 || met.includes(p.text), `${sound}: "${text}" needs ${p.text}, not taught yet`)
+    if (pic) assert.ok(PICTURES[pic])
+  }
+  assert.ok(texts.slice(1).includes(lesson.make), `${sound}: ${lesson.make} is built before it is read, or was sounded out`)
+  assert.deepEqual(lessonSteps(lesson).map((s) => s.kind), ['hear', 'say', 'listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', 'done'])
+}
+// The same letters, two sounds: each plays the one of its own lesson.
+assert.equal(wordParts({ text: 'cow', sound: 'ow' })[1].slot, 'sound:ow')
+assert.equal(wordParts({ text: 'snow', sound: 'oa' })[1].slot, 'sound:o:long')
+assert.deepEqual([wordParts({ text: 'sea', sound: 'ee' })[1].slot, wordParts({ text: 'head', sound: 'ea-short' })[1].slot], ['sound:e:long', 'sound:e:short'])
+assert.deepEqual([wordParts({ text: 'chief', sound: 'ee' })[1].slot, wordParts({ text: 'pie', sound: 'ie' })[1].slot], ['sound:e:long', 'sound:i:long'])
+assert.equal(lessonName(lessonFor('oo-short')), 'The sound oo, as in book')
+
 // Words as sounds.
 assert.deepEqual(wordParts({ text: 'sat' }).map((p) => [p.text, p.tint, p.slot]), [
   ['s', 'blue', 'sound:s'], ['a', 'yellow', 'sound:a:short'], ['t', 'peach', 'sound:t'],
@@ -258,6 +292,7 @@ assert.equal(nextSound(LESSONS.map((l) => l.sound)), 'at', 'the words follow the
 assert.equal(nextSound([...LESSONS, ...WORD_LESSONS].map((l) => l.sound)), 'sh')
 assert.equal(nextSound([...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS].map((l) => l.sound)), 'bl')
 assert.equal(nextSound([...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].map((l) => l.sound)), 'a_e')
+assert.equal(nextSound(every.filter((s) => stageOf(s).n < 6)), 'ee')
 assert.equal(nextSound(every), 's')
 
 // Straight on from one letter to the next, in teaching order, to the last one.

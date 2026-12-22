@@ -151,6 +151,9 @@ for (const [w, h] of [[596, 378], [300, 320], [380, 330]]) {
   }
 }
 
+// Four parts, two of them two letters: launch, on the smallest phone's fast slide.
+assert.ok(wordSize(['l', 'au', 'n', 'ch'], 282, 348) * (0.6 + 1.16 + 0.6 + 1.1) + 56 + 4 * 20 + 3 * 12 <= 283)
+
 // ── The alphabet ───────────────────────────────────────────────────────────
 let a = openLetter(0)
 a = slideLetter(a, 1)

@@ -706,8 +706,9 @@ front page, the alphabet, a lesson for each of the 26 letters in four groups
 lessons of three-sound words with one ending (`WORD_LESSONS`), stage 3: two
 letters with one sound, sh to zz (`TEAM_LESSONS`), stage 4: blends, each one
 part of its word with one line under it, so splash is spl, a, sh
-(`BLEND_LESSONS`), and stage 5: magic e, where cake is c, a, ke with a quiet e
-(`MAGIC_LESSONS`).
+(`BLEND_LESSONS`), stage 5: magic e, where cake is c, a, ke with a quiet e
+(`MAGIC_LESSONS`), and stage 6: vowel teams, where a lesson is one sound with
+every spelling of it, so ee has tree, sea and chief (`VOWEL_LESSONS`).
 
 - **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
