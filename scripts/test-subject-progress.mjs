@@ -439,7 +439,7 @@ test('every sub-topic that names a note names a real sub-topic and a real note',
   }
 })
 
-test('all seven Technology Studies units are split, and none is cut between two terms', () => {
+test('all eight Technology Studies units are split, and none is cut between two terms', () => {
   assert.deepEqual(Object.keys(SUBTOPICS.technology[7]), TOPICS.technology[7])
   const termsByUnit = new Map()
   for (const t of techTopics()) termsByUnit.set(t.strand, new Set([...(termsByUnit.get(t.strand) || []), t.term]))
