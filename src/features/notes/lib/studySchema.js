@@ -285,6 +285,38 @@ const blockSchemas = {
     graph: z.boolean().optional().default(true),
     replaces: strArr.optional().default([]),
   }),
+
+  // Drawing explorer (Grade 7 Technology Studies 7.1). `solid` names one of
+  // the solids in reader/solidViewsCore.js, which works every line out.
+  //   explore — turn the solid to its front view, end view and plan
+  //   angle   — the same three views in first and in third angle
+  //   build   — the three-view sheet drawn one step at a time
+  //   isobuild— an isometric box drawn one step at a time
+  //   spot    — choose the right view from small drawings (`options`)
+  //   reveal  — draw it yourself, then open the finished sheet
+  viewslab: z.object({
+    id: str.optional(),
+    type: z.literal('viewslab'),
+    mode: z.enum(['explore', 'angle', 'build', 'isobuild', 'spot', 'reveal']),
+    solid: str,
+    angle: z.enum(['first', 'third']).optional().default('first'),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    ask: str.optional().default(''),
+    view: z.enum(['front', 'end', 'plan']).optional(),
+    options: z.array(z.object({
+      solid: str,
+      view: z.enum(['front', 'end', 'plan']),
+      mirror: z.boolean().optional().default(false),
+      hidden: z.boolean().optional().default(true),
+      correct: z.boolean().optional().default(false),
+      hint: str.optional().default(''),
+    })).optional().default([]),
+    correctNote: str.optional().default(''),
+    replaces: strArr.optional().default([]),
+  }).refine((b) => b.mode !== 'spot' || (b.options.length >= 2 && b.options.some((o) => o.correct) && !!b.view), {
+    message: 'a spot-the-view card needs a view, two or more drawings and a right one',
+  }),
 }
 
 export const studyBlockSchema = z.discriminatedUnion(
