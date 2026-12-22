@@ -713,9 +713,11 @@ stage 7: a vowel with r, taught the same way (`R_LESSONS`), stage 8: three
 letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), and stage 9: other
 spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`). From
 stage 2 on a lesson ends with one or two short sentences (`lib/sentences.js`),
-read by sliding a finger under each word on one line that moves along.
+read by sliding a finger under each word on one line that moves along. The
+birds game (`BirdsGame.jsx`) has a group for each stage: birds carry letters
+across the sky and the child taps the ones asked for.
 
-- **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Four routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -734,11 +736,18 @@ read by sliding a finger under each word on one line that moves along.
   are recorded. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
+- **A miss in the birds game costs nothing.** `lib/birdsCore.js`: three right
+  birds a turn, a point for each; after two misses the birds slow down, the
+  right ones glow, and the sound comes back next turn with fewer birds. What
+  they carry is `lib/birds.js`: only the group's own sounds, and never a bird
+  that could also be right by ear (`CLOSE`). The letters asked for stay on the
+  screen because the sounds have no recordings yet. All nine groups are open
+  until the quick check exists; then a group opens with its stage.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.
-- **Nothing is stored on the server.** Finished sounds sit in localStorage per
-  account (`progressStore.js`).
+- **Nothing is stored on the server.** Finished sounds and games sit in localStorage
+  per account (`progressStore.js`).
 
 Tests: `test:zedphonics-content`, `test:zedphonics-screens`,
 `Zedphonics.spec.jsx`, and `smoke:zedphonics`, which drags through every step

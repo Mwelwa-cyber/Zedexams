@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsHomePage, ZedphonicsLessonPage } from './Zedphonics'
 
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
 
@@ -18,6 +18,7 @@ const open = (path) => render(
     <Routes>
       <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
       <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
+      <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
     </Routes>
   </MemoryRouter>,
@@ -365,6 +366,78 @@ describe('the alphabet', () => {
     expect(screen.getByText('Letter 13 of 26')).toBeTruthy()
     press('The letter before')
     expect(screen.getByText('Letter 12 of 26')).toBeTruthy()
+  })
+})
+
+describe('the birds game', () => {
+  const birds = () => [...document.querySelectorAll('.zph-bird')]
+  const sayings = () => birds().map((b) => b.getAttribute('aria-label'))
+  const asked = () => document.querySelector('.zph-ask b').textContent
+  const find = () => birds().filter((b) => b.getAttribute('aria-label') === asked())
+  const catchAll = () => { find().forEach((b) => fireEvent.click(b)); wait(2100) }
+
+  it('gives a point for each right bird and never takes one away', () => {
+    open('/admin/zedphonics')
+    fireEvent.click(screen.getByRole('link', { name: 'Birds game' }))
+    expect(screen.getByRole('heading', { name: 'Pick a group' })).toBeTruthy()
+    press('Group 1, Letter sounds')
+    expect(document.querySelector('.zph-ask').textContent).toBe('Tap on the s')
+    expect(sayings()).toHaveLength(8)
+    // The letter waits for its recording. The device voice never says it.
+    expect(screen.getByText(/Sound to come/)).toBeTruthy()
+
+    // A finger catches a moving bird as it lands, and the click after it is not a second tap.
+    const [one] = find()
+    fireEvent.pointerDown(one)
+    fireEvent.click(one, { detail: 1 })
+    expect(screen.getByRole('img', { name: '1 point' })).toBeTruthy()
+
+    const wrong = birds().find((b) => b.getAttribute('aria-label') !== 's')
+    fireEvent.pointerDown(wrong)
+    fireEvent.click(wrong, { detail: 1 })
+    expect(screen.getByText('Try again')).toBeTruthy()
+    expect(document.querySelector('.is-glowing')).toBeNull()
+    fireEvent.click(wrong)
+    expect(screen.getByText('Listen again')).toBeTruthy()
+    // The two still flying are the ones that glow.
+    expect(document.querySelectorAll('.is-glowing')).toHaveLength(2)
+    expect(screen.getByRole('img', { name: '1 point' })).toBeTruthy()
+
+    catchAll()
+    expect(screen.getByRole('img', { name: '3 points' })).toBeTruthy()
+    // s comes back once, with fewer birds.
+    expect([asked(), sayings().length]).toEqual(['s', 6])
+    catchAll()
+    expect([asked(), sayings().length]).toEqual(['a', 8])
+    expect(spoken).toEqual([])
+  })
+
+  it('goes on to the next part, then to the next group, and remembers', () => {
+    localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 1: 2 }))
+    open('/admin/zedphonics/birds?group=1')
+    expect(screen.getByText('Group 1, part 3 of 4')).toBeTruthy()
+    for (let i = 0; i < 6; i += 1) catchAll()
+    expect(screen.getByRole('heading', { name: 'Part 3 done!' })).toBeTruthy()
+    expect(screen.getByText('18 points')).toBeTruthy()
+    press('Next letters v w x')
+    for (let i = 0; i < 6; i += 1) catchAll()
+    expect(screen.getByRole('heading', { name: 'You did every sound in group 1!' })).toBeTruthy()
+    press('Hear: Shall we go to group 2?')
+    expect(spoken).toEqual(['Shall we go to group 2?'])
+    press('Go to group 2 mat')
+    // Whole words are said, at the start of a turn and with each right bird.
+    expect(document.querySelector('.zph-ask').textContent).toBe('Tap the word mat')
+    expect(spoken.at(-1)).toBe('mat')
+    press('Back to the groups')
+    expect(screen.getByRole('button', { name: 'Group 1, Letter sounds, done' })).toBeTruthy()
+    press('Leave the birds game')
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+  })
+
+  it('says which sound it wants when the letters have two', () => {
+    localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 6: 2 }))
+    open('/admin/zedphonics/birds?group=6')
+    expect(document.querySelector('.zph-ask').textContent).toBe('Tap on the owas in cow')
   })
 })
 

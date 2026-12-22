@@ -14,6 +14,7 @@ import {
   lessonSlot, sentenceWords, soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
+import { BIRD_GROUPS } from './birds.js'
 import { SENTENCES, plainWord } from './sentences.js'
 import { TRACE_LETTERS, strokeStart, writingLines } from './traceLetters.js'
 
@@ -407,6 +408,32 @@ for (const [name, shape] of Object.entries(TRACE_LETTERS)) {
     const [x, y] = strokeStart(shape, stroke)
     assert.ok(x > x0 + 17 && x < x0 + w - 17 && y > y0 + 17 && y < y0 + h - 17, `${name}: a stroke starts off the page`)
   }
+}
+
+// The birds game: a group for each stage, with every spelling the stage teaches
+// and nothing it doesn't, and no bird that could also be right.
+assert.deepEqual(BIRD_GROUPS.map((g) => [g.n, g.name]), STAGES.map((s) => [s.n, s.name]))
+for (const { n, parts } of BIRD_GROUPS) {
+  const own = STAGES[n - 1].groups.flatMap((g) => g.sounds).map(lessonFor)
+  const taught = n === 2
+    ? own.flatMap((l) => l.words.map((w) => w.text))
+    : own.flatMap((l) => l.spellings?.map((s) => s.text) || l.shown || l.sound)
+  const asked = parts.flat()
+  for (const { t, slot, o, like } of asked) {
+    const at = `birds, group ${n}, ${t}`
+    for (const text of [t, ...o]) assert.ok(taught.includes(text), `${at}: ${text} is not in this stage`)
+    assert.ok(o.length >= 2 && !o.includes(t) && new Set(o).size === o.length, `${at}: the other birds`)
+    if (n === 2) continue
+    const makers = own.filter((l) => lessonSlot(l) === slot)
+    assert.ok(makers.length, `${at}: no lesson with this sound`)
+    for (const other of o) assert.ok(!makers.some((l) => (l.spellings?.map((s) => s.text) || [l.shown || l.sound]).includes(other)), `${at}: ${other} says it too`)
+    // Letters with two sounds in the group must say which one is wanted.
+    if (asked.some((x) => x.t === t && x.slot !== slot)) assert.ok(like, `${at}: which sound?`)
+    if (like) assert.ok(like.includes(t.replace('_e', '')), `${at}: ${like}`)
+  }
+  if (n !== 2) for (const text of taught) assert.ok(asked.some((x) => x.t === text), `birds, group ${n}: ${text} is never asked for`)
+  assert.equal(new Set(asked.map((x) => x.t + x.slot)).size, asked.length, `birds, group ${n}: a sound twice`)
+  for (const part of parts) assert.ok(part.length <= 9, `birds, group ${n}: a part is too long`)
 }
 
 console.log('zedphonics content: all assertions passed')

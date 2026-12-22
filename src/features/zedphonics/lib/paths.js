@@ -16,4 +16,5 @@ export const ZEDPHONICS_EXITS = [
 ]
 
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
+export const birdsPath = (group) => `${ZEDPHONICS_BASE}/birds${group ? `?group=${group}` : ''}`
 export const lessonPath = (sound) => `${ZEDPHONICS_BASE}/lesson/${sound}`
