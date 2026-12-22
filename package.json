@@ -1198,7 +1198,8 @@
     "test:weak-topic-practice": "node scripts/test-weak-topic-practice.mjs",
     "test:teacher-guides": "node scripts/test-teacher-guides.mjs",
     "test:zedphonics-content": "node src/features/zedphonics/lib/zedphonicsContent.test.js",
-    "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js"
+    "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js",
+    "test:zedphonics-worksheets": "node src/features/zedphonics/lib/worksheets/sheets.test.js"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",

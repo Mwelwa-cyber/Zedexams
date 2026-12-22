@@ -452,6 +452,7 @@
 /* ── Front page ────────────────────────────────────────────────────────── */
 .zph .zph-chip { flex: none; min-width: 48px; height: 44px; padding: 0 8px; border-radius: 14px; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .zph .zph-friends { display: block; width: 100%; height: 72px; object-fit: contain; }
+.zph .zph-rail > .zph-friends { flex: 0 1 72px; height: auto; min-height: 0; }
 .zph .zph-lock { position: absolute; top: 4px; right: 5px; color: #7c81ad; }
 .zph .zph-today { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .zph .zph-today-letter { flex: 1; min-height: 0; border-radius: 22px; background: #fff2d6; font-size: min(calc(var(--h) * .44), calc(var(--w) * .25), calc(var(--w) * .34 / var(--ems))); line-height: 1.1; display: flex; align-items: center; justify-content: center; }
@@ -544,6 +545,44 @@
 
 @keyframes zph-nudge { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(16px); } }
 .zph .is-nudging { animation: zph-nudge 1.7s ease-in-out infinite; }
+/*
+ * The worksheets, for a teacher (pages/ZedphonicsWorksheetsPage.jsx). An upright
+ * page that scrolls, in the teacher dashboard's own colours, so it sits outside
+ * .zph and never turns.
+ */
+.zph-desk { position: fixed; inset: 0; z-index: 50; overflow-y: auto; box-sizing: border-box; padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: var(--zt-surface); color: var(--zt-text); font-family: Inter, system-ui, sans-serif; }
+.zph-desk *, .zph-desk *::before { box-sizing: border-box; }
+.zph-desk h1, .zph-desk h2, .zph-desk p { margin: 0; }
+.zph-desk h1 { font-size: 30px; line-height: 1.2; font-weight: 800; color: inherit; }
+.zph-desk h2 { font-size: 16px; line-height: 1.3; font-weight: 700; color: inherit; }
+.zph-desk p { font-size: 15px; line-height: 1.45; color: var(--zt-text-muted); }
+.zph-desk :focus-visible { outline: 3px solid var(--zt-accent-text); outline-offset: 2px; }
+.zph-desk-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.zph-desk-card { padding: 16px; border: 1px solid var(--zt-line); border-radius: 18px; background: var(--zt-card); }
+.zph-desk-page > section { display: flex; flex-direction: column; gap: 14px; }
+.zph-desk-topics { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.zph-desk-topics button { min-width: 56px; min-height: 48px; padding: 2px 14px; border: 1px solid var(--zt-line); border-radius: 14px; background: var(--zt-card); color: var(--zt-text); font-size: 15px; font-weight: 600; cursor: pointer; }
+.zph-desk-topics button.is-reading { font-family: Andika, Nunito, sans-serif; font-size: 26px; font-weight: 700; line-height: 1.2; }
+.zph-desk-topics button[aria-pressed='true'] { background: var(--zt-accent-deep); border-color: var(--zt-accent-deep); color: var(--zt-on-accent); }
+.zph-desk-sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.zph-desk-sheets article { display: flex; gap: 16px; }
+.zph-desk-sheets article > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.zph-desk-look { flex: none; align-self: flex-start; width: min(42%, 220px); padding: 0; border: 0; background: none; cursor: zoom-in; }
+.zph-desk-paper { display: block; width: 100%; height: auto; border: 1px solid var(--zt-line); border-radius: 6px; background: #fff; pointer-events: none; }
+.zph-desk-ways { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.zph-desk-go { min-height: 48px; padding: 4px 16px; border: 1px solid var(--zt-line); border-radius: 12px; background: var(--zt-card); color: var(--zt-text); font-size: 15px; line-height: 1.2; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.zph-desk-go.is-main { background: var(--zt-accent-deep); border-color: var(--zt-accent-deep); color: var(--zt-on-accent); }
+.zph-desk-go:disabled { opacity: .7; cursor: default; }
+.zph-desk-back { align-self: flex-start; }
+.zph-desk-large { position: fixed; inset: 0; z-index: 2; padding: 12px; background: rgba(20, 30, 45, .86); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.zph-desk-large > .zph-desk-paper { flex: none; width: min(100%, 794px); margin: 0 auto; border: 0; }
+.zph-desk-bar { flex: none; position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.zph-desk-bar .zph-desk-ways { margin: 0; flex-direction: row; }
+.zph-desk .zph-desk-note:empty { display: none; }
+.zph-desk .zph-desk-note { position: fixed; left: 50%; bottom: 24px; z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 20px; border-radius: 14px; background: var(--zt-sidebar-bg); color: #fff; }
+/* The browser's own Print must not be a way round the Print button. */
+@media print { .zph-desk-paper { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   .zph .is-nudging, .zph .zph-trace-here { animation: none; }
   /* The birds sit still in two rows, and leave without flying. */

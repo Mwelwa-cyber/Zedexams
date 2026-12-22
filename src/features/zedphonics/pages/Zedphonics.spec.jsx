@@ -5,12 +5,16 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { paywall } from '../../../engines/payment-engine/paywall'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage, ZedphonicsWorksheetsPage } from './Zedphonics'
 
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'tester' } }) }))
+const account = vi.hoisted(() => ({ currentUser: { uid: 'tester' } }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => account }))
+const file = vi.hoisted(() => ({ downloadSheet: vi.fn(async () => {}), printSheet: vi.fn() }))
+vi.mock('../lib/worksheets/sheetFile', async (real) => ({ ...(await real()), ...file }))
 
 const spoken = []
 const open = (path) => render(
@@ -22,6 +26,7 @@ const open = (path) => render(
       <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
       <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
       <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
+      <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
     </Routes>
   </MemoryRouter>,
@@ -648,6 +653,54 @@ describe('the short stories', () => {
     expect(screen.getByRole('link', { name: /A short story/ }).getAttribute('href')).toBe('/admin/zedphonics/stories?story=ted')
     press('The next group')
     expect(screen.queryByRole('link', { name: /A short story/ })).toBeNull()
+  })
+})
+
+describe('the worksheets', () => {
+  const ask = vi.fn()
+  let stop
+  beforeEach(() => { stop = paywall.subscribe(ask); ask.mockClear(); file.downloadSheet.mockClear(); file.printSheet.mockClear() })
+  afterEach(() => { stop(); delete account.isAdmin; delete account.userProfile })
+
+  it('opens from the front page and shows the sheets of the sound picked', () => {
+    open('/admin/zedphonics')
+    fireEvent.click(screen.getByRole('link', { name: 'Worksheets' }))
+    expect(screen.getByRole('img', { name: 'The worksheet Trace the letter s' }).getAttribute('src')).toMatch(/^data:image\/svg/)
+    press('Worksheets: the sound sh')
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    press('Look at Read the words: sh')
+    expect(screen.getByRole('dialog', { name: 'Read the words: sh' })).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Zedphonics' }))
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+  })
+
+  it('asks a teacher who has not paid to pay, and gives out nothing', () => {
+    open('/admin/zedphonics/worksheets')
+    press('Download Trace the letter s')
+    press('Print Trace the letter s')
+    expect(ask.mock.calls.map(([e]) => e.reason)).toEqual(['download-locked', 'download-locked'])
+    expect(file.downloadSheet).not.toHaveBeenCalled()
+    expect(file.printSheet).not.toHaveBeenCalled()
+  })
+
+  it.each([['an admin', { isAdmin: true }], ['a teacher on Pro', { userProfile: { teacherPlan: 'pro' } }]])('saves and prints for %s', async (_, who) => {
+    Object.assign(account, who)
+    open('/admin/zedphonics/worksheets?topic=sam')
+    await act(async () => press('Download Sam the cat'))
+    press('Print Sam the cat')
+    expect(ask).not.toHaveBeenCalled()
+    expect(file.downloadSheet.mock.calls[0][0].id).toBe('story-sam')
+    expect(file.printSheet.mock.calls[0][0].id).toBe('story-sam')
+  })
+
+  it('says so when a file cannot be made', async () => {
+    account.isAdmin = true
+    file.downloadSheet.mockRejectedValueOnce(new Error('no'))
+    open('/admin/zedphonics/worksheets')
+    await act(async () => press('Download Trace the letter s'))
+    expect(screen.getByRole('status').textContent).toMatch(/did not work/)
   })
 })
 

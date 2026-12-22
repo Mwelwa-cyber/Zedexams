@@ -721,7 +721,7 @@ words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
 The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
 and 2: read each sentence, see the picture, then find each missing last word.
 
-- **Hidden.** Seven routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Eight routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -762,7 +762,15 @@ and 2: read each sentence, see the picture, then find each missing last word.
 - **Nothing is stored on the server.** Finished sounds, games and days sit in localStorage
   per account (`progressStore.js`).
 
-Tests: `test:zedphonics-content`, `test:zedphonics-screens`,
+- **Worksheets are drawn, not stored.** `lib/worksheets/`: a sheet is a line of
+  data in `sheets.js`, one layout per kind in `sheetDraw.js`, and the preview,
+  PDF and print are the same SVG, made on the device, so no finished file sits
+  at a public address. Saving and printing go through `requireTeacherDownload`
+  (trial, Pro, Max); looking is free, and the browser's own Print leaves the
+  sheets blank. Pictures are our own black outlines (`pictures.js`); the words
+  from the owner's Book 2 are for the sheets only, never the lessons.
+
+Tests: `test:zedphonics-content`, `test:zedphonics-screens`, `test:zedphonics-worksheets`,
 `Zedphonics.spec.jsx`, and `smoke:zedphonics`, which drags through every step
 of every lesson at seven sizes in a real Chromium (CI, "Build + mobile smoke").
 

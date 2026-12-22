@@ -37,6 +37,7 @@ import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.j
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
 import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
+import { SHEET_TOPICS } from '../src/features/zedphonics/lib/worksheets/sheets.js'
 import { STORIES, storySteps, withGap } from '../src/features/zedphonics/lib/stories.js'
 import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
 import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
@@ -59,7 +60,7 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')).render(
     <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
     <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
     <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
+    <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
 `
@@ -82,7 +84,7 @@ async function bundle() {
       name: 'signed-in-account',
       setup(b) {
         b.onResolve({ filter: /contexts\/AuthContext$/ }, () => ({ path: 'auth', namespace: 'stand-in' }))
-        b.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({ contents: 'const me = { currentUser: { uid: "smoke" } }; export const useAuth = () => me' }))
+        b.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({ contents: 'const me = { currentUser: { uid: "smoke" }, isAdmin: true }; export const useAuth = () => me' }))
       },
     }],
   })
@@ -360,6 +362,54 @@ async function readStoriesThrough(page, size, { open, look, press, has }) {
   await look('stories-read')
   return problems
 }
+
+/** The teacher's worksheets: an upright page that scrolls, nothing wider than the window, and a real file at the end. */
+async function lookAtWorksheets(page, size, base) {
+  const problems = []
+  const wrong = () => page.evaluate(() => {
+    const out = []
+    const desk = document.querySelector('.zph-desk')
+    if (desk.scrollWidth > desk.clientWidth) out.push(`the page is ${desk.scrollWidth - desk.clientWidth}px too wide`)
+    for (const el of desk.querySelectorAll('button, a, img, h1, h2')) {
+      const r = el.getBoundingClientRect()
+      const name = `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.getAttribute('alt') || el.textContent).slice(0, 40)}"`
+      if (r.left < 0 || r.right > window.innerWidth + 1) out.push(`${name} is cut off`)
+      if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth) out.push(`${name} spills sideways`)
+      if (el.matches('button, a') && Math.min(r.width, r.height) < 44) out.push(`${name} is only ${Math.round(Math.min(r.width, r.height))}px`)
+      if (el.matches('img') && (!el.naturalWidth || Math.abs(r.height / r.width - 1123 / 794) > 0.02)) out.push(`${name} is not a whole A4 page`)
+    }
+    return out
+  })
+  const look = async (what) => {
+    await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
+    for (const p of await wrong()) problems.push(`${what}: ${p}`)
+    if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
+  }
+  for (const topic of SHEET_TOPICS) {
+    await page.goto(`${base}/admin/zedphonics/worksheets?topic=${topic.id}`, { waitUntil: 'load', timeout: 30_000 })
+    await page.waitForSelector('.zph-desk')
+    await look(`worksheets-${topic.id}`)
+  }
+  await page.click('.zph-desk-look')
+  await look('worksheets-large')
+  if (size.name === 'phone-upright' || size.name === 'computer') {
+    // Catch the file as it is made, whichever way the browser would then save it.
+    await page.evaluate(() => {
+      window.Blob = class extends window.Blob {
+        constructor(parts, options) {
+          super(parts, options)
+          if (options?.type === 'application/pdf') this.arrayBuffer().then((b) => { window.savedSheet = { size: b.byteLength, start: String.fromCharCode(...new Uint8Array(b, 0, 5)) } })
+        }
+      }
+    })
+    await page.click('.zph-desk-large .is-main')
+    const saved = await page.waitForFunction(() => window.savedSheet, { timeout: 20_000 }).then((h) => h.jsonValue()).catch(() => null)
+    if (!saved || saved.start !== '%PDF-' || saved.size < 50_000) problems.push(`worksheets: Download made ${saved ? `a file of ${saved.size} bytes` : 'no file'}`)
+    else console.log(`[zedphonics] ${size.name}: a worksheet is a PDF of ${Math.round(saved.size / 1024)} KB`)
+  }
+  return problems
+}
+
 const PHOTOS = ['phone-upright', 'computer']
 const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
 
@@ -445,6 +495,7 @@ async function run(size, browser, base) {
   for (const p of await practiseWords(page, size, { open, look, press })) problems.push(p)
 
   for (const p of await readStoriesThrough(page, size, { open, look, press, has })) problems.push(p)
+  for (const p of await lookAtWorksheets(page, size, base)) problems.push(p)
 
   // The quick check: one with every question in it, passed; then a short one that isn't.
   await open('/admin/zedphonics/check/9')
