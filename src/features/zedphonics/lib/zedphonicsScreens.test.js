@@ -12,8 +12,10 @@ import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './al
 import { ALPHABET } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
-import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, lessonPath, stagePath } from './paths.js'
+import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath } from './paths.js'
 import { BIRD_GROUPS } from './birds.js'
+import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
+import { EVERYDAY_GROUPS, EVERYDAY_WORDS } from './everydayWords.js'
 import { RIGHT, birdScale, crossingOf, flockOf, nextTurn, startPart, tapBird, turnDone } from './birdsCore.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
@@ -179,7 +181,7 @@ globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k),
 }
 globalThis.window = { localStorage: globalThis.localStorage }
-const { markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen } = await import('./progressStore.js')
+const { markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen, readEveryday, writeEveryday } = await import('./progressStore.js')
 assert.deepEqual(readDone('one'), [])
 assert.deepEqual(markDone('one', 's'), ['s'])
 assert.deepEqual(markDone('one', 's'), ['s'], 'once is enough')
@@ -271,6 +273,7 @@ store.set('zedexams:zedphonics:birds:one', '{"1":99,"2":"x","3":-4,"5":null}')
 assert.deepEqual([1, 2, 3, 5].map((n) => readBirds('one')[n]), [4, 0, 0, 0], 'a spoilt record is read safely')
 
 // ── What is open ───────────────────────────────────────────────────────────
+assert.equal(everydayPath(), `${ZEDPHONICS_BASE}/everyday`)
 assert.deepEqual([checkPath(2), stagePath(3), stagePath(1, 2)], [`${ZEDPHONICS_BASE}/check/2`, `${ZEDPHONICS_BASE}?stage=3`, `${ZEDPHONICS_BASE}?stage=1&group=2`])
 assert.deepEqual(readAccess('one'), { passed: 0, allOpen: false, openTo: 1 })
 markPassed('one', 3)
@@ -285,5 +288,63 @@ assert.equal(readAccess('two').openTo, 1)
 store.set('zedexams:zedphonics:passed:one', '{broken')
 store.set('zedexams:zedphonics:all-open:one', '"yes"')
 assert.deepEqual(readAccess('one'), { passed: 0, allOpen: false, openTo: 1 })
+
+// ── Everyday words ─────────────────────────────────────────────────────────
+assert.equal(dayKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
+assert.deepEqual(wordsOn(NO_DAYS, 'mon'), EVERYDAY_GROUPS[0])
+
+// Three to choose from, always with the right one, and not always in the same place.
+let game1 = startWords(EVERYDAY_GROUPS[0], 1)
+const places = new Set()
+for (let g = game1; g; g = nextWord(tapWord(g, optionsOf(g).indexOf(g.queue[g.at].word)))) {
+  const opts = optionsOf(g)
+  assert.equal(new Set(opts).size, 3)
+  places.add(opts.indexOf(g.queue[g.at].word))
+}
+assert.equal(places.size, 3)
+
+// A miss says try again, then the word comes round once more at the end, and only once.
+const isAt = optionsOf(game1).indexOf('is')
+game1 = tapWord(game1, (isAt + 1) % 3)
+assert.deepEqual([game1.near, game1.show, game1.missed], [(isAt + 1) % 3, -1, ['is']])
+game1 = tapWord(game1, isAt)
+assert.deepEqual([game1.show, game1.near], [isAt, -1])
+assert.equal(tapWord(game1, 0), game1, 'nothing more to tap once it is out')
+game1 = nextWord(game1)
+assert.deepEqual(game1.queue.map((x) => x.word), [...EVERYDAY_GROUPS[0], 'is'])
+for (let i = 1; i < 6; i += 1) {
+  game1 = tapWord(game1, -1)
+  assert.equal(optionsOf(game1)[game1.show], game1.queue[game1.at].word, 'the right one is shown')
+  const on = nextWord(game1)
+  if (!on) break
+  game1 = on
+}
+assert.deepEqual([game1.queue.length, game1.missed.length], [10, 5])
+
+// Three good days and a word is known; a missed one comes back first, from no stars.
+let kept = NO_DAYS
+const practise = (day, missed = []) => { const words = wordsOn(kept, day); kept = finishDay(kept, { words, missed }, day); return words }
+practise('d1', ['they'])
+assert.deepEqual([kept.stars.is, kept.stars.they, kept.missed, kept.days, kept.last], [1, 0, ['they'], 1, 'd1'])
+assert.deepEqual([wordsOn(kept, 'd1'), dayNumber(kept, 'd1'), dayNumber(kept, 'd2')], [EVERYDAY_GROUPS[0], 1, 2])
+const again1 = finishDay(kept, { words: EVERYDAY_GROUPS[0], missed: ['on'] }, 'd1')
+assert.deepEqual([again1.stars, again1.missed, again1.days], [kept.stars, ['they', 'on'], 1], 'practising twice a day adds no stars')
+assert.deepEqual(practise('d2'), ['they', 'is', 'and', 'she', 'on'])
+practise('d3')
+assert.deepEqual([kept.stars.is, kept.stars.they], [KNOWN, 2])
+assert.deepEqual(wordsOn(kept, 'd4'), ['they', 'the', 'he', 'we', 'for'], 'known words make room for the next')
+for (let d = 4; d < 40; d += 1) assert.equal(new Set(practise(`d${d}`)).size, A_DAY)
+assert.ok(EVERYDAY_WORDS.every((w) => kept.stars[w] === KNOWN), 'every word gets its turn')
+assert.notDeepEqual(wordsOn(kept, 'x'), wordsOn({ ...kept, days: kept.days + 1 }, 'x'), 'known words take turns')
+
+// Kept on the device, and safe from anything broken in there.
+assert.deepEqual(readEveryday('one'), NO_DAYS)
+writeEveryday('one', again1)
+assert.deepEqual([readEveryday('one').missed, readEveryday('one').stars.is, readEveryday('one').last], [['they', 'on'], 1, 'd1'])
+assert.deepEqual(readEveryday('two'), NO_DAYS)
+store.set('zedexams:zedphonics:everyday:one', JSON.stringify({ stars: { is: 99, nope: 3 }, missed: 'x', words: ['is', 'nope'], days: -4, last: 'd1' }))
+const broken = readEveryday('one')
+assert.deepEqual([broken.stars.is, broken.stars.nope, broken.missed, broken.days, broken.last], [KNOWN, undefined, [], 0, ''])
+assert.equal(wordsOn(broken, 'd1').length, A_DAY)
 
 console.log('zedphonics screens: all assertions passed')

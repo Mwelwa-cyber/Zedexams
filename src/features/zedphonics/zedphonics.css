@@ -364,6 +364,56 @@
 .zph .zph-stage-ways { display: flex; gap: 10px; }
 .zph .zph-stage-ways .zph-soft { width: auto; min-height: 44px; padding: 4px 20px; background: var(--soft); box-shadow: none; }
 
+/* ── Everyday words ────────────────────────────────────────────────────── */
+/* A mark under each sound, as wide as its letters. */
+.zph .zph-marks { display: inline-flex; gap: .05em; padding-bottom: .1em; line-height: 1.15; }
+.zph .zph-marks > span { position: relative; display: inline-flex; gap: .05em; }
+.zph .zph-marks > span > span { display: inline-flex; flex-direction: column; align-items: center; }
+.zph .zph-marks i { width: 0; height: clamp(6px, calc(.06em + 5px), 24px); margin-top: .03em; border-radius: 99px; background: var(--blue); }
+.zph .zph-marks .is-dot { width: clamp(6px, calc(.06em + 5px), 24px); }
+.zph .zph-marks .is-dash { width: 86%; }
+/* The two halves of a split sound, joined under the letter between them. */
+.zph .zph-marks .is-split::after { content: ''; position: absolute; top: calc(100% - 2px); left: .2em; right: .27em; height: calc(.05em + 4px); border: solid var(--blue); border-width: 0 max(2px, .03em) max(2px, .03em); border-radius: 0 0 .12em .12em; }
+.zph .zph-day { align-self: center; padding: 3px 12px; border-radius: 99px; background: #fff; color: var(--blue); font-size: 13px; line-height: 1.35; font-weight: 800; }
+.zph .is-wide .zph-day { font-size: 18px; }
+.zph .zph-switch { padding: 4px; border-radius: 28px; background: #fff; box-shadow: var(--lift); display: flex; flex-direction: column; gap: 4px; }
+.zph .zph-switch button { min-height: 44px; padding: 4px 6px; border-radius: 99px; color: var(--blue); font-size: 14px; line-height: 1.2; font-weight: 900; }
+.zph .zph-switch [aria-pressed='true'] { background: var(--blue); color: #fff; }
+.zph .zph-day-page { flex-direction: column; gap: 8px; }
+.zph .zph-day-page > .zph-day-line { flex: none; font-size: 12.5px; line-height: 1.3; font-weight: 700; color: var(--muted); text-align: center; }
+.zph .is-wide .zph-day-page > .zph-day-line { font-size: 17px; }
+/* The strip on top of each card is for its stars and the "back again" mark. */
+.zph .zph-day-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 5px 5px 0; }
+.zph .zph-day-cards button { grid-column: span 2; min-width: 0; min-height: 0; padding-top: 26px; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .19), calc((var(--w) * .32 - 30px) / var(--ems))); line-height: 1.15; }
+.zph .zph-day-cards button:nth-child(4) { grid-column: 2 / span 2; }
+.zph .zph-day-stars { display: inline-flex; gap: 3px; }
+.zph .zph-card > .zph-day-stars { position: absolute; top: 10px; left: 12px; }
+.zph .zph-day-back { position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: #ffd488; display: flex; align-items: center; justify-content: center; }
+.zph .zph-flash { margin: 5px; touch-action: none; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .5), calc(var(--w) * .8 / var(--ems))); line-height: 1.15; }
+.zph .zph-day-turn { display: flex; justify-content: center; gap: 8px; }
+.zph .zph-day-birds { flex-direction: column; gap: 3px; }
+.zph .zph-day-birds .zph-bird-body { flex: none; width: 44px; height: 32px; }
+.zph .zph-day-list { gap: 6px; }
+.zph .zph-day-group { padding: 2px 10px; border-radius: 18px; background: #fff; box-shadow: var(--lift); display: flex; align-items: center; gap: 8px; }
+.zph .zph-day-group h2 { flex: none; font-size: 13px; }
+.zph .is-wide .zph-day-group h2 { width: 90px; font-size: 20px; }
+.zph .zph-day-group > div { flex: 1; min-width: 0; display: flex; justify-content: space-around; gap: 4px; }
+.zph .zph-day-group .zph-reading { padding: 1px 6px 5px; border-radius: 12px; background: var(--soft); font-size: min(calc(var(--h) * .062), calc(var(--w) * .04)); }
+.zph .zph-day-group .is-early { box-shadow: inset 0 0 0 2px var(--ok); }
+.zph .zph-day-group .is-known { background: #e3f3e8; }
+.zph .zph-day-picks { flex-direction: column; gap: 10px; }
+.zph .zph-day-picks button { border: 4px solid transparent; font-size: min(calc(var(--h) * .2), calc(var(--w) * .7 / var(--ems))); line-height: 1.1; }
+.zph .zph-day-picks .is-right { border-color: var(--ok); background: #f0faf4; }
+.zph .zph-day-picks .is-near { border-color: #ffc542; background: #fffaf0; }
+.zph .zph-day-note { min-height: 23px; font-size: 18px; }
+.zph .zph-day-end h2 { font-size: 15px; }
+.zph .is-wide .zph-day-end h2 { font-size: 22px; }
+.zph .zph-day-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.zph .zph-day-words > span { padding: 3px 10px 5px; border-radius: 14px; background: #e3f3e8; display: flex; align-items: center; gap: 7px; }
+.zph .zph-day-words.is-back > span { background: #ffe9bd; }
+.zph .zph-day-words b { font-size: 21px; line-height: 1.25; }
+.zph .is-wide .zph-day-words b { font-size: 32px; }
+
 /* ── Front page ────────────────────────────────────────────────────────── */
 .zph .zph-chip { flex: none; min-width: 48px; height: 44px; padding: 0 8px; border-radius: 14px; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .zph .zph-friends { display: block; width: 100%; height: 72px; object-fit: contain; }
@@ -376,10 +426,14 @@
 .zph .zph-today .zph-next { min-height: 56px; }
 .zph .zph-front-side { gap: 12px; }
 .zph .zph-front-side > .zph-stages { flex: 1.9; display: flex; flex-direction: column; gap: 6px; }
-.zph .zph-stages-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .zph .zph-stages h2 { font-size: 16px; }
-.zph .zph-play { min-height: 44px; padding: 2px 16px 2px 8px; border-radius: 99px; background: linear-gradient(180deg, #d9e9ff, #f0faf4); box-shadow: var(--lift); font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
-.zph .zph-play .zph-bird-body, .zph .zph-row-link .zph-bird-body { flex: none; width: 46px; height: 34px; }
+.zph .zph-row-link .zph-bird-body { flex: none; width: 46px; height: 34px; }
+/* The two things to do every day, down the right side. */
+.zph .zph-side-card { flex: 0 1 158px; min-height: 0; padding: 8px 6px; border-radius: 22px; background: #fff; box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.zph .zph-side-card.is-sky { background: linear-gradient(180deg, #d9e9ff, #f0faf4); }
+.zph .zph-side-card b { font-size: 15px; line-height: 1.15; font-weight: 900; }
+.zph .zph-side-card small { font-size: 12px; line-height: 1.2; font-weight: 700; color: var(--muted); }
+.zph .zph-side-card .zph-bird-body { flex: none; width: 60px; height: 44px; }
 .zph .zph-stages > .zph-stage-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .zph .zph-stage-tiles > * { position: relative; min-width: 0; min-height: 0; padding: 2px; border: 3px solid transparent; border-radius: 20px; background: #fff; box-shadow: var(--lift); font-size: 13px; line-height: 1.15; font-weight: 900; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .zph .zph-stage-tiles .zph-chip { height: 40px; }

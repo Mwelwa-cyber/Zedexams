@@ -1,9 +1,11 @@
 /**
- * Which lessons, birds games and quick checks have been finished, kept on this device only and apart for each
- * signed-in account. Nothing is written to the database in this first part.
+ * Which lessons, birds games, everyday words and quick checks have been finished, kept on this device only and
+ * apart for each signed-in account. Nothing is written to the database in this first part.
  */
 import { readArray, readJson, readPositiveInt, writeJson } from '../../../shared/utils/safeStorage.js'
 import { BIRD_GROUPS } from './birds.js'
+import { A_DAY, KNOWN, NO_DAYS } from './everydayCore.js'
+import { EVERYDAY_WORDS } from './everydayWords.js'
 import { STAGES, lessonFor } from './zedphonicsContent.js'
 
 const keyFor = (uid) => `zedexams:zedphonics:done:${uid || 'guest'}`
@@ -59,3 +61,24 @@ export function readAccess(uid) {
   const allOpen = readAllOpen(uid)
   return { passed, allOpen, openTo: allOpen ? STAGES.length : Math.min(STAGES.length, passed + 1) }
 }
+
+const everydayKey = (uid) => `zedexams:zedphonics:everyday:${uid || 'guest'}`
+
+/** The days of everyday words so far, in the shape everydayCore.js works with. */
+export function readEveryday(uid) {
+  const saved = readJson(everydayKey(uid), null)
+  if (!saved || typeof saved !== 'object') return NO_DAYS
+  const whole = (n) => Math.max(0, Math.trunc(Number(n)) || 0)
+  const real = (list) => (Array.isArray(list) ? EVERYDAY_WORDS.filter((w) => list.includes(w)) : [])
+  const words = Array.isArray(saved.words) ? saved.words.filter((w) => EVERYDAY_WORDS.includes(w)) : []
+  return {
+    stars: Object.fromEntries(EVERYDAY_WORDS.map((w) => [w, Math.min(KNOWN, whole(saved.stars?.[w]))])),
+    missed: real(saved.missed),
+    words,
+    days: whole(saved.days),
+    // A day with words missing is planned again.
+    last: words.length === A_DAY && typeof saved.last === 'string' ? saved.last : '',
+  }
+}
+
+export const writeEveryday = (uid, saved) => writeJson(everydayKey(uid), saved)

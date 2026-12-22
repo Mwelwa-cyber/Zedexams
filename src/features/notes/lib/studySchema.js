@@ -330,6 +330,47 @@ const blockSchemas = {
   }).refine((b) => b.mode !== 'spot' || (b.options.length >= 2 && b.options.some((o) => o.correct) && !!b.view), {
     message: 'a spot-the-view card needs a view, two or more drawings and a right one',
   }),
+
+  // Calculator card (Grade 7 Technology Studies 7.3); see reader/CalcLab.jsx.
+  //   use   — a working calculator. `tasks` ask for one thing at a time:
+  //           sum (press the keys), type (View menu), copy, paste (in Word)
+  //   keys  — tap the key that… (`asks`)
+  //   start — open the calculator from the Start menu (`path`)
+  calclab: z.object({
+    id: str.optional(),
+    type: z.literal('calclab'),
+    mode: z.enum(['use', 'keys', 'start']),
+    look: z.enum(['computer', 'pocket']).optional().default('computer'),
+    start: z.enum(['standard', 'scientific']).optional().default('standard'),
+    path: z.enum(['old', 'search']).optional(),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    end: str.optional().default(''),
+    word: str.optional(),
+    menus: z.boolean().optional(),
+    tasks: z.array(z.object({
+      do: z.enum(['sum', 'type', 'copy', 'paste']),
+      q: str,
+      keys: strArr.optional(),
+      answer: z.number().optional(),
+      type: z.enum(['standard', 'scientific']).optional(),
+      show: z.boolean().optional(),
+      yes: str.optional().default(''),
+    })).optional(),
+    asks: z.array(z.object({
+      q: str,
+      key: str,
+      also: strArr.optional(),
+      yes: str.optional().default(''),
+    })).optional(),
+    replaces: strArr.optional().default([]),
+  }).refine((b) => b.mode !== 'keys' || (b.asks?.length > 0), {
+    message: 'a tap-the-key card needs one or more questions',
+  }).refine((b) => (b.tasks || []).every((t) => t.do !== 'sum' || (t.keys?.length > 0 && t.answer != null)), {
+    message: 'a sum needs its keys and its answer',
+  }).refine((b) => (b.tasks || []).every((t) => t.do !== 'type' || !!t.type), {
+    message: 'a change-the-type task needs the type',
+  }),
 }
 
 export const studyBlockSchema = z.discriminatedUnion(

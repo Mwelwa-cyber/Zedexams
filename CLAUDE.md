@@ -716,9 +716,10 @@ stage 2 on a lesson ends with one or two short sentences (`lib/sentences.js`),
 read by sliding a finger under each word on one line that moves along. The
 birds game (`BirdsGame.jsx`) has a group for each stage: birds carry letters
 across the sky and the child taps the ones asked for. The quick check
-(`CheckRun.jsx`) is a few questions that open the next stage.
+(`CheckRun.jsx`) is a few questions that open the next stage. The everyday
+words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
 
-- **Hidden.** Five routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Six routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -749,10 +750,14 @@ across the sky and the child taps the ones asked for. The quick check
   `lib/quickCheck.js`; a sound is asked for through a picture, because it has no
   recording, and no answer is ever called wrong. "Admins: open every stage" is a
   switch for looking around: take it out when Zedphonics opens to learners.
+- **Everyday words come back until they are known.** `lib/everydayCore.js`: five a
+  day, last time's misses first; right first time earns a star, one a day, and
+  three stars is known. The groups, and the mark under each sound, are in
+  `lib/everydayWords.js`; group 1 (is they and she on) is the owner's.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.
-- **Nothing is stored on the server.** Finished sounds and games sit in localStorage
+- **Nothing is stored on the server.** Finished sounds, games and days sit in localStorage
   per account (`progressStore.js`).
 
 Tests: `test:zedphonics-content`, `test:zedphonics-screens`,
@@ -3406,6 +3411,8 @@ The passkey feature was removed in full on owner instruction: the login button, 
 ### Service worker
 
 VitePWA `generateSW` with `registerType: 'autoUpdate'` — the new SW activates + claims clients automatically. The already-rendered page crosses over at two safe moments (never a hard reload mid-operation): `public/sw-reload-clients.js` posts `SW_RELOAD_REQUEST` on activation → `usePwaUpdate` shows `<UpdatePrompt />`'s "Refresh now" toast; AND `<UpdatePrompt />` auto-applies the update on the user's next in-app navigation (`src/hooks/pwaAutoReload.js` — a route teardown point; imports/long ops don't navigate so they're never interrupted). `vite.config.js` has a post-build `firebaseMessagingSwConfig` plugin that substitutes `__FIREBASE_*__` tokens in `dist/firebase-messaging-sw.js` because the SW context can't read `import.meta.env`. On Capacitor the SW is not registered.
+
+**A page change must not rename the other pages' files (2026-12).** The worker downloads every renamed file again, one at a time. Code the entry shares with lazy pages sits in its own `app-shared` chunk (`scripts/lib/sharedAppChunk.mjs`, `codeSplitting` in `vite.config.js`; the npm packages group has the higher priority, or `app-shared` swallows Firebase and Sentry), apart from `App.jsx`, which names every page's hashed file. While it sat in the entry chunk, every deploy renamed ~340 files (~1.9 MB gzipped), even an admin-only one. `check:bundle-edges` fails if any chunk imports the entry; `test:shared-app-chunk` covers the rule.
 
 ### App Check
 
