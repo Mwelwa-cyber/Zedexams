@@ -321,6 +321,7 @@ const MATH_HELP = {
   tryit: 'q plus either options: [{ text, correct, hint }], answer: { whole?, num, den } with hints: [{ whole?, num?, den?, text }], or number: { value, prefix, unit, money } with numberHints: [{ value, text }]; also hint, simplest, correctNote.',
   proportionlab: 'mode: direct | inverse, k (y ÷ x for direct, x × y for inverse), x: { label, values: [..], prefix, unit, money }, y: { label, prefix, unit, money }, start, say (use {x} {y} {k}), graph.',
   viewslab: 'mode: explore | angle | build | isobuild | spot | reveal | faces | compare, solid (box, brick, lblock, steps, bridge, slope, fblock, tblock, wedge, tin, hut, house, leanto, house2), angle: first | third, title, lead, ask. For spot: view and options: [{ solid, view, mirror, correct, hint }], correctNote. For faces: front: left | right, asks: [{ q, face: front | end | plan, every, yes }].',
+  calclab: 'mode: use | keys | start, look: computer | pocket, start: standard | scientific, title, lead, end. For use: tasks: [{ do: sum | type | copy | paste, q, keys: ["2", "5", "+", …], answer, type, show, yes }] (no tasks = a free calculator), word: the text before the pasted answer. For keys: asks: [{ q, key, also, yes }]. For start: path: old | search.',
 }
 
 function MathBlockFields({ block, patch }) {
@@ -360,7 +361,7 @@ function MathBlockFields({ block, patch }) {
 
 /* ───────────────────────── entry point ───────────────────────── */
 
-export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab']
+export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab']
 
 export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId, allBlocks }) {
   switch (block.type) {
@@ -376,6 +377,7 @@ export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId
     case 'tryit':
     case 'proportionlab':
     case 'viewslab': return <MathBlockFields block={block} patch={patch} />
+    case 'calclab': return <MathBlockFields block={block} patch={patch} />
     default: return null
   }
 }
