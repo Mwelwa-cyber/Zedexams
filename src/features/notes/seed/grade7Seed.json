@@ -49110,67 +49110,67 @@
             {
               "key": "tape",
               "name": "Tape measure",
-              "url": "/notes/g7-tech-2-1-tape.png",
+              "url": "/notes/g7-tech-2-1-tape.jpg",
               "role": "Measures the length and the width of the wood."
             },
             {
               "key": "trysquare",
               "name": "Try square",
-              "url": "/notes/g7-tech-2-1-trysquare.png",
+              "url": "/notes/g7-tech-2-1-trysquare.jpg",
               "role": "Marks a line at 90° to the edge, and checks that a corner is square.",
               "parts": "Press the wooden part against the edge of the wood. Draw along the metal blade."
             },
             {
               "key": "knife",
               "name": "Marking knife",
-              "url": "/notes/g7-tech-2-1-knife.png",
+              "url": "/notes/g7-tech-2-1-knife.jpg",
               "role": "Cuts a thin, clear line where you will saw.",
               "parts": "A sharp pencil or a pen can do the same job."
             },
             {
               "key": "gauge",
               "name": "Mortice gauge",
-              "url": "/notes/g7-tech-2-1-gauge.png",
+              "url": "/notes/g7-tech-2-1-gauge.jpg",
               "role": "Its two pins scratch two lines along the wood.",
               "parts": "You need it to mark the lapped joint."
             },
             {
               "key": "vice",
               "name": "Vice",
-              "url": "/notes/g7-tech-2-1-vice.png",
+              "url": "/notes/g7-tech-2-1-vice.jpg",
               "role": "Holds the wood still on the bench while you work."
             },
             {
               "key": "gclamp",
               "name": "G-clamp",
-              "url": "/notes/g7-tech-2-1-gclamp.png",
+              "url": "/notes/g7-tech-2-1-gclamp.jpg",
               "role": "Presses two pieces together until the glue is dry.",
               "parts": "It is called a G-clamp because of its shape."
             },
             {
               "key": "tenonsaw",
               "name": "Tenon saw",
-              "url": "/notes/g7-tech-2-1-tenonsaw.png",
+              "url": "/notes/g7-tech-2-1-tenonsaw.jpg",
               "role": "Makes small, straight cuts for joints.",
               "parts": "The stiff metal back keeps the blade straight."
             },
             {
               "key": "plane",
               "name": "Smoothing plane",
-              "url": "/notes/g7-tech-2-1-plane.png",
+              "url": "/notes/g7-tech-2-1-plane.jpg",
               "role": "Shaves thin pieces off the wood to make it smooth.",
               "parts": "A jack plane is longer. Use it first, to make a piece narrower or flat."
             },
             {
               "key": "bradawl",
               "name": "Bradawl",
-              "url": "/notes/g7-tech-2-1-bradawl.png",
+              "url": "/notes/g7-tech-2-1-bradawl.jpg",
               "role": "Makes a small hole to start a nail or a screw, so that the wood does not split."
             },
             {
               "key": "hammer",
               "name": "Claw hammer",
-              "url": "/notes/g7-tech-2-4-claw.jpg",
+              "url": "/notes/g7-tech-2-1-claw.jpg",
               "role": "Drives nails in and pulls them out."
             }
           ]
@@ -52824,41 +52824,41 @@
             {
               "key": "clay",
               "name": "Clay",
-              "url": "/notes/g7-tech-2-5-clay.png",
+              "url": "/notes/g7-tech-2-5-clay.jpg",
               "role": "Sticky soil. We make bricks from it."
             },
             {
               "key": "poles",
               "name": "Poles",
-              "url": "/notes/g7-tech-2-5-poles.png",
+              "url": "/notes/g7-tech-2-5-poles.jpg",
               "role": "Make the frame of a wall or a roof.",
               "parts": "Termites eat wood, so builders treat the poles first."
             },
             {
               "key": "grass",
               "name": "Thatching grass",
-              "url": "/notes/g7-tech-2-5-grass.png",
+              "url": "/notes/g7-tech-2-5-grass.jpg",
               "role": "Covers a roof and keeps the house cool.",
               "parts": "It is cheap, but it burns easily and must be changed after some years."
             },
             {
               "key": "sheets",
               "name": "Iron sheets",
-              "url": "/notes/g7-tech-2-5-sheets.png",
+              "url": "/notes/g7-tech-2-5-sheets.jpg",
               "role": "Cover a roof and keep out the rain.",
               "parts": "They last long, but the house gets hot. Fix them with roofing nails."
             },
             {
               "key": "block",
               "name": "Concrete blocks",
-              "url": "/notes/g7-tech-2-5-block.png",
+              "url": "/notes/g7-tech-2-5-block.jpg",
               "role": "Make strong walls.",
               "parts": "They are made from cement, sand, small stones and water. They are not burnt."
             },
             {
               "key": "brick",
               "name": "Burnt bricks",
-              "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
+              "url": "/notes/g7-tech-2-5-brick.jpg",
               "role": "Make strong walls that stand in the rain.",
               "parts": "They are made from clay and burnt in a kiln."
             }
@@ -52949,12 +52949,68 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-2-5-mould.png",
-          "caption": "The wooden mould gives every brick the same size.",
+          "url": "/notes/g7-tech-2-5-make-6.jpg",
+          "caption": "A fire burns in a small kiln made of bricks",
           "size": "small"
         },
         {
           "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "**Dig.** Dig the clay and take out the stones and the roots.",
+            "**Mix.** Mix the clay with water until it is soft.",
+            "**Mould.** Wet the mould and press the clay into it. The mould gives every brick the same size.",
+            "**Lift.** Make the top level and lift the mould off.",
+            "**Dry.** Leave the bricks to dry in the shade, with spaces between them.",
+            "**Burn.** Burn the dry bricks in a kiln. You learn how in note 2.6."
+          ]
+        },
+        {
+          "id": "ho2",
+          "type": "handson",
+          "mode": "steps",
+          "title": "From soil to brick in six steps",
+          "lead": "Tap **Next step**.",
+          "frames": [
+            {
+              "url": "/notes/g7-tech-2-5-make-1.jpg",
+              "alt": "A heap of clay with a shovel, and sticks and stones beside it",
+              "say": "**Dig.** Dig the clay and take out the stones and the roots."
+            },
+            {
+              "url": "/notes/g7-tech-2-5-make-2.jpg",
+              "alt": "Water is poured on the clay",
+              "say": "**Mix.** Mix the clay with water until it is soft."
+            },
+            {
+              "url": "/notes/g7-tech-2-5-make-3.jpg",
+              "alt": "Hands press clay into a wooden mould",
+              "say": "**Mould.** Wet the mould and press the clay into it. The mould gives every brick the same size."
+            },
+            {
+              "url": "/notes/g7-tech-2-5-make-4.jpg",
+              "alt": "The mould is lifted off and the brick stays",
+              "say": "**Lift.** Make the top level and lift the mould off."
+            },
+            {
+              "url": "/notes/g7-tech-2-5-make-5.jpg",
+              "alt": "Bricks in rows under a grass roof",
+              "say": "**Dry.** Leave the bricks to dry in the shade, with spaces between them."
+            },
+            {
+              "url": "/notes/g7-tech-2-5-make-6.jpg",
+              "alt": "A fire burns in a small kiln made of bricks",
+              "say": "**Burn.** Burn the dry bricks in a kiln. You learn how in note 2.6."
+            }
+          ],
+          "correctNote": "",
+          "replaces": [
+            "img1",
+            "nm1"
+          ]
+        },
+        {
+          "id": "nm2",
           "type": "numbers",
           "items": [
             "Dig the clay and take out stones and roots",
@@ -52966,10 +53022,10 @@
           ]
         },
         {
-          "id": "ho2",
+          "id": "ho3",
           "type": "handson",
           "mode": "order",
-          "title": "From soil to brick",
+          "title": "Now you put them in order",
           "lead": "Tap the steps in the right order.",
           "steps": [
             "Dig the clay and take out stones and roots",
@@ -52981,7 +53037,7 @@
           ],
           "correctNote": "✓ Perfect! Dig, mix, mould, lift, dry, burn.",
           "replaces": [
-            "nm1"
+            "nm2"
           ]
         },
         {
@@ -53005,15 +53061,15 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-2-5-shade.png",
+          "url": "/notes/g7-tech-2-5-shade.jpg",
           "caption": "Natural drying under a grass roof. The spaces between the bricks let the air pass.",
           "size": "small"
         },
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-2-5-dryer.png",
-          "caption": "Artificial drying in a heated room",
+          "url": "/notes/g7-tech-2-5-dryer.jpg",
+          "caption": "Artificial drying in a heated machine",
           "size": "small"
         },
         {
@@ -53128,8 +53184,8 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-tech-2-5-rain.png",
-          "caption": "What happens after many days of rain?",
+          "url": "/notes/g7-tech-2-5-rain.jpg",
+          "caption": "After many days of rain. Left: an unburnt brick. Right: a burnt brick.",
           "size": "small"
         },
         {
@@ -53565,7 +53621,14 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-intermittent.png",
+          "url": "/notes/g7-tech-2-6-traditional.jpg",
+          "caption": "A traditional kiln. The fire burns in the tunnels, and the smoke comes out at the top.",
+          "size": "small"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-2-6-batch.jpg",
           "caption": "The four parts of the intermittent method. Then it starts again.",
           "size": "small"
         },
@@ -53579,7 +53642,7 @@
             },
             {
               "text": "Fire",
-              "note": "close the kiln and make it hotter and hotter"
+              "note": "light the fire and make the kiln hotter and hotter"
             },
             {
               "text": "Cool",
@@ -53608,9 +53671,9 @@
           "text": "**Continuous** means that it does not stop. The bricks move slowly through a long kiln. This kind is called a **tunnel kiln**."
         },
         {
-          "id": "img2",
+          "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-2-6-continuous.png",
+          "url": "/notes/g7-tech-2-6-tunnel.jpg",
           "caption": "The bricks go in on one side and come out on the other side. The middle is hottest.",
           "size": "small"
         },
@@ -53800,65 +53863,106 @@
           "text": "Burn bricks in a traditional kiln 🔥"
         },
         {
-          "id": "img3",
+          "id": "img4",
           "type": "image",
-          "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
-          "caption": "A burnt brick",
+          "url": "/notes/g7-tech-2-6-burn-6.jpg",
+          "caption": "Red brown bricks in front of the cold kiln",
           "size": "small"
         },
         {
           "id": "nm1",
           "type": "numbers",
           "items": [
-            "**Arrange.** Make sure that the bricks are dry. Pack them neatly to form a kiln. Leave **tunnels** for the firewood.",
+            "**Dry.** Make sure that the bricks are dry. Wet bricks crack in the fire.",
+            "**Arrange.** Pack the bricks neatly to form a kiln. Leave **tunnels** for the firewood.",
             "**Cover with mud.** The mud keeps the heat in. All the bricks burn evenly, and cold wind does not crack them.",
-            "**Light the fire.** Put a mixture of dry and wet firewood into the tunnels. Dry wood catches fire quickly. Wet wood burns slowly, so the fire lasts longer. Let it burn for up to **2 days**.",
-            "**Stop and cool.** The bricks are ready when they are hard and **red brown**. Let the fire die. Wait until the whole kiln is cool before you take out the bricks."
+            "**Put in firewood and light it.** Mix dry and wet firewood. Dry wood catches fire quickly. Wet wood burns slowly, so the fire lasts longer.",
+            "**Burn.** Let the fire burn for up to **2 days**.",
+            "**Cool.** Let the fire die. Wait until the whole kiln is cool, then take out the bricks. They are hard and **red brown**."
           ]
         },
         {
           "id": "ho2",
           "type": "handson",
           "mode": "steps",
-          "title": "The traditional method in four steps",
+          "title": "The traditional method in six steps",
           "lead": "Tap **Next step**.",
           "frames": [
             {
-              "url": "/notes/g7-tech-2-6-arranging.jpg",
-              "alt": "Dry bricks arranged to form a kiln with two tunnels",
-              "say": "**Arrange.** Make sure that the bricks are dry. Pack them neatly to form a kiln. Leave **tunnels** for the firewood."
+              "url": "/notes/g7-tech-2-6-burn-1.jpg",
+              "alt": "Rows of dry bricks on the ground",
+              "say": "**Dry.** Make sure that the bricks are dry. Wet bricks crack in the fire."
             },
             {
-              "url": "/notes/g7-tech-2-6-mud.jpg",
-              "alt": "A kiln covered with mud",
+              "url": "/notes/g7-tech-2-6-burn-2.jpg",
+              "alt": "Bricks packed to form a kiln with three tunnels",
+              "say": "**Arrange.** Pack the bricks neatly to form a kiln. Leave **tunnels** for the firewood."
+            },
+            {
+              "url": "/notes/g7-tech-2-6-burn-3.jpg",
+              "alt": "The kiln is covered with mud, and the tunnels are open",
               "say": "**Cover with mud.** The mud keeps the heat in. All the bricks burn evenly, and cold wind does not crack them."
             },
             {
-              "url": "/notes/g7-tech-2-6-fire.jpg",
-              "alt": "Fire burns in the tunnels of a kiln",
-              "say": "**Light the fire.** Put a mixture of dry and wet firewood into the tunnels. Dry wood catches fire quickly. Wet wood burns slowly, so the fire lasts longer. Let it burn for up to **2 days**."
+              "url": "/notes/g7-tech-2-6-burn-4.jpg",
+              "alt": "Firewood lies in the three tunnels",
+              "say": "**Put in firewood and light it.** Mix dry and wet firewood. Dry wood catches fire quickly. Wet wood burns slowly, so the fire lasts longer."
             },
             {
-              "url": "/notes/g7-tech-2-5-brick-burnt.jpg",
-              "alt": "A burnt brick",
-              "say": "**Stop and cool.** The bricks are ready when they are hard and **red brown**. Let the fire die. Wait until the whole kiln is cool before you take out the bricks."
+              "url": "/notes/g7-tech-2-6-burn-5.jpg",
+              "alt": "Fire burns in the tunnels and smoke rises from the top",
+              "say": "**Burn.** Let the fire burn for up to **2 days**."
+            },
+            {
+              "url": "/notes/g7-tech-2-6-burn-6.jpg",
+              "alt": "Red brown bricks in front of the cold kiln",
+              "say": "**Cool.** Let the fire die. Wait until the whole kiln is cool, then take out the bricks. They are hard and **red brown**."
             }
           ],
           "correctNote": "",
           "replaces": [
-            "img3",
+            "img4",
             "nm1"
           ]
         },
         {
-          "id": "img4",
+          "id": "te1",
+          "type": "tapexplore",
+          "prompt": "This is how it looks in real life. Tap each picture.",
+          "picSize": "large",
+          "items": [
+            {
+              "key": "arranging",
+              "name": "Arranging the bricks",
+              "url": "/notes/g7-tech-2-6-arranging.jpg",
+              "role": "Real bricks, packed to form a kiln.",
+              "parts": "Can you see the tunnels at the bottom?"
+            },
+            {
+              "key": "mud",
+              "name": "Covered with mud",
+              "url": "/notes/g7-tech-2-6-mud.jpg",
+              "role": "The mud covers the whole kiln.",
+              "parts": "Only the tunnels stay open."
+            },
+            {
+              "key": "fire",
+              "name": "Fire in the tunnels",
+              "url": "/notes/g7-tech-2-6-fire.jpg",
+              "role": "The kiln is burning.",
+              "parts": "Stay away. Only adults look after the fire."
+            }
+          ]
+        },
+        {
+          "id": "img5",
           "type": "image",
           "url": "/notes/g7-tech-2-6-parts.png",
           "caption": "A traditional kiln, as if it was cut open",
           "size": "small"
         },
         {
-          "id": "img5",
+          "id": "img6",
           "type": "image",
           "url": "/notes/g7-tech-2-6-plain.png",
           "caption": "Fire, bricks and mud. Do you know what each one does?",
@@ -53911,7 +54015,7 @@
           ],
           "correctNote": "",
           "replaces": [
-            "img5"
+            "img6"
           ]
         },
         {
@@ -64375,7 +64479,7 @@
         ],
         "answer": 0,
         "explanation": "A try square has a wooden stock and a metal blade that meet at 90°.",
-        "image": "g7-tech-2-1-trysquare.png"
+        "image": "g7-tech-2-1-trysquare.jpg"
       },
       {
         "q": "Look at the picture. What is this tool used for?",
@@ -64387,7 +64491,7 @@
         ],
         "answer": 2,
         "explanation": "This is a tenon saw. It cuts the wood for joints.",
-        "image": "g7-tech-2-1-tenonsaw.png"
+        "image": "g7-tech-2-1-tenonsaw.jpg"
       },
       {
         "q": "Look at the picture. When does a carpenter use this tool?",
@@ -64399,7 +64503,7 @@
         ],
         "answer": 3,
         "explanation": "It is a G-clamp. It holds the joint tight until the glue is dry.",
-        "image": "g7-tech-2-1-gclamp.png"
+        "image": "g7-tech-2-1-gclamp.jpg"
       },
       {
         "q": "Which tool makes a small hole to start a nail or a screw?",
@@ -65127,7 +65231,7 @@
         ],
         "answer": 2,
         "explanation": "The air dries the bricks. The shade stops them from drying too fast.",
-        "image": "g7-tech-2-5-q-shade.png"
+        "image": "g7-tech-2-5-shade.jpg"
       },
       {
         "q": "Why do builders dry bricks under a shade?",
