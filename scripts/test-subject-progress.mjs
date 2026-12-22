@@ -447,6 +447,19 @@ test('each Drawing row opens its own note, and every Drawing note has a row', ()
   ])
 })
 
+test('each Calculator row opens its own note, and every Calculator note has a row', () => {
+  const rows = techTopics().filter((t) => t.strand === 'Calculator')
+  assert.deepEqual(rows.map((t) => [t.name, t.noteTarget?.id]), [
+    ['System Calculation', 'g7tech_n_3_1'],
+    ['Opening a Calculator in a Computer', 'g7tech_n_3_2'],
+    ['Switching Between the Different Types of System Calculators', 'g7tech_n_3_3'],
+    ['Using a Standard System Calculator', 'g7tech_n_3_4'],
+    ['Using a Scientific System Calculator', 'g7tech_n_3_5'],
+    ['Percentages', 'g7tech_n_3_6'],
+    ['Copying to Word', 'g7tech_n_3_7'],
+  ])
+})
+
 test('a note\'s quiz counts for the rows that name the note, and for no other', () => {
   // Question topics on a seeded quiz are the note's title. By words alone
   // "1.6 Orthographic Drawing of a Simple House" is "Orthographic Drawings".

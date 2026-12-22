@@ -547,8 +547,9 @@ export const SUBTOPICS = {
   },
   // Grade 7 Technology Studies: the units and headings of the Grade 7 pupil's
   // book, from the contents page the owner sent on 2026-12-22, in its order.
-  // 'The Faces of a Solid' is the one row the book has no heading for: note
-  // 1.2 teaches it, and without a row of its own that note would not open
+  // Three rows have no heading in the book: 'The Faces of a Solid' (note 1.2),
+  // and 'Percentages' and 'Copying to Word' (notes 3.6 and 3.7), which the
+  // owner added the same day. Without a row of its own a note does not open
   // from the subject page.
   // Where a note's title differs from its heading, SUBTOPIC_NOTES below names it.
   technology: {
@@ -576,6 +577,8 @@ export const SUBTOPICS = {
         'Switching Between the Different Types of System Calculators',
         'Using a Standard System Calculator',
         'Using a Scientific System Calculator',
+        'Percentages',
+        'Copying to Word',
       ],
       'Energy': [
         'Review of a Simple Circuit',
@@ -825,6 +828,15 @@ export const SUBTOPIC_NOTES = {
         'First and Third Angle Projections': '1.4 Orthographic Projection: First Angle and Third Angle',
         'Drawing Orthographic Projections': '1.5 From Isometric to Orthographic Projection',
         'Basic Building Drawing': '1.6 Orthographic Drawing of a Simple House',
+      },
+      'Calculator': {
+        'System Calculation': '3.1 System Calculation: Types and Keys',
+        'Opening a Calculator in a Computer': '3.2 Opening a Calculator in a Computer',
+        'Switching Between the Different Types of System Calculators': '3.3 Switching Between the Different Types of System Calculators',
+        'Using a Standard System Calculator': '3.4 Using a Standard System Calculator',
+        'Using a Scientific System Calculator': '3.5 Using a Scientific System Calculator',
+        'Percentages': '3.6 Working Out Percentages on a Calculator',
+        'Copying to Word': '3.7 Copying from the Calculator to Word',
       },
     },
   },
