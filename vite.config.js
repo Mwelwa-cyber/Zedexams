@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
 import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
+import { SHARED_APP_CHUNK, firstLoadIcons, heroiconKey, sharedAppModules } from './scripts/lib/sharedAppChunk.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
 import { BUILD_META_NAME } from './src/utils/buildStamp.js'
@@ -179,7 +180,7 @@ function firebaseMessagingSwConfig(env) {
  * or go blind to regressions in every other chunk (limit above it). Instead:
  * pdfjs gets its own cap with modest headroom, everything else keeps the
  * tight one. A warning from this plugin is a real signal — a heavy dep fell
- * into the wrong chunk (check rollupOptions.output.manualChunks below) or a
+ * into the wrong chunk (check rollupOptions.output.codeSplitting below) or a
  * dependency upgrade ballooned a chunk.
  */
 /**
@@ -233,6 +234,9 @@ function chunkSizeBudgets({ defaultBudget, budgets }) {
   }
 }
 
+/** The build's one entry, by the id Vite gives it. */
+const ENTRY_HTML = resolve(__dirname, 'index.html')
+
 export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   // Source-map upload to Sentry (empty unless SENTRY_AUTH_TOKEN + org/project
@@ -241,6 +245,9 @@ export default defineConfig(async ({ mode }) => {
   // Emit maps only when we're actually uploading them; 'hidden' keeps the
   // sourceMappingURL comment out of the shipped JS so browsers never fetch them.
   const uploadingSourceMaps = sentryPlugins.length > 0
+  // Worked out once per build, from the finished module graph (codeSplitting).
+  let sharedModules
+  let firstIcons
   return {
     plugins: [
       react(),
@@ -436,7 +443,13 @@ export default defineConfig(async ({ mode }) => {
       chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {
-          manualChunks(id) {
+          // Two groups, in order. The npm packages go first, so each keeps its
+          // own chunk; with one group the shared app chunk swallowed every
+          // package it imports (Firebase, Sentry, …) and grew to 1.2 MB.
+          codeSplitting: { groups: [{
+          debugName: 'npm packages',
+          priority: 1,
+          name(id) {
             if (!id.includes('node_modules')) return undefined
 
             const normalizedId = id.replace(/\\/g, '/')
@@ -521,6 +534,7 @@ export default defineConfig(async ({ mode }) => {
             // next to the page that draws it. One shared 'heroicons-vendor'
             // chunk made every visitor download every icon the app uses (~160
             // kB rendered) before the first page could run.
+            // (The few the first load draws go with the shared app code, below.)
             if (normalizedId.includes('/node_modules/@heroicons/')) return undefined
 
             // DOCX export + file-saver are only reached from the teacher export
@@ -569,6 +583,21 @@ export default defineConfig(async ({ mode }) => {
             // ~850 kB rendered) into the bundle every visitor downloads first.
             return undefined
           },
+          }, {
+          // Code the entry shares with lazy pages gets a chunk of its own, so a
+          // change to one page no longer renames ~340 other files that every
+          // returning visitor then downloads again.
+          debugName: 'shared app code',
+          name(id, ctx) {
+            const getModuleInfo = (moduleId) => ctx.getModuleInfo(moduleId)
+            if (id.includes('/node_modules/@heroicons/')) {
+              firstIcons ??= firstLoadIcons(ENTRY_HTML, getModuleInfo)
+              return firstIcons.has(heroiconKey(id)) ? SHARED_APP_CHUNK : undefined
+            }
+            sharedModules ??= sharedAppModules(ENTRY_HTML, getModuleInfo)
+            return sharedModules.has(id) ? SHARED_APP_CHUNK : undefined
+          },
+          }] },
         },
       },
     },

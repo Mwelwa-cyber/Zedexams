@@ -18,6 +18,7 @@ import { isReaderNote } from '../src/features/notes/reader/readerCore.js'
 
 const { studyBlocksWriteSchema } = await import('../src/features/notes/lib/studySchema.js')
 const { SOLID_KEYS } = await import('../src/features/notes/reader/solidViewsCore.js')
+const { calcLayout, newCalc, pressAll, sumDone } = await import('../src/features/notes/reader/calcCore.js')
 const { rowToQuestion } = await import('../src/utils/csvQuizImport.js')
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -38,8 +39,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('85 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 12 Technology Studies), 84 quiz banks', () => {
-  assert(bundle.notes.length === 85, `notes=${bundle.notes.length}`)
+test('92 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 19 Technology Studies), 91 quiz banks', () => {
+  assert(bundle.notes.length === 92, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -51,10 +52,10 @@ test('85 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 12
   // Grade 7 Maths: one note for each Fractions row (Unit 1) and each
   // Ratio and Proportion row (Unit 4) on the plan.
   assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
-  // Grade 7 Technology Studies: the six notes of 7.1 Drawing and the six
-  // of Construction (7.2 Materials).
-  assert(bySubject['Technology Studies'] === 12, `Technology Studies=${bySubject['Technology Studies']}`)
-  assert(Object.keys(bundle.quizzes).length === 84, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // Grade 7 Technology Studies: the six notes of 7.1 Drawing, the six
+  // of Construction (7.2 Materials) and the seven of 7.3 Calculator.
+  assert(bySubject['Technology Studies'] === 19, `Technology Studies=${bySubject['Technology Studies']}`)
+  assert(Object.keys(bundle.quizzes).length === 91, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -64,7 +65,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (839 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (914 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -74,10 +75,10 @@ test('every quiz item converts cleanly — no dropped questions (839 total)', ()
       total++
     }
   }
-  assert(total === 839, `expected 839 questions, got ${total}`)
+  assert(total === 914, `expected 914 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (84)', () => {
+test('each quiz-linked note references an existing quiz bank (91)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -87,7 +88,7 @@ test('each quiz-linked note references an existing quiz bank (84)', () => {
       }
     }
   }
-  assert(linked === 84, `expected 84 linked, got ${linked}`)
+  assert(linked === 91, `expected 91 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -322,6 +323,50 @@ for (const [key, title] of [
     for (const b of n.blocks.filter((x) => x.type === 'image')) {
       assert(existsSync(new URL(`../public${b.url}`, import.meta.url)), `missing picture ${b.url}`)
     }
+  })
+}
+
+// Grade 7 Technology Studies 7.3 Calculator: the notes with a calculator to press.
+for (const [key, title] of [
+  ['g7tech_n_3_1', '3.1 System Calculation: Types and Keys'],
+  ['g7tech_n_3_2', '3.2 Opening a Calculator in a Computer'],
+  ['g7tech_n_3_3', '3.3 Switching Between the Different Types of System Calculators'],
+  ['g7tech_n_3_4', '3.4 Using a Standard System Calculator'],
+  ['g7tech_n_3_5', '3.5 Using a Scientific System Calculator'],
+  ['g7tech_n_3_6', '3.6 Working Out Percentages on a Calculator'],
+  ['g7tech_n_3_7', '3.7 Copying from the Calculator to Word'],
+]) {
+  test(`Technology Studies ${title} is an interactive reader-format note with checks and a quiz`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled`)
+    assert(n.subject === 'Technology Studies' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('glossary') && types.includes('objectives'), 'expected a glossary and objectives')
+    const ids = n.blocks.map((b) => b.id)
+    assert(new Set(ids).size === ids.length, 'two blocks share an id')
+    const labs = n.blocks.filter((b) => b.type === 'calclab')
+    for (const b of labs) {
+      for (const r of b.replaces || []) assert(ids.includes(r), `${b.id} replaces missing block ${r}`)
+      // Every sum must finish with its own keys, on keys that are on the calculator at that moment.
+      let type = b.start
+      for (const t of b.tasks || []) {
+        if (t.do === 'type') type = t.type
+        if (t.do !== 'sum') continue
+        for (const k of t.keys) assert(calcLayout(b.look, type).keys.includes(k), `${b.id}: no ${k} key for "${t.q}"`)
+        assert(sumDone(pressAll(newCalc(type), t.keys), t), `${b.id}: the keys do not give ${t.answer} for "${t.q}"`)
+      }
+      for (const q of b.asks || []) assert(calcLayout(b.look, b.start).keys.includes(q.key), `${b.id}: no ${q.key} key to tap`)
+    }
+    // An app that has not updated drops the live calculator, so plain steps or a picture must stand in for it.
+    assert(labs.some((b) => b.replaces?.length > 0), 'nothing for older apps to show in place of the calculator')
+    const pictures = n.blocks.flatMap((b) => [b.url, ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
+    for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    assert(n.blocks.find((b) => b.type === 'quiz').quizKey === title, 'the quiz block must point at this note\'s own bank')
+    assert(bundle.quizzes[title].length >= 10, 'expected ten or more quiz questions')
   })
 }
 
