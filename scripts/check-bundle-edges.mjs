@@ -301,8 +301,9 @@ if (chunksNamed(graph, SHARED_APP_CHUNK).length !== 1) {
   fail(`expected one "${SHARED_APP_CHUNK}" chunk, found ${chunksNamed(graph, SHARED_APP_CHUNK).length} — see codeSplitting in vite.config.js.`);
 }
 // The shared chunk is for the app's own code. An npm package that lands in it is
-// downloaded again on every edit to that code.
-for (const vendor of ['react-vendor', 'router-vendor', 'firebase-vendor', 'firebase-firestore', 'sentry-vendor', 'i18n-vendor']) {
+// downloaded again on every edit to that code. (Not sentry-vendor: a build with
+// no Sentry address, such as CI's, has none.)
+for (const vendor of ['react-vendor', 'router-vendor', 'firebase-vendor', 'firebase-firestore', 'i18n-vendor']) {
   if (!chunksNamed(graph, vendor).length) {
     fail(`no chunk is named "${vendor}": it has probably been swallowed by "${SHARED_APP_CHUNK}" — see codeSplitting in vite.config.js.`);
   }
