@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
+import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
 import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './alphabetCore.js'
 import { ALPHABET } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
@@ -185,5 +186,26 @@ assert.deepEqual(markDone('one', 'a'), ['s', 'a'])
 assert.deepEqual(readDone('two'), [], 'another account on the same phone starts fresh')
 for (const key of store.keys()) store.set(key, '{broken')
 assert.deepEqual(readDone('one'), [])
+
+// ── Sliding under a sentence ───────────────────────────────────────────────
+const line = { marks: [{ l: 26, r: 126 }, { l: 146, r: 346 }, { l: 366, r: 446 }, { l: 466, r: 666 }], wide: 400 }
+assert.equal(mostOff(666, 400), 292)
+assert.equal(mostOff(300, 400), 0, 'a line that fits does not move')
+assert.deepEqual([26, 110, 146, 660].map((at) => wordAt(at, line.marks)), [0, 1, 1, 4])
+const start = { off: 0, knob: 26 }
+let r = readTo(freshRead(), 60, start, line)
+assert.deepEqual([r.at, r.off, r.done], [146, 60, false], 'the marker stays under the finger while the line moves')
+r = readTo(freshRead(), 390, start, line)
+assert.deepEqual([r.at, r.done], [346, false], 'a jump moves on by one word only')
+r = readUp(r, line)
+assert.deepEqual([r.off, r.at, r.held], [292, 366, false], 'the word to read next glides to the front')
+for (let dx = 10; dx <= 380; dx += 10) r = readTo(dx === 10 ? freshRead() : r, dx, start, line)
+assert.deepEqual([r.done, r.at, r.off], [true, 666, 292], 'one slide across the screen reads the whole line')
+assert.equal(readTo(r, 0, start, line), r, 'a finished sentence stays finished')
+assert.deepEqual(line.marks.map((_, i) => readShare({ at: 246 }, i, line.marks)), [1, 0.5, 0, 0])
+r = freshRead()
+for (const want of [146, 366, 466]) { r = readStep(r, 1, line); assert.equal(r.at, want) }
+assert.equal(readStep(r, -1, line).at, 366)
+assert.equal(readStep(r, 1, line).done, true)
 
 console.log('zedphonics screens: all assertions passed')

@@ -10,6 +10,8 @@
  *
  * A sound's `slot` names the recording it plays (see recordings.js).
  */
+import { SENTENCES, plainWord } from './sentences.js'
+
 
 const VOWELS = new Set(['a', 'e', 'i', 'o', 'u'])
 
@@ -903,6 +905,23 @@ export function wordParts(word) {
   }))
 }
 
+/**
+ * A sentence as its words. In a word of the lesson, `from` and `to` are the
+ * letters it teaches. `pic` is the picture shown once the sentence is read.
+ */
+export function sentenceWords(text, lesson) {
+  const spelled = (lesson.spellings?.map((s) => s.text) || [lesson.shown || lesson.sound]).sort((a, b) => b.length - a.length)
+  const own = text.split(' ').map((word) => lesson.words?.find((w) => w.text === plainWord(word)))
+  const words = text.split(' ').map((word, i) => {
+    const mark = own[i] && spelled.find((s) => plainWord(word).includes(s))
+    if (!mark) return { text: word }
+    const from = plainWord(word).indexOf(mark)
+    return { text: word, from, to: from + mark.length }
+  })
+  const plain = text.split(' ').map(plainWord)
+  return { words, pic: own.find((w) => w?.pic)?.pic || plain.find((w) => PICTURES[w]) || '' }
+}
+
 /** The letters of a word out of order, never in the order that spells it. */
 export function mixedTiles(parts) {
   const n = parts.length
@@ -938,6 +957,8 @@ export function lessonSteps(lesson) {
   }
   if (lesson.make) steps.push({ kind: 'make', word: wordOf(lesson.make) })
   if (lesson.family || together) steps.push({ kind: 'all' })
+  const sentences = SENTENCES[lesson.sound] || []
+  sentences.forEach((text, i) => steps.push({ kind: 'read', text, nth: i + 1, of: sentences.length }))
   steps.push({ kind: 'done' })
   let bar = -1
   return steps.map((s) => {
