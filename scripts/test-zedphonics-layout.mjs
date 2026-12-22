@@ -125,6 +125,15 @@ function cutOff() {
     const kids = [...rail.children].map((k) => [k.offsetTop, k.offsetTop + k.offsetHeight])
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
+  // Nothing sits on top of anything else, and every button is big enough for a small finger.
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends')]
+    .filter((el) => !(el.matches('.zph-note') && !el.textContent)).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
+  parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
+    if (a.el.contains(b.el) || b.el.contains(a.el)) return
+    const over = Math.min(Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top))
+    if (over > 3) out.push(`${name(a.el)} and ${name(b.el)} overlap by ${Math.round(over)}px`)
+  }))
+  for (const { el, r } of parts) if (el.matches('button, a') && Math.min(r.width, r.height) < Math.min(40, Math.min(W, H) / 10)) out.push(`${name(el)} is only ${Math.round(Math.min(r.width, r.height))}px`)
   for (const img of document.querySelectorAll('.zph img')) if (img.complete && !img.naturalWidth) out.push(`${img.getAttribute('src')} did not load`)
   return out
 }
@@ -167,7 +176,7 @@ async function run(size, browser, base) {
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
     await settle(320) // the slide line's own .3s glide
     for (const p of await page.evaluate(cutOff)) problems.push(`${what}: ${p}`)
-    if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.png`) })
+    if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
   }
   const open = async (path) => { await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 30_000 }); await page.waitForSelector('.zph-page') }
   const has = (selector) => page.evaluate((s) => Boolean(document.querySelector(s)), selector)
