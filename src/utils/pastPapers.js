@@ -178,9 +178,9 @@ function readPublishedSessionCache() {
 }
 
 function writePublishedCache(papers) {
-  // Only cache a non-empty result — an empty read means "archive still
-  // being uploaded", and the hub renders its sample fallback for that.
-  // Caching [] would suppress the fallback and re-show empty on revisit.
+  // Only cache a non-empty result. With no connection Firestore answers a list
+  // query from its on-device cache, so an empty read usually means the list
+  // could not be loaded; caching [] would hide that and re-show empty on revisit.
   if (!Array.isArray(papers) || !papers.length) return
   const entry = { at: Date.now(), papers }
   publishedMemoryCache = entry
