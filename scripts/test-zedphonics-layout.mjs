@@ -335,6 +335,14 @@ async function run(size, browser, base) {
   const page = await browser.newPage()
   page.on('pageerror', (err) => problems.push(`error on the page: ${err.message}`))
   await page.setViewport({ width: size.width, height: size.height, deviceScaleFactor: 1, isMobile: size.touch, hasTouch: size.touch })
+  // A machine with no mouse plugged in, like a CI runner, may say it has none: a computer always has one here.
+  if (!size.touch) {
+    await page.evaluateOnNewDocument(() => {
+      const real = window.matchMedia.bind(window)
+      window.realMouse = real('(hover: hover) and (pointer: fine)').matches
+      window.matchMedia = (query) => (query.includes('pointer: fine') ? { matches: true, media: query, addEventListener() {}, removeEventListener() {} } : real(query))
+    })
+  }
   const press = (label) => page.evaluate((want) => {
     const el = [...document.querySelectorAll('.zph button, .zph a')].find((b) => (b.getAttribute('aria-label') || b.textContent).trim() === want)
     if (!el) throw new Error(`no button "${want}"`)
@@ -357,6 +365,9 @@ async function run(size, browser, base) {
   for (const words of ['Back to admin', 'ZedExams home']) {
     if (!(await page.evaluate((want) => [...document.querySelectorAll('.zph a')].some((a) => a.textContent.trim() === want && a.getBoundingClientRect().width), words))) problems.push(`front: no way out that says "${words}"`)
   }
+  const wide = await has('.zph-page.is-wide')
+  if (wide === size.touch) problems.push(wide ? 'a computer\u2019s layout on a touch screen' : 'not a computer\u2019s layout on a computer')
+  if (!size.touch) console.log(`[zedphonics] ${size.name}: the browser itself ${(await page.evaluate(() => window.realMouse)) ? 'sees' : 'does not see'} a mouse`)
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
   // Shut stages: what a child sees, then an admin's switch that opens them all.
