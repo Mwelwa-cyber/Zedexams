@@ -165,7 +165,7 @@ async function run(size, browser, base) {
   }, label)
   const look = async (what) => {
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
-    await settle(350)
+    await settle(320) // the slide line's own .3s glide
     for (const p of await page.evaluate(cutOff)) problems.push(`${what}: ${p}`)
     if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.png`) })
   }
@@ -241,8 +241,14 @@ async function main() {
   })
   let failed = 0
   try {
-    for (const size of SIZES) {
-      const problems = [...new Set(await run(size, browser, `http://127.0.0.1:${server.address().port}`))]
+    // Every size at once, each in a window of its own: most of the time is
+    // spent waiting for a screen to settle, not drawing it.
+    const base = `http://127.0.0.1:${server.address().port}`
+    const results = await Promise.all(SIZES.map(async (size) => {
+      const own = await browser.createBrowserContext()
+      try { return { size, problems: [...new Set(await run(size, own, base))] } } catch (err) { return { size, problems: [`stopped: ${err.message}`] } }
+    }))
+    for (const { size, problems } of results) {
       if (problems.length) failed += 1
       console[problems.length ? 'error' : 'log'](`[zedphonics] ${size.name} ${size.width}x${size.height} ${problems.length ? `FAIL\n  - ${problems.join('\n  - ')}` : 'ok'}`)
     }
