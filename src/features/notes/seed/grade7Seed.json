@@ -39676,7 +39676,7 @@
             },
             {
               "cells": [
-                "**End face** or side face (E)",
+                "**End face** (E)",
                 "end view, or **end elevation**"
               ]
             },
@@ -39834,7 +39834,7 @@
           "items": [
             "Is there an **arrow F**, or an arrow with the words “front view”? The face it points at is the front face.",
             "Are there **other letters**, like X or A? Read the question. It tells you which letter is the front.",
-            "Is there **nothing**? Choose the face that shows the most about the shape. On a house, it is the side with the door."
+            "Is there **nothing**, and you must draw the views yourself? Start with the face that shows the most about the shape. On a house, it is the side with the door."
           ]
         },
         {
@@ -39959,7 +39959,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "Papers often use a thing you know, with lines and letters. This one is like question 49 in the 2022 paper, Creative and Technology Studies. That question used the names of the views for the faces, so the top was called the **plan**."
+          "text": "Papers often use a thing you know, with lines and letters. This one is like question 49 in the 2022 paper, Creative and Technology Studies. Its four choices were **end**, **front**, **plan** and **side**."
         },
         {
           "id": "img5",
@@ -39974,38 +39974,14 @@
           "items": [
             "Follow the **line** from the letter to the box. Which face does it touch? Do not look at where the letter is.",
             "Is it on **top**? Choose **plan**.",
-            "Is it the **long face** turned to you? Choose **front**.",
-            "Is it the **short face** at the left or the right? Choose **end**."
+            "Is there an **arrow F**, or the words “front view”? That face is the **front**.",
+            "Read all four choices before you pick one."
           ]
         },
         {
           "id": "pr6",
           "type": "practice",
-          "q": "The match box shows different views. What part is labelled C?",
-          "options": [
-            {
-              "text": "end",
-              "correct": false
-            },
-            {
-              "text": "front",
-              "correct": true
-            },
-            {
-              "text": "plan",
-              "correct": false
-            },
-            {
-              "text": "side",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Correct! The line from C touches the long face that is turned to you. That is the front."
-        },
-        {
-          "id": "pr7",
-          "type": "practice",
-          "q": "What part is labelled A?",
+          "q": "The match box shows different views. What part is labelled A?",
           "options": [
             {
               "text": "end",
@@ -40027,10 +40003,38 @@
           "correctNote": "✓ Correct! The line from A touches the top. From above you see the plan."
         },
         {
+          "id": "pr7",
+          "type": "practice",
+          "q": "In another picture, arrow **F** points at one part of the box. What is that part called?",
+          "options": [
+            {
+              "text": "base",
+              "correct": false
+            },
+            {
+              "text": "end",
+              "correct": false
+            },
+            {
+              "text": "front",
+              "correct": true
+            },
+            {
+              "text": "plan",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Arrow F always points at the front."
+        },
+        {
           "id": "pr8",
           "type": "practice",
-          "q": "What part is labelled B?",
+          "q": "Arrow **E** points at one part of the box. What is that part called?",
           "options": [
+            {
+              "text": "base",
+              "correct": false
+            },
             {
               "text": "end",
               "correct": true
@@ -40042,20 +40046,9 @@
             {
               "text": "plan",
               "correct": false
-            },
-            {
-              "text": "base",
-              "correct": false
             }
           ],
-          "correctNote": "✓ Correct! The line from B touches the short face, so it is the end."
-        },
-        {
-          "id": "n1",
-          "type": "note",
-          "lines": [
-            "**End** and **side** are two names for the same kind of face. If a question gives you both, first check that the letter is not on the front or on the top. If it is on the short face, choose **end**, because the syllabus says “end elevation”."
-          ]
+          "correctNote": "✓ Correct! Arrow E always points at the end."
         },
         {
           "id": "h7",
@@ -40404,8 +40397,8 @@
             },
             {
               "word": "end view",
-              "meaning": "What you see when you look straight at the end (side) of a solid",
-              "how": "It is also called the side view or end elevation.",
+              "meaning": "What you see when you look straight at the end of a solid",
+              "how": "It is also called the end elevation.",
               "examples": [
                 "The **end view** shows width and height."
               ]
@@ -40484,7 +40477,7 @@
             {
               "cells": [
                 "**E**, the end",
-                "end view, side view or end elevation",
+                "end view or end elevation",
                 "width and height"
               ]
             },
@@ -40606,7 +40599,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "Calling the left side the front every time.",
-          "correct": "The front is where arrow **F** points. With no arrow, choose the side that shows the most about the shape."
+          "correct": "The front is where arrow **F** points. If there is no arrow and you must draw the views, start with the face that shows the most about the shape."
         },
         {
           "id": "vl2",
@@ -40883,7 +40876,7 @@
             },
             {
               "term": "End view",
-              "def": "what you see from E: width and height. Also called the side view or end elevation"
+              "def": "what you see from E: width and height. Also called the end elevation"
             },
             {
               "term": "Plan",
@@ -42080,7 +42073,7 @@
               "solid": "fblock",
               "view": "plan",
               "correct": false,
-              "hint": "That is the plan. Look along arrow E, from the side."
+              "hint": "That is the plan. Look along arrow E, at the end."
             }
           ],
           "correctNote": "✓ Correct! A narrow rectangle with three lines across it. Many learners forget these lines.",
@@ -51715,7 +51708,7 @@
         "image": ""
       },
       {
-        "q": "A drawing of a block has no arrows. Which face do you choose as the front?",
+        "q": "You must draw the views of a block that has no arrows. Which face do you choose for the front view?",
         "options": [
           "the smallest one",
           "the one that shows the most about the shape",
@@ -51739,19 +51732,19 @@
         "image": "q_g7tech_matchbox.png"
       },
       {
-        "q": "On this soap box, C is the front. What part is labelled A?",
+        "q": "On a picture of a box, arrow F points at one part. What is that part called?",
         "options": [
           "base",
           "end",
           "front",
           "plan"
         ],
-        "answer": 1,
-        "explanation": "The line from A touches the short face beside the front, so it is the end.",
-        "image": "q_g7tech_soapbox.png"
+        "answer": 2,
+        "explanation": "Arrow F points at the front. It gives the front view, or front elevation.",
+        "image": ""
       },
       {
-        "q": "On this soap box, C is the front. What part is labelled B?",
+        "q": "The soap box shows different views. What part is labelled B?",
         "options": [
           "base",
           "end",
@@ -51809,7 +51802,7 @@
           "base view"
         ],
         "answer": 1,
-        "explanation": "End view, side view and end elevation all mean the same thing.",
+        "explanation": "End view and end elevation mean the same thing.",
         "image": ""
       },
       {
