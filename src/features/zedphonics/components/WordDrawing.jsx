@@ -1230,6 +1230,177 @@ const DRAWINGS = {
       <path d="M61 50A11 11 0 0 1 39 50A11 11 0 0 1 61 50Z" stroke="#ffffff" />
     </>
   ),
+  knot: (
+    <>
+      <path d="M50 82C76 82 76 18 50 18" strokeWidth={16} />
+      <path d="M50 82C76 82 76 18 50 18" stroke="#e0a868" strokeWidth={9} />
+      <path d="M4 26C30 22 40 34 50 50C58 64 72 78 96 74" strokeWidth={16} />
+      <path d="M4 26C30 22 40 34 50 50C58 64 72 78 96 74" stroke="#e0a868" strokeWidth={9} />
+      <path d="M4 74C28 78 42 64 50 50C60 34 70 22 96 26" strokeWidth={16} />
+      <path d="M4 74C28 78 42 64 50 50C60 34 70 22 96 26" stroke="#e0a868" strokeWidth={9} />
+      <path d="M50 18C24 18 24 82 50 82" strokeWidth={16} />
+      <path d="M50 18C24 18 24 82 50 82" stroke="#e0a868" strokeWidth={9} />
+    </>
+  ),
+  lamb: (
+    <>
+      <path d="M34 70V92M46 72V92M62 72V92M74 70V92" strokeWidth={7} />
+      <path d="M30 40C36 28 48 30 52 36C60 26 74 30 76 40C90 40 94 56 84 64C82 78 66 80 60 74C52 82 38 80 36 72C24 72 20 48 30 40Z" fill="#ffffff" />
+      <path d="M12 34C16 24 34 24 38 34C40 50 34 62 25 62C16 62 10 50 12 34Z" fill="#ffd9b8" />
+      <path d="M12 36C2 34 2 44 12 46M38 36C48 34 48 44 38 46" fill="#ffd9b8" />
+      <path d="M20 42V43M30 42V43" strokeWidth={6} />
+      <path d="M21 53Q25 56 29 53" />
+    </>
+  ),
+  ghost: (
+    <>
+      <path d="M20 92V44C20 -2 80 -2 80 44V92L70 82L60 92L50 82L40 92L30 82Z" fill="#eef0ff" />
+      <path d="M40 40V44M60 40V44" strokeWidth={9} />
+      <path d="M42 60Q50 70 58 60Z" fill="#ef5a5f" />
+    </>
+  ),
+  phone: (
+    <>
+      <path d="M28 6H72V94H28Z" fill="#2f7fe0" />
+      <path d="M34 16H66V78H34Z" fill="#e4f3ff" />
+      <path d="M46 86H54" stroke="#ffffff" strokeWidth={5} />
+      <path d="M42 26H46M54 26H58M42 40H46M54 40H58M42 54H46M54 54H58" strokeWidth={8} stroke="#4fbf7a" />
+    </>
+  ),
+  dolphin: (
+    <>
+      <path d="M50 26C52 14 60 8 70 8C66 16 68 24 72 32Z" fill="#4d8fe0" />
+      <path d="M4 50C16 46 18 26 46 24C74 22 90 42 90 72L98 88L82 84L72 94C74 84 76 80 80 74C74 60 60 56 46 58C32 60 22 58 4 50Z" fill="#6cb2ff" />
+      <path d="M46 58C48 70 56 74 62 74C60 68 60 62 62 58Z" fill="#4d8fe0" />
+      <path d="M28 38V39" strokeWidth={7} />
+      <path d="M8 50Q20 52 28 48" />
+    </>
+  ),
+  sky: (
+    <>
+      <path d="M4 8H96V92H4Z" fill="#a9dcff" />
+      <path d="M78 28A13 13 0 0 1 52 28A13 13 0 0 1 78 28Z" fill="#ffc542" />
+      <path d="M18 66C8 66 8 50 20 50C22 38 42 38 44 48C56 44 62 66 48 66Z" fill="#ffffff" />
+      <path d="M60 80C52 80 52 68 62 68C64 58 78 60 80 68C90 66 92 80 82 80Z" fill="#ffffff" />
+    </>
+  ),
+  ice: (
+    <>
+      <path d="M14 34L46 20L80 32V72L48 88L14 74Z" fill="#c9ecff" />
+      <path d="M14 34L48 46L80 32M48 46V88" />
+      <path d="M22 48V62M58 54V70" stroke="#ffffff" strokeWidth={6} />
+    </>
+  ),
+  face: (
+    <>
+      <path d="M12 46C4 44 4 60 14 60M88 46C96 44 96 60 86 60" fill="#a4511b" />
+      <path d="M50 12C76 12 88 30 88 52C88 76 72 92 50 92C28 92 12 76 12 52C12 30 24 12 50 12Z" fill="#a4511b" />
+      <path d="M12 44C12 -4 88 -4 88 44C74 28 26 28 12 44Z" fill="#2b2d51" />
+      <path d="M36 50V53M64 50V53" strokeWidth={8} />
+      <path d="M34 68Q50 84 66 68Z" fill="#ffffff" />
+    </>
+  ),
+  gem: (
+    <>
+      <path d="M26 20H74L94 44L50 90L6 44Z" fill="#b07be0" />
+      <path d="M26 20L36 44L50 20L64 44L74 20M6 44H94M36 44L50 90L64 44" />
+    </>
+  ),
+  cage: (
+    <>
+      <path d="M16 84V44C16 4 84 4 84 44V84Z" fill="#fff2d6" />
+      <path d="M44 62C44 50 60 48 64 58L72 60L64 64C62 74 44 74 38 78Z" fill="#ffc542" />
+      <path d="M30 24V84M44 16V84M58 16V84M71 24V84" stroke="#8a8fb8" />
+      <path d="M10 84H90V92H10ZM50 14V4" fill="#c98a4b" />
+    </>
+  ),
+  page: (
+    <>
+      <path d="M20 6H62L82 26V94H20Z" fill="#ffffff" />
+      <path d="M62 6V26H82Z" fill="#dfe3f5" />
+      <path d="M32 42H70M32 54H70M32 66H70M32 78H54" stroke="#2f7fe0" />
+    </>
+  ),
+  bottle: (
+    <>
+      <path d="M40 18H60V32C74 40 74 46 74 54V94H26V54C26 46 26 40 40 32Z" fill="#a9dcff" />
+      <path d="M26 56H74V76H26Z" fill="#4fbf7a" />
+      <path d="M38 6H62V18H38Z" fill="#ef5a5f" />
+    </>
+  ),
+  camel: (
+    <>
+      <path d="M34 66V92M44 66V92M66 66V92M76 66V92" strokeWidth={8} />
+      <path d="M8 18C12 12 24 12 26 20C26 36 28 46 34 44C40 22 52 22 56 40C60 22 74 22 78 42C86 46 88 58 84 70H30C18 66 16 44 16 30C8 30 4 24 8 18Z" fill="#e0a868" />
+      <path d="M17 20V21" strokeWidth={6} />
+      <path d="M85 54C92 58 92 66 90 72" />
+    </>
+  ),
+  tunnel: (
+    <>
+      <path d="M4 92V50C4 -2 96 -2 96 50V92Z" fill="#4fbf7a" />
+      <path d="M20 92V56C20 16 80 16 80 56V92Z" fill="#b9bed8" />
+      <path d="M30 92V58C30 30 70 30 70 58V92Z" fill="#2b2d51" />
+      <path d="M50 58V62M50 70V76M50 84V92" stroke="#ffc542" strokeWidth={5} />
+    </>
+  ),
+  pencil: (
+    <>
+      <path d="M22 62L66 18L82 34L38 78Z" fill="#ffc542" />
+      <path d="M66 18L74 10C80 6 94 20 90 26L82 34Z" fill="#ff8fa3" />
+      <path d="M22 62L10 90L38 78Z" fill="#ffd9b8" />
+      <path d="M10 90L16 76L24 84Z" fill="#2b2d51" />
+      <path d="M30 70L74 26" />
+    </>
+  ),
+  doughnut: (
+    <>
+      <path d="M92 50A42 42 0 0 1 8 50A42 42 0 0 1 92 50Z" fill="#e0a868" />
+      <path d="M50 14C74 14 86 32 86 48C80 62 74 50 66 62C58 74 50 60 40 68C28 76 24 58 16 56C10 34 28 14 50 14Z" fill="#ff8fa3" />
+      <path d="M62 46A12 12 0 0 1 38 46A12 12 0 0 1 62 46Z" fill="#ffffff" />
+      <path d="M30 32L34 36M60 24L64 22M72 40L74 46M26 50L30 48M46 22L48 26" stroke="#ffffff" strokeWidth={5} />
+    </>
+  ),
+  wall: (
+    <>
+      <path d="M4 20H96V84H4Z" fill="#e8825a" />
+      <path d="M4 36H96M4 52H96M4 68H96M28 20V36M62 20V36M14 36V52M46 36V52M80 36V52M28 52V68M62 52V68M14 68V84M46 68V84M80 68V84" />
+    </>
+  ),
+  swan: (
+    <>
+      <path d="M26 28C20 28 16 32 8 36C14 40 22 40 28 38Z" fill="#ff8a3d" />
+      <path d="M24 34C18 14 46 8 48 28C50 44 34 52 38 62C50 50 76 48 94 44C94 70 80 84 56 84C32 84 22 72 26 58C30 48 38 40 36 30C34 26 30 30 30 36Z" fill="#ffffff" />
+      <path d="M52 66C62 70 74 66 82 56" />
+      <path d="M36 21V22" strokeWidth={6} />
+      <path d="M4 88Q16 82 28 88T52 88T76 88T96 88" stroke="#2f7fe0" />
+    </>
+  ),
+  worm: (
+    <>
+      <path d="M12 76C28 92 36 62 50 62C66 62 60 84 74 80C88 74 76 46 78 34" strokeWidth={21} />
+      <path d="M12 76C28 92 36 62 50 62C66 62 60 84 74 80C88 74 76 46 78 34" stroke="#ff8fa3" strokeWidth={14} />
+      <path d="M74 30V31M83 30V31" strokeWidth={5} />
+      <path d="M75 39Q79 42 83 38" />
+    </>
+  ),
+  world: (
+    <>
+      <path d="M92 50A42 42 0 0 1 8 50A42 42 0 0 1 92 50Z" fill="#6cb2ff" />
+      <path d="M44 24C56 20 70 28 74 38C70 44 76 48 68 58C64 68 62 78 56 76C50 68 54 58 46 54C34 52 32 34 44 24Z" fill="#4fbf7a" />
+      <path d="M14 34C22 30 28 38 22 46C20 54 14 52 9 48Z" fill="#4fbf7a" />
+    </>
+  ),
+  treasure: (
+    <>
+      <path d="M12 46C12 10 88 10 88 46Z" fill="#c98a4b" />
+      <path d="M18 46Q26 34 34 44Q42 32 50 42Q58 32 66 44Q74 34 82 46Z" fill="#ffc542" />
+      <path d="M8 46H92V90H8Z" fill="#c98a4b" />
+      <path d="M8 58H92M24 46V90M76 46V90" />
+      <path d="M42 52H58V70H42Z" fill="#ffc542" />
+      <path d="M50 59V63" strokeWidth={5} />
+    </>
+  ),
 }
 
 export default function WordDrawing({ name }) {

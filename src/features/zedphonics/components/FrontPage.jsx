@@ -62,7 +62,7 @@ function GroupTiles({ group, done, today }) {
         const known = done.includes(sound)
         return (
           <Link
-            key={sound} to={lessonPath(sound)} className={`zph-sound ${known ? 'is-known' : sound === today ? 'is-today' : ''}`}
+            key={sound} to={lessonPath(sound)} className={`zph-sound ${(lesson.shown || sound).length > 3 ? 'is-long' : ''} ${known ? 'is-known' : sound === today ? 'is-today' : ''}`}
             aria-label={`${lessonName(lesson)}${known ? ', done' : sound === today ? ', next' : ''}`}
           >
             <span className="zph-reading">{lesson.shown || sound}</span>

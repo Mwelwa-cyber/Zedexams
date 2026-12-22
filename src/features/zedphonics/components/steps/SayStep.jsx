@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { wideOf } from '../../lib/slideCore'
 
 const TIMES = 5
 
@@ -11,7 +12,7 @@ export default function SayStep({ letter, onNote, children }) {
   const say = (times) => { setSaid(times); onNote(times === TIMES ? 'Five times!' : '') }
   const panel = (
     <div className="zph-say">
-      <div className="zph-card zph-say-letter zph-reading">{letter}</div>
+      <div className="zph-card zph-say-letter zph-reading" style={{ '--ems': wideOf(letter) }}>{letter}</div>
       <div className="zph-stars">
         {Array.from({ length: TIMES }, (_, i) => (
           <button

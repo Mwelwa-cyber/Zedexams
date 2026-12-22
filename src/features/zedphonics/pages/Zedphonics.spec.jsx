@@ -293,6 +293,21 @@ describe('a lesson', () => {
     expect(screen.getByRole('main', { name: 'The sound tch, as in match' })).toBeTruthy()
   })
 
+  it('teaches other spellings, each word in its own parts', () => {
+    open('/admin/zedphonics/lesson/tion')
+    expect(screen.getByRole('main', { name: 'The sound tion, as in station' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Four letters, one sound' })).toBeTruthy()
+    next(); next()
+    expect(screen.getByRole('button', { name: 'Hear st, a, tion, then station' })).toBeTruthy()
+    next()
+    expect(screen.getByRole('slider', { name: 'Slide slowly: station' }).getAttribute('aria-valuemax')).toBe('3')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    press('Next sound')
+    expect(screen.getByRole('main', { name: 'The sound le, as in apple' })).toBeTruthy()
+    open('/admin/zedphonics/lesson/y-fly')
+    expect(screen.getByRole('heading', { name: 'A letter with another sound' })).toBeTruthy()
+  })
+
   it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
     open('/admin/zedphonics?stage=1')
     press('The next group')
@@ -355,8 +370,7 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs')])
-    expect(stages.getByText('Other spellings')).toBeTruthy()
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs'), expect.stringContaining('Other spellings')])
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {
