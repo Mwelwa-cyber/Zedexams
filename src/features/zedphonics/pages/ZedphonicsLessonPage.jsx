@@ -3,9 +3,9 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import LessonRun from '../components/LessonRun'
 import Stage from '../components/Stage'
-import { ZEDPHONICS_BASE } from '../lib/paths'
+import { ZEDPHONICS_BASE, lessonPath } from '../lib/paths'
 import { markDone } from '../lib/progressStore'
-import { lessonFor } from '../lib/zedphonicsContent'
+import { lessonFor, soundAfter } from '../lib/zedphonicsContent'
 
 export default function ZedphonicsLessonPage() {
   const { sound } = useParams()
@@ -15,9 +15,16 @@ export default function ZedphonicsLessonPage() {
   const finish = useCallback((s) => markDone(uid, s), [uid])
   const lesson = lessonFor(sound)
   if (!lesson) return <Navigate to={ZEDPHONICS_BASE} replace />
+  // Replaced, not added: the phone's Back button leaves for the front page
+  // instead of walking back through every letter.
+  const after = soundAfter(sound)
+  const onNext = after ? () => navigate(lessonPath(after), { replace: true }) : null
   return (
     <Stage label={`The sound ${sound}`}>
-      <LessonRun key={sound} lesson={lesson} onLeave={() => navigate(ZEDPHONICS_BASE)} onFinish={finish} />
+      <LessonRun
+        key={sound} lesson={lesson} onNext={onNext} onFinish={finish}
+        onLeave={() => navigate(ZEDPHONICS_BASE)}
+      />
     </Stage>
   )
 }
