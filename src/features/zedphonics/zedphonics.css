@@ -182,8 +182,9 @@
 .zph .zph-letter { gap: 10px; }
 .zph .zph-letter-card { overflow: hidden; border: 3px solid #fff; padding: 4px 44px; touch-action: none; cursor: grab; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .zph .zph-letter-card.is-done { border-color: var(--ok); background: #f0faf4; }
-.zph .zph-letter-pics { flex: none; display: flex; justify-content: center; gap: calc(var(--h) * .08); }
-.zph .zph-letter-pics .zph-pic { width: calc(var(--h) * .35); height: calc(var(--h) * .35); }
+/* Two pictures side by side must also fit across, beside the sound buttons. */
+.zph .zph-letter-pics { --pic: min(calc(var(--h) * .35), calc((var(--w) - 210px) / 2.25)); flex: none; display: flex; justify-content: center; gap: calc(var(--pic) * .22); }
+.zph .zph-letter-pics .zph-pic { width: var(--pic); height: var(--pic); }
 .zph .zph-letter-pair { flex: none; font-size: min(calc(var(--h) * .32), calc(var(--w) * .4)); line-height: 1.15; }
 .zph .zph-letter-pair.is-now { color: var(--read); }
 .zph .zph-pair { display: inline-flex; align-items: baseline; }
