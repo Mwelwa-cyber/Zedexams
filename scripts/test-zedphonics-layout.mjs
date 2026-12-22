@@ -37,6 +37,8 @@ import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.j
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
 import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
+import { GUIDE_PARTS } from '../src/features/zedphonics/lib/teacher/guideParts.js'
+import { SOUND_CARDS } from '../src/features/zedphonics/lib/teacher/soundCards.js'
 import { SHEET_TOPICS } from '../src/features/zedphonics/lib/worksheets/sheets.js'
 import { STORIES, storySteps, withGap } from '../src/features/zedphonics/lib/stories.js'
 import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
@@ -60,7 +62,7 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsStoriesPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
@@ -69,6 +71,9 @@ createRoot(document.getElementById('root')).render(
     <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
     <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
     <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
+    <Route path="/admin/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
+    <Route path="/admin/zedphonics/teacher/guide" element={<ZedphonicsGuidePage />} />
+    <Route path="/admin/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
     <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
@@ -363,14 +368,14 @@ async function readStoriesThrough(page, size, { open, look, press, has }) {
   return problems
 }
 
-/** The teacher's worksheets: an upright page that scrolls, nothing wider than the window, and a real file at the end. */
-async function lookAtWorksheets(page, size, base) {
+/** The teacher's pages: the guide, a card for each sound and the worksheets. Upright, they scroll, nothing is wider than the window, and a sheet is a real file. */
+async function lookAtTeacher(page, size, base) {
   const problems = []
   const wrong = () => page.evaluate(() => {
     const out = []
     const desk = document.querySelector('.zph-desk')
     if (desk.scrollWidth > desk.clientWidth) out.push(`the page is ${desk.scrollWidth - desk.clientWidth}px too wide`)
-    for (const el of desk.querySelectorAll('button, a, img, h1, h2')) {
+    for (const el of desk.querySelectorAll('button, a, img, h1, h2, h3, p, .zph-parts')) {
       const r = el.getBoundingClientRect()
       const name = `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.getAttribute('alt') || el.textContent).slice(0, 40)}"`
       if (r.left < 0 || r.right > window.innerWidth + 1) out.push(`${name} is cut off`)
@@ -385,10 +390,23 @@ async function lookAtWorksheets(page, size, base) {
     for (const p of await wrong()) problems.push(`${what}: ${p}`)
     if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
   }
-  for (const topic of SHEET_TOPICS) {
-    await page.goto(`${base}/admin/zedphonics/worksheets?topic=${topic.id}`, { waitUntil: 'load', timeout: 30_000 })
+  const visit = async (path, what) => {
+    await page.goto(`${base}/admin/zedphonics/${path}`, { waitUntil: 'load', timeout: 30_000 })
     await page.waitForSelector('.zph-desk')
-    await look(`worksheets-${topic.id}`)
+    await look(what)
+  }
+  await visit('teacher', 'teacher')
+  for (const { id } of GUIDE_PARTS.filter((p) => !p.tryIt)) await visit(`teacher/guide?part=${id}`, `guide-${id}`)
+  await visit('teacher/guide?part=break', 'guide-break')
+  await page.click('.zph-guide-try .is-main')
+  await look('guide-apart')
+  for (let n = 1; n <= 9; n += 1) await visit(`teacher/sounds?stage=${n}`, `sounds-${n}`)
+  await visit('teacher/sounds?show=1&stage=2', 'sounds-show')
+  // The cards share one page: the longest of each part shows whether it holds.
+  const long = (f) => SOUND_CARDS.reduce((a, c) => (f(c).length > f(a).length ? c : a)).id
+  for (const id of new Set([long((c) => c.say), long((c) => c.mouth), long((c) => c.slip), long((c) => c.game[1]), long((c) => c.words), long((c) => c.big), 's', 'join-1'])) await visit(`teacher/sounds?card=${id}`, `card-${id}`)
+  for (const topic of SHEET_TOPICS) {
+    await visit(`worksheets?topic=${topic.id}`, `worksheets-${topic.id}`)
   }
   await page.click('.zph-desk-look')
   await look('worksheets-large')
@@ -495,7 +513,7 @@ async function run(size, browser, base) {
   for (const p of await practiseWords(page, size, { open, look, press })) problems.push(p)
 
   for (const p of await readStoriesThrough(page, size, { open, look, press, has })) problems.push(p)
-  for (const p of await lookAtWorksheets(page, size, base)) problems.push(p)
+  for (const p of await lookAtTeacher(page, size, base)) problems.push(p)
 
   // The quick check: one with every question in it, passed; then a short one that isn't.
   await open('/admin/zedphonics/check/9')

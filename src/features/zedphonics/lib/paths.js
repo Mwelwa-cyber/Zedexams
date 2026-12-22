@@ -19,9 +19,21 @@ export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
 export const birdsPath = (group) => `${ZEDPHONICS_BASE}/birds${group ? `?group=${group}` : ''}`
 export const everydayPath = () => `${ZEDPHONICS_BASE}/everyday`
 export const storiesPath = (id) => `${ZEDPHONICS_BASE}/stories${id ? `?story=${id}` : ''}`
-/** For a teacher, not a child: the sheets to save and print. */
+/** For a teacher, not a child: the sheets to save and print, and how to teach. */
 export const worksheetsPath = () => `${ZEDPHONICS_BASE}/worksheets`
+export const teacherPath = () => `${ZEDPHONICS_BASE}/teacher`
+export const guidePath = (part) => `${ZEDPHONICS_BASE}/teacher/guide${part ? `?part=${part}` : ''}`
+export const cardPath = (card) => `${ZEDPHONICS_BASE}/teacher/sounds?card=${card}`
+/** The list of sounds: a tap shows the lesson to the class, or opens how to teach it. */
+export const soundsPath = ({ show = false, stage } = {}) => {
+  const q = new URLSearchParams({ ...(show && { show: 1 }), ...(stage && { stage }) }).toString()
+  return `${ZEDPHONICS_BASE}/teacher/sounds${q && `?${q}`}`
+}
 export const checkPath = (stage) => `${ZEDPHONICS_BASE}/check/${stage}`
 /** The front page with a stage opened, at one of its groups. */
 export const stagePath = (stage, group) => `${ZEDPHONICS_BASE}?stage=${stage}${group ? `&group=${group}` : ''}`
 export const lessonPath = (sound) => `${ZEDPHONICS_BASE}/lesson/${sound}`
+
+/** The same screens shown to a class: nothing is marked as done, and leaving goes back to the teacher. */
+export const toClass = (path) => `${path}${path.includes('?') ? '&' : '?'}for=class`
+export const isForClass = (params) => params.get('for') === 'class'

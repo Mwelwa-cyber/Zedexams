@@ -4,7 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { BackIcon, CloseIcon, DownloadIcon, PrintIcon } from '../components/Icons'
-import { ZEDPHONICS_BASE } from '../lib/paths'
+import { teacherPath } from '../lib/paths'
 import { downloadSheet, printSheet, sheetUrl } from '../lib/worksheets/sheetFile'
 import { SHEET_GROUPS, SHEETS, topicFor } from '../lib/worksheets/sheets'
 import '../zedphonics.css'
@@ -80,7 +80,7 @@ export default function ZedphonicsWorksheetsPage() {
   return (
     <main className="zph-desk">
       <div className="zph-desk-page">
-        <Link className="zph-desk-go zph-desk-back" to={ZEDPHONICS_BASE}><BackIcon size={18} />Back to Zedphonics</Link>
+        <Link className="zph-desk-go zph-desk-back" to={teacherPath()}><BackIcon size={18} />For teachers</Link>
         <header>
           <h1>Worksheets</h1>
           <p>{SHEETS.length} sheets, all A4 and black and white. Pick a sound or a kind of sheet.</p>

@@ -6,7 +6,7 @@ import { BookIcon, CloseIcon, SpeakerIcon, TickIcon } from '../components/Icons'
 import Stage from '../components/Stage'
 import StoryRun from '../components/StoryRun'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_BASE } from '../lib/paths'
+import { ZEDPHONICS_BASE, isForClass, teacherPath } from '../lib/paths'
 import { markStory, readStories } from '../lib/progressStore'
 import { wideOf } from '../lib/slideCore'
 import { STORIES, storyFor } from '../lib/stories'
@@ -46,14 +46,15 @@ export default function ZedphonicsStoriesPage() {
   const [params, setParams] = useSearchParams()
   const [read, setRead] = useState(() => readStories(uid))
   const story = storyFor(params.get('story'))
-  const open = (id) => setParams(id ? { story: id } : {}, { replace: Boolean(story) })
-  const finish = useCallback((id) => setRead(markStory(uid, id)), [uid])
+  const forClass = isForClass(params)
+  const open = (id) => setParams({ ...(id && { story: id }), ...(forClass && { for: 'class' }) }, { replace: Boolean(story) })
+  const finish = useCallback((id) => { if (!forClass) setRead(markStory(uid, id)) }, [uid, forClass])
   useBackHandler(story !== null, () => open(''))
   return (
     <Stage rails label={story ? story.title : 'Short stories'}>
       {story
         ? <StoryRun key={story.id} story={story} onLeave={() => open('')} onFinish={finish} />
-        : <Shelf read={read} onOpen={open} onLeave={() => navigate(ZEDPHONICS_BASE)} />}
+        : <Shelf read={read} onOpen={open} onLeave={() => navigate(forClass ? teacherPath() : ZEDPHONICS_BASE)} />}
     </Stage>
   )
 }

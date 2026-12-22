@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, storiesPath, worksheetsPath } from '../lib/paths'
+import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, storiesPath, teacherPath } from '../lib/paths'
 import { EVERYDAY_GROUPS } from '../lib/everydayWords'
 import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
 import { storyAfter } from '../lib/stories'
 import { wideOf } from '../lib/slideCore'
 import Bird from './Bird'
-import { BackIcon, BookIcon, LockIcon, NextIcon, PrintIcon, SpeakerIcon, TickIcon } from './Icons'
+import { BackIcon, BookIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
 import { Note } from './LessonFrame'
 import LetterPair from './LetterPair'
 import Picture from './Picture'
@@ -206,7 +206,7 @@ export default function FrontPage({ done, access, open, group, practised, onOpen
       <div className="zph-front">
         <div className="zph-front-top">
           {ZEDPHONICS_EXITS.map(({ to, label }) => <Link key={to} className="zph-back" to={to}><BackIcon size={20} />{label}</Link>)}
-          <Link className="zph-back" to={worksheetsPath()}><PrintIcon size={20} />Worksheets</Link>
+          <Link className="zph-back" to={teacherPath()}><BookIcon size={20} />For teachers</Link>
           <h1>Zedphonics</h1>
           <Note waiting={voice.waiting} />
         </div>
@@ -262,7 +262,7 @@ export default function FrontPage({ done, access, open, group, practised, onOpen
     <>
       <div className="zph-rail">
         {ZEDPHONICS_EXITS.map(({ to, label }) => <Link key={to} className="zph-soft zph-exit" to={to}>{label}</Link>)}
-        <Link className="zph-soft zph-exit" to={worksheetsPath()}>Worksheets</Link>
+        <Link className="zph-soft zph-exit" to={teacherPath()}>For teachers</Link>
         <h1 className="zph-title">Zedphonics</h1>
         <img className="zph-friends" src={FRIENDS} alt="Zed and Zara reading a book" />
         <Link className="zph-soft" to={alphabetPath()}>The alphabet</Link>

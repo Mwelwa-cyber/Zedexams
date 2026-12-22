@@ -846,6 +846,12 @@ export function soundAfter(sound) {
   return all[all.indexOf(sound) + 1] || null
 }
 
+/** The lessons of its stage up to this one, for a class that takes them in order. */
+export function soundsUpTo(sound) {
+  const all = stageOf(sound)?.groups.flatMap((g) => g.sounds) || []
+  return all.slice(0, all.indexOf(sound) + 1)
+}
+
 // Letters that go together as one part of a word: qu, two letters with one
 // sound, blends, vowel teams, a vowel with r, and three letters with one sound. The longest come first, so str is never read as st and r.
 const TOGETHER = [
