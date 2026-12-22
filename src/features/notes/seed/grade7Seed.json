@@ -38508,6 +38508,5401 @@
       ]
     },
     {
+      "seedKey": "g7tech_n_3_1",
+      "title": "3.1 System Calculation: Types and Keys",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "calculator",
+              "meaning": "A device that does sums for you 🧮",
+              "how": "It can add, subtract, multiply and divide.",
+              "examples": [
+                "The shopkeeper adds the prices on a **calculator**."
+              ]
+            },
+            {
+              "word": "system calculator",
+              "meaning": "The calculator that is already inside a computer 💻",
+              "how": "You do not buy it. It comes with the computer.",
+              "examples": [
+                "Open the **system calculator** and add the marks."
+              ]
+            },
+            {
+              "word": "standard calculator",
+              "meaning": "A calculator for everyday sums",
+              "how": "Its main work is + − × ÷.",
+              "examples": [
+                "A market seller uses a **standard calculator**."
+              ]
+            },
+            {
+              "word": "scientific calculator",
+              "meaning": "A calculator that does everyday sums and harder ones",
+              "how": "It has extra keys, like x² and x³.",
+              "examples": [
+                "Engineers use a **scientific calculator**."
+              ]
+            },
+            {
+              "word": "abacus",
+              "meaning": "A frame with beads that people slide to count",
+              "how": "It is a very old calculator.",
+              "examples": [
+                "Slide three beads on the **abacus**."
+              ]
+            },
+            {
+              "word": "display",
+              "meaning": "The small screen that shows the numbers",
+              "how": "Always look at it before you press =.",
+              "examples": [
+                "The **display** shows 55."
+              ]
+            },
+            {
+              "word": "operation",
+              "meaning": "Something you do with numbers, like adding",
+              "how": "The four main ones are + − × ÷.",
+              "examples": [
+                "Division is an **operation**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what a calculator and a system calculator are.",
+            "Tell a standard calculator from a scientific calculator.",
+            "Name the parts of a calculator.",
+            "Say what each key does, on a calculator in your hand and on a computer."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "How many bricks do you need for a wall? How much change must the shopkeeper give you? A [[calculator]] answers in a second. But it only does what your fingers tell it. This topic teaches your fingers."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Where have you seen people use a calculator this week? At the shop, at the clinic, on a phone?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What is a calculator? 🧮"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A **calculator** is a device that we use to work out sums. In simple words, it is a tool for doing arithmetic."
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "The first calculators were our own fingers and toes. Then people made the [[abacus]], a frame with beads that slide. Some traders in Africa and Asia still use it today."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-3-1-abacus.png",
+          "caption": "An abacus. Beads slide along the rods to count.",
+          "size": "small"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Today we use modern calculators. People use them to:"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "add up prices and work out change in a shop",
+            "find how many bricks or how much paint a house needs",
+            "work out a discount, or a mark as a percentage",
+            "make a budget for a school project"
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "What is a calculator used for?",
+          "options": [
+            {
+              "text": "typing letters",
+              "correct": false
+            },
+            {
+              "text": "working out sums",
+              "correct": true
+            },
+            {
+              "text": "playing music",
+              "correct": false
+            },
+            {
+              "text": "storing water",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A calculator performs mathematical operations."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Four calculators you will meet 📱"
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "prompt": "Tap a calculator to see it bigger and to read what it does.",
+          "picSize": "large",
+          "items": [
+            {
+              "key": "standard",
+              "name": "Standard calculator",
+              "url": "/notes/g7-tech-3-1-standard.jpg",
+              "role": "Does everyday sums: add, subtract, multiply, divide and percentages.",
+              "parts": "You find it in homes, schools and shops. You hold it in your hand."
+            },
+            {
+              "key": "computer",
+              "name": "Computer calculator",
+              "url": "/notes/g7-tech-3-1-computer.jpg",
+              "role": "The calculator inside a computer. It is called the system calculator.",
+              "parts": "It uses / to divide and * to multiply."
+            },
+            {
+              "key": "scientific",
+              "name": "Scientific calculator",
+              "url": "/notes/g7-tech-3-1-scientific.jpg",
+              "role": "Does everyday sums and harder ones, like squares, cubes and roots.",
+              "parts": "It is used in science, mathematics and engineering. It has many more keys."
+            },
+            {
+              "key": "phone",
+              "name": "Phone calculator",
+              "url": "/notes/g7-tech-3-1-phone.png",
+              "role": "The calculator inside a cell phone.",
+              "parts": "Phones look different, but the main keys do the same work."
+            }
+          ]
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Now learn the most important name in this topic. The calculator that is built into a computer is the [[system calculator]]. It works in the same way as the one you hold in your hand."
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "There are **two types** of system calculators: the **standard** calculator and the **scientific** calculator."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Standard",
+            "Scientific"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Adds, subtracts, multiplies and divides",
+                "Does all of that **and** harder sums"
+              ]
+            },
+            {
+              "cells": [
+                "Few keys",
+                "Many keys"
+              ]
+            },
+            {
+              "cells": [
+                "Has √ for square roots",
+                "Has √, x², x³ and cube root keys too"
+              ]
+            },
+            {
+              "cells": [
+                "Shops, homes, schools",
+                "Science, mathematics, engineering"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A computer calculator can do even more, like Programmer and Statistics. You do not need those two in Grade 7."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "A calculator that is built into a computer is called a ... calculator.",
+          "options": [
+            {
+              "text": "pocket",
+              "correct": false
+            },
+            {
+              "text": "system",
+              "correct": true
+            },
+            {
+              "text": "phone",
+              "correct": false
+            },
+            {
+              "text": "bead",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It is part of the computer system, so it is the system calculator."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which calculator would you choose to find the cube root of 125?",
+          "options": [
+            {
+              "text": "an abacus",
+              "correct": false
+            },
+            {
+              "text": "a scientific calculator",
+              "correct": true
+            },
+            {
+              "text": "a standard calculator",
+              "correct": false
+            },
+            {
+              "text": "your fingers",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The scientific calculator has a cube root key."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“A scientific calculator cannot do simple sums.”",
+          "correct": "It can. It does everything that a standard calculator does, and more."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Name the parts ✏️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Look at this standard calculator. It has five parts that you must know."
+        },
+        {
+          "id": "ld1",
+          "type": "labeldiagram",
+          "url": "/notes/g7-tech-3-1-parts.jpg",
+          "alt": "A standard calculator with five empty label boxes",
+          "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
+          "items": [
+            {
+              "key": "solar",
+              "label": "Solar panel",
+              "x": 0.877,
+              "y": 0.13
+            },
+            {
+              "key": "display",
+              "label": "Display",
+              "x": 0.123,
+              "y": 0.283
+            },
+            {
+              "key": "memory",
+              "label": "Memory keys",
+              "x": 0.123,
+              "y": 0.522
+            },
+            {
+              "key": "numbers",
+              "label": "Number keys",
+              "x": 0.123,
+              "y": 0.696
+            },
+            {
+              "key": "operations",
+              "label": "Operation keys",
+              "x": 0.877,
+              "y": 0.648
+            }
+          ]
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Part",
+            "What it does"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Display**",
+                "shows the numbers and the answer"
+              ]
+            },
+            {
+              "cells": [
+                "**Number keys**",
+                "put numbers into the calculator"
+              ]
+            },
+            {
+              "cells": [
+                "**Operation keys**",
+                "tell it to add, subtract, multiply or divide"
+              ]
+            },
+            {
+              "cells": [
+                "**Memory keys**",
+                "keep a number so that you can use it later"
+              ]
+            },
+            {
+              "cells": [
+                "**Solar panel**",
+                "makes power from light, so the battery lasts longer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Keys on a calculator and on a phone keypad are not in the same order. On a calculator **7 8 9** is at the top. On a phone's dialling keypad **1 2 3** is at the top."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "What does each key do? 🔑"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "In an exam you may see a key and choose what it does. Learn these in small groups."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "Keys for sums"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "In your hand",
+            "On a computer",
+            "It means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "+",
+                "+",
+                "add"
+              ]
+            },
+            {
+              "cells": [
+                "−",
+                "-",
+                "subtract"
+              ]
+            },
+            {
+              "cells": [
+                "×",
+                "*",
+                "multiply"
+              ]
+            },
+            {
+              "cells": [
+                "÷",
+                "/",
+                "divide"
+              ]
+            },
+            {
+              "cells": [
+                "=",
+                "=",
+                "show the result"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Did you see it? A computer uses **two different signs**. The star, or **asterisk** (*), means multiply. The **forward slash** (/) means divide."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "On a computer calculator, which key do you click to multiply?",
+          "options": [
+            {
+              "text": "x",
+              "correct": false
+            },
+            {
+              "text": "*",
+              "correct": true
+            },
+            {
+              "text": "/",
+              "correct": false
+            },
+            {
+              "text": "+",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The asterisk (*) is the sign for multiplication on a computer."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 3,
+          "text": "Keys that clear"
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Key",
+            "What it does"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**AC**",
+                "**A**ll **C**lear. It clears the whole sum. On many calculators it also switches the calculator on."
+              ]
+            },
+            {
+              "cells": [
+                "**C**",
+                "**C**lear. On a computer it clears the whole sum, so that you can start again."
+              ]
+            },
+            {
+              "cells": [
+                "**CE**",
+                "**C**lear **E**ntry. It clears only the last number that you entered."
+              ]
+            },
+            {
+              "cells": [
+                "**←**",
+                "Backspace. It takes away one figure at a time."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Press 2 3 + 6 2",
+              "note": "Oh no! You wanted 26, not 62."
+            },
+            {
+              "text": "Press CE",
+              "note": "Only the 62 goes away. The calculator still remembers 23 +."
+            },
+            {
+              "text": "Press 2 6 =",
+              "note": "The answer is 49."
+            }
+          ]
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "See what CE does",
+          "lead": "Press the yellow key each time.",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "You want 23 + 26, but your finger slips and you press 62. Use **CE** to put it right.",
+              "keys": [
+                "2",
+                "3",
+                "+",
+                "6",
+                "2",
+                "CE",
+                "2",
+                "6",
+                "="
+              ],
+              "answer": 49,
+              "yes": "✓ Correct! **CE** cleared only the 62. The 23 + was still there, so the answer is 49.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Now do 23 + 26 with no mistake.",
+              "keys": [
+                "2",
+                "3",
+                "+",
+                "2",
+                "6",
+                "="
+              ],
+              "answer": 49,
+              "yes": "✓ Correct! It is the same answer, 49."
+            }
+          ],
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Pressing **C** when only the last number is wrong. Then the whole sum is gone.",
+          "correct": "Press **CE** for one wrong number. Press **C** to start the whole sum again."
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Some small calculators have one key marked **CE/C**. The first press clears the last number. The second press clears everything."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "Other special keys"
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Key",
+            "What it does"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**%**",
+                "works out a percentage"
+              ]
+            },
+            {
+              "cells": [
+                "**.**",
+                "puts in the decimal point"
+              ]
+            },
+            {
+              "cells": [
+                "**±** or **+/−**",
+                "changes a number from positive to negative, and back"
+              ]
+            },
+            {
+              "cells": [
+                "**√** or **sqrt**",
+                "finds the square root"
+              ]
+            },
+            {
+              "cells": [
+                "**1/x**",
+                "divides 1 by the number"
+              ]
+            },
+            {
+              "cells": [
+                "**OFF**",
+                "switches the calculator off and saves the battery"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "Memory keys"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Memory keys all start with **M**. The second letter tells you the rest."
+        },
+        {
+          "id": "tb6",
+          "type": "table",
+          "headers": [
+            "Key",
+            "It means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**MS**",
+                "Memory **S**tore: keep this number"
+              ]
+            },
+            {
+              "cells": [
+                "**M+**",
+                "Memory **add**: add it to the number in memory"
+              ]
+            },
+            {
+              "cells": [
+                "**M−**",
+                "Memory **subtract**: take it away from the number in memory"
+              ]
+            },
+            {
+              "cells": [
+                "**MR**",
+                "Memory **R**ecall: show me the number in memory"
+              ]
+            },
+            {
+              "cells": [
+                "**MC**",
+                "Memory **C**lear: empty the memory"
+              ]
+            },
+            {
+              "cells": [
+                "**MRC**",
+                "one press recalls, two presses clear"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Press 1 2 × 3 = then M+",
+              "note": "3 exercise books at K12 cost 36. It is now in memory."
+            },
+            {
+              "text": "Press 5 × 4 = then M+",
+              "note": "4 pens at K5 cost 20. Memory adds it."
+            },
+            {
+              "text": "Press MR",
+              "note": "Memory shows the total: K56."
+            }
+          ]
+        },
+        {
+          "id": "cl2",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Shopping with memory keys",
+          "lead": "Watch for the small **M** on the display. It means that something is in memory.",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "3 exercise books at K12 each and 4 pens at K5 each. What is the total? Keep each cost in memory.",
+              "keys": [
+                "1",
+                "2",
+                "*",
+                "3",
+                "=",
+                "M+",
+                "5",
+                "*",
+                "4",
+                "=",
+                "M+",
+                "MR"
+              ],
+              "answer": 56,
+              "yes": "✓ Correct! 36 + 20 = 56, so you pay K56.",
+              "show": true
+            }
+          ],
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "cl3",
+          "type": "calclab",
+          "mode": "keys",
+          "look": "computer",
+          "start": "standard",
+          "title": "Do you know your keys?",
+          "lead": "This is the computer calculator. A wrong key tells you its own name.",
+          "end": "",
+          "asks": [
+            {
+              "q": "Tap the key that **divides**.",
+              "key": "/",
+              "yes": "✓ Correct! The forward slash (/) means divide."
+            },
+            {
+              "q": "Tap the key that **multiplies**.",
+              "key": "*",
+              "yes": "✓ Correct! The asterisk (*) means multiply."
+            },
+            {
+              "q": "Tap the key that clears **only the last number**.",
+              "key": "CE",
+              "yes": "✓ Correct! CE means Clear Entry."
+            },
+            {
+              "q": "Tap the key that **shows the number in memory**.",
+              "key": "MR",
+              "yes": "✓ Correct! MR means Memory Recall."
+            },
+            {
+              "q": "Tap the key that works out a **percentage**.",
+              "key": "PCT",
+              "yes": "✓ Correct! % means out of 100."
+            },
+            {
+              "q": "Tap the key that **empties the memory**.",
+              "key": "MC",
+              "yes": "✓ Correct! MC means Memory Clear."
+            },
+            {
+              "q": "Tap the key that changes 5 into −5.",
+              "key": "SIGN",
+              "yes": "✓ Correct! ± changes positive to negative."
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Calculator",
+              "def": "a device that works out sums"
+            },
+            {
+              "term": "System calculator",
+              "def": "the calculator built into a computer"
+            },
+            {
+              "term": "Standard",
+              "def": "for everyday sums: + − × ÷"
+            },
+            {
+              "term": "Scientific",
+              "def": "for everyday sums and harder ones"
+            },
+            {
+              "term": "Asterisk (*)",
+              "def": "the multiply sign on a computer"
+            },
+            {
+              "term": "Slash (/)",
+              "def": "the divide sign on a computer"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "The system calculator is built into a computer",
+            "Two types: standard and scientific",
+            "* means multiply and / means divide",
+            "CE clears the last number, C clears the whole sum",
+            "MS stores, MR recalls, MC clears the memory"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A calculator is a device for working out sums. The one inside a computer is the system calculator.",
+            "The two types of system calculators are standard and scientific.",
+            "On a computer, * means multiply and / means divide.",
+            "CE clears only the last number. C clears the whole sum."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which are the two types of system calculators?",
+          "options": [
+            {
+              "text": "standard and scientific",
+              "correct": true
+            },
+            {
+              "text": "big and small",
+              "correct": false
+            },
+            {
+              "text": "phone and abacus",
+              "correct": false
+            },
+            {
+              "text": "solar and battery",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The calculator in a computer can be **standard**, for everyday sums, or **scientific**, for harder sums too.",
+            "example": "Shopping uses the standard one. Finding a cube root uses the scientific one.",
+            "retryQ": "Try again: which type has the keys x² and x³?",
+            "retryOptions": [
+              {
+                "text": "scientific",
+                "correct": true
+              },
+              {
+                "text": "standard",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: these keys are for harder sums."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "What does the key CE do?",
+          "options": [
+            {
+              "text": "switches the calculator off",
+              "correct": false
+            },
+            {
+              "text": "clears the last number you entered",
+              "correct": true
+            },
+            {
+              "text": "empties the memory",
+              "correct": false
+            },
+            {
+              "text": "finds a cube root",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "CE is short for **C**lear **E**ntry. An entry is the number that you have just entered.",
+            "example": "23 + 62, then CE, leaves 23 + waiting for a new number.",
+            "retryQ": "Try again: which key clears the whole sum on a computer?",
+            "retryOptions": [
+              {
+                "text": "C",
+                "correct": true
+              },
+              {
+                "text": "CE",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it has only one letter."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What does the key / do on a computer calculator?",
+          "options": [
+            {
+              "text": "multiplies",
+              "correct": false
+            },
+            {
+              "text": "subtracts",
+              "correct": false
+            },
+            {
+              "text": "divides",
+              "correct": true
+            },
+            {
+              "text": "adds",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A computer has no ÷ key, so it uses the forward slash.",
+            "example": "75 / 15 means 75 ÷ 15. The answer is 5.",
+            "retryQ": "Try again: what does the key * do?",
+            "retryOptions": [
+              {
+                "text": "multiplies",
+                "correct": true
+              },
+              {
+                "text": "divides",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it looks like a small star, and it does the work of ×."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is a system calculator?",
+          "a": "A calculator that is built into a computer."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "What is the difference between C and CE?",
+          "a": "On a computer, C clears the whole sum. CE clears only the last number that you entered."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "You press 9 M+, then 4 M+, then MR. The memory was empty before. What does the display show?",
+          "a": "13, because 9 + 4 = 13 is in memory."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.1 System Calculation: Types and Keys",
+          "quizTitle": "3.1 System Calculation: Types and Keys — Practice Quiz",
+          "questionCount": 12
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "The “system calculator” means the one inside a computer. A question about its types wants standard and scientific.",
+          "a": "When you see a key, say its full name in your head: CE, Clear Entry. The name tells you the answer."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_3_2",
+      "title": "3.2 Opening a Calculator in a Computer",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "Start button",
+              "meaning": "The button that opens the list of programs",
+              "how": "It is at the bottom of the screen.",
+              "examples": [
+                "Click the **Start button** first."
+              ]
+            },
+            {
+              "word": "menu",
+              "meaning": "A list that you choose from",
+              "how": "You click one thing on it.",
+              "examples": [
+                "The **menu** shows all the programs."
+              ]
+            },
+            {
+              "word": "program",
+              "meaning": "Something a computer can run, like a calculator or a game",
+              "how": "On a phone we say app.",
+              "examples": [
+                "Calculator is a **program**."
+              ]
+            },
+            {
+              "word": "Accessories",
+              "meaning": "A folder of small, useful programs",
+              "how": "Calculator, Notepad and Paint are in it.",
+              "examples": [
+                "Open **Accessories** to find the calculator."
+              ]
+            },
+            {
+              "word": "search box",
+              "meaning": "A box where you type what you want to find 🔍",
+              "how": "Type a word and look at the results.",
+              "examples": [
+                "Type calculator in the **search box**."
+              ]
+            },
+            {
+              "word": "click",
+              "meaning": "Press and let go of the left mouse button once 🖱",
+              "how": "Point first, then click.",
+              "examples": [
+                "**Click** on Calculator."
+              ]
+            },
+            {
+              "word": "icon",
+              "meaning": "A small picture that stands for a program",
+              "how": "Click it, or tap it on a phone.",
+              "examples": [
+                "The calculator **icon** looks like a small calculator."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Open the system calculator from the Start menu.",
+            "Open it with the search box.",
+            "Open it on a newer computer and on a phone.",
+            "Put numbers in with the mouse or with the keyboard."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "The system calculator is already in the computer, but you must know where it hides. There is more than one way to find it. Exam questions often ask for the steps **in the right order**."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Do you have a computer at school? If not, do not worry. You can practise every click in this note."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Way 1: the Start menu 🖱"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "This is the way in your textbooks. It works on computers with older Windows."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-3-2-start-menu.png",
+          "caption": "Start, All Programs, Accessories, Calculator",
+          "size": "small"
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "start",
+          "path": "old",
+          "title": "Find the calculator",
+          "lead": "This is a small copy of a computer screen. Follow each instruction.",
+          "replaces": [
+            "img1"
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click Start",
+              "note": "The Start button is in the bottom left corner of the screen."
+            },
+            {
+              "text": "Click All Programs",
+              "note": "On some computers it only says Programs."
+            },
+            {
+              "text": "Click Accessories",
+              "note": "It is a folder of small, useful programs."
+            },
+            {
+              "text": "Click Calculator",
+              "note": "The calculator opens in its own window."
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "**S**tart → **A**ll Programs → **A**ccessories → **C**alculator. Remember it with: **S**am **A**lways **A**dds **C**arefully."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "You clicked the Start button. What do you click next?",
+          "options": [
+            {
+              "text": "Accessories",
+              "correct": false
+            },
+            {
+              "text": "All Programs",
+              "correct": true
+            },
+            {
+              "text": "Calculator",
+              "correct": false
+            },
+            {
+              "text": "Paint",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The order is Start, All Programs, Accessories, Calculator."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "In which folder do you find the calculator?",
+          "options": [
+            {
+              "text": "Accessories",
+              "correct": true
+            },
+            {
+              "text": "Documents",
+              "correct": false
+            },
+            {
+              "text": "Games",
+              "correct": false
+            },
+            {
+              "text": "Pictures",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Accessories holds small programs like Calculator, Notepad and Paint."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Way 2: the search box 🔍"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Searching is quicker, and it works on old and new computers."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-3-2-search.png",
+          "caption": "Type calculator in the search box, then click the result.",
+          "size": "small"
+        },
+        {
+          "id": "cl2",
+          "type": "calclab",
+          "mode": "start",
+          "path": "search",
+          "title": "Search for it",
+          "lead": "",
+          "replaces": [
+            "img2"
+          ]
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Click the **Start** button.",
+            "Type **calculator** in the search box.",
+            "Click **Calculator** in the list of results."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "You want to open the calculator with the search box. What must you type?",
+          "options": [
+            {
+              "text": "accessories",
+              "correct": false
+            },
+            {
+              "text": "calculator",
+              "correct": true
+            },
+            {
+              "text": "scientific",
+              "correct": false
+            },
+            {
+              "text": "start",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Type the name of the program that you want."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Newer computers 💻"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Your textbooks show an older computer. On a newer one, with Windows 10 or Windows 11, there is no Accessories folder for the calculator. Do this:"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Older Windows (textbook)",
+            "Windows 10 or 11"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Start → All Programs → Accessories → Calculator",
+                "Start → type **calculator** → click **Calculator**"
+              ]
+            },
+            {
+              "cells": [
+                "Calculator is inside a folder",
+                "Calculator is in the list of all apps, under **C**"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "In an exam, use the textbook way unless the question says something else.",
+          "a": "Start, All Programs, Accessories, Calculator."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "On a phone 📱"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many families have a phone but no computer. Phones have a calculator too."
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Look for the calculator [[icon]]. It is often a small picture of a calculator, or the signs + − × =.",
+            "Tap it once.",
+            "Tap the numbers and the signs."
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "On an older phone with buttons, open the **menu** and look for **Calculator**. Some of these phones show the signs on the screen. Move to the sign you want, then press the middle button, **Select** or **OK**."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Put the numbers in ⌨️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "When the calculator is open, you can use it in two ways."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "With the mouse",
+            "With the keyboard"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Point at a button on the screen and click it",
+                "Press the number keys"
+              ]
+            },
+            {
+              "cells": [
+                "Good for beginners",
+                "Quicker when you have many numbers"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-3-4-keypad.png",
+          "caption": "The number keypad is on the right-hand side of many keyboards. Press Num Lock to switch it on.",
+          "size": "small"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "If the number keypad does nothing, press the **Num Lock** key once. It switches the keypad on."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "To get",
+            "Press on the keyboard"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "multiply (*)",
+                "**Shift** and **8** together, or * on the number keypad"
+              ]
+            },
+            {
+              "cells": [
+                "divide (/)",
+                "the **/** key"
+              ]
+            },
+            {
+              "cells": [
+                "equals (=)",
+                "**Enter**, or the = key"
+              ]
+            },
+            {
+              "cells": [
+                "clear everything (C)",
+                "**Esc**"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Mary types numbers on the number keypad, but nothing happens. Which key must she press?",
+          "options": [
+            {
+              "text": "Caps Lock",
+              "correct": false
+            },
+            {
+              "text": "Enter",
+              "correct": false
+            },
+            {
+              "text": "Num Lock",
+              "correct": true
+            },
+            {
+              "text": "Shift",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Num Lock switches the number keypad on."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Which two keys, pressed together, give the asterisk (*)?",
+          "options": [
+            {
+              "text": "Alt and 1",
+              "correct": false
+            },
+            {
+              "text": "Ctrl and C",
+              "correct": false
+            },
+            {
+              "text": "Shift and 8",
+              "correct": true
+            },
+            {
+              "text": "Shift and F1",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Hold Shift and press 8."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "To close the calculator, click the **X** in the top right corner of its window."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Clicking **X** to clear a wrong number. That closes the whole calculator.",
+          "correct": "Click **CE** or **C** to clear. Click **X** only when you have finished."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Start button",
+              "def": "opens the list of programs"
+            },
+            {
+              "term": "Accessories",
+              "def": "the folder with Calculator, Notepad and Paint"
+            },
+            {
+              "term": "Search box",
+              "def": "type here what you want to find"
+            },
+            {
+              "term": "Num Lock",
+              "def": "switches the number keypad on or off"
+            },
+            {
+              "term": "Icon",
+              "def": "a small picture that stands for a program"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Start → All Programs → Accessories → Calculator",
+            "Or: Start → type calculator → click it",
+            "Num Lock switches the number keypad on",
+            "Shift + 8 gives *",
+            "X closes the calculator"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Way 1: Start, All Programs, Accessories, Calculator.",
+            "Way 2: Start, type calculator in the search box, click Calculator.",
+            "You can click the buttons with the mouse or type on the keyboard.",
+            "Num Lock switches the number keypad on."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which is the right order?",
+          "options": [
+            {
+              "text": "Start, Accessories, All Programs, Calculator",
+              "correct": false
+            },
+            {
+              "text": "Start, All Programs, Accessories, Calculator",
+              "correct": true
+            },
+            {
+              "text": "All Programs, Start, Calculator, Accessories",
+              "correct": false
+            },
+            {
+              "text": "Accessories, Start, All Programs, Calculator",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Go from the biggest list to the smallest: all the programs, then one folder, then the program itself.",
+            "example": "It is like an address: the town, then the street, then the house.",
+            "retryQ": "Try again: what comes straight after All Programs?",
+            "retryOptions": [
+              {
+                "text": "Accessories",
+                "correct": true
+              },
+              {
+                "text": "Calculator",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the calculator is inside a folder."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Where is the Start button on an older computer?",
+          "options": [
+            {
+              "text": "bottom left of the screen",
+              "correct": true
+            },
+            {
+              "text": "top right of the screen",
+              "correct": false
+            },
+            {
+              "text": "on the mouse",
+              "correct": false
+            },
+            {
+              "text": "inside the calculator",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Look at the long bar at the bottom of the screen. The Start button is at its left end.",
+            "example": "Every journey on the computer can begin there.",
+            "retryQ": "Try again: where is the X that closes the calculator?",
+            "retryOptions": [
+              {
+                "text": "top right of its window",
+                "correct": true
+              },
+              {
+                "text": "bottom left of its window",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look at the title bar."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "The number keypad does not work. What do you press?",
+          "options": [
+            {
+              "text": "Num Lock",
+              "correct": true
+            },
+            {
+              "text": "Shift",
+              "correct": false
+            },
+            {
+              "text": "Esc",
+              "correct": false
+            },
+            {
+              "text": "F1",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Num** is short for number. **Num Lock** switches the number keypad on and off.",
+            "example": "Press it once and try 7 8 9 again.",
+            "retryQ": "Try again: which key gives the answer, like =?",
+            "retryOptions": [
+              {
+                "text": "Enter",
+                "correct": true
+              },
+              {
+                "text": "Esc",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: Esc clears."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name three programs that you find in Accessories.",
+          "a": "Any three, such as Calculator, Notepad, Paint and WordPad."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Write the four steps to open the calculator from the Start button.",
+          "a": "1. Click Start. 2. Click All Programs. 3. Click Accessories. 4. Click Calculator."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "You sit at a new computer and cannot find Accessories. What do you do?",
+          "a": "Click Start, type calculator, then click Calculator in the results."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.2 Opening a Calculator in a Computer",
+          "quizTitle": "3.2 Opening a Calculator in a Computer — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm2",
+          "type": "exam",
+          "q": "Questions on order often swap two steps to trap you. Say the four steps in your head before you read the choices.",
+          "a": "Start, All Programs, Accessories, Calculator."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_3_3",
+      "title": "3.3 Switching Between the Different Types of System Calculators",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "switch",
+              "meaning": "Change from one to the other",
+              "how": "Here it does not mean a light switch.",
+              "examples": [
+                "**Switch** to the scientific calculator."
+              ]
+            },
+            {
+              "word": "menu bar",
+              "meaning": "The row of words at the top of a window",
+              "how": "On the calculator it says View, Edit and Help.",
+              "examples": [
+                "Click View on the **menu bar**."
+              ]
+            },
+            {
+              "word": "shortcut",
+              "meaning": "Two or more keys that do a job quickly",
+              "how": "It saves you some clicks.",
+              "examples": [
+                "Alt + 2 is a **shortcut**."
+              ]
+            },
+            {
+              "word": "default",
+              "meaning": "What the computer chooses by itself",
+              "how": "You can change it.",
+              "examples": [
+                "The standard calculator is often the **default**."
+              ]
+            },
+            {
+              "word": "mode",
+              "meaning": "One of the ways a program can work",
+              "how": "Standard mode and scientific mode.",
+              "examples": [
+                "The calculator is in scientific **mode**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Change from the standard calculator to the scientific calculator, and back.",
+            "Use the shortcut keys Alt + 1, Alt + 2 and F1.",
+            "Tell from the screen which calculator is open.",
+            "Change the type on a newer computer and on a phone."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "One program, two calculators! When you open the system calculator, one of the two types comes up. It is the one that the computer chooses by itself, the [[default]]. If it is not the one you need, you do not open another program. You just **switch**."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "You must find the cube root of 8, but the calculator on your screen has only a few keys. What would you do?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Which one is open? 👀"
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-3-3-two-types.png",
+          "caption": "The standard calculator and the scientific calculator on a computer",
+          "size": "small"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Look for",
+            "Which calculator?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A small window with few keys",
+                "**Standard**"
+              ]
+            },
+            {
+              "cells": [
+                "A wide window with keys like sin, log, x² and x³",
+                "**Scientific**"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "You see the keys x², x³ and log on the screen. Which calculator is open?",
+          "options": [
+            {
+              "text": "phone",
+              "correct": false
+            },
+            {
+              "text": "scientific",
+              "correct": true
+            },
+            {
+              "text": "solar",
+              "correct": false
+            },
+            {
+              "text": "standard",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The standard calculator does not have x³ or log."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Change it with the View menu 🔄"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "At the top of the calculator is the [[menu bar]]. It has the words **View**, **Edit** and **Help**. The word you need is **View**."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-3-3-view-menu.png",
+          "caption": "Click View, then click Scientific.",
+          "size": "small"
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Switch the calculator",
+          "lead": "Real scientific calculators show many more keys. This one shows the ones you need in Grade 7.",
+          "end": "✓ Now you can switch both ways!",
+          "tasks": [
+            {
+              "do": "type",
+              "type": "scientific",
+              "q": "This is the standard calculator. Click **View**, then click **Scientific**.",
+              "yes": "✓ Well done! New keys came up at the top: x², x³, ³√x and brackets."
+            },
+            {
+              "do": "sum",
+              "q": "Use a new key. Find the cube of 2: press 2, then x³.",
+              "keys": [
+                "2",
+                "CUBE"
+              ],
+              "answer": 8,
+              "yes": "✓ Correct! 2 × 2 × 2 = 8. The standard calculator has no key for this."
+            },
+            {
+              "do": "type",
+              "type": "standard",
+              "q": "Now go back. Click **View**, then click **Standard**.",
+              "yes": "✓ You are back at the standard calculator, and the extra keys are gone."
+            }
+          ],
+          "replaces": [
+            "img2"
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click View",
+              "note": "It is on the menu bar at the top."
+            },
+            {
+              "text": "Click Scientific",
+              "note": "The scientific calculator opens in the same window."
+            },
+            {
+              "text": "To go back",
+              "note": "Click View, then click Standard."
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "**View** changes the type of calculator. **Edit** copies the answer. **Help** explains how the calculator works."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Explain how to change from a standard to a scientific calculator on a computer. Which answer is right?",
+          "options": [
+            {
+              "text": "Click Edit, then Copy.",
+              "correct": false
+            },
+            {
+              "text": "Click Help, then Scientific.",
+              "correct": false
+            },
+            {
+              "text": "Click Start, then Scientific.",
+              "correct": false
+            },
+            {
+              "text": "Click View, then Scientific.",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! View has the list of calculator types."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Looking for the scientific calculator in the **Edit** menu.",
+          "correct": "Edit is for copying. The types are in the **View** menu. You want to change what you **view**."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Quicker: shortcut keys ⚡"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A [[shortcut]] is a quick way with the keyboard. Hold down the first key, press the second key, then let go of both."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Press",
+            "What happens"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Alt + 1**",
+                "switches to the **standard** calculator"
+              ]
+            },
+            {
+              "cells": [
+                "**Alt + 2**",
+                "switches to the **scientific** calculator"
+              ]
+            },
+            {
+              "cells": [
+                "**F1**",
+                "opens Calculator Help"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Standard is the first type, so it is 1. Scientific is the second type, so it is 2."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which shortcut switches to the scientific calculator?",
+          "options": [
+            {
+              "text": "Alt + 1",
+              "correct": false
+            },
+            {
+              "text": "Alt + 2",
+              "correct": true
+            },
+            {
+              "text": "Ctrl + C",
+              "correct": false
+            },
+            {
+              "text": "F1",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Alt + 2 is scientific and Alt + 1 is standard."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "The View menu in your textbook also lists Programmer (Alt + 3) and Statistics (Alt + 4). In Grade 7 you use only the first two."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Newer computers and phones 📱"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Where",
+            "How to switch"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Older Windows (textbook)",
+                "**View**, then **Scientific**"
+              ]
+            },
+            {
+              "cells": [
+                "Windows 10 or 11",
+                "Click the three lines **☰** at the top left, then **Scientific**. Alt + 1 and Alt + 2 still work."
+              ]
+            },
+            {
+              "cells": [
+                "Many smartphones",
+                "Turn the phone on its side, or tap the button for more keys."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "On a phone, turning works only when **auto-rotate** is on. Not every phone has a scientific calculator."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Menu bar",
+              "def": "the row of words at the top of the window"
+            },
+            {
+              "term": "View",
+              "def": "the menu that changes the calculator type"
+            },
+            {
+              "term": "Switch",
+              "def": "change from one type to the other"
+            },
+            {
+              "term": "Shortcut",
+              "def": "keys that do a job quickly"
+            },
+            {
+              "term": "Default",
+              "def": "what the computer chooses by itself"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "View → Scientific, and View → Standard to go back",
+            "Alt + 1 is standard",
+            "Alt + 2 is scientific",
+            "F1 opens Help",
+            "Newer computers: ☰ → Scientific"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Click View, then Scientific, to change to the scientific calculator.",
+            "Click View, then Standard, to change back.",
+            "Alt + 1 is standard, Alt + 2 is scientific and F1 is Help."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which menu do you click to change the type of calculator?",
+          "options": [
+            {
+              "text": "Edit",
+              "correct": false
+            },
+            {
+              "text": "Help",
+              "correct": false
+            },
+            {
+              "text": "View",
+              "correct": true
+            },
+            {
+              "text": "Start",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The types are on the **View** menu, because you change what you view.",
+            "example": "View, then Scientific.",
+            "retryQ": "Try again: which menu is for copying an answer?",
+            "retryOptions": [
+              {
+                "text": "Edit",
+                "correct": true
+              },
+              {
+                "text": "View",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is the one next to View."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "What does Alt + 1 do?",
+          "options": [
+            {
+              "text": "closes the calculator",
+              "correct": false
+            },
+            {
+              "text": "opens Help",
+              "correct": false
+            },
+            {
+              "text": "switches to scientific",
+              "correct": false
+            },
+            {
+              "text": "switches to standard",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "The first type in the list is Standard, so its number is 1.",
+            "example": "Alt + 1 is standard. Alt + 2 is scientific.",
+            "retryQ": "Try again: which shortcut opens the scientific calculator?",
+            "retryOptions": [
+              {
+                "text": "Alt + 2",
+                "correct": true
+              },
+              {
+                "text": "F1",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: scientific is second in the list."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which key is on the scientific calculator but not on the standard one?",
+          "options": [
+            {
+              "text": "%",
+              "correct": false
+            },
+            {
+              "text": "√",
+              "correct": false
+            },
+            {
+              "text": "x³",
+              "correct": true
+            },
+            {
+              "text": "=",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The scientific calculator has all the everyday keys and extra ones such as x² and x³.",
+            "example": "The standard calculator does have a √ key.",
+            "retryQ": "Try again: which window is wider?",
+            "retryOptions": [
+              {
+                "text": "the scientific calculator",
+                "correct": true
+              },
+              {
+                "text": "the standard calculator",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: more keys need more space."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What does the word default mean?",
+          "a": "What the computer chooses by itself, until you change it."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Explain how to change the calculator on your computer from standard to scientific.",
+          "a": "Click View on the menu bar at the top. Then click Scientific in the list."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "You are on the scientific calculator and your mouse is broken. How do you get back to the standard calculator?",
+          "a": "Hold Alt and press 1."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.3 Switching Between the Different Types of System Calculators",
+          "quizTitle": "3.3 Switching Between the Different Types of System Calculators — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "“Changing the calculator type” always needs two clicks, View and then the type.",
+          "a": "If you must explain it in words, write both steps."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_3_4",
+      "title": "3.4 Using a Standard System Calculator",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "addition",
+              "meaning": "Putting numbers together ➕",
+              "how": "Words: add, plus, total, altogether, sum.",
+              "examples": [
+                "23 + 26 is an **addition**."
+              ]
+            },
+            {
+              "word": "subtraction",
+              "meaning": "Taking one number away from another ➖",
+              "how": "Words: subtract, minus, take away, how many are left.",
+              "examples": [
+                "255 − 44 is a **subtraction**."
+              ]
+            },
+            {
+              "word": "multiplication",
+              "meaning": "Adding the same number many times ✖️",
+              "how": "Words: multiply, times, for each.",
+              "examples": [
+                "12 × 12 is a **multiplication**."
+              ]
+            },
+            {
+              "word": "division",
+              "meaning": "Sharing equally ➗",
+              "how": "Words: divide, share equally, each person gets.",
+              "examples": [
+                "40 ÷ 5 is a **division**."
+              ]
+            },
+            {
+              "word": "estimate",
+              "meaning": "A quick, clever guess",
+              "how": "Round the numbers first.",
+              "examples": [
+                "My **estimate** is about 50."
+              ]
+            },
+            {
+              "word": "asterisk",
+              "meaning": "The star sign (*) that means multiply on a computer",
+              "how": "On the keyboard it is Shift + 8.",
+              "examples": [
+                "Click the **asterisk** to multiply."
+              ]
+            },
+            {
+              "word": "forward slash",
+              "meaning": "The sign (/) that means divide on a computer",
+              "how": "It leans to the right.",
+              "examples": [
+                "Click the **forward slash** to divide."
+              ]
+            },
+            {
+              "word": "round",
+              "meaning": "Change a number to an easier one that is close to it",
+              "how": "5 or more goes up. 4 or less stays.",
+              "examples": [
+                "**Round** 77.23 to 77.2."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Add, subtract, multiply and divide with the standard system calculator.",
+            "Guess the answer first, then check it.",
+            "Choose the right operation for a story sum.",
+            "Say what to do with a long decimal answer."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "The standard calculator does the four main operations. The keys are easy. The hard part is choosing the **right** operation and noticing a **wrong** answer. You will practise all three."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Your friend adds 23 and 26 on a calculator and says the answer is 347 913. How do you know at once that it is wrong?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Four steps for every sum 🪜"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Think",
+              "note": "What must I do: + − × or ÷?"
+            },
+            {
+              "text": "Guess",
+              "note": "About how big will the answer be?"
+            },
+            {
+              "text": "Press",
+              "note": "First number, sign, second number, then ="
+            },
+            {
+              "text": "Check",
+              "note": "Is the answer close to my guess?"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "The calculator is only a tool. It never makes a mistake in the sum, but it cannot see **your** mistake. If you press a wrong key, it gives you the right answer to the wrong sum."
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Think, guess, press, check."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Adding ➕"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click 2 5",
+              "note": "The display shows 25."
+            },
+            {
+              "text": "Click +",
+              "note": "You want to add."
+            },
+            {
+              "text": "Click 3 0",
+              "note": "The display shows 30."
+            },
+            {
+              "text": "Click =",
+              "note": "The answer is 55."
+            }
+          ]
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Add on the computer calculator",
+          "lead": "Click the yellow key each time in the first sum. Then try without help.",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Work out 25 + 30.",
+              "keys": [
+                "2",
+                "5",
+                "+",
+                "3",
+                "0",
+                "="
+              ],
+              "answer": 55,
+              "yes": "✓ Correct! 25 + 30 = 55.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Grade 6A has 32 learners and Grade 6B has 29 learners. How many are there altogether?",
+              "keys": [
+                "3",
+                "2",
+                "+",
+                "2",
+                "9",
+                "="
+              ],
+              "answer": 61,
+              "yes": "✓ Correct! 32 + 29 = 61 learners. A good guess was 30 + 30 = 60."
+            },
+            {
+              "do": "sum",
+              "q": "Count the desks in five classes: 23, 26, 25, 31 and 27.",
+              "keys": [
+                "2",
+                "3",
+                "+",
+                "2",
+                "6",
+                "+",
+                "2",
+                "5",
+                "+",
+                "3",
+                "1",
+                "+",
+                "2",
+                "7",
+                "="
+              ],
+              "answer": 132,
+              "yes": "✓ Correct! There are 132 desks. You can add many numbers before you press =."
+            }
+          ],
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "Use the calculator above. What is 87 + 23 + 44 + 61 + 93?",
+          "number": {
+            "value": 308,
+            "unit": ""
+          },
+          "numberHints": [
+            {
+              "value": 215,
+              "text": "You left out 93. Add all five numbers."
+            },
+            {
+              "value": 264,
+              "text": "You left out 44. Add all five numbers."
+            },
+            {
+              "value": 285,
+              "text": "You left out 23. Add all five numbers."
+            }
+          ],
+          "hint": "Press C first, then add the five numbers one after the other.",
+          "correctNote": "✓ Correct! The total is 308."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Subtracting ➖"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "In subtraction the **order** matters. Put in the number that you take away **from** first."
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click 2 2 0",
+              "note": "Start with the bigger number."
+            },
+            {
+              "text": "Click −",
+              "note": "You want to subtract."
+            },
+            {
+              "text": "Click 3 8",
+              "note": "This is what you take away."
+            },
+            {
+              "text": "Click =",
+              "note": "The answer is 182."
+            }
+          ]
+        },
+        {
+          "id": "cl2",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Subtract",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Work out 220 − 38.",
+              "keys": [
+                "2",
+                "2",
+                "0",
+                "-",
+                "3",
+                "8",
+                "="
+              ],
+              "answer": 182,
+              "yes": "✓ Correct! 220 − 38 = 182.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "The school has 335 chairs. 65 are lent to the hospital. How many are left?",
+              "keys": [
+                "3",
+                "3",
+                "5",
+                "-",
+                "6",
+                "5",
+                "="
+              ],
+              "answer": 270,
+              "yes": "✓ Correct! 335 − 65 = 270 chairs."
+            }
+          ],
+          "replaces": [
+            "fl3"
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "38 − 220 for “take 38 from 220”. The display shows −182.",
+          "correct": "220 − 38 = 182. A minus sign in front of the answer tells you that the numbers are the wrong way round."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Multiplying ✖️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Remember, on a computer the [[asterisk]] (*) means multiply."
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click 1 2",
+              "note": "The first number."
+            },
+            {
+              "text": "Click *",
+              "note": "The asterisk means multiply."
+            },
+            {
+              "text": "Click 1 2",
+              "note": "The second number."
+            },
+            {
+              "text": "Click =",
+              "note": "The answer is 144."
+            }
+          ]
+        },
+        {
+          "id": "cl3",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Multiply",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Work out 12 × 12.",
+              "keys": [
+                "1",
+                "2",
+                "*",
+                "1",
+                "2",
+                "="
+              ],
+              "answer": 144,
+              "yes": "✓ Correct! 12 × 12 = 144.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "The school buys 5 pens for each of its 351 learners. How many pens is that?",
+              "keys": [
+                "3",
+                "5",
+                "1",
+                "*",
+                "5",
+                "="
+              ],
+              "answer": 1755,
+              "yes": "✓ Correct! 351 × 5 = 1 755 pens. A good guess was 350 × 5 = 1 750."
+            }
+          ],
+          "replaces": [
+            "fl4"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "In your book you write 1 755 with a small space. The calculator shows 1755 with no space. It is the same number."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Dividing ➗"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "On a computer the [[forward slash]] (/) means divide. Here too the order matters: put in the number that you **share out** first."
+        },
+        {
+          "id": "fl5",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click 1 0 0",
+              "note": "The number you share out."
+            },
+            {
+              "text": "Click /",
+              "note": "The forward slash means divide."
+            },
+            {
+              "text": "Click 2",
+              "note": "The number you divide by."
+            },
+            {
+              "text": "Click =",
+              "note": "The answer is 50."
+            }
+          ]
+        },
+        {
+          "id": "cl4",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Divide",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Work out 100 ÷ 2.",
+              "keys": [
+                "1",
+                "0",
+                "0",
+                "/",
+                "2",
+                "="
+              ],
+              "answer": 50,
+              "yes": "✓ Correct! 100 ÷ 2 = 50.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "A teacher shares 75 sheets of paper equally among 15 learners. How many does each one get?",
+              "keys": [
+                "7",
+                "5",
+                "/",
+                "1",
+                "5",
+                "="
+              ],
+              "answer": 5,
+              "yes": "✓ Correct! 75 ÷ 15 = 5 sheets each."
+            }
+          ],
+          "replaces": [
+            "fl5"
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 3,
+          "text": "When the answer is a long decimal"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Many divisions do not come out exactly. For 7 569 ÷ 98 the calculator shows **77.2346938776**. You do not copy all of that. [[Round]] it."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Read how many decimal places the question wants. Say it is one: 77.**2**",
+            "Look at the next figure. Here it is 3.",
+            "4 or less: leave it. 5 or more: go up by one. So the answer is **77.2**."
+          ]
+        },
+        {
+          "id": "ti2",
+          "type": "tryit",
+          "q": "984 676 ÷ 564 shows 1745.87943262. Round it to **one** decimal place.",
+          "number": {
+            "value": 1745.9,
+            "unit": ""
+          },
+          "numberHints": [
+            {
+              "value": 1745.8,
+              "text": "Look at the second figure after the point. It is 7, so go up."
+            },
+            {
+              "value": 1746,
+              "text": "That is the nearest whole number. Keep one figure after the point."
+            }
+          ],
+          "hint": "The figure after 8 is 7. Is that 5 or more?",
+          "correctNote": "✓ Correct! 7 is more than 5, so 1745.8 goes up to 1745.9."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Try 5 ÷ 0 on the calculator. It says that you **cannot divide by zero**. Nobody can share 5 sweets among no people."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Which operation? 🤔"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Story sums hide the operation in the words. Look for these."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Words in the question",
+            "Operation"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "altogether, total, in all, sum",
+                "**+** add"
+              ]
+            },
+            {
+              "cells": [
+                "left, difference, how many more, take away",
+                "**−** subtract"
+              ]
+            },
+            {
+              "cells": [
+                "each one gets 6, how many for all; times",
+                "**×** multiply"
+              ]
+            },
+            {
+              "cells": [
+                "share equally, each person gets how many",
+                "**÷** divide"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "A brick costs K4. A builder needs 250 bricks. Which sum gives the total cost?",
+          "options": [
+            {
+              "text": "250 + 4",
+              "correct": false
+            },
+            {
+              "text": "250 − 4",
+              "correct": false
+            },
+            {
+              "text": "250 × 4",
+              "correct": true
+            },
+            {
+              "text": "250 ÷ 4",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! K4 for each of 250 bricks: 250 × 4 = 1 000. The bricks cost K1 000."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Mother shares 40 sweets equally among 5 children. Which keys do you press on a computer?",
+          "options": [
+            {
+              "text": "40 * 5 =",
+              "correct": false
+            },
+            {
+              "text": "40 + 5 =",
+              "correct": false
+            },
+            {
+              "text": "40 - 5 =",
+              "correct": false
+            },
+            {
+              "text": "40 / 5 =",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! / means divide, and 40 ÷ 5 = 8 sweets each."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Guess first, then check 🎯"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "It is easy to press a wrong key. A quick guess, an [[estimate]], catches the mistake."
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "There are 255 learners. Each one needs 6 exercise books. How many books?",
+          "lead": "Guess before you press.",
+          "end": "1 530 is close to 1 500, so you can trust it.",
+          "steps": [
+            {
+              "ask": "Which easy number is close to 255?",
+              "options": [
+                {
+                  "text": "250",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "200",
+                  "correct": false,
+                  "hint": "That is too far away. Try a closer one."
+                },
+                {
+                  "text": "500",
+                  "correct": false,
+                  "hint": "That is double. Try a closer one."
+                }
+              ],
+              "show": "**250** is close to 255 and easy to multiply.",
+              "yes": "✓ Yes."
+            },
+            {
+              "ask": "What is 250 × 6?",
+              "options": [
+                {
+                  "text": "256",
+                  "correct": false,
+                  "hint": "You added. Multiply."
+                },
+                {
+                  "text": "1 500",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "15 000",
+                  "correct": false,
+                  "hint": "One zero too many."
+                }
+              ],
+              "show": "250 × 6 = **1 500**, so the answer must be about 1 500.",
+              "yes": "✓ Yes, that is the estimate."
+            },
+            {
+              "ask": "The calculator shows 153. Can that be right?",
+              "options": [
+                {
+                  "text": "Yes",
+                  "correct": false,
+                  "hint": "The estimate is 1 500. 153 is far too small."
+                },
+                {
+                  "text": "No, a key was missed",
+                  "correct": true,
+                  "hint": ""
+                }
+              ],
+              "show": "No. Somebody pressed 25.5 or left out a figure. Press **C** and do it again: 255 × 6 = **1 530**.",
+              "yes": "✓ Right. 153 is not close to 1 500."
+            }
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Chanda works out 329 × 9 on a calculator. Which answer looks right?",
+          "options": [
+            {
+              "text": "338",
+              "correct": false
+            },
+            {
+              "text": "2 961",
+              "correct": true
+            },
+            {
+              "text": "29 610",
+              "correct": false
+            },
+            {
+              "text": "36",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 300 × 9 = 2 700, so the answer must be a little more than 2 700."
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 3,
+          "text": "The standard calculator works from left to right"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Type 2 + 3 * 4 = on the **standard** calculator. It shows **20**. It does each step as soon as you press the next sign: 2 + 3 = 5, then 5 × 4 = 20. In mathematics we multiply first, so the right answer is 2 + 12 = **14**. The **scientific** calculator shows 14."
+        },
+        {
+          "id": "cl5",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "See it for yourself",
+          "lead": "",
+          "end": "✓ So on a standard calculator, do the multiplication first: 3 * 4 + 2 =",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "On the **standard** calculator press 2 + 3 * 4 =",
+              "keys": [
+                "2",
+                "+",
+                "3",
+                "*",
+                "4",
+                "="
+              ],
+              "answer": 20,
+              "yes": "It shows 20, because it worked from left to right. In mathematics the answer is 14."
+            },
+            {
+              "do": "type",
+              "type": "scientific",
+              "q": "Now switch: click **View**, then **Scientific**.",
+              "yes": "✓ This is the scientific calculator."
+            },
+            {
+              "do": "sum",
+              "q": "Press 2 + 3 * 4 = again.",
+              "keys": [
+                "2",
+                "+",
+                "3",
+                "*",
+                "4",
+                "="
+              ],
+              "answer": 14,
+              "yes": "✓ Now it shows 14. The scientific calculator multiplies first."
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Free practice 🧮"
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "Work these out on the calculator below. Then tap each card to check."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Add",
+            "Subtract"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "1 409 + 7 802",
+                "98 776 − 6 577"
+              ]
+            },
+            {
+              "cells": [
+                "370 + 69 + 727 + 33 + 419 + 4",
+                "702 − 588"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Multiply",
+            "Divide"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "822 × 111",
+                "775 ÷ 25"
+              ]
+            },
+            {
+              "cells": [
+                "60 × 60 × 24",
+                "816 ÷ 17"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cl6",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Your calculator",
+          "lead": "Use it for any sum you like.",
+          "end": "",
+          "replaces": []
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Answers",
+          "q": "The two additions and the two subtractions",
+          "a": "9 211 and 1 622. Then 92 199 and 114."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Answers",
+          "q": "The two multiplications and the two divisions",
+          "a": "91 242 and 86 400. Then 31 and 48. By the way, 86 400 is the number of seconds in one day!"
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Addition",
+              "def": "putting together: +"
+            },
+            {
+              "term": "Subtraction",
+              "def": "taking away: −"
+            },
+            {
+              "term": "Multiplication",
+              "def": "times: * on a computer"
+            },
+            {
+              "term": "Division",
+              "def": "sharing equally: / on a computer"
+            },
+            {
+              "term": "Estimate",
+              "def": "a quick guess with easy numbers"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Think, guess, press, check",
+            "First number, sign, second number, =",
+            "Order matters for − and ÷",
+            "* is multiply, / is divide",
+            "The standard calculator works from left to right"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Enter the first number, click the sign, enter the second number and click =.",
+            "In subtraction and division, the order of the numbers matters.",
+            "Guess first. If the answer is far from your guess, press C and try again.",
+            "Round a long decimal answer."
+          ]
+        },
+        {
+          "id": "h12",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which keys do you press on a computer for 75 ÷ 15?",
+          "options": [
+            {
+              "text": "15 / 75 =",
+              "correct": false
+            },
+            {
+              "text": "75 * 15 =",
+              "correct": false
+            },
+            {
+              "text": "75 / 15 =",
+              "correct": true
+            },
+            {
+              "text": "75 - 15 =",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The number that you share out comes first, then /, then the number you divide by.",
+            "example": "75 sheets for 15 learners: 75 / 15 = 5.",
+            "retryQ": "Try again: which keys give 40 ÷ 5?",
+            "retryOptions": [
+              {
+                "text": "40 / 5 =",
+                "correct": true
+              },
+              {
+                "text": "5 / 40 =",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 40 sweets are shared."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "What is a good estimate for 498 + 303?",
+          "options": [
+            {
+              "text": "about 80",
+              "correct": false
+            },
+            {
+              "text": "about 200",
+              "correct": false
+            },
+            {
+              "text": "about 800",
+              "correct": true
+            },
+            {
+              "text": "about 8 000",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Round each number to an easy one near it, then add.",
+            "example": "498 is close to 500 and 303 is close to 300. 500 + 300 = 800.",
+            "retryQ": "Try again: what is a good estimate for 61 + 38?",
+            "retryOptions": [
+              {
+                "text": "about 100",
+                "correct": true
+              },
+              {
+                "text": "about 20",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 60 + 40."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "The display shows a wrong answer to your sum. What is the most likely reason?",
+          "options": [
+            {
+              "text": "The calculator is broken.",
+              "correct": false
+            },
+            {
+              "text": "The sum is too long.",
+              "correct": false
+            },
+            {
+              "text": "You pressed a wrong key.",
+              "correct": true
+            },
+            {
+              "text": "The computer is off.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A calculator does exactly what you press. It cannot guess what you wanted.",
+            "example": "Press C and enter the sum again, slowly, with your eye on the display.",
+            "retryQ": "Try again: when is the best time to look at the display?",
+            "retryOptions": [
+              {
+                "text": "after each number",
+                "correct": true
+              },
+              {
+                "text": "only after =",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: catch the mistake early."
+          }
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is 255 − 44?",
+          "a": "211"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "There are 61, 57, 53 and 57 learners in four grades. How many is that altogether?",
+          "a": "61 + 57 + 53 + 57 = 228 learners."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "On a standard calculator you press 10 - 2 * 3 =. What does it show, and what is the right answer in mathematics?",
+          "a": "It shows 24, because it works out 10 − 2 = 8 first. The right answer is 10 − 6 = 4."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.4 Using a Standard System Calculator",
+          "quizTitle": "3.4 Using a Standard System Calculator — Practice Quiz",
+          "questionCount": 12
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "When a question shows keys like 351 * 5 =, read * as × and / as ÷ before you look at the choices.",
+          "a": "Then estimate. An estimate helps you to throw out choices that are far too big or far too small."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_3_5",
+      "title": "3.5 Using a Scientific System Calculator",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "square",
+              "meaning": "A number times itself",
+              "how": "5 × 5 is five squared. We write 5².",
+              "examples": [
+                "The **square** of 5 is 25."
+              ]
+            },
+            {
+              "word": "square root",
+              "meaning": "The number that you multiply by itself to get back",
+              "how": "It undoes the square. The sign is √.",
+              "examples": [
+                "The **square root** of 25 is 5."
+              ]
+            },
+            {
+              "word": "cube",
+              "meaning": "A number times itself, and times itself again",
+              "how": "3 × 3 × 3 is three cubed. We write 3³.",
+              "examples": [
+                "The **cube** of 3 is 27."
+              ]
+            },
+            {
+              "word": "cube root",
+              "meaning": "The number that you use three times to get back",
+              "how": "It undoes the cube. The sign is ³√.",
+              "examples": [
+                "The **cube root** of 27 is 3."
+              ]
+            },
+            {
+              "word": "scientific calculator",
+              "meaning": "A calculator that does everyday sums and harder ones",
+              "how": "Open it with View, then Scientific.",
+              "examples": [
+                "Use the **scientific calculator** for cube roots."
+              ]
+            },
+            {
+              "word": "brackets",
+              "meaning": "The signs ( and )",
+              "how": "Work out what is inside them first.",
+              "examples": [
+                "Put 2 + 3 in **brackets**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what square, square root, cube and cube root mean.",
+            "Find each one on the scientific system calculator.",
+            "Tell the four keys x², √, x³ and ³√x apart.",
+            "Check a root by going back."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "The [[scientific calculator]] has keys that the standard one does not have. In Grade 7 you need four jobs from it: squares, square roots, cubes and cube roots. It is easy to mix up the **square** and the **square root**. After this note, you will not."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "A square garden has 5 plants in each row and 5 rows. How many plants is that? Now go backwards: 25 plants in a square. How many in each row?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Squares and cubes: what they mean 🟦"
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-3-5-square-cube.png",
+          "caption": "5 squared is a square with 25 small squares. 3 cubed is a cube with 27 small cubes.",
+          "size": "small"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "We say",
+            "We write",
+            "It means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "5 squared",
+                "5²",
+                "5 × 5 = 25"
+              ]
+            },
+            {
+              "cells": [
+                "3 cubed",
+                "3³",
+                "3 × 3 × 3 = 27"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "5² = 5 × 2 = 10. And 3³ = 3 × 3 = 9.",
+          "correct": "5² = 5 × 5 = 25. And 3³ = 3 × 3 × 3 = 27. The small number tells you **how many times** to write the big one."
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "What is 4³? Work it out in your head: 4 × 4 × 4.",
+          "number": {
+            "value": 64,
+            "unit": ""
+          },
+          "numberHints": [
+            {
+              "value": 12,
+              "text": "That is 4 × 3. Write 4 three times and multiply."
+            },
+            {
+              "value": 16,
+              "text": "That is 4². Multiply by 4 once more."
+            }
+          ],
+          "hint": "4 × 4 = 16. Now 16 × 4.",
+          "correctNote": "✓ Correct! 4 × 4 × 4 = 64."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Roots go backwards ↩️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A root undoes the square or the cube. It takes you back to where you started."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Forwards",
+            "Backwards"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The square of 5 is 25",
+                "The **square root** of 25 is 5"
+              ]
+            },
+            {
+              "cells": [
+                "The cube of 3 is 27",
+                "The **cube root** of 27 is 3"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Square and cube make the number **bigger**. Roots make it **smaller**. (For numbers bigger than 1.)"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "What is the square root of 49?",
+          "options": [
+            {
+              "text": "7",
+              "correct": true
+            },
+            {
+              "text": "24.5",
+              "correct": false
+            },
+            {
+              "text": "98",
+              "correct": false
+            },
+            {
+              "text": "2 401",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 7 × 7 = 49, so the square root of 49 is 7."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "The four keys 🔑"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-3-5-keys.png",
+          "caption": "The keys for square, square root, cube and cube root",
+          "size": "small"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "First enter the **number**. Then click the special key. The answer comes at once, so you do not need =."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 3,
+          "text": "Squares and square roots"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Square of 5",
+              "note": "Click 5, then x². The answer is 25."
+            },
+            {
+              "text": "Square root of 25",
+              "note": "Click 2 5, then √. The answer is 5."
+            }
+          ]
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "scientific",
+          "title": "Squares and square roots",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Find the square of 5. Click 5, then x².",
+              "keys": [
+                "5",
+                "SQR"
+              ],
+              "answer": 25,
+              "yes": "✓ Correct! 5² = 25. The small line shows sqr(5). It is short for square.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Find the square root of 25. Click 2 5, then √.",
+              "keys": [
+                "2",
+                "5",
+                "SQRT"
+              ],
+              "answer": 5,
+              "yes": "✓ Correct! √25 = 5. The small line shows sqrt(25). It is short for square root.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Find the square of 12.",
+              "keys": [
+                "1",
+                "2",
+                "SQR"
+              ],
+              "answer": 144,
+              "yes": "✓ Correct! 12² = 12 × 12 = 144."
+            },
+            {
+              "do": "sum",
+              "q": "Find the square root of 16.",
+              "keys": [
+                "1",
+                "6",
+                "SQRT"
+              ],
+              "answer": 4,
+              "yes": "✓ Correct! 4 × 4 = 16, so √16 = 4."
+            }
+          ],
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "Cubes and cube roots"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Cube of 3",
+              "note": "Click 3, then x³. The answer is 27."
+            },
+            {
+              "text": "Cube root of 8",
+              "note": "Click 8, then ³√x. The answer is 2."
+            }
+          ]
+        },
+        {
+          "id": "cl2",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "scientific",
+          "title": "Cubes and cube roots",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Find the cube of 3. Click 3, then x³.",
+              "keys": [
+                "3",
+                "CUBE"
+              ],
+              "answer": 27,
+              "yes": "✓ Correct! 3³ = 3 × 3 × 3 = 27.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Find the cube root of 8. Click 8, then ³√x.",
+              "keys": [
+                "8",
+                "CBRT"
+              ],
+              "answer": 2,
+              "yes": "✓ Correct! 2 × 2 × 2 = 8, so the cube root of 8 is 2.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Find the cube of 14.",
+              "keys": [
+                "1",
+                "4",
+                "CUBE"
+              ],
+              "answer": 2744,
+              "yes": "✓ Correct! 14 × 14 × 14 = 2 744."
+            },
+            {
+              "do": "sum",
+              "q": "Find the cube root of 125.",
+              "keys": [
+                "1",
+                "2",
+                "5",
+                "CBRT"
+              ],
+              "answer": 5,
+              "yes": "✓ Correct! 5 × 5 × 5 = 125, so the cube root of 125 is 5."
+            }
+          ],
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Some calculators in your hand work the other way round: first √, then the number, then =. Try √ 25 = and 25 √ and see which one gives 5."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which key gives the cube root?",
+          "options": [
+            {
+              "text": "√",
+              "correct": false
+            },
+            {
+              "text": "x²",
+              "correct": false
+            },
+            {
+              "text": "x³",
+              "correct": false
+            },
+            {
+              "text": "³√x",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The small 3 in front of the root sign means cube root."
+        },
+        {
+          "id": "cl3",
+          "type": "calclab",
+          "mode": "keys",
+          "look": "computer",
+          "start": "scientific",
+          "title": "Which key do you need?",
+          "lead": "",
+          "end": "✓ You can tell the four keys apart!",
+          "asks": [
+            {
+              "q": "You want **9 × 9**. Tap the key to press after 9.",
+              "key": "SQR",
+              "yes": "✓ Correct! x² multiplies a number by itself."
+            },
+            {
+              "q": "You want the number that gives **81** when it is multiplied by itself. Tap the key.",
+              "key": "SQRT",
+              "yes": "✓ Correct! √81 = 9."
+            },
+            {
+              "q": "You want **6 × 6 × 6**. Tap the key to press after 6.",
+              "key": "CUBE",
+              "yes": "✓ Correct! 6³ = 216."
+            },
+            {
+              "q": "You want the side of a cube made from **216** small cubes. Tap the key.",
+              "key": "CBRT",
+              "yes": "✓ Correct! The cube root of 216 is 6."
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Check a root by going back 🔁"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "How do you know that the cube root of 216 is 6? Go back: 6 × 6 × 6 = 216. If you land on the number you started with, the root is right."
+        },
+        {
+          "id": "ti2",
+          "type": "tryit",
+          "q": "The cube root of a number is 4. What is the number?",
+          "number": {
+            "value": 64,
+            "unit": ""
+          },
+          "numberHints": [
+            {
+              "value": 12,
+              "text": "Do not multiply by 3. Use 4 three times."
+            },
+            {
+              "value": 16,
+              "text": "That is the square of 4. Cube it."
+            },
+            {
+              "value": 1.587,
+              "text": "Go the other way: cube 4."
+            }
+          ],
+          "hint": "Cube it: 4 × 4 × 4.",
+          "correctNote": "✓ Correct! 4³ = 64, so the cube root of 64 is 4."
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many roots are not whole numbers. The square root of 10 is 3.16227766… Round it, as you learned in note 3.4: **3.16**."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Brackets and order"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "The scientific calculator multiplies and divides **before** it adds and subtracts. If you want the adding done first, use [[brackets]]."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "You click",
+            "Scientific shows"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "2 + 3 * 4 =",
+                "14, because 3 × 4 comes first"
+              ]
+            },
+            {
+              "cells": [
+                "( 2 + 3 ) * 4 =",
+                "20, because the brackets come first"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cl4",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "scientific",
+          "title": "Try the brackets",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Two classes have 32 and 29 learners. Each learner gets 4 books. Work out (32 + 29) × 4.",
+              "keys": [
+                "(",
+                "3",
+                "2",
+                "+",
+                "2",
+                "9",
+                ")",
+                "*",
+                "4",
+                "="
+              ],
+              "answer": 244,
+              "yes": "✓ Correct! 61 learners × 4 books = 244 books."
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Square, x²",
+              "def": "a number times itself"
+            },
+            {
+              "term": "Square root, √",
+              "def": "undoes the square"
+            },
+            {
+              "term": "Cube, x³",
+              "def": "a number used three times"
+            },
+            {
+              "term": "Cube root, ³√",
+              "def": "undoes the cube"
+            },
+            {
+              "term": "Brackets",
+              "def": "work out the inside first"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Number first, then the special key",
+            "x² : 5 gives 25",
+            "√ : 25 gives 5",
+            "x³ : 3 gives 27",
+            "³√x : 8 gives 2",
+            "Check a root by going back"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "The square of a number is the number times itself. The cube uses it three times.",
+            "Roots undo squares and cubes.",
+            "Enter the number first, then click x², √, x³ or ³√x.",
+            "The scientific calculator multiplies before it adds, and brackets come first of all."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "What is the cube root of 64?",
+          "options": [
+            {
+              "text": "4",
+              "correct": true
+            },
+            {
+              "text": "8",
+              "correct": false
+            },
+            {
+              "text": "16",
+              "correct": false
+            },
+            {
+              "text": "192",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The cube root is the number that you use **three** times to make 64.",
+            "example": "4 × 4 × 4 = 64. But 8 × 8 = 64 gives the **square** root.",
+            "retryQ": "Try again: what is the cube root of 27?",
+            "retryOptions": [
+              {
+                "text": "3",
+                "correct": true
+              },
+              {
+                "text": "9",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 3 × 3 × 3."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which keys give the square of 9?",
+          "options": [
+            {
+              "text": "9 then √",
+              "correct": false
+            },
+            {
+              "text": "9 then x²",
+              "correct": true
+            },
+            {
+              "text": "9 then x³",
+              "correct": false
+            },
+            {
+              "text": "2 then 9",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The square key is x with a small 2.",
+            "example": "9 then x² gives 81. 9 then √ gives 3.",
+            "retryQ": "Try again: which keys give the square root of 9?",
+            "retryOptions": [
+              {
+                "text": "9 then √",
+                "correct": true
+              },
+              {
+                "text": "9 then x²",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the answer is smaller than 9."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "The calculator shows cube(3) and 27. What did the learner find?",
+          "options": [
+            {
+              "text": "the cube of 3",
+              "correct": true
+            },
+            {
+              "text": "the cube root of 3",
+              "correct": false
+            },
+            {
+              "text": "the cube root of 27 only",
+              "correct": false
+            },
+            {
+              "text": "3 × 27",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The small line tells you what the calculator did. **cube(3)** means the cube of 3.",
+            "example": "cube(3) is 27. cuberoot(27) is 3.",
+            "retryQ": "Try again: the small line shows sqrt(16). What is the answer?",
+            "retryOptions": [
+              {
+                "text": "4",
+                "correct": true
+              },
+              {
+                "text": "256",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: sqrt means square root."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Find the squares of 3, 9 and 12.",
+          "a": "9, 81 and 144."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Find the cube roots of 64, 125 and 216.",
+          "a": "4, 5 and 6."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Find the cubes of 8, 14 and 23.",
+          "a": "512, 2 744 and 12 167."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.5 Using a Scientific System Calculator",
+          "quizTitle": "3.5 Using a Scientific System Calculator — Practice Quiz",
+          "questionCount": 11
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Read the word twice. “Cube” and “cube root” are different questions, and both answers will be among the choices.",
+          "a": "A quick test: a root is smaller than the number, and a square or a cube is bigger."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_3_6",
+      "title": "3.6 Working Out Percentages on a Calculator",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "percentage",
+              "meaning": "A part of something, counted out of 100",
+              "how": "The sign is %. Per cent means out of 100.",
+              "examples": [
+                "I got 80 **per cent** in the test."
+              ]
+            },
+            {
+              "word": "out of",
+              "meaning": "The words between a part and the whole",
+              "how": "32 out of 40 means 32 marks from a possible 40.",
+              "examples": [
+                "32 **out of** 40"
+              ]
+            },
+            {
+              "word": "whole",
+              "meaning": "All of it",
+              "how": "It is always 100%.",
+              "examples": [
+                "The **whole** test was 40 marks."
+              ]
+            },
+            {
+              "word": "discount",
+              "meaning": "Money taken off the price",
+              "how": "You pay less.",
+              "examples": [
+                "The shop gives a **discount** of 15%."
+              ]
+            },
+            {
+              "word": "compare",
+              "meaning": "Look at two things to see which is bigger or better",
+              "how": "Percentages make it easy.",
+              "examples": [
+                "**Compare** your two test marks."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what a percentage is.",
+            "Turn a mark into a percentage on any calculator.",
+            "Use the % key, and know why to be careful with it.",
+            "Work out a percentage of an amount, like a discount."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "You got 32 out of 40 in one test and 13 out of 20 in another. Which one was better? It is hard to see, because the tests are not the same size. A [[percentage]] makes them both out of 100. Then it is easy to [[compare]]."
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What is a percentage? 💯"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "**Per cent** means **out of 100**. So 80% means 80 out of every 100."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-3-6-bar.png",
+          "caption": "32 marks out of 40 fill the same part of the bar as 80 out of 100.",
+          "size": "small"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Percentage",
+            "How much is that?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "100%",
+                "all of it"
+              ]
+            },
+            {
+              "cells": [
+                "50%",
+                "half of it"
+              ]
+            },
+            {
+              "cells": [
+                "25%",
+                "a quarter of it"
+              ]
+            },
+            {
+              "cells": [
+                "0%",
+                "none of it"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Half of the class walks to school. What percentage is that?",
+          "options": [
+            {
+              "text": "5%",
+              "correct": false
+            },
+            {
+              "text": "20%",
+              "correct": false
+            },
+            {
+              "text": "50%",
+              "correct": true
+            },
+            {
+              "text": "100%",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Half of 100 is 50."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "From a mark to a percentage ✏️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "This way works on **every** calculator: in your hand, on a computer and on a phone."
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Part ÷ whole × 100"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Click 3 2",
+              "note": "This is your mark, the part."
+            },
+            {
+              "text": "Click / then 4 0 then =",
+              "note": "This is the whole. The display shows 0.8."
+            },
+            {
+              "text": "Click * then 1 0 0 then =",
+              "note": "The display shows 80. You got 80%."
+            }
+          ]
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Your mark as a percentage",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "You get 32 out of 40 in a test. What percentage is that?",
+              "keys": [
+                "3",
+                "2",
+                "/",
+                "4",
+                "0",
+                "=",
+                "*",
+                "1",
+                "0",
+                "0",
+                "="
+              ],
+              "answer": 80,
+              "yes": "✓ Correct! 32 out of 40 is **80%**.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Now the other test: 13 out of 20.",
+              "keys": [
+                "1",
+                "3",
+                "/",
+                "2",
+                "0",
+                "=",
+                "*",
+                "1",
+                "0",
+                "0",
+                "="
+              ],
+              "answer": 65,
+              "yes": "✓ Correct! 13 out of 20 is **65%**. So 32 out of 40 was the better mark."
+            },
+            {
+              "do": "sum",
+              "q": "Your friend gets 48 out of 60.",
+              "keys": [
+                "4",
+                "8",
+                "/",
+                "6",
+                "0",
+                "=",
+                "*",
+                "1",
+                "0",
+                "0",
+                "="
+              ],
+              "answer": 80,
+              "yes": "✓ Correct! 48 out of 60 is 80%, the same as 32 out of 40!"
+            }
+          ],
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "40 ÷ 32 × 100 = 125. “I got 125% in my test!”",
+          "correct": "Put **your mark** first: 32 ÷ 40 × 100 = 80. A test mark can never be more than 100%."
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "You save K5 out of every K10 that you get. What percentage do you save?",
+          "number": {
+            "value": 50,
+            "unit": "%"
+          },
+          "numberHints": [
+            {
+              "value": 2,
+              "text": "That is 10 ÷ 5. Put the part, 5, first."
+            },
+            {
+              "value": 0.5,
+              "text": "Good start. Now multiply by 100."
+            },
+            {
+              "value": 200,
+              "text": "Put the part, 5, first."
+            }
+          ],
+          "hint": "5 ÷ 10 × 100",
+          "correctNote": "✓ Correct! 5 out of 10 is half, so it is 50%."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 3,
+          "text": "When it does not come out exactly"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "22 out of 30 gives 73.333333… Round it to a whole number: **73%**. For 26 out of 35 you see 74.285714…, so it is **74%**."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "The % key ⚠️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many standard calculators have a **%** key that saves you some presses. Try 5 out of 10:"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Press 5 ÷ 1 0",
+              "note": "Do not press = here."
+            },
+            {
+              "text": "Press %",
+              "note": "The display shows 50. That is 50%."
+            }
+          ]
+        },
+        {
+          "id": "cl2",
+          "type": "calclab",
+          "mode": "use",
+          "look": "pocket",
+          "start": "standard",
+          "title": "The quick way",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "What percentage is 5 out of 10? Press 5 ÷ 10 and then %.",
+              "keys": [
+                "5",
+                "/",
+                "1",
+                "0",
+                "PCT"
+              ],
+              "answer": 50,
+              "yes": "✓ Correct! It is 50%. The % key did the “× 100” for you.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "What percentage is 24 out of 40? Use the % key.",
+              "keys": [
+                "2",
+                "4",
+                "/",
+                "4",
+                "0",
+                "PCT"
+              ],
+              "answer": 60,
+              "yes": "✓ Correct! 24 out of 40 is 60%."
+            }
+          ],
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Be careful.** The % key does not work in the same way on every calculator. Some show the answer at once, and some need = as well. The older computer calculator in your textbook can give a different number."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Test your calculator first with 5 ÷ 10 %. If you do not see 50, use part ÷ whole × 100. That way always works."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "A percentage of an amount 🏷️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Shops use percentages for a [[discount]]. A shirt costs K200 and the discount is 15%. How much money comes off?"
+        },
+        {
+          "id": "ki2",
+          "type": "keyidea",
+          "text": "Amount × percentage ÷ 100"
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "200 × 15 ÷ 100 =",
+              "note": "The discount is K30."
+            },
+            {
+              "text": "200 − 30 =",
+              "note": "You pay K170."
+            }
+          ]
+        },
+        {
+          "id": "cl3",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "Work out a discount",
+          "lead": "",
+          "end": "",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Find 15% of K200.",
+              "keys": [
+                "2",
+                "0",
+                "0",
+                "*",
+                "1",
+                "5",
+                "/",
+                "1",
+                "0",
+                "0",
+                "="
+              ],
+              "answer": 30,
+              "yes": "✓ Correct! The discount is K30.",
+              "show": true
+            },
+            {
+              "do": "sum",
+              "q": "Take the discount off the price: 200 − 30.",
+              "keys": [
+                "2",
+                "0",
+                "0",
+                "-",
+                "3",
+                "0",
+                "="
+              ],
+              "answer": 170,
+              "yes": "✓ Correct! You pay K170."
+            },
+            {
+              "do": "sum",
+              "q": "Cement costs K180 a bag. The hardware store gives 10% off. How much is the discount?",
+              "keys": [
+                "1",
+                "8",
+                "0",
+                "*",
+                "1",
+                "0",
+                "/",
+                "1",
+                "0",
+                "0",
+                "="
+              ],
+              "answer": 18,
+              "yes": "✓ Correct! The discount is K18, so a bag costs K162."
+            }
+          ],
+          "replaces": [
+            "fl3"
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "A school has 300 learners. 40% of them are in Grade 7. Which keys give the number of Grade 7 learners?",
+          "options": [
+            {
+              "text": "300 / 40 * 100 =",
+              "correct": false
+            },
+            {
+              "text": "300 * 40 / 100 =",
+              "correct": true
+            },
+            {
+              "text": "40 / 300 =",
+              "correct": false
+            },
+            {
+              "text": "300 - 40 =",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 300 × 40 ÷ 100 = 120 learners."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Per cent (%)",
+              "def": "out of 100"
+            },
+            {
+              "term": "Part",
+              "def": "the piece you have, like your mark"
+            },
+            {
+              "term": "Whole",
+              "def": "all of it, like the full marks"
+            },
+            {
+              "term": "Discount",
+              "def": "money taken off the price"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Per cent means out of 100",
+            "Part ÷ whole × 100",
+            "Your mark goes first",
+            "Amount × percentage ÷ 100 for a discount",
+            "Test the % key before you trust it"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A percentage is a part out of 100.",
+            "Part ÷ whole × 100 works on every calculator.",
+            "The % key is quicker, but calculators differ, so test it first.",
+            "For a percentage of an amount, use amount × percentage ÷ 100."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which keys turn 17 out of 20 into a percentage?",
+          "options": [
+            {
+              "text": "17 / 20 * 100 =",
+              "correct": true
+            },
+            {
+              "text": "20 / 17 * 100 =",
+              "correct": false
+            },
+            {
+              "text": "17 * 20 / 100 =",
+              "correct": false
+            },
+            {
+              "text": "17 + 20 =",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The part comes first, then the whole, then times 100.",
+            "example": "17 / 20 = 0.85, and 0.85 × 100 = 85.",
+            "retryQ": "Try again: which keys are right for 7 out of 25?",
+            "retryOptions": [
+              {
+                "text": "7 / 25 * 100 =",
+                "correct": true
+              },
+              {
+                "text": "25 / 7 * 100 =",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 7 is the mark."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "What is 21 out of 30 as a percentage?",
+          "options": [
+            {
+              "text": "21%",
+              "correct": false
+            },
+            {
+              "text": "51%",
+              "correct": false
+            },
+            {
+              "text": "70%",
+              "correct": true
+            },
+            {
+              "text": "143%",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Divide the part by the whole, then multiply by 100.",
+            "example": "21 / 30 = 0.7, and 0.7 × 100 = 70.",
+            "retryQ": "Try again: what is 14 out of 35?",
+            "retryOptions": [
+              {
+                "text": "40%",
+                "correct": true
+              },
+              {
+                "text": "250%",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a mark cannot be more than 100%."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "A bag costs K300. The discount is 10%. How much money comes off?",
+          "options": [
+            {
+              "text": "K3",
+              "correct": false
+            },
+            {
+              "text": "K10",
+              "correct": false
+            },
+            {
+              "text": "K30",
+              "correct": true
+            },
+            {
+              "text": "K270",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Multiply the amount by the percentage and divide by 100.",
+            "example": "300 × 10 ÷ 100 = 30.",
+            "retryQ": "Try again: how much do you pay for the bag?",
+            "retryOptions": [
+              {
+                "text": "K270",
+                "correct": true
+              },
+              {
+                "text": "K30",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: take the discount off the price."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What percentage is 16 out of 25?",
+          "a": "16 ÷ 25 × 100 = 64, so 64%."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 25 out of 40, 7 out of 15 and 26 out of 35. Round to a whole number.",
+          "a": "62.5 is 63%, 46.67 is 47% and 74.29 is 74%."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A radio costs K450. The shop takes 20% off. What do you pay?",
+          "a": "The discount is 450 × 20 ÷ 100 = K90. You pay K360."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.6 Working Out Percentages on a Calculator",
+          "quizTitle": "3.6 Working Out Percentages on a Calculator — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Put the learner’s mark first and the full marks second.",
+          "a": "If your percentage for a test is more than 100, the two numbers are the wrong way round."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_3_7",
+      "title": "3.7 Copying from the Calculator to Word",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "Word",
+              "meaning": "A program for typing letters, reports and stories 📄",
+              "how": "Its full name is Microsoft Word, or MS Word.",
+              "examples": [
+                "Type your report in **Word**."
+              ]
+            },
+            {
+              "word": "document",
+              "meaning": "Something that you type and keep on a computer",
+              "how": "A letter is a document. So is a report.",
+              "examples": [
+                "Open your Word **document**."
+              ]
+            },
+            {
+              "word": "copy",
+              "meaning": "Make a second one, and leave the first where it is",
+              "how": "The computer keeps it for you until you paste.",
+              "examples": [
+                "**Copy** the answer."
+              ]
+            },
+            {
+              "word": "paste",
+              "meaning": "Put in what you copied",
+              "how": "It goes where the cursor is.",
+              "examples": [
+                "**Paste** the answer in the report."
+              ]
+            },
+            {
+              "word": "cursor",
+              "meaning": "The small line that blinks where you type",
+              "how": "Click to move it.",
+              "examples": [
+                "Put the **cursor** after the word total."
+              ]
+            },
+            {
+              "word": "right-click",
+              "meaning": "Press the button on the right side of the mouse",
+              "how": "A small menu opens.",
+              "examples": [
+                "**Right-click** and choose Paste."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Copy an answer from the system calculator.",
+            "Paste it into a Word document.",
+            "Use Ctrl + C and Ctrl + V.",
+            "Say why copying is safer than typing the number again."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "You worked out a long answer on the computer calculator. Now you need it in your report. You can type it again, but one wrong figure spoils everything. It is better to **copy** it. The syllabus asks you to know how."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Read this number once, look away, and write it down: 330956928. Did you get every figure right?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Copy and paste: what they do 📋"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "To [[copy]] is to make a second one. The answer stays on the calculator, and the computer also remembers it. To [[paste]] is to put it in a new place."
+        },
+        {
+          "id": "se1",
+          "type": "startend",
+          "start": "the calculator",
+          "end": "the Word document"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "After you copy an answer from the calculator, what happens to the answer on the display?",
+          "options": [
+            {
+              "text": "It becomes zero.",
+              "correct": false
+            },
+            {
+              "text": "It disappears.",
+              "correct": false
+            },
+            {
+              "text": "It moves to Word.",
+              "correct": false
+            },
+            {
+              "text": "It stays there.",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Copying makes a second one. The first stays where it is."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Do it step by step 🖱"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A school has 349 girls and 722 boys. You want the total in your report."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-3-7-copy-paste.png",
+          "caption": "Edit, then Copy on the calculator. Right-click, then Paste in Word.",
+          "size": "small"
+        },
+        {
+          "id": "cl1",
+          "type": "calclab",
+          "mode": "use",
+          "look": "computer",
+          "start": "standard",
+          "title": "From the calculator to Word",
+          "lead": "",
+          "end": "✓ You can now copy an answer from the calculator to Word.",
+          "tasks": [
+            {
+              "do": "sum",
+              "q": "Work out 349 + 722.",
+              "keys": [
+                "3",
+                "4",
+                "9",
+                "+",
+                "7",
+                "2",
+                "2",
+                "="
+              ],
+              "answer": 1071,
+              "yes": "✓ Correct! The answer is 1 071. Leave it on the display.",
+              "show": true
+            },
+            {
+              "do": "copy",
+              "answer": 1071,
+              "q": "Click **Edit** on the menu bar, then click **Copy**.",
+              "yes": "✓ Copied! You see no change, but the computer now remembers 1071."
+            },
+            {
+              "do": "paste",
+              "q": "Go to the Word document under the calculator. Right-click on the page (here, just tap it), then click **Paste**.",
+              "yes": "✓ Pasted! The answer is in your report, with no typing mistake."
+            }
+          ],
+          "word": "All the learners:",
+          "replaces": [
+            "img1"
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Do the sum",
+              "note": "Get the answer on the display."
+            },
+            {
+              "text": "Click Edit, then Copy",
+              "note": "Edit is on the menu bar of the calculator."
+            },
+            {
+              "text": "Go to the Word document",
+              "note": "Click where you want the answer, so that the cursor blinks there."
+            },
+            {
+              "text": "Right-click, then click Paste",
+              "note": "The answer comes in at the cursor."
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Sum → Edit → Copy → Word → right-click → Paste"
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which menu of the calculator has Copy in it?",
+          "options": [
+            {
+              "text": "Edit",
+              "correct": true
+            },
+            {
+              "text": "Help",
+              "correct": false
+            },
+            {
+              "text": "Start",
+              "correct": false
+            },
+            {
+              "text": "View",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Edit is for copying. View changes the type of calculator."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Where does the answer go when you paste it?",
+          "options": [
+            {
+              "text": "At the top of the page",
+              "correct": false
+            },
+            {
+              "text": "At the bottom of the page",
+              "correct": false
+            },
+            {
+              "text": "Where the cursor is",
+              "correct": true
+            },
+            {
+              "text": "Back to the calculator",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! So put the cursor in the right place before you paste."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Pasting without clicking in the document first. The number lands in the wrong place.",
+          "correct": "Click where you want the answer. See the cursor blink there. Then paste."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "With the keyboard ⌨️"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Press",
+            "What happens"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Ctrl + C**",
+                "copies the answer"
+              ]
+            },
+            {
+              "cells": [
+                "**Ctrl + V**",
+                "pastes it"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Hold down **Ctrl**, press the letter once, and let go of both. These two shortcuts work in nearly every program, so they are worth learning."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "C is for Copy. V is right next to C on the keyboard."
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Which keys paste an answer into a document?",
+          "options": [
+            {
+              "text": "Alt + 1",
+              "correct": false
+            },
+            {
+              "text": "Ctrl + C",
+              "correct": false
+            },
+            {
+              "text": "Ctrl + V",
+              "correct": true
+            },
+            {
+              "text": "F1",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Ctrl + C copies and Ctrl + V pastes."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Newer computers and phones 📱"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "The calculator on Windows 10 and 11 has no Edit menu. Use **Ctrl + C**, or right-click on the answer and choose **Copy**."
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "On many smartphones, press the answer and hold your finger on it until **Copy** comes up. Then hold your finger on the page and choose **Paste**."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Copy",
+              "def": "make a second one, and leave the first"
+            },
+            {
+              "term": "Paste",
+              "def": "put in what you copied"
+            },
+            {
+              "term": "Cursor",
+              "def": "the blinking line where you type"
+            },
+            {
+              "term": "Edit",
+              "def": "the menu with Copy in it"
+            },
+            {
+              "term": "Document",
+              "def": "something you type and keep"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Edit → Copy on the calculator",
+            "Click in Word, right-click → Paste",
+            "Ctrl + C copies",
+            "Ctrl + V pastes",
+            "Copying stops typing mistakes"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Do the sum, click Edit and then Copy.",
+            "Click in the Word document, right-click and click Paste.",
+            "Ctrl + C copies and Ctrl + V pastes.",
+            "Copying is quicker than typing, and no figure gets lost."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which is the right order?",
+          "options": [
+            {
+              "text": "Copy, do the sum, paste",
+              "correct": false
+            },
+            {
+              "text": "Do the sum, copy, paste",
+              "correct": true
+            },
+            {
+              "text": "Paste, copy, do the sum",
+              "correct": false
+            },
+            {
+              "text": "Do the sum, paste, copy",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "You need an answer before you can copy it, and you need a copy before you can paste it.",
+            "example": "349 + 722 = 1 071, then Edit and Copy, then Paste in Word.",
+            "retryQ": "Try again: what do you do just before you paste?",
+            "retryOptions": [
+              {
+                "text": "Click where you want the answer",
+                "correct": true
+              },
+              {
+                "text": "Close Word",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the answer goes where the cursor is."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "What does Ctrl + C do?",
+          "options": [
+            {
+              "text": "closes the window",
+              "correct": false
+            },
+            {
+              "text": "clears the display",
+              "correct": false
+            },
+            {
+              "text": "copies",
+              "correct": true
+            },
+            {
+              "text": "changes the type",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The letter C stands for copy.",
+            "example": "Ctrl + C copies. Ctrl + V pastes.",
+            "retryQ": "Try again: which keys paste?",
+            "retryOptions": [
+              {
+                "text": "Ctrl + V",
+                "correct": true
+              },
+              {
+                "text": "Ctrl + C",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is the key next to C."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Why is it better to copy a long answer than to type it again?",
+          "options": [
+            {
+              "text": "It changes the answer.",
+              "correct": false
+            },
+            {
+              "text": "It is safer, because no figure is typed wrongly.",
+              "correct": true
+            },
+            {
+              "text": "It makes the number bigger.",
+              "correct": false
+            },
+            {
+              "text": "It switches the calculator off.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "When we type a long number, it is easy to leave out or swap a figure.",
+            "example": "330 956 928 has nine figures. Copying keeps all nine.",
+            "retryQ": "Try again: which tool puts the copied number in Word?",
+            "retryOptions": [
+              {
+                "text": "Paste",
+                "correct": true
+              },
+              {
+                "text": "Print",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it comes after Copy."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is 73 + 144? Say how you would put the answer into Word.",
+          "a": "217. Click Edit, then Copy. Then right-click in Word and click Paste."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Explain how to copy information from the calculator to an MS Word document.",
+          "a": "1. Click Edit on the calculator and click Copy. 2. Go to the Word document and click where you want the answer. 3. Right-click and click Paste."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "You copy 217, and then you copy 327. What comes in when you paste?",
+          "a": "327. The computer remembers only the last thing that you copied."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.7 Copying from the Calculator to Word",
+          "quizTitle": "3.7 Copying from the Calculator to Word — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "“Explain how to copy from the calculator to Word” needs three steps.",
+          "a": "They are: Edit and Copy, go to the document, right-click and Paste."
+        }
+      ]
+    },
+    {
       "seedKey": "g7tech_n_1_1",
       "title": "1.1 Isometric and Orthographic Drawing",
       "subject": "Technology Studies",
@@ -51389,6 +56784,920 @@
         ],
         "answer": 1,
         "explanation": "Past papers show the types of questions, so you can practise them.",
+        "image": ""
+      }
+    ],
+    "3.1 System Calculation: Types and Keys": [
+      {
+        "q": "A calculator is a device used to ...",
+        "options": [
+          "draw solids.",
+          "perform mathematical operations.",
+          "print documents.",
+          "store files."
+        ],
+        "answer": 1,
+        "explanation": "A calculator works out sums, which are mathematical operations.",
+        "image": ""
+      },
+      {
+        "q": "The calculator that is built into a computer is called a ... calculator.",
+        "options": [
+          "bead",
+          "pocket",
+          "solar",
+          "system"
+        ],
+        "answer": 3,
+        "explanation": "It is part of the computer system, so it is the system calculator.",
+        "image": ""
+      },
+      {
+        "q": "The two types of system calculators are ...",
+        "options": [
+          "abacus and phone.",
+          "large and small.",
+          "pocket and solar.",
+          "standard and scientific."
+        ],
+        "answer": 3,
+        "explanation": "A system calculator can be standard or scientific.",
+        "image": ""
+      },
+      {
+        "q": "Which statement about the two calculators is correct?",
+        "options": [
+          "A is scientific and B is standard.",
+          "A is standard and B is scientific.",
+          "Both are scientific.",
+          "Both are standard."
+        ],
+        "answer": 0,
+        "explanation": "A has many extra keys, like sin, log and x², so it is scientific. B has the few keys of a standard calculator.",
+        "image": "q_g7tech_calc_types.jpg"
+      },
+      {
+        "q": "What is the function of key A?",
+        "options": [
+          "Add",
+          "Clear entry",
+          "Divide",
+          "Multiply"
+        ],
+        "answer": 2,
+        "explanation": "Key A is the forward slash (/). On a computer it means divide.",
+        "image": "q_g7tech_calc_keys.png"
+      },
+      {
+        "q": "Which key is used to multiply?",
+        "options": [
+          "A",
+          "B",
+          "D",
+          "E"
+        ],
+        "answer": 3,
+        "explanation": "Key E is the asterisk (*). On a computer it means multiply.",
+        "image": "q_g7tech_calc_keys.png"
+      },
+      {
+        "q": "What is the function of key C?",
+        "options": [
+          "Clears the last number entered",
+          "Closes the calculator",
+          "Copies the answer",
+          "Changes the calculator type"
+        ],
+        "answer": 0,
+        "explanation": "CE means Clear Entry. It clears only the last number.",
+        "image": "q_g7tech_calc_keys.png"
+      },
+      {
+        "q": "Which letter shows the display?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "explanation": "The display is the small screen that shows the numbers.",
+        "image": "q_g7tech_calc_parts.jpg"
+      },
+      {
+        "q": "Part D makes power from light. What is it called?",
+        "options": [
+          "Battery cover",
+          "Display",
+          "Memory key",
+          "Solar panel"
+        ],
+        "answer": 3,
+        "explanation": "A solar panel makes electricity from light.",
+        "image": "q_g7tech_calc_parts.jpg"
+      },
+      {
+        "q": "Which memory key shows the number that is kept in memory?",
+        "options": [
+          "MC",
+          "MR",
+          "MS",
+          "M+"
+        ],
+        "answer": 1,
+        "explanation": "MR means Memory Recall. Recall means bring it back.",
+        "image": ""
+      },
+      {
+        "q": "Which of the following is NOT an operation on a standard calculator?",
+        "options": [
+          "Addition",
+          "Division",
+          "Printing",
+          "Subtraction"
+        ],
+        "answer": 2,
+        "explanation": "The four main operations are addition, subtraction, multiplication and division.",
+        "image": ""
+      },
+      {
+        "q": "Which old tool uses beads that slide to do sums?",
+        "options": [
+          "Abacus",
+          "Keyboard",
+          "Protractor",
+          "T-square"
+        ],
+        "answer": 0,
+        "explanation": "An abacus is a frame with beads. People used it long before modern calculators.",
+        "image": ""
+      }
+    ],
+    "3.2 Opening a Calculator in a Computer": [
+      {
+        "q": "Which of the following is the correct order for opening the system calculator?",
+        "options": [
+          "Accessories, Start, Calculator, All Programs",
+          "Start, Accessories, Calculator, All Programs",
+          "Start, All Programs, Accessories, Calculator",
+          "Start, Calculator, All Programs, Accessories"
+        ],
+        "answer": 2,
+        "explanation": "Click Start, then All Programs, then Accessories, then Calculator.",
+        "image": ""
+      },
+      {
+        "q": "The calculator on an older computer is found in the ... folder.",
+        "options": [
+          "Accessories",
+          "Documents",
+          "Games",
+          "Startup"
+        ],
+        "answer": 0,
+        "explanation": "Accessories holds small programs such as Calculator, Notepad and Paint.",
+        "image": ""
+      },
+      {
+        "q": "The first thing to click when you want to open the system calculator is ...",
+        "options": [
+          "Accessories.",
+          "All Programs.",
+          "Edit.",
+          "Start."
+        ],
+        "answer": 3,
+        "explanation": "Everything begins at the Start button.",
+        "image": ""
+      },
+      {
+        "q": "Which of the following is NOT found in Accessories?",
+        "options": [
+          "Calculator",
+          "Mouse",
+          "Notepad",
+          "Paint"
+        ],
+        "answer": 1,
+        "explanation": "A mouse is a part of the computer that you can touch. It is not a program.",
+        "image": ""
+      },
+      {
+        "q": "John clicks Start and types “calculator”. Which part of the computer screen is he using?",
+        "options": [
+          "Display",
+          "Search box",
+          "Title bar",
+          "View menu"
+        ],
+        "answer": 1,
+        "explanation": "He types what he wants to find in the search box.",
+        "image": ""
+      },
+      {
+        "q": "Which key switches the number keypad on?",
+        "options": [
+          "Caps Lock",
+          "Esc",
+          "F1",
+          "Num Lock"
+        ],
+        "answer": 3,
+        "explanation": "Num Lock switches the number keypad on and off.",
+        "image": ""
+      },
+      {
+        "q": "Where is the number keypad on many keyboards?",
+        "options": [
+          "At the top",
+          "In the middle",
+          "On the left",
+          "On the right"
+        ],
+        "answer": 3,
+        "explanation": "It is the block of number keys on the right-hand side.",
+        "image": ""
+      },
+      {
+        "q": "The asterisk (*) is typed by pressing ...",
+        "options": [
+          "Alt + 2.",
+          "Ctrl + C.",
+          "Shift + 8.",
+          "Shift + 5."
+        ],
+        "answer": 2,
+        "explanation": "Hold the Shift key and press 8.",
+        "image": ""
+      },
+      {
+        "q": "What happens when you click X at the top right of the calculator window?",
+        "options": [
+          "It closes the calculator.",
+          "It clears the last number.",
+          "It multiplies.",
+          "It opens Help."
+        ],
+        "answer": 0,
+        "explanation": "X closes the window. To multiply on a computer you use *.",
+        "image": ""
+      },
+      {
+        "q": "Which way of opening the calculator works on both old and new computers?",
+        "options": [
+          "Clicking Accessories",
+          "Clicking Games",
+          "Pressing Num Lock",
+          "Typing calculator in the search box"
+        ],
+        "answer": 3,
+        "explanation": "New computers have no Accessories folder for it, but search works on both.",
+        "image": ""
+      }
+    ],
+    "3.3 Switching Between the Different Types of System Calculators": [
+      {
+        "q": "To change a standard calculator to a scientific calculator, click ...",
+        "options": [
+          "Edit, then Scientific.",
+          "Help, then Scientific.",
+          "Start, then Scientific.",
+          "View, then Scientific."
+        ],
+        "answer": 3,
+        "explanation": "The list of calculator types is in the View menu.",
+        "image": ""
+      },
+      {
+        "q": "Which letter shows the menu that changes the type of calculator?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 0,
+        "explanation": "A is the View menu. The calculator types are in it.",
+        "image": "q_g7tech_calc_menus.png"
+      },
+      {
+        "q": "Which letter shows the menu that is used to copy an answer?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 1,
+        "explanation": "B is the Edit menu. Copy is in it.",
+        "image": "q_g7tech_calc_menus.png"
+      },
+      {
+        "q": "Which shortcut switches the calculator to standard?",
+        "options": [
+          "Alt + 1",
+          "Alt + 2",
+          "Ctrl + V",
+          "Shift + 8"
+        ],
+        "answer": 0,
+        "explanation": "Standard is the first type, so the shortcut is Alt + 1.",
+        "image": ""
+      },
+      {
+        "q": "Pressing Alt + 2 in the calculator window ...",
+        "options": [
+          "closes the window.",
+          "copies the answer.",
+          "opens the scientific calculator.",
+          "switches the computer off."
+        ],
+        "answer": 2,
+        "explanation": "Alt + 2 switches to the scientific calculator.",
+        "image": ""
+      },
+      {
+        "q": "Which key opens Calculator Help?",
+        "options": [
+          "Enter",
+          "Esc",
+          "F1",
+          "Num Lock"
+        ],
+        "answer": 2,
+        "explanation": "F1 opens Help.",
+        "image": ""
+      },
+      {
+        "q": "The row of words View, Edit and Help is called the ...",
+        "options": [
+          "display.",
+          "keypad.",
+          "menu bar.",
+          "search box."
+        ],
+        "answer": 2,
+        "explanation": "The menu bar is at the top of the window, just above the display.",
+        "image": ""
+      },
+      {
+        "q": "Mutale sees the keys x², x³ and log. Which calculator is open?",
+        "options": [
+          "Abacus",
+          "Pocket",
+          "Scientific",
+          "Standard"
+        ],
+        "answer": 2,
+        "explanation": "Only the scientific calculator has keys such as x³ and log.",
+        "image": ""
+      },
+      {
+        "q": "Which calculator opens when you start the program is decided by the ...",
+        "options": [
+          "default.",
+          "display.",
+          "mouse.",
+          "printer."
+        ],
+        "answer": 0,
+        "explanation": "The default is what the computer chooses by itself.",
+        "image": ""
+      },
+      {
+        "q": "On a computer with Windows 11, how do you find the scientific calculator?",
+        "options": [
+          "Click the three lines, then Scientific",
+          "Click X, then Scientific",
+          "Press CE two times",
+          "Press Num Lock"
+        ],
+        "answer": 0,
+        "explanation": "The three lines (☰) at the top left open the list of types.",
+        "image": ""
+      }
+    ],
+    "3.4 Using a Standard System Calculator": [
+      {
+        "q": "Which keys are pressed to work out 100 ÷ 2 on a computer calculator?",
+        "options": [
+          "100 * 2 =",
+          "100 - 2 =",
+          "100 / 2 =",
+          "2 / 100 ="
+        ],
+        "answer": 2,
+        "explanation": "The forward slash (/) means divide, and 100 is the number that is shared out.",
+        "image": ""
+      },
+      {
+        "q": "What answer will the display show after pressing 12 * 12 = ?",
+        "options": [
+          "1",
+          "24",
+          "132",
+          "144"
+        ],
+        "answer": 3,
+        "explanation": "The asterisk (*) means multiply. 12 × 12 = 144.",
+        "image": ""
+      },
+      {
+        "q": "There are 335 chairs in a school and 65 are lent to the hospital. How many chairs are left?",
+        "options": [
+          "270",
+          "280",
+          "300",
+          "400"
+        ],
+        "answer": 0,
+        "explanation": "335 − 65 = 270.",
+        "image": ""
+      },
+      {
+        "q": "A school buys 6 exercise books for each of its 255 learners. How many books does it buy?",
+        "options": [
+          "249",
+          "261",
+          "1 530",
+          "15 300"
+        ],
+        "answer": 2,
+        "explanation": "255 × 6 = 1 530. An estimate is 250 × 6 = 1 500.",
+        "image": ""
+      },
+      {
+        "q": "Which step comes first when you use a calculator to solve a problem?",
+        "options": [
+          "Copy the answer",
+          "Press =",
+          "Press the sign",
+          "Think about what to work out"
+        ],
+        "answer": 3,
+        "explanation": "First think about the operation that you need. Then guess, press and check.",
+        "image": ""
+      },
+      {
+        "q": "Bwalya presses 87 + 23 = and sees 64. What did he do wrong?",
+        "options": [
+          "He multiplied.",
+          "He pressed − instead of +.",
+          "He pressed = too late.",
+          "He used the wrong calculator."
+        ],
+        "answer": 1,
+        "explanation": "87 − 23 = 64. The right answer to 87 + 23 is 110.",
+        "image": ""
+      },
+      {
+        "q": "What is the best estimate for 702 − 588?",
+        "options": [
+          "about 10",
+          "about 100",
+          "about 1 000",
+          "about 1 300"
+        ],
+        "answer": 1,
+        "explanation": "700 − 600 = 100. The exact answer is 114.",
+        "image": ""
+      },
+      {
+        "q": "What does a calculator show if you try to divide 5 by 0?",
+        "options": [
+          "0",
+          "1",
+          "5",
+          "It says it cannot divide by zero"
+        ],
+        "answer": 3,
+        "explanation": "No number can be divided by zero.",
+        "image": ""
+      },
+      {
+        "q": "A standard calculator works from left to right. What does it show for 2 + 3 * 4 = ?",
+        "options": [
+          "9",
+          "14",
+          "20",
+          "24"
+        ],
+        "answer": 2,
+        "explanation": "It works out 2 + 3 = 5 first, and then 5 × 4 = 20. In mathematics you multiply first and get 14.",
+        "image": ""
+      },
+      {
+        "q": "A calculator shows 77.2346938776. What is it, rounded to one decimal place?",
+        "options": [
+          "77",
+          "77.2",
+          "77.3",
+          "77.23"
+        ],
+        "answer": 1,
+        "explanation": "The second figure after the point is 3. It is less than 5, so 77.2 stays.",
+        "image": ""
+      },
+      {
+        "q": "Two classrooms have 49 desks altogether. One of them has 23. Which key do you press between 49 and 23 to find how many the other one has?",
+        "options": [
+          "+",
+          "-",
+          "*",
+          "/"
+        ],
+        "answer": 1,
+        "explanation": "You take away the desks you know about: 49 − 23 = 26.",
+        "image": ""
+      },
+      {
+        "q": "How many seconds are there in one day? Press 60 * 60 * 24 =",
+        "options": [
+          "1 440",
+          "3 600",
+          "8 640",
+          "86 400"
+        ],
+        "answer": 3,
+        "explanation": "60 × 60 = 3 600 seconds in an hour, and 3 600 × 24 = 86 400.",
+        "image": ""
+      }
+    ],
+    "3.5 Using a Scientific System Calculator": [
+      {
+        "q": "Which key is used to find the square of a number?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 2,
+        "explanation": "Key C is x², the square key. Key A is x³, the cube key.",
+        "image": "q_g7tech_calc_roots.png"
+      },
+      {
+        "q": "What is the function of key D?",
+        "options": [
+          "Finds the cube",
+          "Finds the cube root",
+          "Finds the square",
+          "Finds the square root"
+        ],
+        "answer": 1,
+        "explanation": "The small 3 in front of the root sign means cube root.",
+        "image": "q_g7tech_calc_roots.png"
+      },
+      {
+        "q": "What is the cube root of 8?",
+        "options": [
+          "2",
+          "4",
+          "8",
+          "512"
+        ],
+        "answer": 0,
+        "explanation": "2 × 2 × 2 = 8, so the cube root of 8 is 2.",
+        "image": ""
+      },
+      {
+        "q": "What is the cube of 3?",
+        "options": [
+          "6",
+          "9",
+          "27",
+          "33"
+        ],
+        "answer": 2,
+        "explanation": "3 × 3 × 3 = 27.",
+        "image": ""
+      },
+      {
+        "q": "Which calculator is used to find cubes and cube roots with one key?",
+        "options": [
+          "Abacus",
+          "Scientific",
+          "Solar",
+          "Standard"
+        ],
+        "answer": 1,
+        "explanation": "Only the scientific calculator has the keys x³ and ³√x.",
+        "image": ""
+      },
+      {
+        "q": "Which keys are pressed to find the square root of 25 on the system calculator?",
+        "options": [
+          "2, 5, then x²",
+          "2, 5, then x³",
+          "2, 5, then √",
+          "5, then √"
+        ],
+        "answer": 2,
+        "explanation": "Enter 25 first, then click √. The answer is 5.",
+        "image": ""
+      },
+      {
+        "q": "The square of 12 is ...",
+        "options": [
+          "3.46",
+          "24",
+          "122",
+          "144"
+        ],
+        "answer": 3,
+        "explanation": "12 × 12 = 144.",
+        "image": ""
+      },
+      {
+        "q": "What is the square root of 16?",
+        "options": [
+          "4",
+          "8",
+          "32",
+          "256"
+        ],
+        "answer": 0,
+        "explanation": "4 × 4 = 16.",
+        "image": ""
+      },
+      {
+        "q": "The cube root of a number is 6. What is the number?",
+        "options": [
+          "12",
+          "18",
+          "36",
+          "216"
+        ],
+        "answer": 3,
+        "explanation": "Go back by cubing: 6 × 6 × 6 = 216.",
+        "image": ""
+      },
+      {
+        "q": "Which statement is true?",
+        "options": [
+          "The square root of 49 is 7.",
+          "The square of 7 is 14.",
+          "The cube of 2 is 6.",
+          "The cube root of 27 is 9."
+        ],
+        "answer": 0,
+        "explanation": "7 × 7 = 49. The square of 7 is 49, the cube of 2 is 8 and the cube root of 27 is 3.",
+        "image": ""
+      },
+      {
+        "q": "What does a scientific calculator show for 2 + 3 * 4 = ?",
+        "options": [
+          "9",
+          "14",
+          "20",
+          "24"
+        ],
+        "answer": 1,
+        "explanation": "It multiplies first: 3 × 4 = 12, and 2 + 12 = 14.",
+        "image": ""
+      }
+    ],
+    "3.6 Working Out Percentages on a Calculator": [
+      {
+        "q": "Per cent means ...",
+        "options": [
+          "out of 10.",
+          "out of 50.",
+          "out of 100.",
+          "out of 1 000."
+        ],
+        "answer": 2,
+        "explanation": "Per cent means out of 100.",
+        "image": ""
+      },
+      {
+        "q": "A learner scored 32 out of 40. What percentage is this?",
+        "options": [
+          "32%",
+          "72%",
+          "80%",
+          "125%"
+        ],
+        "answer": 2,
+        "explanation": "32 ÷ 40 × 100 = 80.",
+        "image": ""
+      },
+      {
+        "q": "Which keys give 24 out of 40 as a percentage?",
+        "options": [
+          "24 * 40 / 100 =",
+          "24 / 40 * 100 =",
+          "40 / 24 * 100 =",
+          "40 - 24 ="
+        ],
+        "answer": 1,
+        "explanation": "Part ÷ whole × 100. The answer is 60%.",
+        "image": ""
+      },
+      {
+        "q": "Which key works out a percentage?",
+        "options": [
+          "%",
+          "/",
+          "√",
+          "±"
+        ],
+        "answer": 0,
+        "explanation": "The % key works out a percentage.",
+        "image": ""
+      },
+      {
+        "q": "What is 48 out of 60 as a percentage?",
+        "options": [
+          "48%",
+          "60%",
+          "80%",
+          "108%"
+        ],
+        "answer": 2,
+        "explanation": "48 ÷ 60 × 100 = 80.",
+        "image": ""
+      },
+      {
+        "q": "Mwape gets 13 out of 20 and Natasha gets 24 out of 40. Who has the better mark?",
+        "options": [
+          "Mwape, with 65%",
+          "Natasha, with 60%",
+          "They are the same",
+          "Natasha, with 24%"
+        ],
+        "answer": 0,
+        "explanation": "13 ÷ 20 × 100 = 65 and 24 ÷ 40 × 100 = 60, so Mwape did better.",
+        "image": ""
+      },
+      {
+        "q": "A dress costs K200 and has a 15% discount. How much is the discount?",
+        "options": [
+          "K15",
+          "K30",
+          "K170",
+          "K185"
+        ],
+        "answer": 1,
+        "explanation": "200 × 15 ÷ 100 = 30.",
+        "image": ""
+      },
+      {
+        "q": "A learner works out her test mark and gets 125%. What went wrong?",
+        "options": [
+          "She forgot to press =.",
+          "She put the full marks first.",
+          "She used a phone.",
+          "The test was easy."
+        ],
+        "answer": 1,
+        "explanation": "She divided the full marks by her mark. The mark must come first.",
+        "image": ""
+      },
+      {
+        "q": "What is 50% of K90?",
+        "options": [
+          "K40",
+          "K45",
+          "K50",
+          "K140"
+        ],
+        "answer": 1,
+        "explanation": "50% is half, and half of 90 is 45.",
+        "image": ""
+      },
+      {
+        "q": "A calculator shows 73.3333333. What is this percentage to the nearest whole number?",
+        "options": [
+          "70%",
+          "73%",
+          "74%",
+          "733%"
+        ],
+        "answer": 1,
+        "explanation": "The first figure after the point is 3. It is less than 5, so 73 stays.",
+        "image": ""
+      }
+    ],
+    "3.7 Copying from the Calculator to Word": [
+      {
+        "q": "Which menu on the system calculator is used to copy an answer?",
+        "options": [
+          "Edit",
+          "Help",
+          "Start",
+          "View"
+        ],
+        "answer": 0,
+        "explanation": "Copy is in the Edit menu.",
+        "image": ""
+      },
+      {
+        "q": "Which of the following is the correct order for putting a calculator answer in Word?",
+        "options": [
+          "Copy, paste, do the sum",
+          "Do the sum, copy, paste",
+          "Do the sum, paste, copy",
+          "Paste, do the sum, copy"
+        ],
+        "answer": 1,
+        "explanation": "First get the answer, then copy it, then paste it.",
+        "image": ""
+      },
+      {
+        "q": "Ctrl + V is used to ...",
+        "options": [
+          "close a document.",
+          "copy.",
+          "paste.",
+          "view the scientific calculator."
+        ],
+        "answer": 2,
+        "explanation": "Ctrl + C copies and Ctrl + V pastes.",
+        "image": ""
+      },
+      {
+        "q": "Where does a pasted answer appear in a document?",
+        "options": [
+          "At the end of the page",
+          "In the title",
+          "On a new page",
+          "Where the cursor is"
+        ],
+        "answer": 3,
+        "explanation": "Click where you want it, so that the cursor blinks there, and then paste.",
+        "image": ""
+      },
+      {
+        "q": "What is the answer to 349 + 722 before you copy it to Word?",
+        "options": [
+          "373",
+          "1 061",
+          "1 071",
+          "1 171"
+        ],
+        "answer": 2,
+        "explanation": "349 + 722 = 1 071.",
+        "image": ""
+      },
+      {
+        "q": "After an answer has been copied, the answer on the calculator ...",
+        "options": [
+          "becomes zero.",
+          "is still there.",
+          "is printed.",
+          "turns into words."
+        ],
+        "answer": 1,
+        "explanation": "Copying makes a second one and leaves the first.",
+        "image": ""
+      },
+      {
+        "q": "Which mouse button opens the small menu with Paste in it?",
+        "options": [
+          "Left button",
+          "Middle wheel",
+          "Right button",
+          "Any button"
+        ],
+        "answer": 2,
+        "explanation": "Right-click opens a small menu. Then click Paste.",
+        "image": ""
+      },
+      {
+        "q": "The best reason for copying a long answer is that ...",
+        "options": [
+          "it avoids typing mistakes.",
+          "it makes the answer smaller.",
+          "it saves electricity.",
+          "Word can add numbers."
+        ],
+        "answer": 0,
+        "explanation": "One wrong figure changes the whole number. Copying keeps every figure.",
+        "image": ""
+      },
+      {
+        "q": "Which letter do you click first to copy the answer?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 1,
+        "explanation": "B is the Edit menu. Click it, then click Copy.",
+        "image": "q_g7tech_calc_menus.png"
+      },
+      {
+        "q": "MS Word is a program for ...",
+        "options": [
+          "drawing pictures.",
+          "playing music.",
+          "typing documents.",
+          "working out sums."
+        ],
+        "answer": 2,
+        "explanation": "Word is used to type letters, reports and other documents.",
         "image": ""
       }
     ],
