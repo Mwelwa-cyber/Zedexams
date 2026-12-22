@@ -22,7 +22,7 @@
  * with ?carryOn= naming the run, and the paper's quiz card leads back into it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, fireEvent } from '@testing-library/react'
+import { render, screen, within, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({
@@ -41,11 +41,11 @@ const PAPERS = [
   { id: 'e25', grade: '7', subject: 'english', year: 2025, source: 'ecz', paperNumber: 1, quizId: 'q2', quizStatus: 'attached', questionCount: 60 },
   { id: 'm23', grade: '7', subject: 'mathematics', year: 2023, source: 'ecz', paperNumber: 1, quizId: 'q3', quizStatus: 'attached', questionCount: 50 },
 ]
-const mockPapers = { rows: PAPERS }
+const mockPapers = { rows: PAPERS, cached: null, error: null }
 vi.mock('../../../utils/pastPapers', () => ({
   PAPER_GRADES: ['7'],
-  getCachedPublishedPapers: () => null,
-  loadPublishedPapers: () => Promise.resolve(mockPapers.rows),
+  getCachedPublishedPapers: () => mockPapers.cached,
+  loadPublishedPapers: () => (mockPapers.error ? Promise.reject(mockPapers.error) : Promise.resolve(mockPapers.rows)),
 }))
 
 const mockRecord = { value: { submitted: [], live: [], practice: [] }, calls: [] }
@@ -93,6 +93,8 @@ beforeEach(() => {
   mockAuth.userProfile = null
   mockAuth.isLearner = false
   mockPapers.rows = PAPERS
+  mockPapers.cached = null
+  mockPapers.error = null
   mockRecord.value = { submitted: [], live: [], practice: [] }
   mockRecord.calls = []
   window.localStorage.clear()
@@ -126,6 +128,55 @@ describe('PastPapersHub exam-timetable link', () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(timetableLink()).toBeInTheDocument()
+  })
+})
+
+// Firestore with no connection answers a list query from its on-device cache,
+// so a failed load can arrive as an EMPTY list as well as an error. Neither may
+// draw papers that do not exist: each one opened to "Paper not found".
+describe('PastPapersHub when the list cannot be loaded', () => {
+  const paperLinks = () => screen.queryAllByRole('link')
+    .map((a) => a.getAttribute('href'))
+    .filter((href) => /^\/papers\/(?!leaderboard)/.test(href))
+
+  it('says so on an error, offers no paper, and Try again loads the list', async () => {
+    mockPapers.error = new Error('client is offline')
+    mount()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection')
+    expect(paperLinks()).toEqual([])
+    expect(screen.queryByText('No papers for this choice yet.')).not.toBeInTheDocument()
+
+    mockPapers.error = null
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: '2025' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('treats an empty list the same way', async () => {
+    mockPapers.rows = []
+    mount()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection')
+    expect(paperLinks()).toEqual([])
+  })
+
+  it('loads the list by itself when the connection comes back', async () => {
+    mockPapers.rows = []
+    mount()
+    await screen.findByRole('alert')
+    mockPapers.rows = PAPERS
+    fireEvent(window, new Event('online'))
+    expect(await screen.findByRole('heading', { name: '2025' })).toBeInTheDocument()
+  })
+
+  it('keeps the list already on screen when a refresh comes back empty', async () => {
+    mockPapers.cached = PAPERS
+    mockPapers.rows = []
+    mount()
+    // Let the background refresh settle before asserting nothing changed.
+    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0) }) })
+    expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(paperLinks().length).toBeGreaterThan(0)
   })
 })
 

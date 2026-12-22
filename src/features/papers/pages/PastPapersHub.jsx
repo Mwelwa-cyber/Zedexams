@@ -45,9 +45,11 @@
  * (`resolveArchiveGrade`). `?grade=` and `?year=` deep links still work.
  *
  * Data: live Firestore (`loadPublishedPapers`) is the source of truth, seeded
- * from a per-tab cache for an instant paint. If the archive is empty or the
- * read fails we fall back to a small curated sample set so the surface is
- * never blank. The list's rules are in `../lib/papersListCore.js`
+ * from a per-tab cache for an instant paint. If the read fails, or comes back
+ * empty, the page says the papers could not be loaded and offers Try again.
+ * Empty counts as a failure because Firestore, with no connection, answers a
+ * list query from its on-device cache: an empty list, not an error. A list
+ * already on screen is kept. The list's rules are in `../lib/papersListCore.js`
  * (`test:papers-list`), `../lib/papersRowCore.js` (`test:papers-rows`) and
  * `../lib/papersLooksCore.js` (`test:papers-looks`).
  */
@@ -80,32 +82,11 @@ import Logo from '../../../shared/components/Logo'
 import Skeleton from '../../../shared/components/Skeleton'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY, RECENT_PAPERS_KEY } from '../lib/paperStorageKeys'
-import { ChevronRight, Search, Sparkles, TrophyIcon as Trophy } from '../../../shared/components/icons'
+import { ChevronRight, Search, TrophyIcon as Trophy } from '../../../shared/components/icons'
 import { weekIdFor } from '../../../shared/utils/lusakaWeek'
 import { cardLine } from '../lib/papersBoardCore'
 import { getMyPapersEntry, getMyPapersRank } from '../services/papersBoardService'
 import '../zStudyPapersBoard.css'
-
-// ── Sample fallback (only shown when Firestore is empty / errors) ────
-// Every sample carries a source and an explicit confidence, because these rows
-// render through exactly the same components as real papers — a sample without
-// a source would be the one paper in the archive with no badge, which is the
-// defect this feature exists to remove rather than a harmless placeholder.
-//
-// `special-paper-1` is a genuine ECZ Grade 7 PSLE subject (verbal reasoning),
-// not a paper variant of another subject — see SPECIAL_PAPER_SUBJECTS in
-// src/config/curriculum.js. It keeps its own subject tile.
-const SAMPLE_PAPERS = [
-  { id: 's-tech-2025',    title: 'Grade 7 Creative and Technology Studies — ECZ · 2025', grade: '7',  subject: 'creative-technology-studies', year: 2025, quizId: 'sample', specimen: true, source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-  { id: 's-math12-2025',  title: 'Grade 12 Mathematics — ECZ · 2025',                    grade: '12', subject: 'mathematics',                 year: 2025,                                    source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-  { id: 's-sci-2025',     title: 'Grade 7 Integrated Science — PRISCA mock · 2025',      grade: '7',  subject: 'science',                     year: 2025, quizId: 'sample',                  source: 'prisca', isOfficial: false, paperNumber: 'mock', sourceConfidence: 'explicit' },
-  { id: 's-soc-2024',     title: 'Grade 7 Social Studies — ECZ · 2024',                  grade: '7',  subject: 'social-studies',              year: 2024, quizId: 'sample',                  source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-  { id: 's-eng-2024',     title: 'Grade 7 English — ECZ · 2024',                         grade: '7',  subject: 'english',                     year: 2024, quizId: 'sample',                  source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-  { id: 's-math-2023',    title: 'Grade 7 Mathematics — ECZ · 2023',                     grade: '7',  subject: 'mathematics',                 year: 2023, quizId: 'sample',                  source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-  { id: 's-homeec-2023',  title: 'Grade 7 Home Economics — ECZ · 2023',                  grade: '7',  subject: 'home-economics',              year: 2023,                                    source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-  { id: 's-special-2022', title: 'Grade 7 Special Paper 1 — ECZ · 2022',                 grade: '7',  subject: 'special-paper-1',             year: 2022, quizId: 'sample',                  source: 'ecz',    isOfficial: true,  paperNumber: 'special', sourceConfidence: 'explicit' },
-  { id: 's-eng12-2022',   title: 'Grade 12 English — ECZ · 2022',                        grade: '12', subject: 'english',                     year: 2022, quizId: 'sample',                  source: 'ecz',    isOfficial: true,  paperNumber: 1, sourceConfidence: 'explicit' },
-]
 
 // ── Recently opened (this device) ───────────────────────────────────
 // The key lives in ../lib/paperStorageKeys because the viewer writes the same
@@ -279,7 +260,9 @@ export default function PastPapersHub() {
     cachedOnMount ? cachedOnMount.filter((p) => PAPER_GRADES.includes(String(p.grade))) : [],
   )
   const [loading, setLoading] = useState(() => !cachedOnMount)
-  const [usingSample, setUsingSample] = useState(false)
+  // The list could not be read and there is nothing to show in its place.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
 
   const { grade: resolvedGrade, showGradeToggle } = resolveArchiveGrade({
     urlGrade: searchParams.get('grade'),
@@ -320,31 +303,32 @@ export default function PastPapersHub() {
     let cancelled = false
     const hadCache = Boolean(getCachedPublishedPapers())
     if (!hadCache) setLoading(true)
+    setLoadFailed(false)
     whenAppCheckReady()
       .then(() => loadPublishedPapers())
       .then((rows) => {
         if (cancelled) return
         const visible = rows.filter((p) => PAPER_GRADES.includes(String(p.grade)))
-        if (visible.length) {
-          setLoaded(visible)
-          setUsingSample(false)
-        } else {
-          setLoaded(SAMPLE_PAPERS)
-          setUsingSample(true)
-        }
+        if (visible.length) setLoaded(visible)
+        else if (!hadCache) setLoadFailed(true)
       })
       .catch((err) => {
         console.warn('[PastPapersHub] list failed', err)
-        if (!cancelled && !hadCache) {
-          setLoaded(SAMPLE_PAPERS)
-          setUsingSample(true)
-        }
+        if (!cancelled && !hadCache) setLoadFailed(true)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [])
+  }, [loadAttempt])
+
+  // Try again without a tap when the device reports its connection is back.
+  useEffect(() => {
+    if (!loadFailed) return undefined
+    const retry = () => setLoadAttempt((n) => n + 1)
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [loadFailed])
 
   // The learner's own record on each paper, for each card ("Best 68%",
   // "Question 12 of 50"): three reads of the learner's own lists, made once
@@ -564,22 +548,14 @@ export default function PastPapersHub() {
           )}
         </div>
 
-        {usingSample && !loading && (
-          <div className="mt-3 flex items-start gap-2 rounded-radius-md bg-[var(--accent-bg)] px-3 py-2.5 text-xs theme-text">
-            <Sparkles size={16} strokeWidth={2.2} className="theme-accent-text flex-shrink-0 mt-0.5" />
-            <span>
-              Showing sample papers while we upload the official ECZ archive.{' '}
-              <a className="theme-accent-text font-black underline" href="https://wa.me/260977740465">
-                Get notified
-              </a>{' '}
-              when the first batch lands.
-            </span>
-          </div>
-        )}
-
         {loading ? (
           <div className="zs-pp-loading">
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-radius-lg" />)}
+          </div>
+        ) : loadFailed ? (
+          <div className="zs-pp-empty" role="alert">
+            <p>We couldn&apos;t load the papers. Check your internet connection and try again.</p>
+            <button type="button" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button>
           </div>
         ) : (
           <>
