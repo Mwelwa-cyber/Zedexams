@@ -24,6 +24,8 @@ export const READER_BLOCK_TYPES = [
   'fractionbars', 'guesssteps', 'tryit',
   // The proportion explorer (Grade 7 Unit 4): slider, table and graph.
   'proportionlab',
+  // The drawing explorer (Grade 7 Technology Studies 7.1): views and projection.
+  'viewslab',
 ]
 
 /** True when a study note should render through the new ReaderEngine. */
@@ -308,7 +310,7 @@ export function readerMeta(blocks) {
   for (const b of blocks || []) {
     if (!b) continue
     if (b.type === 'heading' && (b.level ?? 2) === 2) sections += 1
-    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab'].includes(b.type)) interactive += 1
+    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab'].includes(b.type)) interactive += 1
     const texts = [b.text, b.q, b.caption, ...(b.items || []), ...(b.lines || [])]
     for (const t of texts) if (typeof t === 'string') words += t.split(/\s+/).filter(Boolean).length
   }

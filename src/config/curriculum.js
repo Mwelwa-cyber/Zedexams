@@ -545,6 +545,13 @@ export const SUBTOPICS = {
       'Literature Appreciation': ['Stories — Legends & Myths', 'Figures of Speech — Riddles, Proverbs & Idioms', 'Drama & Messages'],
     },
   },
+  // Grade 7 Technology Studies: only 7.1 Drawing is split, one row for each
+  // of its six notes. As one row it could open only the first of them.
+  technology: {
+    7: {
+      'Drawing': ['Isometric and Orthographic Drawing', 'The Faces of a Solid', 'Orthographic Drawing: Front View, End View and Plan', 'Orthographic Projection: First Angle and Third Angle', 'From Isometric to Orthographic Projection', 'Orthographic Drawing of a Simple House'],
+    },
+  },
   science: {
     7: {
       'The Human Body':     ['Digestive System'],

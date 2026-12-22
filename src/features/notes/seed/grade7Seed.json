@@ -38506,6 +38506,4753 @@
           "a": "Label both axes with names and units, use an equal scale, draw a direct line with a ruler from the origin, and draw an inverse curve freehand without touching the axes."
         }
       ]
+    },
+    {
+      "seedKey": "g7tech_n_1_1",
+      "title": "1.1 Isometric and Orthographic Drawing",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "orthographic",
+              "meaning": "A drawing that shows a solid as separate flat views",
+              "how": "You look straight at one side at a time: the front, the end and the top.",
+              "examples": [
+                "An **orthographic** drawing has a front elevation, an end elevation and a plan."
+              ]
+            },
+            {
+              "word": "isometric",
+              "meaning": "A drawing that shows three sides of a solid in one picture 📦",
+              "how": "The slanting lines are at 30° to the base line. The upright lines stay upright.",
+              "examples": [
+                "We drew the box in **isometric**."
+              ]
+            },
+            {
+              "word": "base line",
+              "meaning": "A flat, thin line that the drawing stands on",
+              "how": "Draw it first, with the T-square.",
+              "examples": [
+                "Measure 30° from the **base line**."
+              ]
+            },
+            {
+              "word": "dimension",
+              "meaning": "A size written on a drawing, such as 60 mm 📏",
+              "how": "It is another word for measurement.",
+              "examples": [
+                "Write every **dimension** in millimetres."
+              ]
+            },
+            {
+              "word": "parallel",
+              "meaning": "Lines that run side by side and never meet",
+              "how": "The two rails of a railway line are parallel.",
+              "examples": [
+                "The top edge is **parallel** to the bottom edge."
+              ]
+            },
+            {
+              "word": "hidden detail",
+              "meaning": "Edges that are there but cannot be seen from where you stand",
+              "how": "Show them with short dashes.",
+              "examples": [
+                "The hole inside the block is **hidden detail**."
+              ]
+            },
+            {
+              "word": "solid",
+              "meaning": "An object with length, width and height 🧱",
+              "how": "Another name is a three-dimensional (3D) object.",
+              "examples": [
+                "A brick is a **solid**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Tell an isometric drawing from an orthographic drawing.",
+            "Name the drawing tools and say what each one does.",
+            "Choose the right kind of line: thin, thick or dashed.",
+            "Draw a box in isometric, step by step."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A carpenter in Kitwe wants to make a stool that you thought of in Chipata. Words are not enough. A drawing with sizes tells the carpenter exactly what to make. That is why we learn technical drawing. There are two kinds of drawing to know: [[isometric]] and [[orthographic]]."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Pick up a matchbox or a chalk box. How many of its sides can you see at the same time?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Two ways to draw one solid 🔁"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Look at the same block drawn in two ways. In Grade 6 you learnt the first way, isometric. **Grade 7 is about the second way, orthographic**, and about changing a drawing from the first way to the second."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-1-two-ways.png",
+          "caption": "The same block: an isometric drawing on the left and an orthographic drawing on the right",
+          "size": "small"
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "compare",
+          "solid": "lblock",
+          "title": "One block, two drawings",
+          "lead": "Tap **Isometric**, then **Orthographic**.",
+          "replaces": [
+            "img1"
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Isometric",
+            "Orthographic"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**One** picture",
+                "**Three** separate views"
+              ]
+            },
+            {
+              "cells": [
+                "Shows three faces together",
+                "Shows one side at a time"
+              ]
+            },
+            {
+              "cells": [
+                "One corner points at you",
+                "One side faces you"
+              ]
+            },
+            {
+              "cells": [
+                "Slanting lines at 30°",
+                "Lines at 90°, no slant on a box"
+              ]
+            },
+            {
+              "cells": [
+                "Looks like the real thing",
+                "Shows the true shape of each side"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "**Isometric**: one picture, three faces. **Orthographic**: three flat views, called the front elevation, the end elevation and the plan."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "A drawing has a front view, an end view and a plan. What kind of drawing is it?",
+          "options": [
+            {
+              "text": "isometric",
+              "correct": false
+            },
+            {
+              "text": "orthographic",
+              "correct": true
+            },
+            {
+              "text": "a sketch",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Separate flat views make an orthographic drawing."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "In which drawing does one corner of the box point at you?",
+          "options": [
+            {
+              "text": "isometric",
+              "correct": true
+            },
+            {
+              "text": "orthographic",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! In an isometric drawing one corner points at you."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "In questions you may read **orthographic drawing** or **orthographic projection**. Both mean the drawing with the separate views."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The drawing tools ✏️"
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "prompt": "Tap each tool to see what it does.",
+          "picSize": "large",
+          "items": [
+            {
+              "key": "pencil",
+              "name": "Pencil",
+              "url": "/notes/g7-tech-1-1-pencil.jpg",
+              "role": "Draws the lines. Keep it sharp, so that your lines are thin and clear.",
+              "parts": "A hard pencil (2H) is good for thin building lines. An HB pencil is good for dark outlines."
+            },
+            {
+              "key": "eraser",
+              "name": "Eraser",
+              "url": "/notes/g7-tech-1-1-eraser.jpg",
+              "role": "Rubs out pencil lines you do not want."
+            },
+            {
+              "key": "ruler",
+              "name": "Ruler",
+              "url": "/notes/g7-tech-1-1-ruler.png",
+              "role": "Measures lengths and draws straight lines.",
+              "parts": "Read it in millimetres. 1 cm = 10 mm, so 6 cm = 60 mm."
+            },
+            {
+              "key": "board",
+              "name": "Drawing board",
+              "url": "/notes/g7-tech-1-1-board.jpg",
+              "role": "A flat, smooth board. The paper is held on it while you draw."
+            },
+            {
+              "key": "tsquare",
+              "name": "T-square",
+              "url": "/notes/g7-tech-1-1-tsquare.jpg",
+              "role": "Draws level (horizontal) lines. Set squares rest on it.",
+              "parts": "Keep its head pressed against the left edge of the board and slide it up and down."
+            },
+            {
+              "key": "ss45",
+              "name": "45° set square",
+              "url": "/notes/g7-tech-1-1-setsquare45.jpg",
+              "role": "Draws upright lines and lines at 45°.",
+              "parts": "Its angles are 45°, 45° and 90°. You will need it to carry sizes from one view to another."
+            },
+            {
+              "key": "ss3060",
+              "name": "30°/60° set square",
+              "url": "/notes/g7-tech-1-1-setsquare3060.jpg",
+              "role": "Draws upright lines and lines at 30° and at 60°.",
+              "parts": "Its angles are 30°, 60° and 90°. This is the one for isometric drawing."
+            },
+            {
+              "key": "protractor",
+              "name": "Protractor",
+              "url": "/notes/g7-tech-1-1-protractor.jpg",
+              "role": "Measures and draws any angle from 0° to 180°."
+            },
+            {
+              "key": "clip",
+              "name": "Paper clips",
+              "url": "/notes/g7-tech-1-1-clip.jpg",
+              "role": "Hold the paper still on the board."
+            },
+            {
+              "key": "compasses",
+              "name": "Pair of compasses",
+              "url": "/notes/g7-tech-1-1-compasses.png",
+              "role": "Draws circles and curves, for example a round hole."
+            }
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which tool do you use to draw the 30° lines of an isometric box?",
+          "options": [
+            {
+              "text": "45° set square",
+              "correct": false
+            },
+            {
+              "text": "30°/60° set square",
+              "correct": true
+            },
+            {
+              "text": "Pair of compasses",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The 30°/60° set square gives you 30° without measuring."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Set up your board 🔍"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Clip the paper on the board. Press the head of the T-square against the left edge. Stand the set square on the T-square. Now your level lines are level and your upright lines are upright."
+        },
+        {
+          "id": "ld1",
+          "type": "labeldiagram",
+          "url": "/notes/g7-tech-1-1-boardsetup.jpg",
+          "alt": "A drawing board with paper, clips, a T-square, a set square and a pencil, and six empty label boxes",
+          "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
+          "items": [
+            {
+              "key": "clips",
+              "label": "Clips",
+              "x": 0.463,
+              "y": 0.075
+            },
+            {
+              "key": "paper",
+              "label": "Drawing paper",
+              "x": 0.11,
+              "y": 0.3
+            },
+            {
+              "key": "pencil",
+              "label": "Pencil",
+              "x": 0.11,
+              "y": 0.48
+            },
+            {
+              "key": "board",
+              "label": "Drawing board",
+              "x": 0.88,
+              "y": 0.34
+            },
+            {
+              "key": "setsquare",
+              "label": "Set square",
+              "x": 0.88,
+              "y": 0.527
+            },
+            {
+              "key": "tsquare",
+              "label": "T-square",
+              "x": 0.88,
+              "y": 0.734
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "No drawing board at school or at home? A smooth table edge, a ruler and a set square can do the same job."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Lines that talk 📏"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "In technical drawing every kind of line has a meaning. Use the wrong line and the drawing tells a lie."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-1-lines.png",
+          "caption": "Five kinds of lines and what they mean",
+          "size": "small"
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Hidden detail is drawn with **short dashes**. Some books call them dotted lines."
+          ]
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Exam questions also use special words for the **direction** of a line. Learn them, so that a word never stops you."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Exam word",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Horizontal**",
+                "level, like the floor"
+              ]
+            },
+            {
+              "cells": [
+                "**Vertical**",
+                "straight up, like a wall"
+              ]
+            },
+            {
+              "cells": [
+                "**Oblique** or inclined",
+                "slanting"
+              ]
+            },
+            {
+              "cells": [
+                "**Perpendicular**",
+                "at 90° to another line"
+              ]
+            },
+            {
+              "cells": [
+                "**Parallel**",
+                "side by side, never meeting"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Which word describes the upright edges of a box?",
+          "options": [
+            {
+              "text": "horizontal",
+              "correct": false
+            },
+            {
+              "text": "vertical",
+              "correct": true
+            },
+            {
+              "text": "oblique",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Vertical means straight up."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "You cannot see an edge because it is at the back of the block. How do you draw it?",
+          "options": [
+            {
+              "text": "with a thick line",
+              "correct": false
+            },
+            {
+              "text": "with short dashes",
+              "correct": true
+            },
+            {
+              "text": "you leave it out",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Short dashes mean: it is there, but you cannot see it from here."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Making every line dark and thick.",
+          "correct": "Build the drawing with **thin** lines first. Then go over only the outlines with a **thick, dark** line."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "More about isometric drawing 📦"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "An [[isometric]] drawing is a picture of a [[solid]] that shows its length, width and height together. One corner points at you, and three sides meet at that corner. It is also called a **pictorial view**, because it looks like a picture."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Shape",
+            "Sizes it has"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**2D** (flat), like a square",
+                "length and width"
+              ]
+            },
+            {
+              "cells": [
+                "**3D** (solid), like a brick",
+                "length, width and height"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-1-iso-solids.jpg",
+          "caption": "Four solids drawn in isometric. Find the two 30° angles under each one.",
+          "size": "small"
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "One corner points at you",
+            "Upright edges stay upright",
+            "All other edges of a box are at 30° to the base line",
+            "Measure the real sizes along these lines"
+          ]
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Edge of the box",
+            "How you draw it"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Height",
+                "straight up"
+              ]
+            },
+            {
+              "cells": [
+                "Length",
+                "at 30° to the base line, going one way"
+              ]
+            },
+            {
+              "cells": [
+                "Width",
+                "at 30° to the base line, going the other way"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Drawing the slanting lines at 45°, or guessing the slant by eye.",
+          "correct": "In isometric they are always at **30°**. Use the 30°/60° set square."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Draw an isometric box ✍️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Take a sheet of paper and draw with me. The box is 60 mm long, 30 mm wide and 40 mm high."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-1-iso-box.png",
+          "caption": "The finished box, standing on its base line",
+          "size": "small"
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "isobuild",
+          "solid": "box",
+          "title": "A box 60 mm × 30 mm × 40 mm",
+          "lead": "Do each step on your own paper, then tap **Next step**. The new lines are red.",
+          "replaces": [
+            "img4"
+          ]
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "In that isometric box, how long do you draw the slanting line for the **width**?",
+          "number": {
+            "value": 30,
+            "unit": "mm"
+          },
+          "numberHints": [
+            {
+              "value": 60,
+              "text": "60 mm is the length. Look for the width."
+            },
+            {
+              "value": 40,
+              "text": "40 mm is the height. That one goes straight up."
+            },
+            {
+              "value": 15,
+              "text": "Do not cut it in half. In isometric you measure the real size."
+            }
+          ],
+          "hint": "Read the sizes again: 60 mm long, 30 mm wide, 40 mm high.",
+          "correctNote": "✓ Correct! You measure the real width, 30 mm, along the 30° line."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "How exam questions come 📝"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Real Grade 7 papers show a drawing with no colours and ask for its **name**. This one is like question 54 in the 2023 paper, Creative and Technology Studies."
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-tech-1-1-exam-block.png",
+          "caption": "A block drawn by a learner",
+          "size": "small"
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "A learner drew this block. It is drawn in …",
+          "options": [
+            {
+              "text": "first angle",
+              "correct": false
+            },
+            {
+              "text": "isometric",
+              "correct": true
+            },
+            {
+              "text": "orthographic",
+              "correct": false
+            },
+            {
+              "text": "third angle",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It is one picture and you see three faces, so it is isometric. First angle, third angle and orthographic drawings have separate flat views."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "First angle and third angle are the two kinds of orthographic drawing. You will learn them in note 1.4. For now, use this quick test:"
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "What you see",
+            "Name to choose"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "One picture, with three faces together",
+                "**isometric**"
+              ]
+            },
+            {
+              "cells": [
+                "Two or three separate flat shapes",
+                "**orthographic**"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "In a printed paper the slant may not look like exactly 30°. Do not measure it. Count the pictures and the faces."
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Another favourite is the number of **dimensions**. A dimension here means a direction you can measure: length, width or height. Question 50 in the 2022 paper asked the first one below."
+        },
+        {
+          "id": "pr7",
+          "type": "practice",
+          "q": "Isometric drawing shows a solid in … dimensions.",
+          "options": [
+            {
+              "text": "5",
+              "correct": false
+            },
+            {
+              "text": "4",
+              "correct": false
+            },
+            {
+              "text": "3",
+              "correct": true
+            },
+            {
+              "text": "2",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! An isometric drawing represents length, width and height. That is 3 dimensions, or 3D."
+        },
+        {
+          "id": "pr8",
+          "type": "practice",
+          "q": "Each view of an orthographic drawing shows … dimensions.",
+          "options": [
+            {
+              "text": "5",
+              "correct": false
+            },
+            {
+              "text": "4",
+              "correct": false
+            },
+            {
+              "text": "3",
+              "correct": false
+            },
+            {
+              "text": "2",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! One flat view shows only 2 sizes. The front view shows length and height, but no width."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Isometric drawing",
+              "def": "one picture that shows length, width and height, with slanting lines at 30°"
+            },
+            {
+              "term": "Orthographic drawing",
+              "def": "separate flat views: front elevation, end elevation and plan"
+            },
+            {
+              "term": "Dimension",
+              "def": "a size on a drawing"
+            },
+            {
+              "term": "Parallel lines",
+              "def": "lines that never meet"
+            },
+            {
+              "term": "Hidden detail",
+              "def": "edges you cannot see, shown with short dashes"
+            },
+            {
+              "term": "Outline",
+              "def": "the thick, dark line round what you can see"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Isometric is one picture with three faces. Orthographic is three flat views. In Grade 7 you change isometric into orthographic.",
+            "T-square for level lines, set squares for upright and slanting lines.",
+            "Thin lines build the drawing. Thick lines show the finished shape. Short dashes show hidden edges.",
+            "Isometric: upright lines stay upright, and the other lines of a box are at 30°.",
+            "Measure the real sizes along the lines, in millimetres.",
+            "An isometric drawing shows 3 dimensions. Each orthographic view shows 2."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which angle do you use for the slanting lines of an isometric drawing?",
+          "options": [
+            {
+              "text": "30°",
+              "correct": true
+            },
+            {
+              "text": "45°",
+              "correct": false
+            },
+            {
+              "text": "90°",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The slanting lines start at the corner nearest you. Each one goes up at 30° from the base line.",
+            "example": "Your 30°/60° set square, standing on the T-square, gives the angle at once.",
+            "retryQ": "Try again: which tool gives you that angle?",
+            "retryOptions": [
+              {
+                "text": "30°/60° set square",
+                "correct": true
+              },
+              {
+                "text": "45° set square",
+                "correct": false
+              },
+              {
+                "text": "eraser",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the name of the tool tells you its angles."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which kind of drawing shows separate flat views of a solid?",
+          "options": [
+            {
+              "text": "orthographic",
+              "correct": true
+            },
+            {
+              "text": "isometric",
+              "correct": false
+            },
+            {
+              "text": "a map",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "An [[orthographic]] drawing shows one side at a time: the front elevation, the end elevation and the plan.",
+            "example": "Take three photos of a brick: from the front, from the end and from above. That is the idea of orthographic drawing.",
+            "retryQ": "Try again: which kind of drawing shows three faces in one picture?",
+            "retryOptions": [
+              {
+                "text": "isometric",
+                "correct": true
+              },
+              {
+                "text": "orthographic",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: its slanting lines are at 30°."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which line shows an edge that you cannot see?",
+          "options": [
+            {
+              "text": "thick line",
+              "correct": false
+            },
+            {
+              "text": "short dashes",
+              "correct": true
+            },
+            {
+              "text": "thin line",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Each line has its own meaning. A thick line is an outline. Short dashes are [[hidden detail]].",
+            "example": "A hole that goes down inside a block is drawn with short dashes when you look from the side.",
+            "retryQ": "Try again: which line shows an edge that you CAN see?",
+            "retryOptions": [
+              {
+                "text": "thick, dark line",
+                "correct": true
+              },
+              {
+                "text": "short dashes",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is the outline."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which edges stay upright in an isometric box?",
+          "options": [
+            {
+              "text": "the height edges",
+              "correct": true
+            },
+            {
+              "text": "the length edges",
+              "correct": false
+            },
+            {
+              "text": "the width edges",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Height goes straight up. Length and width slant at 30°, one to each side.",
+            "example": "On a chalk box standing on a table, the four corner edges are the height edges.",
+            "retryQ": "Try again: how do you draw the length?",
+            "retryOptions": [
+              {
+                "text": "at 30° to the base line",
+                "correct": true
+              },
+              {
+                "text": "straight up",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: only one of the three sizes goes straight up."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the tool that you slide up and down the edge of the board to draw level lines.",
+          "a": "The T-square."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why do we draw thin lines first?",
+          "a": "Thin lines are easy to rub out. When the shape is right, we go over the outlines with a thick, dark line."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A box is 8 cm long. What length do you draw, in millimetres?",
+          "a": "80 mm, because 1 cm = 10 mm."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.1 Isometric and Orthographic Drawing",
+          "quizTitle": "1.1 Isometric and Orthographic Drawing — Practice Quiz",
+          "questionCount": 16
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: know each tool by its picture and its job.",
+          "a": "The two that learners mix up are the set squares: 45° for the 45° line between views, 30°/60° for isometric."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_1_2",
+      "title": "1.2 The Faces of a Solid",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "face",
+              "meaning": "One flat side of a solid 🧊",
+              "how": "Put your hand flat on a box. Your hand is on one face.",
+              "examples": [
+                "A brick has six **faces**."
+              ]
+            },
+            {
+              "word": "edge",
+              "meaning": "The line where two faces meet",
+              "how": "Run your finger along it. An edge is a line.",
+              "examples": [
+                "A box has 12 **edges**."
+              ]
+            },
+            {
+              "word": "corner",
+              "meaning": "The point where edges meet",
+              "how": "In mathematics it is called a vertex.",
+              "examples": [
+                "Three edges meet at each **corner** of a box."
+              ]
+            },
+            {
+              "word": "front face",
+              "meaning": "The face you look at from the front, where arrow F points",
+              "how": "It gives you the front view.",
+              "examples": [
+                "The door of a house is on the **front face**."
+              ]
+            },
+            {
+              "word": "plane",
+              "meaning": "Any flat surface, like a wall, a table top or a face of a box",
+              "how": "Do not mix it up with plan. A plan is a view from above.",
+              "examples": [
+                "Each face of a brick is a flat **plane**."
+              ]
+            },
+            {
+              "word": "plan",
+              "meaning": "The view from above, like a bird sees it 🐦",
+              "how": "It comes from the top face.",
+              "examples": [
+                "Look down at the top face and draw the **plan**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Name the front face, the end face and the top face of a solid.",
+            "Find the front face when the picture has arrows, letters or nothing at all.",
+            "Say which view each face gives.",
+            "Tell the difference between a face, a plane and a plan."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "In a test you may see a block and this question: “Which is the **front face**?” It looks easy, but many learners guess. After this note you will not guess. The faces also come first in every **orthographic drawing**, because each view starts from one face."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Hold a matchbox in front of you. Which side would you call the front? Would your friend on the other side of the desk say the same?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Face, edge and corner 🧊"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[face]] is a flat side of a solid. Two faces meet at an [[edge]]. Edges meet at a [[corner]]."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-parts.png",
+          "caption": "A face, an edge and a corner of a box",
+          "size": "small"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "A box has",
+            "How many?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Faces",
+                "6: front and back, two ends, top and bottom"
+              ]
+            },
+            {
+              "cells": [
+                "Edges",
+                "12"
+              ]
+            },
+            {
+              "cells": [
+                "Corners",
+                "8"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "A box has 6 faces. In an isometric drawing you see only 3 of them. How many faces are **hidden**?",
+          "number": {
+            "value": 3,
+            "unit": "faces"
+          },
+          "numberHints": [
+            {
+              "value": 6,
+              "text": "6 is all the faces. Take away the ones you can see."
+            },
+            {
+              "value": 0,
+              "text": "Turn a real box in your hand. Can you see the back?"
+            }
+          ],
+          "hint": "6 − 3 = ?",
+          "correctNote": "✓ Correct! The back, the bottom and one end are hidden."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Name the three faces 🏷️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "The three faces that you can see have names. The names tell you **where to stand**."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-faces.png",
+          "caption": "The front face is blue, the end face is orange and the top face is green.",
+          "size": "small"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Face",
+            "View it gives"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Front face** (F)",
+                "front view, or **front elevation**"
+              ]
+            },
+            {
+              "cells": [
+                "**End face** (E)",
+                "end view, or **end elevation**"
+              ]
+            },
+            {
+              "cells": [
+                "**Top face** (P)",
+                "**plan**, or top view"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Put these three views on one sheet and you have an **orthographic drawing** of the box."
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "faces",
+          "solid": "box",
+          "title": "Name the faces of this box",
+          "lead": "Look at the arrows, then tap a face. It gets its colour when you are right.",
+          "front": "left",
+          "asks": [
+            {
+              "q": "Tap the **front face**.",
+              "face": "front",
+              "yes": "✓ Correct! Arrow **F** points at the front face. It gives the front view."
+            },
+            {
+              "q": "Tap the **top face**.",
+              "face": "plan",
+              "yes": "✓ Correct! Arrow **P** points down at the top face. It gives the plan."
+            },
+            {
+              "q": "Tap the face that gives the **end view**.",
+              "face": "end",
+              "yes": "✓ Correct! Arrow **E** points at the end face. It gives the end view."
+            }
+          ],
+          "replaces": [
+            "img2"
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Front face gives the **front elevation**. End face gives the **end elevation**. Top face gives the **plan**."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which face do you look at to draw the plan?",
+          "options": [
+            {
+              "text": "the front face",
+              "correct": false
+            },
+            {
+              "text": "the end face",
+              "correct": false
+            },
+            {
+              "text": "the top face",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The plan is the view from above, so you look at the top face."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Face, plane or plan? 🤔"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "These words look alike, and questions use all three. Learn the difference now."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Word",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Face**",
+                "one flat side of a solid"
+              ]
+            },
+            {
+              "cells": [
+                "**Plane**",
+                "any flat surface: a wall, a floor, a sheet of paper or a face"
+              ]
+            },
+            {
+              "cells": [
+                "**Plan**",
+                "the **drawing** of what you see from above"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "So every face of a brick is a flat [[plane]]. The front face is the plane that you see from the front. But the [[plan]] is not a face. It is a view."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“Plane” and “plan” mean the same thing.",
+          "correct": "A **plane** is a flat surface. A **plan** is the view from above. Read the last letter!"
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which one of these is a flat surface?",
+          "options": [
+            {
+              "text": "a plan",
+              "correct": false
+            },
+            {
+              "text": "a plane",
+              "correct": true
+            },
+            {
+              "text": "an edge",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A plane is a flat surface. A plan is a drawing, and an edge is a line."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "How do you find the front face? 🔎"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The front is **not** always on the left. Ask these three questions, in this order."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Is there an **arrow F**, or an arrow with the words “front view”? The face it points at is the front face.",
+            "Are there **other letters**, like X or A? Read the question. It tells you which letter is the front.",
+            "Is there **nothing**, and you must draw the views yourself? Start with the face that shows the most about the shape. On a house, it is the side with the door."
+          ]
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-two-fronts.png",
+          "caption": "The same box twice. The front face moves when arrow F moves.",
+          "size": "small"
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "faces",
+          "solid": "box",
+          "title": "The arrows have moved!",
+          "lead": "It is the same box, but somebody walked round it.",
+          "front": "right",
+          "asks": [
+            {
+              "q": "Tap the **front face** now.",
+              "face": "front",
+              "yes": "✓ Correct! This time arrow **F** points at the right-hand face."
+            },
+            {
+              "q": "Tap the **end face**.",
+              "face": "end",
+              "yes": "✓ Correct! Arrow **E** points at the left-hand face."
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Saying “the left side is the front” without looking for the arrow.",
+          "correct": "Find arrow **F** first. Then name the face."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "When the faces have letters 🔤"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Some questions write a letter **on** each face. Then they ask you for the letter."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-letters.png",
+          "caption": "A clay block with the letters A, B and C on its faces. You look at the front from arrow F.",
+          "size": "small"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Look at the clay block. Which letter is on the **front face**?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": false
+            },
+            {
+              "text": "C",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Arrow F points at the face with C."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Which letter do you see in the **plan** of the clay block?",
+          "options": [
+            {
+              "text": "A",
+              "correct": true
+            },
+            {
+              "text": "B",
+              "correct": false
+            },
+            {
+              "text": "C",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A is on the top face, and the plan shows the top face."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Which letter do you see in the **end view** of the clay block?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": true
+            },
+            {
+              "text": "C",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! B is on the end face."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Exam question: the labelled box 📦"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Papers often use a thing you know, with lines and letters. This is question 49 from the 2022 paper, Creative and Technology Studies, drawn again. Its four choices were **end**, **front**, **plan** and **side**."
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-matchbox.png",
+          "caption": "A match box with the letters A, B, C and D",
+          "size": "small"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Follow the **arrow** from the letter to the box. Which face does it touch?",
+            "Is it the **long** face on the side of the box? Choose **side**.",
+            "Is it the **short** end of the box? Choose **end**.",
+            "Read all four choices before you pick one."
+          ]
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "The match box shows different views. What part is labelled D?",
+          "options": [
+            {
+              "text": "end",
+              "correct": false
+            },
+            {
+              "text": "front",
+              "correct": false
+            },
+            {
+              "text": "plan",
+              "correct": false
+            },
+            {
+              "text": "side",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! D is the long rectangular face on the side of the match box, so it is the side."
+        },
+        {
+          "id": "pr7",
+          "type": "practice",
+          "q": "On the same match box, what part is labelled A?",
+          "options": [
+            {
+              "text": "end",
+              "correct": true
+            },
+            {
+              "text": "front",
+              "correct": false
+            },
+            {
+              "text": "plan",
+              "correct": false
+            },
+            {
+              "text": "side",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A is the short end of the match box, so it is the end."
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Did you choose **front** for D? Be careful. On a printed box like this one, the face with the name on it, “Fire”, is called the front."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "This is how that question names the faces of a **printed box**. In an orthographic drawing, arrow **F** or the words “front view” show you the front, and the **plan** is always the view from above."
+          ]
+        },
+        {
+          "id": "pr8",
+          "type": "practice",
+          "q": "In an orthographic drawing question, arrow F points at one face of a block. What is that face called?",
+          "options": [
+            {
+              "text": "base",
+              "correct": false
+            },
+            {
+              "text": "end",
+              "correct": false
+            },
+            {
+              "text": "front",
+              "correct": true
+            },
+            {
+              "text": "plan",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Arrow F always shows the front."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "A view can show more than one face 🧱"
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "A box shows one face in each view. Other solids have steps, so you may see **two or more faces** in one view."
+        },
+        {
+          "id": "vl3",
+          "type": "viewslab",
+          "mode": "faces",
+          "solid": "lblock",
+          "title": "The L-shaped block",
+          "lead": "",
+          "front": "left",
+          "asks": [
+            {
+              "q": "Tap the **front face**.",
+              "face": "front",
+              "yes": "✓ Correct! The front face has the shape of the letter L."
+            },
+            {
+              "q": "You see **two** faces in the plan. Tap them both.",
+              "face": "plan",
+              "yes": "✓ Correct! From P you see the high top face and the low top face.",
+              "every": true
+            },
+            {
+              "q": "You see **two** faces in the end view. Tap them both.",
+              "face": "end",
+              "yes": "✓ Correct! From E you see the near end face and the far end face.",
+              "every": true
+            }
+          ],
+          "replaces": []
+        },
+        {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-numbers.png",
+          "caption": "The faces of the L-shaped block have numbers. Which numbers do you see from F, E and P?",
+          "size": "small"
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "View",
+            "Faces you see"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Front view (F)",
+                "1"
+              ]
+            },
+            {
+              "cells": [
+                "End view (E)",
+                "3 and 5"
+              ]
+            },
+            {
+              "cells": [
+                "Plan (P)",
+                "2 and 4"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr9",
+          "type": "practice",
+          "q": "Look at the numbers on the L-shaped block. Which face do you see in the front view?",
+          "options": [
+            {
+              "text": "face 1",
+              "correct": true
+            },
+            {
+              "text": "face 2",
+              "correct": false
+            },
+            {
+              "text": "face 5",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Only face 1 looks towards arrow F."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Face",
+              "def": "a flat side of a solid"
+            },
+            {
+              "term": "Edge",
+              "def": "the line where two faces meet"
+            },
+            {
+              "term": "Corner",
+              "def": "the point where edges meet"
+            },
+            {
+              "term": "Plane",
+              "def": "any flat surface"
+            },
+            {
+              "term": "Plan",
+              "def": "the view from above"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Arrow F points at the front face",
+            "Front face: front view (front elevation)",
+            "End face: end view (end elevation)",
+            "Top face: plan",
+            "A plane is a flat surface, a plan is a view from above"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A box has 6 faces, 12 edges and 8 corners. An isometric drawing shows 3 of the faces.",
+            "Find arrow F first. It points at the front face, and that can be on the left or on the right.",
+            "The front face gives the front elevation, the end face gives the end elevation and the top face gives the plan. Together they make an orthographic drawing.",
+            "Some views show more than one face."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Arrow F points at the right-hand face of a block. Which face is the front face?",
+          "options": [
+            {
+              "text": "the left-hand face",
+              "correct": false
+            },
+            {
+              "text": "the right-hand face",
+              "correct": true
+            },
+            {
+              "text": "the top face",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The front face is always the one that arrow **F** points at. It does not matter on which side it is.",
+            "example": "Walk round a table. The side in front of you changes, but you still call it the front.",
+            "retryQ": "Try again: arrow E points at the left-hand face. What is that face called?",
+            "retryOptions": [
+              {
+                "text": "the end face",
+                "correct": true
+              },
+              {
+                "text": "the front face",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: E is for end."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which view do you get from the top face?",
+          "options": [
+            {
+              "text": "the front view",
+              "correct": false
+            },
+            {
+              "text": "the end view",
+              "correct": false
+            },
+            {
+              "text": "the plan",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "Look straight down at the top face. What you draw is the [[plan]].",
+            "example": "A bird above your school sees the plan of the roof.",
+            "retryQ": "Try again: which view do you get from the end face?",
+            "retryOptions": [
+              {
+                "text": "the end view",
+                "correct": true
+              },
+              {
+                "text": "the plan",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the names match."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What is a plane?",
+          "options": [
+            {
+              "text": "a flat surface",
+              "correct": true
+            },
+            {
+              "text": "a view from above",
+              "correct": false
+            },
+            {
+              "text": "a kind of pencil line",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[plane]] is any flat surface. The view from above is a plan, with no e at the end.",
+            "example": "The top of your desk is a plane.",
+            "retryQ": "Try again: what is a plan?",
+            "retryOptions": [
+              {
+                "text": "the view from above",
+                "correct": true
+              },
+              {
+                "text": "a flat surface",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a bird sees it."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "How many faces of a box can you see in an isometric drawing?",
+          "a": "Three: the front face, the end face and the top face."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A house has a door on one side and only small windows on the other side. There is no arrow. Which side is the front?",
+          "a": "The side with the door. It shows the most about the house."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A set of three steps stands on the floor. How many faces do you see in the plan?",
+          "a": "Three: the top of each step."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.2 The Faces of a Solid",
+          "quizTitle": "1.2 The Faces of a Solid — Practice Quiz",
+          "questionCount": 15
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: when the question asks for a face, look for arrow F before you look at the answers.",
+          "a": "Then match: front face with front view, end face with end view, top face with plan."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_1_3",
+      "title": "1.3 Orthographic Drawing: Front View, End View and Plan",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "orthographic",
+              "meaning": "A drawing that shows a solid as separate flat views",
+              "how": "Each view looks straight at one side.",
+              "examples": [
+                "An **orthographic** drawing has a front view, an end view and a plan."
+              ]
+            },
+            {
+              "word": "view",
+              "meaning": "What you see when you look straight at one side 👀",
+              "how": "Close one eye and look straight at the side. You see a flat shape.",
+              "examples": [
+                "The front **view** of a brick is a rectangle."
+              ]
+            },
+            {
+              "word": "plan",
+              "meaning": "The view from above, like a bird sees it 🐦",
+              "how": "It shows length and width.",
+              "examples": [
+                "The **plan** of a round hut is a circle."
+              ]
+            },
+            {
+              "word": "elevation",
+              "meaning": "A view of an upright side: the front or an end",
+              "how": "Front view and front elevation mean the same thing.",
+              "examples": [
+                "The front **elevation** shows the door."
+              ]
+            },
+            {
+              "word": "hidden detail",
+              "meaning": "Edges that are there but cannot be seen from where you stand",
+              "how": "Show them with short dashes.",
+              "examples": [
+                "The tunnel is **hidden detail** in the end view."
+              ]
+            },
+            {
+              "word": "end view",
+              "meaning": "What you see when you look straight at the end of a solid",
+              "how": "It is also called the end elevation.",
+              "examples": [
+                "The **end view** shows width and height."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what an orthographic drawing is.",
+            "Find the front elevation (front view), the end elevation (end view) and the plan of a solid.",
+            "Say which two sizes each view shows.",
+            "Explain why some views have lines inside them.",
+            "Show hidden edges with short dashes."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "You can name the faces of a solid. Now we draw what you see when you look straight at each one. That is **orthographic drawing**, the main topic of Grade 7. We draw the solid as **three flat views**. In an exam it may be called an [[orthographic]] projection. If you can see the three views in your mind, the rest of this topic is easy."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "A bus is parked at Intercity bus station in Lusaka. What shape do you see from right in front of it? From the side? From a bridge above it?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Walk round the solid 🚶"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Put any box on the table. Now move your **head**, not the box. Look straight at the front, then straight at the end, then from right above. Each time you see only one flat shape. That flat shape is a [[view]]."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-three-views.png",
+          "caption": "An L-shaped block and its three views",
+          "size": "small"
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "explore",
+          "solid": "lblock",
+          "title": "Turn the L-shaped block",
+          "lead": "Front faces are blue, end faces are orange and top faces are green.",
+          "ask": "Tap **F**, **E** or **P**. Watch the block turn until you see only one flat shape.",
+          "replaces": [
+            "img1"
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Look from",
+            "Name of the view",
+            "Sizes you see"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**F**, the front",
+                "front view or front elevation",
+                "length and height"
+              ]
+            },
+            {
+              "cells": [
+                "**E**, the end",
+                "end view or end elevation",
+                "width and height"
+              ]
+            },
+            {
+              "cells": [
+                "**P**, above",
+                "plan or top view",
+                "length and width"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "**Elevation** is the exam word for a view of an upright side. Front elevation = front view. End elevation = end view. The view from above is the **plan**."
+        },
+        {
+          "id": "ki2",
+          "type": "keyidea",
+          "text": "Every view shows only **two** sizes. Front: length and height. End: width and height. Plan: length and width."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "A question asks for the **end elevation**. What do you draw?",
+          "options": [
+            {
+              "text": "the end view",
+              "correct": true
+            },
+            {
+              "text": "the plan",
+              "correct": false
+            },
+            {
+              "text": "the isometric drawing",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! End elevation and end view mean the same thing."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which size can you NOT see in the plan?",
+          "options": [
+            {
+              "text": "length",
+              "correct": false
+            },
+            {
+              "text": "width",
+              "correct": false
+            },
+            {
+              "text": "height",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! From above you cannot see how high something is."
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "A block is 60 mm long, 30 mm wide and 40 mm high. How **wide** is its end view?",
+          "number": {
+            "value": 30,
+            "unit": "mm"
+          },
+          "numberHints": [
+            {
+              "value": 60,
+              "text": "60 mm is the length. You see the length from the front."
+            },
+            {
+              "value": 40,
+              "text": "40 mm is the height of the end view. How wide is it?"
+            }
+          ],
+          "hint": "The end view shows width and height.",
+          "correctNote": "✓ Correct! The end view is 30 mm wide and 40 mm high."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Follow the letters 🔤"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "In a question, arrows tell you where to stand. **F** is for front, **E** is for end and **P** is for plan. The front is not always on the same side of the picture, so look for the letter every time."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-box-arrows.jpg",
+          "caption": "On this wooden box the front (F) is on the right and the end (E) is on the left.",
+          "size": "small"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "In the picture of the wooden box, which view shows the handle hole in the side as an open slot?",
+          "options": [
+            {
+              "text": "the view from F",
+              "correct": true
+            },
+            {
+              "text": "the view from E",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The hole is in the side that faces arrow F."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Calling the left side the front every time.",
+          "correct": "The front is where arrow **F** points. If there is no arrow and you must draw the views, start with the face that shows the most about the shape."
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "spot",
+          "solid": "steps",
+          "view": "front",
+          "title": "The steps",
+          "ask": "",
+          "options": [
+            {
+              "solid": "steps",
+              "view": "end",
+              "correct": false,
+              "hint": "That is the zigzag side of the steps. You see it from E, not from F."
+            },
+            {
+              "solid": "steps",
+              "view": "front",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "solid": "box",
+              "view": "front",
+              "correct": false,
+              "hint": "Almost. But from F you can also see where one step ends and the next begins."
+            },
+            {
+              "solid": "lblock",
+              "view": "plan",
+              "correct": false,
+              "hint": "From F the lines between the steps are level, not upright."
+            }
+          ],
+          "correctNote": "✓ Correct! From the front you see three steps, one above the other.",
+          "replaces": []
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Lines inside a view 📐"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Look at the end view of the L-shaped block. It is one rectangle with a line across it. Why the line? Because there the surface **steps back**. The lower part is near you and the upper part is far from you."
+        },
+        {
+          "id": "ki3",
+          "type": "keyidea",
+          "text": "Draw a line inside a view wherever one surface stops and another one, nearer or further away, begins."
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-f-end.png",
+          "caption": "From E you see the ends of the two arms and the upright part behind them.",
+          "size": "small"
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Look at the end view of the F-shaped block. How many lines cross inside the rectangle?",
+          "options": [
+            {
+              "text": "none",
+              "correct": false
+            },
+            {
+              "text": "2",
+              "correct": false
+            },
+            {
+              "text": "3",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Three lines make four parts: arm, upright, arm, upright."
+        },
+        {
+          "id": "vl3",
+          "type": "viewslab",
+          "mode": "spot",
+          "solid": "lblock",
+          "view": "end",
+          "title": "The L-shaped block",
+          "ask": "",
+          "options": [
+            {
+              "solid": "lblock",
+              "view": "front",
+              "correct": false,
+              "hint": "That L shape is what you see from F."
+            },
+            {
+              "solid": "lblock",
+              "view": "plan",
+              "correct": false,
+              "hint": "That is the plan, seen from P."
+            },
+            {
+              "solid": "lblock",
+              "view": "end",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "solid": "box",
+              "view": "end",
+              "correct": false,
+              "hint": "The shape is right, but one line is missing. Where does the block step back?"
+            }
+          ],
+          "correctNote": "✓ Correct! A rectangle with one level line, where the block steps back.",
+          "replaces": []
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Edges you cannot see 🕳️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Some edges are inside the solid or at the back. They are real, so we must show them. We use **short dashes**. This is [[hidden detail]]."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-hidden.png",
+          "caption": "A bridge block with a round hole. The dashes show the tunnel and the hole.",
+          "size": "small"
+        },
+        {
+          "id": "vl4",
+          "type": "viewslab",
+          "mode": "explore",
+          "solid": "bridge",
+          "title": "Look for the hidden edges",
+          "lead": "This block has a tunnel through it and a round hole from the top down to the tunnel.",
+          "ask": "Tap **F**, **E** and **P**. In each view, find the edges that you cannot see.",
+          "replaces": [
+            "img4"
+          ]
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "View",
+            "What is hidden",
+            "What the dashes look like"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Front view",
+                "the sides of the round hole",
+                "two short upright dashed lines"
+              ]
+            },
+            {
+              "cells": [
+                "End view",
+                "the roof of the tunnel and the hole",
+                "one level dashed line and two upright ones"
+              ]
+            },
+            {
+              "cells": [
+                "Plan",
+                "the two walls of the tunnel",
+                "two dashed lines right across"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Leaving out the tunnel in the plan because you cannot see it.",
+          "correct": "Draw it with **short dashes**. A builder who sees no dashes will build a block with no tunnel."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "From above, the round hole in the bridge block looks like",
+          "options": [
+            {
+              "text": "a circle",
+              "correct": true
+            },
+            {
+              "text": "a rectangle",
+              "correct": false
+            },
+            {
+              "text": "two dashed lines",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! From above you look straight into the hole, so you see a circle with a solid line."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Round things 🛖"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Look at a round hut. From the front you see a rectangle with a triangle on top. From the end you see the same. From above you see only the round roof."
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-hut.png",
+          "caption": "A round hut and its three views. The dashes in the plan are the wall under the roof.",
+          "size": "small"
+        },
+        {
+          "id": "vl5",
+          "type": "viewslab",
+          "mode": "explore",
+          "solid": "hut",
+          "title": "Turn the hut",
+          "lead": "",
+          "ask": "Before you tap **P**, guess: what shape is the plan?",
+          "replaces": [
+            "img5"
+          ]
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "A tin of beans stands on a table. What are its front view and its plan?",
+          "options": [
+            {
+              "text": "circle and circle",
+              "correct": false
+            },
+            {
+              "text": "rectangle and circle",
+              "correct": true
+            },
+            {
+              "text": "rectangle and rectangle",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! From the front a rectangle, from above a circle."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Orthographic drawing",
+              "def": "a drawing with separate flat views of a solid"
+            },
+            {
+              "term": "Front view",
+              "def": "what you see from F: length and height. Also called the front elevation"
+            },
+            {
+              "term": "End view",
+              "def": "what you see from E: width and height. Also called the end elevation"
+            },
+            {
+              "term": "Plan",
+              "def": "what you see from P, above: length and width. Also called the top view"
+            },
+            {
+              "term": "Hidden detail",
+              "def": "edges you cannot see, shown with short dashes"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Orthographic drawing: three separate flat views",
+            "Front elevation (front view): length and height",
+            "End elevation (end view): width and height",
+            "Plan: length and width",
+            "A line inside a view means the surface steps back",
+            "Short dashes mean hidden edges"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "An orthographic drawing shows the front elevation, the end elevation and the plan. Look straight at one side at a time.",
+            "Follow the letters: F for front, E for end, P for plan.",
+            "Draw a line wherever the surface changes level.",
+            "Show hidden edges with short dashes."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which two sizes does the front view show?",
+          "options": [
+            {
+              "text": "length and height",
+              "correct": true
+            },
+            {
+              "text": "length and width",
+              "correct": false
+            },
+            {
+              "text": "width and height",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Stand in front of the solid. You see how long it is and how high it is. You cannot see how far back it goes.",
+            "example": "Stand in front of your school. You see its length and its height, but not its width.",
+            "retryQ": "Try again: which two sizes does the plan show?",
+            "retryOptions": [
+              {
+                "text": "length and width",
+                "correct": true
+              },
+              {
+                "text": "length and height",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: from above you cannot see height."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Another name for the front view is the",
+          "options": [
+            {
+              "text": "plan",
+              "correct": false
+            },
+            {
+              "text": "front elevation",
+              "correct": true
+            },
+            {
+              "text": "isometric view",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "An [[elevation]] is a view of an upright side. The front view is the front elevation and the end view is the end elevation.",
+            "example": "A house has a front elevation (with the door) and an end elevation.",
+            "retryQ": "Try again: what do we call the view from above?",
+            "retryOptions": [
+              {
+                "text": "the plan",
+                "correct": true
+              },
+              {
+                "text": "the end elevation",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it starts with P."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "A hole goes down inside a block. How do you show it in the front view?",
+          "options": [
+            {
+              "text": "with short dashes",
+              "correct": true
+            },
+            {
+              "text": "with a thick circle",
+              "correct": false
+            },
+            {
+              "text": "you do not show it",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "From the front you cannot see the hole, but it is there. Hidden edges are shown with short dashes.",
+            "example": "Two upright dashed lines show the two sides of the hole.",
+            "retryQ": "Try again: how does the same hole look in the plan?",
+            "retryOptions": [
+              {
+                "text": "a circle",
+                "correct": true
+              },
+              {
+                "text": "two dashed lines",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: from above you look straight into it."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What does each letter stand for: F, E and P?",
+          "a": "F is front view, E is end view and P is plan."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A brick is 230 mm long, 110 mm wide and 75 mm high. What are the sizes of its plan?",
+          "a": "230 mm by 110 mm (length and width)."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Which solid has a circle for its plan and a triangle for its front view?",
+          "a": "A cone, like a heap of maize or the roof of a round hut."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.3 Orthographic Drawing: Front View, End View and Plan",
+          "quizTitle": "1.3 Orthographic Drawing: Front View, End View and Plan — Practice Quiz",
+          "questionCount": 12
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: you may be shown a solid with an arrow and asked to choose the right view.",
+          "a": "Look along the arrow. Ask which two sizes you see. Then look for lines inside the view and for hidden edges."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_1_4",
+      "title": "1.4 Orthographic Projection: First Angle and Third Angle",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "orthographic projection",
+              "meaning": "Drawing a solid as separate flat views that are lined up with each other",
+              "how": "It can be in first angle or in third angle.",
+              "examples": [
+                "Draw the block in **orthographic projection**."
+              ]
+            },
+            {
+              "word": "projection",
+              "meaning": "Carrying points from one view to the next with straight, thin lines",
+              "how": "The lines are called projection lines.",
+              "examples": [
+                "We used **projection** to draw the plan."
+              ]
+            },
+            {
+              "word": "first angle",
+              "meaning": "A way of placing the views: the plan goes below the front view",
+              "how": "Remember: First Flips.",
+              "examples": [
+                "In **first angle** the plan is at the bottom."
+              ]
+            },
+            {
+              "word": "third angle",
+              "meaning": "A way of placing the views: the plan goes above the front view",
+              "how": "Remember: in third angle every view stays on its own side.",
+              "examples": [
+                "In **third angle** the plan is at the top."
+              ]
+            },
+            {
+              "word": "projection lines",
+              "meaning": "Thin, straight lines that join one view to another",
+              "how": "They keep the views in line.",
+              "examples": [
+                "Draw the **projection lines** lightly."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what orthographic projection means.",
+            "Place the three views correctly in first angle orthographic projection.",
+            "Place the three views correctly in third angle orthographic projection.",
+            "Tell which angle a finished drawing uses.",
+            "Explain what projection lines do."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "You can now find the front elevation (front view), the end elevation (end view) and the plan. But where on the paper does each one go? In [[orthographic projection]] every view has its own place. There are two ways to place them: [[first angle]] and [[third angle]]. The views are **exactly the same**. Only their places change."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "You see a plan drawn above a front view. Is that first angle or third angle? Guess now, then check at the end."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Watch the views move 🔀"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Tap **First angle**, then **Third angle**. Look at the front view: it never moves. The other two views change places."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-4-first.png",
+          "caption": "First angle: plan below the front view, end view on the left",
+          "size": "small"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-4-third.png",
+          "caption": "Third angle: plan above the front view, end view on the right",
+          "size": "small"
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "angle",
+          "solid": "lblock",
+          "title": "One block, two ways",
+          "lead": "Here you look at the end (E) from the right-hand side.",
+          "angle": "first",
+          "replaces": [
+            "img1",
+            "img2"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Exam questions say it in full: “Draw the solid in **first angle orthographic projection**.” That means: draw the separate views, and place them in first angle."
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "",
+            "First angle",
+            "Third angle"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Front view",
+                "stays where it is",
+                "stays where it is"
+              ]
+            },
+            {
+              "cells": [
+                "Plan (from above)",
+                "**below** the front view",
+                "**above** the front view"
+              ]
+            },
+            {
+              "cells": [
+                "End view (from the right)",
+                "on the **left**",
+                "on the **right**"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "**F**irst **F**lips. In first angle every view goes to the far side. In third angle every view stays on its own side."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "First angle and third angle are two kinds of",
+          "options": [
+            {
+              "text": "isometric drawing",
+              "correct": false
+            },
+            {
+              "text": "orthographic projection",
+              "correct": true
+            },
+            {
+              "text": "scale",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Both show separate flat views. Only the places of the views change."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "In first angle, where is the plan?",
+          "options": [
+            {
+              "text": "above the front view",
+              "correct": false
+            },
+            {
+              "text": "below the front view",
+              "correct": true
+            },
+            {
+              "text": "beside the front view",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! You look from the top, and first angle flips it to the bottom."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "In third angle, you look at the end from the right. Where do you draw the end view?",
+          "options": [
+            {
+              "text": "on the right",
+              "correct": true
+            },
+            {
+              "text": "on the left",
+              "correct": false
+            },
+            {
+              "text": "below",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! In third angle the view stays on its own side."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "A way to remember it 🧠"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "**Third angle: a glass box.** Put the block inside a glass box. Trace what you see on the glass that is near your eyes. Open the box flat. The top view is on top and the right view is on the right."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**First angle: a shadow on the wall.** Hold the block up and shine a torch from the right. The shadow falls on the wall on the **left**. Shine the torch from above and the shadow falls on the floor, **below**."
+        },
+        {
+          "id": "se1",
+          "type": "startend",
+          "start": "👓 Glass box: views stay",
+          "end": "🔦 Shadow: views flip",
+          "startLabel": "THIRD ANGLE",
+          "endLabel": "FIRST ANGLE"
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "If the question asks you to look at the end from the **left** instead, use the same rule. First angle flips it to the right. Third angle keeps it on the left."
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Projection lines keep the views in line 📏"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "The three views belong together. Thin [[projection lines]] join them."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Front view and plan** have the same length, so they are one above the other.",
+            "**Front view and end view** have the same height, so they are side by side on the same level.",
+            "**Plan and end view** have the same width. A 45° line carries the width from one to the other."
+          ]
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "angle",
+          "solid": "steps",
+          "title": "Find the lines that join the views",
+          "lead": "Tap **Show projection lines**. Follow one line from the plan to the 45° line and on to the end view.",
+          "angle": "third",
+          "replaces": []
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Drawing the plan a little to the left or right of the front view.",
+          "correct": "The plan must be **exactly** above or below the front view. The projection lines show you where."
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "The front view is 60 mm long. How long is the plan of the same block?",
+          "number": {
+            "value": 60,
+            "unit": "mm"
+          },
+          "numberHints": [
+            {
+              "value": 30,
+              "text": "30 mm would be the width. The question asks for the length."
+            }
+          ],
+          "hint": "The front view and the plan share the same length.",
+          "correctNote": "✓ Correct! Front view and plan always have the same length."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Which angle is it? 🕵️"
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "Read a finished drawing",
+          "lead": "You are given a drawing with a front view, a plan and an end view. How do you find out which angle it uses?",
+          "end": "Plan **below**: first angle. Plan **above**: third angle.",
+          "steps": [
+            {
+              "ask": "What do you look for first?",
+              "options": [
+                {
+                  "text": "The front view",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "The colours",
+                  "correct": false,
+                  "hint": "Exam drawings have no colours. Look for the view that the others are lined up with."
+                },
+                {
+                  "text": "The sizes",
+                  "correct": false,
+                  "hint": "The sizes are the same in both angles. They cannot tell you."
+                }
+              ],
+              "show": "Find the **front view**. The other two views are lined up with it.",
+              "yes": "Good. The front view is your starting point."
+            },
+            {
+              "ask": "Now where do you look?",
+              "options": [
+                {
+                  "text": "At the plan: is it above or below?",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "At the longest line",
+                  "correct": false,
+                  "hint": "Length does not tell you the angle."
+                }
+              ],
+              "show": "Look at the **plan**. Is it above or below the front view?",
+              "yes": "Yes. The plan gives the answer fastest."
+            },
+            {
+              "ask": "The plan is below the front view. Which angle is it?",
+              "options": [
+                {
+                  "text": "Third angle",
+                  "correct": false,
+                  "hint": "In third angle the top view stays on top."
+                },
+                {
+                  "text": "First angle",
+                  "correct": true,
+                  "hint": ""
+                }
+              ],
+              "show": "Plan below = **first angle**. Plan above = **third angle**.",
+              "yes": "First flips: from above it goes below."
+            }
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "A drawing has the plan above the front view and the end view on the right. Which angle is it?",
+          "options": [
+            {
+              "text": "first angle",
+              "correct": false
+            },
+            {
+              "text": "third angle",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The views stay on their own side."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "When the choices look alike 🤔"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A paper can give you all four names at once: first angle, isometric, orthographic and third angle. **Orthographic** is the family name. First angle and third angle are its two children. So choose the name that says the **most**."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "What you see",
+            "Best name"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "One picture with three faces",
+                "**isometric**"
+              ]
+            },
+            {
+              "cells": [
+                "Flat views, plan **below** the front view",
+                "**first angle**"
+              ]
+            },
+            {
+              "cells": [
+                "Flat views, plan **above** the front view",
+                "**third angle**"
+              ]
+            },
+            {
+              "cells": [
+                "Flat views, but no angle among the choices",
+                "**orthographic**"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-4-exam-third.png",
+          "caption": "Which name fits this drawing best?",
+          "size": "small"
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Choose the name that says the most. This drawing is in …",
+          "options": [
+            {
+              "text": "first angle",
+              "correct": false
+            },
+            {
+              "text": "isometric",
+              "correct": false
+            },
+            {
+              "text": "orthographic",
+              "correct": false
+            },
+            {
+              "text": "third angle",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The plan is above the front view, so it is third angle. “Orthographic” is true too, but “third angle” says more."
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "A question asks: “Which kind of drawing shows separate flat views?” The choices are isometric, orthographic, a sketch and a map.",
+          "options": [
+            {
+              "text": "isometric",
+              "correct": false
+            },
+            {
+              "text": "orthographic",
+              "correct": true
+            },
+            {
+              "text": "a sketch",
+              "correct": false
+            },
+            {
+              "text": "a map",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! No angle is among the choices, so the family name is the answer."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Orthographic projection",
+              "def": "separate flat views, lined up in first angle or in third angle"
+            },
+            {
+              "term": "Projection",
+              "def": "carrying points from one view to another with straight, thin lines"
+            },
+            {
+              "term": "First angle",
+              "def": "plan below the front view, and the view from the right goes on the left"
+            },
+            {
+              "term": "Third angle",
+              "def": "plan above the front view, and the view from the right goes on the right"
+            },
+            {
+              "term": "Projectors",
+              "def": "another name for projection lines. They can be vertical or horizontal"
+            },
+            {
+              "term": "45° line",
+              "def": "the slanting line that carries the width between the plan and the end view"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "First angle: plan below, end view (from the right) on the left",
+            "Third angle: plan above, end view (from the right) on the right",
+            "First Flips, Third stays"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Orthographic projection has two kinds: first angle and third angle. The views are the same. Only the places change.",
+            "First angle: plan below. The view from the right goes on the left.",
+            "Third angle: plan above. The view from the right goes on the right.",
+            "Projection lines keep the views in line.",
+            "If the choices have both “orthographic” and an angle, look at the plan and choose the angle."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "In which projection is the plan drawn below the front view?",
+          "options": [
+            {
+              "text": "first angle",
+              "correct": true
+            },
+            {
+              "text": "third angle",
+              "correct": false
+            },
+            {
+              "text": "isometric",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "First Flips. You look from above, so in first angle the plan goes to the other side: below.",
+            "example": "Think of a torch held above the block. Its shadow falls on the floor, below.",
+            "retryQ": "Try again: where is the plan in third angle?",
+            "retryOptions": [
+              {
+                "text": "above the front view",
+                "correct": true
+              },
+              {
+                "text": "below the front view",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: in third angle views stay on their own side."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "You look at the end from the right. Where does the end view go in first angle?",
+          "options": [
+            {
+              "text": "on the left",
+              "correct": true
+            },
+            {
+              "text": "on the right",
+              "correct": false
+            },
+            {
+              "text": "on top",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In first angle every view flips to the far side, so right becomes left.",
+            "example": "A torch on the right makes a shadow on the wall on the left.",
+            "retryQ": "Try again: where does it go in third angle?",
+            "retryOptions": [
+              {
+                "text": "on the right",
+                "correct": true
+              },
+              {
+                "text": "on the left",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: third angle does not flip."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which size do the front view and the end view share?",
+          "options": [
+            {
+              "text": "height",
+              "correct": true
+            },
+            {
+              "text": "width",
+              "correct": false
+            },
+            {
+              "text": "length",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "They stand side by side on the same level, so they are equally high.",
+            "example": "If the front view is 40 mm high, the end view is 40 mm high.",
+            "retryQ": "Try again: which size do the front view and the plan share?",
+            "retryOptions": [
+              {
+                "text": "length",
+                "correct": true
+              },
+              {
+                "text": "height",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: one is above the other."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What do the words “First Flips” remind you of?",
+          "a": "In first angle the views go to the far side: the plan goes below and the view from the right goes on the left."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Which view never changes its place?",
+          "a": "The front view. The other two are placed round it."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "The front view is 50 mm long and 35 mm high. The plan is 20 mm wide. What are the sizes of the end view?",
+          "a": "20 mm wide and 35 mm high. It shares its width with the plan and its height with the front view."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.4 Orthographic Projection: First Angle and Third Angle",
+          "quizTitle": "1.4 Orthographic Projection: First Angle and Third Angle — Practice Quiz",
+          "questionCount": 13
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: the question always names the angle. Underline “first” or “third” before you draw.",
+          "a": "A perfect drawing with the views in the wrong places loses marks."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_1_5",
+      "title": "1.5 From Isometric to Orthographic Projection",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "convert",
+              "meaning": "To change something from one form into another 🔄",
+              "how": "Here we change an isometric drawing into three flat views.",
+              "examples": [
+                "**Convert** the solid to orthographic projection."
+              ]
+            },
+            {
+              "word": "projection lines",
+              "meaning": "Thin, straight lines that join one view to another",
+              "how": "They keep the views in line.",
+              "examples": [
+                "Leave the **projection lines** thin and light."
+              ]
+            },
+            {
+              "word": "base view",
+              "meaning": "The view you draw first. The other views are built from it.",
+              "how": "It is the front view.",
+              "examples": [
+                "Start with the **base view**."
+              ]
+            },
+            {
+              "word": "hidden detail",
+              "meaning": "Edges that are there but cannot be seen from where you stand",
+              "how": "Show them with short dashes.",
+              "examples": [
+                "Add the **hidden detail** last."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Convert a simple solid from isometric to orthographic projection.",
+            "Follow the steps in first angle and in third angle.",
+            "Use a 45° line to carry the width.",
+            "Add hidden detail, names and sizes."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "This is the question that many learners fear: “Convert this solid from isometric to **orthographic projection**.” It means: draw the front elevation (front view), the end elevation (end view) and the plan. You will not fear it. There are only a few steps, and they are **always the same**."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "You have paper, a pencil, a ruler and a set square in front of you. Which view would you draw first, and why?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Get ready 🧰"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Read the question. Underline **first angle** or **third angle**.",
+            "Find F, E and P on the picture.",
+            "Write down the length, the width and the height.",
+            "Leave enough space on your paper for three views."
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "",
+            "First angle",
+            "Third angle"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Front view goes",
+                "near the top right",
+                "near the bottom left"
+              ]
+            },
+            {
+              "cells": [
+                "Plan goes",
+                "below it",
+                "above it"
+              ]
+            },
+            {
+              "cells": [
+                "End view (from the right) goes",
+                "on the left",
+                "on the right"
+              ]
+            },
+            {
+              "cells": [
+                "45° line starts at",
+                "bottom left corner of the front view",
+                "top right corner of the front view"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Draw with me: first angle ✍️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Our solid is the L-shaped block. It is 60 mm long, 30 mm wide and 40 mm high. Draw each step on paper before you tap Next."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-l-first.png",
+          "caption": "The finished first angle drawing of the L-shaped block",
+          "size": "small"
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "build",
+          "solid": "lblock",
+          "title": "The L-shaped block in first angle",
+          "lead": "New lines are red. Old lines are dark.",
+          "angle": "first",
+          "replaces": [
+            "img1"
+          ]
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "Why is it done this way?",
+          "lead": "Think about the drawing you have just made.",
+          "end": "Front view first, then the plan, then the end view.",
+          "steps": [
+            {
+              "ask": "Why do we start with the front view?",
+              "options": [
+                {
+                  "text": "It is always the biggest",
+                  "correct": false,
+                  "hint": "Not always. Think about what the other two views need."
+                },
+                {
+                  "text": "The other views are lined up with it",
+                  "correct": true,
+                  "hint": ""
+                }
+              ],
+              "show": "The front view is the [[base view]]. It gives the plan its length and the end view its height.",
+              "yes": "Yes!"
+            },
+            {
+              "ask": "Which size does the 45° line carry?",
+              "options": [
+                {
+                  "text": "The width",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "The height",
+                  "correct": false,
+                  "hint": "The height goes straight across from the front view."
+                },
+                {
+                  "text": "The length",
+                  "correct": false,
+                  "hint": "The length goes straight down from the front view."
+                }
+              ],
+              "show": "The 45° line carries the **width** from the plan to the end view.",
+              "yes": "Well done."
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Draw with me: third angle and hidden detail 🕳️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Now the bridge block. It is 70 mm long, 40 mm wide and 40 mm high. The tunnel is 30 mm wide and 20 mm high. This time we use third angle, and there are hidden edges to show."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-bridge-third.png",
+          "caption": "The finished third angle drawing of the bridge block",
+          "size": "small"
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "build",
+          "solid": "bridge",
+          "title": "The bridge block in third angle",
+          "lead": "Look out for the step with the short dashes.",
+          "angle": "third",
+          "replaces": [
+            "img2"
+          ]
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "The bridge block is 40 mm high and the tunnel is 20 mm high. How thick is the block **above** the tunnel?",
+          "number": {
+            "value": 20,
+            "unit": "mm"
+          },
+          "numberHints": [
+            {
+              "value": 40,
+              "text": "40 mm is the whole height. Take away the tunnel."
+            },
+            {
+              "value": 60,
+              "text": "Do not add. Take the tunnel away from the whole height."
+            }
+          ],
+          "hint": "Whole height − height of the tunnel.",
+          "correctNote": "✓ Correct! 40 − 20 = 20 mm."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "In the plan of the bridge block, why are the two tunnel lines dashed?",
+          "options": [
+            {
+              "text": "the tunnel is under the top, so you cannot see it",
+              "correct": true
+            },
+            {
+              "text": "the lines are not important",
+              "correct": false
+            },
+            {
+              "text": "the tunnel is round",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! From above the tunnel is hidden."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Mistakes that lose marks ⚠️"
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "The plan is not in line with the front view.",
+          "correct": "Draw the projection lines **first**, then draw the plan between them."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "The end view is 60 mm wide, because the front view is 60 mm long.",
+          "correct": "The end view takes its **width** from the plan and its **height** from the front view."
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "The 45° line starts in the middle of nowhere.",
+          "correct": "It starts exactly at the **corner** of the front view that is nearest to the empty space."
+        },
+        {
+          "id": "vl3",
+          "type": "viewslab",
+          "mode": "spot",
+          "solid": "fblock",
+          "view": "end",
+          "title": "Spot the full marks answer",
+          "ask": "",
+          "options": [
+            {
+              "solid": "fblock",
+              "view": "front",
+              "correct": false,
+              "hint": "That is the front view. Look along arrow E."
+            },
+            {
+              "solid": "box",
+              "view": "end",
+              "correct": false,
+              "hint": "The outline is close, but where are the ends of the two arms?"
+            },
+            {
+              "solid": "fblock",
+              "view": "end",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "solid": "fblock",
+              "view": "plan",
+              "correct": false,
+              "hint": "That is the plan. Look along arrow E, at the end."
+            }
+          ],
+          "correctNote": "✓ Correct! A narrow rectangle with three lines across it. Many learners forget these lines.",
+          "replaces": []
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Now you do it 📝"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Draw each solid on paper first. Then open the answer and mark your own work. Be honest!"
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-practice.png",
+          "caption": "Two solids to draw: A, the F-shaped block, and B, the steps",
+          "size": "small"
+        },
+        {
+          "id": "vl4",
+          "type": "viewslab",
+          "mode": "reveal",
+          "solid": "fblock",
+          "title": "A. The F-shaped block",
+          "lead": "",
+          "angle": "third",
+          "ask": "Draw it in **third angle**. The gap between the two arms is 12 mm, and it is 14 mm from the lower arm to the ground.",
+          "correctNote": "Check the end view: it has **three** lines across it. Check the plan: one **dashed** line, because the upright part is hidden under the top arm.",
+          "replaces": [
+            "img3"
+          ]
+        },
+        {
+          "id": "vl5",
+          "type": "viewslab",
+          "mode": "reveal",
+          "solid": "steps",
+          "title": "B. The steps",
+          "lead": "",
+          "angle": "first",
+          "ask": "Draw it in **first angle**. Each step is 15 mm high and 20 mm deep.",
+          "correctNote": "The front view has two level lines inside it. So does the plan. Only the end view shows the zigzag.",
+          "replaces": []
+        },
+        {
+          "id": "vl6",
+          "type": "viewslab",
+          "mode": "reveal",
+          "solid": "slope",
+          "title": "C. A challenge",
+          "lead": "",
+          "angle": "third",
+          "ask": "Draw it in **third angle**. The cut under the block is 12 mm high. Its slopes begin 10 mm in from each end. The round hole is 8 mm across, in the middle of the top.",
+          "correctNote": "In the plan, the two dashed lines are 10 mm in from each end. In the end view, the level dashed line is 12 mm up.",
+          "replaces": []
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Work backwards 🔁"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Some questions give you the three views and ask you for the **solid**. Read one view at a time and throw out the solids that do not fit."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-which-solid.png",
+          "caption": "Three views, and four solids: A, B, C and D",
+          "size": "small"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Look at the **front view**. Which solids have that shape from F?",
+            "Look at the **end view**. Throw out the ones that do not fit.",
+            "Check with the **plan**. One solid is left."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which solid has the three views in the picture?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": true
+            },
+            {
+              "text": "C",
+              "correct": false
+            },
+            {
+              "text": "D",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Only B has an L shape from the front and one line across its end view."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Mark your own drawing ✔️"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Check",
+            "Yes?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The views are in the right places for the angle in the question",
+                "☐"
+              ]
+            },
+            {
+              "cells": [
+                "The plan is exactly in line with the front view",
+                "☐"
+              ]
+            },
+            {
+              "cells": [
+                "The end view is on the same level as the front view",
+                "☐"
+              ]
+            },
+            {
+              "cells": [
+                "Every size is correct",
+                "☐"
+              ]
+            },
+            {
+              "cells": [
+                "Hidden edges are dashed",
+                "☐"
+              ]
+            },
+            {
+              "cells": [
+                "Each view has its name",
+                "☐"
+              ]
+            },
+            {
+              "cells": [
+                "Outlines are dark and projection lines are light",
+                "☐"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Convert",
+              "def": "change from one form to another, here from isometric to orthographic projection"
+            },
+            {
+              "term": "Orthographic projection",
+              "def": "the front elevation, end elevation and plan, lined up on one sheet"
+            },
+            {
+              "term": "Base view",
+              "def": "the front view, which you draw first"
+            },
+            {
+              "term": "Projection lines",
+              "def": "thin lines that carry sizes from one view to the next"
+            },
+            {
+              "term": "45° line",
+              "def": "the line that carries the width between the plan and the end view"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Front view first",
+            "Projection lines, then the plan",
+            "Lines across, 45° line, then the end view",
+            "Hidden detail, names and sizes last"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "To convert a solid from isometric to orthographic projection, the steps are always the same: front view, plan, 45° line, end view, hidden detail, names and sizes.",
+            "Front view and plan share the length. Front view and end view share the height. Plan and end view share the width.",
+            "Projection lines stay thin. Outlines are dark."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which view do you draw first?",
+          "options": [
+            {
+              "text": "the plan",
+              "correct": false
+            },
+            {
+              "text": "the front view",
+              "correct": true
+            },
+            {
+              "text": "the end view",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The front view is the [[base view]]. The plan takes its length from it, and the end view takes its height from it.",
+            "example": "Think of building a house: the foundation comes first.",
+            "retryQ": "Try again: what does the plan take from the front view?",
+            "retryOptions": [
+              {
+                "text": "its length",
+                "correct": true
+              },
+              {
+                "text": "its height",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the plan is above or below the front view."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "From where does the end view take its width?",
+          "options": [
+            {
+              "text": "from the plan, round the 45° line",
+              "correct": true
+            },
+            {
+              "text": "from the front view",
+              "correct": false
+            },
+            {
+              "text": "you guess it",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The plan shows the width. The thin lines go from the plan to the 45° line and then turn towards the end view.",
+            "example": "If the plan is 30 mm wide, the end view is 30 mm wide.",
+            "retryQ": "Try again: from where does it take its height?",
+            "retryOptions": [
+              {
+                "text": "from the front view",
+                "correct": true
+              },
+              {
+                "text": "from the plan",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: they stand side by side on the same level."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "In third angle, at which corner of the front view does the 45° line start?",
+          "options": [
+            {
+              "text": "top right",
+              "correct": true
+            },
+            {
+              "text": "bottom left",
+              "correct": false
+            },
+            {
+              "text": "in the middle",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In third angle the plan is above and the end view is on the right. The empty space is at the top right, so the 45° line goes there.",
+            "example": "In first angle the empty space is at the bottom left.",
+            "retryQ": "Try again: where does it start in first angle?",
+            "retryOptions": [
+              {
+                "text": "bottom left",
+                "correct": true
+              },
+              {
+                "text": "top right",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the plan is below and the end view is on the left."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Say the order of the three views when you draw.",
+          "a": "Front view, plan, end view."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A matchbox is 100 mm long, 50 mm wide and 20 mm high. It is pushed open by 20 mm. How long is its front view now?",
+          "a": "120 mm, because 100 + 20 = 120. The height is still 20 mm."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A house brick is 230 mm long, 110 mm wide and 75 mm high. Give the sizes of all three views.",
+          "a": "Front view 230 mm by 75 mm. End view 110 mm by 75 mm. Plan 230 mm by 110 mm."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.5 From Isometric to Orthographic Projection",
+          "quizTitle": "1.5 From Isometric to Orthographic Projection — Practice Quiz",
+          "questionCount": 13
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: even if you cannot finish, put the views in the right places and write their names.",
+          "a": "A teacher can give marks for correct places, names and sizes."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7tech_n_1_6",
+      "title": "1.6 Orthographic Drawing of a Simple House",
+      "subject": "Technology Studies",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "orthographic projection",
+              "meaning": "Drawing something as separate flat views that are lined up with each other",
+              "how": "For a house: front elevation, end elevation and plan.",
+              "examples": [
+                "We drew the house in **orthographic projection**."
+              ]
+            },
+            {
+              "word": "elevation",
+              "meaning": "A view of an upright side of a building 🏠",
+              "how": "The front elevation is the front view. The end elevation is the end view.",
+              "examples": [
+                "The door is on the front **elevation**."
+              ]
+            },
+            {
+              "word": "scale",
+              "meaning": "Tells you how much smaller the drawing is than the real thing 📐",
+              "how": "At a scale of 1 : 100, every 1 mm on paper stands for 100 mm on the ground.",
+              "examples": [
+                "The house is drawn to a **scale** of 1 : 100."
+              ]
+            },
+            {
+              "word": "ridge",
+              "meaning": "The top line of a roof, where the two slopes meet",
+              "how": "It is the highest part of the roof.",
+              "examples": [
+                "Rain runs down both sides of the **ridge**."
+              ]
+            },
+            {
+              "word": "eaves",
+              "meaning": "The lower edges of a roof that hang over the walls",
+              "how": "They keep rain off the walls.",
+              "examples": [
+                "The **eaves** stick out half a metre."
+              ]
+            },
+            {
+              "word": "plan",
+              "meaning": "The view from above, like a bird sees it 🐦",
+              "how": "The plan of a house from outside shows the roof.",
+              "examples": [
+                "The **plan** shows the ridge as a line."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say why a house is drawn before it is built.",
+            "Use a scale of 1 : 100 to fit a house on paper.",
+            "Draw the front elevation, end elevation and plan of a simple house.",
+            "Place the views in first angle or third angle orthographic projection."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A house is only a big solid. If you can draw an L-shaped block, you can draw a house. The front view is now called the **front elevation**, the end view is the **end elevation**, and the view from above is still the [[plan]]. Together they are the house in [[orthographic projection]]."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Stand outside your home, in your mind. What do you see from the front? From the end? What would a bird see from above?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Why draw before you build? 🏗️"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "The builder sees the exact sizes, and where the door and the windows go.",
+            "The owner can work out how many blocks and iron sheets to buy.",
+            "The **council** must approve the plans before building starts in a town.",
+            "Mistakes are cheap on paper. They cost a lot in blocks and cement."
+          ]
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-parts.png",
+          "caption": "The parts of a simple house",
+          "size": "small"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "What do we call the top line, where the two slopes of the roof meet?",
+          "options": [
+            {
+              "text": "the eaves",
+              "correct": false
+            },
+            {
+              "text": "the ridge",
+              "correct": true
+            },
+            {
+              "text": "the gable end",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The ridge is the highest line of the roof."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The elevations of a house 🏠"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-house.png",
+          "caption": "Our house: 9 m long, 5 m wide and 4.5 m to the top of the roof",
+          "size": "small"
+        },
+        {
+          "id": "vl1",
+          "type": "viewslab",
+          "mode": "explore",
+          "solid": "house",
+          "title": "Walk round the house",
+          "lead": "Our house is 9 m long, 5 m wide and 4.5 m high to the top of the roof.",
+          "ask": "Tap **F**, **E** and **P**. What happens to the roof each time?",
+          "replaces": [
+            "img2"
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "View",
+            "What you see"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Front elevation",
+                "**Walls:** a rectangle with the door and a window. **Roof:** a long rectangle on top."
+              ]
+            },
+            {
+              "cells": [
+                "End elevation",
+                "**Walls:** a wall that rises to a point. **Roof:** two sloping lines that meet at the ridge."
+              ]
+            },
+            {
+              "cells": [
+                "Plan",
+                "**Roof:** a big rectangle with the ridge line across it. **Walls:** hidden under the roof, so dashed."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Drawing the door and the windows in the plan.",
+          "correct": "From above the roof covers them. The plan shows only the **roof**, the **ridge** and, if you are asked, the walls as **dashed** lines."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "From the front, why does the roof of this house look like a rectangle and not like a triangle?",
+          "options": [
+            {
+              "text": "you look straight at one slope",
+              "correct": true
+            },
+            {
+              "text": "the roof is flat",
+              "correct": false
+            },
+            {
+              "text": "the drawing is wrong",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! From the front you see one whole slope, straight on. You see the triangle shape only from the end."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Make it fit: scale 📐"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A 9 m house does not fit on your page, so we draw it smaller. We use a [[scale]]. At **1 : 100** the drawing is 100 times smaller than the house. That makes it easy: **1 metre becomes 10 mm**."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Part of the house",
+            "Real size",
+            "On paper at 1 : 100"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Length",
+                "9 m",
+                "90 mm"
+              ]
+            },
+            {
+              "cells": [
+                "Width",
+                "5 m",
+                "50 mm"
+              ]
+            },
+            {
+              "cells": [
+                "Height to the ridge",
+                "4.5 m",
+                "45 mm"
+              ]
+            },
+            {
+              "cells": [
+                "Height of the walls",
+                "3 m",
+                "30 mm"
+              ]
+            },
+            {
+              "cells": [
+                "Roof hanging over the walls",
+                "0.5 m",
+                "5 mm"
+              ]
+            },
+            {
+              "cells": [
+                "Door",
+                "2 m high",
+                "20 mm"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "At 1 : 100, multiply the metres by 10 to get millimetres on paper. 7 m becomes 70 mm."
+        },
+        {
+          "id": "ti1",
+          "type": "tryit",
+          "q": "A house is 8 m long. How long do you draw it at 1 : 100?",
+          "number": {
+            "value": 80,
+            "unit": "mm"
+          },
+          "numberHints": [
+            {
+              "value": 8,
+              "text": "8 mm is too small. Each metre becomes 10 mm."
+            },
+            {
+              "value": 800,
+              "text": "That is one zero too many. 1 m becomes 10 mm."
+            },
+            {
+              "value": 0.8,
+              "text": "Multiply by 10, do not divide."
+            }
+          ],
+          "hint": "1 m becomes 10 mm, so 8 m becomes 8 × 10 mm.",
+          "correctNote": "✓ Correct! 8 × 10 = 80 mm."
+        },
+        {
+          "id": "ti2",
+          "type": "tryit",
+          "q": "The roof hangs over the walls by 0.5 m at **each** end. The walls are 9 m long. How long is the **roof**, in metres?",
+          "number": {
+            "value": 10,
+            "unit": "m"
+          },
+          "numberHints": [
+            {
+              "value": 9.5,
+              "text": "There are two ends. Add 0.5 m twice."
+            },
+            {
+              "value": 9,
+              "text": "9 m is the length of the walls. The roof is longer."
+            }
+          ],
+          "hint": "Add 0.5 m for the left end and 0.5 m for the right end.",
+          "correctNote": "✓ Correct! 9 + 0.5 + 0.5 = 10 m, so 100 mm on paper."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Write the **real** sizes on the drawing, not the paper sizes. Building drawings use metres or millimetres. Use one of them in the whole drawing, and never mix them."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Draw the house with me ✍️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "The steps are the same as for a block. Do each one on paper at 1 : 100, then tap Next."
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-house-first.png",
+          "caption": "The finished house in first angle orthographic projection: end elevation, front elevation and plan",
+          "size": "small"
+        },
+        {
+          "id": "vl2",
+          "type": "viewslab",
+          "mode": "build",
+          "solid": "house",
+          "title": "Our house in first angle",
+          "lead": "The walls are 3 m high. The roof hangs over by 0.5 m all round.",
+          "angle": "first",
+          "replaces": [
+            "img3"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Draw the walls first, then the roof, then the door and the windows. The door always stands on the ground."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Read a finished drawing 🕵️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A builder must also **read** a drawing. Look at the finished drawing of our house and answer like a builder."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "What do you want to know?",
+            "Where do you look?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Where is the door?",
+                "front elevation"
+              ]
+            },
+            {
+              "cells": [
+                "How long is the house?",
+                "front elevation or plan"
+              ]
+            },
+            {
+              "cells": [
+                "How wide is the house?",
+                "plan or end elevation"
+              ]
+            },
+            {
+              "cells": [
+                "How high is the roof?",
+                "front or end elevation"
+              ]
+            },
+            {
+              "cells": [
+                "Which kind of roof is it?",
+                "end elevation"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-read.png",
+          "caption": "The finished drawing of our house",
+          "size": "small"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "How many windows are there in the **front** elevation of our house?",
+          "options": [
+            {
+              "text": "one",
+              "correct": true
+            },
+            {
+              "text": "two",
+              "correct": false
+            },
+            {
+              "text": "three",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! One door and one window at the front."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "How many windows are there in the **end** elevation?",
+          "options": [
+            {
+              "text": "none",
+              "correct": false
+            },
+            {
+              "text": "one",
+              "correct": false
+            },
+            {
+              "text": "two",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Two small windows at the end."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Which size can you NOT read from the plan?",
+          "options": [
+            {
+              "text": "the length",
+              "correct": false
+            },
+            {
+              "text": "the width",
+              "correct": false
+            },
+            {
+              "text": "the height",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The plan is seen from above, so it does not show the height."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "A house with one slope 🛖"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many small houses have a roof with only **one** slope. One wall is high and the opposite wall is low. Now the front elevation shows the slope, and the end elevation shows a rectangle of roof."
+        },
+        {
+          "id": "vl3",
+          "type": "viewslab",
+          "mode": "explore",
+          "solid": "leanto",
+          "title": "Turn the one-slope house",
+          "lead": "It is 8 m long and 5 m wide. The high wall is 3.5 m and the low wall is 2.5 m.",
+          "ask": "Tap **F** and **E**. In which view do you see that the roof slopes?",
+          "replaces": []
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-lean-third.png",
+          "caption": "The one-slope house in third angle",
+          "size": "small"
+        },
+        {
+          "id": "vl4",
+          "type": "viewslab",
+          "mode": "reveal",
+          "solid": "leanto",
+          "title": "Try it: the one-slope house",
+          "lead": "",
+          "angle": "third",
+          "ask": "Draw the three views in **third angle**, at 1 : 100. The roof hangs over by 0.5 m all round.",
+          "correctNote": "There is no ridge line in this plan, because the roof has only one slope.",
+          "replaces": [
+            "img5"
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Exam practice 📝"
+        },
+        {
+          "id": "vl5",
+          "type": "viewslab",
+          "mode": "reveal",
+          "solid": "house2",
+          "title": "Draw this house",
+          "lead": "",
+          "angle": "third",
+          "ask": "Draw this house in **third angle orthographic projection** at 1 : 100. Length 7 m, width 6.5 m, height to the top of the roof 4 m, walls 2.6 m high. The roof hangs over by 0.5 m. **No hidden detail is needed.**",
+          "correctNote": "On paper: 70 mm long, 65 mm wide and 40 mm high. The question said no hidden detail, so the plan has no dashed walls.",
+          "replaces": []
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "In the house above, how long is the roof on paper?",
+          "a": "80 mm. The walls are 70 mm, and the roof hangs over by 5 mm at each end."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "A plan of a homestead 🏡"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "You can draw the plan of a whole place, not only of one house. Think like a bird. Round huts become circles, and houses with straight walls become rectangles."
+        },
+        {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-homestead.png",
+          "caption": "A homestead seen from above",
+          "size": "small"
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "On a plan of a village, a round hut is drawn as",
+          "options": [
+            {
+              "text": "a triangle",
+              "correct": false
+            },
+            {
+              "text": "a circle",
+              "correct": true
+            },
+            {
+              "text": "a square",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! From above you see the round roof."
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Now draw the plan of your own home or school. Show each building in its right place, and write its name."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Orthographic projection",
+              "def": "the elevations and the plan, lined up on one sheet"
+            },
+            {
+              "term": "Front elevation",
+              "def": "the front view of a building"
+            },
+            {
+              "term": "End elevation",
+              "def": "the end view of a building"
+            },
+            {
+              "term": "Plan",
+              "def": "the view from above"
+            },
+            {
+              "term": "Ridge",
+              "def": "the top line of the roof"
+            },
+            {
+              "term": "Eaves",
+              "def": "the edges of the roof that hang over the walls"
+            },
+            {
+              "term": "Scale 1 : 100",
+              "def": "1 m on the ground is 10 mm on paper"
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Front elevation: door, windows and a rectangle of roof",
+            "End elevation: the shape of the roof",
+            "Plan: roof and ridge line",
+            "At 1 : 100, 1 m is 10 mm on paper"
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A house in orthographic projection has a front elevation, an end elevation and a plan.",
+            "At 1 : 100, multiply the metres by 10 to get millimetres on paper.",
+            "The roof is longer and wider than the walls, because it hangs over.",
+            "Place the views in the angle that the question asks for."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which view shows that the roof has two slopes meeting at a point?",
+          "options": [
+            {
+              "text": "front elevation",
+              "correct": false
+            },
+            {
+              "text": "end elevation",
+              "correct": true
+            },
+            {
+              "text": "plan",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Stand at the end of the house. You see the wall rise to a point under the two slopes.",
+            "example": "This pointed wall is called the gable end.",
+            "retryQ": "Try again: which view shows the front door?",
+            "retryOptions": [
+              {
+                "text": "front elevation",
+                "correct": true
+              },
+              {
+                "text": "plan",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: walk to the front."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "At a scale of 1 : 100, how long is a 6 m wall on paper?",
+          "options": [
+            {
+              "text": "6 mm",
+              "correct": false
+            },
+            {
+              "text": "60 mm",
+              "correct": true
+            },
+            {
+              "text": "600 mm",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Each metre becomes 10 mm, so multiply by 10.",
+            "example": "A 9 m wall is 90 mm on paper.",
+            "retryQ": "Try again: how long is a 4 m wall on paper?",
+            "retryOptions": [
+              {
+                "text": "40 mm",
+                "correct": true
+              },
+              {
+                "text": "4 mm",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 4 × 10."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What does the line across the middle of the plan show?",
+          "options": [
+            {
+              "text": "the ridge",
+              "correct": true
+            },
+            {
+              "text": "a wall",
+              "correct": false
+            },
+            {
+              "text": "the door",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "From above, you see the line where the two roof slopes meet. That is the [[ridge]].",
+            "example": "A one-slope roof has no ridge, so its plan has no line across it.",
+            "retryQ": "Try again: why are the walls dashed in the plan?",
+            "retryOptions": [
+              {
+                "text": "they are hidden under the roof",
+                "correct": true
+              },
+              {
+                "text": "they are not important",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: what covers them?"
+          }
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Give two reasons why we draw a house before we build it.",
+          "a": "Any two: the builder sees the sizes, the owner can count the materials, the council can approve it, mistakes are cheap on paper."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A house is 10 m long. The roof hangs over by 0.5 m at each end. How long is the roof?",
+          "a": "11 m."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "In first angle, where do you draw the plan of the house and the end elevation seen from the right?",
+          "a": "The plan goes below the front elevation, and the end elevation goes on the left."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.6 Orthographic Drawing of a Simple House",
+          "quizTitle": "1.6 Orthographic Drawing of a Simple House — Practice Quiz",
+          "questionCount": 13
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: read whether hidden detail is needed. If the question says no hidden detail, leave the dashed lines out.",
+          "a": "Always write the names of the views and the real sizes."
+        }
+      ]
     }
   ],
   "quizzes": {
@@ -46643,6 +51390,1002 @@
         "answer": 1,
         "explanation": "Past papers show the types of questions, so you can practise them.",
         "image": ""
+      }
+    ],
+    "1.1 Isometric and Orthographic Drawing": [
+      {
+        "q": "Which drawing is the orthographic drawing?",
+        "options": [
+          "drawing 1",
+          "drawing 2",
+          "both",
+          "none of them"
+        ],
+        "answer": 1,
+        "explanation": "Drawing 2 shows separate flat views, so it is the orthographic drawing. Drawing 1 is isometric.",
+        "image": "q_g7tech_two_ways.png"
+      },
+      {
+        "q": "Which one is true about an orthographic drawing?",
+        "options": [
+          "One corner points at you.",
+          "It shows separate flat views.",
+          "Its lines slant at 30°.",
+          "It shows three faces in one picture."
+        ],
+        "answer": 1,
+        "explanation": "Orthographic drawings show separate flat views. The other three sentences are about isometric drawings.",
+        "image": ""
+      },
+      {
+        "q": "Which tool is used to draw level (horizontal) lines on a drawing board?",
+        "options": [
+          "T-square",
+          "protractor",
+          "eraser",
+          "paper clip"
+        ],
+        "answer": 0,
+        "explanation": "The T-square slides along the edge of the board and keeps the lines level.",
+        "image": ""
+      },
+      {
+        "q": "Which set square is used for isometric drawing?",
+        "options": [
+          "45° set square",
+          "30°/60° set square",
+          "any ruler",
+          "no set square"
+        ],
+        "answer": 1,
+        "explanation": "Isometric lines slant at 30°, so you need the 30°/60° set square.",
+        "image": ""
+      },
+      {
+        "q": "What are the three angles of a 45° set square?",
+        "options": [
+          "30°, 60°, 90°",
+          "45°, 45°, 90°",
+          "45°, 60°, 75°",
+          "60°, 60°, 60°"
+        ],
+        "answer": 1,
+        "explanation": "The three angles are 45°, 45° and 90°. They add up to 180°.",
+        "image": ""
+      },
+      {
+        "q": "What does an isometric drawing show?",
+        "options": [
+          "the front only",
+          "the top only",
+          "three sides of a solid in one picture",
+          "the inside only"
+        ],
+        "answer": 2,
+        "explanation": "One corner points at you and three sides are seen together.",
+        "image": ""
+      },
+      {
+        "q": "In an isometric drawing of a box, the slanting lines are at ……… to the base line.",
+        "options": [
+          "30°",
+          "45°",
+          "60°",
+          "90°"
+        ],
+        "answer": 0,
+        "explanation": "Isometric lines are drawn at 30° to the base line.",
+        "image": ""
+      },
+      {
+        "q": "Which edges of an isometric box are drawn straight up?",
+        "options": [
+          "length",
+          "width",
+          "height",
+          "none of them"
+        ],
+        "answer": 2,
+        "explanation": "Height edges stay upright. Length and width slant at 30°.",
+        "image": ""
+      },
+      {
+        "q": "A line made of short dashes shows",
+        "options": [
+          "an edge you cannot see",
+          "a size",
+          "the base line",
+          "an edge you can see"
+        ],
+        "answer": 0,
+        "explanation": "Short dashes show hidden detail.",
+        "image": ""
+      },
+      {
+        "q": "What is another word for a measurement on a drawing?",
+        "options": [
+          "elevation",
+          "dimension",
+          "projection",
+          "plan"
+        ],
+        "answer": 1,
+        "explanation": "A dimension is a size written on a drawing.",
+        "image": ""
+      },
+      {
+        "q": "In technical drawing, sizes of small objects are written in",
+        "options": [
+          "kilometres",
+          "litres",
+          "millimetres",
+          "kilograms"
+        ],
+        "answer": 2,
+        "explanation": "Millimetres (mm) are used, because they are exact.",
+        "image": ""
+      },
+      {
+        "q": "A block is 7 cm long. What is its length in millimetres?",
+        "options": [
+          "0.7 mm",
+          "7 mm",
+          "70 mm",
+          "700 mm"
+        ],
+        "answer": 2,
+        "explanation": "1 cm = 10 mm, so 7 cm = 70 mm.",
+        "image": ""
+      },
+      {
+        "q": "An object that has length, width and height is",
+        "options": [
+          "one-dimensional (1D)",
+          "two-dimensional (2D)",
+          "three-dimensional (3D)",
+          "flat"
+        ],
+        "answer": 2,
+        "explanation": "Three sizes make a three-dimensional (3D) object, also called a solid.",
+        "image": ""
+      },
+      {
+        "q": "A horizontal line is a line that is",
+        "options": [
+          "level",
+          "upright",
+          "slanting",
+          "curved"
+        ],
+        "answer": 0,
+        "explanation": "Horizontal means level, like the floor. Vertical means upright.",
+        "image": ""
+      },
+      {
+        "q": "A learner drew these steps. They are drawn in",
+        "options": [
+          "third angle",
+          "orthographic",
+          "first angle",
+          "isometric"
+        ],
+        "answer": 3,
+        "explanation": "It is one picture and you see three faces together, so it is isometric. The other three names are for separate flat views.",
+        "image": "q_g7tech_exam_steps.png"
+      },
+      {
+        "q": "Isometric drawing is a way of showing a solid in ……… dimensions.",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "answer": 2,
+        "explanation": "An isometric drawing represents length, width and height, so there are 3 dimensions.",
+        "image": ""
+      }
+    ],
+    "1.2 The Faces of a Solid": [
+      {
+        "q": "Look at the arrows. Which face is the front face?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "none of them"
+        ],
+        "answer": 2,
+        "explanation": "Arrow F points at face C, so C is the front face.",
+        "image": "q_g7tech_faces_right.png"
+      },
+      {
+        "q": "Which face do you see when you look from arrow P?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "all of them"
+        ],
+        "answer": 0,
+        "explanation": "Arrow P points down at the top face, which is A.",
+        "image": "q_g7tech_faces_right.png"
+      },
+      {
+        "q": "Which face gives the end elevation?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "A and C"
+        ],
+        "answer": 1,
+        "explanation": "Arrow E points at face B, so B is the end face. End elevation means end view.",
+        "image": "q_g7tech_faces_right.png"
+      },
+      {
+        "q": "The front view is seen from arrow X. Which face is the front face?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "none of them"
+        ],
+        "answer": 0,
+        "explanation": "Arrow X points at face 1, so face 1 is the front face.",
+        "image": "q_g7tech_faces_x.png"
+      },
+      {
+        "q": "Which two faces do you see in the plan of this block?",
+        "options": [
+          "1 and 2",
+          "2 and 4",
+          "3 and 5",
+          "1 and 5"
+        ],
+        "answer": 1,
+        "explanation": "From above you see the two top faces, 2 and 4.",
+        "image": "q_g7tech_faces_l.png"
+      },
+      {
+        "q": "Which two faces do you see in the end view of this block?",
+        "options": [
+          "1 and 3",
+          "2 and 4",
+          "3 and 5",
+          "4 and 5"
+        ],
+        "answer": 2,
+        "explanation": "From E you see the two end faces, 3 and 5.",
+        "image": "q_g7tech_faces_l.png"
+      },
+      {
+        "q": "What is a face of a solid?",
+        "options": [
+          "a line where two sides meet",
+          "a flat side",
+          "a corner",
+          "a size"
+        ],
+        "answer": 1,
+        "explanation": "A face is a flat side of a solid. The line where two faces meet is an edge.",
+        "image": ""
+      },
+      {
+        "q": "How many faces does a box have?",
+        "options": [
+          "3",
+          "4",
+          "6",
+          "8"
+        ],
+        "answer": 2,
+        "explanation": "Front and back, two ends, top and bottom make 6.",
+        "image": ""
+      },
+      {
+        "q": "How many faces of a box can you see in an isometric drawing?",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "6"
+        ],
+        "answer": 2,
+        "explanation": "You see the front face, the end face and the top face.",
+        "image": ""
+      },
+      {
+        "q": "Which word means a flat surface?",
+        "options": [
+          "plan",
+          "plane",
+          "edge",
+          "elevation"
+        ],
+        "answer": 1,
+        "explanation": "A plane is a flat surface. A plan is the view from above.",
+        "image": ""
+      },
+      {
+        "q": "The top face of a solid gives the",
+        "options": [
+          "front elevation",
+          "end elevation",
+          "plan",
+          "base line"
+        ],
+        "answer": 2,
+        "explanation": "You look straight down at the top face to see the plan.",
+        "image": ""
+      },
+      {
+        "q": "You must draw the views of a block that has no arrows. Which face do you choose for the front view?",
+        "options": [
+          "the smallest one",
+          "the one that shows the most about the shape",
+          "always the left one",
+          "the bottom one"
+        ],
+        "answer": 1,
+        "explanation": "The front view should show the most detail.",
+        "image": ""
+      },
+      {
+        "q": "The match box shows different views. What part is labelled C?",
+        "options": [
+          "end",
+          "front",
+          "plan",
+          "side"
+        ],
+        "answer": 3,
+        "explanation": "The line from C touches the long face on the side of the box, so it is the side.",
+        "image": "q_g7tech_matchbox.png"
+      },
+      {
+        "q": "In an orthographic drawing question, arrow F points at one face of a block. What is that face called?",
+        "options": [
+          "base",
+          "end",
+          "front",
+          "plan"
+        ],
+        "answer": 2,
+        "explanation": "Arrow F points at the front. It gives the front view, or front elevation.",
+        "image": ""
+      },
+      {
+        "q": "The soap box shows different views. What part is labelled B?",
+        "options": [
+          "base",
+          "end",
+          "side",
+          "plan"
+        ],
+        "answer": 3,
+        "explanation": "The line from B touches the top. The view from above is the plan.",
+        "image": "q_g7tech_soapbox.png"
+      }
+    ],
+    "1.3 Orthographic Drawing: Front View, End View and Plan": [
+      {
+        "q": "How many views does an orthographic drawing usually show?",
+        "options": [
+          "one",
+          "two",
+          "three",
+          "six"
+        ],
+        "answer": 2,
+        "explanation": "It usually shows the front view, the end view and the plan.",
+        "image": ""
+      },
+      {
+        "q": "The view of an object from above is called the",
+        "options": [
+          "plan",
+          "front elevation",
+          "end elevation",
+          "isometric"
+        ],
+        "answer": 0,
+        "explanation": "The plan is the view from above, as a bird sees it.",
+        "image": ""
+      },
+      {
+        "q": "Which three views make up an orthographic drawing?",
+        "options": [
+          "front elevation, end elevation and plan",
+          "top, bottom and back",
+          "length, width and height",
+          "left, right and isometric"
+        ],
+        "answer": 0,
+        "explanation": "The three views are the front elevation, the end elevation and the plan.",
+        "image": ""
+      },
+      {
+        "q": "The end view of a solid is also called the",
+        "options": [
+          "plan",
+          "end elevation",
+          "front elevation",
+          "base view"
+        ],
+        "answer": 1,
+        "explanation": "End view and end elevation mean the same thing.",
+        "image": ""
+      },
+      {
+        "q": "Which two sizes does the end view show?",
+        "options": [
+          "length and height",
+          "width and height",
+          "length and width",
+          "length only"
+        ],
+        "answer": 1,
+        "explanation": "From the end you see how wide and how high the solid is.",
+        "image": ""
+      },
+      {
+        "q": "Look at the block. Which drawing is the view from E?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 2,
+        "explanation": "From E you see a rectangle with one level line, where the block steps back.",
+        "image": "q_g7tech_l_end.png"
+      },
+      {
+        "q": "Look at the steps. Which drawing is the front view, from F?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 1,
+        "explanation": "From the front you see three steps, one above the other, with two level lines between them.",
+        "image": "q_g7tech_steps_front.png"
+      },
+      {
+        "q": "Look at the round hut. Which drawing is the plan, from P?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 3,
+        "explanation": "From above you see only the round roof, which is a circle.",
+        "image": "q_g7tech_hut_plan.png"
+      },
+      {
+        "q": "Hidden edges are drawn with",
+        "options": [
+          "thick lines",
+          "short dashes",
+          "red ink",
+          "wavy lines"
+        ],
+        "answer": 1,
+        "explanation": "Short dashes show edges that are there but cannot be seen.",
+        "image": ""
+      },
+      {
+        "q": "A box is 50 mm long, 20 mm wide and 30 mm high. What are the sizes of its front view?",
+        "options": [
+          "50 mm by 20 mm",
+          "20 mm by 30 mm",
+          "50 mm by 30 mm",
+          "50 mm by 50 mm"
+        ],
+        "answer": 2,
+        "explanation": "The front view shows length and height: 50 mm by 30 mm.",
+        "image": ""
+      },
+      {
+        "q": "“Front elevation” means the same as",
+        "options": [
+          "plan",
+          "front view",
+          "hidden detail",
+          "base line"
+        ],
+        "answer": 1,
+        "explanation": "An elevation is a view of an upright side, so the front elevation is the front view.",
+        "image": ""
+      },
+      {
+        "q": "A tin stands on a table. Its plan is a",
+        "options": [
+          "rectangle",
+          "triangle",
+          "circle",
+          "square"
+        ],
+        "answer": 2,
+        "explanation": "From above you see the round top of the tin.",
+        "image": ""
+      }
+    ],
+    "1.4 Orthographic Projection: First Angle and Third Angle": [
+      {
+        "q": "In first angle orthographic projection the plan is drawn",
+        "options": [
+          "above the front view",
+          "below the front view",
+          "inside the front view",
+          "to the right of the front view"
+        ],
+        "answer": 1,
+        "explanation": "First angle flips the view from above to below.",
+        "image": ""
+      },
+      {
+        "q": "In third angle orthographic projection the plan is drawn",
+        "options": [
+          "above the front view",
+          "below the front view",
+          "to the left of the front view",
+          "behind the front view"
+        ],
+        "answer": 0,
+        "explanation": "In third angle the view from above stays above.",
+        "image": ""
+      },
+      {
+        "q": "In third angle, the view from the right-hand end is drawn",
+        "options": [
+          "on the left",
+          "on the right",
+          "below",
+          "above"
+        ],
+        "answer": 1,
+        "explanation": "In third angle each view stays on its own side.",
+        "image": ""
+      },
+      {
+        "q": "In first angle, the view from the right-hand end is drawn",
+        "options": [
+          "on the left",
+          "on the right",
+          "above",
+          "below the plan"
+        ],
+        "answer": 0,
+        "explanation": "In first angle the views flip to the far side, so right becomes left.",
+        "image": ""
+      },
+      {
+        "q": "The front view is at the top right. Which projection is this drawing in?",
+        "options": [
+          "first angle",
+          "third angle",
+          "isometric",
+          "none of these"
+        ],
+        "answer": 0,
+        "explanation": "The plan is below the front view and the end view is on the left, so it is first angle.",
+        "image": "q_g7tech_first.png"
+      },
+      {
+        "q": "The front view is at the bottom left. Which projection is this drawing in?",
+        "options": [
+          "first angle",
+          "third angle",
+          "isometric",
+          "none of these"
+        ],
+        "answer": 1,
+        "explanation": "The plan is above the front view and the end view is on the right, so it is third angle.",
+        "image": "q_g7tech_third.png"
+      },
+      {
+        "q": "First angle and third angle are the two kinds of",
+        "options": [
+          "orthographic projection",
+          "isometric drawing",
+          "set square",
+          "elevation"
+        ],
+        "answer": 0,
+        "explanation": "Orthographic projection can be in first angle or in third angle.",
+        "image": ""
+      },
+      {
+        "q": "What do projection lines do?",
+        "options": [
+          "They show hidden edges.",
+          "They keep the views in line with each other.",
+          "They show the size.",
+          "They colour the drawing."
+        ],
+        "answer": 1,
+        "explanation": "Projection lines carry points from one view to the next.",
+        "image": ""
+      },
+      {
+        "q": "Which size is the same in the front view and in the plan?",
+        "options": [
+          "length",
+          "height",
+          "width",
+          "none"
+        ],
+        "answer": 0,
+        "explanation": "Both show the length, so one is exactly above the other.",
+        "image": ""
+      },
+      {
+        "q": "Which line carries the width from the plan to the end view?",
+        "options": [
+          "the base line",
+          "a 45° line",
+          "a 30° line",
+          "a dashed line"
+        ],
+        "answer": 1,
+        "explanation": "The 45° line turns the width round the corner.",
+        "image": ""
+      },
+      {
+        "q": "When you change a drawing from first angle to third angle, what changes?",
+        "options": [
+          "the shapes of the views",
+          "the sizes of the views",
+          "the places of the views",
+          "everything"
+        ],
+        "answer": 2,
+        "explanation": "The views stay the same. Only their places change.",
+        "image": ""
+      },
+      {
+        "q": "A learner drew this block. It is drawn in",
+        "options": [
+          "first angle",
+          "isometric",
+          "orthographic",
+          "third angle"
+        ],
+        "answer": 1,
+        "explanation": "It is one picture with three faces, so it is isometric. The other names are for separate flat views.",
+        "image": "q_g7tech_exam_f.png"
+      },
+      {
+        "q": "Choose the name that says the most. This drawing is in",
+        "options": [
+          "first angle",
+          "isometric",
+          "orthographic",
+          "third angle"
+        ],
+        "answer": 0,
+        "explanation": "The plan is below the front view, so it is first angle. Orthographic is the family name, but first angle says more.",
+        "image": "q_g7tech_exam_first.png"
+      }
+    ],
+    "1.5 From Isometric to Orthographic Projection": [
+      {
+        "q": "When you convert a solid from isometric to orthographic projection, which view is drawn first?",
+        "options": [
+          "plan",
+          "end view",
+          "front view",
+          "isometric view"
+        ],
+        "answer": 2,
+        "explanation": "The front view is the base view. The other two are lined up with it.",
+        "image": ""
+      },
+      {
+        "q": "In first angle, the 45° line starts from the ……… corner of the front view (end view on the left).",
+        "options": [
+          "top right",
+          "bottom left",
+          "top left",
+          "bottom right"
+        ],
+        "answer": 1,
+        "explanation": "The empty space is at the bottom left, between the end view and the plan.",
+        "image": ""
+      },
+      {
+        "q": "What are the sizes of the front elevation of this block?",
+        "options": [
+          "60 mm by 30 mm",
+          "60 mm by 40 mm",
+          "30 mm by 40 mm",
+          "20 mm by 15 mm"
+        ],
+        "answer": 1,
+        "explanation": "The front elevation (front view) shows length and height: 60 mm by 40 mm.",
+        "image": "q_g7tech_lsizes.png"
+      },
+      {
+        "q": "What are the sizes of the plan of this block?",
+        "options": [
+          "60 mm by 30 mm",
+          "60 mm by 40 mm",
+          "30 mm by 40 mm",
+          "60 mm by 15 mm"
+        ],
+        "answer": 0,
+        "explanation": "The plan shows length and width: 60 mm by 30 mm.",
+        "image": "q_g7tech_lsizes.png"
+      },
+      {
+        "q": "How high is the lower part of this block?",
+        "options": [
+          "40 mm",
+          "30 mm",
+          "20 mm",
+          "15 mm"
+        ],
+        "answer": 3,
+        "explanation": "The 15 mm size stands beside the lower part of the block.",
+        "image": "q_g7tech_lsizes.png"
+      },
+      {
+        "q": "Which size does the 45° line carry from the plan to the end view?",
+        "options": [
+          "length",
+          "width",
+          "height",
+          "weight"
+        ],
+        "answer": 1,
+        "explanation": "The plan and the end view share the width.",
+        "image": ""
+      },
+      {
+        "q": "A solid is 80 mm long, 35 mm wide and 50 mm high. What are the sizes of its end elevation?",
+        "options": [
+          "80 mm by 50 mm",
+          "80 mm by 35 mm",
+          "35 mm by 50 mm",
+          "50 mm by 50 mm"
+        ],
+        "answer": 2,
+        "explanation": "The end elevation (end view) shows width and height: 35 mm by 50 mm.",
+        "image": ""
+      },
+      {
+        "q": "In the plan of this block, what do the two dashed lines show?",
+        "options": [
+          "the round hole",
+          "the walls of the tunnel",
+          "the 45° line",
+          "the sizes"
+        ],
+        "answer": 1,
+        "explanation": "The tunnel is under the top, so its walls are hidden from above.",
+        "image": "q_g7tech_third.png"
+      },
+      {
+        "q": "Which lines should be left thin and light?",
+        "options": [
+          "outlines",
+          "projection lines",
+          "all lines",
+          "none"
+        ],
+        "answer": 1,
+        "explanation": "Projection lines only help you to build the drawing. The outlines must stand out.",
+        "image": ""
+      },
+      {
+        "q": "What must you write under or above each view?",
+        "options": [
+          "your age",
+          "the name of the view",
+          "the price",
+          "the date of the test"
+        ],
+        "answer": 1,
+        "explanation": "Label the views: front view, end view and plan.",
+        "image": ""
+      },
+      {
+        "q": "Which solid has these three views?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 2,
+        "explanation": "The end view is a zigzag, and only the steps in C have that shape from E.",
+        "image": "q_g7tech_which_solid.png"
+      },
+      {
+        "q": "What does “convert from isometric to orthographic projection” ask you to do?",
+        "options": [
+          "draw one picture with 30° lines",
+          "draw the front elevation, end elevation and plan",
+          "make the drawing smaller",
+          "colour the faces"
+        ],
+        "answer": 1,
+        "explanation": "You change one picture into separate flat views: front elevation, end elevation and plan.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is true?",
+        "options": [
+          "An isometric drawing shows three separate views.",
+          "An orthographic drawing shows separate flat views.",
+          "In an orthographic drawing one corner points at you.",
+          "The plan shows the height."
+        ],
+        "answer": 1,
+        "explanation": "Orthographic drawings have separate flat views. In an isometric drawing one corner points at you.",
+        "image": ""
+      }
+    ],
+    "1.6 Orthographic Drawing of a Simple House": [
+      {
+        "q": "The front view of a house is also called the",
+        "options": [
+          "plan",
+          "front elevation",
+          "ridge",
+          "scale"
+        ],
+        "answer": 1,
+        "explanation": "In building drawing the front view is the front elevation.",
+        "image": ""
+      },
+      {
+        "q": "A house is drawn as a front elevation, an end elevation and a plan. What kind of drawing is this?",
+        "options": [
+          "isometric",
+          "orthographic",
+          "pictorial",
+          "freehand"
+        ],
+        "answer": 1,
+        "explanation": "Separate flat views make an orthographic drawing.",
+        "image": ""
+      },
+      {
+        "q": "Which view of a house shows only the roof?",
+        "options": [
+          "front elevation",
+          "end elevation",
+          "plan",
+          "none"
+        ],
+        "answer": 2,
+        "explanation": "From above, the roof covers everything else.",
+        "image": ""
+      },
+      {
+        "q": "Which drawing is the end elevation of a house with a ridge roof?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 3,
+        "explanation": "From the end you see the wall rise to a point under the two slopes.",
+        "image": "q_g7tech_house_end.png"
+      },
+      {
+        "q": "What are the sizes of the walls in the plan of this house?",
+        "options": [
+          "9 m by 4.5 m",
+          "9 m by 5 m",
+          "5 m by 4.5 m",
+          "9 m by 9 m"
+        ],
+        "answer": 1,
+        "explanation": "The plan shows length and width: 9 m by 5 m.",
+        "image": "q_g7tech_house.png"
+      },
+      {
+        "q": "You draw this house at 1 : 100. How long is the front wall on paper?",
+        "options": [
+          "9 mm",
+          "50 mm",
+          "90 mm",
+          "900 mm"
+        ],
+        "answer": 2,
+        "explanation": "1 m becomes 10 mm, so 9 m becomes 90 mm.",
+        "image": "q_g7tech_house.png"
+      },
+      {
+        "q": "What is the ridge of a roof?",
+        "options": [
+          "the edge that hangs over the wall",
+          "the top line where the two slopes meet",
+          "the wall at the end",
+          "the ceiling"
+        ],
+        "answer": 1,
+        "explanation": "The ridge is the highest line of the roof.",
+        "image": ""
+      },
+      {
+        "q": "Why are the walls shown with dashes in the plan of a house?",
+        "options": [
+          "They are under the roof and cannot be seen.",
+          "They are not finished.",
+          "They are very thin.",
+          "They are made of wood."
+        ],
+        "answer": 0,
+        "explanation": "The roof covers the walls, so they are hidden detail.",
+        "image": ""
+      },
+      {
+        "q": "At a scale of 1 : 100, a line of 35 mm on paper stands for",
+        "options": [
+          "0.35 m",
+          "3.5 m",
+          "35 m",
+          "350 m"
+        ],
+        "answer": 1,
+        "explanation": "10 mm on paper is 1 m, so 35 mm is 3.5 m.",
+        "image": ""
+      },
+      {
+        "q": "Walls are 7 m long and the roof hangs over by 0.5 m at each end. How long is the roof?",
+        "options": [
+          "7 m",
+          "7.5 m",
+          "8 m",
+          "6 m"
+        ],
+        "answer": 2,
+        "explanation": "7 + 0.5 + 0.5 = 8 m.",
+        "image": ""
+      },
+      {
+        "q": "Who must approve the plans before a house is built in a town?",
+        "options": [
+          "the council",
+          "the neighbours",
+          "the bank",
+          "the head teacher"
+        ],
+        "answer": 0,
+        "explanation": "The council checks and approves building plans.",
+        "image": ""
+      },
+      {
+        "q": "How many doors and windows are in the front elevation?",
+        "options": [
+          "1 door and 1 window",
+          "1 door and 2 windows",
+          "2 doors and 1 window",
+          "no door and 2 windows"
+        ],
+        "answer": 0,
+        "explanation": "The front elevation shows one door and one window. The two small windows are in the end elevation.",
+        "image": "g7-tech-1-6-read.png"
+      },
+      {
+        "q": "How wide is this house?",
+        "options": [
+          "9 m",
+          "5 m",
+          "4.5 m",
+          "3 m"
+        ],
+        "answer": 1,
+        "explanation": "The width is written beside the plan: 5 m.",
+        "image": "g7-tech-1-6-read.png"
       }
     ]
   }

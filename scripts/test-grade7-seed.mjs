@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { isReaderNote } from '../src/features/notes/reader/readerCore.js'
 
 const { studyBlocksWriteSchema } = await import('../src/features/notes/lib/studySchema.js')
+const { SOLID_KEYS } = await import('../src/features/notes/reader/solidViewsCore.js')
 const { rowToQuestion } = await import('../src/utils/csvQuizImport.js')
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -37,8 +38,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('73 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics), 72 quiz banks', () => {
-  assert(bundle.notes.length === 73, `notes=${bundle.notes.length}`)
+test('79 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 6 Technology Studies), 78 quiz banks', () => {
+  assert(bundle.notes.length === 79, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -50,7 +51,9 @@ test('73 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics), 72
   // Grade 7 Maths: one note for each Fractions row (Unit 1) and each
   // Ratio and Proportion row (Unit 4) on the plan.
   assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
-  assert(Object.keys(bundle.quizzes).length === 72, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // Grade 7 Technology Studies: the six notes of 7.1 Drawing.
+  assert(bySubject['Technology Studies'] === 6, `Technology Studies=${bySubject['Technology Studies']}`)
+  assert(Object.keys(bundle.quizzes).length === 78, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -60,7 +63,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (666 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (748 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -70,10 +73,10 @@ test('every quiz item converts cleanly — no dropped questions (666 total)', ()
       total++
     }
   }
-  assert(total === 666, `expected 666 questions, got ${total}`)
+  assert(total === 748, `expected 748 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (72)', () => {
+test('each quiz-linked note references an existing quiz bank (78)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -83,7 +86,7 @@ test('each quiz-linked note references an existing quiz bank (72)', () => {
       }
     }
   }
-  assert(linked === 72, `expected 72 linked, got ${linked}`)
+  assert(linked === 78, `expected 78 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -318,6 +321,46 @@ for (const [key, title] of [
     for (const b of n.blocks.filter((x) => x.type === 'image')) {
       assert(existsSync(new URL(`../public${b.url}`, import.meta.url)), `missing picture ${b.url}`)
     }
+  })
+}
+
+// Grade 7 Technology Studies 7.1 Drawing: the notes where the solid turns.
+for (const [key, title] of [
+  ['g7tech_n_1_1', '1.1 Isometric and Orthographic Drawing'],
+  ['g7tech_n_1_2', '1.2 The Faces of a Solid'],
+  ['g7tech_n_1_3', '1.3 Orthographic Drawing: Front View, End View and Plan'],
+  ['g7tech_n_1_4', '1.4 Orthographic Projection: First Angle and Third Angle'],
+  ['g7tech_n_1_5', '1.5 From Isometric to Orthographic Projection'],
+  ['g7tech_n_1_6', '1.6 Orthographic Drawing of a Simple House'],
+]) {
+  test(`Technology Studies ${title} is an interactive reader-format note with checks and a quiz`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled`)
+    // The label the curriculum uses, so the hub files it under the one Technology Studies card.
+    assert(n.subject === 'Technology Studies' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('glossary') && types.includes('objectives'), 'expected a glossary and objectives')
+    const ids = n.blocks.map((b) => b.id)
+    assert(new Set(ids).size === ids.length, 'two blocks share an id')
+    for (const b of n.blocks.filter((x) => x.type === 'viewslab')) {
+      if (b.mode === 'faces') assert(b.asks.length > 0, `${b.id} asks for no face`)
+      assert(SOLID_KEYS.includes(b.solid), `${b.id} names an unknown solid "${b.solid}"`)
+      for (const o of b.options || []) assert(SOLID_KEYS.includes(o.solid), `${b.id} offers an unknown solid "${o.solid}"`)
+      for (const r of b.replaces || []) assert(ids.includes(r), `${b.id} replaces missing block ${r}`)
+    }
+    // An app that has not updated drops the drawing explorer, so a still picture must stand in for it.
+    assert(n.blocks.some((b) => b.type === 'viewslab' && b.replaces.length > 0), 'no still picture for older apps')
+    const pictures = n.blocks.flatMap((b) => [b.url, ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
+    for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
+    for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
+      assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
+    }
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    assert(n.blocks.find((b) => b.type === 'quiz').quizKey === title, 'the quiz block must point at this note\'s own bank')
+    assert(bundle.quizzes[title].length >= 10, 'expected ten or more quiz questions')
   })
 }
 
