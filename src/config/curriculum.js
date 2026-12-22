@@ -545,11 +545,58 @@ export const SUBTOPICS = {
       'Literature Appreciation': ['Stories — Legends & Myths', 'Figures of Speech — Riddles, Proverbs & Idioms', 'Drama & Messages'],
     },
   },
-  // Grade 7 Technology Studies: only 7.1 Drawing is split, one row for each
-  // of its six notes. As one row it could open only the first of them.
+  // Grade 7 Technology Studies: the units and headings of the Grade 7 pupil's
+  // book, from the contents page the owner sent on 2026-12-22, in its order.
+  // 'The Faces of a Solid' is the one row the book has no heading for: note
+  // 1.2 teaches it, and without a row of its own that note would not open
+  // from the subject page.
+  // Where a note's title differs from its heading, SUBTOPIC_NOTES below names it.
   technology: {
     7: {
-      'Drawing': ['Isometric and Orthographic Drawing', 'The Faces of a Solid', 'Orthographic Drawing: Front View, End View and Plan', 'Orthographic Projection: First Angle and Third Angle', 'From Isometric to Orthographic Projection', 'Orthographic Drawing of a Simple House'],
+      'Drawing': [
+        'Drawing Tools',
+        'Review of Isometric Drawings',
+        'The Faces of a Solid',
+        'Orthographic Drawings',
+        'First and Third Angle Projections',
+        'Drawing Orthographic Projections',
+        'Basic Building Drawing',
+      ],
+      'Construction': [
+        'Joining Materials',
+        'Butt Joint',
+        'Lapped Joint',
+        'Joining Materials by Nailing',
+        'Building Materials',
+        'Methods of Burning Clay Bricks',
+      ],
+      'Calculator': [
+        'System Calculation',
+        'Opening a Calculator in a Computer',
+        'Switching Between the Different Types of System Calculators',
+        'Using a Standard System Calculator',
+        'Using a Scientific System Calculator',
+      ],
+      'Energy': [
+        'Review of a Simple Circuit',
+        'Making a Simple Switch',
+      ],
+      'The Internet': [
+        'Introduction to the Internet',
+        'What You Need to Be Connected to the Internet',
+        'Uses of the Internet',
+        'Risks Associated with the Internet',
+        'Protecting Ourselves from Internet Risks',
+      ],
+      'Searching and Retrieving Information': [
+        'Searching for Files and Folders in the Computer',
+        'Retrieving Information from External Storage Devices',
+        'Searching and Retrieving Information from the Internet',
+      ],
+      'Entrepreneurship': [
+        'Entrepreneurship Career Options',
+        'Way Forward',
+      ],
     },
   },
   science: {
@@ -755,6 +802,34 @@ export const SUBTOPICS = {
   },
 }
 
+/**
+ * The note a sub-topic opens, for sub-topics whose note has a different title.
+ *
+ * Without an entry the subject page matches the two titles by their words,
+ * which is right whenever a note is named after its sub-topic. It cannot
+ * separate Grade 7 Technology Studies 7.1, where "Orthographic Drawing" is in
+ * three of the six note titles. Two sub-topics may name one note: note 1.1
+ * teaches both the drawing tools and the isometric revision.
+ *
+ * Values are published note titles, exactly. Grade 7 Science and English name
+ * their notes in config/gradeTermPlan.js instead.
+ */
+export const SUBTOPIC_NOTES = {
+  technology: {
+    7: {
+      'Drawing': {
+        'Drawing Tools': '1.1 Isometric and Orthographic Drawing',
+        'Review of Isometric Drawings': '1.1 Isometric and Orthographic Drawing',
+        'The Faces of a Solid': '1.2 The Faces of a Solid',
+        'Orthographic Drawings': '1.3 Orthographic Drawing: Front View, End View and Plan',
+        'First and Third Angle Projections': '1.4 Orthographic Projection: First Angle and Third Angle',
+        'Drawing Orthographic Projections': '1.5 From Isometric to Orthographic Projection',
+        'Basic Building Drawing': '1.6 Orthographic Drawing of a Simple House',
+      },
+    },
+  },
+}
+
 /** Grade meta — colour themes + taglines */
 export const GRADE_META = {
   4: {
@@ -838,6 +913,11 @@ export function getTopics(subjectId, grade) {
 /** Helper — return subtopics for a specific topic within a grade + subject */
 export function getSubtopics(subjectId, grade, topic) {
   return SUBTOPICS[subjectId]?.[grade]?.[topic] ?? []
+}
+
+/** Helper — the title of the note a subtopic opens, or null when none is named */
+export function getSubtopicNote(subjectId, grade, topic, subtopic) {
+  return SUBTOPIC_NOTES[subjectId]?.[grade]?.[topic]?.[subtopic] ?? null
 }
 
 /**

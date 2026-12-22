@@ -165,20 +165,27 @@ export function topicTagLabel(topic) {
  * is honest. Inventing an emoji per sub-topic would be decoration presented as
  * curriculum, and 75 of them for Grade 7 Mathematics alone.
  *
- * @returns {Array<{term, title, strand, tone}>|null} null when the catalogue
+ * @param {string[]} topics ordered topic names for the subject+grade
+ * @param {(topic: string) => string[]} subtopicsOf sub-topics of one topic
+ * @param {(topic: string, subtopic: string) => string|null} [noteOf] the title
+ *   of the note a sub-topic opens, where the catalogue names one. A row gets a
+ *   `note` only then, exactly as an authored plan's rows do.
+ * @returns {Array<{term, title, strand, tone, note?}>|null} null when the catalogue
  *   is too small to divide — the caller then shows the full list, as before.
  */
-export function deriveTermPlan(topics, subtopicsOf) {
+export function deriveTermPlan(topics, subtopicsOf, noteOf) {
   const byTerm = divideUnits(buildTermUnits(topics, subtopicsOf))
   if (!byTerm) return null
   const rows = []
   for (const term of TERMS) {
     for (const unit of byTerm[term]) {
+      const note = unit.parent && typeof noteOf === 'function' ? noteOf(unit.parent, unit.title) : null
       rows.push({
         term,
         title: unit.title,
         strand: unit.parent ? topicTagLabel(unit.parent) : null,
         tone: TONES[unit.parentIndex % TONES.length],
+        ...(note ? { note } : {}),
       })
     }
   }
