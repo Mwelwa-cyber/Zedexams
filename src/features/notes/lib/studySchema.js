@@ -330,6 +330,39 @@ const blockSchemas = {
   }).refine((b) => b.mode !== 'spot' || (b.options.length >= 2 && b.options.some((o) => o.correct) && !!b.view), {
     message: 'a spot-the-view card needs a view, two or more drawings and a right one',
   }),
+
+  // Hands-on card (Grade 7 Technology Studies, Construction). Works for any
+  // topic: everything it shows comes from the block.
+  //   steps — a job shown one picture at a time (`frames`)
+  //   sort  — put each item in the right group (`groups`, `items`)
+  //   order — tap the steps of a job in the right order (`steps`)
+  //   spot  — tap the right place on a picture (`url`, `spots`, `asks`);
+  //           places are 0 to 1 fractions of the picture, like labeldiagram
+  handson: z.object({
+    id: str.optional(),
+    type: z.literal('handson'),
+    mode: z.enum(['steps', 'sort', 'order', 'spot']),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    frames: z.array(z.object({ url: str, alt: str.optional().default(''), say: str })).optional().default([]),
+    groups: strArr.optional().default([]),
+    items: z.array(z.object({ text: str, group: z.number().int().min(0), hint: str.optional().default('') })).optional().default([]),
+    steps: strArr.optional().default([]),
+    url: str.optional().default(''),
+    alt: str.optional().default(''),
+    spots: z.array(z.object({ name: str, x: z.number().min(0).max(1), y: z.number().min(0).max(1), hint: str.optional().default('') })).optional().default([]),
+    asks: z.array(z.object({ q: str, spot: z.number().int().min(0), yes: str.optional().default('') })).optional().default([]),
+    correctNote: str.optional().default(''),
+    replaces: strArr.optional().default([]),
+  }).refine((b) => b.mode !== 'steps' || b.frames.length >= 2, {
+    message: 'a step-by-step card needs two or more pictures',
+  }).refine((b) => b.mode !== 'sort' || (b.groups.length >= 2 && b.items.length >= 2 && b.items.every((i) => i.group < b.groups.length)), {
+    message: 'a sorting card needs two or more groups and items, and a group for every item',
+  }).refine((b) => b.mode !== 'order' || b.steps.length >= 3, {
+    message: 'an ordering card needs three or more steps',
+  }).refine((b) => b.mode !== 'spot' || (!!b.url && b.spots.length >= 2 && b.asks.length >= 1 && b.asks.every((a) => a.spot < b.spots.length)), {
+    message: 'a tap-the-place card needs a picture, two or more places and a question for a real place',
+  }),
 }
 
 export const studyBlockSchema = z.discriminatedUnion(

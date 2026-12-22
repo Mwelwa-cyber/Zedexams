@@ -16,6 +16,7 @@ import TapExplore from './TapExplore'
 import { FractionBars, GuessSteps, TryIt } from './MathBlocks'
 import ProportionLab from './ProportionLab'
 import ViewsLab from './ViewsLab'
+import HandsOn from './HandsOn'
 import NoteImage from '../components/NoteImage'
 
 // Zed's poses (step 8, from the uploaded pack): the tip box gets the
@@ -381,6 +382,8 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
       return <ProportionLab block={block} onWord={onWord} />
     case 'viewslab':
       return <ViewsLab block={block} onWord={onWord} />
+    case 'handson':
+      return <HandsOn block={block} onWord={onWord} />
     case 'startend':
       return (
         <div className="lhx-startend">

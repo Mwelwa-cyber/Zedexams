@@ -958,3 +958,31 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-vl-card.is-ok { border-color: #1f9d55; box-shadow: 0 0 0 2px #1f9d55 inset; }
 .lhx-vl-card.is-no { border-color: #d2452f; opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .lhx-vl-move { transition: none; } }
+
+/* ── Hands-on cards (HandsOn.jsx) ──────────────────────────────────
+   Pictures keep white paper in Midnight too, because the drawings are ink
+   on white. */
+.lhx-ho-pic { position: relative; display: block; width: 100%; max-width: 420px; margin: 0 auto 10px; background: #fff; border: 2px solid var(--lhx-line); border-radius: 14px; overflow: hidden; }
+.lhx-ho-pic img { display: block; width: 100%; height: auto; }
+.lhx-ho-dots { display: flex; justify-content: center; gap: 6px; margin: 0 0 8px; }
+.lhx-ho-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--lhx-line); }
+.lhx-ho-dots i.is-on { background: var(--lhx-indigo2); }
+.lhx-ho-say { min-height: 4.8em; }
+.lhx-ho-spot {
+  position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; border-radius: 50%;
+  border: 3px dashed #1c64b8; background: rgb(28 100 184 / 0.08); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.lhx-ho-spot:focus-visible { outline: 3px solid var(--lhx-indigo2); outline-offset: 2px; }
+.lhx-ho-spot.is-ok { border: 4px solid #1f9d55; background: rgb(31 157 85 / 0.2); }
+.lhx-ho-spot.is-no { border: 4px solid #d2452f; background: rgb(210 69 47 / 0.16); animation: lhx-shake 0.3s; }
+.lhx-ho-item { font-size: 18px; font-weight: 900; line-height: 1.4; text-align: center; padding: 14px 12px; margin: 0 0 10px; border: 2px dashed var(--lhx-indigo1); border-radius: 14px; overflow-wrap: anywhere; }
+.lhx-note-body .lhx-ho-item { font-size: calc(18px * var(--rp-scale, 1)); }
+.lhx-ho-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.lhx-ho-bin { border: 2px solid var(--lhx-line); border-radius: 14px; padding: 9px 11px; min-width: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.lhx-ho-bin b { display: block; font-weight: 900; color: var(--lhx-indigo-text); }
+.lhx-ho-bin ul, .lhx-ho-done { list-style: none; margin: 4px 0 0; padding: 0; }
+.lhx-ho-done { margin: 0 0 10px; }
+.lhx-ho-done li { display: flex; gap: 9px; align-items: baseline; padding: 7px 0; font-size: 14px; font-weight: 700; line-height: 1.5; border-bottom: 1px solid var(--lhx-line); }
+.lhx-ho-done li span:first-child { flex: 0 0 auto; min-width: 24px; text-align: center; border-radius: 8px; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); font-weight: 900; }
+.lhx-ho-pick { display: grid; gap: 8px; }
+.lhx-ho-pick button { min-height: 44px; text-align: left; font-size: 14px; line-height: 1.45; }
