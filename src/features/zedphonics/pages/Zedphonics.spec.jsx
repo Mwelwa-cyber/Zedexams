@@ -214,6 +214,20 @@ describe('a lesson', () => {
     for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
   })
 
+  it('teaches a blend as one part of its words', () => {
+    open('/admin/zedphonics/lesson/spl')
+    expect(screen.getByRole('main', { name: 'The blend spl, as in splash' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Say them close together' })).toBeTruthy()
+    expect(screen.getByText('As in splash')).toBeTruthy()
+    next(); next(); next()
+    // spl, a, sh: three marks for six letters.
+    expect(screen.getByRole('slider', { name: 'Slide slowly: splash' }).getAttribute('aria-valuemax')).toBe('3')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    expect(screen.getByText('You can read words with spl')).toBeTruthy()
+    press('Next blend')
+    expect(screen.getByRole('main', { name: 'The blend spr, as in spring' })).toBeTruthy()
+  })
+
   it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
     open('/admin/zedphonics?stage=1')
     press('The next group')
@@ -264,7 +278,7 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs')])
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words', expect.stringContaining('Digraphs'), expect.stringContaining('Blends')])
     expect(stages.getByText('Magic e')).toBeTruthy()
   })
 

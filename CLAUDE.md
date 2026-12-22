@@ -703,8 +703,10 @@ contrast keeps a thin black edge. `test:quiz-game-look` holds both, as text.
 Reading lessons for young children (`src/features/zedphonics/`). So far: the
 front page, the alphabet, a lesson for each of the 26 letters in four groups
 (s a t p i n c m, o d g k e r, h b u f l j, v w x y z q), stage 2: twenty short
-lessons of three-sound words with one ending (`WORD_LESSONS`), and stage 3: two
-letters with one sound, sh to zz (`TEAM_LESSONS`).
+lessons of three-sound words with one ending (`WORD_LESSONS`), stage 3: two
+letters with one sound, sh to zz (`TEAM_LESSONS`), and stage 4: blends, each one
+part of its word with one line under it, so splash is spl, a, sh
+(`BLEND_LESSONS`).
 
 - **Hidden.** Three routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only

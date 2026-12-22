@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { wordSlot } from '../../lib/zedphonicsContent'
+import { wideOf } from '../../lib/slideCore'
 import Picture from '../Picture'
 import { TickIcon } from '../Icons'
 
@@ -16,7 +17,10 @@ export default function AllStep({ words, voice, onNote }) {
     onNote(next.length === words.length ? 'You read them all!' : '')
   }
   return (
-    <div className="zph-find zph-all">
+    <div
+      className={`zph-find zph-all ${words.length < 3 ? 'is-two' : ''}`}
+      style={{ '--ems': Math.max(...words.map((w) => wideOf(w.text))), '--room': words.some((w) => w.pic) ? 0.26 : 0.32 }}
+    >
       {words.map((word) => {
         const on = read.includes(word.text)
         return (

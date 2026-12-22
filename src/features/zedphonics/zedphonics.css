@@ -109,7 +109,8 @@
 /* ── Hear ──────────────────────────────────────────────────────────────── */
 .zph .zph-hear { display: flex; gap: 10px; padding: 5px; }
 .zph .zph-hear-letter { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .78), calc(var(--w) * .5)); line-height: 1; }
-.zph .zph-hear-letter.is-pair { font-size: min(calc(var(--h) * .66), calc(var(--w) * .42)); }
+/* --ems is how wide the letters are, so sh, st and squ all fit the same card. */
+.zph .zph-hear-letter.is-pair { font-size: min(calc(var(--h) * .66), calc(var(--w) * .58 / var(--ems))); }
 .zph .zph-hear-letter .zph-reading { line-height: 1.1; }
 .zph .zph-badge { position: absolute; right: 12px; bottom: 12px; width: 48px; height: 48px; border-radius: 50%; background: var(--soft); color: var(--blue); display: flex; align-items: center; justify-content: center; }
 .zph .zph-hear-pics { flex: none; width: calc(var(--h) * .31); display: flex; flex-direction: column; gap: 10px; }
@@ -139,7 +140,8 @@
 .zph .zph-find .zph-tick { position: absolute; top: 8px; right: 8px; }
 /* The words of a lesson together: the picture opens beside the word. */
 .zph .zph-all button { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.zph .zph-all .zph-reading { font-size: min(calc(var(--h) * .24), calc(var(--w) * .115)); line-height: 1.15; }
+.zph .zph-all.is-two { grid-template-rows: minmax(0, 1fr); }
+.zph .zph-all .zph-reading { font-size: min(calc(var(--h) * .24), calc(var(--w) * .115), calc(var(--w) * var(--room) / var(--ems))); line-height: 1.15; }
 .zph .zph-all .zph-pic { flex: none; width: min(calc(var(--h) * .3), calc(var(--w) * .13)); height: min(calc(var(--h) * .3), calc(var(--w) * .13)); }
 
 /* ── Listen ────────────────────────────────────────────────────────────── */
@@ -148,9 +150,9 @@
 .zph .zph-listen { display: flex; flex-direction: column; gap: 12px; padding: 5px; }
 .zph .zph-listen-parts { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .zph .zph-listen-parts .zph-part { flex: 1; min-width: 0; font-size: min(calc(var(--h) * .36), calc(var(--w) * .26)); }
-/* Two letters that make one sound, like qu, need the wider card. */
-.zph .zph-listen-parts .is-pair { flex-grow: 1.4; }
-.zph .zph-listen-word { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; font-size: min(calc(var(--h) * .33), calc(var(--w) * .27)); line-height: 1.2; }
+/* Letters that go together, like qu and st, get a wider card. */
+.zph .zph-listen-parts.has-pair .zph-part { font-size: min(calc(var(--h) * .36), calc(var(--w) * .26), calc(var(--w) * .78 / var(--shares))); }
+.zph .zph-listen-word { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; font-size: min(calc(var(--h) * .33), calc(var(--w) * .27), calc(var(--w) * .75 / var(--ems))); line-height: 1.2; }
 
 /* ── Slide ─────────────────────────────────────────────────────────────── */
 .zph .zph-slide { display: flex; gap: 10px; }
@@ -180,7 +182,7 @@
 .zph .zph-make { display: flex; flex-direction: column; gap: 12px; }
 .zph .zph-make-row { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 14px; }
 .zph .zph-slot, .zph .zph-tile-space { flex: 0 1 calc(var(--h) * .52); min-width: 0; font-size: min(calc(var(--h) * .33), calc(var(--w) * .24)); line-height: 1.2; }
-.zph .has-pair .zph-slot, .zph .has-pair .zph-tile-space { font-size: min(calc(var(--h) * .33), calc(var(--w) * .19)); }
+.zph .has-pair .zph-slot, .zph .has-pair .zph-tile-space { font-size: min(calc(var(--h) * .33), calc(var(--h) * .47 / var(--ems)), calc(var(--w) * .8 / var(--parts) / var(--ems))); }
 .zph .zph-slot { border: 3px dashed #9aa2dc; border-radius: 28px; display: flex; align-items: center; justify-content: center; }
 .zph .zph-slot.is-full { border-style: solid; border-color: transparent; }
 .zph .zph-tile-space .zph-part { position: relative; width: 100%; height: 100%; border-radius: 28px; font-size: inherit; box-shadow: var(--lift); touch-action: none; cursor: grab; }
@@ -231,7 +233,7 @@
 .zph .zph-friends { display: block; width: 100%; height: 84px; object-fit: contain; }
 .zph .zph-lock { position: absolute; top: 4px; right: 5px; color: #7c81ad; }
 .zph .zph-today { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.zph .zph-today-letter { flex: 1; min-height: 0; border-radius: 22px; background: #fff2d6; font-size: min(calc(var(--h) * .44), calc(var(--w) * .25)); line-height: 1.1; display: flex; align-items: center; justify-content: center; }
+.zph .zph-today-letter { flex: 1; min-height: 0; border-radius: 22px; background: #fff2d6; font-size: min(calc(var(--h) * .44), calc(var(--w) * .25), calc(var(--w) * .34 / var(--ems))); line-height: 1.1; display: flex; align-items: center; justify-content: center; }
 .zph .zph-today-go { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .zph .zph-today-name { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .zph .zph-today-name h2 { font-size: 16px; }
@@ -255,6 +257,10 @@
 .zph .is-few .zph-reading { font-size: min(calc(var(--h) * .28), calc(var(--w) * .15)); }
 .zph .zph-sound .zph-pic { flex: 0 1 auto; min-width: 0; width: 50%; height: auto; max-height: 82%; aspect-ratio: 1; }
 .zph .zph-sound small { font-size: 15px; line-height: 1.2; font-weight: 800; color: var(--muted); }
+/* Blends run to three letters, so the picture goes under them. */
+.zph .is-tall .zph-sound { flex-direction: column; gap: 2px; }
+.zph .is-tall .zph-reading { font-size: min(calc(var(--h) * .15), 66px); }
+.zph .is-tall .zph-pic { width: auto; height: 42%; }
 .zph .zph-sound.is-known { border-color: var(--ok); }
 .zph .zph-sound.is-today { border-color: var(--now); }
 .zph .zph-sound.is-shut { color: #7c81ad; background: rgba(255, 255, 255, .6); box-shadow: none; }
@@ -268,7 +274,7 @@
 .zph .zph-front-first { display: flex; align-items: center; gap: 24px; }
 .zph .zph-front-first .zph-friends { flex: none; width: 280px; height: 224px; }
 .zph .is-wide .zph-today { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: 30px; padding: 26px 30px; }
-.zph .is-wide .zph-today-letter { flex: none; width: 170px; height: 170px; border-radius: 26px; font-size: 122px; }
+.zph .is-wide .zph-today-letter { flex: none; width: 170px; height: 170px; border-radius: 26px; font-size: min(122px, calc(150px / var(--ems))); }
 .zph .is-wide .zph-today-go { flex: 1; gap: 12px; }
 .zph .is-wide .zph-today-name { justify-content: flex-start; gap: 8px; }
 .zph .is-wide .zph-today-name h2 { font-size: 24px; }
