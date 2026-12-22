@@ -18,7 +18,8 @@ import { TickIcon } from './Icons'
 // What a lesson for letters that go together opens with; '' for a single letter.
 const openingOf = ({ team, blend, magic, spellings }) => {
   if (spellings?.length > 1) return `One sound, ${spellings.length === 2 ? 'two' : 'three'} spellings`
-  if (spellings) return `${spellings[0].text.length === 2 ? 'Two' : 'Three'} letters, one sound`
+  if (spellings?.[0].text.length === 1) return 'A letter with another sound'
+  if (spellings) return `${['Two', 'Three', 'Four'][spellings[0].text.length - 2]} letters, one sound`
   return team ? 'Two letters, one sound' : blend ? 'Say them close together' : magic ? 'Hear the long sound' : ''
 }
 

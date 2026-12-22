@@ -152,7 +152,7 @@
 
 /* ── Say ───────────────────────────────────────────────────────────────── */
 .zph .zph-say { display: flex; flex-direction: column; gap: 12px; }
-.zph .zph-say-letter { flex: 1; min-height: 0; background: #ffe1d3; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .6), calc(var(--w) * .5)); line-height: 1.1; }
+.zph .zph-say-letter { flex: 1; min-height: 0; background: #ffe1d3; display: flex; align-items: center; justify-content: center; font-size: min(calc(var(--h) * .6), calc(var(--w) * .5), calc(var(--w) * .86 / var(--ems))); line-height: 1.1; }
 .zph .zph-stars { flex: none; display: flex; justify-content: center; gap: 10px; }
 .zph .zph-stars button { flex: 0 1 84px; height: 66px; border-radius: 18px; background: #fff; box-shadow: var(--lift); display: flex; align-items: center; justify-content: center; }
 .zph .zph-stars svg { width: 38px; height: 38px; fill: #fff; stroke: var(--ink); }
