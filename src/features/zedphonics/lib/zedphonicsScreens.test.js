@@ -9,6 +9,8 @@ import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './alphabetCore.js'
 import { ALPHABET } from './zedphonicsContent.js'
+import { TRACE_LETTERS } from './traceLetters.js'
+import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
 import { ZEDPHONICS_BASE, alphabetPath, lessonPath } from './paths.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
@@ -72,6 +74,74 @@ assert.equal(f.done, true)
 
 const marks = [{ l: 0, r: 100 }, { l: 112, r: 212 }]
 assert.deepEqual([partAt(-5, marks), partAt(50, marks), partAt(106, marks), partAt(162, marks), partAt(999, marks)], [0, 0.5, 1, 1.5, 2])
+
+// ── Tracing: the mark follows the finger, and only along the letter ────────
+const round = ([x, y]) => [Math.round(x), Math.round(y)]
+assert.deepEqual(pathPoints('M4 8H10V20L0 0'), [[4, 8], [10, 8], [10, 20], [0, 0]])
+// An arc is on the side its two flags say: o goes left first, then back up on the right.
+const o = pathPoints(TRACE_LETTERS.o.strokes[0])
+assert.deepEqual([o[24], o[72]].map(round), [[0, 75], [50, 75]])
+
+/** A finger that goes along every stroke, `off` to one side of it, in jumps of `by`. */
+function finger(strokes, { off = 0, by = 9 } = {}) {
+  return strokes.map((s) => {
+    const way = []
+    for (let at = 0; ; at = Math.min(s.length, at + by)) {
+      const p = spotAt(s, at)
+      const side = (p.turn + 90) * Math.PI / 180
+      way.push([p.x + Math.cos(side) * off, p.y + Math.sin(side) * off])
+      if (at >= s.length) return way
+    }
+  })
+}
+const follow = (state, way, strokes, room) => way.reduce((t, p, i) => traceTo(t, way[Math.max(0, i - 1)], p, strokes, room), state)
+
+for (const [name, shape] of Object.entries(TRACE_LETTERS)) {
+  const strokes = traceStrokes(shape)
+  const room = roomOf(shape)
+  for (const off of [0, 14, -14]) {
+    for (const by of [3, 25]) {
+      // Lifted between strokes, and never lifted at all.
+      const ways = finger(strokes, { off, by })
+      assert.equal(ways.reduce((t, w) => follow(t, w, strokes, room), freshTrace()).done, true, `${name}: a finger ${off} off, by ${by}, does not trace it`)
+      assert.equal(follow(freshTrace(), ways.flat(), strokes, room).done, true, `${name}: not in one go, ${off} off, by ${by}`)
+    }
+  }
+  // Each stroke waits its turn: a finger on a later one, or at the end, moves nothing.
+  const ways = finger(strokes)
+  const [x, y] = ways[0][0]
+  for (const way of [...ways.slice(1), [ways[0].at(-1)]]) {
+    if (Math.hypot(way[0][0] - x, way[0][1] - y) > 1) assert.deepEqual(traceTo(freshTrace(), way[0], way[0], strokes, room), freshTrace(), `${name}: starts away from number 1`)
+  }
+  // Lifted halfway, it waits there, and does not go on by itself.
+  if (strokes[0].length > 100) {
+    const half = follow(freshTrace(), ways[0].slice(0, Math.ceil(ways[0].length / 2)), strokes, room)
+    assert.ok(half.begun && !half.done && half.stroke === 0 && half.at > 20, `${name}: no way in`)
+    const held = follow(half, Array(50).fill(ways[0][Math.ceil(ways[0].length / 2) - 1]), strokes, room)
+    assert.ok(held.at - half.at < 2, `${name}: traces itself`)
+    const back = traceTo({ ...half, on: false }, [-500, -500], [-500, -500], strokes, room)
+    assert.deepEqual([back.at, back.on], [half.at, false], `${name}: loses its place`)
+    const rest = ways[0].slice(Math.ceil(ways[0].length / 2) - 1)
+    const whole = [rest, ...ways.slice(1)].reduce((t, w) => follow(t, w, strokes, room), { ...half, on: false })
+    assert.equal(whole.done, true, `${name}: cannot carry on from where it was left`)
+  }
+  // The arrow key goes all the way too, a little at a time.
+  let k = freshTrace()
+  let presses = 0
+  while (!k.done && presses < 80) { const was = tracedOf(k, strokes); k = traceStep(k, strokes); presses += 1; assert.ok(tracedOf(k, strokes) >= was) }
+  assert.ok(k.done && tracedOf(k, strokes) === 100, `${name}: the arrow key does not finish it`)
+}
+// Around, up and down again, without lifting: the first stroke ends at number 2.
+for (const name of ['a', 'd', 'g', 'q', 'u']) {
+  const [one, two] = traceStrokes(TRACE_LETTERS[name])
+  assert.deepEqual(round(one.points.at(-1)), round(two.points[0]), `${name}: does not go up to number 2`)
+}
+{
+  // A straight scribble from number 1 to the end of d does not trace it.
+  const strokes = traceStrokes(TRACE_LETTERS.d)
+  const cut = traceTo(freshTrace(), strokes[0].points[0], strokes[1].points.at(-1), strokes, roomOf(TRACE_LETTERS.d))
+  assert.ok(!cut.done && cut.stroke === 0 && cut.at < 60)
+}
 
 // Words are drawn as large as they fit, and always fit.
 for (const [w, h] of [[596, 378], [300, 320], [380, 330]]) {

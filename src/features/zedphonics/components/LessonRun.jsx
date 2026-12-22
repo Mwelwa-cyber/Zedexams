@@ -56,7 +56,6 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   const voice = useVoice()
   const [at, setAt] = useState(0)
   const [note, setNote] = useState('')
-  const [ink, setInk] = useState('')
   const [made, setMade] = useState(false)
   const [known, setKnown] = useState([])
   const step = steps[at]
@@ -92,7 +91,11 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
         </SayStep>
       )
     case 'trace':
-      return frame(<TraceStep letter={sound} ink={ink} onInk={setInk} />, <SoftButton onClick={() => setInk('')}>Again</SoftButton>)
+      return (
+        <TraceStep letter={sound} voice={voice} onNote={setNote}>
+          {({ panel, again, begun }) => frame(panel, begun && <SoftButton onClick={again}>Again</SoftButton>, 'Start at number 1 and follow the arrow')}
+        </TraceStep>
+      )
     case 'find':
       return frame(<FindStep find={lesson.find} voice={voice} onNote={setNote} />)
     case 'listen':
