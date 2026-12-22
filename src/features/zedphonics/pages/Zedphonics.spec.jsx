@@ -165,6 +165,15 @@ describe('a lesson', () => {
     expect(screen.getByRole('main', { name: 'The sound ch' })).toBeTruthy()
   })
 
+  it('never reads a single letter aloud with the device voice', () => {
+    open('/admin/zedphonics/lesson/s')
+    press('Hear: Tap the letter, and say its sound')
+    next(); next()
+    press('Hear: Which ones start with this sound?')
+    expect(spoken).toHaveLength(2)
+    for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
+  })
+
   it('teaches a blend as one part of its words', () => {
     open('/admin/zedphonics/lesson/spl')
     expect(screen.getByRole('main', { name: 'The blend spl, as in splash' })).toBeTruthy()
@@ -177,15 +186,6 @@ describe('a lesson', () => {
     expect(screen.getByText('You can read words with spl')).toBeTruthy()
     press('Next blend')
     expect(screen.getByRole('main', { name: 'The blend spr, as in spring' })).toBeTruthy()
-  })
-
-  it('never reads a single letter aloud with the device voice', () => {
-    open('/admin/zedphonics/lesson/s')
-    press('Hear: Tap the letter, and say its sound')
-    next(); next()
-    press('Hear: Which ones start with this sound?')
-    expect(spoken).toHaveLength(2)
-    for (const line of spoken) expect(line).not.toMatch(/\b[b-z]\b/i)
   })
 
   it('opens the lessons of letter group 2, with a tick for a word that has no picture', () => {
