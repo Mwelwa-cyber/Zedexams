@@ -942,6 +942,8 @@ export function sheet(solid, angle, { hidden = true, sizes = true } = {}) {
   layers.hidden = ['front', 'end', 'plan'].flatMap((n) => viewShapes(dashedOnly(views[n]), at[n], { fill: false }))
 
   const text = (s, x, y) => ({ k: 'text', cls: 'label', s, x: round(x), y: round(-y), anchor: 'middle' })
+  // On a building the upright views carry their exam name.
+  const noun = solid.unit === metres ? 'ELEVATION' : 'VIEW'
   const midX = (x0 + x1) / 2
   const endMid = (at.endX(at.y0) + at.endX(at.y1)) / 2
   layers.labels = []
@@ -970,9 +972,9 @@ export function sheet(solid, angle, { hidden = true, sizes = true } = {}) {
     for (const d of small('end', 'z')) layers.sizes.push(...D2([ex, d.from], [ex, d.to], [third ? off : -off, 0], d.text))
   }
   if (third) {
-    layers.labels.push(text('FRONT VIEW', midX, low - font * (sizes ? 0.8 : 1.2)), text('END VIEW', endMid, z0 - font * 1.2), text('PLAN', midX, at.planY(at.y1) + font * 1.1))
+    layers.labels.push(text(`FRONT ${noun}`, midX, low - font * (sizes ? 0.8 : 1.2)), text(`END ${noun}`, endMid, z0 - font * 1.2), text('PLAN', midX, at.planY(at.y1) + font * 1.1))
   } else {
-    layers.labels.push(text('FRONT VIEW', midX, high + font * (sizes ? 0.8 : 1.1)), text('END VIEW', endMid, z1 + font * 1.1), text('PLAN', midX, at.planY(at.y0) - font * 1.2))
+    layers.labels.push(text(`FRONT ${noun}`, midX, high + font * (sizes ? 0.8 : 1.1)), text(`END ${noun}`, endMid, z1 + font * 1.1), text('PLAN', midX, at.planY(at.y0) - font * 1.2))
   }
   const xsAll = [x0, x1, at.endX(at.y0), at.endX(at.y1)]
   const ysAll = [z0, z1, at.planY(at.y0), at.planY(at.y1), low - font * 1.6, high + font * 1.6]
@@ -1001,13 +1003,13 @@ export function sheetSteps(solid, angle) {
   const s = sheet(solid, angle)
   const u = solid.unit
   const steps = [
-    { add: ['front'], say: `Draw the **front view** ${third ? 'near the bottom left' : 'near the top right'} of your paper: ${u(solid.w)} long and ${u(solid.h)} high. This is the view you see from F.` },
+    { add: ['front'], say: `Draw the **front view** (front elevation) ${third ? 'near the bottom left' : 'near the top right'} of your paper: ${u(solid.w)} long and ${u(solid.h)} high. This is the view you see from F.` },
     { add: ['up'], say: `Draw thin **projection lines** straight ${third ? 'up' : 'down'} from every corner of the front view. They fix how long the plan is.` },
     { add: ['plan'], say: `Draw the **plan** between those lines, ${third ? 'above' : 'below'} the front view. It is ${u(solid.d)} wide, and just as long as the front view.` },
     { add: ['across'], say: `Now draw thin lines straight across to the **${third ? 'right' : 'left'}** from every corner of the front view. They fix how high the end view is.` },
     { add: ['fold'], say: `Use your 45° set square. Draw a **45° line** from the ${third ? 'top right' : 'bottom left'} corner of the front view, going ${third ? 'up to the right' : 'down to the left'}.` },
     { add: ['carry'], say: `From every corner of the plan, draw a thin line across to the 45° line, then turn and go straight ${third ? 'down' : 'up'}. The 45° line carries the width round the corner.` },
-    { add: ['end'], say: `Draw the **end view** where the thin lines cross. It is ${u(solid.d)} wide and ${u(solid.h)} high.` },
+    { add: ['end'], say: `Draw the **end view** (end elevation) where the thin lines cross. It is ${u(solid.d)} wide and ${u(solid.h)} high.` },
   ]
   if (s.hasHidden) steps.push({ add: ['hidden'], say: 'Put in the **hidden detail** with short dashes: every edge you know is there but cannot see from that side.' })
   steps.push({ add: ['labels', 'sizes'], say: 'Go over the outlines with a dark, sharp line. Write the **name of each view** and the **sizes**. Leave the projection lines thin and light.' })

@@ -549,7 +549,7 @@ export const SUBTOPICS = {
   // of its six notes. As one row it could open only the first of them.
   technology: {
     7: {
-      'Drawing': ['Drawing Tools and Isometric Drawing', 'The Faces of a Solid', 'Front View, End View and Plan', 'First Angle and Third Angle Projection', 'From Isometric to Three Views', 'Drawing a Simple House'],
+      'Drawing': ['Isometric and Orthographic Drawing', 'The Faces of a Solid', 'Orthographic Drawing: Front View, End View and Plan', 'Orthographic Projection: First Angle and Third Angle', 'From Isometric to Orthographic Projection', 'Orthographic Drawing of a Simple House'],
     },
   },
   science: {

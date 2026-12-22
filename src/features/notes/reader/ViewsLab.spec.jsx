@@ -81,6 +81,14 @@ describe('drawing explorer', () => {
     expect(screen.getByRole('button', { name: /Start again/ })).toBeTruthy()
   })
 
+  it('shows one solid as an isometric and as an orthographic drawing', () => {
+    lab({ mode: 'compare' })
+    expect(screen.getByRole('img', { name: 'L-shaped block in an isometric drawing' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Orthographic' }))
+    expect(screen.getByRole('img', { name: /orthographic drawing: front view, end view and plan/ })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toMatch(/separate flat views/)
+  })
+
   it('waits for every face when a view shows more than one', () => {
     lab({ mode: 'faces', solid: 'lblock', asks: [{ q: 'Tap both top faces.', face: 'plan', every: true }] })
     const tops = screen.getAllByRole('button', { name: 'Top face' })

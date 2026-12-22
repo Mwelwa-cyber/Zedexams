@@ -320,7 +320,7 @@ const MATH_HELP = {
   guesssteps: 'steps: [{ ask, options: [{ text, correct, hint }], show, yes }], optional lead and end.',
   tryit: 'q plus either options: [{ text, correct, hint }], answer: { whole?, num, den } with hints: [{ whole?, num?, den?, text }], or number: { value, prefix, unit, money } with numberHints: [{ value, text }]; also hint, simplest, correctNote.',
   proportionlab: 'mode: direct | inverse, k (y ÷ x for direct, x × y for inverse), x: { label, values: [..], prefix, unit, money }, y: { label, prefix, unit, money }, start, say (use {x} {y} {k}), graph.',
-  viewslab: 'mode: explore | angle | build | isobuild | spot | reveal | faces, solid (box, brick, lblock, steps, bridge, slope, fblock, tblock, wedge, tin, hut, house, leanto, house2), angle: first | third, title, lead, ask. For spot: view and options: [{ solid, view, mirror, correct, hint }], correctNote. For faces: front: left | right, asks: [{ q, face: front | end | plan, every, yes }].',
+  viewslab: 'mode: explore | angle | build | isobuild | spot | reveal | faces | compare, solid (box, brick, lblock, steps, bridge, slope, fblock, tblock, wedge, tin, hut, house, leanto, house2), angle: first | third, title, lead, ask. For spot: view and options: [{ solid, view, mirror, correct, hint }], correctNote. For faces: front: left | right, asks: [{ q, face: front | end | plan, every, yes }].',
 }
 
 function MathBlockFields({ block, patch }) {

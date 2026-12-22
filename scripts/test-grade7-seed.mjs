@@ -63,7 +63,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (734 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (741 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -73,7 +73,7 @@ test('every quiz item converts cleanly — no dropped questions (734 total)', ()
       total++
     }
   }
-  assert(total === 734, `expected 734 questions, got ${total}`)
+  assert(total === 741, `expected 741 questions, got ${total}`)
 })
 
 test('each quiz-linked note references an existing quiz bank (78)', () => {
@@ -326,12 +326,12 @@ for (const [key, title] of [
 
 // Grade 7 Technology Studies 7.1 Drawing: the notes where the solid turns.
 for (const [key, title] of [
-  ['g7tech_n_1_1', '1.1 Drawing Tools and Isometric Drawing'],
+  ['g7tech_n_1_1', '1.1 Isometric and Orthographic Drawing'],
   ['g7tech_n_1_2', '1.2 The Faces of a Solid'],
-  ['g7tech_n_1_3', '1.3 Front View, End View and Plan'],
-  ['g7tech_n_1_4', '1.4 First Angle and Third Angle Projection'],
-  ['g7tech_n_1_5', '1.5 From Isometric to Three Views'],
-  ['g7tech_n_1_6', '1.6 Drawing a Simple House'],
+  ['g7tech_n_1_3', '1.3 Orthographic Drawing: Front View, End View and Plan'],
+  ['g7tech_n_1_4', '1.4 Orthographic Projection: First Angle and Third Angle'],
+  ['g7tech_n_1_5', '1.5 From Isometric to Orthographic Projection'],
+  ['g7tech_n_1_6', '1.6 Orthographic Drawing of a Simple House'],
 ]) {
   test(`Technology Studies ${title} is an interactive reader-format note with checks and a quiz`, () => {
     const n = bundle.notes.find((x) => x.seedKey === key)

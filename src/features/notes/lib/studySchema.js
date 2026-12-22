@@ -296,10 +296,11 @@ const blockSchemas = {
   //   reveal  — draw it yourself, then open the finished sheet
   //   faces   — tap the front, end or top face (`asks`); `front` is the side of
   //             the picture that arrow F points at
+  //   compare — the same solid as an isometric and as an orthographic drawing
   viewslab: z.object({
     id: str.optional(),
     type: z.literal('viewslab'),
-    mode: z.enum(['explore', 'angle', 'build', 'isobuild', 'spot', 'reveal', 'faces']),
+    mode: z.enum(['explore', 'angle', 'build', 'isobuild', 'spot', 'reveal', 'faces', 'compare']),
     solid: str,
     angle: z.enum(['first', 'third']).optional().default('first'),
     title: str.optional().default(''),

@@ -25,9 +25,9 @@ import {
 const VIEW_NAMES = { front: 'Front view', end: 'End view', plan: 'Plan' }
 const LETTERS = { front: 'F', end: 'E', plan: 'P' }
 const VIEW_SAYS = {
-  front: 'You stand at **F** and look straight at the front. You see only the **length** and the **height**.',
-  end: 'You stand at **E** and look straight at the end. You see only the **width** and the **height**.',
-  plan: 'You are at **P**, right above it, looking straight down. You see only the **length** and the **width**.',
+  front: 'You stand at **F** and look straight at the front. This is the **front view**, or **front elevation**. You see only the **length** and the **height**.',
+  end: 'You stand at **E** and look straight at the end. This is the **end view**, or **end elevation**. You see only the **width** and the **height**.',
+  plan: 'You are at **P**, right above it, looking straight down. This is the **plan**. You see only the **length** and the **width**.',
 }
 
 function Shapes({ list, font, fresh = false }) {
@@ -132,6 +132,36 @@ function Explore({ block, solid, onWord }) {
         <InlineText text={spot === 'iso' ? (block.ask || 'Tap **F**, **E** or **P** to walk round the solid.') : VIEW_SAYS[spot]} onWord={onWord} />
       </p>
       {found.length === 3 && <p className="lhx-try-fb is-ok">✓ You have found all three views!</p>}
+    </>
+  )
+}
+
+const KIND_SAYS = {
+  iso: '**Isometric drawing:** one picture. You see three faces at the same time, and the slanting lines are at 30°.',
+  ortho: '**Orthographic drawing:** separate flat views. You see one side at a time: the front elevation, the end elevation and the plan.',
+}
+
+/** The same solid drawn both ways, so the two names never get mixed up. */
+function Compare({ block, solid, onWord }) {
+  const [kind, setKind] = useState('iso')
+  const iso = useMemo(() => isoPicture(solid), [solid])
+  const made = useMemo(() => sheet(solid, block.angle === 'third' ? 'third' : 'first', { sizes: false }), [solid, block.angle])
+  const ortho = kind === 'ortho'
+  return (
+    <>
+      <Head tag="🔁 TWO WAYS TO DRAW ONE SOLID" block={block} onWord={onWord} />
+      <div className="lhx-vl-row" role="group" aria-label="Choose the kind of drawing">
+        <button type="button" className={`lhx-vl-go${!ortho ? ' is-on' : ''}`} aria-pressed={!ortho} onClick={() => setKind('iso')}>Isometric</button>
+        <button type="button" className={`lhx-vl-go${ortho ? ' is-on' : ''}`} aria-pressed={ortho} onClick={() => setKind('ortho')}>Orthographic</button>
+      </div>
+      {ortho ? (
+        <Paper viewBox={made.viewBox} label={`${solid.name} in an orthographic drawing: front view, end view and plan`}>
+          {['front', 'plan', 'end', 'hidden', 'labels'].map((l) => <Shapes key={l} list={made.layers[l]} font={made.font} />)}
+        </Paper>
+      ) : (
+        <Paper viewBox={iso.viewBox} label={`${solid.name} in an isometric drawing`}><Shapes list={iso.shapes} font={iso.font} /></Paper>
+      )}
+      <p className="lhx-fb-say" role="status"><InlineText text={KIND_SAYS[kind]} onWord={onWord} /></p>
     </>
   )
 }
@@ -298,7 +328,7 @@ function Build({ block, solid, onWord }) {
   const iso = useMemo(() => isoPicture(solid, { dims: true, letters: true }), [solid])
   return (
     <>
-      <Head tag={`✍️ DRAW IT STEP BY STEP · ${angle === 'third' ? 'THIRD' : 'FIRST'} ANGLE`} block={block} onWord={onWord} />
+      <Head tag={`✍️ ORTHOGRAPHIC, STEP BY STEP · ${angle === 'third' ? 'THIRD' : 'FIRST'} ANGLE`} block={block} onWord={onWord} />
       <Paper viewBox={iso.viewBox} className="is-small" label={`${solid.name} in isometric with its sizes`}><Shapes list={iso.shapes} font={iso.font} /></Paper>
       <Stepper
         steps={steps}
@@ -405,7 +435,7 @@ function Reveal({ block, solid, onWord }) {
   )
 }
 
-const MODES = { explore: Explore, angle: Angles, build: Build, isobuild: IsoBuild, spot: Spot, reveal: Reveal, faces: Faces }
+const MODES = { explore: Explore, angle: Angles, build: Build, isobuild: IsoBuild, spot: Spot, reveal: Reveal, faces: Faces, compare: Compare }
 
 export default function ViewsLab({ block, onWord }) {
   const solid = getSolid(block?.solid)
