@@ -29,7 +29,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import esbuild from 'esbuild'
 import puppeteer from 'puppeteer'
-import { LESSONS, lessonSteps, soundAfter } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -188,7 +188,7 @@ async function run(size, browser, base) {
   if (size.touch) {
     await open('/admin/zedphonics?stage=1')
     await look('front-letter-sounds')
-    for (const group of [2, 3]) { await press('The next group'); await look(`front-letter-sounds-${group}`) }
+    for (const group of [2, 3, 4]) { await press('The next group'); await look(`front-letter-sounds-${group}`) }
   }
 
   await open('/admin/zedphonics/alphabet')
@@ -225,7 +225,7 @@ async function run(size, browser, base) {
         await look(`${what}-read`)
       }
       if (step.kind === 'make') {
-        for (const letter of step.word.text) {
+        for (const { text: letter } of wordParts(step.word)) {
           const move = await page.evaluate((c) => {
             const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }
             const tile = [...document.querySelectorAll('.zph-tile-space button')].find((b) => b.textContent === c)

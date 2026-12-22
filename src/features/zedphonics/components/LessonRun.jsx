@@ -11,10 +11,10 @@ import SlideStep from './steps/SlideStep'
 import TraceStep from './steps/TraceStep'
 import { TickIcon } from './Icons'
 
-const titleOf = (step, sound) => ({
+const titleOf = (step, sound, ends) => ({
   hear: `Tap and say it: ${sound}, ${sound}, ${sound}`,
   trace: 'Trace it with your finger',
-  find: `Which ones start with ${sound}?`,
+  find: `Which ones ${ends ? 'end' : 'start'} with ${sound}?`,
   listen: 'Listen to the sounds',
   slow: 'Slide slowly',
   fast: 'Slide fast and say it',
@@ -24,17 +24,17 @@ const titleOf = (step, sound) => ({
 
 // What the speaker beside the title reads out. The device voice would read "t"
 // as its name, so a title with a letter in it is said without the letter.
-const SPOKEN = {
+const spokenOf = (step, ends) => ({
   hear: 'Tap the letter, and say its sound',
-  find: 'Which ones start with this sound?',
-}
+  find: `Which ones ${ends ? 'end' : 'start'} with this sound?`,
+}[step.kind])
 
 /**
  * One sound's lesson, step by step. `onFinish` returns the sounds now known;
  * `onNext` opens the next letter's lesson, and is null after the last one.
  */
 export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
-  const { sound } = lesson
+  const { sound, shown = sound, ends } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
   const [at, setAt] = useState(0)
@@ -57,7 +57,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
   }
   const frame = (body, tools = null) => (
     <LessonFrame
-      title={titleOf(step, sound)} say={SPOKEN[step.kind]} voice={voice} note={note} onLeave={onLeave} tools={tools} next={next}
+      title={titleOf(step, shown, ends)} say={spokenOf(step, ends)} voice={voice} note={note} onLeave={onLeave} tools={tools} next={next}
       where={step.of > 1 ? `Word ${step.nth} of ${step.of}` : ''}
       bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
     >
@@ -67,7 +67,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onFinish }) {
 
   switch (step.kind) {
     case 'hear':
-      return frame(<HearStep letter={sound} slot={slot} pics={lesson.hear} voice={voice} />)
+      return frame(<HearStep letter={shown} slot={slot} pics={lesson.hear} voice={voice} />)
     case 'trace':
       return frame(<TraceStep letter={sound} ink={ink} onInk={setInk} />, <SoftButton onClick={() => setInk('')}>Again</SoftButton>)
     case 'find':

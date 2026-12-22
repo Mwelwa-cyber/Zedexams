@@ -40,6 +40,13 @@ export const TRACE_LETTERS = Object.freeze({
   l: letter({ ...TALL, at: [180, 40], strokes: ['M0 0V100'] }),
   // Smaller still: it has a dot above and a tail below.
   j: letter({ ...TALL, scale: 2.4, at: [149, -48], strokes: ['M26 50V126C26 149 6 151 0 139', 'M26 30H26.01'] }),
+  // Letter group 4.
+  v: letter({ at: [92, -122], strokes: ['M0 50L22 100L44 50'] }),
+  w: letter({ scale: 3.9, at: [47, -115], strokes: ['M0 50L17 100L34 58L51 100L68 50'] }),
+  x: letter({ at: [92, -122], strokes: ['M2 50L42 100', 'M42 50L2 100'] }),
+  y: letter({ ...TALL, at: [120, -86], strokes: ['M0 50L23 98', 'M46 50L0 146'] }),
+  z: letter({ at: [92, -122], strokes: ['M2 50H42L2 100H42'] }),
+  q: letter({ ...TALL, at: [115, -86], strokes: ['M49 64A25 25 0 1 0 49 86', 'M50 50V146'] }),
 })
 
 /** Where a stroke starts, in `view` units: the numbered dot sits there. */

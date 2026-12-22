@@ -36,7 +36,7 @@ export default function ListenStep({ word, voice, children }) {
         {parts.map((p, i) => (
           <button
             key={`${p.text}${i}`} type="button" aria-label={`Hear ${p.text}`} onClick={() => tapPart(i)}
-            className={`zph-part zph-reading is-${p.tint} ${lit === i ? 'is-lit' : ''}`}
+            className={`zph-part zph-reading is-${p.tint} ${p.text.length > 1 ? 'is-pair' : ''} ${lit === i ? 'is-lit' : ''}`}
           >
             {p.text}
           </button>

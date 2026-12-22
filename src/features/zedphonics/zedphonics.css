@@ -131,6 +131,8 @@
 .zph .zph-listen { display: flex; flex-direction: column; gap: 12px; padding: 5px; }
 .zph .zph-listen-parts { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .zph .zph-listen-parts .zph-part { flex: 1; min-width: 0; font-size: min(calc(var(--h) * .36), calc(var(--w) * .26)); }
+/* Two letters that make one sound, like qu, need the wider card. */
+.zph .zph-listen-parts .is-pair { flex-grow: 1.4; }
 .zph .zph-listen-word { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 24px; font-size: min(calc(var(--h) * .33), calc(var(--w) * .27)); line-height: 1.2; }
 
 /* ── Slide ─────────────────────────────────────────────────────────────── */

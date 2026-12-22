@@ -48,6 +48,7 @@ export const PICTURES = Object.freeze({
   fan: { file: 'fan', say: 'fan' },
   fish: { file: 'fish', say: 'fish' },
   fly: { file: 'fly', say: 'fly' },
+  fox: { drawing: 'fox', say: 'fox' },
   gate: { drawing: 'gate', say: 'gate' },
   giraffe: { file: 'giraffe', say: 'giraffe' },
   goat: { file: 'goat', say: 'goat' },
@@ -85,6 +86,7 @@ export const PICTURES = Object.freeze({
   rabbit: { file: 'rabbit', say: 'rabbit' },
   rainbow: { file: 'rainbow', say: 'rainbow' },
   sitting: { drawing: 'sitting', say: 'someone sitting on a stool' },
+  six: { drawing: 'six', say: 'six' },
   snake: { file: 'snake', say: 'snake' },
   sun: { file: 'sun', say: 'sun' },
   tap: { file: 'tap', say: 'tap' },
@@ -95,12 +97,15 @@ export const PICTURES = Object.freeze({
   uniform: { file: 'uniform', say: 'uniform' },
   up: { drawing: 'up', say: 'up' },
   van: { file: 'van', say: 'van' },
+  vest: { drawing: 'vest', say: 'vest' },
   volcano: { file: 'volcano', say: 'volcano' },
   watch: { file: 'watch', say: 'watch' },
+  web: { drawing: 'web', say: 'web' },
   well: { file: 'well', say: 'well' },
   yarn: { file: 'yarn', say: 'yarn' },
   yoghurt: { file: 'yoghurt', say: 'yoghurt' },
   zebra: { file: 'zebra', say: 'zebra' },
+  zigzag: { drawing: 'zigzag', say: 'zigzag' },
   zip: { file: 'zip', say: 'zip' },
 })
 
@@ -179,6 +184,8 @@ export const STAGES = Object.freeze([
  *   tile   the picture beside the sound on the front page
  *   hear   pictures whose names carry the sound
  *   find   four pictures; `yes` ones start with the sound
+ *   ends   the sound comes at the end of its words, so `yes` ones end with it
+ *   shown  what the child sees and says when it is more than the letter: qu
  *   listen the word sounded out for the child
  *   words  read by the child, one at a time, easiest first: slowly, then fast.
  *          `pic` opens only after the fast slide; a word with none gets a tick
@@ -290,6 +297,40 @@ export const LESSONS = Object.freeze([
     find: { yes: ['jam', 'juice'], no: ['hen', 'pot'] },
     listen: 'job', words: [{ text: 'job' }, { text: 'jug', pic: 'jug' }, { text: 'jet', pic: 'jet' }], make: 'jug',
   },
+  // Letter group 4.
+  {
+    sound: 'v', tile: 'volcano', hear: ['volcano', 'vest'],
+    find: { yes: ['vest', 'volcano'], no: ['goat', 'moon'] },
+    listen: 'vet', words: [{ text: 'vet' }, { text: 'van', pic: 'van' }], make: 'van',
+  },
+  {
+    sound: 'w', tile: 'watch', hear: ['watch', 'well'],
+    find: { yes: ['well', 'watch'], no: ['tap', 'lion'] },
+    listen: 'win', words: [{ text: 'wet' }, { text: 'win' }, { text: 'web', pic: 'web' }], make: 'web',
+  },
+  {
+    // No word a child reads here starts with x: it is heard at the end.
+    sound: 'x', ends: true, tile: 'box', hear: ['box', 'axe'],
+    find: { yes: ['axe', 'box'], no: ['hen', 'cup'] },
+    listen: 'mix', words: [{ text: 'mix' }, { text: 'six', pic: 'six' }, { text: 'fox', pic: 'fox' }], make: 'fox',
+  },
+  {
+    // "Uniform" starts with this sound too, so it may not be a wrong answer.
+    sound: 'y', kind: 'at the start', tile: 'yoghurt', hear: ['yoghurt', 'yarn'],
+    find: { yes: ['yarn', 'yoghurt'], no: ['pot', 'bed'] },
+    listen: 'yes', words: [{ text: 'yes' }, { text: 'yet' }, { text: 'yam' }], make: 'yes',
+  },
+  {
+    sound: 'z', tile: 'zebra', hear: ['zebra', 'zigzag'],
+    find: { yes: ['zigzag', 'zebra'], no: ['fish', 'nest'] },
+    listen: 'zap', words: [{ text: 'zap' }, { text: 'zip', pic: 'zip' }], make: 'zip',
+  },
+  {
+    // q never comes without u, and the two make one sound: shown, slid and built as one.
+    sound: 'q', shown: 'qu', tile: 'queen', hear: ['queen', 'quail'],
+    find: { yes: ['quail', 'queen'], no: ['mango', 'jug'] },
+    listen: 'quit', words: [{ text: 'quit' }, { text: 'quiz' }], make: 'quiz',
+  },
 ])
 
 export const lessonFor = (sound) => LESSONS.find((l) => l.sound === sound) || null
@@ -300,18 +341,23 @@ export function soundAfter(sound) {
   return (at >= 0 && LESSONS[at + 1]?.sound) || null
 }
 
+const partSlot = (part) => {
+  const sound = part === 'qu' ? 'q' : part
+  return soundSlot(sound, lessonFor(sound)?.kind || '')
+}
+
 /**
  * A word as the sounds a finger slides under, one line each. A later stage can
- * pass `parts` ("sh", "i", "p"); a plain word is its letters. The colour says
- * where the sound sits: before the vowel, the vowel, after it.
+ * pass `parts` ("sh", "i", "p"); a plain word is its letters, with qu as one.
+ * The colour says where the sound sits: before the vowel, the vowel, after it.
  */
 export function wordParts(word) {
-  const parts = Array.isArray(word?.parts) ? word.parts : [...String(word?.text ?? word ?? '')]
-  const vowelAt = parts.findIndex((p) => [...p].some((c) => VOWELS.has(c)))
+  const parts = Array.isArray(word?.parts) ? word.parts : String(word?.text ?? word ?? '').match(/qu|./g) || []
+  const vowelAt = parts.findIndex((p) => p !== 'qu' && [...p].some((c) => VOWELS.has(c)))
   return parts.map((text, i) => ({
     text,
     tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
-    slot: soundSlot(text, lessonFor(text)?.kind || ''),
+    slot: partSlot(text),
   }))
 }
 
