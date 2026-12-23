@@ -39,6 +39,8 @@ import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
 import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
 import { GUIDE_PARTS } from '../src/features/zedphonics/lib/teacher/guideParts.js'
 import { SOUND_CARDS } from '../src/features/zedphonics/lib/teacher/soundCards.js'
+import { SHEET_FILES } from '../src/features/zedphonics/lib/worksheets/pictures.js'
+import { picturesOn } from '../src/features/zedphonics/lib/worksheets/sheetDraw.js'
 import { SHEET_TOPICS } from '../src/features/zedphonics/lib/worksheets/sheets.js'
 import { STORIES, storySteps, withGap } from '../src/features/zedphonics/lib/stories.js'
 import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
@@ -386,6 +388,7 @@ async function lookAtTeacher(page, size, base) {
     return out
   })
   const look = async (what) => {
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'))
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok })))]))
     for (const p of await wrong()) problems.push(`${what}: ${p}`)
     if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
@@ -405,8 +408,16 @@ async function lookAtTeacher(page, size, base) {
   // The cards share one page: the longest of each part shows whether it holds.
   const long = (f) => SOUND_CARDS.reduce((a, c) => (f(c).length > f(a).length ? c : a)).id
   for (const id of new Set([long((c) => c.say), long((c) => c.mouth), long((c) => c.slip), long((c) => c.game[1]), long((c) => c.words), long((c) => c.big), 's', 'join-1'])) await visit(`teacher/sounds?card=${id}`, `card-${id}`)
-  for (const topic of SHEET_TOPICS) {
+  // The computer sees every topic; the other sizes one of each kind of sheet.
+  const kinds = (topic) => topic.sheets.map((s) => s.kind).join()
+  for (const topic of SHEET_TOPICS.filter((t, i) => size.name === 'computer' || SHEET_TOPICS.findIndex((o) => kinds(o) === kinds(t)) === i)) {
     await visit(`worksheets?topic=${topic.id}`, `worksheets-${topic.id}`)
+    // An outline that is a file must be in the sheet, not its stand-in.
+    const shown = await page.$$eval('.zph-desk-look img', (all) => all.map((i) => new Set(decodeURIComponent(i.src).match(/data:image\/webp[^"]*/g)).size))
+    topic.sheets.forEach((sheet, i) => {
+      const want = picturesOn(sheet).filter((w) => SHEET_FILES.includes(w)).length
+      if (shown[i] !== want) problems.push(`worksheets-${topic.id}: ${sheet.name} shows ${shown[i]} of its ${want} outlines`)
+    })
   }
   await page.click('.zph-desk-look')
   await look('worksheets-large')

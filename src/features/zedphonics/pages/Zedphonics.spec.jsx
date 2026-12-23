@@ -2,7 +2,7 @@
  * Zedphonics as a child meets it: a whole lesson, the alphabet and the front
  * page. The sums are covered by lib/*.test.js; this is what is on the screen.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { paywall } from '../../../engines/payment-engine/paywall'
@@ -679,6 +679,38 @@ describe('the worksheets', () => {
     fireEvent.click(screen.getByRole('link', { name: 'For teachers' }))
     fireEvent.click(screen.getByRole('link', { name: 'Back to Zedphonics' }))
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+  })
+
+  it('has the sheets of all four letter groups', () => {
+    open('/admin/zedphonics/worksheets')
+    press('Worksheets: the sound x')
+    expect(screen.getByRole('img', { name: 'The worksheet Trace the letter x' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'The worksheet Copy and colour: x' })).toBeTruthy()
+    press('Worksheets: Match, letter group 3')
+    expect(screen.getAllByRole('img').map((i) => i.alt)).toEqual(['The worksheet Match: h, b, u, f', 'The worksheet Match: l, j, h, b'])
+    press('Worksheets: words with og')
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('fetches an outline that is a file once, puts it in the sheet, and draws our own when it cannot', async () => {
+    vi.useRealTimers()
+    const sheet = (letter) => screen.getByRole('img', { name: `The worksheet Copy and colour: ${letter}` })
+    const inside = (letter) => decodeURIComponent(sheet(letter).getAttribute('src'))
+    const get = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'))
+    open('/admin/zedphonics/worksheets?topic=v')
+    expect(sheet('v').getAttribute('aria-busy')).toBe('true')
+    await waitFor(() => expect(sheet('v').getAttribute('aria-busy')).toBe('false'))
+    expect(inside('v')).not.toContain('<image')
+    get.mockImplementation(async () => ({ ok: true, blob: async () => new Blob(['x'], { type: 'image/webp' }) }))
+    press('Worksheets: the sound d')
+    await waitFor(() => expect(inside('d')).toContain('<image href="data:image/webp;base64,'))
+    expect(get.mock.calls.at(-1)[0]).toBe('/images/zedphonics/sheets/duck.webp')
+    const before = get.mock.calls.length
+    press('Worksheets: the sound s')
+    press('Worksheets: the sound d')
+    expect(inside('d')).toContain('<image')
+    expect(get).toHaveBeenCalledTimes(before)
+    get.mockRestore()
   })
 
   it('asks a teacher who has not paid to pay, and gives out nothing', () => {

@@ -1,7 +1,8 @@
 /**
  * Draws a worksheet as one A4 page of SVG, 794 by 1123 (A4 at 96 to the inch).
  * Pure: a sheet's data in (sheets.js), a string out. The preview, the PDF and
- * the print all use the same string, so they always match.
+ * the print all use the same string, so they always match. `files` holds the
+ * outlines that are files, as `data:` addresses by word (sheetPictures.js).
  */
 import { BOLD, REGULAR } from './glyphs.js'
 import { SHEET_PICTURES } from './pictures.js'
@@ -42,10 +43,15 @@ const box = (x, y, w, h, round = 18, width = 2.4) => `<rect x="${r(x)}" y="${r(y
 /** The three lines a child writes on. */
 const writing = (x1, x2, y, gap = 31) => line(x1, y, x2, 1.1) + line(x1, y + gap, x2, 1.1, '7 7') + line(x1, y + gap * 2, x2, 1.6)
 
+// Set for the length of one drawSheet call, which never waits.
+let filesNow = {}
+let used = new Set()
+
 const picture = (name, x, y, scale, width) => {
   const drawn = SHEET_PICTURES[name]
   if (!drawn) throw new Error(`No picture "${name}" for the worksheets`)
-  const inside = drawn.startsWith('data:') ? `<image href="${drawn}" width="100" height="100"/>` : drawn
+  used.add(name)
+  const inside = filesNow[name] ? `<image href="${filesNow[name]}" width="100" height="100"/>` : drawn
   return `<g transform="translate(${r(x)} ${r(y)}) scale(${scale})" fill="#fff" stroke="#000" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${inside}</g>`
 }
 
@@ -68,6 +74,42 @@ const TRACED = Object.freeze({
   c: [46, ['M46 60A25 25 0 1 0 46 90']],
   M: [78, ['M0 100V0L39 100L78 0V100']],
   m: [74, ['M0 50V100', 'M0 68Q4 50 19 50T37 68V100', 'M37 68Q41 50 56 50T74 68V100']],
+  O: [84, ['M42 0A42 50 0 0 0 42 100A42 50 0 0 0 42 0']],
+  o: [50, ['M25 50A25 25 0 0 0 25 100A25 25 0 0 0 25 50']],
+  D: [66, ['M0 0V100', 'M0 0H20A46 50 0 0 1 20 100H0']],
+  d: [50, ['M49 64A25 25 0 1 0 49 86', 'M50 0V100']],
+  G: [76, ['M70 20A44 50 0 1 0 74 76V56H46']],
+  g: [50, ['M49 64A25 25 0 1 0 49 86', 'M50 50V126C50 152 14 154 5 138']],
+  K: [62, ['M0 0V100', 'M58 0L2 56', 'M20 40L62 100']],
+  k: [39, ['M0 0V100', 'M37 50L3 77L39 100']],
+  E: [54, ['M0 0V100', 'M0 0H54', 'M0 48H44', 'M0 100H54']],
+  e: [50, ['M0 75H50A25 25 0 1 0 43 92']],
+  R: [58, ['M0 0V100', 'M0 0H28A27 27 0 0 1 28 55H0', 'M28 55L58 100']],
+  r: [35, ['M0 50V100', 'M0 70Q5 50 23 50Q30 50 35 54']],
+  H: [62, ['M0 0V100', 'M62 0V100', 'M0 48H62']],
+  h: [44, ['M0 0V100', 'M0 70Q5 50 23 50T44 70V100']],
+  B: [58, ['M0 0V100', 'M0 0H26A23 23 0 0 1 26 47H0', 'M26 47A26 26 0 0 1 28 100H0']],
+  b: [50, ['M0 0V100', 'M0 66A25 25 0 1 1 0 84']],
+  U: [62, ['M0 0V68A31 32 0 0 0 62 68V0']],
+  u: [44, ['M0 50V78Q0 100 21 100Q39 100 44 80', 'M44 50V100']],
+  F: [54, ['M0 0V100', 'M0 0H54', 'M0 48H44']],
+  f: [36, ['M36 10C32 -3 14 -3 14 18V100', 'M0 50H32']],
+  L: [52, ['M0 0V100H52']],
+  l: [8, ['M4 0V100']],
+  J: [46, ['M46 0V72C46 106 6 110 0 80']],
+  j: [28, ['M26 50V126C26 149 6 151 0 139'], [26, 30]],
+  V: [72, ['M0 0L36 100L72 0']],
+  v: [44, ['M0 50L22 100L44 50']],
+  W: [104, ['M0 0L27 100L52 20L77 100L104 0']],
+  w: [68, ['M0 50L17 100L34 58L51 100L68 50']],
+  X: [66, ['M0 0L66 100', 'M66 0L0 100']],
+  x: [44, ['M2 50L42 100', 'M42 50L2 100']],
+  Y: [70, ['M0 0L35 50', 'M70 0L35 50V100']],
+  y: [46, ['M0 50L23 98', 'M46 50L0 146']],
+  Z: [66, ['M0 0H66L0 100H66']],
+  z: [44, ['M2 50H42L2 100H42']],
+  Q: [84, ['M42 0A42 50 0 0 0 42 100A42 50 0 0 0 42 0', 'M54 72L84 104']],
+  q: [50, ['M49 64A25 25 0 1 0 49 86', 'M50 50V146']],
 })
 export const TRACEABLE = Object.freeze(Object.keys(TRACED))
 const SMALL = 0.62
@@ -115,17 +157,18 @@ const nameThePictures = (names, top) => {
 /* ── One layout for each kind of sheet ─────────────────────────── */
 
 const KINDS = {
-  trace: ({ letter, word, card = [118, 52] }) => {
+  trace: ({ letter, word, card }) => {
     const big = letter.toUpperCase()
-    const y = letter === 'p' ? 202 : 226
+    const y = 'pgjyq'.includes(letter) ? 202 : 226
+    const [start, gap] = card || [LEFT + (330 - 46 - TRACED[big][0] - TRACED[letter][0]) / 2, 46]
     const row = (c, top, solid) => {
-      const many = c === 'M' ? 7 : 8
+      const many = 'MW'.includes(c) ? 7 : 8
       const step = (734 - 60 - tracedWidth(c)) / (many - 1)
       return writing(LEFT, RIGHT, top) + Array.from({ length: many }, (_, i) => traced(c, 60 + i * step, top, { dotted: !solid || i > 0 })).join('')
     }
     return box(LEFT, 184, 330, 190)
-      + traced(big, card[0], y, { scale: 1, dotted: false })
-      + traced(letter, card[0] + TRACED[big][0] + card[1], y, { scale: 1, dotted: false })
+      + traced(big, start, y, { scale: 1, dotted: false })
+      + traced(letter, start + TRACED[big][0] + gap, y, { scale: 1, dotted: false })
       + box(404, 184, 340, 190) + picture(word, 418, 204, 1.5, 3) + centred(word, 654, 292, 36, true)
       + row(letter, 412, true) + row(letter, 520) + row(letter, 628) + row(big, 736, true) + row(big, 844)
       + text('Now write it on your own.', LEFT, 948, 20.5) + writing(LEFT, RIGHT, 970)
@@ -242,7 +285,9 @@ const KINDS = {
 }
 
 /** The whole page: the lines for a name, the title, the sheet itself and its foot. */
-export function drawSheet(sheet) {
+export function drawSheet(sheet, files = {}) {
+  filesNow = files
+  used = new Set()
   const head = [['Name', LEFT, 400], ['Class', 418, 560], ['Date', 578, RIGHT]]
     .map(([label, x, end]) => text(label, x, 62, 20) + line(x + widthOf(label, 20) + 8, 65, end, 1.4)).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE.width}" height="${PAGE.height}" viewBox="0 0 ${PAGE.width} ${PAGE.height}">`
@@ -252,3 +297,13 @@ export function drawSheet(sheet) {
     + text('Zedphonics', LEFT, 1092, 13) + text(sheet.foot, RIGHT - widthOf(sheet.foot, 13), 1092, 13)
     + '</svg>'
 }
+
+/** The pictures a sheet shows, by word. */
+export function picturesOn(sheet) {
+  drawSheet(sheet)
+  return [...used]
+}
+
+/** The file pictures in a drawn sheet: what each one is, and the square it fits in. */
+export const filesIn = (svg) => [...svg.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)"[^>]*><image href="([^"]+)"/g)]
+  .map(([, x, y, scale, href]) => ({ href, x: Number(x), y: Number(y), side: scale * 100 }))

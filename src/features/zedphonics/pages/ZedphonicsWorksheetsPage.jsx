@@ -6,6 +6,7 @@ import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { BackIcon, CloseIcon, DownloadIcon, PrintIcon } from '../components/Icons'
 import { teacherPath } from '../lib/paths'
 import { downloadSheet, printSheet, sheetUrl } from '../lib/worksheets/sheetFile'
+import { allHere, fetchPictures } from '../lib/worksheets/sheetPictures'
 import { SHEET_GROUPS, SHEETS, topicFor } from '../lib/worksheets/sheets'
 import '../zedphonics.css'
 
@@ -18,9 +19,19 @@ const Ways = ({ sheet, busy, onDownload, onPrint }) => (
   </div>
 )
 
+const EMPTY = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"/%3E'
+
+/** Blank for the moment it takes to fetch a sheet's outlines. */
 const Paper = ({ sheet }) => {
-  const url = useMemo(() => sheetUrl(sheet), [sheet])
-  return <img className="zph-desk-paper" src={url} alt={`The worksheet ${sheet.name}`} width="794" height="1123" />
+  const [ready, setReady] = useState(() => (allHere(sheet) ? sheet.id : ''))
+  useEffect(() => {
+    let on = true
+    fetchPictures(sheet).finally(() => { if (on) setReady(sheet.id) })
+    return () => { on = false }
+  }, [sheet])
+  const here = ready === sheet.id || allHere(sheet)
+  const url = useMemo(() => (here ? sheetUrl(sheet) : EMPTY), [sheet, here])
+  return <img className="zph-desk-paper" src={url} aria-busy={!here} alt={`The worksheet ${sheet.name}`} width="794" height="1123" />
 }
 
 /** One sheet, as large as the window allows. */
@@ -60,6 +71,7 @@ export default function ZedphonicsWorksheetsPage() {
   const [large, setLarge] = useState(null)
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
+  const sheets = useRef(null)
   const close = useCallback(() => setLarge(null), [])
   const may = (format) => requireTeacherDownload({ userProfile, isAdmin, tool: 'zedphonics_worksheet', format })
 
@@ -75,7 +87,12 @@ export default function ZedphonicsWorksheetsPage() {
     try { printSheet(sheet) } catch (err) { setNote(err?.message || NOT_SAVED) }
   }
   const ways = (sheet) => <Ways sheet={sheet} busy={busy === sheet.id} onDownload={download} onPrint={print} />
-  const pick = (id) => { setNote(''); setParams({ topic: id }, { replace: true }) }
+  const pick = (id) => {
+    setNote('')
+    setParams({ topic: id }, { replace: true })
+    // On a phone the buttons fill the screen, so the sheets picked come into view.
+    if (sheets.current?.getBoundingClientRect().top > window.innerHeight * 0.7) sheets.current.scrollIntoView?.({ block: 'start' })
+  }
 
   return (
     <main className="zph-desk">
@@ -97,7 +114,7 @@ export default function ZedphonicsWorksheetsPage() {
             </div>
           ))}
         </section>
-        <div className="zph-desk-sheets" aria-live="polite">
+        <div ref={sheets} className="zph-desk-sheets" aria-live="polite">
           {topic.sheets.map((sheet) => (
             <article key={sheet.id} className="zph-desk-card">
               <button type="button" className="zph-desk-look" aria-label={`Look at ${sheet.name}`} onClick={() => setLarge(sheet)}><Paper sheet={sheet} /></button>
@@ -109,7 +126,7 @@ export default function ZedphonicsWorksheetsPage() {
             </article>
           ))}
         </div>
-        <p className="zph-desk-later">Sheets for letter groups 2 to 4 and for the later stages come next.</p>
+        <p className="zph-desk-later">More sheets for the later stages come next.</p>
       </div>
       {large && <Large sheet={large} onClose={close}>{ways(large)}</Large>}
       <p className="zph-desk-note" role="status">{note}</p>

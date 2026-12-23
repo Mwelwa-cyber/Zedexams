@@ -7,68 +7,161 @@
  */
 const split = (words) => words.split(' ')
 
-/* ── Letter group 1: trace, then copy and colour ───────────────── */
+/* ── The four letter groups ────────────────────────────────────── */
 
-const LETTERS = [
-  ['s', 'sun', 'sock'],
-  ['a', 'ant', 'apple'],
-  ['t', 'tap', 'tomato'],
-  ['p', 'pot', 'pig'],
-  ['i', 'insect', 'igloo'],
-  ['n', 'net', 'nest'],
-  ['c', 'cat', 'cup', [96, 40]],
-  ['m', 'mango', 'moon', [96, 40]],
+/**
+ * `letters`: the letter, a picture to start from, one to colour, and for group
+ * 1 where its two big letters sit (the others sit in the middle of their box).
+ * A word on a sheet keeps to the letters of its own group and the ones before.
+ * x never starts a word, so its pictures end with it (the last `true`).
+ */
+const LETTER_GROUPS = [
+  {
+    letters: [
+      ['s', 'sun', 'sock', [118, 52]],
+      ['a', 'ant', 'apple', [118, 52]],
+      ['t', 'tap', 'tomato', [118, 52]],
+      ['p', 'pot', 'pig', [118, 52]],
+      ['i', 'insect', 'igloo', [118, 52]],
+      ['n', 'net', 'nest', [118, 52]],
+      ['c', 'cat', 'cup', [96, 40]],
+      ['m', 'mango', 'moon', [96, 40]],
+    ],
+    words: [['at', 'at cat pat mat sat', 'cat mat'], ['in', 'in pin tin', 'pin tin']],
+    match: [['s, a, t, p', 'sun tap ant pig', 'a p t s'], ['i, n, c, m', 'nest cup mango insect', 'c i n m']],
+    circle: [
+      ['s, a, t, p', ['s sun pig cat sock', 'a tent ant mango apple', 't tap moon nose tomato', 'p cup pot pig ant']],
+      ['i, n, c, m', ['i insect sock cap ink', 'n nest pot nose cat', 'c apple cup cat tomato', 'm mango pig sun moon']],
+    ],
+    box: ['sock s t p', 'ant m a n', 'tent c i t', 'pan p s m', 'igloo a i c', 'net t n s', 'cap c p a', 'mat i n m'],
+    missing: 'cat tap pin mat pan map cap man',
+    draw: 'cat tap pin map man cap',
+  },
+  {
+    letters: [
+      ['o', 'orange', 'octopus'],
+      ['d', 'dog', 'duck'],
+      ['g', 'goat', 'gate'],
+      ['k', 'key', 'kite'],
+      ['e', 'egg', 'elephant'],
+      ['r', 'ring', 'rabbit'],
+    ],
+    words: [['ot', 'pot cot dot got', 'pot cot'], ['en', 'pen ten men den', 'pen ten']],
+    match: [['o, d, g, k', 'orange dog goat key', 'g k o d'], ['e, r, o, g', 'egg rabbit octopus gate', 'o g e r']],
+    circle: [
+      ['o, d, g, k', ['o orange pig octopus nest', 'd sun duck dog moon', 'g goat tap mango gate', 'k ring kite sock key']],
+      ['e, r, g, k', ['e elephant egg pot dog', 'r tent ring apple rabbit', 'g net grapes goat sun', 'k king octopus pan kite']],
+    ],
+    box: ['orange o e g', 'dog r d o', 'key g k e', 'egg o r e', 'ring d r k', 'goat g o r', 'duck k d r', 'elephant e g d'],
+    missing: 'dog rat egg pen cot net ten pig',
+    draw: 'dog egg pot pen rat ten',
+  },
+  {
+    letters: [
+      ['h', 'hat', 'house'],
+      ['b', 'ball', 'bus'],
+      ['u', 'up', 'umbrella'],
+      ['f', 'fish', 'frog'],
+      ['l', 'leaf', 'lion'],
+      ['j', 'jug', 'jet'],
+    ],
+    words: [['ug', 'mug jug bug hug rug', 'mug jug'], ['og', 'dog log fog', 'dog log']],
+    match: [['h, b, u, f', 'hat ball umbrella fish', 'u f b h'], ['l, j, h, b', 'leaf jug house bed', 'h b l j']],
+    circle: [
+      ['h, b, u, f', ['h hat goat hen kite', 'b leaf ball sun bus', 'u umbrella dog up jug', 'f fish key fan lion']],
+      ['l, j, h, b', ['l leaf hat rabbit lion', 'j jug egg gate jet', 'h duck house pan hat', 'b bed fox mango bug']],
+    ],
+    box: ['hat b h l', 'bus b j f', 'umbrella h u l', 'fish j l f', 'lion l f u', 'jug u b j', 'fan h f b', 'bed j u b'],
+    missing: 'hat bed bus fan leg jug hen log',
+    draw: 'hat bed bus jug log hen',
+  },
+  {
+    letters: [
+      ['v', 'van', 'vest'],
+      ['w', 'web', 'watch'],
+      ['x', 'box', 'fox', null, true],
+      ['y', 'yo-yo', 'yarn'],
+      ['z', 'zip', 'zebra'],
+      ['q', 'queen', 'quail'],
+    ],
+    words: [['ox', 'box fox ox', 'box fox'], ['an', 'van fan can man pan', 'van fan']],
+    match: [['v, w, y, z', 'van web yo-yo zip', 'y z v w'], ['q, w, v, z', 'queen watch vest zebra', 'z v q w']],
+    circle: [
+      ['v, w, y, z', ['v van cup vest hat', 'w dog web watch fish', 'y yo-yo leaf ring yarn', 'z zebra bus zip key']],
+      ['q, v, w, z', ['q queen pig jug quail', 'v fan van egg vest', 'w watch sun goat web', 'z moon zip zebra nest']],
+    ],
+    box: ['van w v z', 'web w q y', 'yo-yo v z y', 'zip z y w', 'queen y q v', 'vest z w v', 'watch q w z', 'zebra v q z'],
+    missing: 'van web zip box fox six jet bus',
+    draw: 'box van web fox zip six',
+  },
 ]
 
-const letterSheets = ([letter, word, colour, card]) => [
+const letterSheets = (group, [letter, word, colour, card, atEnd]) => [
   {
     id: `trace-${letter}`, kind: 'trace', letter, word, card,
     name: `Trace the letter ${letter}`, about: 'Trace the small and the big letter, then write it.',
-    title: 'Trace the letter', ask: 'Say the sound. Trace the letters, starting from the top.', foot: `Letter group 1: ${letter}, trace`,
+    title: 'Trace the letter', ask: atEnd ? `Say the sound at the end of ${word}. Trace the letters, starting from the top.` : 'Say the sound. Trace the letters, starting from the top.', foot: `${group}: ${letter}, trace`,
   },
   {
     id: `copy-${letter}`, kind: 'copy', letter, word: colour,
     name: `Copy and colour: ${letter}`, about: `Copy the letter, then colour the ${colour}.`,
-    title: 'Copy and colour', ask: 'Trace the first letter. Copy it along the line.', foot: `Letter group 1: ${letter}, copy and colour`,
+    title: 'Copy and colour', ask: 'Trace the first letter. Copy it along the line.', foot: `${group}: ${letter}, copy and colour`,
   },
 ]
 
-const wordSheet = (end, words, pictures) => ({
+const wordSheet = (group, [end, words, pictures]) => ({
   id: `words-${end}`, kind: 'words', words: split(words), pictures: split(pictures),
   name: `Words with ${end}`, about: 'Read, trace and copy the words, then colour.',
-  title: `Words with ${end}`, ask: 'Read the word. Trace it, then copy it on the line.', foot: `Letter group 1: words with ${end}`,
+  title: `Words with ${end}`, ask: 'Read the word. Trace it, then copy it on the line.', foot: `${group}: words with ${end}`,
 })
 
-/* ── More for letter group 1 ───────────────────────────────────── */
-
-const matchSheet = (n, group, pictures, sounds) => ({
-  id: `match-${n}`, kind: 'match', pictures: split(pictures), sounds: split(sounds),
-  name: `Match: ${group}`, about: 'Draw a line from the picture to its first sound.',
-  title: 'Match', ask: 'Say the name of each picture. Draw a line to the sound it starts with.', foot: `Letter group 1: match ${n}`,
+const matchSheet = (group, id, n, [letters, pictures, sounds]) => ({
+  id: `match-${id}`, kind: 'match', pictures: split(pictures), sounds: split(sounds),
+  name: `Match: ${letters}`, about: 'Draw a line from the picture to its first sound.',
+  title: 'Match', ask: 'Say the name of each picture. Draw a line to the sound it starts with.', foot: `${group}: match ${n}`,
 })
 
-const circleSheet = (n, group, rows) => ({
-  id: `circle-${n}`, kind: 'circle', rows: rows.map(split),
-  name: `Circle: ${group}`, about: 'Circle the two pictures that start with the sound.',
-  title: 'Circle the pictures', ask: 'Say the sound. Circle the two pictures that start with it.', foot: `Letter group 1: circle ${n}`,
+const circleSheet = (group, id, n, [letters, rows]) => ({
+  id: `circle-${id}`, kind: 'circle', rows: rows.map(split),
+  name: `Circle: ${letters}`, about: 'Circle the two pictures that start with the sound.',
+  title: 'Circle the pictures', ask: 'Say the sound. Circle the two pictures that start with it.', foot: `${group}: circle ${n}`,
 })
 
-const BOX = {
-  id: 'box-1', kind: 'box', items: ['sock s t p', 'ant m a n', 'tent c i t', 'pan p s m', 'igloo a i c', 'net t n s', 'cap c p a', 'mat i n m'].map(split),
+const boxSheet = (group, n, items) => ({
+  id: `box-${n}`, kind: 'box', items: items.map(split),
   name: 'Colour the box', about: 'Colour the box with the first sound.',
-  title: 'Colour the box', ask: 'Say the name of the picture. Colour the box with its first sound.', foot: 'Letter group 1: colour the box',
-}
+  title: 'Colour the box', ask: 'Say the name of the picture. Colour the box with its first sound.', foot: `${group}: colour the box`,
+})
 
-const MISSING = {
-  id: 'missing-1', kind: 'missing', words: split('cat tap pin mat pan map cap man'),
+const missingSheet = (group, n, words) => ({
+  id: `missing-${n}`, kind: 'missing', words: split(words),
   name: 'Missing letter', about: 'Write the first letter, then the whole word.',
-  title: 'Missing letter', ask: 'Say the word. Write the first letter, then write the whole word.', foot: 'Letter group 1: missing letter',
-}
+  title: 'Missing letter', ask: 'Say the word. Write the first letter, then write the whole word.', foot: `${group}: missing letter`,
+})
 
-const DRAW = {
-  id: 'draw-1', kind: 'draw', words: split('cat tap pin map man cap'),
+const drawSheetOf = (group, n, words) => ({
+  id: `draw-${n}`, kind: 'draw', words: split(words),
   name: 'Read and draw', about: 'Read the word, then draw it.',
-  title: 'Read and draw', ask: 'Read the word. Then draw it in the box.', foot: 'Letter group 1: read and draw',
+  title: 'Read and draw', ask: 'Read the word. Then draw it in the box.', foot: `${group}: read and draw`,
+})
+
+/** The buttons of one letter group: its letters, its words, then the games on paper. */
+const letterGroup = ({ letters, words, match, circle, box, missing, draw }, at) => {
+  const n = at + 1
+  const title = `Letter group ${n}`
+  const topic = (id, shown, sheets) => ({ id: at ? `${id}-${n}` : id, shown, say: at ? `${shown}, letter group ${n}` : shown, sheets })
+  return {
+    title,
+    topics: [
+      ...letters.map((row) => ({ id: row[0], shown: row[0], say: `the sound ${row[0]}`, reading: true, sheets: letterSheets(title, row) })),
+      ...words.map((row) => ({ id: row[0], shown: row[0], say: `words with ${row[0]}`, reading: true, sheets: [wordSheet(title, row)] })),
+      topic('match', 'Match', match.map((row, i) => matchSheet(title, at * 2 + i + 1, i + 1, row))),
+      topic('circle', 'Circle', circle.map((row, i) => circleSheet(title, at * 2 + i + 1, i + 1, row))),
+      topic('box', 'Colour the box', [boxSheet(title, n, box)]),
+      topic('missing', 'Missing letter', [missingSheet(title, n, missing)]),
+      topic('draw', 'Read and draw', [drawSheetOf(title, n, draw)]),
+    ],
+  }
 }
 
 /* ── Digraphs, vowel teams and the short stories ───────────────── */
@@ -162,33 +255,9 @@ const bookSheets = ({ id, sound, as, name = sound, picture, words, tricky, sente
 
 /* ── What a teacher picks from ─────────────────────────────────── */
 
-const MATCHES = [
-  matchSheet(1, 's, a, t, p', 'sun tap ant pig', 'a p t s'),
-  matchSheet(2, 'i, n, c, m', 'nest cup mango insect', 'c i n m'),
-]
-const CIRCLES = [
-  circleSheet(1, 's, a, t, p', ['s sun pig cat sock', 'a tent ant mango apple', 't tap moon nose tomato', 'p cup pot pig ant']),
-  circleSheet(2, 'i, n, c, m', ['i insect sock cap ink', 'n nest pot nose cat', 'c apple cup cat tomato', 'm mango pig sun moon']),
-]
-
 /** `shown` is on the button; `reading` ones are letters, set in the reading letters. */
 export const SHEET_GROUPS = Object.freeze([
-  { title: 'Letter group 1', topics: LETTERS.map((row) => ({ id: row[0], shown: row[0], say: `the sound ${row[0]}`, reading: true, sheets: letterSheets(row) })) },
-  {
-    title: 'Words from letter group 1',
-    topics: [wordSheet('at', 'at cat pat mat sat', 'cat mat'), wordSheet('in', 'in pin tin', 'pin tin')]
-      .map((sheet) => ({ id: sheet.id.slice(6), shown: sheet.id.slice(6), say: `words with ${sheet.id.slice(6)}`, reading: true, sheets: [sheet] })),
-  },
-  {
-    title: 'More for letter group 1',
-    topics: [
-      { id: 'match', shown: 'Match', sheets: MATCHES },
-      { id: 'circle', shown: 'Circle', sheets: CIRCLES },
-      { id: 'box', shown: 'Colour the box', sheets: [BOX] },
-      { id: 'missing', shown: 'Missing letter', sheets: [MISSING] },
-      { id: 'draw', shown: 'Read and draw', sheets: [DRAW] },
-    ],
-  },
+  ...LETTER_GROUPS.map(letterGroup),
   { title: 'Digraphs and vowel teams', topics: [{ id: 'finish', shown: 'Finish the word', sheets: [FINISH] }, { id: 'make', shown: 'Make words', sheets: [MAKE] }] },
   { title: 'Short stories', topics: [{ id: 'sam', shown: 'Sam the cat', sheets: [SAM] }, { id: 'ted', shown: 'Ted and the dog', sheets: [TED] }] },
   {

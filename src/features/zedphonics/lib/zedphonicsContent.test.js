@@ -35,7 +35,7 @@ for (const [name, pic] of Object.entries(PICTURES)) {
   assert.ok(existsSync(join(PUBLIC, pictureUrl(pic.file))), `${name}: no picture file`)
 }
 for (const animal of ['tortoise', 'hare']) assert.ok(existsSync(join(PUBLIC, pictureUrl(animal))))
-const files = readdirSync(join(PUBLIC, 'images/zedphonics')).map((f) => f.replace(/\.webp$/, ''))
+const files = readdirSync(join(PUBLIC, 'images/zedphonics')).filter((f) => f !== 'sheets').map((f) => f.replace(/\.webp$/, ''))
 assert.deepEqual(files.filter((f) => !used.has(f)), [], 'pictures nobody uses')
 
 // The alphabet: 26 letters in order, every picture known, no sound twice.
