@@ -73,6 +73,7 @@ export default function GuardianLinkPanel() {
   const { currentUser } = useAuth()
   const [links, setLinks] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -81,7 +82,11 @@ export default function GuardianLinkPanel() {
     if (!currentUser?.uid) return
     try {
       setLinks(await listMyLinkedParents(currentUser.uid))
+      setLoadFailed(false)
     } catch (err) {
+      // "We could not check" and "nobody is linked" are different answers, and
+      // telling a child who is being monitored the second one is untrue.
+      setLoadFailed(true)
       reportClientError(err, 'guardianLinkPanel.load')
     } finally {
       setLoading(false)
@@ -151,7 +156,19 @@ export default function GuardianLinkPanel() {
               up linked, exactly what they can see, and how to get help. */}
 
           {/* ── Who is linked ───────────────────────────────────────── */}
-          {active.length === 0 ? (
+          {loadFailed && (
+            <div role="alert" className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-xs theme-text">
+              <p>We could not check who is linked to your account.</p>
+              <button
+                type="button"
+                onClick={() => { setLoading(true); load() }}
+                className="mt-2 font-black underline"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+          {loadFailed && active.length === 0 ? null : active.length === 0 ? (
             <p className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-xs theme-text-muted">
               Nobody is linked to your account yet.
             </p>

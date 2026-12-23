@@ -166,6 +166,23 @@ function collectLessonPaths(lessonData, bucketName) {
 }
 
 /**
+ * The paths a lesson's cleanup may delete: files in the AUTHOR's own lesson
+ * folders. A lesson's path fields are plain strings its author writes and the
+ * triggers bypass storage.rules, so without this a lesson naming somebody
+ * else's file deleted it. Anything else is left for the orphan audit.
+ */
+const LESSON_OWNED_PREFIXES = Object.freeze([
+  "lesson-files/", "lesson-presentations/", "lesson-images/",
+  "note-pictures/", "slide-notes-images/",
+]);
+
+function ownedLessonPaths(paths, uid) {
+  if (!uid) return [];
+  return (paths || []).filter((path) =>
+    LESSON_OWNED_PREFIXES.some((prefix) => String(path).startsWith(`${prefix}${uid}/`)));
+}
+
+/**
  * Storage path prefixes that cover the entire batch folder for a lesson.
  * Deleting these recursively catches inline images and any stragglers
  * that aren't individually tracked on the doc.
@@ -363,6 +380,7 @@ module.exports = {
   collectQuestionImagePaths,
   collectLivePathsFromQuestions,
   collectLessonPaths,
+  ownedLessonPaths,
   collectLessonPrefixes,
   collectPaperPaths,
   collectUserPrefixes,

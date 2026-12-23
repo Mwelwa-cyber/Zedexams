@@ -16,6 +16,7 @@ const {
   deniedRecord,
   restoredRecord,
   isGuardianSuspension,
+  isGuardianDenied,
 } = require("./consentRecord");
 
 let passed = 0;
@@ -72,6 +73,38 @@ test("denied suspends and schedules deletion — it is not a flag", () => {
   // to say which route it is cannot mislabel a withdrawal as a decline
   // in the other direction.
   assert.strictEqual(deniedRecord({now: 5}).suspendedReason, "guardian_declined");
+});
+
+test("denied writes the status every other guard reads", () => {
+  // `suspended: true` alone stopped nothing: authGuard, firestore.rules and
+  // the app all read `status`.
+  const r = deniedRecord({now: 5});
+  assert.strictEqual(r.status, "suspended");
+  assert.strictEqual(r.suspendedAt, 5);
+  assert.match(r.suspendReason, /declined/);
+
+  // An administrator's own decision is left exactly as it stands.
+  for (const previousStatus of ["suspended", "deleted"]) {
+    const held = deniedRecord({now: 5, previousStatus});
+    for (const key of ["status", "suspendedAt", "suspendedBy", "suspendReason"]) {
+      assert.ok(!(key in held), `${key} must not overwrite an admin's ${previousStatus}`);
+    }
+    assert.strictEqual(held.suspended, true);
+  }
+});
+
+test("restoring lifts `status` only when a guardian's decline set it", () => {
+  const ours = {...deniedRecord({now: 5})};
+  assert.strictEqual(restoredRecord({now: 7, user: ours}).status, "active");
+  const admins = {status: "suspended", suspendedBy: "admin1", suspended: true};
+  assert.ok(!("status" in restoredRecord({now: 7, user: admins})));
+});
+
+test("a guardian's no is recognised by either field", () => {
+  assert.strictEqual(isGuardianDenied({guardian: {consentStatus: "denied"}}), true);
+  assert.strictEqual(isGuardianDenied({suspended: true, suspendedReason: "guardian_declined"}), true);
+  assert.strictEqual(isGuardianDenied({guardian: {consentStatus: "pending"}}), false);
+  assert.strictEqual(isGuardianDenied(null), false);
 });
 
 test("restoring clears the suspension AND writes the consent", () => {

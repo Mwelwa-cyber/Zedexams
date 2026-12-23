@@ -71,7 +71,7 @@ function emailBucketKey(email) {
 }
 
 function defaultServerTimestamp() {
-  return require("firebase-admin").firestore.FieldValue.serverTimestamp();
+  return require("firebase-admin/firestore").FieldValue.serverTimestamp();
 }
 
 /**

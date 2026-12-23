@@ -26,6 +26,15 @@
  * date, so the same functions test under plain node.
  */
 
+/**
+ * `suspendedBy` on a suspension this module wrote. It is what tells our
+ * `status: "suspended"` apart from one an administrator set.
+ */
+const GUARDIAN_SUSPENDER = "guardian_consent";
+
+/** The status fields a guardian's decline writes, unless one already stands. */
+const HELD_STATUSES = ["suspended", "deleted"];
+
 /** How long a withdrawn-consent account survives before deletion. */
 const WITHDRAWN_DELETION_DAYS = 30;
 
@@ -69,8 +78,23 @@ function grantedRecord({now, evidence = {}} = {}) {
  * `reason` distinguishes the two ways to arrive here so the restore path
  * knows which suspensions it owns: `guardian_declined` (the emailed "this
  * wasn't me") and `guardian_withdrew` (the parent app).
+ *
+ * `status` is the field that actually stops the account: authGuard, the
+ * Firestore rules and the app's own sign-out all read it and none of them
+ * reads `suspended`. An account an administrator already suspended or
+ * deleted (`previousStatus`) keeps that status and its reason.
  */
-function deniedRecord({now, evidence = {}, reason = "guardian_declined", deletionAt} = {}) {
+function deniedRecord({
+  now, evidence = {}, reason = "guardian_declined", deletionAt, previousStatus,
+} = {}) {
+  const statusFields = HELD_STATUSES.includes(previousStatus) ? {} : {
+    status: "suspended",
+    suspendedAt: now,
+    suspendedBy: GUARDIAN_SUSPENDER,
+    suspendReason: reason === "guardian_withdrew" ?
+      "A parent or guardian withdrew their approval." :
+      "A parent or guardian declined this account.",
+  };
   return {
     guardian: {
       consentStatus: "denied",
@@ -83,6 +107,7 @@ function deniedRecord({now, evidence = {}, reason = "guardian_declined", deletio
         ...(evidence.guardianUid ? {guardianUid: evidence.guardianUid} : {}),
       },
     },
+    ...statusFields,
     suspended: true,
     suspendedReason: reason,
     scheduledDeletionAt: deletionAt,
@@ -97,15 +122,25 @@ function deniedRecord({now, evidence = {}, reason = "guardian_declined", deletio
  * ours (`SUSPENSION_REASONS`). Clearing `suspended` unconditionally would
  * let a guardian re-approval reinstate an account an administrator
  * suspended for something else entirely — a consent decision must never
- * be a route around moderation.
+ * be a route around moderation. `user` is the current document: `status`
+ * is only lifted when this module was the one that set it.
  */
-function restoredRecord({now, evidence = {}} = {}) {
+function restoredRecord({now, evidence = {}, user = null} = {}) {
   return {
     ...grantedRecord({now, evidence}),
-    suspended: false,
-    suspendedReason: null,
-    scheduledDeletionAt: null,
+    ...liftedSuspension(),
+    ...(user?.suspendedBy === GUARDIAN_SUSPENDER ? {
+      status: "active",
+      suspendedAt: null,
+      suspendedBy: null,
+      suspendReason: "",
+    } : {}),
   };
+}
+
+/** The consent-side suspension fields, cleared. */
+function liftedSuspension() {
+  return {suspended: false, suspendedReason: null, scheduledDeletionAt: null};
 }
 
 /** Suspension reasons a guardian re-approval is allowed to lift. */
@@ -118,11 +153,23 @@ function isGuardianSuspension(user) {
   return SUSPENSION_REASONS.includes(u.suspendedReason);
 }
 
+/**
+ * Did a guardian say no to this account? Only ZedExams support undoes that:
+ * a new approval link, or a second one already sent, must not.
+ */
+function isGuardianDenied(user) {
+  const status = user && typeof user === "object" ? user.guardian?.consentStatus : null;
+  return status === "denied" || isGuardianSuspension(user);
+}
+
 module.exports = {
+  GUARDIAN_SUSPENDER,
   WITHDRAWN_DELETION_DAYS,
   SUSPENSION_REASONS,
   grantedRecord,
   deniedRecord,
   restoredRecord,
+  liftedSuspension,
   isGuardianSuspension,
+  isGuardianDenied,
 };

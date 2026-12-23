@@ -220,6 +220,15 @@ const OUTCOME_PAGES = {
   <p class="muted">If you did not answer it yourself, contact us at
      <a href="mailto:${SUPPORT_EMAIL}">${esc(SUPPORT_EMAIL)}</a> straight away.</p>
 </div>`),
+  declined_earlier: () => page("Already declined", `
+<div class="card">
+  <h1>This account was already declined</h1>
+  <p>A parent or guardian said no to this account, so it cannot be approved from
+     this link.</p>
+  <p>If that was a mistake, email
+     <a href="mailto:${SUPPORT_EMAIL}">${esc(SUPPORT_EMAIL)}</a> or WhatsApp
+     ${esc(SUPPORT_WHATSAPP)} and we will help.</p>
+</div>`),
   unconfirmed: () => page("One more tick", `
 <div class="card">
   <h1>Please confirm you are the parent or guardian</h1>

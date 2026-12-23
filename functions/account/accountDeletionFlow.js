@@ -111,11 +111,12 @@ async function raiseCancelAlert(alert, uid, reason) {
   try {
     await alert({
       severity: "critical",
-      subject: "Account deletion could not be cancelled",
-      body:
-        `accountPurgeJobs/${uid} could not be marked cancelled after ${reason}. ` +
+      title: "Account deletion could not be cancelled",
+      lines: [
+        `accountPurgeJobs/${uid} could not be marked cancelled after ${reason}.`,
         "The job may still be pending; confirm it is not adopted by the sweeper, " +
         "because the account has NOT been deleted and the user was told to contact support.",
+      ],
     });
   } catch (err) {
     console.error("deleteMyAccount could not raise the cancel alert:", err);

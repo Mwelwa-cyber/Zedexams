@@ -250,7 +250,7 @@ async function test(name, fn) {
   await test("every outcome page tells the guardian what to do next", () => {
     // "Invalid link" alone is a dead end for someone trying to do the right
     // thing. Each failure names the next step.
-    for (const kind of ["invalid", "expired", "used", "unconfirmed", "error"]) {
+    for (const kind of ["invalid", "expired", "used", "declined_earlier", "unconfirmed", "error"]) {
       const html = renderOutcomePage(kind);
       assert.ok(/Resend|contact us|support@zedexams\.com|try the link again|tick the box/i.test(html),
           `${kind} page gives the guardian no next step`);
@@ -325,7 +325,37 @@ async function test(name, fn) {
     const userWrite = db.__state.writes.find((w) => w.ref === "user");
     assert.strictEqual(userWrite.data.guardian.consentStatus, "denied");
     assert.strictEqual(userWrite.data.suspended, true);
+    assert.strictEqual(userWrite.data.status, "suspended", "the field the guards read");
     assert.ok(userWrite.data.scheduledDeletionAt instanceof Date);
+  });
+
+  await test("a yes through another link does not undo a guardian's no", async () => {
+    // Two messages were sent. One guardian declines; the second link is
+    // still unspent and must not reopen the account.
+    const db = fakeDb({record: live(), user: {firstName: "Chanda", guardian: {consentStatus: "denied"}}});
+    const r = await applyDecision(db, {id: "sibling", __kind: "request"}, "approve");
+    assert.strictEqual(r.outcome, "declined_earlier");
+    assert.ok(!db.__state.writes.some((w) => w.ref === "user"), "the account must not change");
+    assert.strictEqual(db.__state.record.used, true);
+  });
+
+  await test("a new request never overwrites a no or a yes", async () => {
+    const {filePendingRequest} = mod;
+    const ask = (db) => filePendingRequest(db, {
+      uid: "u1", requestRef: {id: "new", __kind: "request"}, request: {uid: "u1"}, guardian: {contact: "x@y.zm"},
+    });
+    const denied = fakeDb({user: {guardian: {consentStatus: "denied"}}});
+    await assert.rejects(ask(denied), /said no to this account/);
+    assert.strictEqual(denied.__state.writes.length, 0);
+
+    const granted = fakeDb({user: {guardian: {consentStatus: "granted"}}});
+    assert.strictEqual((await ask(granted)).alreadyGranted, true);
+    assert.strictEqual(granted.__state.writes.length, 0);
+
+    const waiting = fakeDb({user: {guardian: {consentStatus: "pending"}}});
+    assert.strictEqual((await ask(waiting)).alreadyGranted, false);
+    const write = waiting.__state.writes.find((w) => w.ref === "user");
+    assert.deepStrictEqual(write.data.guardian, {contact: "x@y.zm", consentStatus: "pending"});
   });
 
   await test("a token can only be spent once", async () => {
@@ -369,6 +399,31 @@ async function test(name, fn) {
     get: () => "", ...over,
   });
   const deps = (db) => ({db, applyCors: () => {}, enforceRateLimit: async () => ({allowed: true})});
+
+  await test("a decline ends open sessions and tells the team", async () => {
+    const db = fakeDb({record: live()});
+    const revoked = [];
+    const alerts = [];
+    const res = fakeRes();
+    await handleConsent(
+        fakeReq({method: "POST", body: {token: "a".repeat(64), decision: "decline"}}), res,
+        {...deps(db), revokeSessions: async (uid) => revoked.push(uid), sendOpsAlert: async (a) => alerts.push(a)});
+    assert.strictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(revoked, ["u1"]);
+    assert.strictEqual(alerts.length, 1);
+    assert.match(alerts[0].title, /u1/);
+  });
+
+  await test("a decline still answers when neither of those can run", async () => {
+    const db = fakeDb({record: live()});
+    const boom = async () => { throw new Error("down"); };
+    const res = fakeRes();
+    await handleConsent(
+        fakeReq({method: "POST", body: {token: "a".repeat(64), decision: "decline"}}), res,
+        {...deps(db), revokeSessions: boom, sendOpsAlert: boom});
+    assert.strictEqual(res.statusCode, 200);
+    assert.match(res.body, /Account deactivated/);
+  });
 
   await test("a GET never decides anything", async () => {
     // This is the mail-scanner case: a prefetcher follows the URL in the

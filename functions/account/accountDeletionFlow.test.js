@@ -262,6 +262,10 @@ test("a cancel that cannot be written alerts and says the account is NOT deleted
   );
   assert.equal(alerts.length, 1, "the cancel write IS the guarantee — a silent failure re-opens it");
   assert.equal(alerts[0].severity, "critical");
+  // The shape sendOpsAlert reads. {subject, body} used to arrive as a blank
+  // email that named no account.
+  assert.match(alerts[0].title, /could not be cancelled/);
+  assert.match(alerts[0].lines.join("\n"), /accountPurgeJobs\/u1/);
 });
 
 test("an abandoned pre-destructive job stops blocking profile repair once stale", async () => {

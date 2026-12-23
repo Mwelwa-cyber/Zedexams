@@ -82,6 +82,7 @@ const {
   WITHDRAWN_DELETION_DAYS,
   grantedRecord,
   deniedRecord,
+  isGuardianDenied,
 } = require("./consentRecord");
 const {
   renderDecisionPage,
@@ -252,6 +253,33 @@ async function sendEmailMessage({to, subject, text}) {
   });
 }
 
+const DECLINED_MESSAGE =
+  "A parent or guardian said no to this account, so we cannot send another request. " +
+  "If that was a mistake, please contact support@zedexams.com.";
+
+/**
+ * File the request and mark the account pending, together.
+ *
+ * The account is re-read inside the transaction because a guardian can answer
+ * an earlier message while this one is being prepared: a plain merge of
+ * `pending` would wipe their "no", or put an approved child back to waiting.
+ *
+ * @return {Promise<{alreadyGranted: boolean}>}
+ */
+async function filePendingRequest(db, {uid, requestRef, request, guardian}) {
+  const userRef = db.doc(`users/${uid}`);
+  return db.runTransaction(async (tx) => {
+    const user = (await tx.get(userRef)).data();
+    if (isGuardianDenied(user)) {
+      throw new HttpsError("failed-precondition", DECLINED_MESSAGE, {reason: "guardian-declined"});
+    }
+    if (user?.guardian?.consentStatus === "granted") return {alreadyGranted: true};
+    tx.set(requestRef, request);
+    tx.set(userRef, {guardian: {...guardian, consentStatus: "pending"}}, {merge: true});
+    return {alreadyGranted: false};
+  });
+}
+
 /**
  * Ask us to reach a guardian — or to hand the phone to the one in the room.
  *
@@ -301,6 +329,10 @@ exports.sendGuardianConsent = onCall(
       if (user.guardian?.consentStatus === "granted") {
         return {ok: true, alreadyGranted: true};
       }
+      // A guardian's "no" is final here. Checked before anything is minted.
+      if (isGuardianDenied(user)) {
+        throw new HttpsError("failed-precondition", DECLINED_MESSAGE, {reason: "guardian-declined"});
+      }
 
       const childName = safeName(user.firstName || user.displayName || user.name);
       const wantsSameDevice =
@@ -325,7 +357,9 @@ exports.sendGuardianConsent = onCall(
         }
 
         const rawToken = mintToken();
-        await db.collection(REQUESTS).doc(tokenDocId(rawToken)).set({
+        // The contact already on file (if any) is deliberately left alone: a
+        // guardian deciding here does not un-name the one the child gave.
+        const requestDoc = {
           uid,
           method: core.CONTACT_CHANNEL.SAME_DEVICE,
           channel: core.CONTACT_CHANNEL.SAME_DEVICE,
@@ -339,15 +373,14 @@ exports.sendGuardianConsent = onCall(
           createdAt: FieldValue.serverTimestamp(),
           expiresAt: expiryFrom(),
           used: false,
+        };
+        const filed = await filePendingRequest(db, {
+          uid,
+          requestRef: db.collection(REQUESTS).doc(tokenDocId(rawToken)),
+          request: requestDoc,
+          guardian: {requestedAt: FieldValue.serverTimestamp()},
         });
-        // The contact already on file (if any) is deliberately left alone: a
-        // guardian deciding here does not un-name the one the child gave.
-        await db.doc(`users/${uid}`).set({
-          guardian: {
-            consentStatus: "pending",
-            requestedAt: FieldValue.serverTimestamp(),
-          },
-        }, {merge: true});
+        if (filed.alreadyGranted) return {ok: true, alreadyGranted: true};
 
         const {approveUrl} = buildConsentLinks(CONSENT_URL, rawToken);
         return {ok: true, sent: "same_device", consentUrl: approveUrl};
@@ -441,8 +474,7 @@ exports.sendGuardianConsent = onCall(
         (guardianEmailKey(contact.value) || null) :
         null;
 
-
-      await db.collection(REQUESTS).doc(tokenDocId(rawToken)).set({
+      const requestDoc = {
         uid,
         method: contact.channel,
         channel: contact.channel,
@@ -459,8 +491,11 @@ exports.sendGuardianConsent = onCall(
         createdAt: FieldValue.serverTimestamp(),
         expiresAt: expiryFrom(),
         used: false,
-      });
-      await db.doc(`users/${uid}`).set({
+      };
+      const filed = await filePendingRequest(db, {
+        uid,
+        requestRef: db.collection(REQUESTS).doc(tokenDocId(rawToken)),
+        request: requestDoc,
         guardian: {
           contact: contact.value,
           // `contactKey` is the comparison identity — two people type one
@@ -470,13 +505,13 @@ exports.sendGuardianConsent = onCall(
           channel: contact.channel,
           // `method` is what every existing reader of this document looks at.
           method: contact.channel,
-          consentStatus: "pending",
           requestedAt: FieldValue.serverTimestamp(),
           lastSentAt: FieldValue.serverTimestamp(),
           sendCount: decision.nextSendCount,
           sendTotal: decision.nextSendTotal,
         },
-      }, {merge: true});
+      });
+      if (filed.alreadyGranted) return {ok: true, alreadyGranted: true};
 
       const {approveUrl, declineUrl} = buildConsentLinks(CONSENT_URL, rawToken);
 
@@ -553,10 +588,22 @@ async function applyDecision(db, docRef, decision) {
         now,
         evidence,
         reason: "guardian_declined",
+        previousStatus: userSnap.data()?.status,
         deletionAt: new Date(Date.now() + WITHDRAWN_DELETION_DAYS * 24 * 60 * 60 * 1000),
       }), {merge: true});
       tx.update(docRef, {used: true, outcome: "denied", decidedAt: now});
-      return {outcome: "declined", childName: userSnap.data()?.firstName};
+      return {
+        outcome: "declined",
+        childName: userSnap.data()?.firstName,
+        learnerUid: record.uid,
+      };
+    }
+
+    // One guardian's "no" outranks a later "yes" through any other link,
+    // however many were sent. Undoing it is support's job, not a tap's.
+    if (isGuardianDenied(userSnap.data())) {
+      tx.update(docRef, {used: true, outcome: "refused_after_decline", decidedAt: now});
+      return {outcome: "declined_earlier"};
     }
 
     tx.set(userRef, grantedRecord({now, evidence}), {merge: true});
@@ -580,6 +627,40 @@ async function applyDecision(db, docRef, decision) {
       },
     };
   });
+}
+
+/**
+ * After a decline: end the sessions that are already open, and tell the team.
+ *
+ * `status: "suspended"` stops the account on its next request; revoking the
+ * refresh tokens stops it being renewed. The alert exists because the page
+ * tells the guardian the account is deleted after 30 days, and no job does
+ * that on its own. This endpoint has no mail or webhook secret bound (its
+ * options are frozen in the functions manifest), so the alert reaches the
+ * admins' in-app bell. Best-effort: the decision is already recorded.
+ */
+async function afterDecline(learnerUid, deps = {}) {
+  const revoke = deps.revokeSessions || ((uid) => getAuth().revokeRefreshTokens(uid));
+  const alert = deps.sendOpsAlert || require("../opsAlert").sendOpsAlert;
+  const due = new Date(Date.now() + WITHDRAWN_DELETION_DAYS * 24 * 60 * 60 * 1000);
+  const results = await Promise.allSettled([
+    (async () => revoke(learnerUid))(),
+    (async () => alert({
+      title: `A guardian declined a learner account (${learnerUid})`,
+      severity: "warning",
+      lines: [
+        "The account is suspended. The guardian was told it will be deleted " +
+        `after ${WITHDRAWN_DELETION_DAYS} days unless somebody resolves it.`,
+        `Nothing deletes it automatically: delete it by hand after ${due.toISOString().slice(0, 10)}, ` +
+        "or unsuspend it in /admin/users if the guardian says it was a mistake.",
+      ],
+    }))(),
+  ]);
+  for (const r of results) {
+    if (r.status === "rejected") {
+      console.error("[guardianConsent] after-decline step failed:", r.reason?.message || r.reason);
+    }
+  }
 }
 
 async function handleConsent(req, res, deps = {}) {
@@ -677,8 +758,12 @@ async function handleConsent(req, res, deps = {}) {
       }
       return send(200, renderApprovedPage({childName: safeName(result.childName)}));
     }
-    if (result.outcome === "declined") return send(200, renderDeclinedPage());
-    return send(result.outcome === "used" ? 200 : 410, renderOutcomePage(result.outcome));
+    if (result.outcome === "declined") {
+      await afterDecline(result.learnerUid, deps);
+      return send(200, renderDeclinedPage());
+    }
+    const answered = result.outcome === "used" || result.outcome === "declined_earlier";
+    return send(answered ? 200 : 410, renderOutcomePage(result.outcome));
   } catch (err) {
     console.error("[guardianConsent] failed:", err);
     try {
@@ -769,6 +854,7 @@ exports.recordAgeGateAttempt = onCall(
 // Exported for unit tests. The deployed surfaces are the three above.
 exports.handleConsent = handleConsent;
 exports.applyDecision = applyDecision;
+exports.filePendingRequest = filePendingRequest;
 exports.CONSENT_URL = CONSENT_URL;
 exports.REQUESTS = REQUESTS;
 exports.RESEND_COOLDOWN_MS = RESEND_COOLDOWN_MS;

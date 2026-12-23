@@ -41,11 +41,21 @@ function parseData(json) {
 }
 
 /**
- * The paths a paper/quiz question's cleanup trigger may delete: everything
- * except bank-owned pictures, which the question only borrows.
+ * Where a paper or quiz question stores pictures of its OWN: uploads, and the
+ * figure crops and tick pages cut from a past paper. Everything else a question
+ * shows is borrowed — a bank question's picture (question-bank-images/), a
+ * Picture Bank tile (picture-bank/), a saved visual (visual-studio/) — and
+ * other papers show it too.
+ */
+const QUESTION_OWNED_PATH = /^(?:(?:assessment-images|quiz-images)\/[^/]+\/|papers\/[^/]+\/[^/]+\/(?:figures|tick-pages)\/)./;
+
+/**
+ * The paths a paper/quiz question's cleanup trigger may consider deleting.
+ * An allowlist, so a new shared folder is safe by default. The trigger then
+ * checks who owns each one (storageCleanup/questionImageOwnership.js).
  */
 function deletablePaths(paths) {
-  return (paths || []).filter((p) => !isBankOwnedPath(p));
+  return (paths || []).filter((p) => typeof p === "string" && QUESTION_OWNED_PATH.test(p));
 }
 
 /** Every image URL a stored question object shows (same fields as the cleanup collector). */
@@ -61,7 +71,8 @@ function questionImageUrls(q) {
 
 /**
  * The pictures a bank row still needs to take ownership of: URLs into OUR
- * bucket whose path is not already bank-owned, each once.
+ * bucket whose path is not already bank-owned, each once. Whether the row's
+ * owner may have each one copied is decided at the copy (mayCopyObject).
  */
 function planBankImageCopies(row, bucketName) {
   const q = parseData(row && row.data);

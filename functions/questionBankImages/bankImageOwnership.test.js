@@ -89,7 +89,8 @@ function fakeBucket(objects) {
 
   await test("a paper/quiz question's cleanup never deletes a bank-owned picture", () => {
     assert.deepStrictEqual(
-      core.deletablePaths(["assessment-images/t1/a.png", "question-bank-images/x/1-a.png"]),
+      core.deletablePaths(["assessment-images/t1/a.png", "question-bank-images/x/1-a.png",
+        "picture-bank/uploads/a.png", "visual-studio/t1/a.png"]),
       ["assessment-images/t1/a.png"]);
   });
 
@@ -154,6 +155,16 @@ function fakeBucket(objects) {
     assert.strictEqual(q.optionMedia[0].imageUrl, q.imageUrl, "the shared picture is copied once");
     assert.ok(bucket.store.has("assessment-images/t1/a.png"), "the paper keeps its own file");
     assert.ok(bucket.store.has("question-bank-images/b1/A/1-a.png"));
+  });
+
+  await test("a row naming a file its owner may not open is not handed a copy", async () => {
+    const secret = "invoices/t2/p1.pdf";
+    const other = "assessment-images/t2/private.png";
+    const db = fakeDb({"questionBank/b1": row({imageUrl: `gs://${B}/${secret}`, images: [{url: `gs://${B}/${other}`}]})});
+    const bucket = fakeBucket({[secret]: {contentType: "application/pdf"}, [other]: {contentType: "image/png"}});
+    const res = await takeBankImageOwnership({db, bucket, bankId: "b1", row: db.store.get("questionBank/b1")});
+    assert.deepStrictEqual(res, {copied: 0, rewritten: false});
+    assert.strictEqual(bucket.store.size, 2);
   });
 
   await test("a picture whose original is already gone keeps its URL (nothing to copy)", async () => {

@@ -189,31 +189,50 @@ const withdrawGuardianConsent = onCall({
   const childUid = String(request.data?.childUid || "").trim();
   if (!childUid) throw new HttpsError("invalid-argument", "childUid is required.");
 
-  const links = await linksForLearner(db, childUid);
-  const verdict = decideWithdrawal({
-    links,
-    guardianUid: uid,
-    deps: {
-      normalizeLink: core.normalizeLink,
-      resolveLinkConsent: core.resolveLinkConsent,
-      LINK_CONSENT: core.LINK_CONSENT,
-    },
+  // The link and the account's own copy of the approval change together, so
+  // the trigger that refreshes the leaderboard mirror sees both.
+  const userRef = db.collection("users").doc(childUid);
+  const verdict = await db.runTransaction(async (tx) => {
+    const linkSnap = await tx.get(db.collection(LINKS).where("learnerUid", "==", childUid));
+    const userSnap = await tx.get(userRef);
+    const decided = decideWithdrawal({
+      links: linkSnap.docs.map((d) => ({id: d.id, ...(d.data() || {})})),
+      guardianUid: uid,
+      account: userSnap.exists ? (userSnap.data()?.guardian || null) : null,
+      deps: {
+        normalizeLink: core.normalizeLink,
+        resolveLinkConsent: core.resolveLinkConsent,
+        LINK_CONSENT: core.LINK_CONSENT,
+      },
+    });
+
+    if (!decided.ok) {
+      throw new HttpsError(
+          decided.reason === "not-linked" ? "permission-denied" : "failed-precondition",
+          decided.message,
+          {reason: decided.reason},
+      );
+    }
+
+    tx.set(db.collection(LINKS).doc(core.linkId(uid, childUid)), {
+      consent: {
+        state: core.LINK_CONSENT.WITHDRAWN,
+        withdrawnAt: FieldValue.serverTimestamp(),
+      },
+    }, {merge: true});
+    if (decided.endAccountGrant) {
+      // Back to waiting, not `denied`: the child keeps learning, and a
+      // guardian can approve again. The old evidence stays for the record.
+      tx.set(userRef, {
+        guardian: {
+          consentStatus: "pending",
+          withdrawnAt: FieldValue.serverTimestamp(),
+          withdrawnBy: uid,
+        },
+      }, {merge: true});
+    }
+    return decided;
   });
-
-  if (!verdict.ok) {
-    throw new HttpsError(
-        verdict.reason === "not-linked" ? "permission-denied" : "failed-precondition",
-        verdict.message,
-        {reason: verdict.reason},
-    );
-  }
-
-  await db.collection(LINKS).doc(core.linkId(uid, childUid)).set({
-    consent: {
-      state: core.LINK_CONSENT.WITHDRAWN,
-      withdrawnAt: FieldValue.serverTimestamp(),
-    },
-  }, {merge: true});
 
   await audit(db, {
     event: "consent_withdrawn",

@@ -128,6 +128,8 @@ function publicPaymentResult(res) {
     amountZMW: Number.isFinite(Number(r.amountZMW)) ? Number(r.amountZMW) : null,
     message: typeof r.message === "string" ? r.message : null,
     alreadyPaid: r.alreadyPaid === true,
+    // Paid, but the access was withheld and only support can finish it.
+    ...(r.needsSupport === true ? {needsSupport: true} : {}),
   };
 }
 

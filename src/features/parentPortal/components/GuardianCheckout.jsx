@@ -114,7 +114,9 @@ export default function GuardianCheckout({
     setChecking(true)
     try {
       // A STATUS STRING, not an object — see the header.
+      let supportNote = ''
       const status = await pollLencoStatus(paymentId, {
+        onTick: (_status, _i, meta) => { supportNote = meta?.needsSupport ? meta.message || '' : '' },
         signal: controller.signal,
         fetchStatus: api.fetchStatus,
         ...(maxAttempts ? { maxAttempts } : {}),
@@ -137,7 +139,7 @@ export default function GuardianCheckout({
       // webhook settles it either way, so this is a screen the parent can
       // re-check, not a refusal.
       setStage('pending')
-      setMessage(UNSETTLED)
+      setMessage(supportNote || UNSETTLED)
     } catch (err) {
       if (controller.signal.aborted) return
       reportClientError(err, 'guardianCheckout.poll')
