@@ -10,7 +10,7 @@ import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
 import WordMap from '../components/WordMap'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsOpenPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
 
 const account = vi.hoisted(() => ({ currentUser: { uid: 'tester' } }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => account }))
@@ -29,6 +29,8 @@ const open = (path) => render(
   <MemoryRouter initialEntries={[path]}>
     <Routes>
       <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
+      <Route path="/zedphonics" element={<ZedphonicsOpenPage />} />
+      <Route path="/zedphonics/alphabet" element={<ZedphonicsAlphabetPage open />} />
       <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
       <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
       <Route path="/admin/zedphonics/pictures" element={<ZedphonicsPicturesPage />} />
@@ -434,6 +436,44 @@ describe('the alphabet', () => {
     expect(screen.getByText('Letter 13 of 26')).toBeTruthy()
     press('The letter before')
     expect(screen.getByText('Letter 12 of 26')).toBeTruthy()
+  })
+})
+
+describe('Zedphonics for every teacher and learner', () => {
+  const doors = () => [...document.querySelectorAll('.zph-door')]
+
+  it('opens the alphabet, and only shows the rest as coming soon', () => {
+    open('/zedphonics')
+    expect(doors().map((d) => d.getAttribute('aria-disabled'))).toEqual([null, 'true', 'true', 'true', 'true'])
+    expect(screen.getAllByText('Coming soon')).toHaveLength(4)
+    // A shut door says so and stays shut. Nothing leads to the admin pages.
+    doors().slice(1).forEach((d) => fireEvent.click(d))
+    wait(1000)
+    expect(spoken).toEqual(Array(4).fill('Coming soon'))
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+    expect([...document.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/dashboard'])
+    fireEvent.click(doors()[0])
+    wait(1000)
+    expect(screen.getAllByText('Coming soon')).toHaveLength(3)
+    expect([...document.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/zedphonics/alphabet'])
+    fireEvent.click(screen.getByRole('link', { name: 'Start' }))
+    expect(screen.getByText('Letter 1 of 26')).toBeTruthy()
+    press('Leave the alphabet')
+    expect(screen.getByRole('heading', { name: 'The alphabet' })).toBeTruthy()
+    press('Back to the front page')
+    expect(doors()).toHaveLength(5)
+  })
+
+  it('leads a teacher and an admin back to their own home', () => {
+    account.isTeacher = true
+    open('/zedphonics')
+    expect(screen.getByRole('link', { name: 'Teacher home' }).getAttribute('href')).toBe('/teacher')
+    cleanup()
+    account.isAdmin = true
+    open('/zedphonics')
+    expect(screen.getByRole('link', { name: 'Admin view' }).getAttribute('href')).toBe('/admin/zedphonics')
+    delete account.isTeacher
+    delete account.isAdmin
   })
 })
 

@@ -70,10 +70,11 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsOpenPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
+    <Route path="/zedphonics" element={<ZedphonicsOpenPage />} />
     <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
     <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
     <Route path="/admin/zedphonics/pictures" element={<ZedphonicsPicturesPage />} />
@@ -768,6 +769,12 @@ async function run(size, part, browser, base) {
       await look(`front-stage-${stage.n}-${n + 1}`)
     }
   }
+
+  // What every teacher and learner gets: the alphabet open, the rest greyed out.
+  await open('/zedphonics')
+  await look('open-front', DOOR)
+  await open('/zedphonics?door=learn')
+  await look('open-learn', DOOR)
 
   await open('/admin/zedphonics/alphabet')
   await look('alphabet-a')

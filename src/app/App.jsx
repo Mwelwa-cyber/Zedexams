@@ -308,6 +308,7 @@ const UiAuditPage     = lazy(() => import('../features/uiAudit/pages/UiAuditPage
 
 // Zedphonics — admin-only while it is being built. See the route comment below.
 const ZedphonicsHomePage     = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsHomePage })))
+const ZedphonicsOpenPage     = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsOpenPage })))
 const ZedphonicsAlphabetPage = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsAlphabetPage })))
 const ZedphonicsBirdsPage    = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsBirdsPage })))
 const ZedphonicsPicturesPage = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsPicturesPage })))
@@ -1192,11 +1193,17 @@ export default function App() {
               bundle — its cost to production is one entry in this table. */}
           <Route path="/dev/ui"                         element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><UiAuditPage /></AdminMfaGate></ProtectedRoute>} />
 
+          {/* ── Zedphonics for everyone signed in ───────────────
+              The alphabet, free for every teacher and learner of any grade (so
+              no LearnerOnlyRoute), with the rest shown as "Coming soon". */}
+          <Route path="/zedphonics"                     element={<ProtectedRoute><ZedphonicsOpenPage /></ProtectedRoute>} />
+          <Route path="/zedphonics/alphabet"            element={<ProtectedRoute><ZedphonicsAlphabetPage open /></ProtectedRoute>} />
+
           {/* ── Zedphonics (admin only for now) ─────────────────
               Children's reading lessons, still being built. Same guards as
               every /admin route, but NOT wrapped in AdminLayout: each screen
               fills the whole window and turns itself sideways on a phone.
-              No learner, parent or teacher page links here. */}
+              No learner, parent or teacher page links here: theirs is above. */}
           <Route path="/admin/zedphonics"               element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsHomePage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/alphabet"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsAlphabetPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/birds"         element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsBirdsPage /></AdminMfaGate></ProtectedRoute>} />

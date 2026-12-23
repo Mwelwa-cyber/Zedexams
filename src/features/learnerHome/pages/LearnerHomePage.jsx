@@ -39,6 +39,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import useTimetableToday from '../hooks/useTimetableToday'
 import { formatTime } from '../../studyTimetable'
+import { ZedphonicsCard } from '../../zedphonics'
 import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
 import useQuizWidgetKey from '../hooks/useQuizWidgetKey'
 import '../zStudyHome.css'
@@ -132,6 +133,7 @@ export default function LearnerHomePage() {
               not part of the dashboard view-model, and it renders at every
               stage rather than waiting for the dashboard to finish. */}
           <TodaysQuizCard />
+          <ZedphonicsCard />
           {/* Between terms only: what to go back over from the term just closed. */}
           <HolidayRevisionCard plan={data?.holidayRevision ?? null} />
           <MySubjectsSection subjects={data?.subjects} activeTerm={subjectsTerm} openTerm={subjectsTerm !== activeTerm ? subjectsTerm : null} loading={loading} overall={overall} />
