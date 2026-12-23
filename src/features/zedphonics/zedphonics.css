@@ -329,16 +329,16 @@
 .zph .zph-word-game .zph-part.is-near { box-shadow: 0 0 0 5px #ffc542; animation: zph-nope .5s ease-in-out; }
 .zph .zph-word-built { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; gap: 24px; }
 .zph .zph-word-built .zph-card { width: calc(var(--h) * .6); height: 100%; padding: 8px; animation: zph-arrive .35s ease-out; }
-.zph .zph-cheer { position: absolute; left: 50%; top: 50%; pointer-events: none; }
-.zph .zph-cheer i { position: absolute; width: 18px; height: 18px; margin: -9px; background: #ffc542; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 38%, 37% 36%); animation: zph-fly-out .9s ease-out forwards; }
-.zph .zph-cheer i:nth-child(2n) { background: #ff8fa0; }
-.zph .zph-cheer i:nth-child(1) { --x: 96px; --y: -30px; }
-.zph .zph-cheer i:nth-child(2) { --x: 60px; --y: 62px; }
-.zph .zph-cheer i:nth-child(3) { --x: -36px; --y: 74px; }
-.zph .zph-cheer i:nth-child(4) { --x: -98px; --y: 14px; }
-.zph .zph-cheer i:nth-child(5) { --x: -64px; --y: -62px; }
-.zph .zph-cheer i:nth-child(6) { --x: 30px; --y: -78px; }
-.zph .zph-cheer b { position: absolute; transform: translate(-50%, -50%); padding: 0 10px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 22px/34px Nunito, system-ui, sans-serif; animation: zph-one-more 1.3s ease-out forwards; }
+.zph .zph-sparks { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.zph .zph-sparks i { position: absolute; width: 18px; height: 18px; margin: -9px; background: #ffc542; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 38%, 37% 36%); animation: zph-fly-out .9s ease-out forwards; }
+.zph .zph-sparks i:nth-child(2n) { background: #ff8fa0; }
+.zph .zph-sparks i:nth-child(1) { --x: 96px; --y: -30px; }
+.zph .zph-sparks i:nth-child(2) { --x: 60px; --y: 62px; }
+.zph .zph-sparks i:nth-child(3) { --x: -36px; --y: 74px; }
+.zph .zph-sparks i:nth-child(4) { --x: -98px; --y: 14px; }
+.zph .zph-sparks i:nth-child(5) { --x: -64px; --y: -62px; }
+.zph .zph-sparks i:nth-child(6) { --x: 30px; --y: -78px; }
+.zph .zph-sparks b { position: absolute; transform: translate(-50%, -50%); padding: 0 10px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 22px/34px Nunito, system-ui, sans-serif; animation: zph-one-more 1.3s ease-out forwards; }
 .zph .zph-side-card.is-small { flex: 1 1 0; padding: 4px; gap: 3px; }
 .zph .zph-side-card.is-small b { font-size: 13px; line-height: 1.1; }
 .zph .zph-side-card.is-small > svg { flex: none; color: var(--now); }
@@ -354,7 +354,7 @@
 @keyframes zph-one-more { 0%, 35% { transform: translate(-50%, -50%) scale(0); } 55% { transform: translate(-50%, -80%) scale(1.15); } 80% { transform: translate(-50%, -110%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -150%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .zph .zph-match *, .zph .zph-word-game * { animation: none; transition: none; }
-  .zph .zph-cheer { display: none; }
+  .zph .zph-sparks { display: none; }
 }
 
 /* ── The birds game ────────────────────────────────────────────────────── */
