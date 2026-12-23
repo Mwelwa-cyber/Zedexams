@@ -727,6 +727,13 @@ and 2: read each sentence, see the picture, then find each missing last word.
   may link to it. `lib/paths.js` holds the base path and the ways out
   (`ZEDPHONICS_EXITS`: words on the front page, never an arrow alone), and
   `swPrecacheIgnores.mjs` keeps its chunk and font off every other phone.
+- **The front page is four doors** (the owner's ask: a front page with everything
+  on it was too much for a child): Learn my sounds, Sound it out, Write it and
+  Stories (`components/doors/`, sizes in `lib/doors.js`). `?door=` opens the page
+  behind one, `?door=kinds` lists the nine stages, and every lesson, game and
+  story goes back to its own door. A new thing for a child goes behind a door,
+  never beside them. One door moves at a time, and a touch is answered at once
+  (`Touch.jsx`); with motion turned off on the device nothing moves.
 - **The content is data**, in `lib/zedphonicsContent.js`. A new sound is a new
   entry there plus a tracing shape in `traceLetters.js`. The rules in
   `zedphonicsContent.test.js` are the owner's: only sounds already taught, one

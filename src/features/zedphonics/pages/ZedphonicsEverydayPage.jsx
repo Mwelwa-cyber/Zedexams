@@ -9,7 +9,7 @@ import Stage from '../components/Stage'
 import useVoice from '../hooks/useVoice'
 import { dayKey, dayNumber, finishDay, wordsOn } from '../lib/everydayCore'
 import { everydayBirds } from '../lib/everydayWords'
-import { ZEDPHONICS_BASE } from '../lib/paths'
+import { doorPath } from '../lib/paths'
 import { readEveryday, writeEveryday } from '../lib/progressStore'
 
 /** Today's words in the birds game: one part, every word asked for once. */
@@ -55,7 +55,7 @@ export default function ZedphonicsEverydayPage() {
     setEnded(true)
     open('end')
   }
-  const leave = () => navigate(ZEDPHONICS_BASE)
+  const leave = () => navigate(doorPath('sound'))
   return (
     <Stage rails label="Everyday words">
       {show === '' && <EverydayMeet words={words} day={day} saved={saved} back={saved.last === today ? [] : back} voice={voice} onOpen={open} onLeave={leave} />}

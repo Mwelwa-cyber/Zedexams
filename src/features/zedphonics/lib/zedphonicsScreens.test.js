@@ -14,7 +14,8 @@ import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
 import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './alphabetCore.js'
-import { ALPHABET, PICTURES, STAGES, lessonFor } from './zedphonicsContent.js'
+import { ALPHABET, PICTURES, STAGES, lessonFor, lessonSteps, wordParts } from './zedphonicsContent.js'
+import { doorFit, wordToTry } from './doors.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
 import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
@@ -478,8 +479,29 @@ for (const { groups } of [PICTURE_GAME, WORD_GAME]) {
   }
 }
 
+// The four doors fit every screen: side by side, with their names, and a picture that never leaves its door.
+for (const [w, h, mouse] of [[360, 640], [390, 844], [844, 390], [568, 320], [768, 1024], [1024, 768], [1366, 768, true], [1920, 1080, true]]) {
+  const fit = fitStage(w, h, { mouse })
+  const door = doorFit(fit)
+  const across = (door.w - 3 * (fit.wide ? 20 * door.z : 12)) / 4
+  assert.ok(across >= 120, `${w}x${h}: a door only ${across} wide`)
+  assert.ok(door.u * 200 <= across + 0.01 && door.u > 0.5, `${w}x${h}: its picture`)
+  assert.ok(door.arch * 2 <= across + 1, `${w}x${h}: its arch`)
+}
+// A word to sound out comes from a lesson already done, has a tile for every sound, and at most four of them.
+assert.equal(wordToTry([], 0.5), null)
+assert.equal(wordToTry(['s', 'a'], 0.5), null)
+const met = STAGES.flatMap((s) => s.groups.flatMap((g) => g.sounds))
+for (let i = 0; i < 400; i += 1) {
+  const { sound, word } = wordToTry(met, i / 400)
+  assert.ok(lessonFor(sound).words.some((w) => w.text === word.text), word.text)
+  assert.ok(wordParts(word).length <= 4 && !lessonFor(sound).magic, word.text)
+  assert.ok(lessonSteps(lessonFor(sound)).some((s) => s.kind === 'slow' && s.word.text === word.text), word.text)
+}
+assert.equal(wordToTry(met, 1).word.text, wordToTry(met, 0.99999).word.text)
+
 // One class, one job: a name used for two things has twice moved the lesson pages by accident.
-const blocks = readFileSync(new URL('../zedphonics.css', import.meta.url), 'utf8').match(/^\.zph \.zph-[a-z-]+ \{/gm)
+const blocks = ['../zedphonics.css', '../components/doors/doors.css'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n').match(/^\.zph \.zph-[a-z-]+ \{/gm)
 assert.ok(blocks.length > 50)
 assert.deepEqual(blocks.filter((b, i) => blocks.indexOf(b) !== i), [])
 

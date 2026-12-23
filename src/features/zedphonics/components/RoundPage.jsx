@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_BASE } from '../lib/paths'
+import { doorPath } from '../lib/paths'
 import { markMatched, readAccess, readDone, readMatched } from '../lib/progressStore'
 import { ENOUGH, roundOf } from '../lib/roundCore'
 import { NextButton, SoftButton } from './LessonFrame'
@@ -84,7 +84,7 @@ export default function RoundPage({ game, Game }) {
           onGroup={toGroup} onPick={() => toGroup(null)}
         />
       ) : (
-        <RoundGroups game={game} isShut={isShut} matched={matched} points={points} access={access} voice={voice} onPick={toGroup} onLeave={() => navigate(ZEDPHONICS_BASE)} />
+        <RoundGroups game={game} isShut={isShut} matched={matched} points={points} access={access} voice={voice} onPick={toGroup} onLeave={() => navigate(doorPath('sound'))} />
       )}
     </Stage>
   )

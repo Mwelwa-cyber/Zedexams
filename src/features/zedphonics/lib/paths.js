@@ -15,6 +15,8 @@ export const ZEDPHONICS_EXITS = [
   { to: '/dashboard', label: 'ZedExams home' },
 ]
 
+/** The front page with one of its four doors open (lib/doors.js). */
+export const doorPath = (door) => `${ZEDPHONICS_BASE}?door=${door}`
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
 export const birdsPath = (group) => `${ZEDPHONICS_BASE}/birds${group ? `?group=${group}` : ''}`
 /** The picture game and Build the word. */
@@ -35,7 +37,8 @@ export const soundsPath = ({ show = false, stage } = {}) => {
 export const checkPath = (stage) => `${ZEDPHONICS_BASE}/check/${stage}`
 /** The front page with a stage opened, at one of its groups. */
 export const stagePath = (stage, group) => `${ZEDPHONICS_BASE}?stage=${stage}${group ? `&group=${group}` : ''}`
-export const lessonPath = (sound) => `${ZEDPHONICS_BASE}/lesson/${sound}`
+/** A lesson, or that lesson opened where one of its words is slid under. */
+export const lessonPath = (sound, word) => `${ZEDPHONICS_BASE}/lesson/${sound}${word ? `?word=${word}` : ''}`
 
 /** The same screens shown to a class: nothing is marked as done, and leaving goes back to the teacher. */
 export const toClass = (path) => `${path}${path.includes('?') ? '&' : '?'}for=class`

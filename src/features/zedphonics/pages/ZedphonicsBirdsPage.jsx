@@ -7,7 +7,7 @@ import BirdsGame from '../components/BirdsGame'
 import Stage from '../components/Stage'
 import useVoice from '../hooks/useVoice'
 import { birdGroup } from '../lib/birds'
-import { ZEDPHONICS_BASE } from '../lib/paths'
+import { doorPath } from '../lib/paths'
 import { markBirds, readAccess, readBirds } from '../lib/progressStore'
 
 /** One group, part after part. A group begun before goes on where it stopped. */
@@ -46,7 +46,7 @@ export default function ZedphonicsBirdsPage() {
           onGroup={toGroup} onPick={() => toGroup(null)}
         />
       ) : (
-        <BirdGroups done={done} points={points} openTo={openTo} voice={voice} onPick={toGroup} onLeave={() => navigate(ZEDPHONICS_BASE)} />
+        <BirdGroups done={done} points={points} openTo={openTo} voice={voice} onPick={toGroup} onLeave={() => navigate(doorPath('sound'))} />
       )}
     </Stage>
   )
