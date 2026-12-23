@@ -7,8 +7,9 @@ import { quizWriteSchema } from '../src/shared/schemas/quiz.js'
 import { classRegisterWriteSchema } from '../src/shared/schemas/classRegister.js'
 import { rosterEntryWriteSchema } from '../src/shared/schemas/rosterEntry.js'
 import {
-  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, toCsv,
-} from './lib/blankedDocs.mjs'
+  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, toCsv,
+} from '../functions/shared/blankedDocs/blankedDocs.js'
+import { LEARNER_STATUS_VALUES, LEGACY_LEARNER_STATUSES, normalizeLearnerStatus } from '../src/utils/learnerStatus.js'
 
 let passed = 0
 const ok = (name, fn) => { fn(); passed += 1; console.log(`  ✓ ${name}`) }
@@ -91,8 +92,56 @@ ok('a CSV cell is quoted and never runs as a formula', () => {
   assert.match(csv, /,'=1\+1,/)
   assert.match(csv, /"a, ""b"""/)
 })
-ok('the script only reads', () => {
-  const src = readFileSync(new URL('./report-blanked-documents.mjs', import.meta.url), 'utf8')
+ok('a learner counts as active exactly when the class list says so', () => {
+  for (const status of [...LEARNER_STATUS_VALUES, ...Object.keys(LEGACY_LEARNER_STATUSES), ' Withdrawn ', '', null, undefined, 'odd']) {
+    assert.equal(isActiveRow({ status }), normalizeLearnerStatus(status) === 'active', String(status))
+  }
+})
+
+// A stand-in database: `select` keeps only the fields asked for, like the real one.
+const day1 = { toDate: () => new Date('2026-12-01T08:00:00Z') }
+function fakeDb(collections, { failOn } = {}) {
+  const asked = []
+  const docOf = ([id, { children = [], ...data }]) => ({
+    id, data: () => data, createTime: day1, updateTime: day1,
+    ref: { collection: () => ({ select: (...fields) => ({ get: async () => {
+      if (id === failOn) throw new Error('unavailable')
+      asked.push(...fields)
+      return { size: children.length, docs: children.map((c) => ({ data: () => Object.fromEntries(fields.map((f) => [f, c[f]])) })) }
+    } }) }) },
+  })
+  const page = (docs, limit) => ({
+    startAfter: (last) => page(docs.slice(docs.findIndex((d) => d.id === last.id) + 1), limit),
+    get: async () => ({ empty: !docs.length, docs: docs.slice(0, limit) }),
+  })
+  return { asked, collection: (name) => ({ orderBy: () => ({ limit: (n) => page(Object.entries(collections[name] || {}).map(docOf), n) }) }) }
+}
+const wipedQuiz = { ...oldUpdate(quizWriteSchema, quiz, { isPublished: true }), children: questions }
+
+{
+  const many = Object.fromEntries(Array.from({ length: 305 }, (_, i) => [`q${String(i).padStart(3, '0')}`, quiz]))
+  const scan = await scanKind(fakeDb({ quizzes: { ...many, z: wipedQuiz } }), 'quizzes')
+  ok('every page is read and a wiped quiz is listed with what it lost', () => {
+    assert.equal(scan.checked, 306)
+    assert.deepEqual(scan.rows.map((r) => [r.id, r.result, r.lastWritten]), [['z', 'content', '2026-12-01']])
+    assert.match(scan.rows[0].whatWasLost, /1 passage missing; 1 Part missing/)
+  })
+  const db = fakeDb({ classRegisters: { c: { ...oldUpdate(classRegisterWriteSchema, reg, { status: 'archived' }), children: roster } } })
+  const classes = await scanKind(db, 'classes')
+  ok('a class is judged without reading a learner\'s name', () => {
+    assert.equal(classes.rows[0].result, 'blanked')
+    assert.ok(!db.asked.includes('fullName'))
+  })
+  const part = await scanKind(fakeDb({ quizzes: { a: wipedQuiz, b: wipedQuiz } }, { failOn: 'a' }), 'quizzes')
+  ok('one that cannot be read is reported, not passed as fine', () => {
+    assert.deepEqual(part.unread.map((u) => u.id), ['a'])
+    assert.deepEqual(part.rows.map((r) => r.id), ['b'])
+  })
+}
+
+ok('nothing in the check writes', () => {
+  const src = ['./report-blanked-documents.mjs', '../functions/shared/blankedDocs/blankedDocs.js', '../functions/blankedDataCheck.js']
+    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
   assert.doesNotMatch(src, /\.(set|update|delete|add|create|commit|batch|bulkWriter|runTransaction|recursiveDelete)\(/)
 })
 
