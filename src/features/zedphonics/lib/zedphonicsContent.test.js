@@ -13,7 +13,7 @@ import {
   ALPHABET, BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, PART_LESSONS, PICTURES, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
   lessonSlot, sentenceWords, soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
-import { RECORDINGS, recordingFor } from './recordings.js'
+import { CHEERS, RECORDINGS, recordingFor } from './recordings.js'
 import { BIRD_GROUPS } from './birds.js'
 import { EARLY_WORDS, EVERYDAY_GROUPS, EVERYDAY_WORDS, everydayBirds, marksOf } from './everydayWords.js'
 import { ASKS, passes, practiseFirst, questionsFor } from './quickCheck.js'
@@ -484,6 +484,12 @@ for (const [slot, url] of Object.entries(RECORDINGS)) {
   assert.ok(existsSync(join(PUBLIC, url)), `${slot}: no file at ${url}`)
 }
 assert.equal(recordingFor('sound:not-there'), null)
+for (const [name, url] of Object.entries(CHEERS)) assert.ok(existsSync(join(PUBLIC, url)), `${name}: no file at ${url}`)
+// The alphabet: every sound of every letter has its recording.
+const alphabetSlots = ALPHABET.flatMap(({ letter, sounds }) => sounds.map(({ kind }) => soundSlot(letter, kind)))
+assert.deepEqual(alphabetSlots.filter((slot) => !recordingFor(slot)), [])
+assert.equal(recordingFor('sound:k'), recordingFor('sound:c:hard'))
+assert.equal(recordingFor('sound:c:soft'), recordingFor('sound:s'))
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.
