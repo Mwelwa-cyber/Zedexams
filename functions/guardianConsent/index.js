@@ -633,9 +633,9 @@ async function applyDecision(db, docRef, decision) {
  * After a decline: end the sessions that are already open, and tell the team.
  *
  * `status: "suspended"` stops the account on its next request; revoking the
- * refresh tokens stops it being renewed. The alert exists because the page
- * tells the guardian the account is deleted after 30 days, and no job does
- * that on its own. This endpoint has no mail or webhook secret bound (its
+ * refresh tokens stops it being renewed. The account is deleted after 30 days
+ * by deletionFlow/guardianDeclineCore.js, which warns the team again first; the
+ * alert gives them the time to put a mistake right. This endpoint has no mail or webhook secret bound (its
  * options are frozen in the functions manifest), so the alert reaches the
  * admins' in-app bell. Best-effort: the decision is already recorded.
  */
@@ -651,8 +651,8 @@ async function afterDecline(learnerUid, deps = {}) {
       lines: [
         "The account is suspended. The guardian was told it will be deleted " +
         `after ${WITHDRAWN_DELETION_DAYS} days unless somebody resolves it.`,
-        `Nothing deletes it automatically: delete it by hand after ${due.toISOString().slice(0, 10)}, ` +
-        "or unsuspend it in /admin/users if the guardian says it was a mistake.",
+        `It is deleted automatically after ${due.toISOString().slice(0, 10)}. If the guardian says ` +
+        "it was a mistake, press Restore account on its page in /admin/users before then.",
       ],
     }))(),
   ]);

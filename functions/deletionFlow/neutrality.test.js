@@ -44,6 +44,7 @@ const CORE_FILES = [
   "deletionRequestCore.js",
   "deletionSweepCore.js",
   "decisionContextCore.js",
+  "guardianDeclineCore.js",
 ];
 
 /** And their tests, which are the reason the rule has teeth. */
@@ -51,6 +52,7 @@ const CORE_TESTS = [
   "deletionRequestCore.test.js",
   "deletionSweeps.test.js",
   "decisionContextCore.test.js",
+  "guardianDecline.test.js",
 ];
 
 const FORBIDDEN = [

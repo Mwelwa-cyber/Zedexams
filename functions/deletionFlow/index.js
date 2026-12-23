@@ -46,7 +46,7 @@
  */
 
 const {supportMailHeaders} = require("../mailIdentity");
-const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
 const {getAuth} = require("firebase-admin/auth");
 const crypto = require("crypto");
 const {HttpsError} = require("firebase-functions/v2/https");
@@ -56,6 +56,7 @@ const {assertVerifiedAuth} = require("../authGuard");
 const core = require("./deletionRequestCore");
 const decisionContext = require("./decisionContextCore");
 const sweeps = require("./deletionSweepCore");
+const guardianDecline = require("./guardianDeclineCore");
 
 // Already in Secret Manager and bound to sendPasswordResetEmail /
 // requestGuardianUnlock, so binding them here cannot cause the "no value for
@@ -639,39 +640,89 @@ async function runDeletionRequestSweep() {
 }
 
 /**
- * The 30-day executor with the REAL purge wired in.
+ * The REAL purge, for both 30-day windows below.
  *
  * `runAccountDeletion` owns the tombstone, the token revocation and the
  * ordering that #2399 settled; injecting it here is what keeps this module
  * from carrying a second idea of what deletion means.
  */
-async function runDeletionExecutionSweep() {
+async function purgeLearner(learnerId) {
   const {runAccountDeletion} = require("../account/accountDeletionFlow");
   const {purgeUserData} = require("../accountDeletion");
   const {runPostPurgeCleanup} = require("../account/accountPostPurgeCleanup");
-  return sweeps.runDeletionExecutionSweep({
+  const profile = await readProfile(learnerId);
+  const email = profile?.email || null;
+  const result = await runAccountDeletion({
+    uid: learnerId,
+    email,
+    db: db(),
+    auth: getAuth(),
+    FieldValue: FieldValue,
+    purge: purgeUserData,
+    alert: require("../opsAlert").sendOpsAlert,
+  });
+  // The same non-Firestore cleanup the other two deletion paths run
+  // (web request rows, analytics). It never throws.
+  await runPostPurgeCleanup({uid: learnerId, db: db(), email});
+  return result;
+}
+
+/** Accounts a guardian declined 30 days ago (guardianDeclineCore.js). */
+async function runGuardianDeclineSweep() {
+  return guardianDecline.runGuardianDeclineSweep({
+    now: nowMs(),
+    listDue: async (cutoffMs, after, limit) => {
+      let q = db().collection("users")
+        .where("scheduledDeletionAt", "<=", Timestamp.fromMillis(cutoffMs))
+        .orderBy("scheduledDeletionAt")
+        .limit(limit);
+      if (after) q = q.startAfter(after.snap);
+      const {docs} = await q.get();
+      return docs.map((snap) => ({...(snap.data() || {}), id: snap.id, snap}));
+    },
+    readUser: readProfile,
+    saveWarning: async (uid, warning) => {
+      await db().collection("users").doc(uid).update({declineDeletionWarning: warning});
+    },
+    sendAlert: require("../opsAlert").sendOpsAlert,
+    purge: purgeLearner,
+    recordDeleted: async (uid) => {
+      await db().collection(AUDIT).add({
+        ...core.auditEntry({
+          learnerId: uid, from: "guardian_declined", to: core.STATE.COMPLETED,
+          reason: "guardian_declined", now: nowMs(),
+        }),
+        at: FieldValue.serverTimestamp(),
+      });
+    },
+  });
+}
+
+/** The daily job: accounts whose 30 days have closed, by either route. */
+async function runDeletionExecutionSweep() {
+  // Requests first, declines second, and neither can stop the other.
+  const requests = () => sweeps.runDeletionExecutionSweep({
     db: db(),
     now: nowMs(),
     commitTransition,
     serverTimestamp: FieldValue.serverTimestamp(),
-    purge: async (learnerId) => {
-      const profile = await readProfile(learnerId);
-      const email = profile?.email || null;
-      const result = await runAccountDeletion({
-        uid: learnerId,
-        email,
-        db: db(),
-        auth: getAuth(),
-        FieldValue: FieldValue,
-        purge: purgeUserData,
-        alert: require("../opsAlert").sendOpsAlert,
-      });
-      // The same non-Firestore cleanup the other two deletion paths run
-      // (web request rows, analytics). It never throws.
-      await runPostPurgeCleanup({uid: learnerId, db: db(), email});
-      return result;
-    },
+    purge: purgeLearner,
   });
+  const summary = {};
+  const failures = [];
+  for (const [name, run] of [["requests", requests], ["guardianDeclines", runGuardianDeclineSweep]]) {
+    try {
+      summary[name] = await run();
+      if (summary[name].errors.length) {
+        console.error(`[deletionExecutionSweep] ${name}`, JSON.stringify(summary[name].errors));
+      }
+    } catch (err) {
+      console.error(`[deletionExecutionSweep] ${name} failed`, err);
+      failures.push(err);
+    }
+  }
+  if (failures.length) throw failures[0];
+  return summary;
 }
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */

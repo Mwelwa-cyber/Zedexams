@@ -37,6 +37,7 @@ const makeRef = (col, id) => ({
   __id: id,
   id,
   get: async () => snapFor(col, id),
+  set: async (data) => { store[k(col, id)] = {...data}; },
   update: async (data) => {
     store[k(col, id)] = {...(store[k(col, id)] || {}), ...data};
   },
@@ -76,7 +77,7 @@ Module._load = function (request, ...rest) {
 };
 
 const {verifyAndApplyPurchase, getAccessToken, probePlayConfig, PlayConfigError,
-  parseServiceAccountJson, describeSaIdentity} = require("./googlePlayBilling");
+  parseServiceAccountJson, describeSaIdentity, markUnpaidPeriod} = require("./googlePlayBilling");
 const {derivePaymentId} = require("./googlePlayBillingCore");
 
 // ── Fixtures + injected deps ─────────────────────────────────────────────
@@ -235,6 +236,22 @@ function reset() {
   ok("grace period → no payment doc written",
       !Object.keys(store).some((k) => k.startsWith("payments/")));
   ok("grace period → purchase NOT acknowledged", ackCalls.length === 0);
+
+  // We stop it because they paid on the website (playRenewalStop.js): Google
+  // then says CANCELED with the same future date. Still nothing collected.
+  for (const webPlan of [{}, {subscriptionProvider: "lenco", subscriptionPlan: "monthly",
+    subscriptionExpiry: firestoreFn.Timestamp.fromMillis(weeklyFut)}]) {
+    reset();
+    store["users/u1"] = webPlan;
+    await markUnpaidPeriod({firestore: firestoreFn(), purchaseToken: TOKEN, expiryTimeMs: weeklyFut});
+    r = await runVerify({body: playBody({productId: "learner_premium_weekly",
+      state: "SUBSCRIPTION_STATE_CANCELED", expiryMs: weeklyFut})});
+    ok("stopped in grace → no grant, no paid-twice report",
+        r.reason === "unpaid-period" && activateCalls.length === 0);
+    r = await runVerify({body: playBody({productId: "learner_premium_weekly",
+      state: "SUBSCRIPTION_STATE_CANCELED", expiryMs: weeklyFut + 24 * 3600 * 1000})});
+    ok("a different, paid period of it is still judged as before", r.reason !== "unpaid-period");
+  }
 
   // Same, for a buyer who already holds a grant from this token (e.g. one
   // minted by the old code): lapse to NOW, never to the future grace end.
