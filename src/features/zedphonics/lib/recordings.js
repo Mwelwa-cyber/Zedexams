@@ -53,6 +53,8 @@ export const RECORDINGS = Object.freeze({
   'sound:g:soft': at('j'),
   'sound:o:unusual': at('u'),
   'sound:y:at-the-end': at('long-i'),
+  // What the alphabet says when it is the child's turn.
+  'say:your-turn': at('your-turn'),
 })
 
 /** The cheer after a right answer, for the games to use. Nothing plays it yet. */

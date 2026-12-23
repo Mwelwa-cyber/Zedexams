@@ -480,7 +480,7 @@ assert.equal(soundAfter('nope'), null)
 
 // Recordings: any that are added must exist, and none falls back by itself.
 for (const [slot, url] of Object.entries(RECORDINGS)) {
-  assert.match(slot, /^(sound|word):/)
+  assert.match(slot, /^(sound|word|say):/)
   assert.ok(existsSync(join(PUBLIC, url)), `${slot}: no file at ${url}`)
 }
 assert.equal(recordingFor('sound:not-there'), null)
