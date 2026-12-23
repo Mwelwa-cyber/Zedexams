@@ -105,6 +105,22 @@ describe('importGrade7Seed — learner visibility', () => {
     expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'kept', reason: 'unpublished' })
   })
 
+  it('does not make a deleted note again, nor its quiz', async () => {
+    const d = { ...deps(), wasDeleted: vi.fn(async (key) => key === DIGESTION) }
+    await importGrade7Seed(d)
+    expect(d.createNote).not.toHaveBeenCalledWith(expect.objectContaining({ seedKey: DIGESTION }))
+    expect(d.createNote).toHaveBeenCalledWith(expect.objectContaining({ seedKey: DISEASES }))
+    expect(d.createQuiz).toHaveBeenCalledTimes(d.createNote.mock.calls.filter(([n]) => n.blocks.some((b) => b.type === 'quiz' && b.quizId)).length)
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'kept', reason: 'deleted' })
+  })
+
+  it('makes nothing when it cannot tell whether a missing note was deleted', async () => {
+    const d = { ...deps(), wasDeleted: vi.fn(async () => { throw new Error('offline') }) }
+    await importGrade7Seed(d)
+    expect(d.createNote).not.toHaveBeenCalled()
+    expect(d.createQuiz).not.toHaveBeenCalled()
+  })
+
   it('keeps updating a note that was unpublished once and is live again', async () => {
     const note = await seededNote(DIGESTION, { unpublishedAt: 1, blocks: [{ type: 'paragraph', text: 'an older version' }] })
     const d = deps({ [DIGESTION]: note })

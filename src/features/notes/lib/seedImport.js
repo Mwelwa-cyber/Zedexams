@@ -143,6 +143,7 @@ function contentFingerprint(blocks) {
  *
  * Per note (convergent + idempotent — safe to re-run):
  *   - new (no seedKey match)        → create note + quiz, publish        → 'created'
+ *   - missing because an admin deleted it (`wasDeleted(key)`) → nothing   → 'kept'
  *   - exists, content differs (e.g. new diagrams) or its quiz link was
  *     broken/unpublished and got re-created → updateNote refreshed blocks → 'updated'
  *   - exists, content already right but the NOTE was never published, so no
@@ -170,7 +171,7 @@ function contentFingerprint(blocks) {
  * `updateQuiz` when given, never deleted, and counted in `summary.replaced`.
  */
 export async function importGrade7Seed({
-  createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, getQuizById, updateQuiz, currentUid, onProgress,
+  createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, wasDeleted, getQuizById, updateQuiz, currentUid, onProgress,
 }) {
   const deps = { createQuiz, saveQuestions, currentUid }
   const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, kept: 0, failed: 0, quizzes: 0, repaired: 0, replaced: 0, old: 0 }
@@ -183,6 +184,11 @@ export async function importGrade7Seed({
     }
     try {
       const existing = await findBySeedKey(note.seedKey)
+      if (!existing && await wasDeleted?.(note.seedKey)) {
+        summary.kept++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'deleted' })
+        continue
+      }
 
       // Desired blocks from the bundle (deep-cloned so a retry stays pristine).
       // Bundled pictures are stored as full site addresses: an Android app

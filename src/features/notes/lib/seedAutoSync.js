@@ -5,7 +5,7 @@
 // runs). The marker lives in settings/notesSeedSync, which only admins can
 // read or write (firestore.rules, match /settings/{settingId}).
 
-import { arrayUnion, collection, doc, getDoc, getDocsFromServer, limit, query, runTransaction, setDoc, where } from 'firebase/firestore'
+import { arrayUnion, collection, doc, getDoc, getDocFromServer, getDocsFromServer, limit, query, runTransaction, setDoc, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { seedSyncDecision, seedSyncResultFields } from './seedSyncCore'
 
@@ -17,6 +17,19 @@ const markerRef = () => doc(db, 'settings', 'notesSeedSync')
 export async function findNoteBySeedKey(key) {
   const snap = await getDocsFromServer(query(collection(db, 'lessons'), where('seedKey', '==', key), limit(1)))
   return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() }
+}
+
+/** Did an admin delete this built-in note? (utils/deleteLessonDoc.js records it.)
+ * Asked of the server, and rejects when it cannot tell: guessing "no" would
+ * bring the note back. */
+export async function wasNoteDeleted(key) {
+  const snap = await getDocFromServer(markerRef())
+  return snap.exists() && (snap.data().deletedSeedKeys || []).includes(key)
+}
+
+/** Let the next import make the deleted built-in notes again. */
+export async function forgetDeletedNotes() {
+  await setDoc(markerRef(), { deletedSeedKeys: [] }, { merge: true })
 }
 
 /** The stored marker, or null (never throws). */
@@ -105,6 +118,7 @@ export async function runSeedAutoSync({ uid }) {
     summary = await mod.importGrade7Seed({
       ...deps, createNote, updateNote, publishNote,
       findBySeedKey: findNoteBySeedKey,
+      wasDeleted: wasNoteDeleted,
       currentUid: uid,
     })
   } catch (err) {

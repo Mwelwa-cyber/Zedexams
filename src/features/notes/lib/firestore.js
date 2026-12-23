@@ -10,12 +10,13 @@
 
 import {
   collection, doc, query, where, orderBy, limit as fsLimit,
-  getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+  getDoc, getDocs, addDoc, updateDoc,
   serverTimestamp, onSnapshot,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { NOTE_STATUS, NOTE_FORMAT, normalizeSubject } from '../../../config/curriculum'
 import { buildNoteSearchText } from '../reader/readerCore'
+import { deleteLessonDoc } from '../../../utils/deleteLessonDoc'
 
 const NOTES = 'lessons'
 
@@ -293,5 +294,5 @@ export async function unpublishNote(id) {
 /** Delete a note. Caller is responsible for removing any attached file from Storage first. */
 export async function deleteNote(id) {
   if (!id) throw new Error('deleteNote: id is required')
-  await deleteDoc(doc(db, NOTES, id))
+  await deleteLessonDoc(id)
 }

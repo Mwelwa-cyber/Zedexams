@@ -14,11 +14,12 @@
  * Every function body is unchanged from `useFirestore`.
  */
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, writeBatch,
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, writeBatch,
   query, where, orderBy, limit, startAfter, serverTimestamp, Timestamp,
   getCountFromServer, increment, runTransaction,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
+import { deleteLessonDoc } from '../../utils/deleteLessonDoc'
 import { coerceQuiz } from '../../shared/schemas/quiz.js'
 import { coerceResult } from '../../shared/schemas/result.js'
 import { normalizeSubject } from '../../config/curriculum.js'
@@ -102,7 +103,7 @@ export async function updateLesson(lessonId, data) {
 }
 
 export async function deleteLesson(lessonId) {
-  await deleteDoc(doc(db, 'lessons', lessonId))
+  await deleteLessonDoc(lessonId)
 }
 
 export async function getResultsForQuiz(quizId, limitCount = ADMIN_QUERY_LIMIT) {

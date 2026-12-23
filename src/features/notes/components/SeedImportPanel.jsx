@@ -11,7 +11,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { Sparkles, Loader2, Check, X as XIcon } from '../../../shared/components/icons'
 import { createNote, updateNote, publishNote } from '../lib/firestore'
-import { findNoteBySeedKey, readSeedSyncMarker, recordSeedSync } from '../lib/seedAutoSync'
+import { findNoteBySeedKey, forgetDeletedNotes, readSeedSyncMarker, recordSeedSync, wasNoteDeleted } from '../lib/seedAutoSync'
 import { seedSyncStatusLine } from '../lib/seedSyncCore'
 
 const STATUS_META = {
@@ -37,16 +37,22 @@ export function SeedImportPanel() {
   // What the last import did, whether it ran by itself (NotesSeedAutoSync)
   // or from this button.
   const [lastRun, setLastRun] = useState(null)
+  // Built-in notes an admin deleted. They stay deleted unless this is ticked.
+  const [deletedCount, setDeletedCount] = useState(0)
+  const [restore, setRestore] = useState(false)
   const modRef = useRef(null)
 
   const openPanel = async () => {
-    setOpen(true); setResult(null); setLog([]); setSummary(null)
+    setOpen(true); setResult(null); setLog([]); setSummary(null); setRestore(false)
     // import() is module-cached, so re-awaiting it on repeat opens is cheap;
     // we assign the ref without reading it first to avoid a stale-read race.
     const mod = await import('../lib/seedImport')
     modRef.current = mod
     setSummary(mod.seedSummary())
-    readSeedSyncMarker().then((m) => setLastRun(seedSyncStatusLine(m)))
+    readSeedSyncMarker().then((m) => {
+      setLastRun(seedSyncStatusLine(m))
+      setDeletedCount(m?.deletedSeedKeys?.length || 0)
+    })
   }
   const close = () => { if (!running) setOpen(false) }
 
@@ -54,9 +60,11 @@ export function SeedImportPanel() {
     if (!modRef.current || !currentUser?.uid) return
     setRunning(true); setLog([]); setResult(null)
     try {
+      if (restore) await forgetDeletedNotes()
       const res = await modRef.current.importGrade7Seed({
         createQuiz, saveQuestions, getQuizById, updateQuiz, createNote, updateNote, publishNote,
         findBySeedKey: findNoteBySeedKey,
+        wasDeleted: wasNoteDeleted,
         currentUid: currentUser.uid,
         onProgress: (evt) => setLog((l) => [...l, evt]),
       })
@@ -96,7 +104,7 @@ export function SeedImportPanel() {
               {!result && (
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {summary
-                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note you unpublish stays unpublished.</>
+                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note you unpublish stays unpublished, and one you delete stays deleted.</>
                     : 'Loading…'}
                 </p>
               )}
@@ -105,6 +113,13 @@ export function SeedImportPanel() {
                   The app also runs this import by itself when an admin opens it after the notes change, so you rarely need this button.
                   {lastRun ? <> {lastRun}</> : null}
                 </p>
+              )}
+
+              {!result && deletedCount > 0 && (
+                <label className="mt-3 flex items-start gap-2 text-sm text-neutral-800">
+                  <input type="checkbox" className="mt-1" checked={restore} disabled={running} onChange={(e) => setRestore(e.target.checked)} />
+                  Also bring back the {deletedCount === 1 ? 'built-in note' : `${deletedCount} built-in notes`} you deleted
+                </label>
               )}
 
               {(running || log.length > 0) && (
@@ -118,7 +133,7 @@ export function SeedImportPanel() {
                           <span className="text-neutral-800">{e.title}</span>
                           {e.status === 'published' && <span className="block text-xs text-emerald-700">was not published — learners could not open it</span>}
                           {e.status === 'updated' && e.republished && <span className="block text-xs text-emerald-700">also published — learners could not open it</span>}
-                          {e.status === 'kept' && <span className="block text-xs text-neutral-500">{e.reason === 'unpublished' ? 'left unpublished — an admin took it off' : e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
+                          {e.status === 'kept' && <span className="block text-xs text-neutral-500">{e.reason === 'deleted' ? 'left deleted — an admin deleted it' : e.reason === 'unpublished' ? 'left unpublished — an admin took it off' : e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
                           {e.status === 'failed' && e.error && <span className="block text-xs text-red-600 truncate">{e.error}</span>}
                         </span>
                       </li>
