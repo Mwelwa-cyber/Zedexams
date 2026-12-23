@@ -49,10 +49,6 @@ const FAQ = [
     q: 'Why daily limits — even on Max?',
     a: "Honestly? Each generation costs us real money in AI compute. Daily caps stop runaway scripts and shared accounts from breaking the maths for everyone else. Max's 30/day is well above what any single teacher will ever hit.",
   },
-  {
-    q: "What's the difference between Standard and Premium model?",
-    a: 'Free uses a faster, lighter AI model — great for drafts. Pro and Max use our premium model, which writes longer, more curriculum-aligned content with better worked examples and richer assessments.',
-  },
 ]
 
 const PAYMENT_METHODS = [
@@ -210,8 +206,6 @@ const PLANS = [
       <><strong>{PLAN_LIMITS.free.scheme_of_work}</strong> scheme previews (2 weeks)</>,
       'Build test papers by hand and preview them',
       <>Daily cap of <strong>2</strong> generations</>,
-      'HTML export only',
-      'Library kept for 7 days',
       'Full syllabi access',
     ],
   },
@@ -224,8 +218,6 @@ const PLANS = [
       <><strong>3</strong> assessment papers / month</>,
       <>Daily cap of <strong>10</strong> generations</>,
       'DOCX + PDF export',
-      'Library kept forever',
-      'Premium model quality',
     ],
   },
   {
@@ -235,8 +227,7 @@ const PLANS = [
       <><strong>Unlimited</strong> assessment papers — tests &amp; examinations*</>,
       <><strong>Unlimited</strong> lesson plans &amp; schemes of work*</>,
       <>Daily cap of <strong>30</strong> generations</>,
-      'Bulk export (whole term in one click)',
-      'Priority queue + early access to new studios',
+      'DOCX + PDF export',
       'Email support, 24h reply',
       <><em>*Fair use ~200/month</em></>,
     ],
@@ -572,21 +563,15 @@ export default function Plans() {
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Assessment papers / month</td></tr>
                   <Row label="Tests & examinations" cells={['By hand only', '3', 'Unlimited']} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Limits &amp; quality</td></tr>
+                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Limits</td></tr>
                   <Row label="Daily generation cap" cells={['2', '10', '30']} />
-                  <Row label="Model quality" cells={['Standard', 'Premium', 'Premium']} />
-                  <Row label="Priority queue" cells={[null, null, true]} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Export &amp; library</td></tr>
-                  <Row label="HTML export" cells={[true, true, true]} />
+                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Export</td></tr>
                   <Row label="DOCX + PDF export" cells={[null, true, true]} />
-                  <Row label="Bulk export" cells={[null, null, true]} />
-                  <Row label="Library retention" cells={['7 days', 'Forever', 'Forever']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Support</td></tr>
                   <Row label="Help centre" cells={[true, true, true]} />
                   <Row label="Email support" cells={[null, '48h', '24h']} />
-                  <Row label="Early access to new studios" cells={[null, null, true]} />
                 </tbody>
               </table>
             </div>

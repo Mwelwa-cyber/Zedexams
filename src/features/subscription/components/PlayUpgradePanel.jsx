@@ -39,7 +39,7 @@ const PORTAL_COPY = {
   },
   maxUpgrade: {
     title: 'Upgrade to Max',
-    subtitle: 'Unlimited generations · bulk export · priority queue',
+    subtitle: 'Up to 30 generations a day · email support, 24h reply',
   },
   generic: {
     title: 'Upgrade to Premium',

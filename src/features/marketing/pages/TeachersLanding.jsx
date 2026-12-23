@@ -334,8 +334,8 @@ function SampleLibrary() {
 
 const TIER_BLURBS = {
   free: { name: 'Free', mascot: '🐢', blurb: 'Real generations every day, no card needed. Try lesson plans and schemes of work, and build test papers by hand.' },
-  pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, DOCX + PDF export, premium model.', popular: true },
-  max:  { name: 'Max',  mascot: '🦅', blurb: 'For heavy users — effectively unlimited documents and bulk export.' },
+  pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, DOCX + PDF export.', popular: true },
+  max:  { name: 'Max',  mascot: '🦅', blurb: 'For heavy users — effectively unlimited documents and a higher daily cap.' },
 }
 
 function PricingStrip() {

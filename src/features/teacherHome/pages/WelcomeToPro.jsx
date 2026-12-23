@@ -99,35 +99,27 @@ export default function WelcomeToPro() {
               You're <em>in</em>.<br />Let's plan something good.
             </h1>
             <p className="zwp-lede">
-              Payment received — your account has been upgraded. Every studio is unlocked, and your daily cap just jumped from 2 to 10.
+              Payment received — your account has been upgraded. Your allowances are bigger, and your daily cap just jumped from 2 to 10.
             </p>
             <div className="zwp-mascot" aria-hidden="true">🦊</div>
           </section>
 
           <div className="zwp-section-tag"><span>What just unlocked</span></div>
-          <h2 className="zwp-section-h">Five new doors are open.</h2>
+          <h2 className="zwp-section-h">Here is what you get.</h2>
 
           <div className="zwp-unlocks">
             <div className="zwp-unlock">
               <div className="zwp-unlock-icon" aria-hidden="true">🦊</div>
               <div className="zwp-unlock-text">
                 <strong>Lesson plans · 40/month</strong>
-                <span>Up from 5. Plus Premium model quality and DOCX export.</span>
-                <span className="zwp-unlock-badge">+8×</span>
-              </div>
-            </div>
-            <div className="zwp-unlock">
-              <div className="zwp-unlock-icon" aria-hidden="true">🐢</div>
-              <div className="zwp-unlock-text">
-                <strong>Worksheets · 25/month</strong>
-                <span>Print-ready practice with full marking keys.</span>
-                <span className="zwp-unlock-badge">+8×</span>
+                <span>Up from 2, with Word and PDF export.</span>
+                <span className="zwp-unlock-badge">+20×</span>
               </div>
             </div>
             <div className="zwp-unlock">
               <div className="zwp-unlock-icon" aria-hidden="true">🦅</div>
               <div className="zwp-unlock-text">
-                <strong>Assessments · unlocked</strong>
+                <strong>Assessment papers · 3/month</strong>
                 <span>Weekly tests, mid-term &amp; end-of-term papers — teacher-private.</span>
                 <span className="zwp-unlock-badge">New</span>
               </div>
