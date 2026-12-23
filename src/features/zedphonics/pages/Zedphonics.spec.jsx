@@ -681,6 +681,17 @@ describe('the worksheets', () => {
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
 
+  it('has the sheets of all four letter groups', () => {
+    open('/admin/zedphonics/worksheets')
+    press('Worksheets: the sound x')
+    expect(screen.getByRole('img', { name: 'The worksheet Trace the letter x' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'The worksheet Copy and colour: x' })).toBeTruthy()
+    press('Worksheets: Match, letter group 3')
+    expect(screen.getAllByRole('img').map((i) => i.alt)).toEqual(['The worksheet Match: h, b, u, f', 'The worksheet Match: l, j, h, b'])
+    press('Worksheets: words with og')
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
   it('asks a teacher who has not paid to pay, and gives out nothing', () => {
     open('/admin/zedphonics/worksheets')
     press('Download Trace the letter s')

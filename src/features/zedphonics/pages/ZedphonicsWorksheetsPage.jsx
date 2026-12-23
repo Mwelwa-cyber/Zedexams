@@ -60,6 +60,7 @@ export default function ZedphonicsWorksheetsPage() {
   const [large, setLarge] = useState(null)
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
+  const sheets = useRef(null)
   const close = useCallback(() => setLarge(null), [])
   const may = (format) => requireTeacherDownload({ userProfile, isAdmin, tool: 'zedphonics_worksheet', format })
 
@@ -75,7 +76,12 @@ export default function ZedphonicsWorksheetsPage() {
     try { printSheet(sheet) } catch (err) { setNote(err?.message || NOT_SAVED) }
   }
   const ways = (sheet) => <Ways sheet={sheet} busy={busy === sheet.id} onDownload={download} onPrint={print} />
-  const pick = (id) => { setNote(''); setParams({ topic: id }, { replace: true }) }
+  const pick = (id) => {
+    setNote('')
+    setParams({ topic: id }, { replace: true })
+    // On a phone the buttons fill the screen, so the sheets picked come into view.
+    if (sheets.current?.getBoundingClientRect().top > window.innerHeight * 0.7) sheets.current.scrollIntoView?.({ block: 'start' })
+  }
 
   return (
     <main className="zph-desk">
@@ -97,7 +103,7 @@ export default function ZedphonicsWorksheetsPage() {
             </div>
           ))}
         </section>
-        <div className="zph-desk-sheets" aria-live="polite">
+        <div ref={sheets} className="zph-desk-sheets" aria-live="polite">
           {topic.sheets.map((sheet) => (
             <article key={sheet.id} className="zph-desk-card">
               <button type="button" className="zph-desk-look" aria-label={`Look at ${sheet.name}`} onClick={() => setLarge(sheet)}><Paper sheet={sheet} /></button>
@@ -109,7 +115,7 @@ export default function ZedphonicsWorksheetsPage() {
             </article>
           ))}
         </div>
-        <p className="zph-desk-later">Sheets for letter groups 2 to 4 and for the later stages come next.</p>
+        <p className="zph-desk-later">More sheets for the later stages come next.</p>
       </div>
       {large && <Large sheet={large} onClose={close}>{ways(large)}</Large>}
       <p className="zph-desk-note" role="status">{note}</p>

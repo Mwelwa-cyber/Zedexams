@@ -405,7 +405,9 @@ async function lookAtTeacher(page, size, base) {
   // The cards share one page: the longest of each part shows whether it holds.
   const long = (f) => SOUND_CARDS.reduce((a, c) => (f(c).length > f(a).length ? c : a)).id
   for (const id of new Set([long((c) => c.say), long((c) => c.mouth), long((c) => c.slip), long((c) => c.game[1]), long((c) => c.words), long((c) => c.big), 's', 'join-1'])) await visit(`teacher/sounds?card=${id}`, `card-${id}`)
-  for (const topic of SHEET_TOPICS) {
+  // The computer sees every topic; the other sizes one of each kind of sheet.
+  const kinds = (topic) => topic.sheets.map((s) => s.kind).join()
+  for (const topic of SHEET_TOPICS.filter((t, i) => size.name === 'computer' || SHEET_TOPICS.findIndex((o) => kinds(o) === kinds(t)) === i)) {
     await visit(`worksheets?topic=${topic.id}`, `worksheets-${topic.id}`)
   }
   await page.click('.zph-desk-look')
