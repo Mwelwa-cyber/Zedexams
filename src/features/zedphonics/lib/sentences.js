@@ -43,6 +43,14 @@ export const SENTENCES = Object.freeze({
   ff: ['The cat ran off the bed.'],
   ll: ['The bell is on the hill.'],
   zz: ['The bug can buzz.'],
+  bb: ['The rabbit is in the shed.'],
+  dd: ['This sock is odd.'],
+  gg: ['The hen has an egg.'],
+  mm: ['The sun is on the summit.'],
+  nn: ['The fat cat cannot run.'],
+  pp: ['The puppet has a red hat.'],
+  rr: ['The rabbit has a carrot.'],
+  tt: ['The kitten is on the bed.'],
   // Stage 4: blends.
   bl: ['The black block is big.'],
   cl: ['We clap in the club.'],
@@ -76,6 +84,7 @@ export const SENTENCES = Object.freeze({
   lt: ['The belt is on the bed.'],
   lp: ['Help the man get up.'],
   lf: ['The cup is on the shelf.'],
+  lk: ['The milk is in the cup.'],
   ld: ['I held the frog in my hand.'],
   ct: ['That is a fact.'],
   pt: ['The cat slept on my bed.'],
@@ -98,6 +107,9 @@ export const SENTENCES = Object.freeze({
   'o_e-more': ['The stove is hot.'],
   'u_e-oo': ['I can fix the flute.'],
   // Stage 6: vowel teams.
+  'e-he': ['He sat next to me.'],
+  'o-go': ['It is so cold.', 'We go up the hill.'],
+  'i-find': ['The child is kind.', 'I can find the frog.'],
   ee: ['I see a tree.', 'The chief is at the sea.'],
   ay: ['We play in the rain.', 'It is a wet day.'],
   ie: ['The pie is hot.', 'He has a red tie.'],
@@ -111,6 +123,7 @@ export const SENTENCES = Object.freeze({
   // Stage 7: r sounds.
   ar: ['The car is at the farm.', 'I can see a star.'],
   or: ['I eat corn with a fork.', 'This fork is for you.'],
+  oor: ['The cat is at the door.', 'We sat on the floor.'],
   er: ['The girl has a bird.', 'It is her turn.'],
   'er-end': ['My sister is at the river.'],
   // Stage 8: three letters, one sound.
@@ -141,6 +154,13 @@ export const SENTENCES = Object.freeze({
   'o-mother': ['My mother is at the farm.'],
   'or-worm': ['The bird has a worm.'],
   's-treasure': ['The treasure is in the box.'],
+  'a-baby': ['The baby is on the bed.'],
+  'u-music': ['We like the music.'],
+  's-nose': ['The dog has a big nose.'],
+  'se-horse': ['The horse is near the house.'],
+  'ch-school': ['The school is on the hill.'],
+  'ch-chef': ['The chef has a big hat.'],
+  'u-penguin': ['The penguin can swim.'],
 })
 
 /** "The" and "mat." as the words they are: the, mat. */

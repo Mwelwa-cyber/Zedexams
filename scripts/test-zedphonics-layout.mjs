@@ -518,7 +518,7 @@ async function lookAtTeacher(page, size, base) {
 }
 
 const PHOTOS = ['phone-upright', 'computer']
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough', 'pp', 'ch-chef', 'u-penguin'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut, puppet, parachute, penguin
 
 /**
  * One share of a size's screens: 'screens', 'teacher', or half of the lessons
