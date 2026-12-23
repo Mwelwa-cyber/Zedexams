@@ -367,6 +367,14 @@ included** — both routes are callables that append to `guardianLinkAudit`
 `guardianUnlinkRequests`; a readable claims collection would be a directory of
 minors indexed by their parents' email addresses).
 
+**A declined account is deleted after 30 days (2026-12).** The daily
+`deletionExecutionSweep` also runs `deletionFlow/guardianDeclineCore.js`
+(`test:guardian-decline-deletion`): it warns the team five days before
+`users.scheduledDeletionAt`, and deletes only when that warning was delivered
+at least four days earlier and the decline still stands on a fresh read. An
+account an admin suspended or soft-deleted after the decline is only asked about. An
+admin keeps the account with Restore account on `/admin/users/:id`.
+
 **Entitlement cascades; unlinking does not revoke.** A confirmed payment on a
 guardian unlocks every approved-linked learner to the same expiry
 (`guardianEntitlement.js`, called post-commit from `subscriptionActivation` —

@@ -107,7 +107,7 @@ export default function AdminUserProfile() {
     setBusy(true)
     try {
       await adminSetUserStatus({ uid: userId, status: target, reason })
-      setProfile(p => ({ ...p, status: target, suspendReason: reason }))
+      setProfile(p => ({ ...p, status: target, suspendReason: reason, ...(target === 'active' ? { scheduledDeletionAt: null } : {}) }))
       setPendingStatus(null)
     } catch (e) {
       toast.error(`Could not update status: ${e.message || e}`)
@@ -174,6 +174,9 @@ export default function AdminUserProfile() {
             {profile.suspendedAt && (
               <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">Suspended</dt><dd className="font-bold theme-text">{fmt(profile.suspendedAt)} — {profile.suspendReason || '(no reason)'}</dd></div>
             )}
+            {profile.scheduledDeletionAt && (
+              <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">A guardian declined this account</dt><dd className="font-bold text-danger">It will be deleted after {fmt(profile.scheduledDeletionAt)}. Restore the account to keep it.</dd></div>
+            )}
           </dl>
         </Card>
 
@@ -185,7 +188,7 @@ export default function AdminUserProfile() {
             </p>
           )}
           <div className="flex flex-col gap-2">
-            {status !== 'suspended' && status !== 'deleted' ? (
+            {status !== 'suspended' && status !== 'deleted' && !profile.scheduledDeletionAt ? (
               <Button variant="secondary" onClick={() => changeStatus('suspended')} disabled={busy || isSelf}>Suspend account</Button>
             ) : (
               <Button variant="primary" onClick={() => changeStatus('active')} disabled={busy || isSelf}>Restore account</Button>

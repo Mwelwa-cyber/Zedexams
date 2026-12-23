@@ -208,7 +208,7 @@ test('user self-update blocklist itself holds the lifetime + trial fields', () =
   for (const f of ['subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry', 'premium', 'subscriptionExpiry',
     // The suspension a guardian's decline writes. Self-writable, a declined
     // learner could clear the record of it.
-    'status', 'suspended', 'suspendedReason', 'scheduledDeletionAt']) {
+    'status', 'suspended', 'suspendedReason', 'scheduledDeletionAt', 'declineDeletionWarning']) {
     assert(list.includes(`'${f}'`), `user self-update blocklist is missing '${f}'`)
   }
 })
