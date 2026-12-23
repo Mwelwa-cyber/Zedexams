@@ -655,6 +655,18 @@
 .zph-card-ways .is-main { grid-column: 1 / -1; }
 .zph-card-ways .zph-desk-go { min-height: 52px; }
 
+/* The phonics notes: a list in groups, and one note in boxes. */
+.zph-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 14px; }
+.zph-notes ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.zph-notes li + li { border-top: 1px solid var(--zt-line); }
+.zph-notes a { min-height: 48px; padding: 8px 0; color: var(--zt-text); font-size: 16px; line-height: 1.3; font-weight: 600; text-decoration: none; display: flex; align-items: center; }
+.zph-notes a:hover { color: var(--zt-accent-text); }
+.zph-card-facts > section > * + p, .zph-card-facts .zph-guide-step + .zph-guide-step, .zph-note-table { margin-top: 10px; }
+.zph-card-facts > section > h2 + p { margin-top: 0; }
+.zph-card-facts > .is-wide { grid-column: 1 / -1; }
+.zph-note-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.zph-note-table th, .zph-note-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--zt-line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+
 /* My class: each child on a line, with the sound and the level. */
 .zph-desk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .zph-desk-top > div { flex: 1 1 240px; min-width: 0; }

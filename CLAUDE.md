@@ -785,7 +785,9 @@ and 2: read each sentence, see the picture, then find each missing last word.
 - **For teachers.** `/teacher` leads to the guide (nine short parts,
   `lib/teacher/guideParts.js`), a card on how to teach each sound
   (`soundCards.js`, 132 of them) and the worksheets, and all but the worksheet
-  downloads are free. Nothing a teacher opens is locked. `?for=class` on a
+  downloads are free. The guide also holds 38 phonics notes for a teacher who has
+  never studied phonics (`phonicsNotes.js`, `PhonicsNotes.jsx`, at `?note=`).
+  Nothing a teacher opens is locked. `?for=class` on a
   lesson, the alphabet or the stories shows it to a class: nothing is saved,
   and leaving goes back to the teacher. A long vowel is "its long sound", never
   "its name".

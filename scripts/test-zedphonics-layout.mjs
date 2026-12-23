@@ -439,6 +439,8 @@ async function lookAtTeacher(page, size, base) {
   await visit('teacher/guide?part=break', 'guide-break')
   await page.click('.zph-guide-try .is-main')
   await look('guide-apart')
+  // The list, a plain note, the two with a table and the longest one.
+  for (const id of ['all', 'blending', 'rules', 'order', 'home-language']) await visit(`teacher/guide?note=${id}`, `note-${id}`)
   for (let n = 1; n <= 9; n += 1) await visit(`teacher/sounds?stage=${n}`, `sounds-${n}`)
   await visit('teacher/sounds?show=1&stage=2', 'sounds-show')
   // The cards share one page: the longest of each part shows whether it holds.
