@@ -23,6 +23,7 @@ const {getStorage} = require("firebase-admin/storage");
 const PDFDocument = require("pdfkit");
 // nodemailer is required lazily in getTransporter() — see the note there.
 const crypto = require("node:crypto");
+const {getPlan} = require("./plans");
 const {supportMailHeaders} = require("./mailIdentity");
 
 const {
@@ -267,6 +268,8 @@ async function emitInvoice({payment, plan, senderEmail, senderPassword}) {
       number,
       planId: plan.id,
       planName: plan.name,
+      // Kept so a regenerated receipt says what a top-up bought.
+      ...(plan.kind === "topup" ? {planKind: "topup", credits: plan.credits || 1} : {}),
       amount: payment.amount,
       currency: payment.currency,
       provider: payment.provider || "mtn_momo",
@@ -379,6 +382,9 @@ async function resendInvoiceEmail({invoiceId, senderEmail, senderPassword, reque
       id: invoice.planId,
       name: invoice.planName || invoice.planId || "Subscription",
       durationDays: 30,
+      // Top-up receipts written before planKind existed are known by their id.
+      kind: invoice.planKind || (getPlan(invoice.planId) || {}).kind || null,
+      credits: invoice.credits || 1,
     };
     const issuedAtMs = invoice.issuedAt?.toMillis ? invoice.issuedAt.toMillis() : Date.now();
     pdfBuffer = await buildInvoicePdf({

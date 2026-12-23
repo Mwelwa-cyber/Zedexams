@@ -121,6 +121,40 @@ ok("free teacher (no expiry) → not an upgrade, full price applies",
   ok("falls back to subscriptionExpiry for the days-left calc", q.isUpgrade && q.daysRemaining === 15);
 }
 
+// ── resolveTermEnd: full-price purchases that change teacher tier ─────────
+{
+  const {resolveTermEnd, projectRenewalDate} = require("./subscriptionUpgrade");
+  const days = (d) => (d.getTime() - NOW.getTime()) / (24 * 60 * 60 * 1000);
+  const onPlan = (teacherPlan, subscriptionPlan, left) => ({
+    teacherPlan, subscriptionPlan, subscriptionExpiry: inDays(left), teacherPlanExpiresAt: inDays(left),
+  });
+
+  // 300 days of Pro Yearly (K590/365 a day) are worth ~98 days of Max Monthly.
+  const proYear = onPlan("pro", "pro_yearly", 300);
+  const maxEnd = days(resolveTermEnd({user: proYear, planId: "max_monthly", days: 30, now: NOW}));
+  const carried = 300 * dailyRate(getPlan("pro_yearly")) / dailyRate(getPlan("max_monthly"));
+  ok("Pro Yearly → Max Monthly does not turn the Pro year into Max", maxEnd < 130);
+  ok("…and carries the unused Pro days over at their value", Math.abs(maxEnd - (30 + carried)) < 0.01);
+  ok("the checkout promises exactly the date the activation delivers",
+      projectRenewalDate(proYear, "max_monthly", NOW).getTime() ===
+      resolveTermEnd({user: proYear, planId: "max_monthly", days: 30, now: NOW}).getTime());
+
+  // The other direction keeps its value too: 20 Max days are worth ~50 Pro days.
+  const down = days(resolveTermEnd({user: onPlan("max", "max_monthly", 20), planId: "pro_monthly", days: 30, now: NOW}));
+  ok("Max → Pro never costs the buyer value", Math.abs(down - (30 + 20 * 149 / 59)) < 0.01);
+
+  ok("same tier, new cadence still stacks day for day",
+      days(resolveTermEnd({user: onPlan("pro", "pro_monthly", 10), planId: "pro_yearly", days: 365, now: NOW})) === 375);
+  ok("a learner renewal still stacks day for day",
+      days(resolveTermEnd({user: {subscriptionPlan: "monthly", subscriptionExpiry: inDays(10)}, planId: "weekly", days: 7, now: NOW})) === 17);
+  ok("a live tier with a learner subscriptionPlan is priced as that tier",
+      days(resolveTermEnd({
+        user: {...onPlan("pro", "monthly", 30)}, planId: "max_yearly", days: 365, now: NOW,
+      })) < 395);
+  ok("a lapsed plan carries nothing",
+      days(resolveTermEnd({user: onPlan("pro", "pro_yearly", -1), planId: "max_monthly", days: 30, now: NOW})) === 30);
+}
+
 // ── projectRenewalDate (checkout's promised date must match activation) ───
 {
   const {projectRenewalDate} = require("./subscriptionUpgrade");

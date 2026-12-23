@@ -15,6 +15,7 @@ import {
 import { getUpgradeQuote } from '../../../utils/lenco'
 import { capture } from '../../../utils/analytics'
 import { checkoutRefusalMessage } from '../lib/checkoutRefusal'
+import useCheckoutDialog from '../lib/useCheckoutDialog'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 
@@ -47,14 +48,14 @@ const PORTAL_COPY = {
 }
 
 const PLAN_BORDER = {
-  weekly: 'border-amber-400 bg-amber-50',
-  monthly: 'border-green-400 bg-green-50',
-  pro_monthly: 'border-orange-400 bg-orange-50',
-  pro_yearly: 'border-orange-400 bg-orange-50',
-  max_monthly: 'border-blue-500 bg-blue-50',
-  max_yearly: 'border-blue-500 bg-blue-50',
+  weekly: 'border-amber-400 soft-tint-orange',
+  monthly: 'border-green-400 soft-tint-green',
+  pro_monthly: 'border-orange-400 soft-tint-orange',
+  pro_yearly: 'border-orange-400 soft-tint-orange',
+  max_monthly: 'border-blue-500 soft-tint-blue',
+  max_yearly: 'border-blue-500 soft-tint-blue',
 }
-const FALLBACK_BORDER = 'border-orange-400 bg-orange-50'
+const FALLBACK_BORDER = 'border-orange-400 soft-tint-orange'
 
 function formatExpiry(value) {
   if (!value) return null
@@ -120,6 +121,13 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
   }, [alreadyActive, loadProducts])
 
   const busy = phase === 'purchasing' || phase === 'verifying' || phase === 'restoring'
+  const { dialogProps, leavePrompt } = useCheckoutDialog({
+    label: copy.title,
+    onClose,
+    inProgress: phase === 'purchasing' || phase === 'verifying',
+    leaveMessage: 'If Google Play completes your purchase, your plan opens by itself. No need to buy again.',
+    view: phase,
+  })
   const selectedProduct = products.find((p) => p.planId === selectedPlanId) || null
 
   async function runVerify(source) {
@@ -158,6 +166,18 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
         })
         setPhase('error')
         capture('play_purchase_refused', { planId: selectedPlanId, stage: 'verify', reason: result.reason || '' })
+        return
+      }
+      // cross_rail_conflict: a plan bought on the website is still running, so
+      // the server did not add this one. Retrying cannot change that, and the
+      // server's message says what happens to the money.
+      if (result.status === 'cross_rail_conflict') {
+        setError({
+          kind: 'refused',
+          message: result.message || 'You already have a plan paid for on the ZedExams website. Please contact support about this payment.',
+        })
+        setPhase('error')
+        capture('play_purchase_refused', { planId: selectedPlanId, stage: 'verify', reason: result.reason || 'cross_rail_conflict' })
         return
       }
       setError({ kind: 'verify', message: '' })
@@ -283,8 +303,9 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
   const successExpiry = formatExpiry(purchaseRef.current?.expiryTime)
 
   return (
+    <>
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in">
+      <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in outline-none">
         <div className="bg-gradient-to-r from-yellow-400 to-orange-400 p-5 text-center relative shrink-0">
           <button
             type="button"
@@ -495,5 +516,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
         </div>
       </div>
     </div>
+    {leavePrompt}
+    </>
   )
 }

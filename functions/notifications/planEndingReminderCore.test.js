@@ -96,6 +96,26 @@ ok("teacher trial → nothing (it has its own email)",
 ok("teacher on Free → nothing",
     resolvePlanEndingReminders({uid: "t1", data: teacher({teacherPlan: "free"}), nowMs: NOW}).length === 0);
 
+// What subscriptionActivation.js really writes for a bought teacher plan: the
+// premium flags and subscriptionExpiry as well as the teacher fields.
+const boughtTeacher = (plan, extra = {}) => teacher({
+  premium: true, isPremium: true, subscriptionStatus: "active", paymentStatus: "active",
+  subscriptionPlan: plan, teacherPlan: plan.split("_")[0],
+  subscriptionExpiry: ts(endsOn(3)), teacherPlanExpiresAt: ts(endsOn(3)), ...extra,
+});
+for (const plan of ["pro_monthly", "pro_yearly", "max_monthly", "max_yearly"]) {
+  r = resolvePlanEndingReminders({uid: "t1", data: boughtTeacher(plan), nowMs: NOW});
+  ok(`${plan} → one reminder, the teacher one`, r.length === 1 && r[0].kind === "teacher");
+}
+ok("a teacher plan already reminded today gets no learner email instead",
+    resolvePlanEndingReminders({uid: "t1", data: boughtTeacher("max_monthly", {
+      planEndingRemindersSent: {teacher_20261217_d3: ts(NOW)},
+    }), nowMs: NOW}).length === 0);
+ok("a teacher who also bought a learner plan still gets that reminder",
+    resolvePlanEndingReminders({uid: "t1", data: boughtTeacher("max_monthly", {
+      subscriptionPlan: "monthly", teacherPlanExpiresAt: ts(endsOn(20)),
+    }), nowMs: NOW}).map((x) => x.kind).join() === "learner");
+
 // ── planEndingLogEntry ────────────────────────────────────────────────────
 ok("log entry: sent to self", JSON.stringify(planEndingLogEntry({status: "sent"})) ===
     JSON.stringify({status: "sent", to: "self"}));

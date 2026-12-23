@@ -108,13 +108,52 @@ function quoteUpgradeForUser(user, toPlanId, now = new Date()) {
   return {...computeUpgradeQuote({fromPlan, toPlan, expiry, now}), fromPlanId, toPlanId};
 }
 
+// The plan the user's unused days were bought on, when it is a teacher plan:
+// the live teacher tier if there is one, else what the subscription names.
+// null for a learner plan or no plan, whose days are simply stacked.
+function paidTeacherPlanId(user, now) {
+  const subPlan = planTier(user?.subscriptionPlan) ? user.subscriptionPlan : null;
+  const tier = ({pro: "pro", individual: "pro", max: "max", school: "max"})[user?.teacherPlan];
+  const tierEnds = toDate(user?.teacherPlanExpiresAt);
+  if (tier && (!tierEnds || tierEnds > now) && planTier(subPlan) !== tier) return `${tier}_monthly`;
+  return subPlan;
+}
+
+/**
+ * When a full-price purchase of `planId` runs to. The ONE place this is
+ * worked out: the checkout quote (projectRenewalDate), the activation of a
+ * confirmed payment and the admin grant all call it, so the date promised is
+ * the date delivered.
+ *
+ *  - Same tier (or a learner plan): the new days go on the end of what is
+ *    already paid for. Nothing active: they start now.
+ *  - A different teacher tier: a fresh term from now, plus the unused days
+ *    carried over at their VALUE. Adding them day for day let a teacher with
+ *    ten months of Pro pay for one month of Max and hold Max for all eleven;
+ *    dropping them would take away days they paid for.
+ *
+ * The same-cadence Pro → Max step never reaches here. It is charged as a
+ * prorated difference and keeps its renewal date (quoteUpgradeForUser).
+ */
+function resolveTermEnd({user, planId, days, now = new Date()}) {
+  const termMs = Number(days) * DAY;
+  const current = toDate(user?.subscriptionExpiry) || toDate(user?.teacherPlanExpiresAt);
+  if (!current || current.getTime() <= now.getTime()) return new Date(now.getTime() + termMs);
+
+  const toTier = planTier(planId);
+  const fromPlanId = toTier ? paidTeacherPlanId(user, now) : null;
+  if (!fromPlanId || planTier(fromPlanId) === toTier) return new Date(current.getTime() + termMs);
+
+  const unusedMs = current.getTime() - now.getTime();
+  const carriedMs = unusedMs * dailyRate(getPlan(fromPlanId)) / dailyRate(getPlan(planId));
+  return new Date(now.getTime() + termMs + Math.round(carriedMs));
+}
+
 /**
  * Project the renewal/expiry date a successful purchase of `toPlanId` would
- * produce for this user — mirrors subscriptionActivation's grant logic so the
- * checkout can promise a date the activation will actually deliver: a
- * prorated upgrade keeps the current expiry (no days added); anything else
- * stacks a fresh durationDays onto the current expiry while it's still
- * active, otherwise onto now. Returns null for plans with no duration
+ * produce for this user, so the checkout promises a date the activation will
+ * actually deliver: a prorated upgrade keeps the current expiry (no days
+ * added); anything else is resolveTermEnd, which activation uses too. Returns null for plans with no duration
  * (top-ups). Referral bonus days are granted at activation and are NOT
  * included here.
  */
@@ -123,9 +162,7 @@ function projectRenewalDate(user, toPlanId, now = new Date()) {
   if (!plan || !Number(plan.durationDays)) return null;
   const quote = quoteUpgradeForUser(user, toPlanId, now);
   if (quote.isUpgrade) return quote.expiry;
-  const current = toDate(user?.teacherPlanExpiresAt || user?.subscriptionExpiry);
-  const base = current && current.getTime() > now.getTime() ? current : now;
-  return new Date(base.getTime() + Number(plan.durationDays) * DAY);
+  return resolveTermEnd({user, planId: toPlanId, days: plan.durationDays, now});
 }
 
 module.exports = {
@@ -138,4 +175,5 @@ module.exports = {
   resolveCurrentProPlanId,
   quoteUpgradeForUser,
   projectRenewalDate,
+  resolveTermEnd,
 };

@@ -6,6 +6,7 @@ import { activateExistingTeacherTrialOffer } from '../services/existingTeacherTr
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
 import { Sparkles, ArrowRight, CheckCircleIcon, Clock, RotateCw, X } from '../../../shared/components/icons'
+import './teacherTrialOfferCard.css'
 
 // Session-scoped, exactly like UsageReminderBanner/RenewalBanner's own
 // dismiss keys — never Firestore, and never read by anything that decides
@@ -148,7 +149,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
   }
 
   const wrapperClass =
-    `rounded-[20px] border p-5 sm:p-6 shadow-sm ${className}`
+    `teacher-trial-card rounded-[20px] border p-5 sm:p-6 shadow-sm ${className}`
 
   if (isActive) {
     const liveExpiryMs = toDate(userProfile.teacherTrialEndsAt)?.getTime()
@@ -163,7 +164,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         <section
           role="status"
           aria-label="Teacher Pro trial"
-          className={`flex items-center gap-3 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] px-3.5 py-2.5 ${className}`}
+          className={`teacher-trial-card flex items-center gap-3 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] px-3.5 py-2.5 ${className}`}
         >
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#C65A24] text-white">
             <Icon as={Sparkles} size="sm" strokeWidth={2.1} />

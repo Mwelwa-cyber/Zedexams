@@ -23,6 +23,7 @@
 const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
 
 const {getPlan} = require("./plans");
+const {resolveTermEnd} = require("./subscriptionUpgrade");
 
 function toDate(value) {
   if (!value) return null;
@@ -207,7 +208,7 @@ async function activateSubscriptionFromPayment({
       });
       activated = true;
       isTopUp = true;
-      planForInvoice = {id: pay.planId, name: plan.name, durationDays: 0};
+      planForInvoice = {id: pay.planId, name: plan.name, durationDays: 0, kind: plan.kind, credits};
       payloadForInvoice = {
         id: paymentId,
         amount: pay.amountZMW,
@@ -235,10 +236,12 @@ async function activateSubscriptionFromPayment({
     //    time the webhook lands — so a late-arriving upgrade can't mint a full
     //    month for a near-zero price. Falls back to the live expiry, then to
     //    now, when the captured date is absent (pre-field payments).
-    //  • Early renewal of an active sub: stack onto the days already paid for.
-    //  • Otherwise (new / expired): start a fresh period from today.
+    //  • Everything else: resolveTermEnd — an early renewal stacks onto the
+    //    days already paid for, a change of teacher tier carries the unused
+    //    days over at their value, a new / expired sub starts from today. The
+    //    checkout quote uses the same function, so the date promised is the
+    //    date delivered.
     const currentExpiry = toDate(user.subscriptionExpiry) || toDate(user.teacherPlanExpiresAt);
-    const hasActiveExpiry = !!currentExpiry && currentExpiry > new Date();
     const isUpgrade = pay.isUpgrade === true;
 
     // Provider-authoritative expiry (Google Play): the store owns the
@@ -259,9 +262,7 @@ async function activateSubscriptionFromPayment({
       invoiceDays = Number(plan.durationDays || 30);
     } else {
       const days = Number(plan.durationDays || 30);
-      const baseDate = hasActiveExpiry ? currentExpiry : new Date();
-      expiry = new Date(baseDate);
-      expiry.setDate(expiry.getDate() + days);
+      expiry = resolveTermEnd({user, planId: pay.planId, days, now: new Date()});
       invoiceDays = days;
     }
 
@@ -298,6 +299,13 @@ async function activateSubscriptionFromPayment({
       subscriptionGrantedByGuardian: guardianPayment ?
         pay.userId : FieldValue.delete(),
     };
+    // Paying again ends an earlier "stop at the end of the period", which was
+    // about the period before. Left on, the new plan would never be reminded.
+    // Not for Google Play: its renewals arrive here without anyone choosing.
+    if (user.cancelAtPeriodEnd === true && pay.provider !== "google_play") {
+      userUpdate.cancelAtPeriodEnd = false;
+      userUpdate.cancelAtPeriodEndReason = FieldValue.delete();
+    }
     if (pay.phoneNumber) {
       userUpdate.subscriptionPhoneNumber = pay.phoneNumber;
     }

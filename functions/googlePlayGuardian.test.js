@@ -46,6 +46,7 @@ const makeRef = (col, id) => ({
   id,
   get: async () => snapFor(col, id),
   update: async (data) => { store[k(col, id)] = {...(store[k(col, id)] || {}), ...data}; },
+  set: async (data) => { store[k(col, id)] = {...data}; },
 });
 const db = {
   collection: (col) => ({
@@ -134,6 +135,7 @@ let subAckCalls = [];
 let productAckCalls = [];
 let productFetches = [];
 let subFetches = [];
+let alerts = [];
 
 function reset() {
   store = {};
@@ -142,6 +144,7 @@ function reset() {
   productAckCalls = [];
   productFetches = [];
   subFetches = [];
+  alerts = [];
   store[`users/${PARENT}`] = {displayName: "Grace Banda", email: "g@x.zm", role: "parent"};
   store[`users/${CHILD}`] = {displayName: "Mutinta Banda", role: "student"};
 }
@@ -173,6 +176,7 @@ async function run({
     fetchProduct: async (args) => { productFetches.push(args); return product; },
     acknowledge: async (args) => { subAckCalls.push(args); },
     acknowledgeOneTime: async (args) => { productAckCalls.push(args); },
+    sendAlert: async (args) => { alerts.push(args); return {delivered: true}; },
   });
 }
 
@@ -327,6 +331,24 @@ async function run({
   ok("refused grant never activates", activateCalls.length === 0);
   ok("refused grant is NOT acknowledged (so Google auto-refunds it)",
       subAckCalls.length === 0 && productAckCalls.length === 0);
+
+  ok("a first purchase Google refunds by itself pages nobody", alerts.length === 0 && r.autoRefund === true);
+
+  // A RENEWAL was acknowledged when it was first bought, so Google keeps the
+  // money: a person has to refund it, and must be told exactly once.
+  const live = store[`users/${PARENT}`];
+  reset();
+  store[`users/${PARENT}`] = live;
+  r = await run({productId: MONTHLY, sub: subBody({acked: true})});
+  ok("an acknowledged renewal is refused and does not promise a refund",
+      r.status === "cross_rail_conflict" && r.autoRefund === false && !/refunds it automatically/.test(r.message));
+  ok("ops is told, with the order to refund",
+      alerts.length === 1 && alerts[0].lines.some((l) => l.includes("GPA.SUB-1")));
+  ok("the alert never carries the purchase token", !JSON.stringify(alerts).includes("tok-1"));
+  await run({productId: MONTHLY, sub: subBody({acked: true})});
+  ok("re-verifying the same period on the next app open does not page again", alerts.length === 1);
+  await run({productId: MONTHLY, sub: subBody({acked: true, expiryMs: FUT + 30 * 24 * 3600 * 1000})});
+  ok("the next period's renewal does", alerts.length === 2);
 
   // The same guard has to see a live plan on the CHILD, since a guardian
   // purchase credits the child and that is where a web plan would sit.

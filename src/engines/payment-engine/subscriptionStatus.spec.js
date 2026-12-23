@@ -73,6 +73,18 @@ describe('resolveSubscriptionStatus — learner audience', () => {
     expect(s.shouldRemind).toBe(false)
   })
 
+  it('a learner who pays during the free trial is Pro, not Trial', () => {
+    const trialEnds = new Date('2026-07-07T12:00:00Z')
+    const s = at(
+      { role: 'learner', premium: true, subscriptionStatus: 'active', subscriptionPlan: 'monthly',
+        subscriptionExpiry: future, learnerTrialEndsAt: trialEnds },
+      AUDIENCE.LEARNER,
+    )
+    expect(s.status).toBe(SUB_STATUS.PRO)
+    expect(s.expiry).toEqual(future)
+    expect(at({ role: 'learner', learnerTrialEndsAt: trialEnds }, AUDIENCE.LEARNER).status).toBe(SUB_STATUS.TRIAL)
+  })
+
   it('super admins are always Pro (admin plan), never reminded', () => {
     const s = at({ role: 'admin' }, AUDIENCE.LEARNER)
     expect(s.status).toBe(SUB_STATUS.PRO)

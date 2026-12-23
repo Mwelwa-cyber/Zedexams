@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 import UpgradeModal from './UpgradeModal'
 import { getUpgradeQuote, initiateLencoPayment, pollLencoStatus } from '../../../utils/lenco'
 import { resolveInvoicePdfUrl } from '../../../utils/invoices'
@@ -552,5 +553,50 @@ describe('Lenco checkout step — an under-18 learner pays with a parent\'s numb
     await waitFor(() => expect(getUpgradeQuote).toHaveBeenCalled())
     expect(screen.getByText('Mobile money number')).toBeInTheDocument()
     expect(screen.queryByText(/parent/i)).toBeNull()
+  })
+})
+
+describe('Escape and Android back', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    __resetBackHandlers()
+    mockAuth.profile = { role: 'teacher', email: 'teacher@example.zm' }
+    getUpgradeQuote.mockResolvedValue({ ...QUOTE })
+  })
+
+  function open() {
+    const onClose = vi.fn()
+    render(<UpgradeModal portal="teacher" planIds={['pro_monthly']} defaultPlanId="pro_monthly" onClose={onClose} />)
+    return onClose
+  }
+
+  it('back closes the window instead of leaving the page', () => {
+    const onClose = open()
+    expect(handleBackPress()).toBe(true)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before leaving a running payment, on every press', async () => {
+    initiateLencoPayment.mockResolvedValue({ paymentId: 'p1', status: 'pending' })
+    pollLencoStatus.mockImplementation(() => new Promise(() => {}))
+    const onClose = open()
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.change(phoneInput(), { target: { value: '0977740465' } })
+    fireEvent.click(payButton())
+    await screen.findByText('Check your phone')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByText('Leave this payment?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }))
+    expect(screen.queryByText('Leave this payment?')).toBeNull()
+
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.getByText('Leave this payment?')).toBeInTheDocument()
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.queryByText('Leave this payment?')).toBeNull()
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

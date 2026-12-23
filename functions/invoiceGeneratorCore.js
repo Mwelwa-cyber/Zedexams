@@ -14,6 +14,8 @@
  * formatting here without an owner decision.
  */
 
+const {lusakaDayString} = require("./lusakaTime");
+
 const COMPANY_NAME = "ZedExams";
 const COMPANY_TAGLINE = "Zambian CBC exam prep";
 const COMPANY_EMAIL = "support@zedexams.com";
@@ -30,6 +32,8 @@ function fmtDate(d) {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    // Cloud Functions run in UTC, where it is still yesterday until 02:00.
+    timeZone: "Africa/Lusaka",
   });
 }
 
@@ -38,12 +42,9 @@ function shortInvoiceNumber(paymentId) {
   // The payment id alone is 36 chars (uuid) which looks ugly on a
   // PDF; this preserves a one-to-one mapping while reading better
   // for humans.
-  const today = new Date();
-  const y = today.getUTCFullYear();
-  const m = String(today.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(today.getUTCDate()).padStart(2, "0");
+  const day = lusakaDayString().replace(/-/g, "");
   const tail = String(paymentId || "").replace(/-/g, "").slice(0, 6).toUpperCase();
-  return `ZE-${y}${m}${d}-${tail}`;
+  return `ZE-${day}-${tail}`;
 }
 
 /** Storage location of the generated receipt PDF. */
@@ -51,8 +52,30 @@ function invoiceStoragePath(userId, paymentId) {
   return `invoices/${userId}/${paymentId}.pdf`;
 }
 
+/**
+ * What a top-up bought: "1 extra AI generation". Null for a subscription. A
+ * top-up is a one-off credit, so its receipt names no plan and no days.
+ */
+function topUpLabel(plan) {
+  if (plan.kind !== "topup") return null;
+  const credits = Math.max(1, Number(plan.credits) || 1);
+  return `${credits} extra AI generation${credits === 1 ? "" : "s"}`;
+}
+
+/** "Your Premium subscription is active for 30 days.", as text or HTML. */
+function purchaseSentence(plan, strong = (s) => s) {
+  const topUp = topUpLabel(plan);
+  if (topUp) {
+    const verb = topUp.endsWith("s") ? "have" : "has";
+    return `${strong(topUp)} ${verb} been added to your account.`;
+  }
+  return `Your ${strong(plan.name)} subscription is active for ${strong(`${plan.durationDays} days`)}.`;
+}
+
 /** The two description lines printed in the PDF's line-items table. */
 function invoiceDescriptionLines({plan, invoice}) {
+  const topUp = topUpLabel(plan);
+  if (topUp) return [topUp, `added to your account ${fmtDate(invoice.issuedAtMs)}`];
   return [
     `${plan.name} subscription`,
     `${plan.durationDays} days · activated ${fmtDate(invoice.issuedAtMs)}`,
@@ -93,7 +116,7 @@ function buildReceiptEmailContent({user, plan, payment, number}) {
     text: [
       `Hi${user.displayName ? ` ${user.displayName}` : ""},`,
       "",
-      `Thanks for your payment. Your ${plan.name} subscription is active for ${plan.durationDays} days.`,
+      `Thanks for your payment. ${purchaseSentence(plan)}`,
       "",
       `Invoice: ${number}`,
       `Amount:  ${fmtMoney(payment.amount, payment.currency)}`,
@@ -103,7 +126,7 @@ function buildReceiptEmailContent({user, plan, payment, number}) {
       "— ZedExams",
     ].join("\n"),
     html: `<p>${htmlGreeting(user)}</p>
-<p>Thanks for your payment. Your <strong>${plan.name}</strong> subscription is active for <strong>${plan.durationDays} days</strong>.</p>
+<p>Thanks for your payment. ${purchaseSentence(plan, (s) => `<strong>${s}</strong>`)}</p>
 <p><strong>Invoice:</strong> ${number}<br />
 <strong>Amount:</strong> ${fmtMoney(payment.amount, payment.currency)}</p>
 <p>Your receipt is attached as a PDF.</p>

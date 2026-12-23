@@ -14,6 +14,8 @@
  * (serverTimestamp / Timestamp) around these plain values.
  */
 
+const {resolveTermEnd} = require("./subscriptionUpgrade");
+
 /**
  * Map a plan id onto the teacher studio tier the usage meter reads
  * (users.teacherPlan — a SEPARATE axis from subscriptionPlan/premium).
@@ -53,6 +55,68 @@ function computeExpiry(now, durationDays) {
   const d = new Date(now);
   d.setDate(d.getDate() + durationDays);
   return d;
+}
+
+function toDate(value) {
+  if (!value) return null;
+  const d = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * The expiry a manually confirmed payment earns. The same rule as the
+ * automatic path (subscriptionActivation.js), so a missed webhook never costs
+ * the buyer days they already paid for:
+ *  - a Pro → Max upgrade paid only the prorated difference, so it keeps the
+ *    renewal date captured when it was quoted and adds no fresh period;
+ *  - a payment carrying the store's own renewal date (Google Play) is pinned
+ *    to it;
+ *  - anything else is resolveTermEnd (subscriptionUpgrade.js): an early renewal
+ *    stacks onto the days still left, a change of teacher tier carries the
+ *    unused days over at their value, a lapsed plan starts from now.
+ * Mirrored by confirmPayment in src/hooks/firestore/adminData.js.
+ */
+function resolveConfirmExpiry({user, pay, now, durationDays}) {
+  const current = toDate(user && user.subscriptionExpiry) || toDate(user && user.teacherPlanExpiresAt);
+  const storeExpiry = toDate(pay && pay.grantExpiryAt);
+  if (storeExpiry) return storeExpiry;
+  if (pay && pay.isUpgrade === true) {
+    return toDate(pay.intendedExpiry) || current || new Date(now);
+  }
+  return resolveTermEnd({user, planId: pay && (pay.planId || pay.plan), days: durationDays, now});
+}
+
+const TIER_RANK = {pro: 1, max: 2};
+
+/**
+ * A lifetime account has no end date, and every reader treats a date on it as
+ * an end. So a dated grant or a confirmed payment must not write one: "give
+ * them 7 more days" would otherwise END a lifetime plan in 7 days. Drops the
+ * dates (and a teacher tier no better than the endless one already held) from
+ * the fields about to be written. Taking a lifetime plan away is Revoke.
+ */
+function preserveLifetime(user, fields) {
+  if (!user || user.subscriptionLifetime !== true || user.subscriptionExpiry) return fields;
+  const out = {...fields, subscriptionExpiry: null};
+  const endlessTier = user.teacherPlanExpiresAt ? 0 : TIER_RANK[user.teacherPlan] || 0;
+  if (fields.teacherPlan && endlessTier >= TIER_RANK[fields.teacherPlan]) {
+    delete out.teacherPlan;
+    delete out.teacherPlanExpiresAt;
+  }
+  return out;
+}
+
+const TEACHER_PLAN_REQUIRED_MESSAGE =
+  "This is a teacher account. Choose a Teacher Pro or Max plan. A learner plan does not open the studios.";
+
+/**
+ * A learner plan on a teacher account sets the premium flags but no
+ * `teacherPlan`, which is the only field the studios read — so the grant would
+ * report success and change nothing for the teacher. Returns the reason to
+ * refuse it, or null.
+ */
+function grantPlanProblem(role, planId) {
+  return role === "teacher" && !teacherTierForPlan(planId) ? TEACHER_PLAN_REQUIRED_MESSAGE : null;
 }
 
 /**
@@ -170,6 +234,9 @@ module.exports = {
   teacherTierForPlan,
   resolveDurationDays,
   computeExpiry,
+  resolveConfirmExpiry,
+  preserveLifetime,
+  grantPlanProblem,
   buildActivationFields,
   buildRevokeFields,
 };

@@ -9,7 +9,7 @@
  *
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useFocusTrap from '../../../hooks/useFocusTrap'
 import AdultUnlockSheet from './AdultUnlockSheet'
 
@@ -23,7 +23,8 @@ import AdultUnlockSheet from './AdultUnlockSheet'
 // eslint-disable-next-line no-unused-vars
 export default function ContextualUnlockSheet({ gate, route, context = {}, onClose }) {
   const panelRef = useRef(null)
-  useFocusTrap(panelRef, { active: true, onEscape: onClose })
+  const [checkingOut, setCheckingOut] = useState(false)
+  useFocusTrap(panelRef, { active: !checkingOut, onEscape: onClose })
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -48,7 +49,7 @@ export default function ContextualUnlockSheet({ gate, route, context = {}, onClo
         aria-hidden="true"
       />
       <div ref={panelRef} className="relative w-full max-w-sm animate-scale-in">
-        <Variant gate={gate} context={context} onClose={onClose} />
+        <Variant gate={gate} context={context} onClose={onClose} onCheckoutChange={setCheckingOut} />
       </div>
     </div>
   )

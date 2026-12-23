@@ -42,7 +42,7 @@
  * No Firestore, no clock of its own — `nowMs` is always passed in.
  */
 
-const {guardianUidFor} = require("./subscriptionExpiryReminderCore");
+const {guardianUidFor, renewalReminderUnwanted} = require("./subscriptionExpiryReminderCore");
 const {normalizeTeacherPlan} = require("../teacherTools/teacherPlans");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -111,16 +111,24 @@ function hasActiveLearnerFlag(data) {
 function resolvePlanEndingReminders({uid, data, nowMs} = {}) {
   if (!uid || !data || typeof data !== "object") return [];
   if (data.role === "admin" || data.role === "superAdmin") return [];
-  if (data.cancelAtPeriodEnd === true) return [];
-  if (data.googlePlayAutoRenewing === true) return [];
+  if (renewalReminderUnwanted(data)) return [];
 
   const sent = data.planEndingRemindersSent && typeof data.planEndingRemindersSent === "object" ?
     data.planEndingRemindersSent : {};
   const out = [];
 
-  // Learner plan — subscriptionExpiry.
+  const teacherPlan = normalizeTeacherPlan(data.teacherPlan);
+  const teacherExpiry = toMillis(data.teacherPlanExpiresAt);
+  const paidTeacherPlan = Boolean(teacherExpiry) && (teacherPlan === "pro" || teacherPlan === "max");
+
+  // Learner plan — subscriptionExpiry. Buying a teacher plan (pro_*/max_*)
+  // writes the premium flags and subscriptionExpiry as well as the teacher
+  // fields, so that one plan is the teacher reminder's below, never also a
+  // learner reminder.
+  const soldAsTeacherPlan = paidTeacherPlan && /^(pro|max)_/.test(String(data.subscriptionPlan || ""));
   const learnerExpiry = toMillis(data.subscriptionExpiry);
-  if (learnerExpiry && hasActiveLearnerFlag(data) && data.subscriptionPlan !== "day_pass") {
+  if (learnerExpiry && !soldAsTeacherPlan && hasActiveLearnerFlag(data) &&
+      data.subscriptionPlan !== "day_pass") {
     const hit = planEndingStep(learnerExpiry, nowMs);
     if (hit) {
       const key = `learner_${lusakaDayKey(learnerExpiry)}_${hit.step}`;
@@ -135,9 +143,7 @@ function resolvePlanEndingReminders({uid, data, nowMs} = {}) {
   }
 
   // Teacher plan — teacherPlanExpiresAt on a paid Pro/Max plan.
-  const teacherPlan = normalizeTeacherPlan(data.teacherPlan);
-  const teacherExpiry = toMillis(data.teacherPlanExpiresAt);
-  if (teacherExpiry && (teacherPlan === "pro" || teacherPlan === "max")) {
+  if (paidTeacherPlan) {
     const hit = planEndingStep(teacherExpiry, nowMs);
     if (hit) {
       const key = `teacher_${lusakaDayKey(teacherExpiry)}_${hit.step}`;

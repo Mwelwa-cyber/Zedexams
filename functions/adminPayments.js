@@ -26,9 +26,13 @@ const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore"
 const {writeAuditLog} = require("./auditLog");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {getPlan} = require("./plans");
+const {creditedUid} = require("./guardianBillingCore");
+const {resolveTermEnd} = require("./subscriptionUpgrade");
 const {
   resolveDurationDays,
-  computeExpiry,
+  resolveConfirmExpiry,
+  preserveLifetime,
+  grantPlanProblem,
   buildActivationFields,
   buildRevokeFields,
   decideAdminPaymentAction,
@@ -65,6 +69,16 @@ function finalizeActivationFields(fields) {
   return out;
 }
 
+function confirmedPaymentFields(adminUid) {
+  return {
+    status: "confirmed",
+    mtnStatus: "MANUAL_OVERRIDE",
+    reason: "",
+    confirmedBy: adminUid,
+    confirmedAt: FieldValue.serverTimestamp(),
+  };
+}
+
 /**
  * adminConfirmPayment — confirm a pending payment: activate the buyer's
  * subscription and stamp the payment doc as a manual override. Mirrors
@@ -84,8 +98,8 @@ exports.adminConfirmPayment = onCall(
 
       // The status check and both writes run in ONE transaction, so a
       // double-click or two admins confirming at once cannot both pass the
-      // check and activate the buyer twice (each activation resets the
-      // expiry from now). A payment the provider or an earlier confirm
+      // check and activate the buyer twice (each activation adds a paid
+      // period). A payment the provider or an earlier confirm
       // already settled is answered idempotently and left untouched.
       const outcome = await db.runTransaction(async (tx) => {
         const paySnap = await tx.get(payRef);
@@ -96,33 +110,50 @@ exports.adminConfirmPayment = onCall(
         const decision = decideAdminPaymentAction(pay.status, "confirm");
         if (!decision.allowed) return {alreadyDone: true, pay};
 
-        const userId = pay.userId;
+        // The account this payment CREDITS: the child on a payment a guardian
+        // made for one, otherwise the payer. Same rule as the automatic path.
+        const userId = pay.userId ? creditedUid(pay) : null;
         if (!userId) {
           throw new HttpsError("failed-precondition", "Payment has no userId.");
         }
         const planId = pay.planId || pay.plan;
         const plan = getPlan(planId);
+        const userRef = db.collection("users").doc(userId);
+
+        // A top-up buys generation credits, not a plan. Same grant as the
+        // automatic path (subscriptionActivation.js); without this branch its
+        // missing durationDays fell back to 30 days of premium.
+        if (plan && plan.kind === "topup") {
+          tx.update(userRef, {
+            generationCredits: FieldValue.increment(Math.max(1, Number(plan.credits || 1))),
+            generationCreditsUpdatedAt: FieldValue.serverTimestamp(),
+            lastTopUpAt: FieldValue.serverTimestamp(),
+          });
+          tx.update(payRef, confirmedPaymentFields(actor.uid));
+          return {alreadyDone: false, pay, userId, planId};
+        }
+
         const durationDays = resolveDurationDays(plan, plan && plan.durationDays);
-        const expiry = computeExpiry(new Date(), durationDays);
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists) {
+          throw new HttpsError("not-found", "User not found.");
+        }
+        const expiry = resolveConfirmExpiry({
+          user: userSnap.data() || {}, pay, now: new Date(), durationDays,
+        });
 
         const userUpdate = finalizeActivationFields(
-            buildActivationFields({
+            preserveLifetime(userSnap.data() || {}, buildActivationFields({
               planId,
               expiry,
               adminId: actor.uid,
               provider: "manual_override",
               paymentId,
-            }),
+            })),
         );
 
-        tx.update(db.collection("users").doc(userId), userUpdate);
-        tx.update(payRef, {
-          status: "confirmed",
-          mtnStatus: "MANUAL_OVERRIDE",
-          reason: "",
-          confirmedBy: actor.uid,
-          confirmedAt: FieldValue.serverTimestamp(),
-        });
+        tx.update(userRef, userUpdate);
+        tx.update(payRef, confirmedPaymentFields(actor.uid));
         return {alreadyDone: false, pay, userId, planId};
       });
 
@@ -139,7 +170,9 @@ exports.adminConfirmPayment = onCall(
         targetId: paymentId,
         before: {status: pay.status || "pending"},
         after: {status: "confirmed"},
-        metadata: {userId, planId: planId || null, amountZMW: pay.amountZMW || null},
+        metadata: {
+          userId, payerUid: pay.userId || null, planId: planId || null, amountZMW: pay.amountZMW || null,
+        },
       });
 
       return {ok: true, status: "confirmed"};
@@ -215,23 +248,31 @@ exports.adminGrantPremium = onCall(
 
       const db = getFirestore();
       const userRef = db.collection("users").doc(uid);
-      const userSnap = await userRef.get();
-      if (!userSnap.exists) {
-        throw new HttpsError("not-found", "User not found.");
-      }
-
       const days = resolveDurationDays(plan, durationDays, {allowLifetime: true});
-      const expiry = computeExpiry(new Date(), days);
-      const userUpdate = finalizeActivationFields(
-          buildActivationFields({
-            planId,
-            expiry,
-            adminId: actor.uid,
-            provider: "manual_grant",
-            lifetime: days === 0,
-          }),
-      );
-      await userRef.update(userUpdate);
+
+      // Read and write in one transaction: the new end date is worked out from
+      // the account's live subscription, so a payment landing in between must
+      // not be overwritten. Granted days go on top of the days already held.
+      await db.runTransaction(async (tx) => {
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists) {
+          throw new HttpsError("not-found", "User not found.");
+        }
+        const user = userSnap.data() || {};
+        const planProblem = grantPlanProblem(user.role, planId);
+        if (planProblem) throw new HttpsError("failed-precondition", planProblem);
+
+        const expiry = days === 0 ? null : resolveTermEnd({user, planId, days, now: new Date()});
+        tx.update(userRef, finalizeActivationFields(
+            preserveLifetime(user, buildActivationFields({
+              planId,
+              expiry,
+              adminId: actor.uid,
+              provider: "manual_grant",
+              lifetime: days === 0,
+            })),
+        ));
+      });
 
       await writeAuditLog({
         actorUid: actor.uid,

@@ -100,7 +100,7 @@ export default function ContextualUpgradeModal({
         {scenario.note && <p className="mt-1.5 text-xs text-gray-500">{scenario.note}</p>}
 
         {scenario.planSummary?.name && (
-          <div className="mt-3 rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-2 text-sm text-slate-900">
+          <div className="mt-3 rounded-2xl border border-orange-100 soft-tint-orange px-4 py-2 text-sm text-slate-900">
             <span className="font-bold">{scenario.planSummary.name}</span>
             {scenario.planSummary.priceLabel && (
               <span className="text-gray-600"> — {scenario.planSummary.priceLabel}</span>

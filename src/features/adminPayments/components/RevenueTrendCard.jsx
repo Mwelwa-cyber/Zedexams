@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useFirestore } from '../../../hooks/useFirestore'
+import Button from '../../../shared/components/Button'
 import Skeleton from '../../../shared/components/Skeleton'
 
 const WEEKDAY_FMT = new Intl.DateTimeFormat('en-ZM', { weekday: 'short' })
@@ -15,22 +16,38 @@ const DAY_FMT = new Intl.DateTimeFormat('en-ZM', { day: '2-digit' })
  */
 export default function RevenueTrendCard() {
   const { getRevenueByDay } = useFirestore()
-  const [days, setDays] = useState([])
+  const [window9, setWindow9] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [focus, setFocus] = useState(null) // index into days, or null
 
   useEffect(() => {
     let cancelled = false
-    getRevenueByDay(7)
-      .then((data) => { if (!cancelled) setDays(data) })
+    setLoading(true)
+    setFailed(false)
+    // Nine days: the seven drawn, plus the one that yesterday is compared with.
+    getRevenueByDay(9, { throwOnError: true })
+      .then((data) => { if (!cancelled) setWindow9(data) })
+      .catch(() => { if (!cancelled) setFailed(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [getRevenueByDay])
+  }, [getRevenueByDay, attempt])
 
   if (loading) {
     return <Skeleton height={140} className="!rounded-2xl" />
   }
 
+  if (failed) {
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border theme-border p-4 flex items-center justify-between gap-3 flex-wrap" role="alert">
+        <p className="text-sm font-bold text-gray-700">Could not load revenue.</p>
+        <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+      </div>
+    )
+  }
+
+  const days = window9.slice(-7)
   const peak = Math.max(1, ...days.map((d) => d.revenue))
   const total = days.reduce((sum, d) => sum + d.revenue, 0)
   const activations = days.reduce((sum, d) => sum + d.activations, 0)
@@ -39,8 +56,8 @@ export default function RevenueTrendCard() {
   // Weekday-over-weekday delta for the headline copy — yesterday vs.
   // same weekday a week ago gives the admin a quick read on whether
   // the most recent post-blast actually worked.
-  const yesterday = days[days.length - 2]?.revenue || 0
-  const weekAgo = days[0]?.revenue || 0
+  const yesterday = window9[window9.length - 2]?.revenue || 0
+  const weekAgo = window9[window9.length - 9]?.revenue || 0
   const deltaPct = weekAgo === 0
     ? (yesterday > 0 ? null : 0)
     : Math.round(((yesterday - weekAgo) / weekAgo) * 100)

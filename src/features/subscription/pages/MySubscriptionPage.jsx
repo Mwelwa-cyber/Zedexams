@@ -227,7 +227,7 @@ export default function MySubscriptionPage({ inShell = false }) {
 
         {/* Pro → Max upsell (teachers on Pro only) */}
         {canUpgradeToMax && (
-          <section className="zx-card rounded-3xl border-2 border-blue-300 bg-blue-50/70 p-5 shadow-sm">
+          <section className="zx-card rounded-3xl border-2 border-blue-300 soft-tint-blue p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-blue-700">Get more from ZedExams</p>

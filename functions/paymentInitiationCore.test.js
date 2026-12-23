@@ -68,6 +68,17 @@ ok("CONCURRENT loser: doc created but Lenco call still in flight (no collection 
 ok("otp-required collection is reusable (still awaiting the customer)",
     decide(existing({lencoStatus: "otp-required"})).action === "reuse-pending");
 
+ok("pay-offline inside the reuse window is resumed, not charged again",
+    decide(existing({lencoStatus: "pay-offline"})).action === "reuse-pending");
+ok("Lenco already says successful but it is not activated yet → ask, never charge again",
+    decide(existing({lencoStatus: "successful"})).action === "verify");
+ok("a Lenco status this code does not know → ask, never charge again",
+    decide(existing({lencoStatus: "processing"})).action === "verify");
+ok("collected for the wrong amount → ask, never charge again",
+    decide(existing({status: "amount_mismatch", lencoStatus: "successful"})).action === "verify");
+ok("a failed Lenco status still allows a fresh attempt",
+    decide(existing({lencoStatus: "failed"})).action === "create");
+
 // ── already-paid protection (callback lands before the retry) ─────────────
 ok("fresh SUCCESSFUL attempt → already paid, never charge twice",
     decide(existing({status: "successful", lencoStatus: "successful"})).action === "reuse-paid");

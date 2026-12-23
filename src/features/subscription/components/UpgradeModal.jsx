@@ -25,6 +25,7 @@ import {
 import { formatZambianPhoneInput, zambianPhoneDigits } from '../../../utils/phoneFormat'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
+import useCheckoutDialog from '../lib/useCheckoutDialog'
 import NetworkField from './NetworkField'
 import PaymentStatusTracker from './PaymentStatusTracker'
 
@@ -144,6 +145,9 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const [payState, setPayState] = useState('idle')
   const [error, setError] = useState('')
   const [timedOut, setTimedOut] = useState(false)
+  // Set when the money arrived but the server withheld the access, so only
+  // support can finish it. Replaces the timeout screen's "still waiting" text.
+  const [supportNote, setSupportNote] = useState('')
   // Visual stage of the pending screen: 'waiting' (check your phone) →
   // 'verifying' (after "I have approved"). Purely presentational — the poll
   // + webhook confirm regardless of which stage is on screen.
@@ -300,6 +304,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
       onTick: (status, _i, meta) => {
         if (status === 'successful' || status === 'failed') resolveTerminal(status)
         else notePayOffline(status, meta?.message)
+        setSupportNote(meta?.needsSupport ? meta.message || '' : '')
       },
     })
     if (pollAbortRef.current.aborted) return
@@ -325,11 +330,20 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   // payment doc stays pending server-side — if the buyer already approved on
   // the phone, the webhook (or Till) still activates them, and reopening the
   // checkout resumes this same reference via the duplicate-initiation guard.
-  function handleCancelPending() {
+  function handleCancelPending(via = 'pending-screen') {
     pollAbortRef.current.aborted = true
-    capture('lenco_payment_cancelled', { planId: selectedPlanId, via: 'pending-screen' })
+    capture('lenco_payment_cancelled', { planId: selectedPlanId, via })
     onClose()
   }
+
+  const { dialogProps, leavePrompt } = useCheckoutDialog({
+    label: copy.title,
+    onClose,
+    inProgress: busy || payState === 'otp',
+    leaveMessage: 'If the payment is approved on the phone, access still opens by itself. No need to pay again.',
+    onLeave: () => handleCancelPending('escape'),
+    view: `${step}:${payState}`,
+  })
 
   // Success screen's "Continue to my work": return the teacher to the exact
   // route the paywall interrupted (if this checkout was reached from one and
@@ -450,6 +464,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     setOtp('')
     setPaymentId(null)
     setTimedOut(false)
+    setSupportNote('')
     setApprovalStage('waiting')
     setCheckingStatus(false)
     setPayOffline(false)
@@ -457,12 +472,13 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   }
 
   return (
+    <>
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in">
+      <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in outline-none">
         {step === 'plans' && (
           <>
             {/* ── Header ─────────────────────────────────────────── */}
-            <div className="relative shrink-0 bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-6 pb-5 text-center">
+            <div className="relative shrink-0 soft-tint-head bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-6 pb-5 text-center">
               <button
                 type="button"
                 onClick={onClose}
@@ -524,7 +540,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                       aria-pressed={active}
                       className={`relative w-full text-left p-4 pt-5 rounded-2xl border-2 transition-all min-h-0 ${
                         active
-                          ? 'border-orange-400 bg-orange-50/50 ring-2 ring-orange-200'
+                          ? 'border-orange-400 soft-tint-orange ring-2 ring-orange-200'
                           : 'border-gray-200 bg-white hover:border-gray-300'
                       }`}
                     >
@@ -631,7 +647,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
 
         {step === 'confirm' && plan && (
           <>
-            <div className="relative shrink-0 bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-4 pb-5 text-center">
+            <div className="relative shrink-0 soft-tint-head bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-4 pb-5 text-center">
               <button
                 type="button"
                 onClick={() => setStep('plans')}
@@ -657,7 +673,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
             </div>
 
             <div className="px-6 pb-6 pt-4 overflow-y-auto flex-1">
-              <dl className="rounded-2xl bg-orange-50/70 border border-orange-100 px-4 py-3 text-sm">
+              <dl className="rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm">
                 <div className="flex justify-between gap-3 py-0.5">
                   <dt className="text-gray-500">Plan</dt>
                   <dd className="font-semibold text-gray-800">{plan.name}</dd>
@@ -700,7 +716,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
         {step === 'checkout' && plan && (
           <>
             {/* ── Header with wallet illustration ────────────────── */}
-            <div className="relative shrink-0 bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-4 pb-5 text-center">
+            <div className="relative shrink-0 soft-tint-head bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-4 pb-5 text-center">
               <button
                 type="button"
                 onClick={() => { if (!busy) { resetCheckout(); setStep(guardianPays ? 'confirm' : 'plans') } }}
@@ -809,7 +825,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     Your work has been preserved — you can continue from where you stopped.
                   </p>
 
-                  <dl className="mt-4 rounded-2xl bg-orange-50/70 border border-orange-100 px-4 py-3 text-sm text-left">
+                  <dl className="mt-4 rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm text-left">
                     <div className="flex justify-between gap-3 py-0.5">
                       <dt className="text-gray-500">Plan</dt>
                       <dd className="font-semibold text-gray-800">{plan.name}</dd>
@@ -866,6 +882,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 <PaymentStatusTracker
                   stage={approvalStage}
                   timedOut={timedOut}
+                  supportNote={supportNote}
                   checking={checkingStatus}
                   phoneDisplay={phone}
                   guardian={guardianPays}
@@ -876,7 +893,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                   instructions={payInstructions}
                   onApproved={() => setApprovalStage('verifying')}
                   onCheckStatus={handleCheckStatus}
-                  onCancelPayment={handleCancelPending}
+                  onCancelPayment={() => handleCancelPending()}
                 />
               )}
 
@@ -1030,6 +1047,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
         )}
       </div>
     </div>
+    {leavePrompt}
+    </>
   )
 }
 

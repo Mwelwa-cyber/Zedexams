@@ -75,7 +75,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
   return (
     <div
       role="status"
-      className={`mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50/80 px-4 py-3 ${className}`}
+      className={`mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-orange-200 soft-tint-orange px-4 py-3 ${className}`}
     >
       <span className="text-xl" aria-hidden="true">⚡</span>
       <div className="min-w-0 flex-1">
