@@ -283,6 +283,48 @@ jobs:
       - name: Merge shard reports + enforce coverage ratchet
         run: npx vitest run --merge-reports=.vitest-reports --coverage
 
+  zedphonics-screens:
+    # Zedphonics turns itself sideways on an upright phone and is worked with
+    # a finger: draws every step of every lesson at seven sizes, checks that
+    # nothing is cut off, and drags through each word. One machine needed about
+    # twenty minutes for it, so three share the windows. The pictures are kept
+    # with the run so the screens can be looked at. Not required by name: "Build
+    # + mobile smoke" fails unless all three pass.
+    name: Zedphonics screens (part ${{ matrix.part }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      - name: Build (smoke mode — fake public Firebase config)
+        run: npm run smoke:build
+      - name: Zedphonics screens (every size, real finger)
+        run: npm run smoke:zedphonics
+        env:
+          ZEDPHONICS_SHARD: ${{ matrix.part }}/3
+          ZEDPHONICS_PICTURES: ${{ runner.temp }}/zedphonics-pictures
+      - name: Keep the Zedphonics pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zedphonics-pictures-${{ matrix.part }}
+          path: ${{ runner.temp }}/zedphonics-pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
   build:
     # Clean build gate (release-safety layer). The pre-merge guarantee that the
     # Vite frontend actually compiles AND the core public routes render on a
@@ -300,8 +342,11 @@ jobs:
     # merge that breaks the build or a public route.
     name: Build + mobile smoke
     runs-on: ubuntu-latest
-    # The Zedphonics screens take 10 to 14 minutes of this: every step of every lesson, at seven sizes.
-    timeout-minutes: 25
+    # It also carries the verdict of the Zedphonics screens, which run on their own machines.
+    # `always()` for the same reason as the Vitest gate: a skipped required check would count as a pass.
+    needs: zedphonics-screens
+    if: always()
+    timeout-minutes: 15
     permissions:
       contents: read
     # Override the workflow-level skip: this job is the one that DOES need the
@@ -334,28 +379,18 @@ jobs:
       # layout), which is why it lives here and not in the Tests job.
       - name: Learner Z-Study Home layout (every width)
         run: npm run smoke:zstudy-home
-      # Zedphonics turns itself sideways on an upright phone and is worked with
-      # a finger: draws every step of every lesson at seven sizes, checks that
-      # nothing is cut off, and drags through each word. The pictures are kept
-      # with the run so the screens can be looked at.
-      - name: Zedphonics screens (every size, real finger)
-        run: npm run smoke:zedphonics
-        env:
-          ZEDPHONICS_PICTURES: ${{ runner.temp }}/zedphonics-pictures
-      - name: Keep the Zedphonics pictures
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: zedphonics-pictures
-          path: ${{ runner.temp }}/zedphonics-pictures
-          if-no-files-found: ignore
-          retention-days: 7
       # WCAG AA in the two dark themes: live-walks the public routes under a
       # saved Midnight theme (also proving navigation keeps the saved theme)
       # and renders each gated teacher/settings route's risk surfaces against
       # the built CSS under Night. Fails on any text pair below AA.
       - name: Route contrast (Night + Midnight, WCAG AA)
         run: npm run contrast:routes
+      # Last, so that a failure there does not hide one here.
+      - name: Zedphonics screens passed
+        if: always() && needs.zedphonics-screens.result != 'success'
+        run: |
+          echo "::error::The Zedphonics screens finished as '${{ needs.zedphonics-screens.result }}'. See the three 'Zedphonics screens' jobs."
+          exit 1
 
   rules-emulator:
     # Behavioural Firestore-rules tests. Kept as a separate job because
