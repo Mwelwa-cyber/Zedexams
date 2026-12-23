@@ -86,4 +86,10 @@ describe('PaperReaderOverlay', () => {
     expect(btn).toBeDisabled()
     expect(btn).toHaveTextContent(/saving/i)
   })
+
+  it('keeps the router state on its own history entry, counted one on', () => {
+    window.history.replaceState({ usr: null, key: 'k', idx: 3 }, '')
+    render(<PaperReaderOverlay open onClose={() => {}} title="T"><p>x</p></PaperReaderOverlay>)
+    expect(window.history.state).toMatchObject({ key: 'k', idx: 4, paperReader: true })
+  })
 })

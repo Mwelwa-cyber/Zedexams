@@ -13,13 +13,67 @@
 // docs (security comes from rules, App Check, and OAuth). They mirror
 // the values already inlined in the bundled JS the page serves.
 //
-// Co-existence with /sw.js (Workbox): both service workers are
-// registered at scope `/`. They don't share state and have well-defined
-// lifecycles — Workbox owns offline + asset caching, this SW owns push.
+// Co-existence with /sw.js (Workbox): that one is registered at scope `/`,
+// this one under Firebase's own push scope, so it controls no page. They
+// don't share state and have well-defined lifecycles — Workbox owns offline + asset caching, this SW owns push.
 // Don't try to merge them; the two libraries fight over events.
 //
 // IMPORTANT: cannot use ES modules here (Firebase compat builds are
 // required for SW context), and cannot reference import.meta.env.
+
+// Tap-to-open. Registered BEFORE the Firebase scripts on purpose: Firebase adds
+// its own notificationclick listener, which focuses any open ZedExams tab,
+// never opens the link in it, and stops every listener after it.
+//
+// This worker does not control the page, so it cannot navigate the tab. It
+// sends the link to the tab (src/app/NotificationLinkListener.jsx), which opens
+// it through the router and answers. No answer in time (a tab still on an older
+// version, or one the phone has frozen): a new tab opens at the link instead.
+// Keep the wait well under a second: Firefox withdraws the right to open or
+// focus a tab one second after the tap.
+const LINK_ANSWER_MS = 600
+
+function notificationLink(notification) {
+  const data = (notification && notification.data) || {}
+  const fcm = data.FCM_MSG || {}
+  const link = data.link
+    || (fcm.fcmOptions && fcm.fcmOptions.link)
+    || (fcm.data && fcm.data.link)
+    || '/dashboard'
+  try {
+    return new URL(link, self.location.origin).href
+  } catch (_) {
+    return `${self.location.origin}/dashboard`
+  }
+}
+
+function askTabToOpen(client, link) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    const timer = setTimeout(() => resolve(false), LINK_ANSWER_MS)
+    channel.port1.onmessage = () => { clearTimeout(timer); resolve(true) }
+    client.postMessage(
+      { type: 'OPEN_NOTIFICATION_LINK', link, expiresAt: Date.now() + LINK_ANSWER_MS },
+      [channel.port2],
+    )
+  })
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.stopImmediatePropagation()
+  event.notification.close()
+  const link = notificationLink(event.notification)
+  event.waitUntil((async () => {
+    if (new URL(link).origin === self.location.origin) {
+      const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const tab = tabs.find((c) => new URL(c.url).origin === self.location.origin)
+      // Ask first, focus after: a browser allows one focus() or openWindow()
+      // per tap, so a tab that did not answer must not have used it up.
+      if (tab && await askTabToOpen(tab, link)) return tab.focus()
+    }
+    return self.clients.openWindow(link)
+  })())
+})
 
 importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js')
 importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js')
@@ -61,29 +115,6 @@ messaging.onBackgroundMessage((payload) => {
     tag: data.tag || 'zedexams-general',
     data: { link },
   })
-})
-
-// Tap-to-open: focus an existing tab if one is open at our origin,
-// otherwise launch a fresh one at the link the cron sent. The default
-// FCM behaviour just opens a new tab every time, which clutters the
-// browser; this is the polite version.
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close()
-  const link = (event.notification && event.notification.data && event.notification.data.link) || '/dashboard'
-  event.waitUntil((async () => {
-    const allClients = await self.clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true,
-    })
-    for (const client of allClients) {
-      const url = new URL(client.url)
-      if (url.origin === self.location.origin && 'focus' in client) {
-        try { await client.navigate(link) } catch (_) { /* same-origin nav can fail */ }
-        return client.focus()
-      }
-    }
-    if (self.clients.openWindow) return self.clients.openWindow(link)
-  })())
 })
 
 // Standard SW lifecycle: take control on first install so a returning

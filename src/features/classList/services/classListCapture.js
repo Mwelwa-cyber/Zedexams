@@ -26,6 +26,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
+import { describeReadError } from '../../../utils/captureSessionCore'
 
 // us-central1, where every HTTP/callable function in this project lives (the
 // africa-south1 region is for Firestore-TRIGGERED functions only).
@@ -230,11 +231,15 @@ export async function extractClassListPages(pages, { onProgress } = {}) {
       }
     } catch (err) {
       console.warn('[classListCapture] extraction batch failed', err)
+      const readError = describeReadError(err)
       for (const page of batch) {
         results.set(page.position, {
           pageNumber: page.position,
           status: 'failed',
-          note: err?.message || 'This page could not be read.',
+          // Says the CALL failed, not the photograph, so the screen can offer
+          // to send the same page again.
+          readError,
+          note: readError.message,
           rows: [],
         })
       }
@@ -249,6 +254,7 @@ export async function extractClassListPages(pages, { onProgress } = {}) {
       ...page,
       status: result?.status || 'failed',
       extractionNote: result?.note || null,
+      readError: result?.readError || null,
       rows: result?.rows || [],
     }
   })

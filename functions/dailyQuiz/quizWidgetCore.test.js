@@ -83,6 +83,19 @@ function test(name, fn) {
     }
   });
 
+  test("a question the widget's lines would cut off is answered in the app", () => {
+    const text = "Read each statement about soil with care and then choose the one that is true. ".repeat(3).trim().slice(0, 180);
+    const long = core.widgetQuestion({
+      id: "q", type: "mcq", text, options: ["Roots", "Stem", "Leaves", "Flowers"],
+    }, plain);
+    assert.equal(long.answerable, false);
+    assert.equal(long.text, text, "its words are still shown beside the button to the app");
+    const same = "The plant loses water through its leaves by ";
+    assert.equal(core.widgetQuestion({
+      id: "q", type: "mcq", text: "Pick one", options: [`${same}day`, `${same}night`],
+    }, plain).answerable, false, "answers that differ only at the end");
+  });
+
   test("the payload carries no answer key for an unanswered question", () => {
     const out = core.widgetPayload({
       date: "2026-12-21",

@@ -41,6 +41,7 @@ const {assertVerifiedAuth} = require("../authGuard");
 const {getAnthropicApiKey, getUserRole, isStaffRole} = require("../aiService");
 const {callClaude, DEFAULT_MODEL} = require("./anthropicClient");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {isValidIdempotencyKey} = require("../aiOperationsCore");
@@ -265,7 +266,7 @@ async function runStudioLessonPlan({uid, systemPrompt, userPrompt, context, apiK
   const subject = typeof ctx.subject === "string" ? ctx.subject.slice(0, 80) : ctx.subject;
   const topic = typeof ctx.topic === "string" ? ctx.topic.slice(0, 200) : "";
   const subtopic = typeof ctx.subtopic === "string" ? ctx.subtopic.slice(0, 200) : "";
-  const [cbcResult, teacherPlansBlock, usage] = await Promise.all([
+  const [cbcResult, teacherPlansBlock, usage] = await failOperationOnThrow(idempotencyKey, Promise.all([
     resolveCbcContext({
       ownerUid: uid,
       grade,
@@ -294,7 +295,7 @@ async function runStudioLessonPlan({uid, systemPrompt, userPrompt, context, apiK
     }),
     // Meter usage — shares the lesson_plan quota with the existing generator.
     assertAndIncrement(uid, "lesson_plan"),
-  ]);
+  ]));
 
   // KB block first (shareable across teachers of the same grade/subject/topic,
   // so the prompt-cache prefix stays stable), the per-teacher pacing block last.

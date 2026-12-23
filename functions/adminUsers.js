@@ -5,6 +5,7 @@ const {writeAuditLog} = require("./auditLog");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {syncUserRoleClaims} = require("./security/adminClaims");
 const {isSelfTargeted, SELF_TARGET_MESSAGES} = require("./security/selfTargetGuardCore");
+const {isGuardianDenied, liftedSuspension} = require("./guardianConsent/consentRecord");
 const {refusesSuperAdminChange, SUPER_ADMIN_MESSAGE} = require("./security/superAdminGuardCore");
 const {
   writeSecurityAudit,
@@ -114,6 +115,11 @@ exports.adminSetUserStatus = onCall(
       suspendReason: status === "suspended" ? String(reason).slice(0, 500) : "",
       deletedAt: status === "deleted" ? FieldValue.serverTimestamp() : null,
       deletedBy: status === "deleted" ? actor.uid : null,
+      // Reactivating an account a guardian declined is support undoing that
+      // decline: put it back to waiting, so a guardian can be asked again.
+      // It is never put straight to approved.
+      ...(status === "active" && isGuardianDenied(before) ?
+        {...liftedSuspension(), "guardian.consentStatus": "pending"} : {}),
     };
     await userRef.update(update);
 

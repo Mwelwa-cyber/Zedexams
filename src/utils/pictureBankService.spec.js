@@ -25,11 +25,13 @@ vi.mock('firebase/storage', () => ({
   ref: vi.fn(() => ({})),
   uploadBytes: (...args) => uploadBytes(...args),
   getDownloadURL: (...args) => getDownloadURL(...args),
-  deleteObject: vi.fn(async () => {}),
+  deleteObject,
 }))
+const nameCallable = vi.hoisted(() => vi.fn())
+const deleteObject = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('firebase/functions', () => ({
   getFunctions: vi.fn(() => ({})),
-  httpsCallable: vi.fn(() => vi.fn()),
+  httpsCallable: vi.fn(() => nameCallable),
 }))
 vi.mock('../firebase/config', () => ({
   default: {},
@@ -41,7 +43,9 @@ vi.mock('../firebase/config', () => ({
 }))
 vi.mock('./generateDiagram', () => ({ generateDiagram: vi.fn() }))
 
-const { uploadBankPicture, uploadStagedBankPicture, warmPictureUrls } = await import('./pictureBankService')
+const {
+  uploadBankPicture, uploadStagedBankPicture, warmPictureUrls, nameStagedPictures, deleteBankPicture,
+} = await import('./pictureBankService')
 
 // Real PNG magic bytes; a "<script>" payload for the renamed-file threat.
 const PNG_BYTES = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x00]
@@ -58,6 +62,32 @@ function fakeFile({ type, size = 1024, name = 'pic', bytes = PNG_BYTES }) {
     },
   }
 }
+
+describe('nameStagedPictures', () => {
+  const ids = Array.from({ length: 95 }, (_, i) => `p${i}`)
+  beforeEach(() => { nameCallable.mockReset() })
+
+  it('sends a long list in batches the callable accepts and adds up the results', async () => {
+    nameCallable.mockImplementation(async ({ pictureIds }) => ({ data: { named: pictureIds.length, warnings: ['w'] } }))
+    const res = await nameStagedPictures(ids)
+    expect(nameCallable.mock.calls.map(([d]) => d.pictureIds.length)).toEqual([40, 40, 15])
+    expect(res).toMatchObject({ named: 95, total: 95, warnings: ['w', 'w', 'w'] })
+  })
+
+  it('keeps what was named when a later batch fails', async () => {
+    nameCallable.mockResolvedValueOnce({ data: { named: 40 } }).mockRejectedValueOnce(new Error('offline'))
+    const res = await nameStagedPictures(ids)
+    expect(res.named).toBe(40)
+    expect(res.warnings[0]).toMatch(/offline/)
+  })
+})
+
+describe('deleteBankPicture', () => {
+  it('leaves the file, because papers that use the picture show the same one', async () => {
+    expect(await deleteBankPicture({ id: 'p1', storagePath: 'picture-bank/p1.png' })).toBe(true)
+    expect(deleteObject).not.toHaveBeenCalled()
+  })
+})
 
 describe('pictureBankService upload validation', () => {
   beforeEach(() => {

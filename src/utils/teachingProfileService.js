@@ -41,23 +41,9 @@ const ASSIGNMENTS = 'teachingAssignments'
 
 // ── profile ──────────────────────────────────────────────────────────────────
 
-// Best-effort read: null on "no doc yet" OR a transient failure. Fine for
-// display/seed consumers; anything that WRITES back should use the strict
-// variant so a read blip can't masquerade as "no profile".
+// null strictly means "no doc yet"; a failed read REJECTS, so the caller can
+// say so instead of showing a set-up teacher as one with no profile.
 export async function getTeachingProfile(uid) {
-  if (!uid) return null
-  try {
-    const snap = await getDoc(doc(db, PROFILES, uid))
-    return snap.exists() ? normalizeTeachingProfile(snap.data()) : null
-  } catch (e) {
-    console.warn('getTeachingProfile failed:', e)
-    return null
-  }
-}
-
-// Strict read for edit surfaces: null strictly means "no doc yet"; a failed
-// read REJECTS so the caller can block saves instead of overwriting real data.
-export async function getTeachingProfileStrict(uid) {
   if (!uid) return null
   const snap = await getDoc(doc(db, PROFILES, uid))
   return snap.exists() ? normalizeTeachingProfile(snap.data()) : null
@@ -96,18 +82,13 @@ export async function setActiveAssignmentId(uid, assignmentId) {
 // ── assignments ──────────────────────────────────────────────────────────────
 
 // List the teacher's assignments, oldest first (stable card order). Each item
-// carries its Firestore `id`. Best-effort: [] on failure.
+// carries its Firestore `id`. [] means none; a failed read REJECTS.
 export async function listAssignments(uid) {
   if (!uid) return []
-  try {
-    const snap = await getDocs(
-      query(collection(db, PROFILES, uid, ASSIGNMENTS), orderBy('createdAt', 'asc')),
-    )
-    return snap.docs.map((d) => ({ id: d.id, ...normalizeAssignment(d.data()) }))
-  } catch (e) {
-    console.warn('listAssignments failed:', e)
-    return []
-  }
+  const snap = await getDocs(
+    query(collection(db, PROFILES, uid, ASSIGNMENTS), orderBy('createdAt', 'asc')),
+  )
+  return snap.docs.map((d) => ({ id: d.id, ...normalizeAssignment(d.data()) }))
 }
 
 // Create a new assignment. Stamps the denormalized teacherId + timestamps.

@@ -21,7 +21,7 @@
  * importable (and unit-testable) under plain `node`.
  */
 
-import { DAYS_OF_WEEK, buildPeriods } from '../../../shared/utils/classTimetable.js'
+import { DAYS_OF_WEEK, buildPeriods, standardBreaksOff } from '../../../shared/utils/classTimetable.js'
 import { getFrameworkForGrade } from '../../../utils/curriculumFramework.js'
 
 /** What the file picker accepts. Photos cover the "snap a paper timetable" path. */
@@ -163,9 +163,9 @@ export function normalizeExtracted(raw = {}, opts = {}) {
     startTime: isHHMM(raw.startTime) ? raw.startTime : '07:30',
     periodMinutes: clamp(raw.periodMinutes, 5, 180, 40),
     lessonPeriods,
-    // Breaks aren't reliably positioned in an uploaded grid — start with none
-    // and let the teacher add assembly/break/lunch/closing as needed.
-    breaks: [],
+    // Breaks aren't reliably positioned in an uploaded grid — start with the
+    // standard rows switched off, so the teacher can tick the ones they run.
+    breaks: standardBreaksOff(),
   }
 
   const periods = buildPeriods(timing)
@@ -264,10 +264,29 @@ async function xlsxToText(file) {
   const sheetFile = zip.file('xl/worksheets/sheet1.xml')
   if (!sheetFile) return shared.join(' ')
   const sheet = await sheetFile.async('string')
+  return sheetXmlToText(sheet, shared)
+}
+
+/** "C12" → 2 (zero-based column), or -1 when there is no cell reference. */
+function columnIndex(cell) {
+  const letters = (cell.match(/^<c\b[^>]*?\br="([A-Z]+)\d+"/) || [])[1]
+  if (!letters) return -1
+  let n = 0
+  for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64)
+  return n - 1
+}
+
+/**
+ * Worksheet XML → one " | "-separated line per row, every cell in its OWN
+ * column. A blank period is a self-closing cell or is left out of the file
+ * altogether, so cells are placed by their reference — counting them would
+ * slide the rest of the row under the wrong days.
+ */
+export function sheetXmlToText(sheet, shared = []) {
   const lines = []
-  for (const row of sheet.match(/<row[\s\S]*?<\/row>/g) || []) {
+  for (const row of String(sheet || '').match(/<row[\s\S]*?<\/row>/g) || []) {
     const cells = []
-    for (const c of row.match(/<c\b[^>]*>[\s\S]*?<\/c>|<c\b[^>]*\/>/g) || []) {
+    for (const c of row.match(/<c\b[^>]*\/>|<c\b[^>]*>[\s\S]*?<\/c>/g) || []) {
       const isShared = /\bt="s"/.test(c)
       const v = (c.match(/<v>([\s\S]*?)<\/v>/) || [])[1]
       const inline = (c.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1]
@@ -275,7 +294,12 @@ async function xlsxToText(file) {
       if (isShared && v != null) text = shared[Number(v)] || ''
       else if (inline != null) text = stripXml(inline)
       else if (v != null) text = stripXml(v)
-      cells.push(text)
+      const col = columnIndex(c)
+      if (!text && col >= 0) continue
+      // A file with no references writes every cell, so a blank one counts.
+      const at = col >= 0 ? col : cells.length
+      while (cells.length < at) cells.push('')
+      cells[at] = text
     }
     if (cells.some((x) => x)) lines.push(cells.join(' | '))
   }
@@ -353,7 +377,9 @@ const EXTRACT_TIMEOUT_MS = 60000
  * files or extraction failure.
  *
  * @param {File} file
- * @param {{grade?:string, days?:string[]}} opts
+ * @param {{grade?:string, days?:string[], candidates?:string[]}} opts
+ *   candidates — the studio's own subject names for the chosen curriculum;
+ *   without them the grade's CBC names are used.
  */
 export async function extractTimetableFromFile(file, opts = {}) {
   if (!file) throw new Error('No file selected.')
@@ -366,7 +392,9 @@ export async function extractTimetableFromFile(file, opts = {}) {
   }
 
   const framework = getFrameworkForGrade(opts.grade)
-  const candidates = framework ? framework.subjects.map((s) => s.label) : []
+  const candidates = Array.isArray(opts.candidates) && opts.candidates.length
+    ? opts.candidates
+    : (framework ? framework.subjects.map((s) => s.label) : [])
   const text = instruction(opts.grade, candidates)
 
   let prompt

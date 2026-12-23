@@ -26,7 +26,10 @@ vi.mock('../../../utils/pastPapers', async (importOriginal) => {
 // The convert-to-quiz path pulls in the document importer → the AI assistant →
 // a real getFunctions(app) at module load. Out of scope here and unmockable
 // through the firebase config stub alone.
-vi.mock('../../../utils/paperToQuizConverter', () => ({ convertPaperToQuizDraft: vi.fn() }))
+const mockConvert = vi.fn(async () => ({ quizId: 'q', questionCount: 1 }))
+vi.mock('../../../utils/paperToQuizConverter', () => ({ convertPaperToQuizDraft: (...a) => mockConvert(...a) }))
+const mockWithQuiz = vi.fn(async () => new Set())
+vi.mock('../services/paperQuizLinks', () => ({ paperIdsWithQuiz: (...a) => mockWithQuiz(...a) }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'admin-1' } }) }))
 vi.mock('../../../hooks/useFirestore', () => ({
   useFirestore: () => ({ createQuiz: vi.fn(), saveQuestions: vi.fn() }),
@@ -138,5 +141,30 @@ describe('AdminPastPapers — quiz-pending surface', () => {
     expect(screen.queryByText('Quiz pending')).toBeInTheDocument() // the filter chip
     expect(screen.queryAllByRole('link', { name: 'Add quiz' })).toHaveLength(0)
     expect(screen.queryByText(/pending quiz/)).not.toBeInTheDocument()
+  })
+})
+
+describe('AdminPastPapers — bulk convert', () => {
+  const row = (id, extra = {}) => ({ id, title: `Paper ${id}`, grade: '7', subject: 'mathematics', year: 2020, status: 'draft', pdfPath: `papers/${id}.pdf`, ...extra })
+
+  it('skips papers that already have a quiz, and does not convert twice', async () => {
+    mockListAll.mockResolvedValue([
+      row('new'), row('attached', { quizId: 'q1' }), row('pending', { pendingQuizId: 'q2' }), row('converted'),
+    ])
+    mockWithQuiz.mockResolvedValue(new Set(['converted']))
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: /Bulk convert \(1\)/ }))
+    await screen.findByText(/Converted 1 paper into/)
+    expect(mockConvert.mock.calls.map(([a]) => a.paper.id)).toEqual(['new'])
+    expect(screen.queryByRole('button', { name: /Bulk convert/ })).not.toBeInTheDocument()
+  })
+
+  it('converts nothing when it cannot tell which papers have a quiz', async () => {
+    mockListAll.mockResolvedValue([row('new')])
+    mockWithQuiz.mockRejectedValue(new Error('offline'))
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: /Bulk convert/ }))
+    await screen.findByText(/offline/)
+    expect(mockConvert).not.toHaveBeenCalled()
   })
 })

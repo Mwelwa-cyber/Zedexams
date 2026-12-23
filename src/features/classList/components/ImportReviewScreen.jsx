@@ -19,8 +19,8 @@
 
 import { useMemo, useState } from 'react'
 import {
-  buildImportReview, filterReviewRows, applyRowEdit, planImport,
-  importConfirmationText, REVIEW_FILTERS,
+  buildImportReview, countReviewRows, filterReviewRows, applyRowEdit, isRowRemoved,
+  planImport, importConfirmationText, REVIEW_FILTERS,
 } from '../../../utils/importReviewCore'
 import { reviewReasonText } from '../../../utils/learnerStatus'
 import { GENDERS } from '../../../utils/rosterImport'
@@ -53,6 +53,22 @@ const BUCKET_LABEL = {
 function ReviewRow({ row, index, onEdit, onDecision, onViewSource, canViewSource }) {
   const dup = row.duplicateOf
   const cellCls = 'rounded-radius-xs border theme-border theme-card theme-text px-2 py-2 text-sm min-h-[44px] w-full'
+
+  if (isRowRemoved(row)) {
+    return (
+      <li className="rounded-radius-md border border-dashed theme-border theme-bg-subtle px-3 py-2 flex items-center gap-2">
+        <span className="theme-text-muted text-xs font-black tabular-nums w-6 shrink-0">{index}</span>
+        <p className="flex-1 min-w-0 theme-text-muted text-sm">
+          <span className="line-through">{row.fullName || 'No name'}</span> · Removed, will not be added
+        </p>
+        <button type="button" onClick={() => onDecision(row.reviewId, 'import')}
+          aria-label={`Put row ${index} back`}
+          className="min-h-[44px] px-3 theme-accent-text text-sm font-black shrink-0">
+          Undo
+        </button>
+      </li>
+    )
+  }
 
   return (
     <li className={`rounded-radius-md border px-3 py-3 space-y-2 ${BUCKET_TONE[row.bucket]}`}>
@@ -94,6 +110,9 @@ function ReviewRow({ row, index, onEdit, onDecision, onViewSource, canViewSource
         <span className="text-[11px] font-black uppercase tracking-wide">{BUCKET_LABEL[row.bucket]}</span>
         {row.reasons.map((reason) => (
           <span key={reason} className="text-[11px]">{reviewReasonText(reason)}</span>
+        ))}
+        {(row.importWarnings || []).map((warning) => (
+          <span key={warning} className="text-[11px] font-bold">{warning}</span>
         ))}
         {row.struckThrough && (
           <span className="text-[11px] font-bold">This row was crossed out on the page.</span>
@@ -154,25 +173,35 @@ export default function ImportReviewScreen({
   className,
   pageCount = 0,
   pages = [],
+  failedPages = [],
   saving = false,
   onCancel,
   onConfirm,
+  onBackToPages,
 }) {
   const [rows, setRows] = useState(() => buildImportReview(proposed, existing).rows)
   const [filter, setFilter] = useState('all')
   const [sourcePage, setSourcePage] = useState(null)
+  // Rows changed since this filter was chosen. They stay on screen until a
+  // filter is tapped, so a box is never taken away while it is being typed in,
+  // and the list does not jump under a teacher moving to the next one.
+  const [touched, setTouched] = useState(() => new Set())
 
-  const counts = useMemo(() => {
-    const c = { total: rows.length, ready: 0, needs_checking: 0, duplicate: 0, missing_info: 0 }
-    for (const row of rows) c[row.bucket] += 1
-    return c
-  }, [rows])
+  const counts = useMemo(() => countReviewRows(rows), [rows])
+  const warned = rows.filter((row) => row.importWarnings?.length && !isRowRemoved(row)).length
 
   const plan = useMemo(() => planImport(rows, existing), [rows, existing])
-  const visible = filterReviewRows(rows, filter)
+  const visible = filterReviewRows(rows, filter, touched)
 
-  const onEdit = (reviewId, patch) => setRows((prev) => applyRowEdit(prev, reviewId, patch))
-  const onDecision = (reviewId, decision) => setRows((prev) => applyRowEdit(prev, reviewId, { decision }))
+  const onEdit = (reviewId, patch) => {
+    setTouched((prev) => (prev.has(reviewId) ? prev : new Set(prev).add(reviewId)))
+    setRows((prev) => applyRowEdit(prev, reviewId, patch))
+  }
+  const onDecision = (reviewId, decision) => onEdit(reviewId, { decision })
+  const chooseFilter = (value) => {
+    setTouched(new Set())
+    setFilter(value)
+  }
 
   function viewSource(row) {
     const page = pages.find((p) => p.position === row.sourcePagePosition)
@@ -226,7 +255,7 @@ export default function ImportReviewScreen({
 
         <div className="flex gap-1.5 overflow-x-auto mt-2 -mx-1 px-1 pb-1">
           {REVIEW_FILTERS.map((f) => (
-            <button key={f.value} type="button" onClick={() => setFilter(f.value)}
+            <button key={f.value} type="button" onClick={() => chooseFilter(f.value)}
               aria-pressed={filter === f.value}
               className={`shrink-0 px-3 min-h-[40px] rounded-radius-pill border text-xs font-black ${
                 filter === f.value
@@ -240,6 +269,29 @@ export default function ImportReviewScreen({
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-3">
+        {failedPages.length > 0 && (
+          <div role="alert" className="flex items-start gap-2 rounded-radius-sm border border-amber-300 bg-amber-50 px-3 py-2 mb-3 max-w-4xl mx-auto text-amber-900 text-sm">
+            <AlertTriangle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-bold">
+                {failedPages.length === 1 ? 'Page' : 'Pages'} {failedPages.join(', ')} could not be read.
+                The learners on {failedPages.length === 1 ? 'it' : 'them'} are not in this list.
+              </p>
+              {onBackToPages && (
+                <button type="button" onClick={onBackToPages} disabled={saving}
+                  className="min-h-[44px] font-black underline text-left">
+                  Go back to the pages (starts this check again)
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {warned > 0 && (
+          <p role="status" className="flex items-start gap-2 rounded-radius-sm border border-amber-300 bg-amber-50 px-3 py-2 mb-3 max-w-4xl mx-auto text-amber-900 text-xs font-bold">
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+            Some details in the file could not be read for {warned} learner{warned === 1 ? '' : 's'}. Each one says what.
+          </p>
+        )}
         {visible.length === 0 ? (
           <p className="theme-text-muted text-sm text-center py-10">
             Nothing in this group.
@@ -293,7 +345,8 @@ export default function ImportReviewScreen({
           <p className="theme-text-muted text-xs mt-0.5">
             Row {(sourcePage.row.sourceRowIndex ?? 0) + 1} down the page.
           </p>
-          <img src={sourcePage.page.previewUrl} alt={`Page ${sourcePage.page.position} of the class list`}
+          {/* The strip's previewUrl was released when the scanner closed. */}
+          <img src={sourcePage.page.dataUrl || sourcePage.page.previewUrl} alt={`Page ${sourcePage.page.position} of the class list`}
             className="w-full mt-3 rounded-radius-sm border theme-border" />
         </ResponsiveModal>
       )}

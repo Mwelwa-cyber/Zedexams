@@ -167,7 +167,7 @@ export default function LearnerSetupPage() {
             <>
               <h1 className="lhx-ob-title">Pick your subjects</h1>
               <p className="lhx-ob-sub">
-                Choose the ones you’re taking. You can change these any time.
+                Choose the ones you’re taking and we show them first. You can change them in Settings.
               </p>
               <ul className="lhx-ob-subjects">
                 {gradeSubjects.map((s) => (

@@ -277,10 +277,13 @@ export default function QuizList() {
         setQuizzes(cached)
         setLoading(false)
       } else {
+        // Never leave another grade's or term's quizzes under this filter.
+        setQuizzes([])
         setLoading(true)
       }
+      setLoadError(false)
       try {
-        const data = await getQuizzes({ grade: gradeF, term: termF })
+        const data = await getQuizzes({ grade: gradeF, term: termF }, { throwOnError: true })
         quizListCache.set(key, data)
         if (!cancelled) {
           setQuizzes(data)

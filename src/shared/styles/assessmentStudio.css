@@ -3300,6 +3300,11 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   color: #F0A878;
 }
 
+/* Segmented control: the chosen option was a white pill under Night's near-white
+   ink, and the track was too light for the other labels. */
+[data-theme='night'] .studio-v2 .sv-seg { background: var(--sv-canvas-2); }
+[data-theme='night'] .studio-v2 .sv-seg-btn.on { background: #454545; }
+
 /* The handful of rules that reached past the tokens for a flat light fill. */
 [data-theme='night'] .studio-v2 .sv-block.is-incomplete { background: #26221A; }
 [data-theme='night'] .studio-v2 .sv-chip.sv-chip-warn:hover { background: rgba(200, 146, 61, 0.32); }

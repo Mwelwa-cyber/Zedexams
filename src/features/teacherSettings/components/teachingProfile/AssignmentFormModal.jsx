@@ -183,8 +183,12 @@ export default function AssignmentFormModal({ open, mode = 'add', initial = null
             </p>
           )}
 
-          {/* firstFieldRef target for initial focus */}
-          <span ref={firstFieldRef} tabIndex={-1} style={{ display: 'contents' }}>
+          {/* Focus starts on the first control inside, never on the wrapper: a
+              display:contents element cannot take focus. */}
+          <span
+            ref={(el) => { firstFieldRef.current = el ? el.querySelector('select:not([disabled]), input:not([disabled]), button:not([disabled])') : null }}
+            style={{ display: 'contents' }}
+          >
             <StudioCurriculumSelector
               value={selectorSeed}
               onChange={onSelectionChange}

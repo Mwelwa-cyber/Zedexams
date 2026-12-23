@@ -168,6 +168,90 @@ describe('useClassRegister', () => {
     expect(result.current.displayedRecords.a).toBeUndefined()
   })
 
+  it('clearing a mark that never reached the server just drops it', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    act(() => { result.current.setStatus('a', 'present') })
+    act(() => { result.current.setStatus('a', null) })
+    expect(result.current.pendingCount).toBe(0)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    expect(submitAttendanceDay).not.toHaveBeenCalled()
+    expect(result.current.saveState).toBe('saved')
+  })
+
+  it('clearing a saved mark sends the clear', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER, day: { date: '2026-06-15', version: 1, records: { a: { status: 'present', note: 'x' } } } })
+    act(() => { result.current.setStatus('a', null) })
+    expect(result.current.displayedRecords.a?.status ?? null).toBe(null)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    expect(submitAttendanceDay.mock.calls[0][0].records).toEqual({ a: { status: null, note: '' } })
+  })
+
+  it('undo after the mark has saved clears it on the server', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    act(() => { result.current.setStatus('a', 'absent') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    act(() => { subs.day({ date: '2026-06-15', version: 1, records: { a: { status: 'absent', note: '' } } }) })
+    submitAttendanceDay.mockClear()
+    act(() => { result.current.undoLast() })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    expect(submitAttendanceDay.mock.calls[0][0].records).toEqual({ a: { status: null, note: '' } })
+  })
+
+  it('undo clears a saved mark even before the saved day has come back', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    act(() => { result.current.setStatus('a', 'absent') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    // Answered as version 1, but the live snapshot has not arrived yet.
+    act(() => { result.current.undoLast() })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    const call = submitAttendanceDay.mock.calls[1][0]
+    expect(call.baseVersion).toBe(1)
+    expect(call.records).toEqual({ a: { status: null, note: '' } })
+  })
+
+  it('sends a day marked while another day was still saving', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    let finishFirst
+    submitAttendanceDay.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve }))
+    act(() => { result.current.setStatusOn('2026-06-10', 'a', 'present') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    act(() => { result.current.setStatusOn('2026-06-11', 'a', 'present') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(submitAttendanceDay).toHaveBeenCalledTimes(1) // the first is still out
+    await act(async () => {
+      finishFirst({ ok: true, version: 1 })
+      await vi.advanceTimersByTimeAsync(1500)
+    })
+    expect(submitAttendanceDay.mock.calls.map((c) => c[0].date)).toEqual(['2026-06-10', '2026-06-11'])
+    expect(result.current.pendingCount).toBe(0)
+  })
+
+  it('sends work restored from the device without waiting for a tap', async () => {
+    localStorage.setItem('zedexams:attendanceOutbox:t1:c1:2026-T2', JSON.stringify({
+      '2026-06-12': { baseVersion: 0, base: {}, changes: { a: { status: 'present', note: '' } }, reason: '' },
+    }))
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    expect(submitAttendanceDay).toHaveBeenCalledTimes(1)
+    expect(submitAttendanceDay.mock.calls[0][0].date).toBe('2026-06-12')
+    expect(result.current.pendingCount).toBe(0)
+  })
+
+  it('opens the new day when a register is left open overnight', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    await act(async () => { await vi.advanceTimersByTimeAsync(16 * 60 * 60 * 1000) })
+    expect(result.current.todayIso).toBe('2026-06-16')
+    expect(result.current.selectedDate).toBe('2026-06-16')
+    expect(result.current.days.find((d) => d.date === '2026-06-16').isFuture).toBe(false)
+  })
+
   it('a server rejection (TERM_LOCKED) stays visible with the changes intact — never silently saved', async () => {
     const { result } = setup()
     hydrate({ roster: ROSTER })
@@ -317,7 +401,7 @@ describe('useClassRegister', () => {
   })
 
   it('applies the ECE mid-term break to ECE classes only when enabled', () => {
-    const eceRegister = { ...register, grade: 'reception' }
+    const eceRegister = { ...register, grade: 'nursery' }
     const { result, rerender } = renderHook(
       ({ reg }) => useClassRegister({ register: reg, termSelection, uid: 't1' }),
       { initialProps: { reg: eceRegister } },

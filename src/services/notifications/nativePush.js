@@ -28,6 +28,7 @@ import { arrayUnion, doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { nativePlugin } from '../../utils/runtime'
 import { capture } from '../../utils/analytics'
+import { releasePushToken, rememberPushToken, settlePushToken } from './pushDeviceToken'
 
 // Cache of the last-known native permission, mapped to the web tri-state that
 // the shared UI (PushPermissionPrompt, settings panels) reads synchronously via
@@ -42,6 +43,10 @@ let listenerBound = false
 
 function plugin() {
   return nativePlugin('FirebaseMessaging')
+}
+
+async function deleteNativeToken() {
+  await plugin()?.deleteToken()
 }
 
 /** True only when running native AND the messaging plugin is registered. */
@@ -70,6 +75,7 @@ async function persistToken(uid, token) {
       fcmTokens: arrayUnion(token),
       fcmTokensUpdatedAt: serverTimestamp(),
     })
+    rememberPushToken(uid, token)
     // The "native push is actually working" signal — mirrors the web path in
     // fcm.js. No token value is sent, only the platform.
     capture('push_token_registered', { platform: 'native' })
@@ -118,6 +124,7 @@ export async function requestNativePushPermission(uid) {
   if (cachedPermission === 'granted') {
     await ensureTokenListener(p)
     try {
+      await settlePushToken(deleteNativeToken, uid)
       const res = await p.getToken()
       await persistToken(uid, res && res.token)
     } catch (err) {
@@ -135,10 +142,22 @@ export async function requestNativePushPermission(uid) {
  * so that, on a shared device, an FCM token that rotates during the signed-out
  * window is NOT re-attributed to the user who just left — the listener becomes a
  * no-op until the next sign-in sets a fresh uid. Closes a cross-user delivery
- * gap (rotated token written to the previous user's fcmTokens).
+ * gap (rotated token written to the previous user's fcmTokens). Also deletes the
+ * device token if the sign-out did not get to release it.
  */
 export function clearNativePushUser() {
   currentUid = null
+  releasePushToken(deleteNativeToken)
+}
+
+/**
+ * Sign-out while the session is still good: take the token off the profile and
+ * delete it. The uid is forgotten first, so the replacement token Android may
+ * issue straight away is not filed under the person leaving.
+ */
+export function releaseNativePushToken(uid) {
+  currentUid = null
+  return releasePushToken(deleteNativeToken, uid)
 }
 
 /**
@@ -159,6 +178,7 @@ export async function refreshNativeTokenIfGranted(uid) {
   if (cachedPermission !== 'granted') return null
   await ensureTokenListener(p)
   try {
+    await settlePushToken(deleteNativeToken, uid)
     const res = await p.getToken()
     return persistToken(uid, res && res.token)
   } catch (err) {

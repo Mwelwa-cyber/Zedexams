@@ -129,13 +129,19 @@ function normalizeGrade(value) {
  * Derive the template's curriculum coordinates from the plan + the studio
  * inputs that were saved alongside it. Returns plain strings (never null) so
  * the search index stays homogeneous.
+ *
+ * Studio plans keep the raw syllabus KEY in `inputs.subject` ("Mathematics
+ * Syllabus (Grades 4-6)") and the clean name in `meta.subject`, so the clean
+ * name wins and the key is kept apart as `subjectKey`. They record their
+ * curriculum only on the library classification (`library.syllabus`).
  */
-function extractTemplateCoords(plan, inputs = {}, meta = {}) {
+function extractTemplateCoords(plan, inputs = {}, meta = {}, library = {}) {
   const header = isObject(plan && plan.header) ? plan.header : {};
   const grade = normalizeGrade(
     firstNonEmpty(header.grade, inputs.grade, meta.grade, meta.klass),
   );
-  const subject = firstNonEmpty(header.subject, inputs.subject, meta.subject);
+  const subject = firstNonEmpty(header.subject, meta.subject, inputs.subject);
+  const subjectKey = firstNonEmpty(inputs.subject, subject);
   const topic = stripCbcCode(firstNonEmpty(header.topic, inputs.topic, meta.topic));
   const subtopic = stripCbcCode(
     firstNonEmpty(header.subtopic, inputs.subtopic, meta.subtopic),
@@ -149,10 +155,13 @@ function extractTemplateCoords(plan, inputs = {}, meta = {}) {
   );
   const curriculum = firstNonEmpty(
     header.curriculum, inputs.curriculum, meta.curriculum, meta.syllabus,
+    library && library.syllabus,
   );
   const term = firstNonEmpty(header.term, header.termAndWeek, inputs.term, meta.term);
 
-  return {grade, subject, topic, subtopic, competency, specificOutcome, curriculum, term};
+  return {
+    grade, subject, subjectKey, topic, subtopic, competency, specificOutcome, curriculum, term,
+  };
 }
 
 function normToken(v) {
@@ -163,18 +172,68 @@ function normToken(v) {
     .replace(/\s+/g, " ");
 }
 
-/**
- * A stable dedupe key for "the same lesson" across teachers. Two plans that
- * share grade + subject + topic + subtopic collapse onto one template.
- */
-function templateDedupeKey(coords) {
-  const c = coords || {};
+const OBC_SPELLINGS = new Set(["obc", "previous", "2013", "outcome", "outcome based"]);
+
+/** 'obc' | 'cbc' | '' (nothing recorded). Same spellings the client accepts. */
+function curriculumToken(value) {
+  const v = normToken(value);
+  if (!v) return "";
+  return OBC_SPELLINGS.has(v) ? "obc" : "cbc";
+}
+
+function lessonKey(c, subject) {
   return [
     normToken(normalizeGrade(c.grade)),
-    normToken(c.subject),
+    normToken(subject),
     normToken(c.topic),
     normToken(c.subtopic),
   ].join("|");
+}
+
+/**
+ * A stable dedupe key for "the same lesson" across teachers. Two plans that
+ * share grade + subject + topic + subtopic collapse onto one template — within
+ * one curriculum: an OBC plan is never merged into a CBC one. Only OBC adds a
+ * part, so the keys CBC templates were stored under stay valid.
+ */
+function templateDedupeKey(coords) {
+  const c = coords || {};
+  const key = lessonKey(c, c.subject);
+  return curriculumToken(c.curriculum) === "obc" ? `${key}|obc` : key;
+}
+
+/**
+ * Every key a template for this lesson may be stored under: today's, then the
+ * two older shapes (raw syllabus key as the subject; OBC without its suffix).
+ */
+function templateLookupKeys(coords) {
+  const c = coords || {};
+  return Array.from(new Set([
+    templateDedupeKey(c),
+    lessonKey(c, c.subject),
+    lessonKey(c, c.subjectKey || c.subject),
+  ]));
+}
+
+/**
+ * Pick the stored template an incoming plan belongs to, or null for a new one.
+ * `candidates` are the template records found under templateLookupKeys. A
+ * record of the other curriculum is never picked. One with NO curriculum
+ * recorded is accepted for a CBC plan (how the bank has always read it), and
+ * for an OBC plan only when it carries the very same syllabus key.
+ */
+function pickExistingTemplate(candidates, coords) {
+  const c = coords || {};
+  const wanted = curriculumToken(c.curriculum) || "cbc";
+  const key = templateDedupeKey(c);
+  const rawSubject = normToken(c.subjectKey);
+  const compatible = (candidates || []).filter((t) => {
+    const stored = curriculumToken(t && t.curriculum);
+    if (stored) return stored === wanted;
+    if (wanted === "cbc") return true;
+    return rawSubject !== normToken(c.subject) && normToken(t && t.subject) === rawSubject;
+  });
+  return compatible.find((t) => t.dedupeKey === key) || compatible[0] || null;
 }
 
 const STOPWORDS = new Set([
@@ -474,9 +533,9 @@ function shouldMerge(existingScore, incomingScore, existingPlan, incomingPlan) {
  * version bookkeeping, which the trigger owns). Shared by create + merge so
  * the stored shape is identical on both paths.
  */
-function buildTemplateRecord({plan, inputs, meta, curriculumVersion}) {
+function buildTemplateRecord({plan, inputs, meta, library, curriculumVersion}) {
   const content = anonymizeLessonPlan(plan);
-  const coords = extractTemplateCoords(plan, inputs, meta);
+  const coords = extractTemplateCoords(plan, inputs, meta, library);
   const {score, breakdown} = scoreTemplateDeterministic(content);
   return {
     ...coords,
@@ -495,6 +554,8 @@ module.exports = {
   anonymizeLessonPlan,
   extractTemplateCoords,
   templateDedupeKey,
+  templateLookupKeys,
+  pickExistingTemplate,
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,

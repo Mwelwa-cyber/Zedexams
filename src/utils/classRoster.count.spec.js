@@ -27,7 +27,9 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('../firebase/config', () => ({ db: {} }))
 
-import { countActiveRoster, recountRegister, NON_ACTIVE_STORED_STATUSES } from './classRoster'
+import {
+  countActiveRoster, recountRegister, updateRosterEntry, parseRosterFile, NON_ACTIVE_STORED_STATUSES,
+} from './classRoster'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -57,5 +59,31 @@ describe('recountRegister', () => {
     getDocs.mockResolvedValue({ docs: rows.map((r) => ({ data: () => r })) })
     await recountRegister('c1')
     expect(updateDoc).toHaveBeenCalledWith(expect.anything(), { learnerCount: 3, updatedAt: 'ts' })
+  })
+})
+
+describe('updateRosterEntry', () => {
+  it('clears the leaving details when a learner is set back to Active', async () => {
+    getDocs.mockResolvedValue({ docs: [] })
+    await updateRosterEntry('c1', 'l1', { status: 'active' })
+    expect(updateDoc.mock.calls[0][1]).toEqual({
+      status: 'active', leftClassOn: null, leavingReason: null, destinationSchool: null, updatedAt: 'ts',
+    })
+  })
+
+  it('leaves them alone for any other change', async () => {
+    getDocs.mockResolvedValue({ docs: [] })
+    await updateRosterEntry('c1', 'l1', { status: 'transferred', leftClassOn: '2026-05-01' })
+    await updateRosterEntry('c1', 'l1', { needsReview: false })
+    expect(updateDoc.mock.calls[0][1]).toEqual({ status: 'transferred', leftClassOn: '2026-05-01', updatedAt: 'ts' })
+    expect(updateDoc.mock.calls.at(-1)[1]).toEqual({ needsReview: false, updatedAt: 'ts' })
+  })
+})
+
+describe('parseRosterFile', () => {
+  it('refuses an old .xls file instead of reading it as text', async () => {
+    const file = { name: 'Class.XLS', text: vi.fn() }
+    await expect(parseRosterFile(file)).rejects.toThrow(/save it as \.xlsx/)
+    expect(file.text).not.toHaveBeenCalled()
   })
 })

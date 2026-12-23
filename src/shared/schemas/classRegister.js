@@ -12,6 +12,7 @@
  */
 
 import { z } from 'zod'
+import { patchSchema } from './patchSchema.js'
 import { normalizeSubject } from '../../config/curriculum.js'
 import { CANONICAL_GRADES } from '../../config/canonicalEducation.js'
 
@@ -69,6 +70,18 @@ const LEGACY_ECE_GRADES = { baby: 'nursery', middle: 'nursery' }
 export function normalizeClassGrade(grade) {
   const key = grade == null ? '' : String(grade)
   return LEGACY_ECE_GRADES[key] || key
+}
+
+const ECE_CLASS_GRADES = new Set(CANONICAL_GRADES
+  .filter((rung) => rung.stage === 'ece')
+  .map((rung) => rung.properName.toLowerCase()))
+
+/**
+ * Whether a class follows the early-childhood calendar (the ECE mid-term
+ * break). Mirrored by ECE_GRADES in functions/attendance/attendanceServerCore.js.
+ */
+export function isEceClassGrade(grade) {
+  return ECE_CLASS_GRADES.has(normalizeClassGrade(grade))
 }
 const GRADE_LABELS = Object.fromEntries(
   CLASS_REGISTER_GRADE_OPTIONS.map((o) => [o.value, o.label]),
@@ -154,7 +167,7 @@ export const classRegisterWriteSchema = z
   })
   .passthrough()
 
-export const classRegisterUpdateSchema = classRegisterWriteSchema.partial()
+export const classRegisterUpdateSchema = patchSchema(classRegisterWriteSchema.partial())
 
 // ── Read-side coercion ───────────────────────────────────────────
 

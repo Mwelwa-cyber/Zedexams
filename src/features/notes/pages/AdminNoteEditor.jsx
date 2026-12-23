@@ -8,13 +8,16 @@
 //   • The first save creates the doc; subsequent saves update it.
 //   • File uploads (in file mode) require the doc to exist first — the user
 //     is prompted to save the draft before the uploader is enabled.
-//   • Auto-save fires 1.5 s after the last edit.
+//   • Auto-save fires 1.5 s after the last edit, and at once when the page is
+//     left or hidden with edits still waiting.
+//   • One save runs at a time; edits made while it runs are saved after it.
+//   • Nothing can be saved over an existing note until that note has loaded.
 //   • Publish flips status; unpublish moves back to draft.
 //   • Existing slide-built lessons (noteFormat='slides' or with a slides[]
 //     array) are read-only here — the new editor doesn't render slide
 //     builders. They stay viewable for learners via LessonPlayer.
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
@@ -36,9 +39,9 @@ const generateNotePicturesCallable = httpsCallable(
 
 import { useNote } from '../hooks/useNote'
 import { generateNoteSmart, smartErrorMessage } from '../lib/smart'
-import { createNote, updateNote, deleteNote } from '../lib/firestore'
+import { createNote, updateNote, deleteNote, getNote } from '../lib/firestore'
 import { buildExcerpt } from '../lib/format'
-import { blankStudyBlocks, buildStudyExcerpt, isStudyBlocksOverSize } from '../lib/studyBlocks'
+import { blankStudyBlocks, buildStudyExcerpt, isStudyBlocksOverSize, withStoredPictures } from '../lib/studyBlocks'
 import { coerceStudyBlocks } from '../lib/studySchema'
 
 import { NoteMetaPanel } from '../components/NoteMetaPanel'
@@ -80,10 +83,13 @@ export function AdminNoteEditor() {
 
   const { currentUser } = useAuth()
   const toast = useToast()
-  const { note, loading } = useNote(id)
+  const { note, loading, refresh } = useNote(id)
 
   // ── form state ──────────────────────────────────────────────────────
   const [docId,        setDocId]        = useState(id || null)
+  // The note whose content is in the form. An existing note is not editable
+  // (or savable) before this matches the URL.
+  const [loadedId,     setLoadedId]     = useState(null)
   const [title,        setTitle]        = useState('')
   const [subject,      setSubject]      = useState('')
   const [grade,        setGrade]        = useState(4)
@@ -114,15 +120,31 @@ export function AdminNoteEditor() {
   const [pendingConfirm, setPendingConfirm] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
+  // Every edit counts up; a save remembers the count it stored. Different
+  // counts mean there are edits not stored yet, even ones made mid-save.
+  const saveTimeoutRef = useRef(null)
+  const editSeqRef     = useRef(0)
+  const savedSeqRef    = useRef(0)
+  const isDirty = () => editSeqRef.current !== savedSeqRef.current
+  const locked  = picState === 'generating'
+
   const isLegacySlides = noteFormat === NOTE_FORMAT.SLIDES
     || (note && !note.noteFormat && Array.isArray(note.slides) && note.slides.length > 0)
   // AI visual slide-notes: not editable here (regenerate to change content),
   // but previewable and publishable via the standard toggle.
   const isVisual = noteFormat === NOTE_FORMAT.VISUAL
 
+  // The id this editor created itself. The form already holds that note, and
+  // may hold newer edits, so the copy that loads after it is not put back in.
+  const createdIdRef = useRef(null)
+  const docIdRef     = useRef(id || null)
+
   // Hydrate the form when the note loads.
   useEffect(() => {
-    if (!note) return
+    if (!note || note.id === createdIdRef.current) return
+    docIdRef.current = note.id
+    savedSeqRef.current = editSeqRef.current
+    setLoadedId(note.id)
     setDocId(note.id)
     setTitle(note.title || '')
     setSubject(note.subject || '')
@@ -148,21 +170,28 @@ export function AdminNoteEditor() {
   }, [note])
 
   // ── save logic ──────────────────────────────────────────────────────
-  const saveTimeoutRef = useRef(null)
-  const dirtyRef       = useRef(false)
+  const ready   = isNew || loadedId === id
+  const canSave = ready && title.trim() && subject && grade && currentUser?.uid && !isLegacySlides
 
-  const canSave = title.trim() && subject && grade && currentUser?.uid && !isLegacySlides
-
-  // Refs that mirror canSave / performSave so the autosave timer reads the
+  // Refs that mirror canSave / saveOnce so the autosave timer reads the
   // latest values when it fires, not the snapshot from when it was scheduled.
   // Without this, logging out within the 1.5 s debounce window leaves canSave
-  // stale-true, and the timer calls performSave against a logged-out user.
-  const canSaveRef     = useRef(canSave)
-  const performSaveRef = useRef()
+  // stale-true, and the timer saves against a logged-out user.
+  const canSaveRef  = useRef(canSave)
+  const saveOnceRef = useRef()
+  const inFlightRef = useRef(null)  // the save now running, as a promise
+  const queuedRef   = useRef(false) // another save was asked for meanwhile
+  const deletedRef  = useRef(false)
+  const mountedRef  = useRef(true)
+  // Pictures are being made on the server, or may still be: see makePictures.
+  const makingPicturesRef   = useRef(false)
+  const picturesPendingRef  = useRef(false)
   canSaveRef.current = canSave
 
-  const performSave = async () => {
-    if (!canSave) return
+  // Resolves true once the form as it stood is stored.
+  const saveOnce = async () => {
+    if (!canSave || deletedRef.current) return false
+    const seq = editSeqRef.current
     setSaveState('saving')
     setSaveError(null)
 
@@ -173,6 +202,14 @@ export function AdminNoteEditor() {
       const batchId = assetBatchId || makeAssetBatchId()
       if (!assetBatchId) setAssetBatchId(batchId)
 
+      let studyBlocks = noteFormat === NOTE_FORMAT.STUDY ? coerceStudyBlocks(blocks) : null
+      if (studyBlocks && picturesPendingRef.current && docIdRef.current) {
+        // A picture run ended badly here but may have finished on the server.
+        const stored = await getNote(docIdRef.current)
+        studyBlocks = withStoredPictures(studyBlocks, stored?.blocks)
+        setBlocks((cur) => withStoredPictures(cur, stored?.blocks))
+      }
+
       const payload = {
         title,
         subject,
@@ -181,7 +218,7 @@ export function AdminNoteEditor() {
         week,
         noteFormat,
         content:     noteFormat === NOTE_FORMAT.RICH_TEXT ? content : '',
-        blocks:      noteFormat === NOTE_FORMAT.STUDY ? coerceStudyBlocks(blocks) : null,
+        blocks:      studyBlocks,
         excerpt:     noteFormat === NOTE_FORMAT.RICH_TEXT ? buildExcerpt(content)
                      : noteFormat === NOTE_FORMAT.STUDY ? buildStudyExcerpt(blocks) : '',
         fileUrl:     noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.url || null) : null,
@@ -189,6 +226,9 @@ export function AdminNoteEditor() {
         storagePath: noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.storagePath || null) : null,
         fileSize:    noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.size || null) : null,
         assetBatchId: batchId,
+        // A shipped note edited here is the admin's from now on: the notes
+        // import leaves its content alone (lib/seedImport.js).
+        ...(note?.seedKey ? { seedEditedAt: Date.now() } : {}),
       }
 
       // Block a write that would exceed Firestore's per-document limit. The
@@ -196,43 +236,85 @@ export function AdminNoteEditor() {
       if (noteFormat === NOTE_FORMAT.STUDY && isStudyBlocksOverSize(payload.blocks)) {
         setSaveError(new Error('This note is too large to save (over ~700 KB). Split it into more than one note or shorten the content.'))
         setSaveState('error')
-        return
+        return false
       }
 
-      if (!docId) {
+      if (!docIdRef.current) {
         const newId = await createNote({
           ...payload,
           createdBy: currentUser.uid,
         })
+        docIdRef.current = newId
+        createdIdRef.current = newId
         setDocId(newId)
-        navigate(`/admin/lessons/${newId}/edit`, { replace: true })
+        setLoadedId(newId)
+        // Not if the author has already left the editor.
+        if (mountedRef.current) navigate(`/admin/lessons/${newId}/edit`, { replace: true })
       } else {
-        await updateNote(docId, payload)
+        await updateNote(docIdRef.current, payload)
       }
-      dirtyRef.current = false
-      setSaveState('saved')
+      savedSeqRef.current = seq
+      setSaveState(isDirty() ? 'idle' : 'saved')
+      return true
     } catch (err) {
       console.error('save failed', err)
       setSaveError(err)
       setSaveState('error')
+      return false
     }
   }
 
-  performSaveRef.current = performSave
+  saveOnceRef.current = saveOnce
+
+  // One save at a time: a second one started while the first is creating the
+  // note would create it twice. It waits, then saves what is newer.
+  const performSave = useCallback(() => {
+    if (inFlightRef.current) { queuedRef.current = true; return inFlightRef.current }
+    const run = (async () => {
+      let ok
+      do {
+        queuedRef.current = false
+        ok = await saveOnceRef.current()
+      } while (ok && queuedRef.current && editSeqRef.current !== savedSeqRef.current)
+      return ok
+    })().finally(() => { inFlightRef.current = null })
+    inFlightRef.current = run
+    return run
+  }, [])
+
+  // Leaving, closing or hiding the page saves waiting edits now instead of
+  // dropping the timer that would have.
+  useEffect(() => {
+    mountedRef.current = true
+    const flush = () => {
+      if (editSeqRef.current === savedSeqRef.current || !canSaveRef.current) return
+      if (deletedRef.current || makingPicturesRef.current) return
+      performSave()
+    }
+    const onHide = () => { if (document.visibilityState === 'hidden') flush() }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      mountedRef.current = false
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHide)
+      flush()
+    }
+  }, [performSave])
 
   // Autosave: debounce 1.5 s after the last edit. The timer body reads from
   // refs so a logout (or any other canSave change) within the debounce window
   // is honored, not papered over with the value captured at schedule time.
   useEffect(() => {
-    if (!dirtyRef.current) return
+    if (editSeqRef.current === savedSeqRef.current) return
     clearTimeout(saveTimeoutRef.current)
     saveTimeoutRef.current = setTimeout(() => {
-      if (canSaveRef.current) performSaveRef.current?.()
+      if (canSaveRef.current && !makingPicturesRef.current) performSave()
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(saveTimeoutRef.current)
-  }, [title, subject, grade, term, week, content, blocks, noteFormat, fileMeta])
+  }, [title, subject, grade, term, week, content, blocks, noteFormat, fileMeta, performSave])
 
-  const markDirty = () => { dirtyRef.current = true; setSaveState('idle') }
+  const markDirty = () => { editSeqRef.current += 1; setSaveState('idle') }
 
   const handleCreateQuizFromNote = () => {
     const params = new URLSearchParams()
@@ -252,10 +334,13 @@ export function AdminNoteEditor() {
 
   const performDelete = async () => {
     setDeleting(true)
+    deletedRef.current = true // no save may follow the delete
     try {
-      await deleteNote(docId)
+      await inFlightRef.current
+      await deleteNote(docIdRef.current)
       navigate('/admin/lessons')
     } catch (err) {
+      deletedRef.current = false
       console.error('delete failed', err)
       toast.error('Could not delete the note. Try again.')
     } finally {
@@ -276,15 +361,33 @@ export function AdminNoteEditor() {
     setPendingConfirm(null)
     setPicState('generating')
     setPicResult(null)
+    // The server writes the pictures into the STORED note, so store the latest
+    // edits first, and take no more until it is done (the form is locked):
+    // a save meanwhile would put the picture blocks back without pictures.
+    const stored = isDirty() || inFlightRef.current || note?.seedKey ? await performSave() : true
+    if (!stored) {
+      setPicState('error')
+      setPicResult({ error: 'Your latest edits could not be saved, so no pictures were made. Save the note and try again.' })
+      return
+    }
+    makingPicturesRef.current = true
     try {
       const res = await generateNotePicturesCallable({ noteId: docId })
       const data = res.data || {}
       setPicResult(data)
       setPicState('done')
       // Reload the note to reflect the new block.url values written by the function.
-      window.location.reload()
+      if (mountedRef.current) window.location.reload()
     } catch (err) {
       console.error('generateNotePictures failed', err)
+      // Some pictures may be stored already, or still be on their way (a lost
+      // connection does not stop the server): saveOnce brings them in.
+      picturesPendingRef.current = true
+      makingPicturesRef.current = false
+      try {
+        const fresh = await getNote(docIdRef.current)
+        setBlocks((cur) => withStoredPictures(cur, fresh?.blocks))
+      } catch { /* the next save looks again */ }
       setPicState('error')
       setPicResult({ error: err?.message || 'Unknown error' })
     }
@@ -301,7 +404,19 @@ export function AdminNoteEditor() {
     } catch (e) { setSmartMsg(smartErrorMessage(e)); setSmartState('error') }
   }
 
-  if (!isNew && loading) {
+  if (!ready && !loading && !(note && note.id !== loadedId)) {
+    return (
+      <div className="notes-studio notes-studio--soft min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
+        <p className="text-neutral-900 font-medium">Could not load this note.</p>
+        <p className="text-sm text-neutral-600">Check your connection. It may also have been deleted.</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={refresh} className="text-sm px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white">Try again</button>
+          <button type="button" onClick={() => navigate('/admin/lessons')} className="text-sm px-3 py-1.5 rounded-lg border border-neutral-200 text-neutral-800">All notes</button>
+        </div>
+      </div>
+    )
+  }
+  if (!ready) {
     return (
       <div className="min-h-screen flex items-center justify-center text-neutral-500">
         <Loader2 size={20} className="animate-spin" />
@@ -328,7 +443,7 @@ export function AdminNoteEditor() {
 
             <button
               onClick={performSave}
-              disabled={!canSave || saveState === 'saving'}
+              disabled={!canSave || saveState === 'saving' || locked}
               className="text-sm px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 transition inline-flex items-center gap-1.5 text-neutral-900 disabled:opacity-50"
             >
               <Save size={14} /> Save draft
@@ -400,6 +515,7 @@ export function AdminNoteEditor() {
             {!isNew && (
               <button
                 onClick={handleDelete}
+                disabled={locked}
                 className="text-sm px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition inline-flex items-center gap-1.5"
                 title="Delete note"
               >
@@ -411,6 +527,18 @@ export function AdminNoteEditor() {
 
         {isLegacySlides && <LegacySlidesBanner />}
 
+        {note?.seedKey && !isLegacySlides && (
+          <p className="text-sm text-neutral-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
+            This note ships with ZedExams. Once you edit it here, your version stays and later updates to the shipped note are not added to it.
+          </p>
+        )}
+        {locked && (
+          <p className="text-sm text-violet-900 bg-violet-50 border border-violet-200 rounded-xl p-3 mb-4" role="status">
+            Making the pictures. You can edit again when they are done.
+          </p>
+        )}
+
+        <fieldset disabled={locked} className="min-w-0 border-0 p-0 m-0">
         <NoteMetaPanel
           title={title}     onTitleChange={(v)   => { if (!isLegacySlides) { setTitle(v);   markDirty() } }}
           subject={subject} onSubjectChange={(v) => { if (!isLegacySlides) { setSubject(v); markDirty() } }}
@@ -491,6 +619,7 @@ export function AdminNoteEditor() {
             )}
           </>
         )}
+        </fieldset>
       </main>
 
       <ConfirmDialog

@@ -413,11 +413,14 @@ test('every province records which countries it borders, using real country code
     }
     assert.equal(new Set(list).size, list.length, `${k} lists a country twice`)
   }
-  assert.deepEqual(borders('ce'), [], 'Central is the only province touching no other country — and it must say so with an empty list, not a missing field')
+  /* Central looks wrapped by the other provinces, but it meets the DRC at the
+     tip of the Congo Pedicle, in the gap where Copperbelt and Luapula do not
+     touch. So no province is without a foreign border. */
+  assert.deepEqual(borders('ce'), ['cd'], 'Central borders the DRC at the tip of the Congo Pedicle, and no other country')
   const landlocked = KEYS.filter((k) => borders(k).length === 0)
-  assert.deepEqual(landlocked, ['ce'], `provinces recorded as touching no country: ${landlocked.join(', ')}`)
+  assert.deepEqual(landlocked, [], `provinces recorded as touching no country: ${landlocked.join(', ')}`)
   const drc = KEYS.filter((k) => borders(k).includes('cd')).sort()
-  assert.deepEqual(drc, ['cb', 'lp', 'no', 'nw'], 'four provinces meet the DRC — an odd-one-out set about it has to leave one of the four out')
+  assert.deepEqual(drc, ['cb', 'ce', 'lp', 'no', 'nw'], 'five provinces meet the DRC — an odd-one-out set about it has to leave two of the five out')
   /* Every neighbour must be reachable from some province, or the two datasets
      disagree about whether a country touches Zambia at all. */
   for (const n of facts.neighbours) {

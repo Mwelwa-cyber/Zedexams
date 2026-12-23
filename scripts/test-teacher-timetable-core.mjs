@@ -347,6 +347,9 @@ test('re-import updates in place — never duplicates (stable linkKey)', () => {
   const second = mergeImportedBlocks(first, [moved])
   assert.equal(second.length, 2)
   assert.equal(second.find((b) => linkKey(b) === 'ct1:blk_monday_1').day, 'wed')
+  // The teacher's own notes on a linked period survive importing it again.
+  const noted = first.map((b) => (linkKey(b) ? { ...b, notes: 'Bring charts' } : b))
+  assert.equal(mergeImportedBlocks(noted, [moved]).find((b) => linkKey(b)).notes, 'Bring charts')
 })
 test('reconcile: moved source block auto-updates the linked entry', () => {
   const cands = buildImportCandidates({ generation: GENERATION, assignments: ASSIGNMENTS })

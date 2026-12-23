@@ -124,6 +124,23 @@ test("picture-answer options (blank text + optionMedia image) do NOT block", () 
   assert.strictEqual(blockers.length, 0, JSON.stringify(blockers));
 });
 
+test("a library-shape option (blank text + diagram) does NOT block", () => {
+  const blockers = runStructuralChecks([
+    {
+      type: "mcq",
+      text: "Which one is a cube?",
+      options: ["", "", ""],
+      optionMedia: [
+        {diagram: {libraryKey: "cube"}, alt: "cube"},
+        {diagram: {libraryKey: "cylinder"}},
+        {imageAssetId: "asset1"},
+      ],
+      correctAnswer: 0,
+    },
+  ]);
+  assert.strictEqual(blockers.length, 0, JSON.stringify(blockers));
+});
+
 test("a blank option with no image is still blocked", () => {
   // The image exemption is per-slot: a blank text option whose optionMedia
   // slot has no image is still a genuine empty option.

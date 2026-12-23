@@ -75,6 +75,15 @@ describe('StudyTimetablePage', () => {
     expect(within(screen.getByRole('region', { name: 'Sunday 20 Dec' })).getByText('16:15')).toBeInTheDocument()
   })
 
+  it('says a busy time needs a day when none is picked', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add busy time' }))
+    const days = screen.getByRole('group', { name: 'Busy days' })
+    for (const day of within(days).getAllByRole('button', { pressed: true })) fireEvent.click(day)
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick at least one day.')
+    expect(screen.getByRole('button', { name: 'Add busy time' })).toBeDisabled()
+  })
+
   it('names a clash before saving', async () => {
     mount()
     const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })

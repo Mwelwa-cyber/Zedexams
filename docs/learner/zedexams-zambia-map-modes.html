@@ -508,7 +508,9 @@ border:2px solid transparent;font:inherit;text-align:left;cursor:pointer;min-hei
   "ce": {
    "fact": "The middle of the country, and the road and rail line through it. The provincial capital is Kabwe, where the Broken Hill skull was found.",
    "hint": "Central is in the middle, between the Copperbelt and Lusaka.",
-   "borders": []
+   "borders": [
+    "cd"
+   ]
   },
   "ea": {
    "fact": "Borders Malawi and Mozambique, and holds the Luangwa valley. The provincial capital is Chipata.",
@@ -1186,7 +1188,7 @@ border:2px solid transparent;font:inherit;text-align:left;cursor:pointer;min-hei
    "people": "Lunda of Kazembe",
    "province": "lp",
    "month": "Late July",
-   "fact": "Mutomboko means \"the dance of victory\". Mwata Kazembe dances it with a sword at Mwansabombwe in Kawambwa District, remembering the Lunda's journey from the Congo and the land they took.",
+   "fact": "Mutomboko means \"the dance of victory\". Mwata Kazembe dances it with a sword at Mwansabombwe in Luapula Province, remembering the Lunda's journey from the Congo and the land they took.",
    "hint": "It happens in the narrow northern province along the Luapula river.",
    "peopleOptions": [
     "Lunda of Kazembe",
@@ -1501,7 +1503,7 @@ border:2px solid transparent;font:inherit;text-align:left;cursor:pointer;min-hei
  ],
  "provinceBorders": {
   "_readme": "Which countries each province touches, in provinces[code].borders. Odd-one-out is built from this rather than from a hand-written list of answers, so a set whose three provinces do not actually share the property fails test:zambia-game instead of quietly teaching the wrong thing.",
-  "note": "Central is the only province that touches no other country. Four provinces meet the DRC — North-Western, Copperbelt, Luapula and Northern — which is more than most people expect, and is why an odd-one-out set about the DRC has to leave one of the four out rather than being asked as \"which three\".",
+  "note": "Every province touches at least one other country. Five provinces meet the DRC — North-Western, Copperbelt, Central, Luapula and Northern. Central is the one people miss: it meets the DRC at the tip of the Congo Pedicle, between Copperbelt and Luapula. That is why an odd-one-out set about the DRC has to leave two of the five out rather than being asked as \"which three\".",
   "unverified": "ONE BOUNDARY IS GENUINELY UNSETTLED HERE and a teacher should rule on it: at Kazungula, Zambia, Zimbabwe, Botswana and Namibia meet at very nearly a single point. Southern Province is recorded as touching Zimbabwe and Botswana, and Namibia is recorded against Western Province alone. Whether Southern also faces Namibia across the Zambezi east of Sesheke depends on exactly where the Western/Southern boundary meets the river, which a hand trace cannot settle. Nothing the game asks turns on it."
  },
  "journeys": [
@@ -1601,20 +1603,20 @@ border:2px solid transparent;font:inherit;text-align:left;cursor:pointer;min-hei
    ],
    "odd": "so",
    "q": "Three of these provinces share a border with the <b>DR Congo</b>. Tap the one that does not.",
-   "why": "Luapula, Copperbelt and North-Western all run along the DRC border across the north. Southern is at the other end of the country, on the Zambezi opposite Zimbabwe. Northern borders the DRC as well — four provinces in all."
+   "why": "Luapula, Copperbelt and North-Western all run along the DRC border across the north. Southern is at the other end of the country, on the Zambezi opposite Zimbabwe. Northern and Central border the DRC as well — five provinces in all. Central meets it at the tip of the Congo Pedicle."
   },
   {
-   "id": "landlocked",
-   "rule": "borders:any",
+   "id": "zimmoz",
+   "rule": "borders:zw|mz",
    "set": [
-    "we",
+    "lu",
     "so",
-    "ce",
+    "we",
     "ea"
    ],
-   "odd": "ce",
-   "q": "Three of these provinces touch <b>another country</b>. Tap the one that touches none.",
-   "why": "Western meets Angola and Namibia, Southern meets Zimbabwe and Botswana, Eastern meets Malawi and Mozambique. Central touches no other country at all — it is the one province wrapped entirely by the rest of Zambia."
+   "odd": "we",
+   "q": "Three of these provinces touch <b>Zimbabwe or Mozambique</b>. Tap the one that touches neither.",
+   "why": "Southern meets Zimbabwe, Eastern meets Mozambique, and Lusaka meets both. Western is out on the other side of the country, where its foreign neighbours are Angola and Namibia."
   },
   {
    "id": "east",
@@ -2392,7 +2394,7 @@ function notes(){
   '<div class="note"><h3>One map, five rule sets</h3>The province outlines, the label anchors and now the adjacency graph all live in <code>zambia_provinces.json</code>; every fact lives in <code>zambia_facts.json</code>. Each mode here is a handful of rules over that data, not another drawing of Zambia. That is the return on getting the map right once — and the sibling prototype’s test already forbids pasting a province path back into the page.</div>'+
   '<div class="note warn"><h3>Journey mode is the one worth building</h3>Naming the provinces between Livingstone and Kasama teaches <b>adjacency and scale</b> — which province touches which, and what 1,300 km actually costs you — and neither is reachable by a place-the-label game. It is also how a Zambian child really meets the country: out of a bus window, along the Great North Road. Four routes are here; the sequences are data, so a fifth is an entry in a file.</div>'+
   '<div class="note"><h3>A wrong turn is answered from the map</h3>Journey mode does not keep a written hint per province. It looks at where you are standing and what you tapped, and says one of four things: you have been there already · that is not where you start · <b>it does touch this province, but the road goes the other way</b> · <b>it does not touch this province at all, so you cannot get there from here</b>. The last two are different mistakes and they earn different answers.</div>'+
-  '<div class="note"><h3>Odd one out is derived, not authored</h3>Each set declares a <i>rule</i> — <code>borders:cd</code>, <code>borders:any</code>, <code>touches:ce</code> — and the page evaluates it against the data on every render. Nobody types in which province is the odd one. Two of the four turn on things worth knowing: <b>Central touches no other country</b>, and <b>Central borders eight of the other nine provinces</b> — every one except Northern.</div>'+
+  '<div class="note"><h3>Odd one out is derived, not authored</h3>Each set declares a <i>rule</i> — <code>borders:cd</code>, <code>borders:zw|mz</code>, <code>touches:ce</code> — and the page evaluates it against the data on every render. Nobody types in which province is the odd one. Two of the four turn on things worth knowing: <b>five provinces border the DR Congo</b>, Central among them at the tip of the Congo Pedicle, and <b>Central borders eight of the other nine provinces</b> — every one except Northern.</div>'+
   '<div class="note"><h3>The dimmed six are not tappable</h3>They carry no hit target, no <code>tabindex</code> and no touch halo — excluded from the markup, not ignored by the handler. A tap, a Tab key and a screen reader then all agree with what the picture is saying.</div>'+
   '<div class="note warn"><h3>Never use a bounding-box centre</h3>Central wraps around Copperbelt, so its box centre lands <i>inside Copperbelt</i>. So does Eastern’s, in Muchinga, and Luapula’s, in Northern — three of ten. The dataset carries the pole of inaccessibility as <code>c</code>, and every label, ✓ mark and touch halo on this page uses it. The panel below computes both and prints the three that move.</div>'+
   '<div class="note"><h3>Not everything should be a map</h3>Five map modes plus the two already in the main game is plenty. The ceremony round is deliberately only one-third map: tap the province, then answer <i>whose</i> and <i>when</i> as plain options. A learner who only ever taps a map stops reading the question.</div>'+

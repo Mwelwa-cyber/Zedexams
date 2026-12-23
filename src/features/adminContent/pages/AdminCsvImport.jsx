@@ -30,6 +30,7 @@ import {
 } from '../../../utils/csvQuizImport'
 import { Download, Upload, Check, AlertTriangle, X as XMarkIcon } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
+import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 
 const SUBJECTS = [
   'Mathematics', 'Integrated Science', 'Science', 'English',
@@ -38,7 +39,8 @@ const SUBJECTS = [
   'Special Paper 1', 'Special Paper 2',
 ]
 
-const GRADES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
+// Only the grades a learner quiz can be saved for (quiz schema + firestore.rules).
+const GRADES = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
 
 function StatusBadge({ status }) {
   if (status === 'ok') {

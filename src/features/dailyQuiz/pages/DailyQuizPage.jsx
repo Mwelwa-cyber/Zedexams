@@ -68,6 +68,8 @@ export default function DailyQuizPage() {
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // The quiz on screen closed at midnight and a new one took its place.
+  const [newDay, setNewDay] = useState(false)
 
   const [started, setStarted] = useState(false)
   const [index, setIndex] = useState(0)
@@ -92,29 +94,32 @@ export default function DailyQuizPage() {
     playFinish(pct, 0.7)
   }
 
+  const show = useCallback((data) => {
+    setPayload(data)
+    // A ranked quiz still to play is marked on the server one tap at a
+    // time. Wake the marker now, while the intro is being read, so the
+    // first "Marking…" is not also a cold start.
+    if (data?.ranked && (!data.alreadyPlayed || resumePoint(data))) warmDailyQuizMarker()
+    // A learner who already played lands straight on their result rather
+    // than on an intro offering a run that would be refused.
+    // A half-finished attempt is not a result: it resumes instead.
+    if (data?.alreadyPlayed && data.result && !resumePoint(data)) setResult(data.result)
+  }, [])
+
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       // Home's card has usually just loaded these same five questions; the
       // page opens on that copy rather than waiting for the server again.
-      const data = await getTodaysQuiz({ maxAgeMs: TODAYS_QUIZ_REUSE_MS })
-      setPayload(data)
-      // A ranked quiz still to play is marked on the server one tap at a
-      // time. Wake the marker now, while the intro is being read, so the
-      // first "Marking…" is not also a cold start.
-      if (data?.ranked && (!data.alreadyPlayed || resumePoint(data))) warmDailyQuizMarker()
-      // A learner who already played lands straight on their result rather
-      // than on an intro offering a run that would be refused.
-      // A half-finished attempt is not a result: it resumes instead.
-      if (data?.alreadyPlayed && data.result && !resumePoint(data)) setResult(data.result)
+      show(await getTodaysQuiz({ maxAgeMs: TODAYS_QUIZ_REUSE_MS }))
     } catch (err) {
       console.error('daily quiz load failed', err)
       setError(err)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [show])
 
   useEffect(() => { load() }, [load])
   useEffect(() => { capture('daily_quiz_opened') }, [])
@@ -140,6 +145,21 @@ export default function DailyQuizPage() {
     setChosen(resume ? resume.chosen : {})
     setFeedback(null)
     capture('daily_quiz_started', { ranked: Boolean(payload?.ranked), resumed: Boolean(resume) })
+  }
+
+  /** After a refused answer: if the day has changed, show the new day's quiz. */
+  const openNewDaysQuiz = async (err) => {
+    if (!/invalid-argument|failed-precondition/.test(String(err?.code || ''))) return false
+    try {
+      const fresh = await getTodaysQuiz()
+      if (!fresh?.date || fresh.date === payload?.date) return false
+      setStarted(false)
+      setNewDay(true)
+      show(fresh)
+      return true
+    } catch {
+      return false
+    }
   }
 
   const choose = async (question, optionIndex) => {
@@ -173,6 +193,9 @@ export default function DailyQuizPage() {
       // The home screen "Question of the day" widget shows the same quiz:
       // let it catch up with this answer (a no-op without the widget).
       refreshQuizWidget()
+      // An answer sent again after a lost reply comes back with the one on
+      // record, which may not be the option tapped this time.
+      if (Number.isInteger(res?.chosen)) setChosen((prev) => ({ ...prev, [question.id]: res.chosen }))
       if (!res?.voided) {
         if (res?.correct) {
           playRight()
@@ -190,9 +213,10 @@ export default function DailyQuizPage() {
         next[index] = res?.correct ? 1 : 0
         return next
       })
-      if (res?.finalised && res.result) {
+      if (res?.result) {
         // The last answer finalises the attempt, so the result arrives with
-        // it — there is no separate submit to lose.
+        // it — there is no separate submit to lose. It also comes with an
+        // answer sent again after the first reply was lost.
         setResult(res.result)
         finishSoon(res.result)
         // Finishing today's quiz counts today towards the streak and earns XP.
@@ -215,6 +239,9 @@ export default function DailyQuizPage() {
         delete next[question.id]
         return next
       })
+      // Refused rather than lost: past midnight this question belongs to a
+      // quiz that has closed, and tapping again would be refused for ever.
+      if (await openNewDaysQuiz(err)) return
       setError(err)
     } finally {
       setBusy(false)
@@ -254,7 +281,7 @@ export default function DailyQuizPage() {
     )
   }
 
-  if (!started) return <IntroView payload={payload} resume={resume} onStart={begin} navigate={navigate} />
+  if (!started) return <IntroView payload={payload} resume={resume} newDay={newDay} onStart={begin} navigate={navigate} />
 
   const q = questions[index]
   const picked = chosen[q.id]
@@ -362,6 +389,9 @@ export default function DailyQuizPage() {
           className="dq-btn dq-btn-primary"
           onClick={() => {
             recordLearning({ kind: 'daily_quiz' })
+            // A ranked quiz was marked on the server: its result is read back,
+            // never made up here as a practice one.
+            if (payload?.ranked) { setStarted(false); load(); return }
             setResult(localPracticeResult(questions, chosen))
             // A practice set is not marked, so it is never a "full score".
             playFinish(0)
@@ -412,12 +442,17 @@ function optionClass(feedback, picked, i) {
 }
 
 /** The intro card — the mockup's hero. */
-function IntroView({ payload, resume, onStart, navigate }) {
+function IntroView({ payload, resume, newDay, onStart, navigate }) {
   const total = payload?.questions?.length || 0
   const playable = canPlay(payload)
 
   return (
     <div className="dq">
+      {newDay && (
+        <div className="dq-practice-note" role="status">
+          It’s past midnight, so yesterday’s quiz has closed. Here is today’s.
+        </div>
+      )}
       {!payload?.ranked && total > 0 && (
         <div className="dq-practice-note">
           No ranked quiz today — we don’t have enough new questions for your grade to make a fair

@@ -39,6 +39,7 @@ const {
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {checkSourceCurriculum, curriculumDirective} = require("./sourceCurriculum");
@@ -490,7 +491,8 @@ async function runSuggestAnswer({uid, inputs, apiKey, idempotencyKey}) {
     return {status: "processing", operationId: idempotencyKey};
   }
 
-  const usage = await assertAndIncrement(uid, "suggest_answer");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "suggest_answer"));
 
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
   await genRef.set({

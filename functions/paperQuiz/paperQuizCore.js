@@ -343,6 +343,25 @@ function practiceProgressWrite({uid, paperId, data, questionIds}) {
 }
 
 /**
+ * The answers a new PRACTICE run opens with.
+ *
+ * Starting an exam closes the live practice run on that paper, but practice
+ * promises "your place is saved as you go", and the Papers list goes on
+ * offering to carry it on from its cursor document. So the next practice run
+ * takes its answers from there.
+ *
+ * Only a run KNOWN to be unfinished: `finished: false` is written by clients
+ * that also say when a run ends. A cursor without the field (an older build)
+ * may be a finished run, and one with every question answered is over.
+ */
+function practiceSeedAnswers({progress, questionIds}) {
+  if (!progress || progress.finished !== false) return {};
+  const clean = sanitizeAnswerPatch(progress.answered, {questionIds});
+  const answers = Object.fromEntries(Object.entries(clean).filter(([, v]) => v !== null));
+  return Object.keys(answers).length < (questionIds || []).length ? answers : {};
+}
+
+/**
  * The entitlement read, kept deliberately small and local.
  *
  * It mirrors `hasPremiumAccess` (src/engines/payment-engine/subscriptionConfig.js),
@@ -398,6 +417,7 @@ module.exports = {
   staleFinalizeUpdate,
   boardNoteFor,
   practiceProgressWrite,
+  practiceSeedAnswers,
   buildAttempt,
   attemptSummary,
   sanitizeAnswerPatch,

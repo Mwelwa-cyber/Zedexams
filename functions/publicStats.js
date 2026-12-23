@@ -46,29 +46,25 @@ const updatePublicStats = onSchedule(STATS_OPTS, async () => {
   // Run all four counts in parallel — independent reads, fastest wall
   // time for the cron. Aggregate count() is a single read per ~1000
   // matched docs, so even a 10k-row results collection costs <10 reads.
-  const [
-    learnersSnap,
-    gamesPlayedSnap,
-    resultsSnap,
-    publishedQuizzesSnap,
-  ] = await Promise.all([
-    db.collection("users").where("role", "==", "learner").count().get(),
-    db.collection("scores").where("playedAt", ">=", sevenDaysAgo).count().get(),
-    db.collection("results").count().get(),
-    db.collection("quizzes").where("status", "==", "published").count().get(),
-  ]).catch((err) => {
-    console.error("[publicStats] aggregate count failed", err);
-    return [null, null, null, null];
-  });
-
-  const stats = {
-    learners:           learnersSnap?.data().count || 0,
-    gamesPlayedThisWeek: gamesPlayedSnap?.data().count || 0,
-    quizzesTakenAllTime: resultsSnap?.data().count || 0,
-    quizzesAvailable:    publishedQuizzesSnap?.data().count || 0,
-    updatedAt:          FieldValue.serverTimestamp(),
+  const queries = {
+    learners: db.collection("users").where("role", "==", "learner"),
+    gamesPlayedThisWeek: db.collection("scores").where("playedAt", ">=", sevenDaysAgo),
+    quizzesTakenAllTime: db.collection("results"),
+    quizzesAvailable: db.collection("quizzes").where("status", "==", "published"),
   };
+  const names = Object.keys(queries);
+  const counts = await Promise.allSettled(names.map((name) => queries[name].count().get()));
 
+  // Only what was really counted is written. A failed count leaves its last
+  // good number in place, rather than telling every visitor it is zero.
+  const stats = {};
+  counts.forEach((result, i) => {
+    if (result.status === "fulfilled") stats[names[i]] = result.value.data().count;
+    else console.error(`[publicStats] ${names[i]} count failed`, result.reason);
+  });
+  if (!Object.keys(stats).length) return;
+
+  stats.updatedAt = FieldValue.serverTimestamp();
   await db.collection("publicStats").doc("global").set(stats, {merge: true});
 });
 

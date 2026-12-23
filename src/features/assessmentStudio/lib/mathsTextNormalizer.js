@@ -253,6 +253,10 @@ export function normalizeMathsInField(value, { includeBareFractions = false } = 
   return { value: next, converted, candidates }
 }
 
+// The question types whose answer field can hold formatted text. Essay marking
+// notes and a numeric value are plain inputs, and a choice answer is an index.
+const RICH_ANSWER_TYPES = new Set(['short_answer', 'short', 'fill', 'diagram', 'structured'])
+
 /**
  * Every mathematics field of a question, converted in one pass.
  *
@@ -268,8 +272,10 @@ export function normalizeMathsInQuestion(question, opts = {}) {
   const patch = {}
 
   for (const field of ['text', 'correctAnswer', 'explanation']) {
-    // An MCQ's correctAnswer is an index, not text.
-    if (field === 'correctAnswer' && typeof question[field] === 'number') continue
+    // An MCQ's correctAnswer is an index, not text; an essay's or a numeric
+    // question's is shown in a plain box that cannot draw a formula.
+    if (field === 'correctAnswer'
+      && (typeof question[field] === 'number' || !RICH_ANSWER_TYPES.has(question.type))) continue
     const result = normalizeMathsInField(question[field], opts)
     converted += result.converted
     candidates += result.candidates

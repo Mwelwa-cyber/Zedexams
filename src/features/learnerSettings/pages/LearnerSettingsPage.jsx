@@ -9,20 +9,20 @@
 // would be a lie told in the shape of a setting:
 //
 //   Night mode          → ThemeContext (midnight IS night)
-//   Sound & effects     → learningPrefs.soundEffects
+//   Sound & effects     → the quiz and game mutes on this device (utils/allSounds)
 //   Push notifications  → notificationPrefs.channels.push
 //   Study reminders     → notificationPrefs.categories.learning
 //   Exam reminders      → notificationPrefs.categories.assessments
 //   App news            → notificationPrefs.categories.announcements
 //   Quiet hours         → notificationPrefs.quietHours.enabled
-//   Daily goal          → learningPrefs.dailyGoal
 //
-// Two rows the mockup draws are NOT here, because the product has no
+// Three rows the mockup draws are NOT here, because the product has no
 // such thing and a control that cannot work must not be drawn:
 // "Challenge invites" (there is no learner-to-learner challenge — the
 // duel races Zed, our robot) and a separate "Streak reminder" (streak
 // and daily-practice nudges are one notification category server-side,
-// so two switches would silently move the same flag).
+// so two switches would silently move the same flag). "Daily goal" is the
+// third: it stored a number of minutes and nothing measures study time.
 //
 // The remaining rows navigate into the existing detail panels rather
 // than reimplementing flows that carry real weight: Name & avatar and
@@ -30,16 +30,14 @@
 // re-authentication), Report a problem goes to the help panel's contact
 // dialog, Downloads & storage to the offline library.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
 import { requestPushPermission } from '../../../services/notifications/fcm'
-import {
-  normalizeLearningPrefs, DAILY_GOAL_OPTIONS,
-} from '../lib/learnerPrefs'
+import useAllSounds from '../lib/useAllSounds'
 import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
@@ -140,7 +138,10 @@ export default function LearnerSettingsPage() {
   const merged = useMemo(() => ({ ...userProfile, ...pending }), [userProfile, pending])
 
   const notif = useMemo(() => normalizeNotificationPrefs(merged?.notificationPrefs), [merged])
-  const learning = useMemo(() => normalizeLearningPrefs(merged?.learningPrefs), [merged])
+  // The newest prefs, for a handler that finishes after a wait (setPush).
+  const notifRef = useRef(notif)
+  useEffect(() => { notifRef.current = notif }, [notif])
+  const [soundsOn, setSoundsOn] = useAllSounds()
   const guardianGranted = useMemo(
     () => resolveLearnerAccess(userProfile).reason === 'guardian-approved',
     [userProfile],
@@ -178,16 +179,10 @@ export default function LearnerSettingsPage() {
     let result = null
     try { result = await requestPushPermission(currentUser?.uid) } catch { result = null }
     if (result !== 'granted') {
-      save({ notificationPrefs: { ...notif, channels: { ...notif.channels, push: false } } })
+      // The learner may have changed another switch while the prompt was open.
+      const now = notifRef.current
+      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: false } } })
     }
-  }
-
-  const goalLabel = DAILY_GOAL_OPTIONS.find((o) => o.value === learning.dailyGoal)?.label
-    || `${learning.dailyGoal} min`
-  const cycleGoal = () => {
-    const i = DAILY_GOAL_OPTIONS.findIndex((o) => o.value === learning.dailyGoal)
-    const next = DAILY_GOAL_OPTIONS[(i + 1) % DAILY_GOAL_OPTIONS.length]
-    save({ learningPrefs: { ...learning, dailyGoal: next.value } })
   }
 
   useSectionAnchor()
@@ -208,8 +203,7 @@ export default function LearnerSettingsPage() {
         />
         <ToggleRow
           icon="🔊" title="Sound & effects" desc="Taps and correct/wrong sounds"
-          checked={learning.soundEffects}
-          onChange={(on) => save({ learningPrefs: { ...learning, soundEffects: on } })}
+          checked={soundsOn} onChange={setSoundsOn}
         />
         <LinkRow
           icon="🖼️" title="Background" value={backgroundName(background)}
@@ -253,7 +247,10 @@ export default function LearnerSettingsPage() {
 
       <div className="lhx-set-head" id="set-learning">Learning</div>
       <div className="lhx-set-group">
-        <LinkRow icon="🎯" title="Daily goal" value={goalLabel} onClick={cycleGoal} />
+        <LinkRow
+          icon="📚" title="Grade, subjects & language"
+          onClick={() => navigate('/settings/learning')}
+        />
       </div>
 
       <div className="lhx-set-head" id="set-account">Account</div>

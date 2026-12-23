@@ -211,6 +211,22 @@ test('the first ever run reports no gap', async () => {
   assert.strictEqual(sent.length, 0, 'no previous run is not a gap');
 });
 
+test('a drill fires every time and never touches the live heartbeat', async () => {
+  // A drill reads no logs. Stamping the live heartbeat would hide a stopped
+  // watch, and the last drill's cooldown would report a broken alarm.
+  const old = new Date(T0 - GAP_ALERT_MS - 60_000).toISOString();
+  const db = fakeDb({heartbeat: {checkedAt: old}});
+  const {sent, fn} = collectAlerts();
+  const press = (now) => runFunctionErrorWatch({
+    db, now, sendOpsAlert: fn, drill: true,
+    injectedEntries: [{functionName: 'zedexams-alarm-drill', message: 'Memory limit of 128 MiB exceeded'}],
+  });
+  assert.strictEqual((await press(T0)).alerted, true);
+  assert.strictEqual((await press(T0 + 6 * 60_000)).alerted, true, 'the second press must ring too');
+  assert.strictEqual(sent.length, 2, 'and no coverage-gap alert from a drill');
+  assert.deepStrictEqual(db._store.heartbeat, {checkedAt: old});
+});
+
 test('the heartbeat doc is SEPARATE from the streak state', async () => {
   // A blind run must record that it ran without touching cooldowns it has no
   // fresh information about.

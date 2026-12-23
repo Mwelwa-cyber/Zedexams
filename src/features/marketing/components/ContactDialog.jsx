@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
+import { sendOrQueue } from '../../../shared/utils/sendOrQueue.js'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { XMarkIcon, CheckCircleIcon, AlertTriangle } from '../../../shared/components/icons'
@@ -27,6 +28,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
   const [message, setMessage] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
+  const [queued, setQueued] = useState(false) // saved on the device, not sent yet
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
 
@@ -46,11 +48,11 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
   useEffect(() => {
     if (!open) return
     function onKey(e) {
-      if (e.key === 'Escape' && !submitting) onClose?.()
+      if (e.key === 'Escape') onClose?.()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, submitting, onClose])
+  }, [open, onClose])
 
   if (!open) return null
 
@@ -80,7 +82,10 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
       const trimmedPhone = phone.trim().slice(0, 30)
       if (trimmedPhone) payload.phone = trimmedPhone
       if (role) payload.role = role
-      await addDoc(collection(db, 'contactMessages'), payload)
+      const outcome = await sendOrQueue(addDoc(collection(db, 'contactMessages'), payload), {
+        onLateError: (err) => console.error('Contact form submit failed after queueing', err),
+      })
+      setQueued(outcome === 'queued')
       setDone(true)
       // Clear sensitive fields after success
       setName(''); setEmail(''); setPhone(''); setMessage(''); setRole('parent')
@@ -102,7 +107,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
       <button
         type="button"
         aria-label="Close contact form"
-        onClick={() => !submitting && onClose?.()}
+        onClick={() => onClose?.()}
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
       />
 
@@ -121,8 +126,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
           </div>
           <button
             type="button"
-            onClick={() => !submitting && onClose?.()}
-            disabled={submitting}
+            onClick={() => onClose?.()}
             aria-label="Close"
             className="rounded-full p-2 theme-text-muted hover:theme-bg-subtle hover:theme-text disabled:opacity-50"
           >
@@ -138,9 +142,11 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
             >
               <Icon as={CheckCircleIcon} size="xl" />
             </div>
-            <h3 className="font-display font-black text-xl theme-text mb-1">Message sent</h3>
+            <h3 className="font-display font-black text-xl theme-text mb-1">{queued ? 'Message saved' : 'Message sent'}</h3>
             <p className="theme-text-muted text-sm mb-6">
-              Thanks for reaching out — we'll get back to you on the email you provided.
+              {queued
+                ? 'It will send when you are back online.'
+                : "Thanks for reaching out — we'll get back to you on the email you provided."}
             </p>
             <Button variant="primary" onClick={() => onClose?.()} fullWidth>
               Close
@@ -243,8 +249,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => !submitting && onClose?.()}
-                disabled={submitting}
+                onClick={() => onClose?.()}
               >
                 Cancel
               </Button>

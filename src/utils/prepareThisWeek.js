@@ -97,6 +97,33 @@ export function genTerm(g) {
   return termNumberOf(g?.output?.header?.term ?? g?.inputs?.term)
 }
 
+/**
+ * The school year a document is for: the year it was made with, else the one
+ * printed on it, else the year it was saved in. A Term 1 document saved from
+ * October on is for the year about to start. Null when nothing says.
+ */
+export function genYear(g) {
+  for (const value of [g?.inputs?.year, g?.output?.header?.year]) {
+    const m = String(value ?? '').match(/\b(20\d{2})\b/)
+    if (m) return Number(m[1])
+  }
+  const ms = toMs(g?.createdAt)
+  if (!ms) return null
+  const saved = new Date(ms)
+  return saved.getFullYear() + (genTerm(g) === 1 && saved.getMonth() >= 9 ? 1 : 0)
+}
+
+/**
+ * Is this document for that term of that school year? Every year has a Term 1,
+ * so the term number alone would let last year's scheme count as this year's.
+ * A document with no year anywhere still counts.
+ */
+export function isForTerm(g, termNumber, year) {
+  if (genTerm(g) !== termNumber) return false
+  const docYear = genYear(g)
+  return docYear == null || !Number(year) || docYear === Number(year)
+}
+
 function newestFirst(list) {
   return [...list].sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt))
 }
@@ -161,7 +188,7 @@ export function timetableAllocation(generations, { subject, grade } = {}) {
  */
 export function resolveWeekContext({ generations = [], calendar, profileSubject = '', preferredSubject = '', profileGrade = '' } = {}) {
   if (!calendar) return null
-  const { termNumber, weekNumber } = calendar
+  const { termNumber, weekNumber, year } = calendar
   // A Teaching Profile assignment's grade, used only as a fallback when no saved
   // document reveals the grade (so a brand-new teacher with a profile but no
   // documents still sees the right grade on the card).
@@ -173,7 +200,7 @@ export function resolveWeekContext({ generations = [], calendar, profileSubject 
     if (docsFor.length || preferred === normSubject(profileSubject)) {
       // Grade: prefer a current-term doc of this subject, else its newest
       // doc, else the newest timetable, else the Teaching Profile grade.
-      const graded = docsFor.find((g) => genTerm(g) === termNumber && genGrade(g)) ||
+      const graded = docsFor.find((g) => isForTerm(g, termNumber, year) && genGrade(g)) ||
         docsFor.find((g) => genGrade(g))
       const timetable = newestFirst(generations.filter((g) => g.tool === 'class_timetable'))[0]
       return {
@@ -189,19 +216,19 @@ export function resolveWeekContext({ generations = [], calendar, profileSubject 
 
   const focus = newestFirst(generations.filter((g) =>
     g.tool === 'weekly_forecast' &&
-    genTerm(g) === termNumber &&
+    isForTerm(g, termNumber, year) &&
     termNumberOf(g.output?.header?.weekNumber) === weekNumber &&
     genSubject(g)
   ))[0]
   if (focus) return { subject: genSubject(focus), grade: genGrade(focus), source: 'focus' }
 
   const scheme = newestFirst(generations.filter((g) =>
-    g.tool === 'scheme_of_work' && genTerm(g) === termNumber && genSubject(g)
+    g.tool === 'scheme_of_work' && isForTerm(g, termNumber, year) && genSubject(g)
   ))[0]
   if (scheme) return { subject: genSubject(scheme), grade: genGrade(scheme), source: 'scheme' }
 
   const record = newestFirst(generations.filter((g) =>
-    g.tool === 'record_of_work' && genTerm(g) === termNumber && genSubject(g)
+    g.tool === 'record_of_work' && isForTerm(g, termNumber, year) && genSubject(g)
   ))[0]
   if (record) return { subject: genSubject(record), grade: genGrade(record), source: 'record' }
 
@@ -328,13 +355,13 @@ export function buildWeekPrep({ generations = [], calendar = null, profileSubjec
 
   // Scheme of Work for this term + subject.
   const scheme = newestFirst(generations.filter((g) =>
-    g.tool === 'scheme_of_work' && genTerm(g) === termNumber && sameSubject(g)
+    g.tool === 'scheme_of_work' && isForTerm(g, termNumber, year) && sameSubject(g)
   ))[0] || null
 
   // This week's Weekly Forecast for the subject.
   const focus = newestFirst(generations.filter((g) =>
     g.tool === 'weekly_forecast' &&
-    genTerm(g) === termNumber &&
+    isForTerm(g, termNumber, year) &&
     termNumberOf(g.output?.header?.weekNumber) === weekNumber &&
     sameSubject(g)
   ))[0] || null
@@ -365,7 +392,7 @@ export function buildWeekPrep({ generations = [], calendar = null, profileSubjec
 
   // Record of Work: current term + subject, with this week's coverage filled.
   const record = newestFirst(generations.filter((g) =>
-    g.tool === 'record_of_work' && genTerm(g) === termNumber && sameSubject(g)
+    g.tool === 'record_of_work' && isForTerm(g, termNumber, year) && sameSubject(g)
   ))[0] || null
   const recordWeeks = Array.isArray(record?.output?.weeks) ? record.output.weeks : []
   const recordUpdated = recordWeeks.some((w) =>

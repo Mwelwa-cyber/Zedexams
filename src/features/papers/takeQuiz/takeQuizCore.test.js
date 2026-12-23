@@ -164,6 +164,7 @@ test('links into Take a quiz carry the subject and topic, and read back', () => 
   const path = takeQuizPath({ slug: 'mathematics', key: 'fractions' })
   assert.equal(path, '/take-quiz?subject=mathematics&topic=fractions')
   assert.deepEqual(readPreselect(path.split('?')[1]), { slug: 'mathematics', key: 'fractions' })
+  assert.deepEqual(readPreselect('?subject=Integrated%20Science&topic=Plant%20Life'), { slug: 'integrated-science', key: 'plant-life' })
   assert.equal(takeQuizPath({}), '/take-quiz')
   assert.deepEqual(readPreselect(''), { slug: '', key: '' })
 })

@@ -39,6 +39,13 @@
     }
   })
 
+  // The first Storage picture cache kept unreadable copies for 30 days (see
+  // scripts/lib/swStorageCache.mjs, which now writes to a new cache). Its
+  // entries can't be repaired, so drop it.
+  self.addEventListener('activate', function (event) {
+    event.waitUntil(caches.delete('firebase-storage').catch(function () {}))
+  })
+
   self.addEventListener('activate', function (event) {
     event.waitUntil(
       (async function () {

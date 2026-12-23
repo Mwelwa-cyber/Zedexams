@@ -148,21 +148,23 @@ export async function idbDeleteDraft({ studioId, uid, draftId }) {
   }
 }
 
-/** List every draft record a teacher owns (powers the future Recovery Centre). */
+/**
+ * List every draft record a teacher owns (powers the Recovery Centre). Rejects
+ * when this device's store cannot be read, so the page never says "no drafts"
+ * about a store it could not open.
+ */
 export async function idbListDrafts({ uid }) {
+  const db = await openDb()
   try {
-    const db = await openDb()
-    const rows = await new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readonly')
       const idx = tx.objectStore(STORE).index('uid')
       const req = idx.getAll(uid)
       req.onsuccess = () => resolve(req.result || [])
       req.onerror = () => reject(req.error)
     })
+  } finally {
     db.close()
-    return rows
-  } catch {
-    return []
   }
 }
 

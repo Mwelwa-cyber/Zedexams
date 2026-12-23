@@ -21,6 +21,7 @@ const {onDocumentDeleted, onDocumentUpdated} =
 
 const {
   collectLessonPaths,
+  ownedLessonPaths,
   collectLessonPrefixes,
   safeDelete,
   deleteByPrefix,
@@ -45,7 +46,8 @@ async function purgeLessonAssets(lessonData) {
     await deleteByPrefix(bucket, prefix);
   }
 
-  for (const path of collectLessonPaths(lessonData, bucket.name)) {
+  for (const path of ownedLessonPaths(
+    collectLessonPaths(lessonData, bucket.name), lessonData.createdBy)) {
     await safeDelete(bucket, path);
   }
 }
@@ -77,6 +79,10 @@ const onLessonUpdated = onDocumentUpdated(COMMON_OPTS, async (event) => {
       }
     }
 
+    // Files this update dropped. Collected first, then filtered to the ones
+    // the lesson's author owns, in one place, at the end.
+    const dropped = [];
+
     // (2) PPTX re-imported into the same batch — slideImages array gets
     // replaced. Delete any storagePath that no longer appears in the
     // new array.
@@ -95,21 +101,25 @@ const onLessonUpdated = onDocumentUpdated(COMMON_OPTS, async (event) => {
         .filter(Boolean),
     );
     for (const path of oldSlides) {
-      if (!newSlides.has(path)) await safeDelete(bucket, path);
+      if (!newSlides.has(path)) dropped.push(path);
     }
 
     // (2b) PPTX source file replaced.
     const oldSource = before.presentation && before.presentation.sourcePath;
     const newSource = after.presentation && after.presentation.sourcePath;
     if (oldSource && oldSource !== newSource) {
-      await safeDelete(bucket, oldSource);
+      dropped.push(oldSource);
     }
 
     // (3) File note swapped out.
     const oldStoragePath = before.storagePath;
     const newStoragePath = after.storagePath;
     if (oldStoragePath && oldStoragePath !== newStoragePath) {
-      await safeDelete(bucket, oldStoragePath);
+      dropped.push(oldStoragePath);
+    }
+
+    for (const path of ownedLessonPaths(dropped, before.createdBy)) {
+      await safeDelete(bucket, path);
     }
   } catch (err) {
     console.warn("[storageCleanup] onLessonUpdated failed",

@@ -362,7 +362,7 @@ function TillCard({ value }) {
   if (!value || typeof value !== 'object') return null
   const {
     checked = 0, recovered = [], failedClosed = [], stillPending = 0,
-    skippedTooNew = 0, errors = [], skipped,
+    skippedTooNew = 0, amountMismatches = [], errors = [], skipped,
   } = value
   const rec = Array.isArray(recovered) ? recovered : []
   const failed = Array.isArray(failedClosed) ? failedClosed : []
@@ -398,6 +398,20 @@ function TillCard({ value }) {
                 </span>
                 {p.amountZMW != null && <span className="font-black text-emerald-700">K{p.amountZMW}</span>}
               </div>
+            )}
+          />
+        </Section>
+      )}
+      {Array.isArray(amountMismatches) && amountMismatches.length > 0 && (
+        <Section title="Paid the wrong amount, no access given" count={amountMismatches.length}>
+          <ItemList
+            items={amountMismatches}
+            tone="warn"
+            render={(m) => (
+              <p className="theme-text">
+                {m.paymentId} · charged K{m.charged ?? '?'}, collected {m.collected ?? '?'}
+                {m.userId && <span className="theme-text-muted"> · {m.userId}</span>}
+              </p>
             )}
           />
         </Section>
@@ -541,7 +555,9 @@ function AnchorCard({ value }) {
                   <Pill tone="warn">{l.daysInactive}d quiet</Pill>
                 </div>
                 <p className="mt-1 theme-text">
-                  {l.examsCompleted} exams · best {l.bestPercentage}% · streak {l.longestStreak}
+                  {l.xp > 0 && `${l.xp} XP · `}
+                  {l.examsCompleted > 0 && `${l.examsCompleted} exams · best ${l.bestPercentage}% · `}
+                  streak {l.longestStreak}
                 </p>
                 {l.nudge && <p className="mt-0.5 theme-text-muted italic">{l.nudge}</p>}
               </div>

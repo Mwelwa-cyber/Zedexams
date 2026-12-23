@@ -24,8 +24,9 @@ import app, { db } from '../../../firebase/config'
 import { saveLessonPlanGeneration } from '../../../utils/teacherLibraryService'
 import { LIBRARY_TYPES } from '../../../config/library'
 import { renderPlanHtml } from '../../../shared/utils/renderPlanHtml'
+import { cleanSubjectName } from '../../../shared/utils/subjectName'
 import {
-  templateCurriculumMode, templatePreviewMeta, templateSyllabusHint,
+  templateCurriculumMode, templateMatchesCurriculum, templatePreviewMeta, templateSyllabusHint,
 } from '../lib/templatePlanPreview'
 
 const functions = getFunctions(app, 'us-central1')
@@ -43,7 +44,10 @@ function normaliseTemplate(row) {
     id: row.id,
     title: row.title || 'Lesson plan template',
     grade: row.grade || '',
-    subject: row.subject || '',
+    // Templates made from studio plans may hold the raw syllabus key; show the
+    // clean name and keep the key for the studio's own topic lookups.
+    subject: cleanSubjectName(row.subject || ''),
+    subjectKey: row.subjectKey || row.subject || '',
     topic: row.topic || '',
     subtopic: row.subtopic || '',
     competency: row.competency || '',
@@ -105,7 +109,7 @@ export async function searchTemplates(filters = {}) {
   const terms = String(f.keywords || '').toLowerCase().split(/\s+/).filter(Boolean)
 
   return rows.filter((t) => {
-    if (f.curriculum && !eq(t.curriculum, f.curriculum)) return false
+    if (!templateMatchesCurriculum(t, f.curriculum)) return false
     if (f.grade && !eq(t.grade, f.grade)) return false
     if (f.subject && !eq(t.subject, f.subject)) return false
     if (f.topic && !has(t.topic, f.topic)) return false
@@ -246,7 +250,7 @@ export async function createLessonPlanFromTemplate({ uid, template, header = {} 
     studioFormat: meta.format,
     inputs: {
       grade: template.grade || null,
-      subject: template.subject || null,
+      subject: template.subjectKey || template.subject || null,
       topic: template.topic || null,
       subtopic: template.subtopic || null,
     },

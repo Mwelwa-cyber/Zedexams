@@ -26,6 +26,11 @@
  * really gone (an admin reading the Firestore console must not find a
  * "deleted" game sitting in `games`), while the DECISION survives.
  *
+ * A DEACTIVATED game is recorded here too, with `kind: 'hidden'`: its `games`
+ * document stays but learners cannot read it, so without a record the seed
+ * copy would take its place. To a learner the two are the same; the importer
+ * (`listGameTombstonesForAdmin`) skips the hidden ones. Activating removes it.
+ *
  * It carries `gameId`, `title`, `type`, `grade` and `subject` for a second
  * reason: `scores` rows store only `gameId`/`grade`/`subject` (that field
  * set is pinned by `gameScorePayload.js` and validated in the rules, so it
@@ -54,7 +59,7 @@ const EMPTY = Object.freeze(new Set())
 let cache = null
 
 /**
- * The set of game ids an admin has permanently deleted.
+ * The set of game ids an admin has deleted or deactivated.
  * Never throws; returns an empty set when the collection cannot be read.
  *
  * @returns {Promise<Set<string>>}

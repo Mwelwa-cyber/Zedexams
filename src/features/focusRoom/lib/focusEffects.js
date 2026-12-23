@@ -5,14 +5,15 @@
  * today's count on this device, the study history row and the streak and XP.
  *
  * Only the caller that settled the phase (focusTimerStore.settleStoredTimer)
- * runs this, so each finished session is counted once.
+ * runs this, so each finished session is counted once, for the account whose
+ * timer it was.
  */
 import { readJson, writeJson } from '../../../shared/utils/safeStorage.js'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { auth } from '../../../firebase/config'
 import { recordLearning } from '../../../utils/learningDay'
 import { historyEntry, sessionsToday, TONES } from './focusRoomCore.js'
-import { announceCue } from './focusTimerStore.js'
+import { announceCue, ownedKey, readOwned, settleStoredTimer } from './focusTimerStore.js'
 import { playCue } from './focusSounds.js'
 import { saveStudySession } from '../services/studyHistoryService.js'
 
@@ -35,7 +36,24 @@ export function playNow(cue) {
   announceCue(cue, false)
 }
 
-export function handleSettled(out) {
+/** This account's finished study sessions for a Lusaka day, on this device. */
+export function readSessions(uid, day = lusakaDayString()) {
+  return sessionsToday(readOwned(SESSIONS_KEY, uid), day)
+}
+
+/**
+ * Settle this account's timer if its phase has run out. Does nothing while the
+ * signed-in account is not `uid` (one learner signing out as another signs
+ * in): the phase waits for its owner. Returns the settle event, or null.
+ */
+export function settleFor(uid, now = Date.now()) {
+  if ((auth?.currentUser?.uid || null) !== (uid || null)) return null
+  const out = settleStoredTimer(now, uid)
+  handleSettled(out, uid)
+  return out
+}
+
+function handleSettled(out, uid) {
   if (!out) return
   if (!out.late) {
     const sound = readSound()
@@ -46,13 +64,12 @@ export function handleSettled(out) {
 
   const endedAt = new Date(out.finished.endedAt || Date.now())
   const day = lusakaDayString(endedAt)
-  const count = sessionsToday(readJson(SESSIONS_KEY, null), day) + 1
-  writeJson(SESSIONS_KEY, { day, count })
+  const count = readSessions(uid, day) + 1
+  writeJson(ownedKey(SESSIONS_KEY, uid), { day, count })
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     try { window.dispatchEvent(new CustomEvent(SESSIONS_EVENT, { detail: { day, count } })) } catch { /* old browser */ }
   }
 
-  const uid = auth?.currentUser?.uid
   if (!uid) return
   saveStudySession(uid, out.finished.sessionId, historyEntry({ uid, finished: out.finished, day }))
     .catch((err) => { console.warn('focus room: study history not saved', err?.code || err) })

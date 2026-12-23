@@ -23,7 +23,7 @@ import {
   cellTextFor,
   displayLabelFor,
 } from '../../shared/utils/timetableGridModel.js'
-import { resolvePrintSettings } from '../../shared/utils/timetablePrintTemplates.js'
+import { resolvePrintSettings, timetableLevelLabel } from '../../shared/utils/timetablePrintTemplates.js'
 import { buildAbbreviationLegend } from '../../utils/subjectAbbreviations.js'
 
 const XML_HEAD ='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -360,9 +360,9 @@ export function buildClassTimetableWorkbookFiles(timetable, opts = {}) {
   // PDF and Word downloads — one resolution, four renderers.
   model.layout = opts.layout || settings.layout
   const h = model.header || {}
-  const gradeLabel = String(h.grade || '').replace(/^G/i, '')
+  const gradeLabel = timetableLevelLabel({ grade: h.grade, className: h.className, curriculumId: model.curriculumId })
   const metaLine = [
-    h.school, h.className, gradeLabel && `Grade ${gradeLabel}`,
+    h.school, h.className, gradeLabel,
     h.term && `Term ${h.term}`, h.year, h.teacherName && `Teacher: ${h.teacherName}`,
   ].filter(Boolean).join('  ·  ')
 

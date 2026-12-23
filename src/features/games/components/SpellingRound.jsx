@@ -43,14 +43,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { coachFor, coachOutcome } from '../lib/spellingCoachCore'
 import { recordCorrect, recordMiss } from '../lib/spellingStagesCore'
 import { alphabetTiles, guessFrom, tilesWithDecoys } from '../lib/wordBuilderCore'
+import { requeueMiss } from '../lib/spellingProgressCore'
 import { fillGap } from '../lib/spellingContentCore'
 import { playCorrect, playWrong } from '../lib/gameSounds'
 import BreakItUpCoach from './BreakItUpCoach'
 import { GameTopBar } from './protoGameChrome'
 import { speakWord, speechAvailable, warmWord } from '../lib/spellingSpeech'
-
-/** How many words later a missed word comes back inside the same stage. */
-export const REQUEUE_GAP = 2
 
 /** Points for a word spelled right first time. The stage's score is this × those. */
 export const POINTS_PER_WORD = 20
@@ -73,6 +71,7 @@ export default function SpellingRound({
   grade = null,
   alphabet = false,
   session,
+  initialQueue = null,
   startIndex = 0,
   initialFirstTry = 0,
   initialMissed = [],
@@ -90,7 +89,9 @@ export default function SpellingRound({
    * would tell them they were going backwards.
    */
   const stageSize = words.length
-  const queueRef = useRef(words.map((item) => ({ ...item, retry: false })))
+  // A resumed stage brings its own queue, with the missed words already back
+  // in it: `startIndex` is a position in THAT list, not in `words`.
+  const queueRef = useRef(initialQueue || words.map((item) => ({ ...item, retry: false })))
   const [index, setIndex] = useState(startIndex)
 
   const [tiles, setTiles] = useState([])
@@ -102,7 +103,10 @@ export default function SpellingRound({
   const [heard, setHeard] = useState(false)
   const firstTryRef = useRef(initialFirstTry)
   const missedRef = useRef([...initialMissed])
-  const attemptedRef = useRef(new Set())
+  const attemptedRef = useRef(new Set(queueRef.current.slice(0, startIndex).map((w) => w.word)))
+  // True once the word on screen has been answered wrong. The panel then shows
+  // its spelling, so nothing the learner does before moving on is a first try.
+  const missedHereRef = useRef(false)
   const startedAtRef = useRef(Date.now())
   const timeouts = useRef([])
   const later = useCallback((fn, ms) => { timeouts.current.push(setTimeout(fn, ms)) }, [])
@@ -112,6 +116,10 @@ export default function SpellingRound({
   const answer = item?.word || ''
   const canSpeak = speechAvailable()
 
+  const savePosition = (at) => {
+    if (onPosition) onPosition({ index: at, firstTryCorrect: firstTryRef.current, missedWords: [...missedRef.current] })
+  }
+
   /* ── set up each word ────────────────────────────────────────────── */
   useEffect(() => {
     if (!item) return
@@ -120,6 +128,7 @@ export default function SpellingRound({
     setVerdict(null)
     setCoach(null)
     setHeard(false)
+    missedHereRef.current = false
     // The word is spoken on arrival. Listening then producing is the strongest
     // form of the exercise, and the word is never on screen to copy.
     //
@@ -151,7 +160,7 @@ export default function SpellingRound({
       })
       .catch(() => { /* a warm that fails just means the word waits, as before */ })
     later(() => { speakWord(item.word, { audioUrl: item.audio }); setHeard(true) }, 350)
-    if (onPosition) onPosition({ index, firstTryCorrect: firstTryRef.current, missedWords: [...missedRef.current] })
+    savePosition(index)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index])
 
@@ -205,6 +214,15 @@ export default function SpellingRound({
       const target = event.target
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
       if (event.key === 'Backspace') { event.preventDefault(); undo(); return }
+      if (event.key === 'Enter' && verdict === 'no') {
+        // The miss panel is up. Enter on a button presses that button; from
+        // anywhere else it moves on. It never sends the same guess again.
+        const button = target?.closest?.('button')
+        if (button && !button.classList.contains('lhx-sp-tile')) return
+        event.preventDefault()
+        if (!event.repeat) skipCoaching()
+        return
+      }
       if (event.key === 'Enter' && full && verdict !== 'ok') { event.preventDefault(); submit(); return }
       if (!/^[a-zA-Z]$/.test(event.key)) return
       const letter = event.key.toUpperCase()
@@ -241,9 +259,14 @@ export default function SpellingRound({
   }
 
   const submit = () => {
-    if (!item || !full || verdict === 'ok') return
+    // Any verdict still showing belongs to THIS guess: changing a letter clears
+    // it, so a second Check on the same letters is not a second answer.
+    if (!item || !full || verdict) return
     const right = guess === answer
-    const isRetry = Boolean(item.retry)
+    // Correcting a word after its spelling was shown is a retry like any other:
+    // no first-try credit, no second miss, no second copy in the queue.
+    const corrected = missedHereRef.current
+    const isRetry = Boolean(item.retry) || corrected
     attemptedRef.current.add(answer)
 
     // One event per submitted answer, whatever the verdict — the denominator
@@ -254,7 +277,7 @@ export default function SpellingRound({
     if (right) {
       playCorrect()
       setVerdict('ok')
-      setStreak((s) => { const next = s + 1; setBestStreak((b) => Math.max(b, next)); return next })
+      if (!corrected) setStreak((s) => { const next = s + 1; setBestStreak((b) => Math.max(b, next)); return next })
       // FIRST-TRY ONLY counts toward mastery and stars. A word spelled
       // correctly on the second pass after being shown the answer is not a
       // word the learner knows yet — it comes back in a later stage to prove
@@ -273,6 +296,7 @@ export default function SpellingRound({
     playWrong()
     setVerdict('no')
     setStreak(0)
+    missedHereRef.current = true
     if (!isRetry) {
       missedRef.current.push(answer)
       onPoolChange((current) => recordMiss(current, answer, { stage, at: Date.now() }))
@@ -280,12 +304,10 @@ export default function SpellingRound({
       // Back later in this same stage, with no help. Placed at a fixed gap so
       // it is not the very next thing — recall after other work is the bit
       // that proves it stuck.
-      const at = Math.min(index + 1 + REQUEUE_GAP, queueRef.current.length)
-      queueRef.current = [
-        ...queueRef.current.slice(0, at),
-        { ...item, retry: true },
-        ...queueRef.current.slice(at),
-      ]
+      queueRef.current = requeueMiss(queueRef.current, index)
+      // Saved now, not on the next word: leaving from this panel must not
+      // bring the word back as a first try with its spelling just seen.
+      savePosition(index + 1)
     }
   }
 
@@ -436,7 +458,7 @@ export default function SpellingRound({
       </div>
 
       {verdict !== 'ok' && (
-        <button type="button" className="lhx-sp-check" onClick={submit} disabled={!full}>
+        <button type="button" className="lhx-sp-check" onClick={submit} disabled={!full || verdict === 'no'}>
           {full ? 'Check' : `${placed.length} of ${answer.length} letters`}
         </button>
       )}
@@ -444,7 +466,7 @@ export default function SpellingRound({
       <div className="lhx-sp-feedback" aria-live="polite">
         {verdict === 'ok' && (
           <div className="lhx-sp-fb is-ok">
-            <p className="lhx-sp-fb-title">✓ {item.retry ? 'You got it this time' : 'Correct'}</p>
+            <p className="lhx-sp-fb-title">✓ {item.retry || missedHereRef.current ? 'You got it this time' : 'Correct'}</p>
             <p className="lhx-sp-fb-word">{answer}</p>
             {item.clue && <p className="lhx-sp-fb-sentence">{fillGap(answer.toLowerCase(), item.clue)}</p>}
           </div>

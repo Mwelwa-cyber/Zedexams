@@ -191,7 +191,12 @@ test("both callers actually reach the shared routine", () => {
   // The other half of the rule above. Without this, deleting the call
   // entirely would satisfy "no inline cleanup" — the guard would pass on a
   // path that does no cleanup at all, which is the bug, not the fix.
-  for (const file of ["accountCallableHandlers.js", "accountPurgeSweeper.js"]) {
+  for (const file of [
+    "accountCallableHandlers.js",
+    "accountPurgeSweeper.js",
+    // The learner's 30-day executor: the third way an account is destroyed.
+    "../deletionFlow/index.js",
+  ]) {
     const source = readFileSync(join(__dirname, file), "utf8");
     assert.ok(
       source.includes("runPostPurgeCleanup"),

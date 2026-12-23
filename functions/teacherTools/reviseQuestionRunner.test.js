@@ -221,6 +221,24 @@ function reset() {
     ok("throw: doc marked failed", genDocs[IDK].status === "failed");
   }
 
+  // 6b. A long question keeps its whole rewrite; one cut off by the model's
+  //     length limit says so about the QUESTION, not about a paper.
+  reset();
+  {
+    const long = "Read the notice. ".repeat(110).trim();
+    claudeImpl = async () => ({parsed: {text: long}});
+    const res = await runReviseQuestion({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
+    ok("long: the rewrite is not cut", res.text === long);
+    ok("long: the model has room for it", calls.claude[0].opts.maxTokens >= 1000);
+
+    reset();
+    claudeImpl = async () => { throw new HttpsError("internal", "Try fewer topics or a shorter paper", {reason: "max_tokens"}); };
+    let threw = null;
+    try { await runReviseQuestion({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK}); } catch (e) { threw = e; }
+    ok("truncated: message is about the question", threw && /question is too long/.test(threw.message));
+    ok("truncated: refunded + failed", calls.refund.length === 1 && calls.fail.length === 1);
+  }
+
   // 7. Empty revision → refunded failure (never a billed empty result).
   reset();
   {

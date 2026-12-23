@@ -15,15 +15,19 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
 import { COLLECTION, healthWindowDates, mergeDayCounters } from '../lib/appCheckHealthCore'
 
-/** Read + merge one date's legacy doc and its shard subcollection. */
+/**
+ * Read + merge one date's legacy doc and its shard subcollection. A failed read
+ * rejects, so the page shows its error state: a day we could not read must not
+ * look like a day with no unattested traffic.
+ */
 async function readDayHealth(date) {
   const [legacySnap, shardsSnap] = await Promise.all([
-    getDoc(doc(db, COLLECTION, date)).catch(() => null),
-    getDocs(collection(db, COLLECTION, date, 'shards')).catch(() => null),
+    getDoc(doc(db, COLLECTION, date)),
+    getDocs(collection(db, COLLECTION, date, 'shards')),
   ])
   const docs = []
-  if (legacySnap && legacySnap.exists()) docs.push(legacySnap.data())
-  if (shardsSnap) shardsSnap.forEach((s) => docs.push(s.data()))
+  if (legacySnap.exists()) docs.push(legacySnap.data())
+  shardsSnap.forEach((s) => docs.push(s.data()))
   return mergeDayCounters(date, docs)
 }
 

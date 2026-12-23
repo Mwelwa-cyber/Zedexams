@@ -66,6 +66,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(async () => ({ exists: () => quizExists })),
   getDocs: vi.fn(async () => ({ size: quizQuestionCount, docs: [] })),
   query: (ref) => ref,
+  deleteField: () => 'DELETE_FIELD',
   serverTimestamp: () => 'ts',
   setDoc: vi.fn(async () => {}),
 }))
@@ -110,7 +111,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   }
 })
 
-import { setDoc } from 'firebase/firestore'
+import { getDoc, setDoc } from 'firebase/firestore'
 import PastPaperStudio from './PastPaperStudio'
 
 function savedPaper(overrides = {}) {
@@ -618,5 +619,88 @@ describe('PastPaperStudio — Import with AI runs once per press', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Import with AI/ }))
     expect(await screen.findByText(/already running for this paper \(started 3 minutes ago\)/)).toBeInTheDocument()
+  })
+})
+
+describe('PastPaperStudio — the linked quiz could not be read', () => {
+  const live = () => savedPaper({ status: 'published', quizId: 'quiz-1', quizStatus: 'attached' })
+  const writes = () => mockUpdatePaper.mock.calls.filter(([, f]) => 'status' in f || 'quizId' in f || 'pendingQuizId' in f)
+
+  it('says so, and refuses to publish while it still cannot be read', async () => {
+    mockGetPaper.mockResolvedValue(live())
+    getDoc.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
+    renderStudio()
+    expect(await screen.findByText(/We could not load this paper.s quiz/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not check this paper's quiz/i)
+    expect(writes()).toHaveLength(0)
+    expect(setDoc).not.toHaveBeenCalled()
+  })
+
+  it('keeps the same quiz attached once it can be read again', async () => {
+    quizQuestionCount = 40
+    mockGetPaper.mockResolvedValue(live())
+    getDoc.mockRejectedValueOnce(new Error('offline'))
+    renderStudio()
+    await screen.findByText(/We could not load this paper.s quiz/)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(writes().at(-1)?.[1]).toMatchObject({ quizId: 'quiz-1', quizStatus: 'attached' }))
+  })
+})
+
+describe('PastPaperStudio — a corrected grade reaches the quiz', () => {
+  it.each([['6', '6'], ['12', 'DELETE_FIELD']])('grade %s writes %s on the quiz', async (grade, written) => {
+    quizQuestionCount = 5
+    mockGetPaper.mockResolvedValue(savedPaper({ grade, quizId: 'quiz-1' }))
+    renderStudio()
+    await userEvent.click(await screen.findByRole('button', { name: /Publish paper/ }))
+    await waitFor(() => expect(setDoc).toHaveBeenCalled())
+    expect(setDoc.mock.calls.at(-1)[1].grade).toBe(written)
+  })
+
+  it('reaches it as soon as the details are saved, before Save changes', async () => {
+    searchQuery = 'step=upload'
+    quizQuestionCount = 5
+    mockGetPaper.mockResolvedValue(savedPaper({ grade: '6', quizId: 'quiz-1', status: 'published' }))
+    renderStudio()
+    await userEvent.click(await screen.findByRole('button', { name: /Continue/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Continue/ }))
+    await waitFor(() => expect(setDoc).toHaveBeenCalled())
+    expect(setDoc.mock.calls[0][0].path).toContain('quiz-1')
+    expect(setDoc.mock.calls[0][1]).toEqual({ subject: savedPaper().subject, grade: '6' })
+  })
+})
+
+describe('PastPaperStudio — an older paper whose PDF is in pdfPath', () => {
+  it('publishes with no assets', async () => {
+    mockGetPaper.mockResolvedValue(savedPaper({ assets: [], pdfPath: 'papers/old.pdf' }))
+    renderStudio()
+    await userEvent.click(await screen.findByRole('button', { name: /Publish paper/ }))
+    await waitFor(() => expect(mockUpdatePaper.mock.calls.some(([, f]) => f.status === 'published')).toBe(true))
+  })
+})
+
+describe('PastPaperStudio — changes made while a file uploads', () => {
+  it('does not bring back a file removed during the upload', async () => {
+    searchQuery = 'step=upload'
+    mockGetPaper.mockResolvedValue(savedPaper())
+    let finish
+    mockUploadAsset.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    renderStudio()
+    await screen.findByText('p.pdf')
+
+    await userEvent.upload(document.querySelector('input[type="file"]'), new File([new Uint8Array([1])], 'new.jpg', { type: 'image/jpeg' }))
+    await waitFor(() => expect(finish).toBeTypeOf('function'))
+    await userEvent.click(screen.getAllByRole('button', { name: /remove/i })[0])
+    await waitFor(() => expect(screen.queryByText('p.pdf')).not.toBeInTheDocument())
+    finish({ path: 'papers/a/p/assets/1-x-new.jpg', filename: 'new.jpg', size: 1, contentType: 'image/jpeg' })
+
+    await screen.findByText('new.jpg')
+    await waitFor(() => {
+      const saves = mockUpdatePaper.mock.calls.filter(([, f]) => 'assets' in f)
+      expect(saves.at(-1)[1].assets.map((a) => a.filename)).toEqual(['new.jpg'])
+    })
   })
 })

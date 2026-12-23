@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import BottomSheet from './BottomSheet'
 
@@ -25,6 +25,19 @@ function Harness() {
 }
 
 describe('BottomSheet', () => {
+  it('does not capture a press that starts on the close button', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Open sheet' }))
+    const close = screen.getByRole('button', { name: 'Close' })
+    const strip = close.closest('.tdv2m-sheet-grip')
+    strip.setPointerCapture = vi.fn()
+    fireEvent.pointerDown(close, { pointerId: 1 })
+    expect(strip.setPointerCapture).not.toHaveBeenCalled()
+    fireEvent.pointerDown(strip, { pointerId: 1 })
+    expect(strip.setPointerCapture).toHaveBeenCalled()
+  })
+
   it('keeps focus inside the sheet across in-sheet rerenders, then restores the opener on close', async () => {
     const user = userEvent.setup()
     render(<Harness />)

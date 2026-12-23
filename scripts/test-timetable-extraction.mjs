@@ -15,6 +15,7 @@ import {
   normalizeExtracted,
   fileKind,
   describeExtractionFailure,
+  sheetXmlToText,
 } from '../src/features/classTimetable/services/timetableExtraction.js'
 
 let pass = 0
@@ -91,7 +92,9 @@ test('normalizeExtracted carries the detected timing', () => {
   assert(r.timing.startTime === '08:00', 'startTime')
   assert(r.timing.periodMinutes === 35, 'periodMinutes')
   assert(r.timing.lessonPeriods === 3, 'lessonPeriods from periodCount')
-  assert(r.timing.breaks.length === 0, 'breaks start empty for an upload')
+  // Present but switched off: the School day step can only tick rows it has.
+  assert(r.timing.breaks.map((b) => b.event).join(',') === 'assembly,break,lunch,closing', 'the four standard rows')
+  assert(r.timing.breaks.every((b) => b.enabled === false), 'breaks start switched off for an upload')
 })
 
 test('normalizeExtracted maps lessons to the grid and snaps subjects', () => {
@@ -108,6 +111,13 @@ test('normalizeExtracted maps lessons to the grid and snaps subjects', () => {
 test('normalizeExtracted falls back to default days when none parse', () => {
   const r = normalizeExtracted({ days: ['Blursday'], lessons: [] }, { daysFallback: ['Monday', 'Wednesday'] })
   assert(r.days.join(',') === 'Monday,Wednesday', `fallback days wrong: ${r.days.join(',')}`)
+})
+
+test('sheetXmlToText keeps every cell in its own column when periods are blank', () => {
+  const xml = '<row r="2"><c r="A2" t="s"><v>0</v></c><c r="B2" s="1"/><c r="C2" t="s"><v>1</v></c><c r="E2"><v>7</v></c><c r="F2" s="1"/></row>'
+  assert(sheetXmlToText(xml, ['P1', 'Maths']) === 'P1 |  | Maths |  | 7', sheetXmlToText(xml, ['P1', 'Maths']))
+  assert(sheetXmlToText('<row><c><v>1</v></c><c><v>2</v></c></row>') === '1 | 2', 'cells with no reference still read in order')
+  assert(sheetXmlToText('<row><c><v>1</v></c><c/><c><v>3</v></c></row>') === '1 |  | 3', 'a blank cell with no reference keeps its place')
 })
 
 /* ── safe aliases ─────────────────────────────────────────────── */

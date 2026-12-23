@@ -223,6 +223,12 @@ function chooseGuardian(links) {
  */
 function isActiveLink(link) {
   if (!link || typeof link !== "object") return false;
+  // Withdrawing consent leaves `status` alone and records the answer here, so
+  // an adult who has stepped back must not be asked. A link with no recorded
+  // answer predates the field and is still theirs (guardianLinkCore's rule).
+  const consentState = link.consent && typeof link.consent === "object" ?
+    link.consent.state : null;
+  if (consentState && consentState !== "approved") return false;
   if (link.status === undefined || link.status === null) return true;
   return link.status === "active";
 }

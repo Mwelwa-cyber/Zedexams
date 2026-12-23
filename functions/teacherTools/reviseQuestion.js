@@ -35,6 +35,7 @@ const {
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {checkSourceCurriculum, curriculumDirective} = require("./sourceCurriculum");
@@ -87,7 +88,8 @@ async function runReviseQuestion({uid, inputs, apiKey, idempotencyKey}) {
     return {status: "processing", operationId: idempotencyKey};
   }
 
-  const usage = await assertAndIncrement(uid, "revise_question");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "revise_question"));
 
   // Keyed result + structured audit record (the source curriculum/subject are
   // stored so a preserved-curriculum revision is auditable after the fact).
@@ -136,7 +138,9 @@ async function runReviseQuestion({uid, inputs, apiKey, idempotencyKey}) {
       // words, to keep the revision inside the question's own syllabus.
       messages: [{role: "user", content:
         `${curriculumDirective(src)}\n\n${buildUserPrompt(inputs)}`}],
-      maxTokens: 300,
+      // Room for the longest question the inputs allow (2,000 characters, more
+      // tokens per word in a Zambian language).
+      maxTokens: 1200,
       temperature: 0.3,
       toolName: "submit_revised_question",
       toolDescription:
@@ -145,7 +149,7 @@ async function runReviseQuestion({uid, inputs, apiKey, idempotencyKey}) {
         type: "object",
         additionalProperties: false,
         properties: {
-          text: {type: "string", maxLength: 1200},
+          text: {type: "string", maxLength: 2000},
         },
         required: ["text"],
       },
@@ -153,6 +157,13 @@ async function runReviseQuestion({uid, inputs, apiKey, idempotencyKey}) {
     parsed = response.parsed;
   } catch (err) {
     await settleFailure(err);
+    if (err && err.details && err.details.reason === "max_tokens") {
+      throw new HttpsError(
+        "failed-precondition",
+        "This question is too long to rewrite in one go. Shorten it or split it, then try again.",
+        err.details,
+      );
+    }
     throw err;
   }
 
@@ -166,7 +177,7 @@ async function runReviseQuestion({uid, inputs, apiKey, idempotencyKey}) {
     throw emptyErr;
   }
 
-  const text = revised.slice(0, 1200);
+  const text = revised.slice(0, 2000);
   await genRef.set({
     status: "complete",
     output: {text, model: REVISE_MODEL},

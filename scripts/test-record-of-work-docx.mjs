@@ -54,6 +54,14 @@ await test('statutory columns and wording are unchanged', async () => {
   assert.ok(clean.document.includes('CHECKED BY (H.O.D / HEAD TEACHER):'))
 })
 
+await test('an early-years or Form level is named, never printed as its code', async () => {
+  const xml = async (grade) => (await xmlOf({ ...RECORD, header: { ...RECORD.header, grade } })).document
+  const reception = await xml('ECE_R')
+  assert.ok(reception.includes('RECEPTION MATHEMATICS RECORD OF WORK'))
+  assert.ok(!reception.includes('ECE_R'))
+  assert.ok((await xml('ECE_N')).includes('NURSERY MATHEMATICS RECORD OF WORK'))
+})
+
 await test('the header row repeats on every page', async () => {
   assert.ok(/w:tblHeader/.test(clean.document), 'w:tblHeader missing — column headers would vanish on page 2')
 })

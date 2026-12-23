@@ -80,6 +80,14 @@ function runFallbackWarningTest() {
   )
 }
 
+function runDataTableTest() {
+  const row = (...texts) => buildDocxTableBlocks([{ cells: texts.map(text => cell(text)) }]).blocks[0].text
+  assert.doesNotMatch(row('1', '2', '3', '4', '5', '6'), /^1\. 2/, 'a row of numbers is data, not a question')
+  assert.match(row('1.', '2', '3', '4', '5', '6'), /^1\. 2\nA\. 3/, 'a punctuated number still opens one')
+  assert.match(row('1', '25 + 13', '3', '38', '5', '6'), /^1\. 25 \+ 13\nA\. 3/)
+}
+
+runDataTableTest()
 runStructuredTableTest()
 runFallbackWarningTest()
 console.log('documentQuizTableBlocks tests passed')

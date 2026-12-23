@@ -42,9 +42,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The widget draws two rows of two: more answers than this go to the app. */
 const MAX_WIDGET_OPTIONS = 4;
 const MIN_WIDGET_OPTIONS = 2;
-/** Longer than this and the words would not fit the widget's lines. */
-const MAX_QUESTION_CHARS = 220;
-const MAX_OPTION_CHARS = 60;
+/**
+ * Longer than this and the words would not fit the large widget's lines at
+ * its usual size (3 lines of 15sp bold for the question, 2 half-width lines
+ * of 13sp bold for an answer). A tap is final and scored, so a question must
+ * never be answered from cut-off words. These are the server's limits for
+ * every installed version; the widget also measures the words against its own
+ * size on the phone (QuizWidgets.fits), which is what covers the small one.
+ */
+const MAX_QUESTION_CHARS = 85;
+const MAX_OPTION_CHARS = 30;
+/** The words shown beside "Answer in ZedExams", where nothing is answered. */
+const MAX_SHOWN_CHARS = 220;
 const MAX_EXPLANATION_CHARS = 220;
 
 const COLLECTION = "quizWidgetKeys";
@@ -115,7 +124,7 @@ function widgetQuestion(question, plain) {
     id: String(q.id || ""),
     subject: clip(q.subject, 40),
     source: clip(q.source, 40),
-    text: clip(text, MAX_QUESTION_CHARS),
+    text: clip(text, MAX_SHOWN_CHARS),
     options: answerable ? options : [],
     answerable,
   };

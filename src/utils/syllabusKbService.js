@@ -17,6 +17,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../firebase/config'
 import { getActiveKbVersion, listCbcTopics } from './adminCbcKbService'
 import { syllabiToKbTopics } from './syllabusMapping'
+import { applySyllabusOverrides } from './syllabusOverrideMerge'
 
 const functions = getFunctions(app, 'us-central1')
 const upsertSyllabusRowCallable = httpsCallable(functions, 'upsertSyllabusRow', {
@@ -90,97 +91,29 @@ async function loadOverrides({ force = false } = {}) {
   }
 }
 
-function applyOverrides(raw, overrides) {
-  if (!overrides?.length) return raw
-  // JSON.parse(JSON.stringify(...)) is the simplest deep clone here —
-  // the JSON has no Dates, Maps, or other irregulars.
-  const clone = JSON.parse(JSON.stringify(raw))
-  for (const ov of overrides) {
-    if (!ov || !ov.studioSubject || !ov.sheet) continue
-    if (!clone[ov.studioSubject]) clone[ov.studioSubject] = {}
-    if (!clone[ov.studioSubject][ov.sheet]) {
-      clone[ov.studioSubject][ov.sheet] = {
-        title: ov.sheet,
-        columns: [
-          'TOPIC', 'SUB-TOPIC', 'SPECIFIC COMPETENCES',
-          'LEARNING ACTIVITIES', 'EXPECTED STANDARD',
-        ],
-        rows: [],
-      }
-    }
-    const sheetData = clone[ov.studioSubject][ov.sheet]
-    if (!Array.isArray(sheetData.rows)) sheetData.rows = []
-
-    if (ov.inserted) {
-      sheetData.rows.push({
-        type: 'data',
-        cells: ov.cells || {},
-        __override: { kind: 'inserted', id: ov.id },
-      })
-      continue
-    }
-
-    // Match by (topic, subtopic). Same forward-propagation as the renderer.
-    let lastTopic = ''
-    let matched = false
-    for (const row of sheetData.rows) {
-      if (row.type !== 'data') continue
-      const cells = row.cells || {}
-      const raw = String(cells.TOPIC || '').trim()
-      if (raw) lastTopic = raw
-      const effectiveTopic = raw || lastTopic
-      const sub = String(cells['SUB-TOPIC'] || cells.SUBTOPIC || '').trim()
-      if (
-        effectiveTopic.toLowerCase() === String(ov.topic || '').toLowerCase() &&
-        sub.toLowerCase() === String(ov.subtopic || '').toLowerCase()
-      ) {
-        if (ov.deleted) {
-          row.__deleted = true
-          row.__override = { kind: 'deleted', id: ov.id }
-        } else if (ov.cells) {
-          row.cells = { ...row.cells, ...ov.cells }
-          row.__override = { kind: 'edited', id: ov.id }
-        }
-        matched = true
-        break
-      }
-    }
-    if (!matched && ov.cells && !ov.deleted) {
-      sheetData.rows.push({
-        type: 'data',
-        cells: ov.cells,
-        __override: { kind: 'inserted', id: ov.id },
-      })
-    }
-  }
-  // Drop tombstoned rows on the way out.
-  for (const subjData of Object.values(clone)) {
-    for (const sheetData of Object.values(subjData || {})) {
-      if (Array.isArray(sheetData?.rows)) {
-        sheetData.rows = sheetData.rows.filter((r) => !r.__deleted)
-      }
-    }
-  }
-  return clone
-}
-
 /**
  * Returns the merged syllabi shape: subject → sheet → { columns, rows[] }.
  * Each `data` row carries an optional `__override` marker the UI can use
- * to badge edited / inserted entries.
+ * to badge edited / inserted entries, and `__base`, the row's name before any
+ * change (what an override is saved against).
  */
 export async function getMergedSyllabi({ forceOverrides = false } = {}) {
   const [raw, overrides] = await Promise.all([
     loadRawCurriculum(),
     loadOverrides({ force: forceOverrides }),
   ])
-  return applyOverrides(raw, overrides)
+  return applySyllabusOverrides(raw, overrides)
 }
 
-export async function saveSyllabusRow({ studioSubject, sheet, topic, subtopic, cells, mode = 'update' }) {
+// `overrideId` names the saved change already on the row, so a renamed row is
+// still the same row to the server; `occurrence` tells apart rows that share a
+// topic and sub-topic.
+export async function saveSyllabusRow({
+  studioSubject, sheet, topic, subtopic, cells, mode = 'update', overrideId = '', occurrence = 0,
+}) {
   try {
     const res = await upsertSyllabusRowCallable({
-      studioSubject, sheet, topic, subtopic, cells, mode,
+      studioSubject, sheet, topic, subtopic, cells, mode, overrideId, occurrence,
     })
     _overridesCache = null
     _overridesCacheAt = 0
@@ -196,10 +129,12 @@ export async function saveSyllabusRow({ studioSubject, sheet, topic, subtopic, c
   }
 }
 
-export async function removeSyllabusRow({ studioSubject, sheet, topic, subtopic }) {
+export async function removeSyllabusRow({
+  studioSubject, sheet, topic, subtopic, overrideId = '', occurrence = 0,
+}) {
   try {
     const res = await deleteSyllabusRowCallable({
-      studioSubject, sheet, topic, subtopic,
+      studioSubject, sheet, topic, subtopic, overrideId, occurrence,
     })
     _overridesCache = null
     _overridesCacheAt = 0
@@ -215,10 +150,12 @@ export async function removeSyllabusRow({ studioSubject, sheet, topic, subtopic 
   }
 }
 
-export async function restoreSyllabusRow({ studioSubject, sheet, topic, subtopic }) {
+export async function restoreSyllabusRow({
+  studioSubject, sheet, topic, subtopic, overrideId = '', occurrence = 0,
+}) {
   try {
     const res = await restoreSyllabusRowCallable({
-      studioSubject, sheet, topic, subtopic,
+      studioSubject, sheet, topic, subtopic, overrideId, occurrence,
     })
     _overridesCache = null
     _overridesCacheAt = 0

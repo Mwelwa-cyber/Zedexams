@@ -22,7 +22,9 @@ const REASON_MAX = 200;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // Grades whose classes follow the ECE calendar (mirror of the ECE band in
 // src/shared/schemas/classRegister.js CLASS_REGISTER_GRADE_OPTIONS).
-const ECE_GRADES = ["baby", "middle", "reception"];
+// "nursery" is what the picker stores now; "baby" and "middle" are on older
+// registers.
+const ECE_GRADES = ["nursery", "baby", "middle", "reception"];
 
 const ERROR_CODES = {
   TERM_LOCKED: "TERM_LOCKED",
@@ -183,7 +185,12 @@ function validateAttendanceMutation({ uid, register, roster, termDocs, payload, 
   if (date > todayIso) return fail(ERROR_CODES.FUTURE_DATE, { date, today: todayIso });
   const isEceClass = ECE_GRADES.includes(register.grade);
   const classification = classifyDate({ date, term, termDoc, isEceClass });
-  if (!MARKABLE_CLASSIFICATIONS.has(classification)) {
+  // A request that only takes marks AWAY is allowed on a closed day: marks left
+  // on a day that became a holiday or a break are what has to be removed before
+  // the register can be finalised.
+  const isClear = (record) => Boolean(record) && typeof record === "object" && record.status === null;
+  const onlyClears = Object.values(records).every(isClear);
+  if (!MARKABLE_CLASSIFICATIONS.has(classification) && !onlyClears) {
     return fail(ERROR_CODES.NON_TEACHING_DAY, { classification });
   }
 
@@ -197,8 +204,17 @@ function validateAttendanceMutation({ uid, register, roster, termDocs, payload, 
   // ── per-record validation against the stored roster ─────────────
   const rosterById = new Map((roster || []).map((l) => [l.id, l]));
   const sanitizedRecords = {};
+  // Learners whose mark is being taken away (status: null) — "unmarked" is the
+  // absence of a record, so these are removed from the day rather than stored.
+  const clearedIds = [];
   for (const [learnerId, record] of Object.entries(records)) {
     const learner = rosterById.get(learnerId);
+    // Taking a mark away is not held to the enrolment window: a mark outside
+    // it is exactly the one that should go.
+    if (isClear(record) && (learner || existingDay?.records?.[learnerId])) {
+      clearedIds.push(learnerId);
+      continue;
+    }
     if (!learner) return fail(ERROR_CODES.LEARNER_NOT_IN_CLASS, { learnerId });
     // Enrolment window: later of term open / joined → earlier of term close /
     // left. Withdrawn/transferred learners stay editable ONLY inside it.
@@ -231,6 +247,7 @@ function validateAttendanceMutation({ uid, register, roster, termDocs, payload, 
     }
   }
   const mergedRecords = { ...existingPlain, ...sanitizedRecords };
+  for (const learnerId of clearedIds) delete mergedRecords[learnerId];
 
   const counts = { present: 0, absent: 0, sick: 0, late: 0, excused: 0, not_applicable: 0, marked: 0, unmarked: 0, eligible: 0 };
   for (const record of Object.values(mergedRecords)) {
@@ -261,6 +278,11 @@ function validateAttendanceMutation({ uid, register, roster, termDocs, payload, 
       prevNote: prev ? prev.note : "",
       newNote: next.note,
     });
+  }
+  for (const learnerId of clearedIds) {
+    const prev = existingPlain[learnerId];
+    if (!prev) continue; // nothing was there to take away
+    auditEntries.push({ learnerId, prevStatus: prev.status, newStatus: null, prevNote: prev.note, newNote: "" });
   }
 
   return {

@@ -5,12 +5,14 @@
  *     diagram-heavy paper must not exhaust memory/sockets: Phase 6)
  *   - a per-image timeout + size cap (a slow/huge asset degrades to a
  *     placeholder rather than hanging or OOM-ing the whole export)
- *   - admin-bucket reads for firebasestorage URLs (no token/CORS dependence),
- *     falling back to a plain https fetch for anything else.
+ *   - admin reads for our own bucket (no token/CORS dependence); every other
+ *     address goes through safeImageFetch's allow-list.
  *
  * Returns { url -> { buffer } } for the assets that loaded; a URL absent from
  * the map renders as the visible "[Figure could not be loaded]" placeholder.
  */
+
+const {fetchTrustedImage} = require("../safeImageFetch");
 
 const MAX_CONCURRENCY = 4;
 const PER_IMAGE_TIMEOUT_MS = 8000;
@@ -40,29 +42,32 @@ function parseFirebaseStorageUrl(url) {
   }
 }
 
+/** Our own bucket, under any name it is addressed by. */
+const OWN_BUCKETS = ["examsprepzambia.firebasestorage.app", "examsprepzambia.appspot.com"];
+
+function isOwnBucket(name, storage) {
+  if (OWN_BUCKETS.includes(name)) return true;
+  try { return storage.bucket().name === name; } catch { return false; }
+}
+
 /** Read one image → Buffer, or null on any failure (never throws). */
 async function fetchOne(url, storage) {
   try {
     const gs = parseFirebaseStorageUrl(url);
-    if (gs && storage) {
+    if (gs && storage && isOwnBucket(gs.bucket, storage)) {
       const file = storage.bucket(gs.bucket).file(gs.path);
+      // Size first: download() holds the whole object before returning.
+      const [meta] = await file.getMetadata();
+      if (Number(meta && meta.size) > MAX_IMAGE_BYTES) return null;
       const [buf] = await file.download();
       if (buf && buf.length && buf.length <= MAX_IMAGE_BYTES) return buf;
       return null;
     }
-    // Plain https fetch with a timeout guard.
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), PER_IMAGE_TIMEOUT_MS);
-    try {
-      const resp = await fetch(url, {signal: controller.signal});
-      if (!resp.ok) return null;
-      const len = Number(resp.headers.get("content-length") || 0);
-      if (len && len > MAX_IMAGE_BYTES) return null;
-      const arr = Buffer.from(await resp.arrayBuffer());
-      return arr.length && arr.length <= MAX_IMAGE_BYTES ? arr : null;
-    } finally {
-      clearTimeout(timer);
-    }
+    // Anything else goes through the one guarded fetcher: https on a Storage
+    // host only, no redirects, a time limit and a cap on the bytes read. The
+    // address comes from the teacher's own question, so it is never fetched raw.
+    const got = await fetchTrustedImage(url, {timeoutMs: PER_IMAGE_TIMEOUT_MS, maxBytes: MAX_IMAGE_BYTES});
+    return got ? got.buffer : null;
   } catch {
     return null;
   }

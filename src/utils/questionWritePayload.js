@@ -17,6 +17,8 @@ import { normalizeSubParts } from './questionParts.js'
 import { normaliseImageWidth } from './imageWidth.js'
 import { serializeTableData } from './tableData.js'
 import { normalizeTickPage } from './tickPageCore.js'
+import { resolveNumericTolerance } from './numericTolerance.js'
+import { getRichPlainText } from '../../functions/shared/text/richPlainText.js'
 
 /**
  * The rich-text write pipeline — `migrateContent` (HTML/legacy → Tiptap JSON)
@@ -95,6 +97,37 @@ function normalizeExtraImages(images) {
       alt: String(img.alt ?? '').trim().slice(0, 2000),
       width: normaliseImageWidth(img.width),
     }))
+}
+
+// Written only when set, so switching one off leaves nothing in the payload —
+// and an update leaves a key it is not given unchanged on the stored question.
+const CLEARED_WHEN_EMPTY = ['oral', 'teacherScript', 'difficulty', 'bloom', 'locked', 'teacherEdited']
+
+/**
+ * The optional fields the editor holds as EMPTY (`false`, `''`, `null`). Saving
+ * over an existing question must remove these from the stored document. A key
+ * the question does not carry at all is not one of them: a draft kept from an
+ * older version never read the field, which is not the same as clearing it.
+ */
+export function clearedQuestionFields(q = {}) {
+  return CLEARED_WHEN_EMPTY.filter(key => (
+    Object.hasOwn(q, key) && q[key] !== undefined && !String(q[key] || '').trim()
+  ))
+}
+
+// The schema's limit for a written `correctAnswer`.
+const ANSWER_MAX_LENGTH = 1000
+
+/**
+ * A written answer as the string Firestore stores. A formatted one (a fraction,
+ * a power) is a document, kept as its JSON like a formatted option is —
+ * `String()` of it saved the words "[object Object]" as the marking key.
+ * One too long for the schema is kept as readable text instead.
+ */
+function writtenAnswerPayload(value) {
+  if (!value || typeof value !== 'object') return String(value ?? '').trim()
+  const json = JSON.stringify(value)
+  return json.length <= ANSWER_MAX_LENGTH ? json : getRichPlainText(value).trim()
 }
 
 /**
@@ -195,7 +228,7 @@ export async function normalizeQuestionPayload(q, order) {
       // Short-answer/essay store the written answer; matching/sequence keep
       // their correctness in their own arrays below, and fill-blanks keeps its
       // answers on each statement, so correctAnswer is an (often empty) string.
-      ? String(q.correctAnswer ?? '').trim()
+      ? writtenAnswerPayload(q.correctAnswer)
       : isNumeric
         // Numeric questions store a real number — Number() converts strings
         // typed by the teacher in the editor. NaN falls back to 0 so the
@@ -209,9 +242,7 @@ export async function normalizeQuestionPayload(q, order) {
     // plain MCQ never carries empty matching/sequence arrays, and the
     // schema's .strict() gate never sees an unexpected key.
     ...(isNumeric ? {
-      numericTolerance: Number.isFinite(Number(q.numericTolerance)) && Number(q.numericTolerance) >= 0
-        ? Number(q.numericTolerance)
-        : 0,
+      numericTolerance: resolveNumericTolerance(q),
       numericUnit: String(q.numericUnit ?? '').trim().slice(0, 40),
     } : {}),
     ...(isMatching ? {
@@ -227,14 +258,10 @@ export async function normalizeQuestionPayload(q, order) {
     } : {}),
     // Tolerance only matters for numeric. Stored as null on every other type
     // so the schema's union-with-null lines up across the board. The learner
-    // quiz runner reads `tolerance`; the assessment studio writes
-    // `numericTolerance` — keep them in lock-step so a numeric question grades
-    // the same whichever surface created it.
-    tolerance:    isNumeric
-      ? (Number.isFinite(Number(q.tolerance)) && Number(q.tolerance) >= 0
-          ? Number(q.tolerance)
-          : (Number.isFinite(Number(q.numericTolerance)) && Number(q.numericTolerance) >= 0 ? Number(q.numericTolerance) : 0))
-      : null,
+    // quiz runner reads `tolerance`; the assessment studio reads
+    // `numericTolerance` — both are written with the same value so a numeric
+    // question grades the same whichever surface created it.
+    tolerance:    isNumeric ? resolveNumericTolerance(q) : null,
     // correctRegion only matters for hotspot. Coerce x/y to [0, 1] and
     // radius to a sensible cap. A teacher who never clicked the image
     // ends up with null here, and the schema's superRefine rejects the
@@ -270,6 +297,9 @@ export async function normalizeQuestionPayload(q, order) {
     // Oral / teacher-marked item and its read-aloud wording (early years).
     // Written only when set, so a plain question never carries them.
     ...(q.oral ? { oral: true } : {}),
+    // The studio's Lock and "I wrote this" marks — see questionSchema.
+    ...(q.locked === true ? { locked: true } : {}),
+    ...(q.teacherEdited === true ? { teacherEdited: true } : {}),
     ...(String(q.teacherScript ?? '').trim()
       ? { teacherScript: String(q.teacherScript).trim().slice(0, 500) }
       : {}),

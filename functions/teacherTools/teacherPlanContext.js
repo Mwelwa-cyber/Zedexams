@@ -27,9 +27,23 @@ const MAX_DOCS = 300;
 const MAX_BLOCK_CHARS = 6000;
 const MAX_SEQUENCE_WEEKS = 15;
 
-function gradeDigits(v) {
-  const m = String(v == null ? "" : v).match(/\d+/);
-  return m ? m[0] : "";
+/**
+ * A class as {kind, number}: "Grade 5" / "G5" / "5", "Form 1" / "F1". Form 1
+ * is not Grade 1, so the kind counts; a bare number leaves it open. A class
+ * with no number of that sort ("Reception", "ECE_R") is kind "other".
+ */
+function classLevel(v) {
+  const s = String(v == null ? "" : v).trim().toLowerCase();
+  if (!s) return null;
+  const m = s.match(/^(?:(g|grades?|f|forms?)[\s_-]*)?(\d{1,2})(?!\d)/);
+  if (!m) return {kind: "other", number: ""};
+  return {kind: m[1] ? m[1][0] : "", number: String(Number(m[2]))};
+}
+
+function sameLevel(a, b) {
+  if (!a || !b) return true;
+  if (a.kind === "other" || b.kind === "other") return a.kind === b.kind;
+  return a.number === b.number && (!a.kind || !b.kind || a.kind === b.kind);
 }
 
 function termDigit(v) {
@@ -37,8 +51,45 @@ function termDigit(v) {
   return m ? m[0] : "";
 }
 
+// Names the same subject goes by. Anything else must match exactly: Mathematics
+// is not Mathematics II, and English is not Literature in English.
+const SUBJECT_ALIASES = {
+  english_language: "english",
+  maths: "mathematics",
+  math: "mathematics",
+  science: "integrated_science",
+  zambian_languages: "zambian_language",
+  ict: "technology_studies",
+  // The Grades 4-6 syllabus title, and the lower-primary and early-years sheets.
+  home_economics_hospitality: "home_economics",
+  mathematics_science: "numeracy",
+  pre_mathematics_science: "numeracy",
+  creative_tech: "creative_technology_studies",
+  creative_technology: "creative_technology_studies",
+};
+
+/**
+ * One key for a subject however it was written: the slug ("fashion_fabrics"),
+ * the label ("Fashion & Fabrics") or the syllabus title ("… Syllabus
+ * (Forms 1-4)").
+ */
 function normSubject(v) {
-  return String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const slug = String(v == null ? "" : v)
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\bsyllabus\b/g, " ")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/_and(?=_)/g, "")
+      .replace(/^_+|_+$/g, "");
+  return SUBJECT_ALIASES[slug] || slug;
+}
+
+/** Same subject? A paper number ("Religious Education 2044") need not be given. */
+function sameSubject(a, b) {
+  if (a === b) return true;
+  const paper = /_\d{4}$/;
+  return paper.test(a) !== paper.test(b) &&
+    a.replace(paper, "") === b.replace(paper, "");
 }
 
 function norm(v) {
@@ -69,8 +120,7 @@ function docMatches(d, want) {
   const inp = (d && d.inputs) || {};
 
   if (want.grade) {
-    const docGrade = gradeDigits(lib.gradeForm || inp.grade);
-    if (docGrade && docGrade !== want.grade) return false;
+    if (!sameLevel(classLevel(lib.gradeForm || inp.grade), want.grade)) return false;
   }
   if (want.term) {
     const docTerm = termDigit(lib.term || inp.term);
@@ -82,15 +132,21 @@ function docMatches(d, want) {
         .map(normSubject)
         .filter(Boolean);
     if (candidates.length) {
-      const ok = candidates.some((c) =>
-        c === want.subject ||
-        c.includes(want.subject) ||
-        want.subject.includes(c),
-      );
-      if (!ok) return false;
+      if (!candidates.some((c) => sameSubject(c, want.subject))) return false;
     }
   }
   return true;
+}
+
+/**
+ * A one-week forecast (header + days[], see renderForecastDays) for a week
+ * other than the lesson's. It would mislead the model, so it is passed over.
+ */
+function isOtherWeeksForecast(d, want) {
+  const out = d.output || {};
+  if (!want.week || !Array.isArray(out.days) || !out.days.length) return false;
+  const n = Number(out.header && out.header.weekNumber);
+  return n > 0 && n !== want.week;
 }
 
 /**
@@ -221,7 +277,18 @@ function renderForecastDays(out) {
   return lines.join("\n");
 }
 
-function renderBlock({scheme, schemeWeek, forecast, forecastWeek, forecastDays}) {
+/** The forecast's own content for this lesson, or "" when it has none. */
+function renderForecast(forecast, want) {
+  if (!forecast) return "";
+  const out = forecast.output || {};
+  const week = pickWeek(out.weeks, want);
+  if (week) return renderWeek("Forecast week", week);
+  if (Array.isArray(out.days) && out.days.length) return renderForecastDays(out);
+  return typeof forecast.outputText === "string" ?
+    forecast.outputText.trim().slice(0, 1500) : "";
+}
+
+function renderBlock({scheme, schemeWeek, forecastBody}) {
   const lines = [
     "<teacher_plans>",
     "This teacher has their OWN saved planning documents for this class,",
@@ -262,16 +329,12 @@ function renderBlock({scheme, schemeWeek, forecast, forecastWeek, forecastDays})
     }
   }
 
-  if (forecast) {
-    lines.push("", "WEEKLY FORECAST (teacher's plan for the week ahead):");
-    if (forecastWeek) {
-      lines.push(renderWeek("Forecast week", forecastWeek));
-    } else if (forecastDays) {
-      lines.push(renderForecastDays(forecastDays));
-    } else if (typeof forecast.outputText === "string" &&
-               forecast.outputText.trim()) {
-      lines.push(forecast.outputText.trim().slice(0, 1500));
-    }
+  if (forecastBody) {
+    lines.push(
+        "",
+        "WEEKLY FORECAST (teacher's plan for the week ahead):",
+        forecastBody,
+    );
   }
 
   lines.push("</teacher_plans>");
@@ -293,7 +356,7 @@ async function resolveTeacherPlanContext({
   if (!ownerUid) return "";
 
   const want = {
-    grade: gradeDigits(grade),
+    grade: classLevel(grade),
     subject: normSubject(subject),
     term: termDigit(term),
     week: Number(week) > 0 ? Number(week) : null,
@@ -321,29 +384,20 @@ async function resolveTeacherPlanContext({
       if (!docMatches(d, want)) continue;
       // snap is newest-first → keep the first (most recent) of each kind.
       if (tool === "scheme_of_work" && !scheme) scheme = d;
-      if (tool === "weekly_forecast" && !forecast) forecast = d;
+      // A teacher has one forecast per week, so the newest is often next
+      // week's: keep looking for the lesson's own.
+      if (tool === "weekly_forecast" && !forecast &&
+          !isOtherWeeksForecast(d, want)) forecast = d;
     }
 
-    if (!scheme && !forecast) return "";
+    const schemeOut = (scheme && scheme.output) || null;
+    const forecastBody = renderForecast(forecast, want);
+    if (!schemeOut && !forecastBody) return "";
 
-    const schemeOut = scheme && scheme.output;
-    const forecastOut = forecast && forecast.output;
-    // Client-saved forecasts (forecast-table-1.0) are one week of days[],
-    // not weeks[]. Only ground on one when it IS the lesson's week — a
-    // forecast for a different week would mislead the model.
-    const fHead = (forecastOut && forecastOut.header) || {};
-    const fWeekNo = Number(fHead.weekNumber);
-    const daysMatch = forecastOut && Array.isArray(forecastOut.days) &&
-      forecastOut.days.length > 0 &&
-      (!want.week || !Number.isFinite(fWeekNo) || fWeekNo === want.week);
     return renderBlock({
-      scheme: schemeOut || null,
-      schemeWeek: schemeOut ?
-        pickWeek(schemeOut.weeks, want) : null,
-      forecast: forecast || null,
-      forecastWeek: forecastOut ?
-        pickWeek(forecastOut.weeks, want) : null,
-      forecastDays: daysMatch ? forecastOut : null,
+      scheme: schemeOut,
+      schemeWeek: schemeOut ? pickWeek(schemeOut.weeks, want) : null,
+      forecastBody,
     });
   } catch (err) {
     console.error("resolveTeacherPlanContext failed", err);

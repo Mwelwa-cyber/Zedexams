@@ -138,6 +138,9 @@ export default function LabelDiagram({ block }) {
             className={`lhx-lbl-chip ${selected === label ? 'is-sel' : ''}`}
             aria-pressed={selected === label}
             onPointerDown={(e) => onChipPointerDown(e, label)}
+            // Enter, Space and screen readers send a click with no pointer
+            // behind it (detail 0); a real tap was handled on pointer up.
+            onClick={(e) => { if (e.detail === 0) setSelected((cur) => (cur === label ? null : label)) }}
           >
             {label}
           </button>

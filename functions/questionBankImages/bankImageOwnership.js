@@ -19,7 +19,7 @@ async function takeBankImageOwnership({db, bucket, bankId, row, newToken = () =>
   if (plan.length === 0) return {copied: 0, rewritten: false};
 
   const {map, written} = await copyBlobs({
-    bucket, plan, newToken,
+    bucket, plan, newToken, ownerUid: row && row.ownerId,
     destinationFor: (i, path) => core.destinationPath(bankId, attemptId, i, path),
   });
   if (map.size === 0) return {copied: 0, rewritten: false};

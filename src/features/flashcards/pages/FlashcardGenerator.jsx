@@ -14,6 +14,7 @@ import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { attachLibraryToGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useToast } from '../../../shared/components/Toast'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { useIsMounted } from '../../../hooks/useIsMounted'
 import { LIBRARY_TYPES } from '../../../config/library'
@@ -50,6 +51,7 @@ import { requireTeacherDownload } from '../../../engines/payment-engine/teacherD
  */
 export default function FlashcardGenerator() {
   const { currentUser, userProfile, isAdmin } = useAuth()
+  const toast = useToast()
   const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
   const urlDefaults = useFormDefaultsFromUrl()
   // Selector seed: a deep-link handoff (?grade=…) wins; otherwise the
@@ -224,14 +226,21 @@ export default function FlashcardGenerator() {
     })
     if (run !== runRef.current) return
     if (!isMounted.current) return
-    if (lockResult.reason === 'locked') return // a duplicate click slipped past the disabled button
+    if (lockResult.reason === 'locked') {
+      // A set of flashcards the teacher stopped is still being written, so this one was
+      // never sent. Say so rather than show "Generating…" with no end.
+      setStatus('error')
+      setErrorMessage('Your last set of flashcards is still being made. It will be in My Library. Wait a minute, then try again.')
+      return
+    }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
-      // The server already has this exact request in flight (a retried network
-      // call or another tab) — leave "Generating…" showing; the owning call
-      // completes it.
+      // The lock hook waits for a request already in flight and normally
+      // answers with the finished document; if it hands this back, say so.
+      setStatus('error')
+      setErrorMessage('This set of flashcards is still being made. Please try again in a minute.')
       return
     }
     if (!res.ok) {
@@ -278,6 +287,11 @@ export default function FlashcardGenerator() {
     })
   }
 
+  function onPdfFailed(err) {
+    console.error('[FlashcardGenerator] pdf export failed', err)
+    toast.error(err?.message || 'Could not create the PDF. Please try again.')
+  }
+
   function onExport() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'flashcards' })) return
     if (!flashcards) return
@@ -294,7 +308,7 @@ export default function FlashcardGenerator() {
       topic: flashcards?.header?.topic || curr.topic,
       ext: 'pdf',
     })
-    downloadFlashcardsPdf(flashcards, filename, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
+    downloadFlashcardsPdf(flashcards, filename, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) }).catch(onPdfFailed)
   }
 
   return (
@@ -445,6 +459,7 @@ export default function FlashcardGenerator() {
           masteredCards={masteredCards}
           onPrev={() => { setStudyIndex((i) => Math.max(i - 1, 0)); setIsFlipped(false) }}
           onNext={() => { setStudyIndex((i) => Math.min(i + 1, cards.length - 1)); setIsFlipped(false) }}
+          onGoTo={(i) => { setStudyIndex(i); setIsFlipped(false) }}
           onFlip={() => setIsFlipped((f) => !f)}
           onClose={() => setViewMode('grid')}
           onMarkMastered={(i) => markMastered(i, cards.length)}

@@ -92,6 +92,20 @@ describe('TeachingProfileWizard', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
+  it('one Escape closes the dialog on top, not the wizard as well', async () => {
+    const onClose = vi.fn()
+    renderWizard({ initialAssignments: [], onClose })
+    fireEvent.change(screen.getByLabelText('School level'), { target: { value: 'primary' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    fireEvent.click((await screen.findAllByRole('button', { name: /add .*(assignment|class|subject)/i }))[0])
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(2))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1))
+    expect(screen.getByText('What do you teach?')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finish later' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('walks all four steps and saves an active, onboarded profile', async () => {
     renderWizard()
     // Step 1 → choose level, then Next.

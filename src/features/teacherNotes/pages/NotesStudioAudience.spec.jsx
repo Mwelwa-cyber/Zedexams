@@ -13,6 +13,7 @@ import NotesStudio from './NotesStudio.jsx'
 // Mocks mirror NotesStudio.spec.jsx (the idempotency-lock suite); the two are
 // deliberately separate files because they are about different things.
 
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../../utils/teacherTools', () => ({
   generateNotes: vi.fn(),
   TEACHER_LANGUAGES: [{ value: 'english', label: 'English' }],

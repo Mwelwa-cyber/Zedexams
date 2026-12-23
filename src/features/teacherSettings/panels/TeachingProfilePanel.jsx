@@ -77,13 +77,20 @@ export default function TeachingProfilePanel() {
   const [migrationSeed, setMigrationSeed] = useState(null) // { initialProfile, initialAssignments }
   const [migrationRetryToken, setMigrationRetryToken] = useState(0)
   const migrationLoadedRef = useRef(false)
+  // Read through a ref: every users/{uid} snapshot delivers a new object, and
+  // depending on it would cancel the reads below each time one arrived.
+  const teacherPreferencesRef = useRef(null)
+  teacherPreferencesRef.current = userProfile?.teacherPreferences
+  const hasAssignments = assignments.length > 0
 
   useEffect(() => {
     if (loading || hasProfile || !uid) return
-    if (assignments.length > 0) return // already started — don't re-suggest
+    // Already started: don't re-suggest. The page shows "Continue setup" instead.
+    if (hasAssignments) return
     if (migrationLoadedRef.current) return
     migrationLoadedRef.current = true
     let cancelled = false
+    let finished = false
     setMigration((m) => ({ ...m, status: 'loading' }))
     ;(async () => {
       // Broader inference (Phase 8 follow-up): recent generations AND test
@@ -97,6 +104,7 @@ export default function TeachingProfilePanel() {
         Promise.resolve().then(() => getMyAssessments(uid, MIGRATION_ASSESSMENTS_LIMIT)),
       ])
       if (cancelled) return
+      finished = true
       if (gensResult.status === 'rejected' && assessResult.status === 'rejected') {
         setMigration({ status: 'error', suggestions: [], defaults: {}, error: '' })
         return
@@ -104,17 +112,21 @@ export default function TeachingProfilePanel() {
       const plan = buildMigrationPlan({
         generations: gensResult.status === 'fulfilled' ? gensResult.value : [],
         assessments: assessResult.status === 'fulfilled' ? assessResult.value : [],
-        teacherPreferences: userProfile?.teacherPreferences,
-        existingAssignments: assignments,
+        teacherPreferences: teacherPreferencesRef.current,
+        existingAssignments: [], // none yet, checked above
       })
       setMigration({ status: 'ready', suggestions: plan.suggestions, defaults: plan.defaults, error: '' })
       setSelectedKeys(new Set(plan.suggestions.map((s) => s.key)))
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      // A run cut short must be able to start again, or the skeleton stays up.
+      if (!finished) migrationLoadedRef.current = false
+    }
     // getMyAssessments is stable-enough here: migrationLoadedRef guarantees the
-    // inference runs once per mount regardless of hook identity churn.
+    // inference completes once per mount regardless of hook identity churn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, hasProfile, uid, assignments, userProfile, migrationRetryToken])
+  }, [loading, hasProfile, uid, hasAssignments, migrationRetryToken])
 
   const retryMigration = () => {
     migrationLoadedRef.current = false
@@ -169,6 +181,19 @@ export default function TeachingProfilePanel() {
     } finally {
       setApplyingMigration(false)
     }
+  }
+
+  // The wizard saves assignments as they are added, so closing it part-way still
+  // changes what this page should show.
+  const closeWizard = () => { setWizardOpen(false); reload() }
+
+  // Move the profile's own academic year to the one the calendar resolved.
+  const changeToResolvedYear = async () => {
+    setBusy(true); setActionError('')
+    try {
+      await saveTeachingProfile(uid, { academicYear: String(yearMismatch.resolvedYear) })
+      await reload()
+    } catch { setActionError('Could not update your academic year.') } finally { setBusy(false) }
   }
 
   // ── assignment mutations ───────────────────────────────────────────────────
@@ -243,9 +268,28 @@ export default function TeachingProfilePanel() {
 
   if (!hasProfile) {
     const openManualSetup = () => { setMigrationSeed(null); setWizardOpen(true) }
+    // Keep any inferred school details, but resume from the saved assignments.
+    const continueSetup = () => {
+      setMigrationSeed((seed) => (seed ? { ...seed, initialAssignments: null } : null))
+      setWizardOpen(true)
+    }
     return (
       <SettingsDetailShell rowId="teachingProfile">
-        {migration.status === 'loading' ? (
+        {hasAssignments ? (
+          <div className="tset-card tset-tp-warn" role="status">
+            <Icon as={GraduationCap} size="md" className="tset-tp-warn__icon" aria-hidden="true" />
+            <div className="tset-tp-warn__body">
+              <p className="tset-tp-warn__title">Continue setting up your Teaching Profile</p>
+              <p className="tset-tp-warn__desc">
+                {assignments.length === 1
+                  ? 'Your teaching assignment is saved.'
+                  : `Your ${assignments.length} teaching assignments are saved.`}
+                {' '}Finish the remaining steps to complete your profile.
+              </p>
+              <button type="button" className="tset-btn tset-btn--sm" onClick={continueSetup}>Continue setup</button>
+            </div>
+          </div>
+        ) : migration.status === 'loading' ? (
           <div className="tset-card tset-dta tset-dta--skeleton" aria-busy="true" aria-label="Loading suggested assignments">
             <div className="tset-dta-skel tset-dta-skel--banner" />
             <div className="tset-dta-skel tset-dta-skel--summary" />
@@ -299,8 +343,7 @@ export default function TeachingProfilePanel() {
             initialProfile={migrationSeed?.initialProfile || profile}
             initialAssignments={migrationSeed?.initialAssignments || assignments}
             context={context}
-            onClose={() => setWizardOpen(false)}
-            onComplete={reload}
+            onClose={closeWizard}
           />
         )}
       </SettingsDetailShell>
@@ -310,6 +353,8 @@ export default function TeachingProfilePanel() {
   const activeAssignments = assignments.filter((a) => a.isActive)
   const targets = weeklyTargets(activeAssignments)
   const calendarOk = context.status === 'ok'
+  // The same detected connection the checklist above reads.
+  const timetableConnected = completion.recommended.some((item) => item.key === 'timetable' && item.done)
 
   return (
     <SettingsDetailShell rowId="teachingProfile">
@@ -339,7 +384,9 @@ export default function TeachingProfilePanel() {
               Your Teaching Profile is set to {yearMismatch.profileYear}, but the connected calendar is
               currently resolving {yearMismatch.resolvedYear}.
             </p>
-            <Link to="/settings/calendar" className="tset-btn tset-btn--ghost tset-btn--sm">Review profile</Link>
+            <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={changeToResolvedYear} disabled={busy}>
+              Change to {yearMismatch.resolvedYear}
+            </button>
           </div>
         </div>
       )}
@@ -492,16 +539,18 @@ export default function TeachingProfilePanel() {
               </li>
             ))}
           </ul>
-          <div className="tset-tp-reco">
-            <span className="tset-row__badge tset-row__badge--orange"><Icon as={Clock} size="sm" /></span>
-            <div className="tset-tp-reco__body">
-              <p className="tset-tp-reco__title">Improve weekly planning accuracy</p>
-              <p className="tset-tp-reco__desc">
-                Connect your Class Timetable so ZedExams can calculate the correct lesson targets for each subject.
-              </p>
-              <Link to="/teacher/generate/class-timetable" className="tset-btn tset-btn--ghost tset-btn--sm">Connect Class Timetable</Link>
+          {!timetableConnected && (
+            <div className="tset-tp-reco">
+              <span className="tset-row__badge tset-row__badge--orange"><Icon as={Clock} size="sm" /></span>
+              <div className="tset-tp-reco__body">
+                <p className="tset-tp-reco__title">Improve weekly planning accuracy</p>
+                <p className="tset-tp-reco__desc">
+                  Connect your Class Timetable so ZedExams can calculate the correct lesson targets for each subject.
+                </p>
+                <Link to="/teacher/generate/class-timetable" className="tset-btn tset-btn--ghost tset-btn--sm">Connect Class Timetable</Link>
+              </div>
             </div>
-          </div>
+          )}
         </section>
       )}
 
@@ -510,7 +559,7 @@ export default function TeachingProfilePanel() {
         <h2 className="tset-section__title">Connected Teaching Tools</h2>
         <ul className="tset-tp-tools">
           <ToolRow icon={CalendarDays} label="School Calendar" status={calendarOk ? 'Connected' : 'Unavailable'} ok={calendarOk} to="/teacher/calendar" action="View calendar" />
-          <ToolRow icon={Clock} label="Class Timetable" status="Not connected" ok={false} to="/teacher/generate/class-timetable" action="Connect timetable" />
+          <ToolRow icon={Clock} label="Class Timetable" status={timetableConnected ? 'Connected' : 'Not connected'} ok={timetableConnected} to="/teacher/generate/class-timetable" action={timetableConnected ? 'Open timetable' : 'Connect timetable'} />
           <ToolRow icon={ClipboardList} label="Curriculum" status="Connected" ok to="/settings/curriculum" action="View curriculum" />
           <ToolRow icon={BookOpen} label="Schemes of Work" status={`${activeAssignments.length} subject${activeAssignments.length === 1 ? '' : 's'}`} ok={activeAssignments.length > 0} to="/teacher/generate/scheme-of-work" action="Open Schemes" />
         </ul>
@@ -533,8 +582,7 @@ export default function TeachingProfilePanel() {
           initialProfile={profile}
           initialAssignments={assignments}
           context={context}
-          onClose={() => setWizardOpen(false)}
-          onComplete={reload}
+          onClose={closeWizard}
         />
       )}
       <ConfirmDialog

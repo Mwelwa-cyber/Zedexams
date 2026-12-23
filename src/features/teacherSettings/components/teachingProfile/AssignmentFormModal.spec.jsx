@@ -233,6 +233,14 @@ describe('AssignmentFormModal — save validation', () => {
   })
 })
 
+describe('AssignmentFormModal — opening', () => {
+  it('moves focus into the form, on its first control', async () => {
+    openModal()
+    await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement))
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: /close/i }))
+  })
+})
+
 describe('AssignmentFormModal — editing a valid assignment', () => {
   it('seeds the cascade from the stored assignment (CBC secondary shown as its Form)', async () => {
     openModal({

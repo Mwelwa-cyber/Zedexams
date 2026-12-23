@@ -333,4 +333,35 @@ describe('DiagramHandlingChooser', () => {
     ).toBeInTheDocument()
     expect(onResolved).not.toHaveBeenCalled()
   })
+
+  it('leaves a pie chart alone instead of turning it into a table', async () => {
+    const onResolved = vi.fn()
+    render(
+      <DiagramHandlingChooser
+        detected={{ kind: 'pie_chart', caption: 'Pets' }}
+        context={context}
+        originalUrl="https://store/pie.png"
+        onCleanUpload={async () => 'https://store/x.png'}
+        onResolved={onResolved}
+      />,
+    )
+    expect(screen.getByText('Redraw using AI')).toBeInTheDocument()
+    await Promise.resolve()
+    expect(onResolved).not.toHaveBeenCalled()
+  })
+
+  it('"Keep original" after a redraw hands back the scan, not the redraw', async () => {
+    mockRedraw.mockReset().mockResolvedValueOnce({ action: 'redrawn', url: 'https://gen/x.png', source: 'generated' })
+    const onResolved = vi.fn()
+    const props = { detected, context, onResolved }
+    const { rerender } = render(<DiagramHandlingChooser {...props} originalUrl="https://store/original.png" />)
+    fireEvent.click(screen.getByText('Redraw using AI'))
+    await waitFor(() => expect(onResolved).toHaveBeenCalledTimes(1))
+    rerender(<DiagramHandlingChooser {...props} originalUrl="https://gen/x.png" />)
+    fireEvent.click(screen.getByText('Keep original image'))
+    await waitFor(() => expect(onResolved).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'kept_original', url: 'https://store/original.png' }),
+    ))
+    expect(mockRedraw).toHaveBeenCalledTimes(1)
+  })
 })

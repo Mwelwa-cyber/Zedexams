@@ -1989,7 +1989,7 @@
         "region": "\"us-central1\"",
         "timeoutSeconds": "300",
         "memory": "\"256MiB\"",
-        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]"
+        "secrets": "opsAlertSecrets([lencoApiKey, emailSmtpUser, emailSmtpPassword])"
       },
       "optionsFrom": "./agents/cron",
       "optionsUnresolved": null,

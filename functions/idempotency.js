@@ -78,6 +78,27 @@ function processedEventId(scope, eventId) {
 }
 
 /**
+ * The `processedEvents` document for a claimed event. Shared with callers
+ * that write the claim inside their own transaction, so the expiry field has
+ * one spelling and one type.
+ */
+function processedEventRecord({scope, eventId, now = Date.now(), ttlMs = 7 * 24 * 60 * 60 * 1000}) {
+  return {
+    scope: String(scope || "event"),
+    eventId: String(eventId || ""),
+    at: now,
+    // A Date, NOT `now + ttlMs`. Firestore TTL reaps only TIMESTAMP fields;
+    // a numeric expiry is silently ignored, so the policy would report as
+    // enabled while processedEvents grew for ever with nothing erroring.
+    // The admin SDK serialises a JS Date to a Timestamp on write, which gets
+    // the right stored type without importing firebase-admin here — this
+    // module is deliberately dependency-free so it tests against a fake db.
+    // Guarded by scripts/check-ttl-policies.mjs (ttl-field-is-timestamp).
+    expiresAt: new Date(now + ttlMs),
+  };
+}
+
+/**
  * Claim an event exactly once. Uses `.create()` — atomic in Firestore, so of
  * N concurrent/duplicate deliveries exactly one create() succeeds and the
  * rest get ALREADY_EXISTS (gRPC code 6). Returns:
@@ -95,19 +116,7 @@ async function claimEventOnce(db, {scope, eventId, now = Date.now(), ttlMs = 7 *
   if (!id) return {claimed: true, degraded: true};
   const ref = db.collection("processedEvents").doc(id);
   try {
-    await ref.create({
-      scope: String(scope || "event"),
-      eventId: String(eventId || ""),
-      at: now,
-      // A Date, NOT `now + ttlMs`. Firestore TTL reaps only TIMESTAMP fields;
-      // a numeric expiry is silently ignored, so the policy would report as
-      // enabled while processedEvents grew for ever with nothing erroring.
-      // The admin SDK serialises a JS Date to a Timestamp on write, which gets
-      // the right stored type without importing firebase-admin here — this
-      // module is deliberately dependency-free so it tests against a fake db.
-      // Guarded by scripts/check-ttl-policies.mjs (ttl-field-is-timestamp).
-      expiresAt: new Date(now + ttlMs),
-    });
+    await ref.create(processedEventRecord({scope, eventId, now, ttlMs}));
     return {claimed: true};
   } catch (err) {
     // 6 = ALREADY_EXISTS: another delivery already claimed this event.
@@ -126,5 +135,6 @@ module.exports = {
   deriveIdempotentId,
   sanitizeEventId,
   processedEventId,
+  processedEventRecord,
   claimEventOnce,
 };

@@ -18,6 +18,7 @@ import { MemoryRouter } from 'react-router-dom'
 const mocks = vi.hoisted(() => ({
   listGames: vi.fn(),
   getMyHistory: vi.fn(),
+  getMyBestForGame: vi.fn(async () => null),
   loadDeletedGameIds: vi.fn(),
   auth: { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } },
 }))
@@ -30,6 +31,8 @@ vi.mock('../../../contexts/AuthContext', () => ({
 vi.mock('../services/gamesService', () => ({
   listGames: mocks.listGames,
   getMyHistory: mocks.getMyHistory,
+  getMyBestForGame: mocks.getMyBestForGame,
+  HISTORY_WINDOW: 40,
 }))
 vi.mock('../../../utils/gameTombstones', () => ({
   loadDeletedGameIds: mocks.loadDeletedGameIds,
@@ -120,6 +123,14 @@ describe('KnowZambiaMenu', () => {
     expect(within(journey).getByText('Play')).toBeInTheDocument()
     expect(screen.getAllByText('Play')).toHaveLength(5)
     expect(screen.getByText('Pick one. Your best score is kept for each.')).toBeInTheDocument()
+  })
+
+  it('finds a best score older than the last 40 rounds', async () => {
+    mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } }
+    mocks.getMyHistory.mockResolvedValue(Array.from({ length: 40 }, () => ({ gameId: 'other', score: 10 })))
+    mocks.getMyBestForGame.mockImplementation(async (id) => (id === 'social_know_zambia_odd_g7' ? 777 : null))
+    renderMenu()
+    expect(await screen.findByText(/777/)).toBeInTheDocument()
   })
 
   it('leaves out a game an admin permanently deleted', async () => {

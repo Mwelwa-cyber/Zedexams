@@ -11,8 +11,8 @@
  *
  * ## One fetch, all filtering on the client
  *
- * `searchQuestionBank` reads the teacher's rows plus the Master Bank (bounded
- * at 300 each) and would filter server-side anyway, so this fetches ONCE per
+ * `searchQuestionBank` reads the teacher's rows plus the Master Bank (the
+ * newest 300 of each) and would filter server-side anyway, so this fetches ONCE per
  * teacher — cached and deduped, shared with the drawer and the view — and
  * narrows the snapshot with the pure predicates in `questionBankPanel.js`.
  * Typing in the search box, changing a dropdown, or reopening the drawer
@@ -57,6 +57,7 @@ import Skeleton from '../../../shared/components/Skeleton'
 // Shared with the studio's bank view and the builder drawer — one cached fetch
 // and one invalidation serve both (CLAUDE.md #13.5/#13.7).
 const CACHE_SCOPE = 'question-bank'
+const READ_STEP = 300
 
 /** How many cards are rendered before the "show more" sentinel. */
 const PAGE_SIZE = 24
@@ -205,7 +206,19 @@ function PreviewModal({ row, onClose, onUse, useLabel }) {
           <h2 className="text-lg font-black text-gray-800 m-0">Question preview</h2>
           <button onClick={onClose} className="text-gray-400 text-xl" aria-label="Close preview">✕</button>
         </div>
-        {question?.imageUrl && <img src={question.imageUrl} alt="" className="w-full rounded-xl border theme-border" />}
+        {question?.imageDiagram?.libraryKey ? (
+          <div className="bg-white rounded-xl border theme-border p-3 flex justify-center">
+            <DiagramSvg
+              libraryKey={question.imageDiagram.libraryKey}
+              params={question.imageDiagram.params}
+              color="#1c1612"
+              alt={question.diagramText || 'Question diagram'}
+              className="w-full max-w-xs [&_svg]:w-full [&_svg]:h-auto"
+            />
+          </div>
+        ) : question?.imageUrl ? (
+          <img src={question.imageUrl} alt="" className="w-full rounded-xl border theme-border" />
+        ) : null}
         <p className="text-sm text-gray-800 font-bold">{plain(question?.text)}</p>
         {Array.isArray(question?.options) && question.options.length > 0 && (
           <ul className="space-y-1 list-none p-0 m-0">
@@ -262,6 +275,15 @@ function EditQuestionDialog({ target, saving, onSave, onCancel }) {
     setMarks(String(target?.row?.marks || question.marks || 1))
   }, [question, target])
 
+  // The boxes show plain text, so a field the teacher did not touch is left out
+  // of the edit: writing it back would flatten a fraction, a power or a table.
+  function changedEdits() {
+    const edits = { marks: Number(marks) || 1 }
+    if (text !== plain(question?.text)) edits.text = text.trim()
+    if (explanation !== plain(question?.explanation)) edits.explanation = explanation.trim()
+    return edits
+  }
+
   if (!target) return null
   return (
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
@@ -314,7 +336,7 @@ function EditQuestionDialog({ target, saving, onSave, onCancel }) {
           <button
             type="button"
             disabled={saving || !text.trim()}
-            onClick={() => onSave({ text: text.trim(), explanation: explanation.trim(), marks: Number(marks) || 1 })}
+            onClick={() => onSave(changedEdits())}
             className="rounded-lg bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white px-4 py-2 text-sm font-bold"
           >
             {saving ? 'Saving…' : 'Save'}
@@ -365,9 +387,9 @@ export default function QuestionBankBrowser({
   }, [])
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current) }, [])
 
-  const set = useCallback((key, value) => {
+  const updateFilters = useCallback((change) => {
     setFilters(current => {
-      const next = { ...current, [key]: value }
+      const next = change(current)
       if (onFiltersChange) onFiltersChange(next)
       return next
     })
@@ -376,28 +398,36 @@ export default function QuestionBankBrowser({
     // already open and looks like it matched 24.
     setVisibleCount(PAGE_SIZE)
   }, [onFiltersChange])
+  const set = useCallback(
+    (key, value) => updateFilters(current => ({ ...current, [key]: value })),
+    [updateFilters],
+  )
+
+  // How many of the newest questions to read. "Load older questions" raises it.
+  const [readLimit, setReadLimit] = useState(READ_STEP)
 
   // One unfiltered, cached, deduped read per teacher. Everything below narrows
   // this snapshot on the client.
   const fetchRows = useCallback(async () => {
-    const result = await searchQuestionBank(uid, { scope: 'all', sort: 'newest' })
+    const result = await searchQuestionBank(uid, { scope: 'all', sort: 'newest', max: readLimit })
     // searchQuestionBank never rejects — it folds its own errors into
     // `{ rows: [], error }`. Re-throw so the cache layer's "never cache a
     // failure as a valid empty result" guarantee applies here too.
     if (result.error) throw new Error(result.error)
-    return result.rows || []
-  }, [uid])
+    return { rows: result.rows || [], hasMore: result.hasMore === true }
+  }, [uid, readLimit])
 
   const cacheKey = useMemo(
-    () => (uid ? createSearchCacheKey({ scope: CACHE_SCOPE, userId: uid, sort: 'newest', filters: { bankScope: 'all' } }) : null),
-    [uid],
+    () => (uid ? createSearchCacheKey({ scope: CACHE_SCOPE, userId: uid, sort: 'newest', filters: { bankScope: 'all', max: readLimit } }) : null),
+    [uid, readLimit],
   )
-  const { data: fetchedRows, loading, error: fetchError, invalidate, refresh } = useCachedQuery(cacheKey, fetchRows, {
+  const { data: fetched, loading, error: fetchError, invalidate, refresh } = useCachedQuery(cacheKey, fetchRows, {
     cache: getSearchCache(CACHE_SCOPE, { ttlMs: CACHE_TTL.TEACHER_DOCUMENTS }),
     ttlMs: CACHE_TTL.TEACHER_DOCUMENTS,
     staleAfterMs: 30 * 1000,
   })
-  const allRows = useMemo(() => (loading ? null : (fetchedRows || [])), [loading, fetchedRows])
+  const allRows = useMemo(() => (loading ? null : (fetched?.rows || [])), [loading, fetched])
+  const hasOlder = !loading && !fetchError && fetched?.hasMore === true
 
   useEffect(() => {
     let alive = true
@@ -481,23 +511,34 @@ export default function QuestionBankBrowser({
 
   async function handleFav(row, on) {
     if (!uid) return
-    setFavIds(prev => {
+    const mark = (starred) => setFavIds(prev => {
       const next = new Set(prev)
-      if (on) next.add(row.id)
+      if (starred) next.add(row.id)
       else next.delete(row.id)
       return next
     })
-    await toggleFavouriteQuestion(uid, row.id, on, { subject: row.subject, grade: row.grade })
+    mark(on)
+    try {
+      await toggleFavouriteQuestion(uid, row.id, on, { subject: row.subject || '', grade: row.grade || '' })
+    } catch {
+      mark(!on)
+      showToast(on ? '⚠ Could not star this question. Please try again.' : '⚠ Could not remove the star. Please try again.')
+    }
   }
 
   async function handleConfirmDelete() {
     const row = deleteTarget
     if (!row) return
     setBusy(true)
-    await deleteBankQuestion(row.id)
-    setDeleteTarget(null)
-    showToast('Deleted from your bank.')
-    await reload()
+    try {
+      await deleteBankQuestion(row.id)
+      setDeleteTarget(null)
+      showToast('Deleted from your bank.')
+      await reload()
+    } catch {
+      setDeleteTarget(null)
+      showToast('⚠ Could not delete this question. Please try again.')
+    }
     setBusy(false)
   }
 
@@ -604,7 +645,7 @@ export default function QuestionBankBrowser({
           {anyFilterSet && (
             <button
               type="button"
-              onClick={() => { setFilters({ ...EMPTY_BANK_FILTERS }); setVisibleCount(PAGE_SIZE) }}
+              onClick={() => updateFilters(() => ({ ...EMPTY_BANK_FILTERS }))}
               className="mt-3 rounded-lg border theme-border px-4 py-2 text-sm font-bold"
             >
               Clear all filters
@@ -646,6 +687,19 @@ export default function QuestionBankBrowser({
             {visibleRows.length === 1 ? '' : 's'}
           </p>
         </>
+      )}
+
+      {hasOlder && (
+        <div className="text-center">
+          <p className="theme-text-muted text-xs m-0">Only the newest questions are loaded, so a search may miss older ones.</p>
+          <button
+            type="button"
+            onClick={() => setReadLimit(n => n + READ_STEP)}
+            className="mt-2 rounded-lg border theme-border px-4 py-2 text-sm font-bold"
+          >
+            Load older questions
+          </button>
+        </div>
       )}
 
       <PreviewModal

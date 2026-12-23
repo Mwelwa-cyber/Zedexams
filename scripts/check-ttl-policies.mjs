@@ -101,7 +101,8 @@ const REGISTRY = [
     codeSideBackstop: null,
     notes:
       'The OTHER idempotency ledger (functions/idempotency.js claimEventOnce, ' +
-      'called by the agent dispatcher), 7-day expiry. Until 2026-08-14 it ' +
+      'called by the agent dispatcher; also written by the games board ' +
+      'rollup, one row per finished round), 7-day expiry. Until 2026-08-14 it ' +
       'wrote expiresAt as a NUMBER, which Firestore TTL silently ignores — see ' +
       'assertTtlFieldIsTimestamp. Two ledgers doing nearly the same job is ' +
       'itself worth revisiting; that is a separate change.',

@@ -7,7 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useRequestLock } from '../../../hooks/useRequestLock'
 import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
 import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
-import { sectionRemoval, passageQuestionRemoval, restoreRemoved } from '../lib/removeUndo.js'
+import { sectionRemoval, passageQuestionRemoval, patchPassageQuestion, restoreRemoved } from '../lib/removeUndo.js'
 import { useRemoveUndo } from '../hooks/useRemoveUndo.js'
 import UndoRemoveBar from '../components/UndoRemoveBar'
 import {
@@ -18,6 +18,7 @@ import {
 import { storage } from '../../../firebase/config'
 import { generateAIQuizQuestions } from '../../../utils/aiAssistant'
 import { assertFileSignature } from '../../../utils/fileSignature'
+import { compressImage } from '../../../utils/imageCompression'
 import { richifyGeneratedQuestions } from '../lib/generatedQuizRichText'
 import AiGenerationProgress from '../../../shared/components/AiGenerationProgress'
 import {
@@ -40,6 +41,7 @@ import { isSaveableGrade, GRADE_REQUIRED_MESSAGE } from '../../../shared/schemas
 import { createQuizAssignment } from '../../../utils/quizClassification.js'
 import { assertNoBlobImageUrls } from '../../../utils/importedQuizAssets.js'
 import QuizSectionsEditor from '../components/QuizSectionsEditor'
+import { moveSectionInGroup } from '../lib/sectionMove.js'
 import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
 import QuizEditorPreviewPanel from '../components/QuizEditorPreviewPanel'
 import QuizValidationChecklist from '../components/QuizValidationChecklist'
@@ -105,40 +107,6 @@ function assetsById(assets = []) {
   return Object.fromEntries(assets.map(asset => [asset.id, asset]))
 }
 
-function compressImage(file, maxWidth = 1200, quality = 0.85) {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    const objectUrl = URL.createObjectURL(file)
-
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl)
-      let { width, height } = image
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width)
-        width = maxWidth
-      }
-
-      const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
-      const context = canvas.getContext('2d')
-      context.drawImage(image, 0, 0, width, height)
-      canvas.toBlob(
-        blob => (blob ? resolve(blob) : reject(new Error('Canvas compression failed'))),
-        'image/jpeg',
-        quality,
-      )
-    }
-
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error('Could not load image'))
-    }
-
-    image.src = objectUrl
-  })
-}
-
 function buildStandaloneSection(question = {}) {
   const type = question.type ?? 'mcq'
   const isTextAnswer = type === 'short_answer' || type === 'diagram'
@@ -185,10 +153,17 @@ function countImages(sections = []) {
   }, 0)
 }
 
+// A question's own picture, or one of its option pictures, is on its way up.
+function questionUploading(question) {
+  return Boolean(question?.imageUploading) || question?.optionImageUploadingIndex != null
+}
+
 function hasUploadingAssets(sections = []) {
   return sections.some(section => {
-    if (section.kind === 'passage') return section.passage?.imageUploading
-    return section.question?.imageUploading
+    if (section.kind === 'passage') {
+      return section.passage?.imageUploading || (section.passage?.questions || []).some(questionUploading)
+    }
+    return questionUploading(section.question)
   })
 }
 
@@ -322,7 +297,7 @@ function CreationModeSelector({ activeMode, onSelect }) {
 }
 
 export default function CreateQuizV2() {
-  const { createQuiz, saveQuestions } = useFirestore()
+  const { createQuiz, updateQuiz, updateQuizWithQuestions } = useFirestore()
   const { currentUser, isAdmin } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -339,6 +314,16 @@ export default function CreateQuizV2() {
   const prefillSubject = searchParams.get('subject') || 'Mathematics'
   const prefillGrade   = searchParams.get('grade')   || '5'
   const prefillTopic   = searchParams.get('topic')   || ''
+  // Read once: the link asked for THIS quiz, so an old draft is offered, never
+  // put over it.
+  const [openedFromLink] = useState(() => ['title', 'subject', 'grade'].some(key => searchParams.get(key)))
+  const [offeredDraft, setOfferedDraft] = useState(null)
+  // What is in the minutes box while it is being typed in; null = the saved value.
+  const [durationText, setDurationText] = useState(null)
+  // The quiz an earlier, failed save already created, with the ids of the
+  // questions it holds, so pressing Save again finishes it instead of making
+  // another: { id, questionIds: Map<localId, id> }.
+  const createdQuizRef = useRef(null)
 
   const [form, setForm] = useState({
     title: prefillTitle,
@@ -454,7 +439,17 @@ export default function CreateQuizV2() {
     // Only restore into a pristine editor so we never clobber state that
     // the component has already populated (e.g. a fresh AI/import flow).
     if (!hasOnlyEmptyStarterSection(sections)) return
+    if (openedFromLink) {
+      setOfferedDraft(draft)
+      return
+    }
+    restoreDraft(draft)
+    // Intentional: this effect should only fire once per mount per user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.uid])
 
+  function restoreDraft(draft) {
+    setOfferedDraft(null)
     if (draft.form) setForm(current => ({ ...current, ...draft.form }))
     if (Array.isArray(draft.sections) && draft.sections.length) {
       setSections(draft.sections)
@@ -464,9 +459,7 @@ export default function CreateQuizV2() {
     }
     if (draft.creationMode) setCreationMode(draft.creationMode)
     show('Restored your unsaved draft.')
-    // Intentional: this effect should only fire once per mount per user.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.uid])
+  }
 
   // Debounced write-through so typing stays cheap — and a synchronous write when
   // the page is hidden / closed / left, so an edit in the last second survives a
@@ -475,9 +468,12 @@ export default function CreateQuizV2() {
   const draftPayload = useMemo(() => {
     if (!draftUid) return null
     if (!draftRestoredRef.current) return null
+    // There is one draft per person: nothing is written over the old one until
+    // the admin has said whether they want it.
+    if (offeredDraft) return null
     if (hasOnlyEmptyStarterSection(sections) && !form.title.trim()) return null
     return { uid: draftUid, form, sections, parts, creationMode }
-  }, [draftUid, form, sections, parts, creationMode])
+  }, [draftUid, form, sections, parts, creationMode, offeredDraft])
   const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
     enabled: autosaveOn,
     delay: 800,
@@ -527,6 +523,9 @@ export default function CreateQuizV2() {
   function performClearAll() {
     setPendingClear(false)
     clearUndo()
+    setOfferedDraft(null)
+    setDurationText(null)
+    createdQuizRef.current = null
     revokeImportedQuizAssets(importedAssets)
     setForm({
       title: '',
@@ -569,6 +568,14 @@ export default function CreateQuizV2() {
     )))
   }
 
+  // For work that finishes later (an upload): the card may have moved by then.
+  function updateSectionById(sectionId, updater) {
+    if (!sectionId) return
+    setSections(currentSections => currentSections.map(section => (
+      section.id === sectionId ? updater(section) : section
+    )))
+  }
+
   function updateStandaloneQuestion(sectionIndex, field, value) {
     updateSection(sectionIndex, section => ({
       ...section,
@@ -580,13 +587,7 @@ export default function CreateQuizV2() {
   }
 
   function moveSection(sectionIndex, direction) {
-    setSections(currentSections => {
-      const nextSections = [...currentSections]
-      const targetIndex = sectionIndex + direction
-      if (targetIndex < 0 || targetIndex >= nextSections.length) return nextSections
-      ;[nextSections[sectionIndex], nextSections[targetIndex]] = [nextSections[targetIndex], nextSections[sectionIndex]]
-      return nextSections
-    })
+    setSections(currentSections => moveSectionInGroup(currentSections, sectionIndex, direction))
   }
 
   function handleShuffleSections() {
@@ -682,7 +683,7 @@ export default function CreateQuizV2() {
   function undoRemove() {
     const steps = takeUndo()
     if (!steps) return
-    const result = restoreRemoved(sectionsRef.current, steps)
+    const result = restoreRemoved(sectionsRef.current, steps, parts)
     if (!result.restoredCount) {
       show('That could not be put back because the quiz has changed since.', true)
       return
@@ -950,6 +951,7 @@ export default function CreateQuizV2() {
   }
 
   async function uploadStandaloneQuestionImage(sectionIndex, file) {
+    const sectionId = sectionsRef.current[sectionIndex]?.id
     if (!ALLOWED_TYPES.includes(file.type)) {
       show('Only JPG, PNG, and WEBP images are allowed.', true)
       return
@@ -966,7 +968,7 @@ export default function CreateQuizV2() {
       return
     }
 
-    updateSection(sectionIndex, section => ({
+    updateSectionById(sectionId, section => ({
       ...section,
       question: {
         ...section.question,
@@ -985,12 +987,15 @@ export default function CreateQuizV2() {
 
     try {
       const compressed = await compressImage(file)
-      updateStandaloneQuestion(sectionIndex, 'imageUploadStep', 'uploading')
+      updateSectionById(sectionId, section => ({
+        ...section,
+        question: { ...section.question, imageUploadStep: 'uploading' },
+      }))
       const path = `quiz-images/${currentUser.uid}/${Date.now()}-standalone-${sectionIndex}.jpg`
       const snapshot = await uploadBytes(storageRef(storage, path), compressed, { contentType: 'image/jpeg' })
       const imageUrl = await getDownloadURL(snapshot.ref)
 
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         question: {
           ...section.question,
@@ -1002,7 +1007,7 @@ export default function CreateQuizV2() {
       }))
       show(`Image ready (${Math.round(compressed.size / 1024)} KB)`)
     } catch (error) {
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         question: {
           ...section.question,
@@ -1026,6 +1031,7 @@ export default function CreateQuizV2() {
   }
 
   async function uploadPassageImage(sectionIndex, file) {
+    const sectionId = sectionsRef.current[sectionIndex]?.id
     if (!ALLOWED_TYPES.includes(file.type)) {
       show('Only JPG, PNG, and WEBP images are allowed.', true)
       return
@@ -1042,7 +1048,7 @@ export default function CreateQuizV2() {
       return
     }
 
-    updateSection(sectionIndex, section => ({
+    updateSectionById(sectionId, section => ({
       ...section,
       passage: {
         ...section.passage,
@@ -1054,7 +1060,7 @@ export default function CreateQuizV2() {
 
     try {
       const compressed = await compressImage(file)
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         passage: {
           ...section.passage,
@@ -1065,7 +1071,7 @@ export default function CreateQuizV2() {
       const snapshot = await uploadBytes(storageRef(storage, path), compressed, { contentType: 'image/jpeg' })
       const imageUrl = await getDownloadURL(snapshot.ref)
 
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         passage: {
           ...section.passage,
@@ -1076,7 +1082,7 @@ export default function CreateQuizV2() {
       }))
       show(`Passage image ready (${Math.round(compressed.size / 1024)} KB)`)
     } catch (error) {
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         passage: {
           ...section.passage,
@@ -1108,6 +1114,7 @@ export default function CreateQuizV2() {
   }
 
   async function uploadStandaloneOptionImage(sectionIndex, optionIndex, file) {
+    const sectionId = sectionsRef.current[sectionIndex]?.id
     if (!ALLOWED_TYPES.includes(file.type)) {
       show('Only JPG, PNG, and WEBP images are allowed.', true)
       return
@@ -1124,7 +1131,7 @@ export default function CreateQuizV2() {
       return
     }
 
-    updateSection(sectionIndex, section => ({
+    updateSectionById(sectionId, section => ({
       ...section,
       question: {
         ...section.question,
@@ -1135,7 +1142,7 @@ export default function CreateQuizV2() {
 
     try {
       const compressed = await compressImage(file)
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         question: {
           ...section.question,
@@ -1146,7 +1153,7 @@ export default function CreateQuizV2() {
       const snapshot = await uploadBytes(storageRef(storage, path), compressed, { contentType: 'image/jpeg' })
       const imageUrl = await getDownloadURL(snapshot.ref)
 
-      updateSection(sectionIndex, section => {
+      updateSectionById(sectionId, section => {
         const next = buildOptionMediaSlots(section.question)
         const prevAlt = next[optionIndex]?.alt ?? ''
         next[optionIndex] = { imageUrl, alt: prevAlt }
@@ -1162,7 +1169,7 @@ export default function CreateQuizV2() {
       })
       show(`Option image ready (${Math.round(compressed.size / 1024)} KB)`)
     } catch (error) {
-      updateSection(sectionIndex, section => ({
+      updateSectionById(sectionId, section => ({
         ...section,
         question: {
           ...section.question,
@@ -1189,6 +1196,7 @@ export default function CreateQuizV2() {
   }
 
   async function uploadPassageQuestionOptionImage(sectionIndex, questionIndex, optionIndex, file) {
+    const questionLocalId = sectionsRef.current[sectionIndex]?.passage?.questions?.[questionIndex]?.localId
     if (!ALLOWED_TYPES.includes(file.type)) {
       show('Only JPG, PNG, and WEBP images are allowed.', true)
       return
@@ -1206,15 +1214,7 @@ export default function CreateQuizV2() {
     }
 
     const patchQuestion = (patch) =>
-      updateSection(sectionIndex, section => ({
-        ...section,
-        passage: {
-          ...section.passage,
-          questions: section.passage.questions.map((question, index) =>
-            index === questionIndex ? { ...question, ...patch(question) } : question
-          ),
-        },
-      }))
+      setSections(current => patchPassageQuestion(current, questionLocalId, patch))
 
     patchQuestion(() => ({
       optionImageUploadingIndex: optionIndex,
@@ -1328,6 +1328,11 @@ export default function CreateQuizV2() {
           }
         })
       }
+      if (Array.isArray(question.images)) {
+        question.images.forEach(image => {
+          if (image?.imageAssetId) assetIds.add(image.imageAssetId)
+        })
+      }
     })
     const uploadedById = await uploadImportedAssets(Array.from(assetIds), 'question')
     if (!uploadedById.size) return questionsToSave
@@ -1346,6 +1351,14 @@ export default function CreateQuizV2() {
           if (!url) return slot
           const { imageAssetId: _unused, ...rest } = slot
           return { ...rest, imageUrl: url }
+        })
+      }
+      if (Array.isArray(question.images)) {
+        next.images = question.images.map(image => {
+          const url = image?.imageAssetId ? uploadedById.get(image.imageAssetId) : null
+          if (!url) return image
+          const { imageAssetId: _unused, ...rest } = image
+          return { ...rest, url }
         })
       }
       return next
@@ -1476,7 +1489,7 @@ export default function CreateQuizV2() {
       // the learner library (practice quizzes only) never listed it.
       const assignmentPatch = createQuizAssignment({ publish, questionCount: questionsForSave.length })
 
-      const quizId = await createQuiz({
+      const base = {
         ...form,
         passages: passagesForSave,
         parts: serializedSections.parts,
@@ -1487,14 +1500,38 @@ export default function CreateQuizV2() {
         importStatus: form.mode === 'imported_document'
           ? (questionsForSave.some(question => question.requiresReview) ? 'needs_review' : (form.importStatus || 'success'))
           : form.importStatus,
-        ...assignmentPatch,
-        isPublished: publish,
-        status,
+        isPublished: false,
+        status: 'draft',
         createdBy: currentUser.uid,
-        ...(submit && { submittedAt: new Date() }),
-      })
+      }
 
-      await saveQuestions(quizId, questionsForSave)
+      // A draft until its questions are stored: a failure half way must not
+      // leave a live quiz that has none.
+      if (!createdQuizRef.current) {
+        const id = await createQuiz(base)
+        // One save runs at a time (the buttons are off while `saving`).
+        // eslint-disable-next-line require-atomic-updates
+        createdQuizRef.current = { id, questionIds: new Map() }
+      }
+      const created = createdQuizRef.current
+      const localIds = new Set(questionsForSave.map(question => question.localId))
+      const removedIds = [...created.questionIds].filter(([localId]) => !localIds.has(localId)).map(([, id]) => id)
+      const idMap = await updateQuizWithQuestions(
+        created.id,
+        base,
+        questionsForSave.map(question => ({ ...question, _id: created.questionIds.get(question.localId) ?? null })),
+        removedIds,
+      )
+      // eslint-disable-next-line require-atomic-updates
+      created.questionIds = new Map((idMap || []).map(({ localId, id }) => [localId, id]))
+      if (status !== 'draft') {
+        await updateQuiz(created.id, {
+          ...assignmentPatch,
+          isPublished: publish,
+          status,
+          ...(submit && { submittedAt: new Date() }),
+        })
+      }
       setImportedAssets({})
       cancelDraftWrite() // before clearing, or the unmount flush rewrites it
       clearCreateQuizDraft(currentUser.uid)
@@ -1593,6 +1630,18 @@ export default function CreateQuizV2() {
         </div>
       </div>
 
+      {offeredDraft && (
+        <div role="status" className="theme-card theme-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm">
+          <p className="theme-text font-bold">
+            You have an unsaved quiz on this device{offeredDraft.form?.title ? `: "${offeredDraft.form.title}"` : ''}. This new quiz is not autosaved until you choose.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary font-bold" onClick={() => restoreDraft(offeredDraft)}>Open the unsaved quiz</button>
+            <button type="button" className="btn-primary font-bold" onClick={() => setOfferedDraft(null)}>Keep this new quiz</button>
+          </div>
+        </div>
+      )}
+
       <CreationModeSelector activeMode={creationMode} onSelect={chooseCreationMode} />
 
       {creationMode === 'import' && (
@@ -1612,7 +1661,8 @@ export default function CreateQuizV2() {
           className={FIELD}
         />
         <div className="grid gap-3 sm:grid-cols-4">
-          <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT}>
+          <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT} aria-label="Grade">
+            {!form.grade && <option value="">Choose grade</option>}
             {gradeOptions.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}
           </select>
           <select value={form.subject} onChange={event => setF('subject', event.target.value)} className={SELECT}>
@@ -1627,8 +1677,17 @@ export default function CreateQuizV2() {
               type="number"
               min={5}
               max={180}
-              value={form.duration}
-              onChange={event => setF('duration', clampInt(event.target.value, 5, 180, 30))}
+              value={durationText ?? form.duration}
+              onChange={event => {
+                // The box shows what is typed; the quiz only ever holds a valid
+                // length. Correcting the box itself on each key made "45" type
+                // as "5" then "55".
+                const typed = event.target.value
+                setDurationText(typed)
+                if (typed.trim()) setF('duration', clampInt(typed, 5, 180, form.duration))
+              }}
+              onBlur={() => setDurationText(null)}
+              aria-label="Quiz length in minutes"
               className="flex-1 bg-transparent text-sm font-black outline-none"
             />
           </div>
@@ -1673,7 +1732,8 @@ export default function CreateQuizV2() {
             <span className="theme-card theme-border theme-accent-text hidden rounded-full border px-3 py-1 text-xs font-black sm:inline-flex">Teacher tool</span>
           </div>
           <div className="grid gap-3 lg:grid-cols-5">
-            <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT}>
+            <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT} aria-label="Grade for the generated questions">
+              {!form.grade && <option value="">Choose grade</option>}
               {gradeOptions.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}
             </select>
             <select value={form.subject} onChange={event => setF('subject', event.target.value)} className={SELECT}>

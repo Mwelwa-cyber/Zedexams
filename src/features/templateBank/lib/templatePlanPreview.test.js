@@ -14,6 +14,7 @@ import assert from 'node:assert/strict'
 import {
   TEMPLATE_BLANK,
   templateCurriculumMode,
+  templateMatchesCurriculum,
   templatePreviewMeta,
   templateSyllabusHint,
 } from './templatePlanPreview.js'
@@ -223,5 +224,19 @@ const nasty = render({
 })
 assert.doesNotMatch(nasty, /<img src=x/)
 assert.match(nasty, /&lt;img src=x/)
+
+// 8. The raw syllabus key never prints as the subject.
+assert.equal(
+  templatePreviewMeta({ subject: 'Mathematics Syllabus (Grades 4-6)', content: {} }).subject,
+  'Mathematics',
+)
+
+// 9. The curriculum filter reads every stored spelling, and does not hide a
+//    template that never recorded one.
+assert.equal(templateMatchesCurriculum({ curriculum: 'cbc' }, 'CBC'), true)
+assert.equal(templateMatchesCurriculum({ curriculum: 'previous' }, 'OBC'), true)
+assert.equal(templateMatchesCurriculum({ curriculum: 'OBC' }, 'CBC'), false)
+assert.equal(templateMatchesCurriculum({ curriculum: '' }, 'OBC'), true)
+assert.equal(templateMatchesCurriculum({ curriculum: 'OBC' }, ''), true)
 
 console.log('templatePlanPreview: all assertions passed')

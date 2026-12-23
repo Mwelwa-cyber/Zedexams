@@ -104,4 +104,25 @@ ok(
   ok("missing payment is not", isGuardianLinkFunded(null) === false);
 }
 
+// ── Nobody is told to renew a plan that renews itself or was stopped ────
+{
+  const {renewalReminderUnwanted} = require("./subscriptionExpiryReminderCore");
+  ok("Google Play auto-renewing is left alone", renewalReminderUnwanted({googlePlayAutoRenewing: true}) === true);
+  ok("set to stop is left alone", renewalReminderUnwanted({cancelAtPeriodEnd: true}) === true);
+  ok("Google Play with auto-renew off is reminded", renewalReminderUnwanted({googlePlayAutoRenewing: false}) === false);
+  ok("an ordinary plan is reminded", renewalReminderUnwanted({premium: true}) === false);
+  ok("the Google Play plan itself is left alone", renewalReminderUnwanted(
+      {googlePlayAutoRenewing: true, subscriptionProvider: "google_play"}) === true);
+  ok("an old Play flag does not silence a mobile-money plan", renewalReminderUnwanted(
+      {googlePlayAutoRenewing: true, subscriptionProvider: "lenco"}) === false);
+
+  // Both senders must ask. Text-level: neither has a fake that runs them.
+  const fs = require("node:fs");
+  const path = require("node:path");
+  for (const file of ["reminderCrons.js", "../messagingHandlers.js"]) {
+    const src = fs.readFileSync(path.join(__dirname, file), "utf8");
+    ok(`${file} skips those accounts`, /if \(renewalReminderUnwanted\((data|user)\)\)/.test(src));
+  }
+}
+
 console.log(`${passed} assertions passed (subscriptionExpiryReminderCore).`);

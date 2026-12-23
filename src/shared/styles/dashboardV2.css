@@ -210,17 +210,25 @@
   right: 0;
 }
 
-.tdv2 a {
+/* The two resets are wrapped in :where() so they have NO specificity. As
+   `.tdv2 button` the reset outranked every single-class rule, so anything
+   styled another way and shown on the dashboard (the trial card, the feedback
+   and contact dialogs) lost its fill, border and padding, and so did this
+   file's own single-class buttons. A reset should lose to any deliberate
+   style. */
+:where(.tdv2 a) {
   color: inherit;
   text-decoration: none;
 }
 
-.tdv2 button {
+:where(.tdv2 button) {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
   background: none;
-  border: 0;
+  /* Width only: `border: 0` also set the STYLE to none, which a `border`
+     utility (width alone) does not put back. */
+  border-width: 0;
   padding: 0;
   cursor: pointer;
 }

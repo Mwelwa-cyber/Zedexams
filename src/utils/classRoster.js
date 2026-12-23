@@ -206,7 +206,13 @@ export async function addRosterEntry(classId, teacherUid, entry) {
 }
 
 export async function updateRosterEntry(classId, rosterId, patch) {
-  const safe = rosterEntryUpdateSchema.parse(patch)
+  // An Active learner has no leaving date. The register stops at leftClassOn
+  // whatever the status says, so one left behind when a learner is set back to
+  // Active would keep every later day at N/A.
+  const back = patch.status !== undefined && normalizeLearnerStatus(patch.status) === 'active'
+    ? { leftClassOn: null, leavingReason: null, destinationSchool: null }
+    : {}
+  const safe = rosterEntryUpdateSchema.parse({ ...back, ...patch })
   await updateDoc(rosterDoc(classId, rosterId), { ...safe, updatedAt: serverTimestamp() })
   if ('status' in safe) await recountRegister(classId)
 }
@@ -351,13 +357,19 @@ export async function parseRosterXlsx(file) {
 
   const sheetXml = await sheet.async('string')
   const grid = parseSheetXml(sheetXml, sharedStrings)
-  return rowsToRoster(grid)
+  const workbookXml = await zip.file('xl/workbook.xml')?.async('string')
+  const date1904 = /<(?:\w+:)?workbookPr\b[^>]*\bdate1904="(?:1|true)"/.test(workbookXml || '')
+  return rowsToRoster(grid, { date1904 })
 }
 
 /** Dispatch a File to the right parser by extension. */
 export async function parseRosterFile(file) {
   const name = (file?.name || '').toLowerCase()
   if (name.endsWith('.xlsx')) return parseRosterXlsx(file)
+  // The old Excel format is binary. Read as text it comes back as rows of junk.
+  if (name.endsWith('.xls')) {
+    throw new Error('This is an old Excel file (.xls). Open it in Excel, save it as .xlsx, then choose that file.')
+  }
   const text = await file.text()
   return parseRosterText(text)
 }

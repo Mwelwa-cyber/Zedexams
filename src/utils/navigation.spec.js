@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getRoleLandingPath, isLearnerOnlyPath, resolvePostAuthPath } from './navigation'
+import { getRoleLandingPath, isLearnerOnlyPath, resolvePostAuthPath, returnLocationFromSearch } from './navigation'
 
 describe('getRoleLandingPath', () => {
   it('sends admins / super-admins to /admin', () => {
@@ -222,6 +222,20 @@ describe('resolvePostAuthPath', () => {
     for (const from of ['/notes/x', '/exams', '/my-results', '/family/children', null]) {
       const target = resolvePostAuthPath({ role: 'parent' }, from, '/')
       expect(isLearnerOnlyPath(target)).toBe(false)
+    }
+  })
+})
+
+describe('returnLocationFromSearch', () => {
+  it('reads next and redirect, encoded or not', () => {
+    expect(returnLocationFromSearch('?next=/papers/p1/practice')).toEqual({ pathname: '/papers/p1/practice', search: '' })
+    expect(returnLocationFromSearch('?redirect=%2Fgames%2Fplay%2Fx%3Fday%3D1')).toEqual({ pathname: '/games/play/x', search: '?day=1' })
+  })
+
+  it('refuses anything that leaves the site or loops back to sign-in', () => {
+    for (const bad of ['', '?next=', '?next=//evil.com', '?next=/%5Cevil.com', '?next=/%09/evil.com',
+      '?next=/x/..//evil.com', '?next=https://evil.com', '?next=javascript:alert(1)', '?next=/login?next=/papers']) {
+      expect(returnLocationFromSearch(bad)).toBeNull()
     }
   })
 })

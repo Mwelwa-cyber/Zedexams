@@ -64,8 +64,16 @@ describe('the pad rules', () => {
     expect(state.field).toBe('num', 'a second delete moves to the top number')
     state = applyKey(state.entry, state.field, 'back')
     expect(state.entry.num).toBe('')
-    state = applyKey(state.entry, 'num', 'back')
+    state = applyKey(state.entry, 'num', 'back', 'mixed')
     expect(state.field).toBe('whole')
+  })
+
+  it('delete never steps into the whole-number box of a pad that does not draw one', () => {
+    let state = { entry: { mode: 'fraction', whole: '', num: '', den: '' }, field: 'num' }
+    state = applyKey(state.entry, state.field, 'back', 'fraction')
+    expect(state.field).toBe('num')
+    state = applyKey(state.entry, state.field, '3', 'fraction')
+    expect(state.entry).toMatchObject({ whole: '', num: '3' })
   })
 
   it('clear empties every box at once', () => {

@@ -69,7 +69,7 @@ export function OfflineProvider({ children }) {
     return id
   }, [flashSavedOffline])
 
-  const refresh = useCallback(() => flush(), [])
+  const refresh = useCallback(() => flush({ requested: true }), [])
 
   const status = useMemo(
     () => deriveStatus({ online, syncing, updating, pending, savedOfflineRecently: savedRecently }),

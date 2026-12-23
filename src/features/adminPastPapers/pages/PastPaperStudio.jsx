@@ -85,6 +85,7 @@ import {
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -111,10 +112,29 @@ const importPastPaperQuestionsCallable = httpsCallable(
 )
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { ImportReportCard } from '../components/pastPaperReport'
-import { canRemovePaperAsset } from '../../../shared/utils/publishedPaperAssets'
+import { canRemovePaperAsset, hasReadablePaperSource } from '../../../shared/utils/publishedPaperAssets'
+import { coverAssets } from '../lib/paperCoverCore'
 import { paperQuizDuration } from '../../../utils/paperQuizDuration'
 
 const CURRENT_YEAR = new Date().getFullYear()
+
+// The grades a quiz document may carry (the quizzes rule's _validGrade).
+const QUIZ_GRADES = ['4', '5', '6', '7']
+
+const QUIZ_CHECK_FAILED = 'We could not check this paper\'s quiz, so nothing was changed. Check your connection, then try again.'
+
+/**
+ * Read a linked quiz: does it exist, and how many questions does it hold.
+ * Throws when the answer is not known. An empty list served from the offline
+ * cache is "not known", never "no questions".
+ */
+async function readLinkedQuiz(quizId) {
+  const snap = await getDoc(doc(db, 'quizzes', quizId))
+  if (!snap.exists()) return { exists: false, count: 0 }
+  const qs = await getDocs(query(collection(db, 'quizzes', quizId, 'questions')))
+  if (qs.size === 0 && qs.metadata?.fromCache) throw new Error('The quiz questions could not be read while offline.')
+  return { exists: true, count: qs.size }
+}
 const YEARS = Array.from({ length: 25 }, (_, i) => CURRENT_YEAR - i)
 
 const STEPS = [
@@ -352,6 +372,14 @@ export default function PastPaperStudio() {
   const [duplicate, setDuplicate] = useState(null)
   const [checkingDuplicate, setCheckingDuplicate] = useState(false)
   const [assets, setAssets] = useState([])
+  // The newest file list, readable after an await. An upload runs for minutes;
+  // a save built from the list as it was when the upload STARTED would undo a
+  // removal, a reorder or a role change made meanwhile.
+  const assetsRef = useRef([])
+  function applyAssets(next) {
+    assetsRef.current = next
+    setAssets(next)
+  }
   // In-memory File for each just-uploaded asset, keyed by Storage path.
   // Lets the preview render from local bytes instead of round-tripping
   // through Storage (which can fail on a cross-origin fetch). Empty for
@@ -362,6 +390,11 @@ export default function PastPaperStudio() {
   // surface "N questions in the quiz" and a one-click handoff.
   const [existingQuizId, setExistingQuizId] = useState(null)
   const [quizCount, setQuizCount] = useState(0)
+  // The linked quiz could not be READ (offline, a refused request). That is not
+  // "there is no quiz": acting on it as if it were would publish the paper
+  // without its quiz, or replace a finished quiz with an empty one.
+  const [quizCheckFailed, setQuizCheckFailed] = useState(false)
+  const [checkingQuiz, setCheckingQuiz] = useState(false)
   // The Quiz step was deliberately postponed — either the admin pressed
   // "Skip for now" in this session, or the paper was loaded already carrying
   // quizStatus 'pending'. Drives the muted step pill and the Publish notice.
@@ -379,6 +412,11 @@ export default function PastPaperStudio() {
   // Legacy single-PDF source. Read-only here — the Studio uploads into
   // `assets` — but the removal guard has to know it exists.
   const [pdfPath, setPdfPath] = useState('')
+  // Older papers keep their PDF in `pdfPath` with no `assets` at all. They have
+  // a file, so every "is there a file" check asks this and not assets.length.
+  const hasPaperFile = hasReadablePaperSource({ assets, pdfPath })
+  // The question-paper files the page tools read, the older PDF included.
+  const pageAssets = useMemo(() => coverAssets({ assets, pdfPath }), [assets, pdfPath])
   const [uploading, setUploading] = useState(false)
   const [importing, setImporting] = useState(false)
   // Synchronous twin of `importing`. React state lands on the next render, and
@@ -446,7 +484,8 @@ export default function PastPaperStudio() {
             totalMarks: row.totalMarks ? String(row.totalMarks) : '',
           })
           setPrintedSpec(row.printedSpec || null)
-          setAssets(Array.isArray(row.assets) ? row.assets : [])
+          assetsRef.current = Array.isArray(row.assets) ? row.assets : []
+          setAssets(assetsRef.current)
           // Legacy single-PDF papers carry their source here instead of in
           // `assets`, and both readers prefer it over the array. The removal
           // guard needs it or it would refuse to remove an asset from a paper
@@ -475,17 +514,19 @@ export default function PastPaperStudio() {
             // → "Open Quiz Editor" → "Quiz not found". Treat a missing
             // quiz as unlinked so ensureLinkedQuiz() creates a fresh one.
             try {
-              const quizSnap = await getDoc(doc(db, 'quizzes', studioQuizId))
-              if (quizSnap.exists()) {
-                if (!cancelled) setExistingQuizId(studioQuizId)
-                const qs = await getDocs(query(collection(db, 'quizzes', studioQuizId, 'questions')))
-                if (!cancelled) setQuizCount(qs.size)
-              } else if (!cancelled) {
-                setExistingQuizId(null)
+              const linked = await readLinkedQuiz(studioQuizId)
+              if (!cancelled) {
+                setExistingQuizId(linked.exists ? studioQuizId : null)
+                setQuizCount(linked.count)
+                setQuizCheckFailed(false)
               }
             } catch (err) {
               console.warn('[PastPaperStudio] loading existing quiz failed', err)
-              if (!cancelled) setExistingQuizId(null)
+              // Keep the link. Only a read that SAID the quiz is gone drops it.
+              if (!cancelled) {
+                setExistingQuizId(studioQuizId)
+                setQuizCheckFailed(true)
+              }
             }
           } else {
             setExistingQuizId(null)
@@ -520,9 +561,12 @@ export default function PastPaperStudio() {
     if (!paperId || !currentUser?.uid) return
     setError('')
     setUploading(true)
-    const baseIndex = assets.length
-    const next = [...assets]
-    const nextFiles = { ...localFiles }
+    let uploaded = 0
+    // Built from the newest list at the moment of saving, never from the list
+    // as it was before the uploads began.
+    const saveAssets = () => updatePaper(paperId, {
+      assets: assetsRef.current, assetType: inferAssetType(assetsRef.current),
+    })
     try {
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i]
@@ -538,27 +582,23 @@ export default function PastPaperStudio() {
           uid: currentUser.uid,
           paperId,
           file,
-          index: baseIndex + i,
+          index: assetsRef.current.length,
         })
-        next.push(result)
+        uploaded += 1
+        applyAssets([...assetsRef.current, result])
         // Keep the local File so the preview renders instantly from
         // memory rather than re-downloading what we just uploaded.
-        nextFiles[result.path] = file
+        setLocalFiles((prev) => ({ ...prev, [result.path]: file }))
       }
-      setAssets(next)
-      setLocalFiles(nextFiles)
-      const assetType = inferAssetType(next)
-      await updatePaper(paperId, { assets: next, assetType })
+      if (uploaded) await saveAssets()
     } catch (err) {
       console.error('[PastPaperStudio] upload failed', err)
       setError(describeUploadError(err))
       // Keep whatever DID upload before the failure — on a 30-image scanned
       // paper, losing nine successful uploads because the tenth was refused
       // means starting the whole thing again.
-      if (next.length > assets.length) {
-        setAssets(next)
-        setLocalFiles(nextFiles)
-        updatePaper(paperId, { assets: next, assetType: inferAssetType(next) })
+      if (uploaded) {
+        saveAssets()
           .catch((e) => console.warn('[PastPaperStudio] partial-upload save failed', e))
       }
     } finally {
@@ -578,11 +618,20 @@ export default function PastPaperStudio() {
     // is what clears this and is the route the message points at.
     const verdict = canRemovePaperAsset({ status: paperStatus, assets, pdfPath }, idx)
     if (!verdict.allowed) { setError(verdict.message); return }
-    const next = assets.filter((_, i) => i !== idx)
     try {
       await deletePaperPdf(removed.path).catch(() => {})
-      await updatePaper(paperId, { assets: next, assetType: inferAssetType(next) })
-      setAssets(next)
+      // Taken off the newest list BEFORE the save, so an upload finishing in
+      // the meantime cannot write the removed file back. Put back if it fails.
+      const next = assetsRef.current.filter((a) => a.path !== removed.path)
+      applyAssets(next)
+      try {
+        await updatePaper(paperId, { assets: next, assetType: inferAssetType(next) })
+      } catch (err) {
+        const back = [...assetsRef.current]
+        back.splice(idx, 0, removed)
+        applyAssets(back)
+        throw err
+      }
       setLocalFiles((prev) => {
         if (!(removed.path in prev)) return prev
         const copy = { ...prev }
@@ -598,17 +647,17 @@ export default function PastPaperStudio() {
   function moveAsset(idx, dir) {
     const target = idx + dir
     if (target < 0 || target >= assets.length) return
-    const next = [...assets]
+    const next = [...assetsRef.current]
     const [item] = next.splice(idx, 1)
     next.splice(target, 0, item)
-    setAssets(next)
+    applyAssets(next)
     updatePaper(paperId, { assets: next }).catch((err) => console.warn('[PastPaperStudio] reorder save failed', err))
   }
 
   function setAssetRole(idx, role) {
     if (!assets[idx]) return
-    const next = assets.map((a, i) => (i === idx ? { ...a, role } : a))
-    setAssets(next)
+    const next = assetsRef.current.map((a, i) => (i === idx ? { ...a, role } : a))
+    applyAssets(next)
     updatePaper(paperId, { assets: next }).catch(
       (err) => console.warn('[PastPaperStudio] role save failed', err),
     )
@@ -693,11 +742,26 @@ export default function PastPaperStudio() {
   // ── Step 3-4: questions ───────────────────────────────────────────
   // ── Step 3: linked quiz handoff ───────────────────────────────────
 
+  // The details step has just saved the paper's subject and grade. A quiz left
+  // on the old ones is refused to learners by the subject and grade check, and
+  // on a live paper that would last until someone pressed Save changes.
+  async function matchQuizToDetails(quizId) {
+    try {
+      await setDoc(doc(db, 'quizzes', quizId), {
+        subject: details.subject,
+        grade: QUIZ_GRADES.includes(details.grade) ? details.grade : deleteField(),
+      }, { merge: true })
+    } catch (err) {
+      console.warn('[PastPaperStudio] matching the quiz to the details failed', err)
+      setError('The details were saved, but the quiz still has the old subject or grade. Finish the last step to update it.')
+    }
+  }
+
   // Lazy-create the quiz that the Quiz Editor will manage. Called on
   // first entry to step 3. We use the existing `quizzes/` rules + the
   // Studio's admin context so the editor is fully feature-complete
   // (image options, rich text, multiple types).
-  async function ensureLinkedQuiz() {
+  async function ensureLinkedQuiz({ matchDetails = false } = {}) {
     if (!paperId || !currentUser?.uid) return null
     // The paper may carry a stale `quizId` pointing at a quiz that an
     // admin has since deleted from /admin/content. Verify the doc still
@@ -707,9 +771,15 @@ export default function PastPaperStudio() {
     if (existingQuizId) {
       try {
         const snap = await getDoc(doc(db, 'quizzes', existingQuizId))
-        if (snap.exists()) return existingQuizId
+        if (snap.exists()) {
+          if (matchDetails) await matchQuizToDetails(existingQuizId)
+          return existingQuizId
+        }
       } catch (err) {
+        // Not knowing is not "gone". A new quiz here would replace the real one.
         console.warn('[PastPaperStudio] linked-quiz existence check failed', err)
+        setError(QUIZ_CHECK_FAILED)
+        return null
       }
       setExistingQuizId(null)
       setQuizCount(0)
@@ -740,7 +810,7 @@ export default function PastPaperStudio() {
         paperSource: details.source || null,
         paperIsOfficial: isOfficialSource(details.source),
         sourcePastPaperId: paperId,
-        sourcePastPaperPdfPath: paperPdfAsset?.path || null,
+        sourcePastPaperPdfPath: paperPdfAsset?.path || pdfPath || null,
         sourceMarkSchemePath: markSchemeAsset?.path || null,
         createdBy: currentUser.uid,
         questionCount: 0,
@@ -750,7 +820,7 @@ export default function PastPaperStudio() {
       // The quizzes rule's _validGrade accepts 4-7 only. For non-G4-7
       // papers (e.g. Grade 12) we leave grade off — the paper carries
       // the grade label and the quiz is reached via the linked paper.
-      if (['4', '5', '6', '7'].includes(details.grade)) {
+      if (QUIZ_GRADES.includes(details.grade)) {
         fields.grade = details.grade
       }
       // Start the quiz on the paper's own time (typed, printed on the cover,
@@ -778,14 +848,34 @@ export default function PastPaperStudio() {
     }
   }
 
-  async function refreshQuizCount() {
-    if (!existingQuizId) return
+  /** Read the linked quiz again. Returns { quizId, count }, or null (with a message) when it still can't be read. */
+  async function recheckQuiz() {
+    if (!existingQuizId) return { quizId: null, count: 0 }
+    setCheckingQuiz(true)
     try {
-      const snap = await getDocs(collection(db, 'quizzes', existingQuizId, 'questions'))
-      setQuizCount(snap.size)
+      const linked = await readLinkedQuiz(existingQuizId)
+      const quizId = linked.exists ? existingQuizId : null
+      setExistingQuizId(quizId)
+      setQuizCount(linked.count)
+      setQuizCheckFailed(false)
+      return { quizId, count: linked.count }
     } catch (err) {
-      console.warn('[PastPaperStudio] refreshQuizCount failed', err)
+      console.warn('[PastPaperStudio] reading the linked quiz failed', err)
+      setError(QUIZ_CHECK_FAILED)
+      return null
+    } finally {
+      setCheckingQuiz(false)
     }
+  }
+
+  /** The linked quiz as it is known now, read again first if the last read failed. */
+  async function currentQuiz() {
+    return quizCheckFailed ? recheckQuiz() : { quizId: existingQuizId, count: quizCount }
+  }
+
+  async function refreshQuizCount() {
+    setError('')
+    await recheckQuiz()
   }
 
   /** Tick-on-the-paper: make sure there is a quiz to add to, then open the placement dialog. */
@@ -828,7 +918,7 @@ export default function PastPaperStudio() {
    */
   async function readPaperCover() {
     if (!paperId || readingCover) return
-    if (!assets.length) {
+    if (!hasPaperFile) {
       setError('Upload the paper first — there is no cover page to read yet.')
       return
     }
@@ -860,13 +950,17 @@ export default function PastPaperStudio() {
 
   async function importQuestionsWithAi() {
     if (!paperId || importing || importLockRef.current) return
-    if (!assets.length) {
+    if (!hasPaperFile) {
       setError('Upload at least one file before running the AI importer.')
       return
     }
     importLockRef.current = true
     let quizId
+    let known
     try {
+      // The count decides whether replacing questions is asked about first.
+      known = await currentQuiz()
+      if (!known) return
       quizId = await ensureLinkedQuiz()
     } finally {
       // Released synchronously right before runImport re-takes it, so there is
@@ -874,7 +968,7 @@ export default function PastPaperStudio() {
       releaseImportLock()
     }
     if (!quizId) return
-    if (quizCount > 0) {
+    if (known.count > 0) {
       setPendingImport({ quizId })
       return
     }
@@ -919,7 +1013,7 @@ export default function PastPaperStudio() {
         try {
           const { attachPaperFigures } = await import('../lib/paperFigureAttach.js')
           const fig = await attachPaperFigures({
-            uid: currentUser.uid, paperId, quizId, figures, assets, localFiles,
+            uid: currentUser.uid, paperId, quizId, figures, assets: pageAssets, localFiles,
           })
           if (fig.attached) parts.push(`Attached ${fig.attached} figure/map image${fig.attached === 1 ? '' : 's'} under the right questions.`)
           if (fig.failed || fig.skipped) {
@@ -970,7 +1064,7 @@ export default function PastPaperStudio() {
   async function publish() {
     if (!paperId || !currentUser?.uid) return
     setError('')
-    if (!assets.length) { setError('Upload at least one asset before publishing.'); return }
+    if (!hasPaperFile) { setError('Upload the question paper before publishing.'); return }
     // A source is what makes a published paper readable at all: the Firestore
     // rules refuse a learner read of a paper that does not state one, so
     // publishing without it would produce a "live" paper nobody can open.
@@ -983,7 +1077,9 @@ export default function PastPaperStudio() {
       return
     }
 
-    const attachingQuiz = Boolean(existingQuizId) && quizCount > 0
+    const linked = await currentQuiz()
+    if (!linked) return
+    const attachingQuiz = Boolean(linked.quizId) && linked.count > 0
     const paperTitle = derivedPaperTitle(identityFields)
 
     setPublishing(true)
@@ -998,12 +1094,16 @@ export default function PastPaperStudio() {
         // there — one autosave later it was un-published while this paper
         // stayed up ("Quiz not available"). Keep the label and the flags in
         // step on both the publish and the unpublish write.
-        await setDoc(doc(db, 'quizzes', existingQuizId), {
+        await setDoc(doc(db, 'quizzes', linked.quizId), {
           status: 'published',
           isPublished: true,
           publicAccess: true,
           title: `${paperTitle} — Quiz`,
           subject: details.subject,
+          // The grade travels too: a paper corrected from 7 to 6 with its quiz
+          // left on 7 is refused to learners by the grade check. Outside the
+          // quiz grades the field is taken off, as ensureLinkedQuiz leaves it.
+          grade: QUIZ_GRADES.includes(details.grade) ? details.grade : deleteField(),
           linkedPaperId: paperId,
           quizType: 'past_paper',
           paperSource: details.source || null,
@@ -1021,8 +1121,8 @@ export default function PastPaperStudio() {
       // a second one and orphaning the first.
       await updatePaper(paperId, {
         ...(attachingQuiz
-          ? attachQuizFields(existingQuizId)
-          : pendingQuizFields(existingQuizId)),
+          ? attachQuizFields(linked.quizId)
+          : pendingQuizFields(linked.quizId)),
         status: PAPER_STATUSES.PUBLISHED,
       })
       setInfo(attachingQuiz
@@ -1054,11 +1154,13 @@ export default function PastPaperStudio() {
     setInfo('')
     setUnpublishing(true)
     try {
+      const linked = await currentQuiz()
+      if (!linked) { setConfirmUnpublish(false); return }
       // Hide the linked quiz too. Without this the paper vanishes from the
       // archive while `/papers/:id/quiz` keeps serving the questions to
       // anyone holding the link — "unpublished" that only half applies is
       // worse than not offering the button, because it reads as done.
-      const liveQuizId = existingQuizId && quizCount > 0 ? existingQuizId : null
+      const liveQuizId = linked.quizId && linked.count > 0 ? linked.quizId : null
       if (liveQuizId) {
         await setDoc(doc(db, 'quizzes', liveQuizId), {
           status: 'draft',
@@ -1093,7 +1195,7 @@ export default function PastPaperStudio() {
   async function performDiscard() {
     setDiscarding(true)
     try {
-      await deletePaper(paperId, assets.map((a) => a.path))
+      await deletePaper(paperId, [...assetsRef.current.map((a) => a.path), pdfPath])
       navigate('/admin/papers')
     } catch (err) {
       console.error('[PastPaperStudio] discard failed', err)
@@ -1108,7 +1210,7 @@ export default function PastPaperStudio() {
   async function goNext() {
     setError('')
     if (step === 1) {
-      if (!assets.length) { setError('Upload at least one file first.'); return }
+      if (!hasPaperFile) { setError('Upload at least one file of the question paper first.'); return }
       markCompleted(1)
       setStep(2)
     } else if (step === 2) {
@@ -1118,13 +1220,15 @@ export default function PastPaperStudio() {
       setStep(3)
       // Lazy-create the linked quiz the moment we enter step 3 so
       // the "Open Quiz Editor" button is immediately useful.
-      ensureLinkedQuiz()
+      ensureLinkedQuiz({ matchDetails: true })
     } else if (step === 3) {
       // Continuing WITH a quiz still requires a real one — a paper is either
       // published with a finished quiz or published with none. What it must
       // never do is carry a quiz with nothing in it, which is what half-
       // finished authoring would produce.
-      if (quizCount === 0) {
+      const linked = await currentQuiz()
+      if (!linked) return
+      if (linked.count === 0) {
         setError(`Add at least one question to the linked quiz, or choose "${QUIZ_PENDING_COPY.skipAction}".`)
         return
       }
@@ -1186,9 +1290,26 @@ export default function PastPaperStudio() {
         </div>
       )}
 
+      {quizCheckFailed && (
+        <div className="border-l-4 border-amber-500 bg-amber-50 text-amber-900 text-sm rounded-r-lg p-3 flex flex-wrap items-center gap-3">
+          <p className="font-bold flex-1 min-w-[220px]">
+            We could not load this paper&rsquo;s quiz. It is still linked, but its questions are not shown here yet.
+          </p>
+          <button
+            type="button"
+            onClick={refreshQuizCount}
+            disabled={checkingQuiz}
+            className="rounded-full border-2 border-amber-400 px-4 py-1.5 text-xs font-black disabled:opacity-50"
+          >
+            {checkingQuiz ? 'Checking…' : 'Try again'}
+          </button>
+        </div>
+      )}
+
       {step === 1 && (
         <UploadStep
           assets={assets}
+          pdfPath={pdfPath}
           localFiles={localFiles}
           uploading={uploading}
           onAddFiles={handleAddFiles}
@@ -1204,7 +1325,7 @@ export default function PastPaperStudio() {
           duplicate={duplicate}
           checkingDuplicate={checkingDuplicate}
           printedSpec={printedSpec}
-          hasAssets={assets.length > 0}
+          hasAssets={hasPaperFile}
           readingCover={readingCover}
           onReadCover={readPaperCover}
         />
@@ -1215,7 +1336,7 @@ export default function PastPaperStudio() {
             paperId={paperId}
             quizId={existingQuizId}
             quizCount={quizCount}
-            hasAssets={assets.length > 0}
+            hasAssets={hasPaperFile}
             linkingQuiz={linkingQuiz}
             importing={importing}
             onOpenEditor={openQuizEditor}
@@ -1230,11 +1351,12 @@ export default function PastPaperStudio() {
                 paperId={paperId}
                 quizId={tickDialogQuizId}
                 uid={currentUser?.uid}
-                assets={assets}
+                assets={pageAssets}
                 localFiles={localFiles}
                 onClose={() => setTickDialogQuizId(null)}
                 onSaved={(res) => {
                   setQuizCount(res.total)
+                  setQuizCheckFailed(false)
                   setInfo(`Added ${res.written} tick-on-the-paper question${res.written === 1 ? '' : 's'}. Preview as learner to try them.`)
                 }}
               />
@@ -1250,6 +1372,8 @@ export default function PastPaperStudio() {
           assets={assets}
           quizId={existingQuizId}
           quizCount={quizCount}
+          quizUnknown={quizCheckFailed}
+          hasLegacyPdf={Boolean(pdfPath)}
           onGoToQuizStep={() => setStep(3)}
         />
       )}
@@ -1278,7 +1402,7 @@ export default function PastPaperStudio() {
           <button
             type="button"
             onClick={publish}
-            disabled={publishing || unpublishing}
+            disabled={publishing || unpublishing || checkingQuiz}
             className="rounded-full px-5 py-2 text-sm font-black bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
           >
             {publishing ? 'Publishing…' : (isLive ? 'Save changes' : 'Publish paper')}
@@ -1377,13 +1501,18 @@ function RolePill({ active, onClick, children }) {
   )
 }
 
-function UploadStep({ assets, localFiles, uploading, onAddFiles, onRemove, onMove, onSetRole }) {
+function UploadStep({ assets, pdfPath, localFiles, uploading, onAddFiles, onRemove, onMove, onSetRole }) {
   return (
     <section className="space-y-4">
       <DropZone disabled={uploading} onFiles={onAddFiles} />
       <div className="text-xs theme-text-muted">
         {uploading ? 'Uploading… please wait.' : `Uploaded ${assets.length} file${assets.length === 1 ? '' : 's'}. Mark each as Paper or Mark scheme below.`}
       </div>
+      {pdfPath && (
+        <p className="theme-card border theme-border rounded-radius-md p-3 text-sm theme-text">
+          📄 This older paper already has its PDF saved. Learners see that PDF, so you do not need to upload it again.
+        </p>
+      )}
       <ul className="space-y-2">
         {assets.map((a, i) => {
           const role = getAssetRole(a)
@@ -1941,7 +2070,7 @@ function QuizStep({
   )
 }
 
-function PublishStep({ paperId, details, assets, quizId, quizCount, onGoToQuizStep }) {
+function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown, hasLegacyPdf, onGoToQuizStep }) {
   const subjectMeta = useMemo(() => PAPER_SUBJECTS.find((s) => s.id === details.subject), [details.subject])
   // A quiz with no questions is not a quiz — the paper publishes as pending
   // either way, so the summary says so rather than reporting an id.
@@ -1979,8 +2108,9 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, onGoToQuizSt
         {details.description && <p className="theme-text-muted text-sm mt-3">{details.description}</p>}
       </div>
       <div className="theme-card border theme-border rounded-radius-md p-5">
-        <p className="theme-accent-text font-black text-xs uppercase tracking-widest mb-2">Files ({assets.length})</p>
+        <p className="theme-accent-text font-black text-xs uppercase tracking-widest mb-2">Files ({assets.length + (hasLegacyPdf ? 1 : 0)})</p>
         <ul className="space-y-1 text-sm">
+          {hasLegacyPdf && <li className="theme-text">📄 Saved PDF</li>}
           {assets.map((a, i) => (
             <li key={a.path} className="theme-text flex items-center gap-2">
               <span aria-hidden="true">{a.contentType === 'application/pdf' ? '📄' : a.contentType?.startsWith('image/') ? '🖼️' : '📝'}</span>
@@ -2001,6 +2131,10 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, onGoToQuizSt
               quiz id: {quizId}
             </p>
           </>
+        ) : quizUnknown ? (
+          <p className="theme-text font-black text-sm">
+            This paper&rsquo;s quiz could not be loaded. It is checked again when you save.
+          </p>
         ) : (
           <p className="theme-text font-black text-sm">
             No quiz attached — publishing as <span className="text-amber-700">Quiz pending</span>.
@@ -2010,7 +2144,7 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, onGoToQuizSt
 
       {/* Informational, NOT an error: publishing without a quiz is a supported
           outcome, and the publish button stays enabled. */}
-      {!quizAttaching && (
+      {!quizAttaching && !quizUnknown && (
         <div className="border-l-4 border-amber-500 bg-amber-50 text-amber-900 text-sm rounded-r-lg p-3">
           <p className="font-black">No quiz attached yet.</p>
           <p className="mt-1">

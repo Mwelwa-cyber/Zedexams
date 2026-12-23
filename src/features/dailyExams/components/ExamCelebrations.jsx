@@ -35,7 +35,7 @@ export default function ExamCelebrations({ result, myRank = null, leaderboardSiz
     ) {
       setFire(t => t + 1)
     }
-    const id = setTimeout(() => setDismissed(new Set(['rank', 'pb', 'level', 'streak'])), 14000)
+    const id = setTimeout(() => setDismissed(new Set(['rank', 'pb', 'level', 'xp', 'streak'])), 14000)
     return () => clearTimeout(id)
   }, [result?.ok, result?.deduped, result?.isPersonalBest, result?.leveledUp, result?.streakMilestone, myRank])
 
@@ -88,7 +88,9 @@ export default function ExamCelebrations({ result, myRank = null, leaderboardSiz
       title: `Level Up! You are now Level ${result.newLevel.level} (${result.newLevel.title}).`,
       detail: `+${result.xpEarned} XP earned this round.`,
     })
-  } else if (result.xpEarned && !dismissed.has('xp')) {
+  } else if (!result.leveledUp && result.xpEarned && !dismissed.has('xp')) {
+    // The Level Up banner already names the XP, so dismissing it must not
+    // bring this one up in its place.
     banners.push({
       key: 'xp',
       tone: 'blue',

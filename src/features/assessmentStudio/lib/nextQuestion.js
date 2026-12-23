@@ -13,18 +13,10 @@
  * ids.
  */
 
+import { isTrueFalsePair } from './optionSlots.js'
+import { sectionPartId } from './sectionPart.js'
+
 const TEXT_DEFAULT_MARKS = { short_answer: 2, essay: 6 }
-
-function sectionPartId(section) {
-  if (!section) return null
-  if (section.kind === 'passage') return section.partId ?? null
-  return section.question?.partId ?? null
-}
-
-function isTrueFalse(options) {
-  const filled = (options || []).map(o => String(o ?? '').trim()).filter(Boolean)
-  return filled.length === 2 && filled[0] === 'True' && filled[1] === 'False'
-}
 
 /**
  * @param {Array} sections   the studio's sections, in paper order
@@ -62,7 +54,7 @@ export function nextQuestionSpec(sections = [], afterIndex = null) {
   const marks = Number.isFinite(Number(reference.marks)) && Number(reference.marks) > 0 ? Number(reference.marks) : null
 
   if (type === 'mcq') {
-    if (isTrueFalse(reference.options)) {
+    if (isTrueFalsePair(reference.options)) {
       return { ...base, overrides: { ...mcqOverrides(4, marks ?? 1), options: ['True', 'False', '', ''] } }
     }
     const count = Array.isArray(reference.options) && reference.options.length >= 2 ? reference.options.length : 4

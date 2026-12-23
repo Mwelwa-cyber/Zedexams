@@ -5,7 +5,7 @@
  * lie told in the shape of a setting.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -38,6 +38,7 @@ function renderSettings() {
         <Route path="/settings" element={<LearnerSettingsPage />} />
         <Route path="/profile" element={<div>PROFILE ROUTE</div>} />
         <Route path="/offline" element={<div>OFFLINE ROUTE</div>} />
+        <Route path="/settings/learning" element={<div>LEARNING ROUTE</div>} />
         <Route path="/settings/background" element={<div>BACKGROUND ROUTE</div>} />
         <Route path="/settings/menu-colour" element={<div>MENU COLOUR ROUTE</div>} />
       </Routes>
@@ -139,14 +140,36 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     expect(updateProfileFields).toHaveBeenCalledTimes(1)
   })
 
-  it('the daily goal cycles through the real options', () => {
+  it('a refused push does not undo another switch changed while the prompt was open', async () => {
+    mockProfile = { ...mockProfile, notificationPrefs: { channels: { push: false } } }
+    let answer
+    requestPushPermission.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
     renderSettings()
-    const row = screen.getByText('Daily goal').closest('button')
-    expect(within(row).getByText('20 min')).toBeInTheDocument() // default
-    fireEvent.click(row)
-    expect(updateProfileFields).toHaveBeenCalledWith(
-      expect.objectContaining({ learningPrefs: expect.objectContaining({ dailyGoal: 30 }) }),
-    )
+    fireEvent.click(screen.getByLabelText('Push notifications'))
+    fireEvent.click(screen.getByLabelText('App news'))
+    answer('denied')
+    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(3))
+    const last = updateProfileFields.mock.calls[2][0].notificationPrefs
+    expect(last.channels.push).toBe(false)
+    expect(last.categories.announcements).toBe(false)
+  })
+
+  it('Sound & effects mutes the quiz and the game sounds, and writes no dead field', () => {
+    renderSettings()
+    fireEvent.click(screen.getByLabelText('Sound & effects'))
+    expect(window.localStorage.getItem('zedexams_sfx_muted')).toBe('1')
+    expect(window.localStorage.getItem('zedexams_games_muted')).toBe('1')
+    expect(screen.getByLabelText('Sound & effects')).toHaveAttribute('aria-checked', 'false')
+    expect(updateProfileFields).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByLabelText('Sound & effects'))
+    expect(window.localStorage.getItem('zedexams_games_muted')).toBe('0')
+  })
+
+  it('has no daily goal (nothing measures one) and opens the learning settings', () => {
+    renderSettings()
+    expect(screen.queryByText('Daily goal')).toBeNull()
+    fireEvent.click(screen.getByText('Grade, subjects & language').closest('button'))
+    expect(screen.getByText('LEARNING ROUTE')).toBeInTheDocument()
   })
 
   it('shows guardian state honestly and links the account rows to the real flows', () => {

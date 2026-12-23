@@ -26,7 +26,7 @@ const crypto = require("node:crypto");
  * new answer-line defaults, image-embedding change). Bumping it invalidates
  * every cached export so the next download regenerates against the new template.
  */
-const EXPORT_TEMPLATE_VERSION = "2026-07-19.1";
+const EXPORT_TEMPLATE_VERSION = "2026-12-23.1";
 
 /**
  * Stable JSON stringify: object keys are emitted in sorted order at every depth
@@ -90,6 +90,8 @@ function projectQuestion(q) {
       ? { libraryKey: q.imageDiagram.libraryKey, params: q.imageDiagram.params || {} }
       : null,
     passageId: q.passageId || null,
+    // The section it prints in: the renderer groups and totals by this.
+    partId: q.partId || null,
     subParts: Array.isArray(q.subParts) ? q.subParts : undefined,
     answerLines: q.answerLines ?? undefined,
   };

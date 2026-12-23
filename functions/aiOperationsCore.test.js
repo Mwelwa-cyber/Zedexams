@@ -91,6 +91,30 @@ for (const status of ["reserved", "queued", "processing"]) {
   ok("cancelled → return_cancelled", d.action === "return_cancelled");
 }
 
+// ── in flight for longer than any function can run → nothing is running ────
+{
+  const base = {userId: UID, inputFingerprint: FP_A, status: "processing", retryCount: 0};
+  const now = 10_000_000;
+  const at = (age, extra) => decideReservationOutcome({
+    existing: {...base, startedAt: now - age, ...extra}, uid: UID, inputFingerprint: FP_A, now,
+  });
+  ok("a 5-minute-old run is still live", at(5 * 60_000).action === "return_processing");
+  ok("a 7-minute-old run is retried", at(7 * 60_000).action === "retry");
+  ok("a stale run still respects the retry cap",
+      at(7 * 60_000, {retryCount: MAX_RETRIES}).action === "return_terminal_failure");
+  ok("a stale run the teacher cancelled stays cancelled",
+      at(7 * 60_000, {cancelRequested: true}).action === "return_cancelled");
+}
+
+// ── the provider's 429 and the paused budget are temporary ────────────────
+for (const message of [
+  "AI is busy. Please wait a moment and try again.",
+  "The monthly AI budget has been reached. AI features are paused until the next billing month or until an admin raises the limit.",
+]) {
+  const busy = classifyProviderError(Object.assign(new Error(message), {code: "resource-exhausted"}));
+  ok(`"${message.slice(0, 22)}" is retryable`, busy.code === "PROVIDER_BUSY" && busy.retryable === true);
+}
+
 // ── failed + non-retryable → terminal, no auto-retry ───────────────────────
 {
   const existing = {userId: UID, inputFingerprint: FP_A, status: "failed", retryable: false, retryCount: 0};

@@ -113,3 +113,33 @@ describe('useFlashcardProgress — markReview', () => {
     expect(saveFlashcardProgress).not.toHaveBeenCalled()
   })
 })
+
+describe('useFlashcardProgress — a read that fails or is slow', () => {
+  it('never saves over a failed read, and saves the merged list once it loads', async () => {
+    getFlashcardProgress.mockRejectedValueOnce(new Error('offline'))
+    const { result } = renderHook(() => useFlashcardProgress('deck-1'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    getFlashcardProgress.mockRejectedValueOnce(new Error('offline'))
+    act(() => { result.current.markMastered(4, 5) })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.masteredCards.has(4)).toBe(true)
+    expect(saveFlashcardProgress).not.toHaveBeenCalled()
+
+    getFlashcardProgress.mockResolvedValue({ masteredCards: [0, 1, 2] })
+    act(() => { window.dispatchEvent(new Event('online')) })
+    await waitFor(() => expect(saveFlashcardProgress).toHaveBeenCalledWith('u1', 'deck-1', [0, 1, 2, 4], 5))
+    expect([...result.current.masteredCards].sort()).toEqual([0, 1, 2, 4])
+  })
+
+  it('holds a mark made before a slow read finishes', async () => {
+    let answer
+    getFlashcardProgress.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const { result } = renderHook(() => useFlashcardProgress('deck-1'))
+    act(() => { result.current.markMastered(3, 5) })
+    expect(saveFlashcardProgress).not.toHaveBeenCalled()
+    await act(async () => { answer({ masteredCards: [1] }) })
+    expect(saveFlashcardProgress).toHaveBeenCalledTimes(1)
+    expect(saveFlashcardProgress).toHaveBeenCalledWith('u1', 'deck-1', [1, 3], 5)
+  })
+})

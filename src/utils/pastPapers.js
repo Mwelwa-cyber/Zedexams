@@ -564,7 +564,12 @@ export async function uploadPaperAsset({ uid, paperId, file, index = 0 }) {
   const displayName = compressed ? compressed.filename : file.name
 
   const safeName = (displayName || 'asset').replace(/[^a-z0-9._-]+/gi, '_')
-  const path = `papers/${uid}/${paperId}/assets/${index}-${safeName}`
+  // A unique part in every name. `index` alone repeats: delete file 0 of three
+  // and the next upload is numbered 2 again, so a second "page.jpg" would
+  // overwrite a page still on the paper.
+  const random = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('')
+  const unique = `${Date.now().toString(36)}${random}`
+  const path = `papers/${uid}/${paperId}/assets/${index}-${unique}-${safeName}`
   // Dimensions must describe the bytes actually STORED. Reading them from the
   // original would make the viewer reserve a layout slot for an image that no
   // longer exists at that size — the jank this field was added to prevent.
@@ -681,7 +686,13 @@ export async function deletePaper(paperId, paths = []) {
   // missing file. Storage cleanup runs after; a failure there leaves
   // an orphan blob (cheap enough — admin can clean from console).
   await deleteDoc(doc(db, COLLECTION, paperId))
-  await Promise.all(paths.filter(Boolean).map((p) => deletePaperPdf(p)))
+  // The paper is already gone, so a file that will not delete must not be
+  // reported as "the paper was not deleted".
+  const results = await Promise.allSettled(paths.filter(Boolean).map((p) => deletePaperPdf(p)))
+  const failed = results.filter((r) => r.status === 'rejected')
+  if (failed.length) {
+    console.warn(`[pastPapers] ${failed.length} file(s) of a deleted paper could not be removed`, failed[0].reason)
+  }
 }
 
 /**

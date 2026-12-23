@@ -31,6 +31,11 @@ import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducat
 const GRADE_OPTIONS = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
 const THEME_OPTIONS = ['oatmeal', 'sky', 'solar', 'midnight']
 
+// For a field that is saved but that no screen or function reads. An admin must
+// be told, or closing registration here reads as registration being closed.
+// Replace it with real help when something starts reading the field.
+const NOT_USED = 'Saved, but nothing uses it yet, so changing it has no effect.'
+
 export const SETTINGS_GROUPS = [
   { id: 'platform', label: 'Platform' },
   { id: 'ai', label: 'AI & Intelligence' },
@@ -63,12 +68,12 @@ export const SETTINGS_CATEGORIES = [
       {
         id: 'identity',
         title: 'Platform identity',
-        description: 'Shown across the app, in emails and in exported documents.',
+        description: 'Saved for later. Nothing shows these yet.',
         fields: [
-          { key: 'siteName', label: 'Site name', type: 'text', default: 'ZedExams', help: 'The product name learners and teachers see.', keywords: ['brand', 'title'] },
-          { key: 'siteUrl', label: 'Website URL', type: 'url', default: 'https://zedexams.com', help: 'Canonical public origin, used in links and share text.', keywords: ['domain', 'origin'] },
-          { key: 'companyName', label: 'Company name', type: 'text', default: 'ZedExams', help: 'Legal name used on invoices and receipts.', keywords: ['legal', 'invoice'] },
-          { key: 'companyAddress', label: 'Company address', type: 'text', default: 'Lusaka, Zambia', help: 'Appears on invoices and the contact page.', keywords: ['location'] },
+          { key: 'siteName', label: 'Site name', type: 'text', default: 'ZedExams', help: NOT_USED, keywords: ['brand', 'title'] },
+          { key: 'siteUrl', label: 'Website URL', type: 'url', default: 'https://zedexams.com', help: NOT_USED, keywords: ['domain', 'origin'] },
+          { key: 'companyName', label: 'Company name', type: 'text', default: 'ZedExams', help: NOT_USED, keywords: ['legal', 'invoice'] },
+          { key: 'companyAddress', label: 'Company address', type: 'text', default: 'Lusaka, Zambia', help: NOT_USED, keywords: ['location'] },
         ],
       },
       {
@@ -76,20 +81,20 @@ export const SETTINGS_CATEGORIES = [
         title: 'Support contacts',
         description: 'Where users are pointed when something goes wrong.',
         fields: [
-          { key: 'supportEmail', label: 'Support email', type: 'email', default: 'support@zedexams.com', help: 'Shown on error screens, receipts and the help pages.', keywords: ['contact', 'help'] },
-          { key: 'supportPhone', label: 'Support phone', type: 'text', default: '', help: 'Optional phone/WhatsApp line shown alongside the email.', keywords: ['contact', 'whatsapp', 'phone'] },
+          { key: 'supportEmail', label: 'Support email', type: 'email', default: 'support@zedexams.com', help: 'Shown on the teacher Help page and in learner Settings › Help.', keywords: ['contact', 'help'] },
+          { key: 'supportPhone', label: 'Support phone', type: 'text', default: '', help: NOT_USED, keywords: ['contact', 'whatsapp', 'phone'] },
         ],
       },
       {
         id: 'locale',
         title: 'Locale & academic year',
-        description: 'Regional defaults every surface inherits.',
+        description: 'Saved for later. Nothing reads these yet.',
         fields: [
-          { key: 'timezone', label: 'Timezone', type: 'select', default: 'Africa/Lusaka', options: ['Africa/Lusaka', 'Africa/Harare', 'Africa/Johannesburg', 'UTC'], help: 'Used for schedules, digests and daily-exam windows.', keywords: ['time', 'clock', 'region'] },
-          { key: 'currency', label: 'Currency', type: 'select', default: 'ZMW', options: ['ZMW', 'USD'], help: 'Display currency for pricing and invoices (payments settle in ZMW).', keywords: ['money', 'kwacha', 'pricing'] },
-          { key: 'academicYear', label: 'Academic year', type: 'text', default: '', help: 'e.g. 2026 — stamped on schemes of work and reports.', keywords: ['calendar', 'term', 'school year'] },
-          { key: 'defaultLanguage', label: 'Default language', type: 'select', default: 'en', options: [{ value: 'en', label: 'English' }], help: 'Platform language. More languages can be added later.', keywords: ['locale', 'english'] },
-          { key: 'defaultTheme', label: 'Default theme', type: 'select', default: 'oatmeal', options: THEME_OPTIONS, help: 'Theme new accounts start with. Users can change theirs anytime.', keywords: ['appearance', 'color', 'skin'] },
+          { key: 'timezone', label: 'Timezone', type: 'select', default: 'Africa/Lusaka', options: ['Africa/Lusaka', 'Africa/Harare', 'Africa/Johannesburg', 'UTC'], help: NOT_USED, keywords: ['time', 'clock', 'region'] },
+          { key: 'currency', label: 'Currency', type: 'select', default: 'ZMW', options: ['ZMW', 'USD'], help: NOT_USED, keywords: ['money', 'kwacha', 'pricing'] },
+          { key: 'academicYear', label: 'Academic year', type: 'text', default: '', help: NOT_USED, keywords: ['calendar', 'term', 'school year'] },
+          { key: 'defaultLanguage', label: 'Default language', type: 'select', default: 'en', options: [{ value: 'en', label: 'English' }], help: NOT_USED, keywords: ['locale', 'english'] },
+          { key: 'defaultTheme', label: 'Default theme', type: 'select', default: 'oatmeal', options: THEME_OPTIONS, help: NOT_USED, keywords: ['appearance', 'color', 'skin'] },
         ],
       },
     ],
@@ -106,7 +111,7 @@ export const SETTINGS_CATEGORIES = [
       {
         id: 'access',
         title: 'Registration access',
-        description: 'Controls stored in settings/global — the register flow reads registrationOpen live.',
+        description: 'Not connected to sign-up yet. These are saved, but they do not stop anyone from creating an account.',
         fields: [
           {
             key: 'registrationMode',
@@ -118,20 +123,20 @@ export const SETTINGS_CATEGORIES = [
               { value: 'invite', label: 'Invite only', tone: 'warn' },
               { value: 'closed', label: 'Closed', tone: 'danger' },
             ],
-            help: 'Open lets anyone self-register. Invite only and Closed both stop self-serve signup (invited accounts are created by an admin).',
+            help: `${NOT_USED} Anyone can still sign up, whichever one is chosen.`,
             keywords: ['open', 'closed', 'invite', 'signups'],
           },
-          { key: 'allowTeacherRegistration', label: 'Allow teacher registration', type: 'toggle', default: true, help: 'Whether the teacher option is offered on the register page.', keywords: ['teachers', 'signup'] },
-          { key: 'allowLearnerRegistration', label: 'Allow learner registration', type: 'toggle', default: true, help: 'Whether the learner option is offered on the register page.', keywords: ['learners', 'students', 'signup'] },
-          { key: 'requireEmailVerification', label: 'Require email verification', type: 'toggle', default: false, help: 'Ask new accounts to verify their email before full access.', keywords: ['verify', 'email'] },
+          { key: 'allowTeacherRegistration', label: 'Allow teacher registration', type: 'toggle', default: true, help: `${NOT_USED} Teachers can still sign up when this is off.`, keywords: ['teachers', 'signup'] },
+          { key: 'allowLearnerRegistration', label: 'Allow learner registration', type: 'toggle', default: true, help: `${NOT_USED} Learners can still sign up when this is off.`, keywords: ['learners', 'students', 'signup'] },
+          { key: 'requireEmailVerification', label: 'Require email verification', type: 'toggle', default: false, help: `${NOT_USED} The email check every new account gets does not depend on it.`, keywords: ['verify', 'email'] },
         ],
       },
       {
         id: 'newAccounts',
         title: 'New-account defaults',
         fields: [
-          { key: 'defaultRole', label: 'Default role', type: 'segmented', default: 'learner', options: [{ value: 'learner', label: 'Learner' }, { value: 'teacher', label: 'Teacher' }], help: 'Preselected role on the register page.', keywords: ['role'] },
-          { key: 'defaultGrade', label: 'Default grade', type: 'select', default: '7', options: GRADE_OPTIONS, help: 'Grade a new learner account starts in.', keywords: ['grade', 'class'] },
+          { key: 'defaultRole', label: 'Default role', type: 'segmented', default: 'learner', options: [{ value: 'learner', label: 'Learner' }, { value: 'teacher', label: 'Teacher' }], help: NOT_USED, keywords: ['role'] },
+          { key: 'defaultGrade', label: 'Default grade', type: 'select', default: '7', options: GRADE_OPTIONS, help: NOT_USED, keywords: ['grade', 'class'] },
         ],
       },
     ],
@@ -149,7 +154,7 @@ export const SETTINGS_CATEGORIES = [
         id: 'limits',
         title: 'Usage limits',
         fields: [
-          { key: 'maxExamAttemptsPerDay', label: 'Max exam attempts per day', type: 'number', default: 3, min: 0, max: 20, help: 'Daily-exam attempts a learner gets per day (0 = unlimited).', keywords: ['attempts', 'exams', 'quota'] },
+          { key: 'maxExamAttemptsPerDay', label: 'Max exam attempts per day', type: 'number', default: 3, min: 0, max: 20, help: NOT_USED, keywords: ['attempts', 'exams', 'quota'] },
         ],
       },
     ],
@@ -258,7 +263,7 @@ export const SETTINGS_CATEGORIES = [
         id: 'availability',
         title: 'Availability',
         fields: [
-          { key: 'maintenanceMode', label: 'Maintenance mode', type: 'toggle', default: false, danger: true, help: 'Shows a platform-wide banner and blocks non-admin sign-in flows.', keywords: ['downtime', 'offline', 'maintenance'] },
+          { key: 'maintenanceMode', label: 'Maintenance mode', type: 'toggle', default: false, danger: true, help: 'Shows a banner across the whole platform. It does not stop anyone from signing in or using the app.', keywords: ['downtime', 'offline', 'maintenance'] },
           { key: 'maintenanceMessage', label: 'Maintenance message', type: 'textarea', default: '', help: 'Shown in the maintenance banner while maintenance mode is on.', keywords: ['downtime', 'banner', 'message'] },
         ],
       },

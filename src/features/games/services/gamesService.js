@@ -24,13 +24,13 @@
 
 import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit as fsLimit,
-  addDoc, serverTimestamp, runTransaction,
+  addDoc, serverTimestamp, runTransaction, getAggregateFromServer, sum,
 } from 'firebase/firestore'
 import { db, auth } from '../../../firebase/config'
 import { resetDeletedGameCache } from '../../../utils/gameTombstones'
 import { describeFirestoreReadError, withFirestoreReadTimeout } from '../../../utils/firestoreTimeout'
 import { levelUpInfo } from '../../../utils/gameProgress'
-import { buildGameScorePayload } from '../../../utils/gameScorePayload.js'
+import { buildGameScorePayload, savedRoundScore } from '../../../utils/gameScorePayload.js'
 import { capture as captureAnalytics } from '../../../utils/analytics'
 import { recordLearning } from '../../../utils/learningDay'
 
@@ -291,6 +291,30 @@ export async function getMyHistory(max = 20) {
   }
 }
 
+/**
+ * Every point the current user has ever saved, added up by the server (one
+ * read however many rounds). Null when signed out or when it can't be read, so
+ * the caller can fall back to the recent rounds.
+ *
+ * A sum of the newest 40 rounds was the total before, and it goes DOWN: once
+ * the window is full, each new round pushes an old one out, so a learner who
+ * kept playing lost levels.
+ */
+export async function getMyTotalPoints() {
+  const user = auth.currentUser
+  if (!user) return null
+  try {
+    const snap = await withFirestoreReadTimeout(getAggregateFromServer(
+      query(collection(db, 'scores'), where('userId', '==', user.uid)),
+      { total: sum('score') },
+    ), 'game points')
+    return Number(snap.data().total) || 0
+  } catch (err) {
+    console.warn('getMyTotalPoints failed', err?.code || err?.message)
+    return null
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────────
  *  Round progression — level/XP + personal best after a played round
  *
@@ -298,14 +322,16 @@ export async function getMyHistory(max = 20) {
  *  XP, and personal-best logic stays consistent across all game engines.
  * ───────────────────────────────────────────────────────────────── */
 
-// The window the games hub sums for its "points" total. The level/XP shown on
-// a done screen must be computed the same way so the two never disagree.
-const POINTS_WINDOW = 40
+// How many recent rounds the hub reads. When fewer come back, they are every
+// round the learner has saved.
+export const HISTORY_WINDOW = 40
 
-/** Sum of the user's recent scores — the same figure the hub displays. */
-async function sumRecentPoints() {
-  const history = await getMyHistory(POINTS_WINDOW)
-  return history.reduce((sum, row) => sum + (Number(row.score) || 0), 0)
+/** The points total the hub shows: all-time, or the recent rounds if that fails. */
+async function readTotalPoints() {
+  const total = await getMyTotalPoints()
+  if (total != null) return total
+  const history = await getMyHistory(HISTORY_WINDOW)
+  return history.reduce((acc, row) => acc + (Number(row.score) || 0), 0)
 }
 
 /**
@@ -334,14 +360,14 @@ export async function getMyBestForGame(gameId) {
 
 /**
  * Snapshot the progression baseline BEFORE saving a round:
- *   - beforeTotal: the windowed points total the hub currently shows
+ *   - beforeTotal: the points total the hub currently shows
  *   - prevBest:    the user's all-time best for this game (excludes this round,
  *                  since it is captured before the save)
  * Call this immediately before saveScore().
  */
 export async function readRoundBaseline(gameId) {
   const [beforeTotal, prevBest] = await Promise.all([
-    sumRecentPoints().catch(() => null),
+    readTotalPoints().catch(() => null),
     getMyBestForGame(gameId),
   ])
   return { beforeTotal, prevBest }
@@ -350,21 +376,16 @@ export async function readRoundBaseline(gameId) {
 /**
  * After a round is saved, resolve the level change + personal-best result.
  *
- * Refetches the windowed total so the level/XP on the done screen matches the
- * hub exactly — once a user has POINTS_WINDOW saved scores the hub's total
- * drops its oldest row, which a naive `before + score` would miss. Personal
- * best compares the round score against the all-time prevBest captured in the
- * baseline, so an older high score is never overlooked.
+ * The total is all-time, so a saved round can only add to it: `before + score`
+ * is what the hub will show next, with no second read. Personal best compares
+ * the round score against the all-time prevBest captured in the baseline, so an
+ * older high score is never overlooked.
  */
 export async function readRoundOutcome({ score, baseline }) {
-  const gained = Number(score) || 0
+  const gained = savedRoundScore(score) // what was stored, which is what the total adds up
   const before = baseline?.beforeTotal
   let levelChange = null
-  if (before != null) {
-    let after = before + gained
-    try { after = await sumRecentPoints() } catch { /* fall back to before + gained */ }
-    levelChange = levelUpInfo(before, after)
-  }
+  if (before != null) levelChange = levelUpInfo(before, before + gained)
   const prevBest = baseline?.prevBest
   const personalBest = prevBest != null && gained > prevBest ? { isBest: true, prevBest } : null
   return { levelChange, personalBest }
@@ -444,6 +465,8 @@ export async function listGameTombstonesForAdmin() {
   const map = {}
   snap.docs.forEach((d) => {
     const data = d.data() || {}
+    // A deactivated game's marker (setGameActive), not a deletion.
+    if (data.kind === 'hidden') return
     map[d.id] = {
       gameId: d.id,
       gameTitle: data.gameTitle || d.id,
@@ -606,11 +629,18 @@ export async function updateGameFromSeed(seedGame) {
  * learner-facing read filters on `active == true`, and the rules stop a
  * non-admin reading an inactive doc at all. Delete is the other half.
  *
+ * The bundled seed is the third thing to switch off: the hub, the play route
+ * and the daily challenge fall back to it, so a deactivated game that is also
+ * in the seed came straight back. Deactivating therefore writes the same
+ * suppression record a deletion does, marked `kind: 'hidden'` so the importer
+ * does not list it as deleted, and activating removes it.
+ *
  * @returns {Promise<{id, outcome: 'ok'|'skipped'|'failed', reason?}>}
  */
 export async function setGameActive(gameId, active) {
   if (!gameId) return { id: null, outcome: 'failed', reason: 'no_id' }
   const ref = doc(db, 'games', gameId)
+  const tombstoneRef = doc(db, 'gameTombstones', gameId)
   try {
     const result = await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref)
@@ -619,8 +649,24 @@ export async function setGameActive(gameId, active) {
         return { outcome: 'skipped', reason: 'already_in_state' }
       }
       tx.update(ref, { active: !!active, updatedAt: serverTimestamp() })
+      if (active) {
+        tx.delete(tombstoneRef)
+      } else {
+        const data = snap.data() || {}
+        tx.set(tombstoneRef, {
+          kind: 'hidden',
+          gameId,
+          gameTitle: String(data.title || gameId).slice(0, 200),
+          gameType: String(data.type || '').slice(0, 64),
+          grade: data.grade ?? null,
+          subject: String(data.subject || '').slice(0, 64),
+          deletedAt: serverTimestamp(),
+          deletedBy: auth.currentUser?.uid || null,
+        })
+      }
       return { outcome: 'ok' }
     })
+    resetDeletedGameCache()
     return { id: gameId, ...result }
   } catch (err) {
     console.error('setGameActive failed', gameId, err)

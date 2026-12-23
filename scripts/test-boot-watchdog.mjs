@@ -31,6 +31,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { JSDOM } from 'jsdom'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -79,18 +80,40 @@ test('watchdog reads the shared mount flag', () => {
   )
 })
 
-test('watchdog detects a real React mount via #root children, ignoring the boot skeleton', () => {
-  // The inline boot skeleton makes #root non-empty before React mounts, so the
-  // watchdog can no longer treat "any child" as mounted — it must look past the
-  // skeleton, or a genuine hang would never trip the white-screen fallback.
-  assert(
-    /root\.children/.test(bootJs),
-    'watchdog must inspect #root children as a DOM-based mounted signal',
+// Run the shipped boot.js against a #root and fail the app's script.
+function bootWith({ rootHtml, mounted = false, target = 'script' }) {
+  const dom = new JSDOM(
+    `<!doctype html><html><body><div id="root">${rootHtml}</div><script src="/x.js"></script><img src="/x.png"></body></html>`,
+    { url: 'https://zedexams.com/', runScripts: 'outside-only' },
   )
-  assert(
-    bootJs.includes('zed-boot-skeleton'),
-    'watchdog must reference the boot skeleton so it does not count it as a real mount',
-  )
+  const { window } = dom
+  window.setTimeout = (fn) => { fn(); return 0 }
+  if (mounted) window.__ZED_APP_MOUNTED__ = true
+  window.eval(bootJs)
+  window.document.querySelector(target).dispatchEvent(new window.Event('error'))
+  return window.document.getElementById('root')
+}
+const SKELETON = '<div id="zed-boot-skeleton">Loading</div>'
+const HOME = '<main class="marketing-page">Home page</main>'
+
+test('a failed script over the boot skeleton shows the recovery card', () => {
+  const root = bootWith({ rootHtml: SKELETON })
+  assert(root.textContent.includes('We could not finish loading'), 'no recovery card')
+  assert(root.querySelector('#zed-fallback-reload'), 'no Reload button')
+})
+
+test('a failed script over a prerendered page adds the recovery bar and keeps the page', () => {
+  // The snapshot puts children in #root before any script runs. Counting them
+  // as "React has rendered" left people on a dead copy of the home page.
+  const root = bootWith({ rootHtml: HOME })
+  assert(root.querySelector('.marketing-page'), 'the readable page must stay')
+  assert(root.querySelector('#zed-fallback-reload') && root.querySelector('#zed-fallback-clear'),
+    'the bar must offer Reload and Clear cache')
+})
+
+test('no recovery screen once the app has mounted, or for a missing picture', () => {
+  assert(!bootWith({ rootHtml: HOME, mounted: true }).querySelector('#zed-fallback-reload'), 'shown over a running app')
+  assert(!bootWith({ rootHtml: HOME, target: 'img' }).querySelector('#zed-fallback-reload'), 'shown for a missing picture')
 })
 
 test('an inline boot skeleton paints before the JS bundle (FCP guard)', () => {

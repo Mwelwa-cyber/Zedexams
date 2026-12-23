@@ -66,6 +66,9 @@ import {
   mergeProgress,
   normaliseProgress,
   resumeIsLive,
+  resumeLeft,
+  resumeRound,
+  stageQueue,
   serialiseProgress,
   trimPool,
   MAX_POOL_WORDS,
@@ -272,6 +275,16 @@ function rngFrom(seed) {
   const thinBand = wordsForStage({ items, pool: {}, stage: 1, band: 'nothing-here', salt: 'g' })
   t(thinBand.narrowed === true, 'a chapter that cannot fill a stage reports it')
   t(thinBand.words.length === STAGE_WORDS, 'and falls back to the whole grade rather than serving a short stage')
+
+  /* a chapter whose words are nearly all still being learnt */
+  let busy = {}
+  for (let i = 0; i < 18; i += 1) busy = recordMiss(busy, `DOUBLE${i}`, { stage: 40 + i })
+  const replay = wordsForStage({ items, pool: busy, stage: 1, band: 'double', salt: 'g' })
+  t(replay.words.length === STAGE_WORDS && replay.shortfall === 0, 'held words never leave a stage short')
+  t(new Set(replay.words.map((w) => w.word)).size === STAGE_WORDS, 'and none is dealt twice')
+  t(replay.words.every((w) => w.band === 'double'), 'the chapter fills itself before the rest of the grade is used')
+  t(replay.words.some((w) => w.word === 'DOUBLE0') && !replay.words.some((w) => w.word === 'DOUBLE17'),
+    'the words due back soonest come first')
 
   /* the tricky stage draws the learner's own words, worst first */
   let pool = {}
@@ -497,7 +510,30 @@ function rngFrom(seed) {
   t(betterEntry(ahead.WORD, behind.WORD).misses === 1, 'while keeping the miss history from the other device')
 
   const mergedPool = mergeProgress({ pool: ahead }, { pool: behind })
-  t(isMastered(entryFor(mergedPool.pool, 'WORD')), 'no route through the merge un-masters a word')
+  t(isMastered(entryFor(mergedPool.pool, 'WORD')), 'an undated miss on another device does not un-master a word')
+
+  /* a miss is not undone by the learner's own older copy */
+  let older = recordCorrect({}, 'WORD', { session: 'a', stage: 1, at: 100 })
+  older = recordCorrect(older, 'WORD', { session: 'b', stage: 3, at: 200 })
+  const missed = recordMiss(older, 'WORD', { stage: 4, at: 300 })
+  for (const [x, y] of [[missed, older], [older, missed]]) {
+    const kept = betterEntry(x.WORD, y.WORD)
+    t(kept.correct === 0 && kept.sessions.length === 0, 'a later miss keeps its reset when merged with the older copy')
+    t(kept.misses === 1 && kept.dueAt === missed.WORD.dueAt, 'with its miss counted and its own return date')
+  }
+  const earlierMiss = recordMiss({}, 'WORD', { stage: 1, at: 50 })
+  t(betterEntry(earlierMiss.WORD, older.WORD).correct === 2, 'an EARLIER miss does not take later right answers away')
+
+  /* a half-finished stage survives the merge with a server copy that has no clock */
+  const half = { stage: 4, runId: 'run-x', session: 's', words: ['A', 'B', 'C'], index: 1, startedAtMs: 1000 }
+  t(mergeProgress({ resume: half }, {}).resume?.runId === 'run-x', 'an empty server record does not erase a resume')
+  t(mergeProgress({}, { resume: half }).resume?.runId === 'run-x', 'in either direction')
+  t(mergeProgress({ updatedAtMs: 9999, resume: null }, { resume: half }).resume?.runId === 'run-x',
+    'a stage left on another device is offered on a device used before')
+  t(mergeProgress({ resume: { ...half, runId: 'run-y', startedAtMs: 2000 } }, { resume: half }).resume.runId === 'run-y',
+    'the later of two half-finished stages wins')
+  t(mergeProgress({ settledRuns: ['run-x'] }, { resume: half }).resume === null,
+    'a run already settled is never offered again')
 
   /* resume */
   const live = { stage: 4, band: 'double', runId: 'r', session: 's', words: ['A', 'B', 'C'], index: 1, startedAtMs: 1000 }
@@ -505,6 +541,26 @@ function rngFrom(seed) {
   t(!resumeIsLive({ ...live, index: 3 }, { now: 2000 }), 'a finished one is not')
   t(!resumeIsLive({ ...live }, { now: 1000 + 1000 * 60 * 60 * 24 * 4 }), 'a stale one is not')
   t(!resumeIsLive(null), 'and neither is nothing')
+
+  /* the queue a missed word went back into survives the resume */
+  const pack = ['A', 'B', 'C', 'D'].map((word) => ({ word }))
+  const left = { ...live, words: ['A', 'B', 'C', 'D'], missedWords: ['A'], index: 1 }
+  t(stageQueue(left.words, left.missedWords, 1).map((w) => w.word).join('') === 'ABCAD',
+    'a word missed first comes back two words later')
+  t(stageQueue(left.words, [], 3).map((w) => w.word).join('') === 'ABCD', 'no miss, no change')
+  const back = resumeRound(left, pack)
+  t(back.queue.map((w) => w.word).join('') === 'ABCAD' && back.queue[3].retry === true && back.startIndex === 1,
+    'a resume brings the missed word back as a retry')
+  t(back.words.length === 4, 'and the stage is still four words long')
+  t(resumeLeft(left) === 4, 'four answers are left')
+  // On the last place of the longer queue the old reading said "finished".
+  t(resumeIsLive({ ...left, index: 4 }, { now: 2000 }), 'a stage with only its missed word left is still open')
+  t(resumeRound({ ...left, index: 4 }, pack).queue[4].word === 'D', 'and lands on the word it was at')
+  t(!resumeIsLive({ ...left, index: 5 }, { now: 2000 }), 'past the longer queue it is finished')
+  const thinner = resumeRound({ ...left, index: 2 }, pack.filter((w) => w.word !== 'B'))
+  t(thinner.queue.map((w) => w.word).join('') === 'ACAD' && thinner.startIndex === 1,
+    'a word the pack no longer has is dropped and the position moves with it')
+  t(resumeRound({ ...left, index: 4 }, [{ word: 'A' }]) === null, 'nothing left to play is no resume')
   t(normaliseProgress({ resume: { stage: 4, words: [] } }).resume === null,
     'a resume with no words is dropped rather than resuming into an empty stage')
   t(normaliseProgress({ resume: { ...live } }).resume.session === 's',

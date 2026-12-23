@@ -9,7 +9,7 @@
  */
 
 import {
-  getCalendarYears, getTermByNumber, getTotalTeachingWeeks,
+  MOE_CALENDAR, getCalendarYears, getTermByNumber, getTotalTeachingWeeks,
   getTermWeeks, getCurrentForecastWeek, getActiveTerm, getMostRecentTerm,
 } from '../src/utils/moeCalendar.js'
 
@@ -128,6 +128,22 @@ test('getMostRecentTerm crosses the year end and stops before the calendar start
   // Before the calendar has any closed term there is nothing to name, and
   // the caller's own Term 1 default is the right answer there.
   assert(getMostRecentTerm(new Date('2026-01-05T00:00:00')) === null, 'expected null before the first term')
+})
+
+test('every term’s weekdays minus its holidays is its stated working days', () => {
+  const iso = (d) => d.toISOString().slice(0, 10)
+  for (const { terms } of Object.values(MOE_CALENDAR)) {
+    for (const t of terms) {
+      // Over before the Monday rows were added; their registers were kept without.
+      if (t.id === '2026-T1' || t.id === '2026-T3') continue
+      const off = new Set(t.holidays.map((h) => h.date))
+      let days = 0
+      for (const d = new Date(`${t.open}T00:00:00Z`); iso(d) <= t.close; d.setUTCDate(d.getUTCDate() + 1)) {
+        if (d.getUTCDay() % 6 !== 0 && !off.has(iso(d))) days += 1
+      }
+      assert(days === t.workingDays, `${t.id}: counted ${days}, stated ${t.workingDays}`)
+    }
+  }
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)

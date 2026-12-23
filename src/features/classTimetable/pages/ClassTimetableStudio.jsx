@@ -44,6 +44,7 @@ import {
   lessonPeriods as lessonRowsOf,
   curriculumSubjectsForGrade,
   newSubject,
+  withUniqueSubjectIds,
   recommendedLessonPeriods,
   distributePeriodsPerDay,
   weeklyCapacity,
@@ -63,8 +64,12 @@ import {
   lessonLengthProfile,
   applySessionToTiming,
   withLanguageName,
+  resolveTimingMode,
+  standardBreaksOff,
+  timingAsFit,
   subjectDisplayLabel,
 } from '../../../shared/utils/classTimetable'
+import { timetableLevelLabel } from '../../../shared/utils/timetablePrintTemplates'
 import { isShiftSession, sessionLabel, SHIFT_COVERAGE_NOTE } from '../../../shared/utils/timetableSessions'
 import {
   resolveSubjectTargets,
@@ -334,6 +339,7 @@ export default function ClassTimetableStudio() {
   // generating from stale values.
   const [recoveredReview, setRecoveredReview] = useState(null) // { curriculumId, grade, gradeValid, missing[] }
   const [mobileDay, setMobileDay] = useState('all')
+  const lastTargetKeyRef = useRef(null) // see the weekly-targets effect below
   const lastSeedKeyRef = useRef(`${DEFAULT_CURRICULUM_ID}|${initialGrade}`)
   // Skip the mount + draft-restore runs of the dirty-marking effect so a
   // freshly-loaded saved timetable isn't flagged "Update in library".
@@ -451,6 +457,14 @@ export default function ClassTimetableStudio() {
     () => blocks.reduce((n, b) => n + (b.type === BLOCK_TYPES.CURRICULUM ? b.length : 0), 0),
     [blocks],
   )
+  // Anything on the grid, activities included — what a fresh auto-fill replaces.
+  const hasLessons = blocks.length > 0
+  // The names an uploaded timetable is matched to: the same list the upload
+  // then loads, so a 2013 class is not read with CBC subject names.
+  const uploadSubjectLabels = useMemo(
+    () => seedSubjects(header.grade, curriculumId, selectedOptions).map((s) => s.label),
+    [header.grade, curriculumId, selectedOptions],
+  )
   const validation = useMemo(
     () => validateTimetableBlocks({
       blocks, subjects, periods, days, dayStructure, timing, curriculum,
@@ -496,6 +510,11 @@ export default function ClassTimetableStudio() {
     languageName,
     allocationStrategy: allocationScaled ? allocationStrategy : null,
   }), [header, days, periods, blocks, dayStructure, displayPreferences, curriculumId, selectedOptions, subjects, calendarOverrides, timing, languageName, allocationScaled, allocationStrategy])
+
+  // The latest artifact, so a save that finishes can tell whether the teacher
+  // changed anything while it was running.
+  const artifactRef = useRef(artifact)
+  artifactRef.current = artifact
 
   // The editable grid + preview render from the same shared model.
   const gridModel = useMemo(() => buildTimetableGridModel(artifact), [artifact])
@@ -585,7 +604,7 @@ export default function ClassTimetableStudio() {
       header, days, timing, subjects, generationId, blocks,
       curriculumId, selectedOptions, weekMode, dayCounts, activities,
       displayPreferences, dayTemplate, daySchedules, calendarOverrides,
-      languageName, allocationStrategy,
+      languageName, allocationStrategy, entryMode,
       slots: artifact.slots, // legacy readers of old drafts
     },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
@@ -597,14 +616,26 @@ export default function ClassTimetableStudio() {
       const restoredGrade = p.header?.grade || lastSeedKeyRef.current.split('|')[1]
       lastSeedKeyRef.current = `${restoredCurriculum}|${restoredGrade}`
       if (p.curriculumId) setCurriculumId(p.curriculumId)
-      if (p.selectedOptions) setSelectedOptions(p.selectedOptions)
+      // Always a fresh object, so the weekly-targets effect runs once after the
+      // restore. Clearing its key makes that pass only RECORD the restored
+      // structure; compared against the mount defaults it would recompute the
+      // periods the teacher set by hand.
+      setSelectedOptions({ ...(p.selectedOptions || {}) })
+      lastTargetKeyRef.current = null
+      if (['generate', 'upload', 'blank'].includes(p.entryMode)) setEntryMode(p.entryMode)
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       if (Array.isArray(p.days) && p.days.length) setDays(p.days)
       // Coerce any legacy break durations (numeric strings, "20 min" labels)
       // back to integer minutes as the draft loads, so the dropdowns and the
       // grid builder only ever see whole numbers.
-      if (p.timing) setTiming((t) => ({ ...t, ...normalizeTimingBreaks(p.timing) }))
-      if (Array.isArray(p.subjects) && p.subjects.length) setSubjects(p.subjects)
+      if (p.timing) {
+        const restoredTiming = normalizeTimingBreaks(p.timing)
+        // An uploaded timetable used to be stored with no break rows at all,
+        // which left nothing on the School day step to switch on.
+        if (Array.isArray(restoredTiming.breaks) && !restoredTiming.breaks.length) restoredTiming.breaks = standardBreaksOff()
+        setTiming((t) => ({ ...t, ...restoredTiming }))
+      }
+      if (Array.isArray(p.subjects) && p.subjects.length) setSubjects(withUniqueSubjectIds(p.subjects))
       if (p.weekMode) setWeekMode(p.weekMode)
       if (p.dayCounts) setDayCounts(p.dayCounts)
       if (Array.isArray(p.activities)) setActivities(p.activities)
@@ -694,9 +725,8 @@ export default function ClassTimetableStudio() {
    * recomputing is the honest response: leaving a 6-period English target in
    * place after switching to 60-minute lessons would state a requirement
    * that is 2 hours too big. Per-subject counts stay editable afterwards,
-   * and the seed key is skipped on the first pass so a restored draft is
-   * never rewritten on load. */
-  const lastTargetKeyRef = useRef(null)
+   * and the key is only recorded on the first pass — on mount and again after
+   * a restore, which clears it — so a restored draft is never rewritten. */
   useEffect(() => {
     const key = [
       curriculumId, header.grade, JSON.stringify(selectedOptions),
@@ -722,18 +752,20 @@ export default function ClassTimetableStudio() {
     })
   }, [languageName])
 
-  /* Option-group changes swap the allocations without touching the grid. */
-  useEffect(() => {
+  /* Option-group changes swap the allocations without touching the grid.
+   * Called from the teacher's own switch, never from an effect on
+   * `selectedOptions`: a restore sets that object too, and reseeding there
+   * threw away every edited period count, name and abbreviation. */
+  function reseedForOptions(nextOptions) {
     if (!curriculum) return
     setSubjects((list) => {
-      const fresh = seedSubjects(header.grade, curriculumId, selectedOptions)
+      const fresh = seedSubjects(header.grade, curriculumId, nextOptions)
       // Keep any custom subjects/edits the teacher added beyond the framework.
       const freshLabels = new Set(fresh.map((s) => s.label))
       const extras = list.filter((s) => !freshLabels.has(s.label) && !s.optionGroupId && !s.choiceGroup && !s.subjectId)
-      return [...fresh, ...extras]
+      return withLanguageName([...fresh, ...extras], languageName)
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedOptions])
+  }
 
   /* Any data edit marks the library copy stale. */
   useEffect(() => {
@@ -776,7 +808,9 @@ export default function ClassTimetableStudio() {
       setH('grade', value)
       setRecoveredReview(null)
     } else if (kind === 'option') {
-      setSelectedOptions((o) => ({ ...o, [groupId]: value }))
+      const nextOptions = { ...selectedOptions, [groupId]: value }
+      setSelectedOptions(nextOptions)
+      reseedForOptions(nextOptions)
       toast.info('Optional subject changed — re-check the curriculum validation below.')
     }
     setPendingSwitch(null)
@@ -829,6 +863,9 @@ export default function ClassTimetableStudio() {
     setTiming((t) => ({
       ...t,
       ...tpl.timing,
+      // Stated even when the template leaves it out: the week's own mode is
+      // already set and would otherwise win over the template's times.
+      timingMode: resolveTimingMode(tpl.timing),
       // A template that states its own lesson count means it (a 12:40
       // afternoon session holds six 40-minute periods and no more);
       // otherwise the grade-sized grid is kept.
@@ -907,9 +944,7 @@ export default function ClassTimetableStudio() {
         [day]: {
           dayType: 'custom',
           templateId: null,
-          timing: prev[day]?.timing
-            ? { ...prev[day].timing, fitToEndTime: true }
-            : { ...timing, fitToEndTime: true, breaks: timing.breaks.map((b) => ({ ...b })) },
+          timing: timingAsFit(prev[day]?.timing || timing, { day }),
         },
       }))
       return
@@ -933,18 +968,26 @@ export default function ClassTimetableStudio() {
     setDaySchedules((prev) => {
       const existing = prev[day]
       if (!existing) return prev
-      return { ...prev, [day]: { ...existing, timing: { ...existing.timing, [field]: value } } }
+      // A knock-off time only means something when the day is fitted to it.
+      const base = field === 'endTime' || existing.timing.fitToEndTime
+        ? timingAsFit(existing.timing, { day })
+        : existing.timing
+      return { ...prev, [day]: { ...existing, timing: { ...base, [field]: value } } }
     })
   }
   function updateDayBreak(day, idx, field, value) {
     setDaySchedules((prev) => {
       const existing = prev[day]
       if (!existing) return prev
+      // Likewise a break's clock time: a fixed day places it by period number.
+      const base = field === 'time' || existing.timing.fitToEndTime
+        ? timingAsFit(existing.timing, { day })
+        : existing.timing
       return {
         ...prev,
         [day]: {
           ...existing,
-          timing: { ...existing.timing, breaks: existing.timing.breaks.map((b, i) => (i === idx ? { ...b, [field]: value } : b)) },
+          timing: { ...base, breaks: base.breaks.map((b, i) => (i === idx ? { ...b, [field]: value } : b)) },
         },
       }
     })
@@ -969,7 +1012,7 @@ export default function ClassTimetableStudio() {
       dayType: newOverrideDayType,
       templateId: tpl?.id || null,
       reason: newOverrideReason.trim() || null,
-      timing: tpl?.timing ? { ...tpl.timing, breaks: tpl.timing.breaks.map((b) => ({ ...b })) } : { ...timing, fitToEndTime: true },
+      timing: tpl?.timing ? { ...tpl.timing, breaks: tpl.timing.breaks.map((b) => ({ ...b })) } : timingAsFit(timing),
     }))
     toast.success(`Calendar override added for ${newOverrideDate} — the saved weekly timetable is unchanged.`)
     setNewOverrideDate('')
@@ -982,6 +1025,8 @@ export default function ClassTimetableStudio() {
   /* ── grid editing (block-aware) ── */
   function setCell(day, slot, value) {
     const existing = blockAt(blocks, day, slot)
+    // First, so a locked DOUBLE is refused as well as a locked single.
+    if (existing?.locked) { toast.error('This period is locked — unlock it first.'); return }
     if (existing && existing.length > 1 && !value) {
       // Deleting part of a double period → ask remove-or-split.
       setConfirmRemoveDouble(existing.blockId)
@@ -992,7 +1037,6 @@ export default function ClassTimetableStudio() {
       setBlocks((prev) => prev.map((b) => (b.blockId === existing.blockId ? { ...b, label: value, subjectId: null } : b)))
       return
     }
-    if (existing?.locked) { toast.error('This period is locked — unlock it first.'); return }
     setBlocks((prev) => setCellBlock(prev, day, slot, { label: value }))
   }
 
@@ -1148,9 +1192,12 @@ export default function ClassTimetableStudio() {
 
   /* The wizard's single CTA (G2): generate mode folds the old "Generate
    * curriculum timetable" + "Auto-fill" buttons into one action, then the
-   * workspace opens; upload/blank modes just open the week. */
+   * workspace opens; upload/blank modes just open the week. With lessons
+   * already placed ("Edit setup") it only goes back: filling over them would
+   * replace the teacher's week. Auto-fill is still there, by name, in the
+   * workspace's Subjects drawer. */
   function finishSetup() {
-    if (entryMode === 'generate') onGenerateFromCurriculum()
+    if (entryMode === 'generate' && !hasLessons) onGenerateFromCurriculum()
     setPhase('workspace')
   }
 
@@ -1162,7 +1209,7 @@ export default function ClassTimetableStudio() {
     if (Array.isArray(result.days) && result.days.length) setDays(result.days)
     // An uploaded grid carries explicit period lengths, not a knock-off time —
     // reproduce it with the fixed-length builder.
-    const nextTiming = { ...timing, ...(result.timing || {}), fitToEndTime: false }
+    const nextTiming = { ...timing, ...(result.timing || {}), timingMode: 'fixed', fitToEndTime: false }
     if (result.timing) setTiming(nextTiming)
     setSubjects(seedSubjects(header.grade, curriculumId, selectedOptions))
     const nextPeriods = buildPeriods(nextTiming)
@@ -1223,7 +1270,9 @@ export default function ClassTimetableStudio() {
     try {
       const id = await saveClassTimetableGeneration({ uid, existingId: generationId, artifact, publishState })
       setGenerationId(id)
-      setDirtySinceSave(false)
+      // Only what was SAVED is clean. A lesson placed while the write was
+      // running is not in it, so the flag stays up and autosave runs again.
+      if (artifactRef.current === artifact) setDirtySinceSave(false)
       if (!silent) {
         // Draft saves are allowed with conflicts — but never silently.
         const blocking = blockingConflicts(conflictResult.conflicts)
@@ -1592,7 +1641,9 @@ export default function ClassTimetableStudio() {
     />
   )
 
-  const conflictsContent = (
+  // Every action here happens on the grid or in a dialog, both of which sit
+  // behind the drawer this panel is in, so the drawer closes first.
+  const conflictsContent = (closeDrawer) => (
     <TimetableConflictPanel
       conflicts={conflictResult.conflicts}
       coverage={conflictResult.coverage}
@@ -1602,15 +1653,15 @@ export default function ClassTimetableStudio() {
       offline={offline}
       staleSiblings={staleSiblings}
       currentTimetableId={generationId || ''}
-      currentClassName={header.className || (header.grade ? `Grade ${String(header.grade).replace(/^G/i, '')}` : '')}
+      currentClassName={header.className || timetableLevelLabel({ grade: header.grade, curriculumId })}
       days={days}
       selectedConflictId={selectedConflict?.conflictId || null}
       onRefresh={() => refreshConflicts()}
-      onSelectConflict={onSelectConflict}
+      onSelectConflict={(conflict) => { closeDrawer(); onSelectConflict(conflict) }}
       onOpenTimetable={onOpenConflictingTimetable}
-      onChangeTeacher={onEditBlockDetails}
-      onChangeRoom={onEditBlockDetails}
-      onMoveLesson={onMoveLessonAction}
+      onChangeTeacher={(blockId) => { closeDrawer(); onEditBlockDetails(blockId) }}
+      onChangeRoom={(blockId) => { closeDrawer(); onEditBlockDetails(blockId) }}
+      onMoveLesson={(blockId) => { closeDrawer(); onMoveLessonAction(blockId) }}
     />
   )
 
@@ -1635,7 +1686,7 @@ export default function ClassTimetableStudio() {
    * would refuse anyway — the reason is spelled out on the button. */
   const wizardPrimaryDisabled = wizardStep === 0
     ? days.length === 0
-    : wizardStep === 2 && entryMode === 'generate' && (allocationBlocked || days.length === 0)
+    : wizardStep === 2 && entryMode === 'generate' && !hasLessons && (allocationBlocked || days.length === 0)
   const wizardPrimaryDisabledReason = days.length === 0
     ? 'Pick at least one teaching day first.'
     : 'No complete curriculum allocation for this grade — see the diagnostic on this step, or switch to "Start blank".'
@@ -1665,6 +1716,7 @@ export default function ClassTimetableStudio() {
               step={wizardStep}
               onStepChange={setWizardStep}
               entryMode={entryMode}
+              hasLessons={hasLessons}
               onFinish={finishSetup}
               primaryDisabled={wizardPrimaryDisabled}
               primaryDisabledReason={wizardPrimaryDisabledReason}
@@ -1680,6 +1732,7 @@ export default function ClassTimetableStudio() {
                   gradeStages={gradeStages}
                   days={days}
                   toggleDay={toggleDay}
+                  uploadSubjectLabels={uploadSubjectLabels}
                   onUploadExtracted={onUploadExtracted}
                 />
               )}

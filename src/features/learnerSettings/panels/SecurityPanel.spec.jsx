@@ -17,7 +17,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
     logout: vi.fn(),
   }),
 }))
-vi.mock('../components/SaveContext', () => ({ useSettingsSave: () => ({ commit: vi.fn() }) }))
+vi.mock('../components/SaveContext', () => ({ useSettingsSave: () => ({ commit: vi.fn(), readProfile: () => ({}), revision: 0 }) }))
 
 describe('password reset button in learner settings', () => {
   beforeEach(() => {

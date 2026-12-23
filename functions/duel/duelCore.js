@@ -48,6 +48,19 @@ function pickOpponent(waiting, incoming, nowMs) {
 }
 
 /**
+ * May a race be drawn from this games doc? It needs questions, and an admin
+ * must not have switched it off (`active: false` hides a game from learners;
+ * a doc with no `active` field is live, as everywhere else).
+ *
+ * @param {object|null|undefined} game  games/{id} data
+ * @return {boolean}
+ */
+function canRaceOnGame(game) {
+  if (!game || game.active === false) return false;
+  return Array.isArray(game.questions) && game.questions.length > 0;
+}
+
+/**
  * Deterministically draw the shared question set from a game's bank.
  *
  * Both players MUST get the same questions in the same order — that is
@@ -283,6 +296,7 @@ module.exports = {
   correctIndexOf,
   MATCH_TTL_MS,
   pickOpponent,
+  canRaceOnGame,
   drawQuestions,
   gradeSubmission,
   settleMatch,

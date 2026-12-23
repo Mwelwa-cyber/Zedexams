@@ -113,13 +113,30 @@ async function runContentGate({db, config = {}, now = Date.now(), maxJobs = MAX_
     try {
       // Mirrors the human approve path (AgentJobDetail.jsx) so Pubo and the
       // audit log treat it identically — just with reviewedBy "system".
-      await db.collection("agentJobs").doc(id).set({
-        status: "approved",
-        reviewedBy: "system",
-        autoApproved: true,
-        autoApproveReason: reason,
-        reviewedAt: new Date(now),
-      }, {merge: true});
+      // An admin may decide the same job while this sweep runs, so the flip
+      // is made only if the job is STILL awaiting approval and still passes.
+      const ref = db.collection("agentJobs").doc(id);
+      const stale = await db.runTransaction(async (tx) => {
+        const live = await tx.get(ref);
+        const current = live.exists ? (live.data() || {}) : {};
+        if (current.status !== "awaiting_approval") {
+          return `held: status is now "${current.status || "deleted"}"`;
+        }
+        const again = evaluateContentJob(current, config);
+        if (!again.approve) return again.reason;
+        tx.set(ref, {
+          status: "approved",
+          reviewedBy: "system",
+          autoApproved: true,
+          autoApproveReason: reason,
+          reviewedAt: new Date(now),
+        }, {merge: true});
+        return null;
+      });
+      if (stale) {
+        summary.held.push({id, tool, reason: stale});
+        continue;
+      }
       summary.autoApproved.push({id, tool, reason});
     } catch (err) {
       summary.errors.push({id, stage: "approve", message: clampMessage(err)});

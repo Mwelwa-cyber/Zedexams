@@ -18,7 +18,11 @@
  *
  * A resurrected profile is a `users/{uid}` document whose uid ALSO has an
  * account-deletion tombstone (`accountPurgeJobs/{uid}`). The user asked for the
- * account to be deleted; the deletion ran; the profile is still here. Nothing
+ * account to be deleted; the deletion ran; the profile is still here. The
+ * tombstone alone does not say the deletion RAN: it is opened first, and a
+ * cancelled or crashed deletion leaves one beside a user who is still signed
+ * in. So the tombstone must be past the point of no return AND Firebase Auth
+ * must confirm there is no sign-in account (lib/resurrectedProfiles.mjs). Nothing
  * else qualifies — this does not go looking for "profiles that look abandoned",
  * because a heuristic that deletes live accounts is far worse than leaving a
  * few orphans behind for a human to look at.
@@ -84,7 +88,10 @@
  * ## Safety
  *
  * - Dry run by default. `--live` also requires typing DELETE at the prompt.
- * - Every document is written to a timestamped JSON backup BEFORE deletion.
+ * - Refuses any uid whose sign-in account still exists, or could not be
+ *   checked, `--uids` included.
+ * - Every document, subcollections included, is written to a timestamped JSON
+ *   backup BEFORE deletion.
  * - Refuses any uid that has NO tombstone unless it was named with `--uids`,
  *   so a mistyped argument cannot delete an arbitrary live account silently.
  * - It is a one-off remediation, never a scheduled sweep.
@@ -93,6 +100,7 @@ import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { writeFileSync, chmodSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import path from 'node:path'
+import { judgeProfile } from './lib/resurrectedProfiles.mjs'
 
 const admin = await loadAdminSdk()
 
@@ -119,8 +127,8 @@ access and run again:
 
   GOOGLE_APPLICATION_CREDENTIALS=/path/to/sa.json npm run cleanup:resurrected-profiles:dry
 
-What it WOULD do: list every uid with an accountPurgeJobs/{uid} tombstone whose
-users/{uid} document still exists, plus any uid named with --uids. It deletes
+What it WOULD do: list every uid whose deletion ran (accountPurgeJobs/{uid}) and
+whose users/{uid} document still exists with no sign-in account left, plus any uid named with --uids. It deletes
 nothing without --live, and --live still asks you to type DELETE.
 `)
   process.exit(0)
@@ -136,7 +144,7 @@ async function findResurrected() {
   for (const t of tombstones.docs) {
     const snap = await db.doc(`users/${t.id}`).get()
     if (snap.exists) {
-      out.push({ uid: t.id, reason: 'tombstoned but profile present', profile: snap.data(), tombstone: t.data() })
+      out.push({ uid: t.id, named: false, profile: snap.data(), tombstone: t.data() })
     }
   }
   return out
@@ -154,7 +162,7 @@ async function findExplicit(uids) {
     const t = await db.doc(`accountPurgeJobs/${uid}`).get()
     out.push({
       uid,
-      reason: t.exists ? 'named + tombstoned' : 'named explicitly (no tombstone — pre-fix orphan)',
+      named: true,
       profile: snap.data(),
       tombstone: t.exists ? t.data() : null,
     })
@@ -162,13 +170,48 @@ async function findExplicit(uids) {
   return out
 }
 
+/** Is there still a sign-in account? Only a definite "no such user" is a no. */
+async function authState(uid) {
+  try {
+    await admin.getAuth().getUser(uid)
+    return 'exists'
+  } catch (err) {
+    if (err?.code === 'auth/user-not-found') return 'missing'
+    console.log(`  ! ${uid}: could not read Firebase Auth (${err?.code || err?.message})`)
+    return 'unknown'
+  }
+}
+
+/** Every document under a profile, for the backup: recursiveDelete takes them all. */
+async function subDocuments(ref) {
+  const out = {}
+  for (const col of await ref.listCollections()) {
+    for (const d of (await col.get()).docs) {
+      out[d.ref.path] = d.data()
+      Object.assign(out, await subDocuments(d.ref))
+    }
+  }
+  return out
+}
+
 const found = [...await findResurrected(), ...await findExplicit(explicitUids)]
-const unique = [...new Map(found.map((f) => [f.uid, f])).values()]
+const judged = []
+for (const f of new Map(found.map((x) => [x.uid, x])).values()) {
+  judged.push({ ...f, ...judgeProfile({ tombstone: f.tombstone, named: f.named, auth: await authState(f.uid) }) })
+}
+const unique = judged.filter((f) => f.ok)
+const left = judged.filter((f) => !f.ok)
+const tombstoneLine = (t) => (t ? `status=${t.status ?? '(none)'} phase=${t.phase ?? '(none)'}` : 'no tombstone')
+
+if (left.length) {
+  console.log(`\nleft alone: ${left.length}`)
+  for (const f of left) console.log(`  – ${f.uid}  ${tombstoneLine(f.tombstone)}\n      ${f.reason}`)
+}
 
 console.log(`\nresurrected/orphaned profiles found: ${unique.length}`)
 for (const f of unique) {
   console.log(`  • ${f.uid}  role=${f.profile?.role ?? '(none)'}  email=${f.profile?.email ?? '(none)'}`)
-  console.log(`      ${f.reason}`)
+  console.log(`      ${tombstoneLine(f.tombstone)}  ${f.reason}`)
 }
 
 if (unique.length === 0) {
@@ -200,6 +243,7 @@ if (!LIVE) {
 //   repository — a worse disclosure than the bug this script cleans up, and a
 //   permanent one.
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+for (const f of unique) f.subDocuments = await subDocuments(db.doc(`users/${f.uid}`))
 const backup = path.resolve(`resurrected-profiles-backup-${stamp}.json`)
 writeFileSync(backup, JSON.stringify(unique, null, 2) + '\n', { mode: 0o600 })
 chmodSync(backup, 0o600)

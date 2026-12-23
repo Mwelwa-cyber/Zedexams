@@ -62,6 +62,7 @@ inside the async handler — never a top-level `require`.
 |---|---|
 | `assessmentValidationCore.js` | whether a question is finished, and whether the paper's details are set |
 | `exportReadinessCore.js` | the blocking classification and its wording (`describeExportBlock`) |
+| `serverExportSupportCore.js` | which papers the server's simpler Word/PDF renderer can draw; the rest go to the browser exporter |
 | `unresolvedFiguresCore.js` | what an unresolved figure is, the sentence a teacher reads, and the static catalogue check |
 | `richTextContentCore.js` | whether a rich-text value carries anything a learner would see |
 | `questionNumberingCore.js` | the number printed beside a question — because every blocking message names questions by it |

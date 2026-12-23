@@ -86,6 +86,35 @@ export function writeStage(canonical, original = {}) {
   }
 }
 
+/** A list exactly as typed: blank rows and trailing spaces included. */
+function rawLines(value) {
+  return Array.isArray(value) ? value.map((x) => String(x == null ? '' : x)) : toLines(value)
+}
+
+/**
+ * writeStage for a stage that is being TYPED. The name and the three lists keep
+ * what the teacher has on screen (a trailing space, a row not filled in yet) —
+ * tidying them on every keystroke made spaces and "Add item" impossible. The
+ * string family is still tidy, so the preview never shows a blank row;
+ * tidyPlanStages tidies the lists before the plan is saved or exported.
+ */
+export function writeStageDraft(canonical, original = {}) {
+  const c = canonical || {}
+  return {
+    ...writeStage(c, original),
+    name: String(c.name == null ? '' : c.name),
+    teacherActivities: rawLines(c.teacherActivities),
+    learnerActivities: rawLines(c.learnerActivities),
+    assessmentCriteria: rawLines(c.assessmentCriteria),
+  }
+}
+
+/** The plan with every stage tidied: what is saved to the library or exported. */
+export function tidyPlanStages(plan) {
+  if (!plan || typeof plan !== 'object' || !Array.isArray(plan.stages)) return plan
+  return { ...plan, stages: plan.stages.map((s) => writeStage(readStage(s), s)) }
+}
+
 function isEmptyValue(v) {
   return v == null
     || (typeof v === 'string' && v.trim() === '')
@@ -126,16 +155,25 @@ function foldTopLevelAliases(plan) {
  */
 export function normalizePlanShape(plan) {
   if (!plan || typeof plan !== 'object') return plan
-  const folded = foldTopLevelAliases(plan)
-  if (!Array.isArray(folded.stages)) return folded
-  return {
-    ...folded,
-    stages: folded.stages.map((s) => writeStage(readStage(s), s)),
-  }
+  return tidyPlanStages(foldTopLevelAliases(plan))
 }
 
-/** The canonical stages array for the editor. */
+/**
+ * The canonical stages array for the editor. Lists and names come back exactly
+ * as stored — these feed controlled inputs, so tidying here would undo what the
+ * teacher just typed.
+ */
 export function stagesForEditing(plan) {
   if (!plan || !Array.isArray(plan.stages)) return []
-  return plan.stages.map(readStage)
+  return plan.stages.map((stage) => {
+    const s = stage && typeof stage === 'object' ? stage : {}
+    const tidy = readStage(s)
+    return {
+      ...tidy,
+      name: String(s.name == null ? '' : s.name),
+      teacherActivities: Array.isArray(s.teacherActivities) ? rawLines(s.teacherActivities) : tidy.teacherActivities,
+      learnerActivities: Array.isArray(s.learnerActivities) ? rawLines(s.learnerActivities) : tidy.learnerActivities,
+      assessmentCriteria: Array.isArray(s.assessmentCriteria) ? rawLines(s.assessmentCriteria) : tidy.assessmentCriteria,
+    }
+  })
 }

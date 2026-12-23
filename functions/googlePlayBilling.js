@@ -375,6 +375,39 @@ async function recordAccountBinding({firestore, kind, enforce, dateMs}) {
 }
 
 /**
+ * Tell ops that a buyer has paid on both rails and Google will NOT refund it
+ * by itself. Once per billing period: the app re-verifies on every open, and
+ * the marker doc is what stops each of those paging again. The marker is
+ * written only after the alert got out, so an undelivered one is retried.
+ * Best-effort: never throws, and never carries the purchase token.
+ */
+async function alertPaidTwice({firestore, uid, purchaseToken, parsed, existing, sendAlert}) {
+  try {
+    const period = derivePaymentId(purchaseToken, parsed.expiryTimeMs || parsed.purchaseTimeMs);
+    const marker = firestore.collection("opsMonitorState").doc(`playPaidTwice_${period}`);
+    if ((await marker.get()).exists) return;
+    const send = sendAlert || require("./opsAlert").sendOpsAlert;
+    const sent = await send({
+      title: "Paid twice: Google Play renewal while a web plan is active",
+      severity: "critical",
+      lines: [
+        `User: ${uid}`,
+        `Play order: ${parsed.orderId || "(unknown)"}`,
+        `Play product: ${parsed.productId}`,
+        `Web plan ends: ${new Date(existing?.expiresAtMs || 0).toISOString()}`,
+        "This Play subscription was already acknowledged, so Google will not refund the renewal " +
+          "by itself. Refund the order in Play Console, and ask the buyer whether they want the " +
+          "Play subscription cancelled.",
+      ],
+    });
+    if (sent?.delivered === false) return;
+    await marker.set({orderId: parsed.orderId || null, alertedAt: FieldValue.serverTimestamp()});
+  } catch (err) {
+    console.error("[googlePlayBilling] paid-twice alert failed", err?.message || err);
+  }
+}
+
+/**
  * Verify one purchase token for one signed-in user and apply the result.
  *
  * Handles BOTH Play product types. Which one is decided by the productId
@@ -399,7 +432,7 @@ async function recordAccountBinding({firestore, kind, enforce, dateMs}) {
  * guardian purchase look like a cross-account replay.
  *
  * Injectable deps (all optional): db, activate, fetchSubscription,
- * fetchProduct, acknowledge, acknowledgeOneTime, nowMs.
+ * fetchProduct, acknowledge, acknowledgeOneTime, sendAlert, nowMs.
  *
  * @returns {Promise<{status: string, productId?: string, planId?: string,
  *   expiryTime?: string|null, activated?: boolean, alreadyActive?: boolean,
@@ -427,6 +460,7 @@ async function verifyAndApplyPurchase({
   beneficiaryUid = null,
   beneficiaryName = null,
   guardianRequestId = null,
+  sendAlert = null,
 }) {
   if (!uid || !purchaseToken) return {status: "not_found"};
 
@@ -564,7 +598,12 @@ async function verifyAndApplyPurchase({
     //
     // Logged as an error rather than a warning because those three days
     // are a deadline: if the automatic refund does not happen it has to
-    // happen by hand, and this line is the only record that it is owed.
+    // happen by hand.
+    //
+    // A RENEWAL is the case with no safety net. The subscription was
+    // acknowledged when it was first bought, so Google keeps the money for the
+    // renewal too: nothing is refunded and the buyer has paid on both rails.
+    // Only a person can put that right, so ops is told (alertPaidTwice).
     // ── Has a guardian refused this account? ────────────────────────
     //
     // The web rail refuses a declined account BEFORE any charge
@@ -619,12 +658,23 @@ async function verifyAndApplyPurchase({
             orderId: parsed.orderId,
           },
       );
+      if (parsed.acknowledged) {
+        await alertPaidTwice({
+          firestore, uid, purchaseToken, parsed, existing: crossRail.existing, sendAlert,
+        });
+      }
       return {
         status: "cross_rail_conflict",
         productId: parsed.productId,
         planId,
         reason: crossRail.reason,
         existingRail: crossRail.existing?.rail || null,
+        autoRefund: !parsed.acknowledged,
+        message: parsed.acknowledged ?
+          "You already have a plan paid for on the ZedExams website, so this Google Play payment " +
+            "was not added. Our team has been told. Please contact support about it." :
+          "You already have a plan paid for on the ZedExams website. If you were charged, " +
+            "Google Play refunds it automatically within 3 days.",
       };
     }
 

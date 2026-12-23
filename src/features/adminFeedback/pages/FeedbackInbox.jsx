@@ -103,6 +103,8 @@ export default function FeedbackInbox() {
   const { currentUser } = useAuth()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState(null)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -114,17 +116,30 @@ export default function FeedbackInbox() {
     const q = query(collection(db, 'feedback'), orderBy('createdAt', 'desc'), limit(300))
     const unsub = onSnapshot(
       q,
+      // Offline, the listener does not fail: it answers from the device's own
+      // copy, which may hold nothing. That is not an empty inbox. Metadata
+      // changes are asked for so the server's own "empty" still arrives.
+      { includeMetadataChanges: true },
       (snap) => {
         setItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        setLoadFailed(Boolean(snap.docs.length === 0 && snap.metadata?.fromCache))
         setLoading(false)
       },
       (err) => {
         console.error('Feedback inbox load failed', err)
+        setLoadFailed(true)
         setLoading(false)
       },
     )
     return unsub
-  }, [])
+  }, [reloadKey])
+
+  // A listener that has failed is dead, so trying again means a new one.
+  function retryLoad() {
+    setLoadFailed(false)
+    setLoading(true)
+    setReloadKey((k) => k + 1)
+  }
 
   const setStatus = useCallback(async (item, status) => {
     setBusy(true)
@@ -162,7 +177,7 @@ export default function FeedbackInbox() {
           <h1 className="text-2xl font-black text-gray-800">💡 Suggestions &amp; requests</h1>
           <p className="text-gray-500 text-sm mt-0.5">What learners and teachers are asking us to build next</p>
         </div>
-        {!loading && (
+        {!loading && !loadFailed && (
           <span className={`text-sm font-black px-3 py-1.5 rounded-full ${newCount > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
             {newCount} new
           </span>
@@ -188,6 +203,14 @@ export default function FeedbackInbox() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={120} className="!rounded-2xl" />)}
+        </div>
+      ) : loadFailed ? (
+        <div role="alert" className="theme-card border theme-border rounded-2xl py-10 px-4 text-center shadow-elev-sm">
+          <p className="font-black theme-text">Could not load suggestions</p>
+          <p className="theme-text-muted text-sm mt-1">Check your connection and try again.</p>
+          <button type="button" onClick={retryLoad} className="mt-3 text-sm font-bold theme-accent-text underline">
+            Try again
+          </button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="theme-card border theme-border rounded-2xl py-16 text-center shadow-elev-sm">

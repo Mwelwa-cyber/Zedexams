@@ -4,6 +4,7 @@ import { formatFriendlyDate } from '../../sections/LessonDetailsForm.jsx'
 import { FormatOptionsStep } from './FormatOptionsStep.jsx'
 import { environmentChoiceLabel } from './LessonContextStep.jsx'
 import { TOPIC_STEP } from '../wizardSteps'
+import { outcomesForRow, planningModeFor } from '../../../lib/lessonScope'
 
 const CURRICULUM_SHORT = { cbc: 'CBC', previous: 'Previous curriculum' }
 
@@ -91,7 +92,7 @@ export function ReviewGenerateStep({
     formatOptions,
   } = studioState
 
-  const planningMode = lessonSeries?.planningMode ?? 'single'
+  const planningMode = planningModeFor(curriculumMode, lessonSeries)
 
   const classAndSubject = [
     lessonDetails.grade,
@@ -108,10 +109,11 @@ export function ReviewGenerateStep({
   const lessonCount = planningMode === 'series'
     ? `Lesson series (${lessonBreakdown?.length ?? 0} lessons)`
     : 'Single lesson'
+  const outcomeCount = outcomesForRow(selectedOutcomes, topicData.subtopicRow).length
   const whereAndHow = curriculumMode === 'cbc'
     ? [learningEnvironments.map(environmentChoiceLabel).join(', ') || 'Not picked', lessonCount].join(' · ')
-    : selectedOutcomes.length
-      ? `${selectedOutcomes.length} specific outcome${selectedOutcomes.length === 1 ? '' : 's'}`
+    : outcomeCount
+      ? `${outcomeCount} specific outcome${outcomeCount === 1 ? '' : 's'}`
       : ''
 
   const note = existingLessonNote(lessonMemory.lessons, generateState, planningMode)

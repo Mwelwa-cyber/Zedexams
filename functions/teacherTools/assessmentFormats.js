@@ -118,7 +118,6 @@ function normalizeQuestionTypes(raw) {
         .replace(/[^a-z]+/g, "_").replace(/^_+|_+$/g, "");
     t = QUESTION_TYPE_ALIASES[t] || t;
     if (CANONICAL_QUESTION_TYPES.has(t) && !out.includes(t)) out.push(t);
-    if (out.length >= 7) break;
   }
   return out;
 }

@@ -63,6 +63,18 @@ function fakeDb(docs = []) {
 
 const ts = {serverTimestamp: () => "TS"};
 
+// ── the default timestamp ───────────────────────────────────────────
+
+test("the default server timestamp resolves on the installed SDK", async () => {
+  // Every production caller leaves `serverTimestamp` out. The namespace form
+  // (admin.firestore.FieldValue) is gone in firebase-admin 14, so the default
+  // threw and no row was ever closed.
+  const r = row({email: "parent@example.com", status: "pending"});
+  const closed = await closeDeletionRequests(fakeDb([r]), "parent@example.com");
+  assert.strictEqual(closed, 1);
+  assert.strictEqual(r.written.status, "completed");
+});
+
 // ── by address ──────────────────────────────────────────────────────
 
 test("closing by address marks the row completed and redacts identity", async () => {

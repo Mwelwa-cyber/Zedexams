@@ -91,6 +91,15 @@ assert.ok(!canMarkLearner({ learner: { id: 'c', leftClassOn: '2026-05-11' }, dat
   assert.equal(merged.c.status, 'present'); // their addition preserved
 }
 {
+  // Clearing a mark is a change like any other
+  const base = { a: { status: 'present', note: '' }, b: { status: 'present', note: '' }, c: { status: 'present', note: '' } };
+  const server = { a: base.a, b: { status: 'absent', note: '' } };
+  const cleared = { status: null, note: '' };
+  const { merged, conflicts } = mergeDayRecords({ base, server, local: { a: cleared, b: cleared, c: cleared } });
+  assert.deepEqual(merged, {});
+  assert.deepEqual(conflicts, ['b']); // they changed b; c they cleared too
+}
+{
   // Both sides made the SAME change → no conflict
   const base = { a: { status: 'present', note: '' } };
   const server = { a: { status: 'absent', note: '' } };

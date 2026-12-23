@@ -7,7 +7,7 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { Download, Search } from '../../../shared/components/icons'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
-import { neutraliseFormula } from '../../../utils/csvCell'
+import { csvCell } from '../../../utils/csvCell'
 
 const ACTION_TYPES = [
   'all',
@@ -48,7 +48,7 @@ function downloadCSV(rows) {
       r.targetType || '',
       r.targetId || '',
       JSON.stringify(r.metadata || {}),
-    ].map(v => JSON.stringify(neutraliseFormula(v) ?? '')).join(',')),
+    ].map(csvCell).join(',')),
   ].join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)

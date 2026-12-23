@@ -284,12 +284,19 @@ function PlayScreen({ level, best, onExit, onEnd }) {
     })
   }
 
+  // Held from the moment a sum is judged until the board moves on. The matched
+  // (or over-the-top) tiles are still selected while they animate, so a quick
+  // tap for the NEXT number would be added to the sum just judged and count as
+  // going over. A ref, because the tap can land before React has rendered.
+  const judgingRef = useRef(false)
+
   const tap = (index) => {
-    if (endedRef.current) return
+    if (endedRef.current || judgingRef.current) return
     const nextSel = toggleTile(sel, index)
     setSel(nextSel)
     const verdict = judgeSelection(tiles, nextSel, target)
     if (verdict === 'match') {
+      judgingRef.current = true
       const comboNow = round.current.combo
       const gained = matchGain(comboNow)
       round.current.matches += 1
@@ -312,15 +319,18 @@ function PlayScreen({ level, best, onExit, onEnd }) {
           setBoard({ tiles: fresh, target: newTarget(fresh, level) })
           setSel([])
           setPopped([])
+          judgingRef.current = false
         }, 320)
       }
     } else if (verdict === 'bust') {
+      judgingRef.current = true
       round.current.busts += 1
       round.current.slipped = true
       playWrong()
       later(() => {
         round.current.combo = 1
         setSel([])
+        judgingRef.current = false
       }, 250)
     }
   }

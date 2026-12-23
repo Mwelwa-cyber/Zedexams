@@ -16,6 +16,7 @@ import {
   resumePoint,
   buildWeekSummary,
   rankEntries,
+  rankWithViewer,
 } from './dailyQuizCore.js'
 
 let failures = 0
@@ -271,6 +272,18 @@ test('the viewer is found and flagged', () => {
   assert.equal(viewer.uid, 'me')
   assert.equal(viewer.position, 2)
   assert.equal(viewer.isViewer, true)
+})
+
+test('a viewer outside the fetched rows still gets a row and a place', () => {
+  const top = Array.from({ length: 50 }, (_, i) => ({ uid: `u${i}`, points: 500 - i }))
+  const mine = { uid: 'me', points: 100 }
+  const { rows, viewer } = rankWithViewer(top, 'me', { mine, ahead: 72 })
+  assert.equal(viewer.position, 73)
+  assert.equal(rows.at(-1), viewer)
+  // The count failed: a row, but no invented place.
+  assert.equal(rankWithViewer(top, 'me', { mine, ahead: null }).viewer.position, null)
+  // Among the fetched rows nothing changes.
+  assert.equal(rankWithViewer(top, 'u3', { mine: top[3] }).viewer.position, 4)
 })
 
 test('an empty board is empty rather than throwing', () => {

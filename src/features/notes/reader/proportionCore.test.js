@@ -61,6 +61,8 @@ test('typed numbers: K, spaces, commas, units', () => {
   assert.equal(parseTypedNumber('1,350'), 1350)
   assert.equal(parseTypedNumber('15 days'), 15)
   assert.equal(parseTypedNumber('11.50'), 11.5)
+  assert.equal(parseTypedNumber('50%'), 50)
+  assert.equal(parseTypedNumber('12.5 %'), 12.5)
   assert.ok(Number.isNaN(parseTypedNumber('')))
   assert.ok(Number.isNaN(parseTypedNumber('abc')))
   assert.equal(checkTypedNumber({ value: 11.5 }, 'K11.50').result, 'exact')

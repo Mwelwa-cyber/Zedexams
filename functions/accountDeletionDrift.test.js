@@ -272,6 +272,15 @@ const RETAINED = new Map([
   ["schools", "REVIEW: school profile is org data; the schools/{id}/members/{uid} membership record needs a collectionGroup delete"],
 ]);
 
+// User data in collections with NO block in firestore.rules (deny by absence).
+// The rules file cannot remind anyone about these, so they are named here with
+// the file that writes them: each must be purged, and must still be written.
+const SERVER_ONLY_USER_DATA = new Map([
+  ["quizWidgetOwners", "dailyQuiz/quizWidgetFns.js"],
+  ["quizWidgetKeys", "dailyQuiz/quizWidgetCore.js"],
+  ["guardianControlAudit", "guardianControls/index.js"],
+]);
+
 const purged = new Set([
   ...UID_DOC_COLLECTIONS,
   ...FIELD_QUERY_COLLECTIONS.map((e) => e.collection),
@@ -314,12 +323,19 @@ for (const c of topLevel) {
 // 3. No STALE entries — a purge/retain target that no longer exists in rules
 //    (renamed/removed) would be a dead no-op query or a lie in the allowlist.
 for (const c of purged) {
-  check(topLevel.has(c),
+  check(topLevel.has(c) || SERVER_ONLY_USER_DATA.has(c),
       `stale PURGE target "${c}" — not a top-level collection in firestore.rules (renamed/removed?)`);
 }
 for (const c of RETAINED.keys()) {
   check(topLevel.has(c),
       `stale RETAINED entry "${c}" — not a top-level collection in firestore.rules (renamed/removed?)`);
+}
+
+// 4. Server-only user data is purged, and the entry is not stale.
+for (const [c, writer] of SERVER_ONLY_USER_DATA) {
+  check(purged.has(c), `server-only collection "${c}" holds user data but is not purged`);
+  check(fs.readFileSync(path.join(__dirname, writer), "utf8").includes(`"${c}"`),
+      `"${c}" is no longer named in ${writer} — update SERVER_ONLY_USER_DATA`);
 }
 
 if (failures > 0) {

@@ -200,6 +200,9 @@ describe('computeQuizScore', () => {
 describe('pending (ungraded) text answers are never scored wrong', () => {
   it('isAnswerPending recognises the pending/ungraded shapes', () => {
     expect(isAnswerPending({ pending: true })).toBe(true)
+    // Typed but never marked: not known to be wrong.
+    expect(isAnswerPending({ text: 'Photosynthesis' })).toBe(true)
+    expect(isAnswerPending({ text: '' })).toBe(false)
     expect(isAnswerPending({ graded: false })).toBe(true)
     expect(isAnswerPending({ correct: true })).toBe(false)
     expect(isAnswerPending({ correct: false })).toBe(false)

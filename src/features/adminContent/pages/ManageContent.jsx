@@ -568,9 +568,13 @@ export default function ManageContent() {
 
   async function publishQuiz(quiz) {
     const patch = contentPublishPatch(quiz)
-    await updateQuiz(quiz.id, patch)
-    setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
-    show(publishToast(patch))
+    try {
+      await updateQuiz(quiz.id, patch)
+      setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
+      show(publishToast(patch))
+    } catch (err) {
+      show('❌ ' + (err?.message || 'Publish failed'), true)
+    }
   }
 
   // Unassigning writes `isPublished: false`, and BOTH read clauses on
@@ -589,17 +593,25 @@ export default function ManageContent() {
     // A past paper's quiz keeps its type, so publishing it again brings it back
     // as the paper's quiz (shared rule, utils/quizClassification.js).
     const patch = contentUnpublishPatch(quiz)
-    await updateQuiz(quiz.id, patch)
-    setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
-    show('⚠ Quiz unassigned — students can no longer access it.')
+    try {
+      await updateQuiz(quiz.id, patch)
+      setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
+      show('⚠ Quiz unassigned — students can no longer access it.')
+    } catch (err) {
+      show('❌ ' + (err?.message || 'Unassign failed'), true)
+    }
   }
 
   // ── Lesson actions ──────────────────────────────────────────────────────
   async function toggleLessonPublish(lesson) {
     const next = !lesson.isPublished
-    await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft' })
-    setLessons(ls => ls.map(l => l.id === lesson.id ? { ...l, isPublished: next, status: next ? 'published' : 'draft' } : l))
-    show(next ? '✅ Lesson published!' : '📦 Lesson unpublished.')
+    try {
+      await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft' })
+      setLessons(ls => ls.map(l => l.id === lesson.id ? { ...l, isPublished: next, status: next ? 'published' : 'draft' } : l))
+      show(next ? '✅ Lesson published!' : '📦 Lesson unpublished.')
+    } catch (err) {
+      show('❌ ' + (err?.message || (next ? 'Publish failed' : 'Unpublish failed')), true)
+    }
   }
 
   // ── Past paper actions ──────────────────────────────────────────────────
@@ -610,11 +622,22 @@ export default function ManageContent() {
   // has since been reverted (it emptied the archive), so an unlabelled paper
   // publishes and shows normally, carrying an "Unlabelled" badge. Keeping the
   // guard would now block publishing for a reason that no longer exists.
+  //
+  // It IS gated on the paper having a file a learner can open, as bulk publish
+  // and the Studio's publish() are.
   async function togglePaperPublish(paper) {
     const next = paper.status === 'published' ? PAPER_STATUSES.DRAFT : PAPER_STATUSES.PUBLISHED
-    await updatePaper(paper.id, { status: next })
-    setPapers(ps => ps.map(p => p.id === paper.id ? { ...p, status: next } : p))
-    show(next === PAPER_STATUSES.PUBLISHED ? '✅ Paper published.' : '📦 Paper unpublished.')
+    if (next === PAPER_STATUSES.PUBLISHED && !hasReadablePaperSource(paper)) {
+      show('❌ This paper has no file to open. Upload one before publishing.', true)
+      return
+    }
+    try {
+      await updatePaper(paper.id, { status: next })
+      setPapers(ps => ps.map(p => p.id === paper.id ? { ...p, status: next } : p))
+      show(next === PAPER_STATUSES.PUBLISHED ? '✅ Paper published.' : '📦 Paper unpublished.')
+    } catch (err) {
+      show('❌ ' + (err?.message || (next === PAPER_STATUSES.PUBLISHED ? 'Publish failed' : 'Unpublish failed')), true)
+    }
   }
 
   async function convertPaper(paper) {

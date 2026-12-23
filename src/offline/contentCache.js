@@ -96,15 +96,18 @@ async function write({ type, id, version, data, pin }) {
 /**
  * Explicitly pin content for offline use (the "Download for Offline Use" path,
  * Objective 6). Fetches if not present, then marks the entry pinned so cleanup
- * never touches it.
+ * never touches it. Throws when nothing was stored (no content came back, or the
+ * device refused the write), so a caller never says "Saved" over an empty record.
  * @param {object} opts same as getOrFetch minus onFresh
  * @returns {Promise<*>}
  */
 export async function downloadForOffline({ type, id, version = null, fetcher }) {
   const cached = await getContent(type, id)
   const data = cached?.payload != null ? cached.payload : await fetcher()
+  if (data == null) throw new Error('Nothing to save for offline')
   const base = cached?.entry || newEntry({ type, id, version, size: approxSize(data) })
-  await putContent({ ...base, pinned: true, version: version == null ? base.version : String(version) }, data)
+  const stored = await putContent({ ...base, pinned: true, version: version == null ? base.version : String(version) }, data)
+  if (stored?.ok === false) throw new Error(`Could not save for offline: ${stored.reason || 'write failed'}`)
   return data
 }
 

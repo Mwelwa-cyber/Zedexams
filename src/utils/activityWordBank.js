@@ -15,13 +15,18 @@
  * the same way without needing to be regenerated.
  */
 
-const WORD_BOX_RE = /\b(?:word\s*box|word\s*bank|white\s*box)\b\s*[-:]?\s*/i
+const WORD_BOX_RE = /\b(?:word\s*box|word\s*bank|white\s*box)\b\s*[-–—:]\s*/i
 
 const DEFAULT_FILL_INSTRUCTION =
   'Read each sentence carefully and fill in the blank with a suitable word from the word box below.'
 
 function cleanWord(w) {
   return String(w || '').trim().replace(/\s+/g, ' ')
+}
+
+// For comparing a listed word with the word bank: "Insects." is "insects".
+function wordKey(w) {
+  return cleanWord(w).replace(/[.\s]+$/, '').toLowerCase()
 }
 
 // The box used to be printed above the instruction; it now sits below it, so
@@ -35,7 +40,12 @@ function rephraseBelow(text) {
 
 // Best-effort extraction of an inline "Word Box: a, b, c" run from instruction
 // prose. Returns { words, instructions } with the list removed, or null.
-function parseInlineWordBox(text) {
+//
+// "Word box" is also ordinary wording ("Use the words in the word box to
+// complete the sentences, then read them aloud"), so only a label followed by a
+// colon or dash starts a list. `known` is the activity's own wordBank: with it,
+// text is only cut when it repeats those words.
+function parseInlineWordBox(text, known = null) {
   const m = WORD_BOX_RE.exec(text)
   if (!m) return null
   const before = text.slice(0, m.index).trim()
@@ -47,6 +57,10 @@ function parseInlineWordBox(text) {
   const trailing = splitAt === -1 ? '' : after.slice(splitAt).trim()
   const words = listText.split(/[,;•]+/).map(cleanWord).filter(Boolean)
   if (words.length < 2) return null
+  if (known) {
+    const bank = new Set(known.map(wordKey))
+    if (!words.every((w) => bank.has(wordKey(w)))) return null
+  }
   return { words, instructions: [before, trailing].filter(Boolean).join(' ').trim() }
 }
 
@@ -58,7 +72,7 @@ export function resolveActivityWordBank(activity = {}) {
 
   if (structured.length) {
     // Drop any echoed "Word Box: …" sentence so the words aren't shown twice.
-    const parsed = parseInlineWordBox(rawInstructions)
+    const parsed = parseInlineWordBox(rawInstructions, structured)
     const instructions = rephraseBelow((parsed ? parsed.instructions : rawInstructions).trim())
     return { words: structured, instructions: instructions || DEFAULT_FILL_INSTRUCTION }
   }

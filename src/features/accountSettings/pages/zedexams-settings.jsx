@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme, THEMES } from '../../../contexts/ThemeContext';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -173,9 +173,9 @@ function ensureRuntimeAssets() {
 
 /* ── Reusable primitives ──────────────────────────────────────────────────── */
 
-function FieldLabel({ children, required, hint }) {
+function FieldLabel({ children, required, hint, htmlFor }) {
   return (
-    <label style={{
+    <label htmlFor={htmlFor} style={{
       display: 'block', fontSize: 13, fontWeight: 600,
       color: T.textSoft, marginBottom: 6,
     }}>
@@ -205,10 +205,11 @@ function TextField({
   label, value, onChange, type = 'text', required, error, hint,
   placeholder, autoComplete, disabled, id, maxLength,
 }) {
-  const inputId = id || `zx-${label?.toLowerCase().replace(/\s+/g, '-') || uid()}`;
+  const autoId = useId();
+  const inputId = id || autoId;
   return (
     <div style={{ marginBottom: 16 }}>
-      {label && <FieldLabel required={required} hint={hint}>{label}</FieldLabel>}
+      {label && <FieldLabel htmlFor={inputId} required={required} hint={hint}>{label}</FieldLabel>}
       <input
         id={inputId}
         className="zx-input"
@@ -234,10 +235,12 @@ function TextField({
 }
 
 function SelectField({ label, value, onChange, options, error, hint }) {
+  const selectId = useId();
   return (
     <div style={{ marginBottom: 16 }}>
-      {label && <FieldLabel hint={hint}>{label}</FieldLabel>}
+      {label && <FieldLabel htmlFor={selectId} hint={hint}>{label}</FieldLabel>}
       <select
+        id={selectId}
         className="zx-select"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -263,6 +266,7 @@ function SelectField({ label, value, onChange, options, error, hint }) {
 }
 
 function Toggle({ label, description, checked, onChange, disabled }) {
+  const toggleId = useId();
   return (
     <div style={{
       display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
@@ -270,9 +274,9 @@ function Toggle({ label, description, checked, onChange, disabled }) {
       gap: 16,
     }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{label}</div>
+        <div id={`${toggleId}-label`} style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{label}</div>
         {description && (
-          <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>
+          <div id={`${toggleId}-desc`} style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>
             {description}
           </div>
         )}
@@ -282,6 +286,8 @@ function Toggle({ label, description, checked, onChange, disabled }) {
         className="zx-btn"
         role="switch"
         aria-checked={checked}
+        aria-labelledby={`${toggleId}-label`}
+        aria-describedby={description ? `${toggleId}-desc` : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         style={{
@@ -1444,8 +1450,9 @@ function TeacherSchoolProfilePanel({ pushToast }) {
       </div>
 
       <div style={{ marginBottom: 4 }}>
-        <FieldLabel hint="Printed under the paper title — optional">Standard instructions</FieldLabel>
+        <FieldLabel htmlFor="zx-standard-instructions" hint="Printed under the paper title — optional">Standard instructions</FieldLabel>
         <textarea
+          id="zx-standard-instructions"
           className="zx-input"
           value={form.defaultCoverInstructions}
           onChange={(e) => set('defaultCoverInstructions', e.target.value)}

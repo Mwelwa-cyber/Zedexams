@@ -5,12 +5,14 @@
 // AuthContext's `updateLearnerGrade` (which also updates the local profile
 // state, flipping the gate to 'ready' on the next render).
 //
-// Inactive grades (7-12) are visible but disabled — they signal the roadmap.
+// Only the grades open to learners (LEARNER_GRADES) can be picked. The rest
+// are visible but disabled — they signal the roadmap. `active` on ALL_GRADES
+// is an authoring flag and must not be read here.
 
 import { useState } from 'react'
 import { GraduationCap, Lock, BookOpen } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
-import { ALL_GRADES, BAND_LABELS } from '../../../config/curriculum'
+import { ALL_GRADES, isLearnerGrade } from '../../../config/curriculum'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
 import '../../../shared/styles/learnerTheme.css'
 import '../styles/notesWelcome.css'
@@ -50,10 +52,10 @@ export function LearnerOnboarding({ user, onDone }) {
 
           <section className="lhx-card notes-welcome-card">
             <p className="notes-welcome-label">
-              <GraduationCap size={14} /> Active grades · {BAND_LABELS.primary}
+              <GraduationCap size={14} /> Open now
             </p>
             <div className="notes-welcome-grid">
-              {ALL_GRADES.filter(g => g.active).map(g => (
+              {ALL_GRADES.filter(g => isLearnerGrade(g.value)).map(g => (
                 <GradeButton
                   key={g.value}
                   grade={g.value}
@@ -64,10 +66,10 @@ export function LearnerOnboarding({ user, onDone }) {
             </div>
 
             <p className="notes-welcome-label">
-              <Lock size={14} /> Coming soon · {BAND_LABELS.junior_secondary} & {BAND_LABELS.senior_secondary}
+              <Lock size={14} /> Coming soon
             </p>
             <div className="notes-welcome-grid is-soon">
-              {ALL_GRADES.filter(g => !g.active).map(g => (
+              {ALL_GRADES.filter(g => !isLearnerGrade(g.value)).map(g => (
                 <GradeButton
                   key={g.value}
                   grade={g.value}

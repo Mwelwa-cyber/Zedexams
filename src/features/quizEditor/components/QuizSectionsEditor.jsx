@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { countBlanks, statementLabel, BLANK_TOKEN } from '../../../utils/fillBlanks.js'
+import { resolveNumericTolerance } from '../../../utils/numericTolerance.js'
 import { clampInt } from '../../../utils/inputs.js'
 import { questionValidationStatus } from '../../../utils/quizEngineAdapter.js'
 import { sanitizeBulkPatch } from '../lib/bulkQuestionOps.js'
@@ -13,6 +14,9 @@ import {
   removeOptionPatch,
 } from '../lib/mcqOptions.js'
 import { pastedQuestionPatch } from '../lib/pastedQuestion.js'
+import { sectionCardKey } from '../lib/contentRevision.js'
+import { moveTargetIndex } from '../lib/sectionMove.js'
+import { plainOptionText } from '../lib/plainOptionText.js'
 import {
   addCollapsed,
   collapseCounts,
@@ -202,6 +206,16 @@ const QUESTION_TYPE_OPTIONS = [
   { value: 'diagram_label', label: 'Label the Diagram (type the parts)' },
   { value: 'diagram', label: 'Diagram / Image' },
 ]
+// The types a passage question card can edit. The rest need a picture of their
+// own or answer boxes this card does not have, so they are not offered here; a
+// question that already has one keeps it.
+const PASSAGE_QUESTION_TYPES = ['mcq', 'tf', 'short_answer']
+
+function passageTypeOptions(currentType) {
+  const current = currentType === 'truefalse' ? 'tf' : (currentType || 'mcq')
+  return QUESTION_TYPE_OPTIONS.filter(option => PASSAGE_QUESTION_TYPES.includes(option.value) || option.value === current)
+}
+
 const PART_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']
 
 function partLabel(index) {
@@ -237,9 +251,7 @@ function applyQuestionTypeChange(question, nextType, setField) {
     setField('correctAnswer',
       typeof question.correctAnswer === 'number' && Number.isFinite(question.correctAnswer)
         ? question.correctAnswer : 0)
-    setField('tolerance',
-      typeof question.tolerance === 'number' && question.tolerance >= 0
-        ? question.tolerance : 0)
+    setField('tolerance', resolveNumericTolerance(question))
     if (question.subtype) setField('subtype', null)
   } else if (nextType === 'hotspot') {
     setField('options', [])
@@ -257,6 +269,10 @@ function applyQuestionTypeChange(question, nextType, setField) {
   }
 }
 
+function parseWordBank(text) {
+  return String(text ?? '').split(/[·,]/).map(word => word.trim()).filter(Boolean)
+}
+
 // Dedicated Fill-in-the-Blanks editor for the Quiz Studio. The instruction is
 // the question text (edited above); here the teacher manages the word bank (or
 // open mode), the reuse rule, and the A/B/C/D statements — each with its own
@@ -264,7 +280,14 @@ function applyQuestionTypeChange(question, nextType, setField) {
 function FillBlanksFields({ question, theme, set }) {
   const statements = Array.isArray(question.statements) ? question.statements : []
   const wordBank = Array.isArray(question.wordBank) ? question.wordBank : []
-  const useWordBank = wordBank.length > 0
+  // What is in the box, as typed. The stored list drops blanks and trims each
+  // word, so showing it back while typing ate the comma or space just pressed.
+  // A list changed from outside the box still wins.
+  const [bankText, setBankText] = useState(() => wordBank.join(', '))
+  const shownBankText = parseWordBank(bankText).join('|') === wordBank.join('|') ? bankText : wordBank.join(', ')
+  // The switch is its own state: an empty box must stay on screen.
+  const [bankOpen, setBankOpen] = useState(wordBank.length > 0)
+  const useWordBank = bankOpen || wordBank.length > 0
   const totalBlanks = statements.reduce((sum, s) => sum + countBlanks(s?.text ?? ''), 0)
   const inputClass = joinClasses('theme-input w-full rounded-lg border px-3 py-2 text-sm outline-none', theme.focus)
 
@@ -315,7 +338,13 @@ function FillBlanksFields({ question, theme, set }) {
           <input
             type="checkbox"
             checked={useWordBank}
-            onChange={event => set('wordBank', event.target.checked ? (wordBank.length ? wordBank : ['']) : [])}
+            onChange={event => {
+              setBankOpen(event.target.checked)
+              if (!event.target.checked) {
+                setBankText('')
+                set('wordBank', [])
+              }
+            }}
             className="accent-[var(--accent)]"
           />
           Provide a word bank (learners pick from supplied words)
@@ -323,8 +352,12 @@ function FillBlanksFields({ question, theme, set }) {
         {useWordBank && (
           <>
             <input
-              value={wordBank.join(', ')}
-              onChange={event => set('wordBank', event.target.value.split(/[·,]/).map(s => s.trim()).filter(Boolean))}
+              value={shownBankText}
+              onChange={event => {
+                setBankText(event.target.value)
+                set('wordBank', parseWordBank(event.target.value))
+              }}
+              aria-label="Word bank"
               placeholder="e.g. soap, clean, germs, water"
               className={inputClass}
             />
@@ -943,12 +976,42 @@ const IMAGE_POSITION_OPTIONS = [
   { value: 'inline', label: 'Image inline with text' },
 ]
 
+// The expected-answer box of a short-answer / fill-in question. Shared by the
+// standalone and the passage card.
+function TextAnswerField({ question, theme, set }) {
+  const isFill = question.type === 'fill'
+  return (
+    <div className="space-y-2">
+      <p className="theme-text-muted text-xs font-bold">
+        {isFill
+          ? 'Fill in the blank — list every accepted answer separated by commas'
+          : 'Short answer - expected answer recommended for accurate AI checking'}
+      </p>
+      <div className="theme-accent-bg flex items-center gap-2 rounded-xl border-2 border-[var(--accent)] p-3">
+        <span className={joinClasses('text-lg', theme.accentText)}>✅</span>
+        <input
+          value={typeof question.correctAnswer === 'string' ? question.correctAnswer : ''}
+          onChange={event => set('correctAnswer', event.target.value)}
+          placeholder={isFill ? 'e.g. independence, freedom' : 'Expected answer (recommended)'}
+          className="theme-text flex-1 border-none bg-transparent text-sm font-semibold outline-none"
+        />
+      </div>
+      <p className="theme-text-muted text-xs">
+        {isFill
+          ? 'Use commas to accept multiple spellings or synonyms.'
+          : 'If left blank, AI will judge from the question, subject, and grade.'}
+      </p>
+    </div>
+  )
+}
+
 const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   question,
   questionNumber,
   totalQuestions,
   sectionIndex,
-  totalSections,
+  canMoveUp,
+  canMoveDown,
   sectionId,
   parts,
   isNew,
@@ -1154,7 +1217,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           <button
             type="button"
             onClick={() => onMove(sectionIndex, -1)}
-            disabled={sectionIndex === 0}
+            disabled={!canMoveUp}
             aria-label={`Move question ${questionNumber} up`}
             className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
           >
@@ -1163,7 +1226,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           <button
             type="button"
             onClick={() => onMove(sectionIndex, 1)}
-            disabled={sectionIndex === totalSections - 1}
+            disabled={!canMoveDown}
             aria-label={`Move question ${questionNumber} down`}
             className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
           >
@@ -1290,7 +1353,8 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           <button
             type="button"
             onClick={() => onMove(sectionIndex, -1)}
-            disabled={sectionIndex === 0}
+            disabled={!canMoveUp}
+            aria-label={`Move question ${questionNumber} up`}
             className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
           >
             ↑
@@ -1298,7 +1362,8 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           <button
             type="button"
             onClick={() => onMove(sectionIndex, 1)}
-            disabled={sectionIndex === totalSections - 1}
+            disabled={!canMoveDown}
+            aria-label={`Move question ${questionNumber} down`}
             className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
           >
             ↓
@@ -1602,11 +1667,14 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                 type="number"
                 min="0"
                 step="any"
-                value={typeof question.tolerance === 'number' ? question.tolerance : 0}
+                value={resolveNumericTolerance(question)}
                 onChange={event => {
                   const raw = event.target.value
                   const parsed = raw === '' ? 0 : Number(raw)
-                  set('tolerance', Number.isFinite(parsed) && parsed >= 0 ? parsed : 0)
+                  const range = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+                  // One number, stored under two names.
+                  set('tolerance', range)
+                  set('numericTolerance', range)
                 }}
                 placeholder="Tolerance (0 = exact match)"
                 className="theme-text flex-1 border-none bg-transparent text-sm font-semibold outline-none"
@@ -1620,27 +1688,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
       ) : isFillBlanks ? (
         <FillBlanksFields question={question} theme={theme} set={set} />
       ) : isTextAnswer ? (
-        <div className="space-y-2">
-          <p className="theme-text-muted text-xs font-bold">
-            {isFill
-              ? 'Fill in the blank — list every accepted answer separated by commas'
-              : 'Short answer - expected answer recommended for accurate AI checking'}
-          </p>
-          <div className="theme-accent-bg flex items-center gap-2 rounded-xl border-2 border-[var(--accent)] p-3">
-            <span className={joinClasses('text-lg', theme.accentText)}>✅</span>
-            <input
-              value={typeof question.correctAnswer === 'string' ? question.correctAnswer : ''}
-              onChange={event => set('correctAnswer', event.target.value)}
-              placeholder={isFill ? 'e.g. independence, freedom' : 'Expected answer (recommended)'}
-              className="theme-text flex-1 border-none bg-transparent text-sm font-semibold outline-none"
-            />
-          </div>
-          <p className="theme-text-muted text-xs">
-            {isFill
-              ? 'Use commas to accept multiple spellings or synonyms.'
-              : 'If left blank, AI will judge from the question, subject, and grade.'}
-          </p>
-        </div>
+        <TextAnswerField question={question} theme={theme} set={set} />
       ) : (
         <div className="space-y-2">
           <p className="theme-text-muted text-xs font-bold">
@@ -1693,7 +1741,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                   </button>
                   {optionsAsTextarea ? (
                     <textarea
-                      value={typeof option === 'string' ? option : ''}
+                      value={plainOptionText(option)}
                       onChange={event => setOption(optionIndex, event.target.value)}
                       placeholder={`Paragraph ordering ${QUESTION_LETTERS[optionIndex]}`}
                       rows={4}
@@ -1718,7 +1766,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                     // etc.) which would obscure the very characters being
                     // tested — so these subtypes keep the plain input.
                     <input
-                      value={typeof option === 'string' ? option : ''}
+                      value={plainOptionText(option)}
                       onChange={event => setOption(optionIndex, event.target.value)}
                       placeholder={`Option ${QUESTION_LETTERS[optionIndex]}`}
                       className="theme-text flex-1 border-none bg-transparent text-sm outline-none"
@@ -1889,6 +1937,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
   currentSectionId = null,
   onMoveToPassage,
   passageImageUrl = '',
+  groupLabel = 'passage',
   quizContext = {},
   theme,
 }) {
@@ -1946,13 +1995,16 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
   const subtypeBadge = subtype ? SUBTYPE_LABEL[subtype] : null
   const optionsAsPlainText = subtype === 'spelling' || subtype === 'punctuation' || subtype === 'sentence_ordering'
   const optionsAsTextarea = subtype === 'sentence_ordering'
+  const isTrueFalse = question.type === 'tf' || question.type === 'truefalse'
+  const isTextAnswer = question.type === 'short_answer' || question.type === 'fill' || question.type === 'essay'
+  const hasOptionRows = isTrueFalse || (question.type ?? 'mcq') === 'mcq'
 
   return (
     <div data-question-id={question.localId} className="theme-card theme-border theme-text space-y-4 rounded-2xl border p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="theme-accent-bg theme-accent-text rounded-full px-3 py-1 text-xs font-black">
-            Q{questionNumber} of {totalPassageQuestions}
+            Q{questionNumber} · {questionIndex + 1} of {totalPassageQuestions} in this {groupLabel}
           </span>
           {subtypeBadge && (
             <span className="theme-bg-subtle theme-text rounded-full border theme-border px-2 py-0.5 text-[11px] font-black">
@@ -1969,17 +2021,19 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             onApply={applyAiPatch}
           />
           <select
-            value={question.type}
+            value={question.type === 'truefalse' ? 'tf' : question.type}
             // A tick-on-the-paper question stays multiple choice: another
             // type would leave rings on the page with no options behind them.
             disabled={hasTickPage(question)}
             title={hasTickPage(question) ? 'Answered on the printed page — the type cannot be changed here' : undefined}
             onChange={event => {
               applyQuestionTypeChange(question, event.target.value, set)
+              // The option boxes below read their text once, when they mount.
+              setAiResetKey(k => k + 1)
             }}
             className="theme-input rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
           >
-            {QUESTION_TYPE_OPTIONS.map(option => (
+            {passageTypeOptions(question.type).map(option => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
@@ -2056,6 +2110,13 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
         onEditRings={patch => applyOptionPatch(patch, { removed: Boolean(patch?.options) })}
       />
 
+      {isTextAnswer ? (
+        <TextAnswerField question={question} theme={theme || THEMES.create} set={set} />
+      ) : !hasOptionRows ? (
+        <p className="theme-text-muted text-xs font-bold">
+          This question type cannot be edited under a {groupLabel}. Choose another type above, or add it as a question on its own.
+        </p>
+      ) : (
       <div className="space-y-2">
         <p className="theme-text-muted text-xs font-bold">
           {optionsAsTextarea
@@ -2071,7 +2132,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
           const optionMedia = Array.isArray(question.optionMedia) ? question.optionMedia[optionIndex] : null
           const optionUploading = question.optionImageUploadingIndex === optionIndex
           const optionUploadStep = optionUploading ? question.optionImageUploadStep : null
-          const showOptionImage = !optionsAsTextarea
+          const showOptionImage = !isTrueFalse && !optionsAsTextarea
           // Passage cards use a default theme; we fall back to THEMES.create when none provided.
           const cardTheme = theme || THEMES.create
           return (
@@ -2107,11 +2168,19 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
                     question.correctAnswer === optionIndex ? 'theme-accent-fill theme-on-accent' : 'theme-bg-subtle theme-text-muted',
                   )}
                 >
-                  {letter}
+                  {isTrueFalse ? (optionIndex === 0 ? 'T' : 'F') : letter}
                 </button>
-                {optionsAsTextarea ? (
+                {isTrueFalse ? (
+                  // The two labels are fixed, as on a standalone card.
+                  <input
+                    readOnly
+                    value={optionIndex === 0 ? 'True' : 'False'}
+                    disabled
+                    className="theme-text flex-1 border-none bg-transparent text-sm outline-none disabled:opacity-80"
+                  />
+                ) : optionsAsTextarea ? (
                   <textarea
-                    value={typeof question.options[optionIndex] === 'string' ? question.options[optionIndex] : ''}
+                    value={plainOptionText(question.options[optionIndex])}
                     onChange={event => setOption(optionIndex, event.target.value)}
                     placeholder={`Paragraph ordering ${letter}`}
                     rows={4}
@@ -2122,7 +2191,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
                   // matching — keep the plain input. See standalone block
                   // above for the rationale.
                   <input
-                    value={typeof question.options[optionIndex] === 'string' ? question.options[optionIndex] : ''}
+                    value={plainOptionText(question.options[optionIndex])}
                     onChange={event => setOption(optionIndex, event.target.value)}
                     placeholder={`Option ${letter}`}
                     className="theme-text flex-1 border-none bg-transparent text-sm outline-none"
@@ -2186,6 +2255,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
         })}
         <AddOptionButton question={question} theme={theme || THEMES.create} onApply={applyOptionPatch} />
       </div>
+      )}
 
       <DiagramPicker
         open={Boolean(diagramTarget)}
@@ -2249,7 +2319,8 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
 const PassageSectionCard = memo(function PassageSectionCard({
   section,
   sectionIndex,
-  totalSections,
+  canMoveUp,
+  canMoveDown,
   totalQuestions,
   questionNumbers,
   storyNumber,
@@ -2372,7 +2443,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
           <button
             type="button"
             onClick={() => onPassageMove(sectionIndex, -1)}
-            disabled={sectionIndex === 0}
+            disabled={!canMoveUp}
             className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
           >
             ↑
@@ -2380,7 +2451,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
           <button
             type="button"
             onClick={() => onPassageMove(sectionIndex, 1)}
-            disabled={sectionIndex === totalSections - 1}
+            disabled={!canMoveDown}
             className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
           >
             ↓
@@ -2509,6 +2580,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
                     currentSectionId={section.id}
                     onMoveToPassage={isMap ? null : onMoveQuestionToPassage}
                     passageImageUrl={passage.imageUrl || ''}
+                    groupLabel={isMap ? 'map' : 'passage'}
                     quizContext={quizContext}
                     theme={theme}
                   />
@@ -3103,8 +3175,10 @@ export default function QuizSectionsEditor({
     return section.question?.partId ?? null
   }
   const sectionIndexById = new Map(sections.map((section, index) => [section.id, index]))
-  const ungrouped = sections.filter(section => !sectionPartOf(section))
   const groupedByPart = new Map(sortedParts.map(part => [part.id, []]))
+  // A card whose Part no longer exists (the Part was deleted, then the card
+  // brought back with Undo) belongs to no Part; it must not vanish.
+  const ungrouped = sections.filter(section => !groupedByPart.has(sectionPartOf(section)))
   sections.forEach(section => {
     const partId = sectionPartOf(section)
     if (partId && groupedByPart.has(partId)) {
@@ -3173,6 +3247,10 @@ export default function QuizSectionsEditor({
 
   function renderSection(section) {
     const sectionIndex = sectionIndexById.get(section.id) ?? 0
+    // ↑/↓ move a card within its own group (lib/sectionMove), so they stop at
+    // the group's ends rather than the ends of the whole list.
+    const canMoveUp = moveTargetIndex(sections, sectionIndex, -1) >= 0
+    const canMoveDown = moveTargetIndex(sections, sectionIndex, 1) >= 0
     if (!isCardDrawn({ sectionId: section.id, canDefer, eagerIds, drawn: drawnIds })) {
       const number = section.kind === 'passage'
         ? null
@@ -3189,10 +3267,11 @@ export default function QuizSectionsEditor({
     if (section.kind === 'passage') {
       return (
         <PassageSectionCard
-          key={section.id}
+          key={sectionCardKey(section)}
           section={section}
           sectionIndex={sectionIndex}
-          totalSections={sections.length}
+          canMoveUp={canMoveUp}
+          canMoveDown={canMoveDown}
           totalQuestions={totalQuestions}
           questionNumbers={questionNumbers}
           storyNumber={storyNumberById.get(section.id)}
@@ -3223,12 +3302,13 @@ export default function QuizSectionsEditor({
     }
     return (
       <StandaloneQuestionCard
-        key={section.id}
+        key={sectionCardKey(section)}
         question={section.question}
         questionNumber={questionNumbers[section.question.localId] || sectionIndex + 1}
         totalQuestions={totalQuestions}
         sectionIndex={sectionIndex}
-        totalSections={sections.length}
+        canMoveUp={canMoveUp}
+        canMoveDown={canMoveDown}
         sectionId={section.id}
         parts={partsAvailable ? sortedParts : EMPTY_PARTS}
         isNew={!section.question._id}

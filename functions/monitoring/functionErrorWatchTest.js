@@ -21,7 +21,8 @@
  * Two deliberate differences from a live run:
  *
  *   • it writes to a SCRATCH state document, so pressing the button cannot
- *     consume the real cooldown and mask a genuine memory kill minutes later;
+ *     consume the real cooldown and mask a genuine memory kill minutes later,
+ *     and leaves the live heartbeat alone (`drill: true`);
  *   • the injected message is tagged as a drill, so nobody reads the resulting
  *     page as a live incident.
  */
@@ -87,6 +88,7 @@ function createSendTestFunctionErrorAlert(secrets = []) {
       now,
       injectedEntries: [drillEntry()],
       stateDoc: SCRATCH_STATE_DOC,
+      drill: true,
     });
 
     return {

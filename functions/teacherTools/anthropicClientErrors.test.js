@@ -73,6 +73,9 @@ console.error = () => {};
     e.details && e.details.reason === "max_tokens");
   ok("tool: truncation says what to do",
     /fewer topics|shorter/i.test(e.message));
+  const partial = await callClaude("k", {...base, mode: "tool", allowTruncated: true});
+  ok("tool: a caller that asks again for the rest may take the partial reply",
+    partial.stopReason === "max_tokens" && partial.parsed.partial === true);
   ok("truncation is NOT retried (re-roll and fallback would truncate again)",
     isDeliverableRetry(e) === null);
   ok("a plain internal error is still a re-rollable 'shape' error",

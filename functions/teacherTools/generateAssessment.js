@@ -24,7 +24,9 @@ const {describeAiError} = require("./aiErrorDetail");
 const {
   resolveCbcContext, classifySubjectForGrade, resolveGradeSubjectCoverage,
 } = require("./cbcKnowledge");
-const {validateBlueprint, renderBlueprintDirective} = require("./paperBlueprint");
+const {
+  validateBlueprint, renderBlueprintDirective, assignSourcedToSlots, insertPlacedQuestions,
+} = require("./paperBlueprint");
 const {
   buildBlueprintForRequest, acceptClientBlueprint, splitTopicList,
   resolvePermittedActivities,
@@ -46,6 +48,7 @@ const {
 const {PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt} =
   require("./assessmentPromptV10");
 const {assertAndIncrement, refundGeneration, assertPaidTeacherPlan} = require("./usageMeter");
+const {chargeWithLookups, failOperationOnThrow, refundOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} = require("../aiOperations");
 const {FREE_PREVIEW_LIMITS} = require("./teacherPlans");
 const {clampAssessmentPreview} = require("./freePreview");
@@ -285,7 +288,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
     {contextBlock, kbMatch, kbWarning, kbVersion},
     {formatBlock, formatProfileId, formatSource, paperStructure},
     usage,
-  ] = await Promise.all([
+  ] = await chargeWithLookups({idempotencyKey, uid, tool: "assessment", refundGeneration}, [
     resolveCbcContext({
       grade: inputs.grade,
       subject: inputs.subject,
@@ -304,8 +307,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       assessmentType: inputs.assessmentType,
       allowedTypes: inputs.questionTypes,
     }),
-    assertAndIncrement(uid, "assessment"),
-  ]);
+  ], assertAndIncrement(uid, "assessment"));
 
   // Free preview (§12–13): a free short test aims at a small marks budget so
   // the model authors ~FREE_PREVIEW_LIMITS.maxShortTestQuestions questions
@@ -325,7 +327,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // this exact doc instead of creating a sibling, and the resumed-completed
   // path above can read it straight back by id (§10).
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "assessment", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "assessment",
     inputs,
@@ -358,7 +360,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   // The band governing this level — reading requirement, permitted question
   // types, structural rules, cognitive spread. Resolved BEFORE sourcing so the
@@ -367,7 +369,8 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   //
   // The client already filters its chips to the band, but a client is not a
   // guard — the ceiling is enforced here, where it cannot be bypassed.
-  const band = await bandForGrade(inputs.grade);
+  const chargedOperation = {idempotencyKey, uid, usage, tool: "assessment", refundGeneration};
+  const band = await refundOperationOnThrow(chargedOperation, bandForGrade(inputs.grade));
 
   // ── Never invent syllabus content (§3.5) ────────────────────────────────
   // A grade+subject the verified curriculum has no approved topics for cannot
@@ -376,11 +379,11 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // the single worst thing this pipeline could do. A READ FAILURE is not the
   // same as an empty catalogue, so a thrown error is allowed to propagate as a
   // transient failure rather than being reported as missing curriculum.
-  const coverage = await resolveGradeSubjectCoverage({
+  const coverage = await refundOperationOnThrow(chargedOperation, resolveGradeSubjectCoverage({
     grade: inputs.grade,
     subject: inputs.subject,
     framework: inputs.framework,
-  });
+  }));
   if (coverage.count === 0) {
     await genRef.update({
       status: "failed",
@@ -392,7 +395,9 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       console.error("[generateAssessment] refund failed after curriculum refusal",
           {uid, generationId: genRef.id}, refundErr);
     }
-    throw new HttpsError("failed-precondition", curriculumRefusalMessage(inputs));
+    // Before the provider, so the reservation is closed as a preflight refusal.
+    return failOperationOnThrow(idempotencyKey, Promise.reject(
+        new HttpsError("failed-precondition", curriculumRefusalMessage(inputs))));
   }
 
   // Intersect what was asked for with what the band permits, in the band's own
@@ -421,9 +426,8 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // grades and a stored question can carry an activity that is wrong for this
   // level — reusing it would put an essay on a Nursery paper by the back door.
   if (band && sourced.questions.length > 0) {
-    const keptQuestions = sourced.questions.filter((q) => bandPermitsActivity(
-        band, q.activityType || q.type,
-    ));
+    const permittedHere = (q) => bandPermitsActivity(band, q.activityType || q.type);
+    const keptQuestions = sourced.questions.filter(permittedHere);
     const rejected = sourced.questions.length - keptQuestions.length;
     if (rejected > 0) {
       const keptMarks = keptQuestions
@@ -435,6 +439,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       sourced = {
         ...sourced,
         questions: keptQuestions,
+        topics: (sourced.topics || []).filter((_t, i) => permittedHere(sourced.questions[i])),
         fromBank: keptQuestions.length,
         marks: keptMarks,
       };
@@ -442,8 +447,9 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   }
 
   // Marks the AI still needs to author. >= ~half by construction, so the model
-  // is always called and always produces a coherent paper.
-  const gapMarks = Math.max(1, inputs.totalMarks - sourced.marks);
+  // is always called and always produces a coherent paper. Restated below once
+  // the plan has decided which bank questions are actually used.
+  let gapMarks = Math.max(1, inputs.totalMarks - sourced.marks);
 
   // The band's rules are rendered into the prompt from the resolved document
   // rather than written into the prompt file, so correcting a band in Firestore
@@ -522,7 +528,24 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       blueprintSource = "none";
     }
   }
-  const blueprintDirective = renderBlueprintDirective(blueprint);
+  // A paid paper's plan covers the WHOLE paper, so each bank question has to
+  // take one of its slots and the model is asked for the others only. (A free
+  // preview's plan covers just the gap, so its bank questions are extra to it.)
+  let placedSourced = [];
+  let blueprintToWrite = blueprint;
+  if (blueprint && !freePreview && sourced.questions.length > 0) {
+    const assigned = assignSourcedToSlots(blueprint, sourced.questions, sourced.topics);
+    placedSourced = assigned.placed;
+    blueprintToWrite = assigned.remaining;
+    sourced = {
+      ...sourced,
+      questions: placedSourced.map((p) => p.question),
+      fromBank: placedSourced.length,
+      marks: assigned.marks,
+    };
+    gapMarks = Math.max(1, inputs.totalMarks - sourced.marks);
+  }
+  const blueprintDirective = renderBlueprintDirective(blueprintToWrite);
 
   // ── Distractor quality (§3.3) ───────────────────────────────────────────
   // Mistakes learners at this level have actually made on these topics, recorded
@@ -617,7 +640,10 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // validate the combined paper — validateAssessment renumbers globally and
   // recomputes the marks totals, so the merged paper stays consistent.
   const mergedParsed = (parsed && typeof parsed === "object") ? {...parsed} : {};
-  mergedParsed.sections = mergeSourcedIntoSections(mergedParsed.sections, sourced.questions);
+  mergedParsed.sections =
+    (placedSourced.length > 0 &&
+      insertPlacedQuestions(mergedParsed.sections, placedSourced, blueprint)) ||
+    mergeSourcedIntoSections(mergedParsed.sections, sourced.questions);
 
   // Assessment Quality Checker (deterministic, no LLM). If the model grouped a
   // topic into a worksheet-style block AND the questions carry topic tags,

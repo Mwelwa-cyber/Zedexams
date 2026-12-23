@@ -231,7 +231,9 @@ exports.buildMessagingHandlers = (deps) => {
       sendWhatsAppDigest,
       isConfigured,
     } = require("./metaWhatsApp");
-    const {guardianUidFor, isGuardianLinkFunded} = require("./notifications/subscriptionExpiryReminderCore");
+    const {
+      guardianUidFor, isGuardianLinkFunded, renewalReminderUnwanted,
+    } = require("./notifications/subscriptionExpiryReminderCore");
     if (!isConfigured()) {
       return {
         status: "skipped",
@@ -268,6 +270,14 @@ exports.buildMessagingHandlers = (deps) => {
       const expiry = user.subscriptionExpiry?.toDate?.();
       if (!expiry || expiry < lapsedCutoff) {
         results.push({uid: userDoc.id, status: "skipped", reason: "out-of-window"});
+        skipped += 1;
+        continue;
+      }
+
+      // Google Play renews by itself, or the person chose to stop: "Top up
+      // via Mobile Money" would be wrong for both.
+      if (renewalReminderUnwanted(user)) {
+        results.push({uid: userDoc.id, status: "skipped", reason: "no-renewal-needed"});
         skipped += 1;
         continue;
       }

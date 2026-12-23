@@ -16,7 +16,8 @@
  * Papers tab. The season logic is unchanged from the previous page:
  *   BEFORE the exams  → hero counts down to the first SAT paper
  *   DURING the season → hero shows today's paper with time remaining
- *   AFTER the season  → congratulations + revision resource links
+ *   AFTER the season  → congratulations + revision resource links; from the
+ *                       next January, the next exams' estimated date
  *
  * Functional carry-overs from the pre-redesign page (working features,
  * restyled rather than dropped): the per-device choose-ONE selection
@@ -53,6 +54,7 @@ import {
   reminderStorageKey,
   getDueReminders,
   lusakaDateString,
+  estimateNextExam,
 } from '../../../utils/examTimetableLogic'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -88,9 +90,12 @@ function readChoice(timetableId, sessionKey) {
     return null
   }
 }
+// A null code means the learner cleared their pick, so the key goes too.
 function writeChoice(timetableId, sessionKey, code) {
   try {
-    localStorage.setItem(choiceStorageKey(timetableId, sessionKey), code)
+    const key = choiceStorageKey(timetableId, sessionKey)
+    if (code) localStorage.setItem(key, code)
+    else localStorage.removeItem(key)
   } catch {
     /* best-effort */
   }
@@ -210,16 +215,29 @@ const SEASON_OVER_LINKS = (grade) => [
   { label: '🎮 Games', to: '/games' },
 ]
 
-function SeasonOverCard({ timetable }) {
+/**
+ * Until the end of the exam year this congratulates the class that has just
+ * written. From January the page is read by the NEW class (Home's estimate
+ * chip opens it), so it gives their estimated date instead.
+ */
+function SeasonOverCard({ timetable, nowMs }) {
+  const nextClass = Number(lusakaDateString(nowMs).slice(0, 4)) > Number(timetable.year)
+  const estimate = nextClass ? estimateNextExam(timetable.startsAt, nowMs) : null
+  const estimateText = estimate
+    ? estimate.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lusaka' })
+    : ''
   return (
     <section className="lhx-card">
       <p className="lhx-kicker">{timetable.shortName} · {timetable.board}</p>
       <h2 className="lhx-section-title" style={{ marginTop: 4 }}>
-        🎉 {timetable.year} {timetable.examName} Completed
+        {estimate
+          ? `Next Grade ${timetable.grade} exams: about ${estimateText}`
+          : `🎉 ${timetable.year} ${timetable.examName} Completed`}
       </h2>
       <p className="lhx-page-sub" style={{ marginTop: 6 }}>
-        Congratulations to all Grade {timetable.grade} learners — you made it! Keep the momentum
-        going while you wait for your results:
+        {estimate
+          ? `This date is an estimate. The new timetable is not out yet. The ${timetable.year} timetable is below.`
+          : `Congratulations to the ${timetable.year} Grade ${timetable.grade} learners — you made it! Keep the momentum going while you wait for your results:`}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
         {SEASON_OVER_LINKS(timetable.grade).map((l) => (
@@ -259,7 +277,7 @@ function SessionRow({ session, timetableId, nowMs, archived = false, nextKey = n
     if (archived) return
     const next = selectedCode === code ? null : code
     setSelectedCode(next)
-    if (next) writeChoice(timetableId, session.key, next)
+    writeChoice(timetableId, session.key, next)
   }
   const heading = session.briefing ? session.title : single ? single.name : session.sessionNote || 'Choose your paper'
 
@@ -587,7 +605,7 @@ export default function ExamTimetablePage() {
       ) : (
         <>
           {phase === PHASE.AFTER ? (
-            <SeasonOverCard timetable={active} />
+            <SeasonOverCard timetable={active} nowMs={nowMinuteMs} />
           ) : (
             <TimetableHero timetable={active} nowMs={nowMs} />
           )}

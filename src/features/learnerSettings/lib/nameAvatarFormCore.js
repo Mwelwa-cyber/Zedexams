@@ -18,13 +18,13 @@
  * than it looks: a trailing space is invisible on screen, so without it the bar
  * stays lit with no visible reason and the child cannot make it go away.
  *
- * ── The preferred name is the public one ───────────────────────────────────
+ * ── Two names, and each is shown where it is really used ───────────────────
  *
- * `preferredName` is what Zed says and what the leaderboard prints;
- * `displayName` is the full name, seen by a guardian and a teacher. The preview
- * therefore shows the preferred name, falling back to the FIRST WORD of the
- * full name — never the whole thing, because a leaderboard row showing
- * "Lydia Banda" beside nine first names is the one row that leaks a surname.
+ * `preferredName` is what the app calls the learner (Home's greeting), falling
+ * back to the FIRST WORD of the full name. The leaderboards do NOT use it: the
+ * server builds that name from `displayName` as "Lydia B."
+ * (functions/gamesLeaderboard `publicLearnerName`), and `boardName` below
+ * states the same thing so the screen never promises a child otherwise.
  */
 
 /** Collapse runs of whitespace and trim. */
@@ -38,7 +38,24 @@ export function firstWordOf(value) {
 }
 
 /**
- * What the leaderboard row and Zed call this learner: the preferred name if
+ * The name the leaderboards print for this full name: first name and surname
+ * initial. The server's rule also cleans out emails and numbers; the test
+ * holds the two to the same answer for real names.
+ *
+ * @param {string} displayName
+ * @return {string}
+ */
+export function boardName(displayName) {
+  const words = normaliseName(displayName).split(' ').filter(Boolean)
+  if (words.length === 0) return ''
+  const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1)
+  const first = cap(words[0]).slice(0, 18)
+  if (words.length === 1) return first
+  return `${first} ${cap(words[words.length - 1]).charAt(0)}.`
+}
+
+/**
+ * What the app calls this learner: the preferred name if
  * they set one, otherwise their first name, otherwise a neutral placeholder so
  * the preview is never an empty row.
  *

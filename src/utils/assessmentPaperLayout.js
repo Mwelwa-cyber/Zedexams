@@ -747,14 +747,14 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
             ? { libraryKey: item.passage.imageDiagram.libraryKey, params: item.passage.imageDiagram.params || {} }
             : null,
           passageKind: item.passage.passageKind || 'comprehension',
-          ...passageMarksFields(item.passage, passageQuestions),
+          ...passageMarksFields(item.passage, passageQuestions, section),
         })
         for (const q of passageQuestions) {
           runningNumber += 1
           blocks.push(buildQuestionBlock(q, runningNumber, includeAnswers, mcqOpts, section))
           if (q.oral) blocks.push(teacherCheckBlock(runningNumber))
         }
-        const footer = passageTotalFooter(item.passage, passageQuestions)
+        const footer = passageTotalFooter(item.passage, passageQuestions, section)
         if (footer) blocks.push(footer)
       } else if (item.kind === 'pagebreak') {
         blocks.push({ kind: 'pagebreak' })
@@ -817,21 +817,27 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
 // historical behaviour (no total line) to avoid changing existing papers.
 const STIMULUS_PASSAGE_KINDS = new Set(['diagram', 'source', 'map'])
 
-function sumQuestionMarks(questions = []) {
-  return (questions || []).reduce((sum, q) => sum + (Number(q?.marks) || 0), 0)
+// The marks each question PRINTS: a section set to "same marks for every
+// question" decides them, not the number stored on the question. Same rule as
+// `marks` in buildQuestionBlock.
+export function sumQuestionMarks(questions = [], section = null) {
+  return (questions || []).filter(Boolean).reduce((sum, q) => {
+    const subParts = normalizeSubParts(q.subParts)
+    return sum + (subParts.length ? sumSubPartMarks(subParts) : resolveQuestionMarks(q, section))
+  }, 0)
 }
 
-function passageMarksFields(passage, questions) {
-  const auto = sumQuestionMarks(questions)
+function passageMarksFields(passage, questions, section = null) {
+  const auto = sumQuestionMarks(questions, section)
   const manual = Number.isFinite(Number(passage?.manualMarks)) && passage?.manualMarks != null
     ? Math.max(0, Math.round(Number(passage.manualMarks)))
     : null
   return { autoMarks: auto, manualMarks: manual, totalMarks: manual != null ? manual : auto }
 }
 
-function passageTotalFooter(passage, questions) {
+function passageTotalFooter(passage, questions, section = null) {
   const kind = passage?.passageKind || 'comprehension'
-  const { totalMarks, manualMarks } = passageMarksFields(passage, questions)
+  const { totalMarks, manualMarks } = passageMarksFields(passage, questions, section)
   // Show the total for stimulus-style passages, or whenever a manual total was
   // pinned. Skip when there's nothing to count.
   const show = STIMULUS_PASSAGE_KINDS.has(kind) || manualMarks != null

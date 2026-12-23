@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  assessmentLibraryGrade,
   resolveGradeForm,
   resolveSubject,
   resolveTerm,
@@ -74,6 +75,26 @@ describe('resolveGradeForm', () => {
     expect(resolveGradeForm(null)).toEqual({ syllabus: null, gradeForm: null })
     expect(resolveGradeForm(undefined, 'CBC')).toEqual({ syllabus: 'CBC', gradeForm: null })
     expect(resolveGradeForm('nonsense')).toEqual({ syllabus: null, gradeForm: null })
+  })
+})
+
+describe('assessmentLibraryGrade', () => {
+  const folder = (grade, framework) => {
+    const filed = classifyForLibrary({
+      ...assessmentLibraryGrade(grade, framework), subject: 'mathematics', term: 1, libraryType: 'assessments',
+    })
+    return `${filed.syllabus} ${filed.gradeForm}`
+  }
+
+  it('files a 2013 syllabus paper under OBC by its grade number', () => {
+    expect(folder('G8', '2013')).toBe('OBC Grade 8')
+    expect(folder('7', '2013')).toBe('OBC Grade 7')
+  })
+
+  it('leaves every other paper where it was', () => {
+    expect(folder('4', '2023')).toBe('CBC Grade 4')
+    expect(folder('G8', undefined)).toBe('CBC Form 1')
+    expect(assessmentLibraryGrade('', '2013')).toEqual({ grade: null })
   })
 })
 

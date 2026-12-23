@@ -12,6 +12,7 @@
  */
 
 import { printedRemark } from '../../../shared/utils/recordOfWork'
+import { paperLevelHeading } from '../../../utils/paperMetadata'
 
 const DOC_FONT = { fontFamily: "Georgia, 'Times New Roman', serif" }
 const TD = 'border border-black p-1.5 align-top text-left'
@@ -30,7 +31,6 @@ function CellList({ items }) {
 export default function RecordOfWorkView({ record }) {
   if (!record) return null
   const h = record.header || {}
-  const gradeLabel = String(h.grade || '').replace(/^G/i, '')
   const subject = (h.subject || '').toUpperCase()
   const weeks = record.weeks || []
 
@@ -42,7 +42,7 @@ export default function RecordOfWorkView({ record }) {
       {/* Document head */}
       <div className="text-center">
         <div className="text-base font-bold tracking-[0.08em] uppercase">
-          Grade {gradeLabel} {subject} Record of Work
+          {paperLevelHeading(h.grade)} {subject} Record of Work
         </div>
         <div className="mt-1 text-[12px] font-bold">
           TERM {h.term} &nbsp;·&nbsp; YEAR: {h.year}

@@ -37,6 +37,8 @@ export function messageFromReviseError(error) {
   if (code.includes('invalid-argument')) {
     return msg || 'Tell the AI what to change, then try again.'
   }
+  // Still being written, or the AI is busy: the message already says to wait.
+  if (msg && (code === 'still-processing' || code.includes('resource-exhausted'))) return msg
   return 'The AI edit failed. Please try again.'
 }
 

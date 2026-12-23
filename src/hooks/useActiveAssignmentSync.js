@@ -65,7 +65,12 @@ export default function useActiveAssignmentSync() {
           state.queuedId = null
           if (remoteId === state.lastHandledId) continue
           const first = planRemoteAdoption({ remoteId, localId: readLocalId(uid) })
-          if (first.action !== 'fetch') continue
+          if (first.action !== 'fetch') {
+            // This device is already on it (or there is no pick). Whatever was
+            // handled before may come round again, and must not be skipped then.
+            state.lastHandledId = ''
+            continue
+          }
           let assignment = null
           try {
             const snap = await getDoc(doc(db, 'teacherProfiles', uid, 'teachingAssignments', remoteId))

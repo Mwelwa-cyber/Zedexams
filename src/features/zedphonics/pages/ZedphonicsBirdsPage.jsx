@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { BirdGroups, BirdsEnd } from '../components/BirdPages'
 import BirdsGame from '../components/BirdsGame'
 import Stage from '../components/Stage'
+import useGroupParam from '../hooks/useGroupParam'
 import useVoice from '../hooks/useVoice'
 import { birdGroup } from '../lib/birds'
 import { doorPath } from '../lib/paths'
@@ -30,12 +31,11 @@ export default function ZedphonicsBirdsPage() {
   const uid = currentUser?.uid
   const navigate = useNavigate()
   const voice = useVoice()
-  const [params, setParams] = useSearchParams()
+  const [askedFor, toGroup] = useGroupParam()
   const [done, setDone] = useState(() => readBirds(uid))
   const [points, setPoints] = useState(0)
   const { openTo } = readAccess(uid)
-  const group = birdGroup(Number(params.get('group')))
-  const toGroup = (n) => setParams(n ? { group: String(n) } : {}, { replace: Boolean(group) })
+  const group = birdGroup(askedFor)
   useBackHandler(group !== null, () => toGroup(null))
   return (
     <Stage rails label={group ? `Birds game, group ${group.n}` : 'Birds game'}>

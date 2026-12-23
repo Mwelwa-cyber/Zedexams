@@ -64,6 +64,17 @@ describe('GuardianLinkPanel', () => {
     expect(await screen.findByText('Mrs Banda')).toBeInTheDocument()
   })
 
+  it('never says nobody is linked when the check itself failed', async () => {
+    listMyLinkedParents.mockRejectedValueOnce(new Error('offline'))
+    listMyLinkedParents.mockResolvedValue([approved])
+    render(<GuardianLinkPanel />)
+    expect(await screen.findByText(/could not check who is linked/i)).toBeInTheDocument()
+    expect(screen.queryByText(/Nobody is linked/i)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(await screen.findByText('Mrs Banda')).toBeInTheDocument()
+    expect(screen.queryByText(/could not check who is linked/i)).toBeNull()
+  })
+
   it('says what a guardian can see AND what they cannot', async () => {
     // A list of what an adult CAN see, with no boundary on it, reads to a
     // child as "everything". The "cannot" half is not padding.

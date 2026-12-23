@@ -23,7 +23,7 @@ export const MAX_INLINE_IMAGE_CHARS = 100_000
 // is persisted.
 const VISUAL_FIELDS = [
   'title', 'grade', 'subject', 'topic', 'subtopic', 'style', 'useCase', 'sourceType',
-  'aiModel', 'aiPrompt', 'isBlackAndWhite', 'safetyStatus', 'reviewNotes', 'outputType',
+  'aiModel', 'aiPrompt', 'isBlackAndWhite', 'safetyStatus', 'reviewNotes', 'outputType', 'wordsPrinted',
 ]
 
 export function visualDraftKey(uid) {

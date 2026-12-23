@@ -26,9 +26,10 @@ console.log('weeks of the term')
   assert(weeks[0].slots.map((s) => s.label).join() === 'Mon 11,Tue 12,Wed 13,Thu 14,Fri 15', 'each day carries its name and date')
   const week9 = weeks[8]
   assert(week9.slots[0].kind === 'holiday' && week9.slots[0].note === "Women's Day", 'a public holiday keeps its box, as a holiday')
-  assert(week9.schoolDays.length === 4, 'and is not counted as a school day')
+  assert(week9.slots[4].kind === 'holiday' && week9.slots[4].note === 'Youth Day', 'Youth Day, the same week, is a holiday too')
+  assert(week9.schoolDays.length === 3, 'and neither is counted as a school day')
   assert(weeks[10].slots[4].kind === 'holiday' && weeks[11].slots[0].kind === 'holiday', 'Good Friday and Easter Monday are holidays')
-  assert(weeks.reduce((n, w) => n + w.schoolDays.length, 0) === 62, 'sixty-two school days in the term')
+  assert(weeks.reduce((n, w) => n + w.schoolDays.length, 0) === 61, 'sixty-one school days in the term')
   assert(formatDayMonth('2027-03-08') === '8 Mar', 'dates read 8 Mar')
   assert(weekNumberOf('2027-01-11', termInfo.startDate) === 1 && weekNumberOf('2027-01-22', termInfo.startDate) === 2 && weekNumberOf('2027-04-09', termInfo.startDate) === 13, 'a date knows its week of the term')
   assert(weekNumberOf('2027-01-04', termInfo.startDate) === null && weekNumberOf(null, termInfo.startDate) === null, 'a date before the term has no week')
@@ -123,8 +124,8 @@ console.log('the term summary table')
   assert(summary.classRow.attended === 26 && summary.classRow.eligible === 30, 'class total 26 of 30')
   assert(summary.lowestWeek.weekNumber === 2, 'the lowest week is week 2')
   assert(summary.belowThreshold.length === 1 && summary.belowThreshold[0].learner.id === 'c', 'one learner is below 80%')
-  assert(summary.daysMarked.marked === 10 && summary.daysMarked.soFar === 10 && summary.daysMarked.total === 62, 'ten of sixty-two school days are marked')
-  assert(summary.shortWeeks.map((w) => `${w.weekNumber}:${w.schoolDays}`).join() === '9:4,11:4,12:4', 'the short weeks are named with their day counts')
+  assert(summary.daysMarked.marked === 10 && summary.daysMarked.soFar === 10 && summary.daysMarked.total === 61, 'ten of sixty-one school days are marked')
+  assert(summary.shortWeeks.map((w) => `${w.weekNumber}:${w.schoolDays}`).join() === '9:3,11:4,12:4', 'the short weeks are named with their day counts')
 
   // The thirteen weekly figures add up to the engine's own term figure.
   for (const row of summary.rows) {

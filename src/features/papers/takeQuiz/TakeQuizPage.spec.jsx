@@ -6,7 +6,7 @@
  * only forward, and the results with what to look at again.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const getTopicCatalog = vi.fn()
@@ -225,5 +225,25 @@ describe('TakeQuizPage', () => {
     getTopicCatalog.mockRejectedValue(new Error('offline'))
     mount()
     expect(await screen.findByText(/could not load the quizzes/)).toBeInTheDocument()
+  })
+
+  it('a slow second list does not pull the learner back out of a quiz', async () => {
+    let notesArrive
+    fetchLearnerNotes.mockReturnValue(new Promise((resolve) => { notesArrive = resolve }))
+    mount('/take-quiz?subject=mathematics&topic=fractions')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start quiz' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: /^5/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
+    await act(async () => { notesArrive([{ id: 'n', title: '4.3 Ratio', subject: 'Mathematics', grade: '7' }]) })
+    expect(screen.getByText('Question 1 of 5')).toBeInTheDocument()
+  })
+
+  it('a topic only the notes have is still chosen when they arrive second', async () => {
+    let notesArrive
+    fetchLearnerNotes.mockReturnValue(new Promise((resolve) => { notesArrive = resolve }))
+    mount('/take-quiz?subject=mathematics&topic=ratio')
+    await act(async () => { notesArrive([{ id: 'n', title: '4.3 Ratio', subject: 'Mathematics', grade: '7' }]) })
+    expect(await screen.findByRole('button', { name: /Ratio/ })).toHaveAttribute('aria-pressed', 'true')
   })
 })

@@ -18,6 +18,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
 import { getGradeSubjects } from '../../../config/curriculum'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { subjectPictureUrl } from '../lib/subjectPictures'
@@ -31,8 +32,8 @@ const Chevron = () => (
   </svg>
 )
 
-export default function LearnerSidebarTerms({ grade }) {
-  const subjects = useMemo(() => getGradeSubjects(grade), [grade])
+export default function LearnerSidebarTerms({ grade, picked }) {
+  const subjects = useMemo(() => pickedSubjectsFirst(getGradeSubjects(grade), picked), [grade, picked])
   const nowTerm = useMemo(() => {
     const cal = resolveLearnerCalendar(new Date())
     return cal?.phase === 'in-term' ? cal.termNumber : null

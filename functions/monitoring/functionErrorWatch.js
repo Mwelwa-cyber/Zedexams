@@ -229,12 +229,18 @@ async function fetchErrorEntries({
  * its own message and sent it directly would prove the mailer works and
  * nothing about whether an actual OOM would reach anyone.
  *
+ * `drill` marks that run as a test press. It then leaves the live heartbeat
+ * alone (a drill read no logs, so stamping it would hide a stopped watch and
+ * the coverage gap) and starts from an empty state, so the cooldown of the
+ * last drill cannot silence this one.
+ *
  * @param {object} [deps]
  * @return {Promise<object>} A summary for the caller/logs.
  */
 async function runFunctionErrorWatch(deps = {}) {
   const db = deps.db ?? getFirestore();
   const now = deps.now ?? Date.now();
+  const drill = deps.drill === true;
   const alertFn = deps.sendOpsAlert ?? sendOpsAlert;
   const projectId = deps.projectId ?? process.env.GCLOUD_PROJECT ?? "";
   const stateRef = db.doc(deps.stateDoc ?? STATE_DOC);
@@ -244,8 +250,8 @@ async function runFunctionErrorWatch(deps = {}) {
   let previousRunAt = null;
   let heartbeat = {};
   try {
-    const hb = await heartbeatRef.get();
-    heartbeat = (hb.exists ? hb.data() : null) ?? {};
+    const hb = drill ? null : await heartbeatRef.get();
+    heartbeat = (hb?.exists ? hb.data() : null) ?? {};
     const prev = Date.parse(heartbeat.checkedAt ?? "");
     if (Number.isFinite(prev)) previousRunAt = prev;
   } catch { /* no heartbeat yet, or unreadable — treated as "no previous run" */ }
@@ -253,6 +259,7 @@ async function runFunctionErrorWatch(deps = {}) {
 
   /** Stamp the run. `checkedAt` is one of opsHeartbeatCore's TS_FIELDS. */
   const stampHeartbeat = async (outcome, extra = {}) => {
+    if (drill) return;
     try {
       await heartbeatRef.set({
         checkedAt: new Date(now).toISOString(),
@@ -336,7 +343,7 @@ async function runFunctionErrorWatch(deps = {}) {
     return {ok: false, blind: true, alerted: blind.alert, transient: blind.transient, reason: queryFailed};
   }
 
-  const prevSnap = await stateRef.get().catch(() => null);
+  const prevSnap = drill ? null : await stateRef.get().catch(() => null);
   const state = prevSnap?.exists ? prevSnap.data() : {};
 
   const {alerts, nextState, summary} = decideAlerts({entries, state, now});

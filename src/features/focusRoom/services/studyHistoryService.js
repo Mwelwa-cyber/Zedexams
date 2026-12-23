@@ -2,7 +2,7 @@
  * The learner's study history: one document per FINISHED Focus room study
  * session, `studyHistory/{uid}/entries/{sessionId}`, owner-only under
  * firestore.rules. What is written is focusRoomCore.historyEntry (uid,
- * subject, topic, minutes, day) plus the server's time — the picked topic,
+ * subject, topic, minutes, day, endTime) plus the server's time — the picked topic,
  * never words the learner typed.
  *
  * The subcollection is named `entries` and carries `uid` on purpose: account
@@ -28,6 +28,6 @@ export async function loadStudyHistory(uid, max = 60) {
     const data = d.data() || {}
     const ts = data.endedAt
     const endedAtMs = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : (Number(ts) || 0)
-    return { id: d.id, subject: data.subject || null, topic: String(data.topic || ''), minutes: Number(data.minutes) || 0, day: String(data.day || ''), endedAtMs }
+    return { id: d.id, subject: data.subject || null, topic: String(data.topic || ''), minutes: Number(data.minutes) || 0, day: String(data.day || ''), endTime: String(data.endTime || ''), endedAtMs }
   })
 }

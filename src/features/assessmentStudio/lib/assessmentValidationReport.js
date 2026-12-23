@@ -71,7 +71,12 @@ export const REPORT_ISSUES = Object.freeze({
  */
 const RAW_MATHS_MARKERS = [
   /\\(?:frac|sqrt|times|div|cdot|le|ge|neq|pm|ce)\b/,
-  /\$\$?[^$]+\$\$?/,
+  /\$\$[^$]+\$\$/,
+  // A single-dollar formula hugs its dollars: "$x^2$". Money does not — in
+  // "$1 = K25, so what is $20?" the second dollar follows a space and runs into
+  // a digit, so it opens a price rather than closing a formula. "US$" is money
+  // whatever stands around it.
+  /(?<!US)\$(?!\s)[^$]*[^$\s](?<!US)\$(?![\d_])/,
   /\\begin\{[a-z]+\}/i,
 ]
 
@@ -106,6 +111,19 @@ export function findUnsupportedFonts(block) {
     if (first && !ALLOWED_FONT_NAMES.has(first)) found.add(first)
   }
   return [...found]
+}
+
+// Old papers carry the block's own NAME in `diagramText` ("Structured
+// response"), put there by the studio and not by anyone describing a figure.
+const BLOCK_NAME_LABELS = new Set(['structured response', 'draw and label'])
+
+/** Does this question describe a figure it does not have? */
+export function needsMissingFigure(block) {
+  const brief = String(block?.diagramText || '').trim().toLowerCase()
+  if (!brief || BLOCK_NAME_LABELS.has(brief)) return false
+  // The learner draws it, or the figure is a table: either way it is there.
+  if (block.drawingHeight || block.tableData) return false
+  return !block.imageUrl && !block.imageDiagram && !(block.images || []).length
 }
 
 const issue = (check, code, message, extra = {}) => ({ check, code, message, ...extra })
@@ -169,7 +187,7 @@ export function buildExportValidationReport({
     // A question that asks about a diagram it does not have. `diagramText` is
     // the brief the generator wrote; a stem carrying one with no figure attached
     // is a question a learner cannot answer at all.
-    if (block.diagramText && !block.imageUrl && !block.imageDiagram && !(block.images || []).length) {
+    if (needsMissingFigure(block)) {
       missingFigures += 1
       blockers.push(issue(REPORT_CHECKS.FIGURES, REPORT_ISSUES.MISSING_DIAGRAM,
         `Question ${block.number} needs a diagram and does not have one.`,

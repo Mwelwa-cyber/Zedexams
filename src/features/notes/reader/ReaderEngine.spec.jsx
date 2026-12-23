@@ -296,3 +296,26 @@ describe('ReaderEngine — free preview (previewLimit)', () => {
     expect(screen.queryByTestId('lock')).toBeNull()
   })
 })
+
+describe('going to Revise and back', () => {
+  it('keeps the sections opened on this visit', () => {
+    renderEngine()
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /revise/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /learn/i }))
+    expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
+  })
+})
+
+describe('LabelDiagram with a keyboard', () => {
+  it('picks a word with Enter (a click with no pointer) and places it', () => {
+    const block = { url: '/x.png', items: [{ key: 'a', label: 'Stem', x: 0.2, y: 0.2 }, { key: 'b', label: 'Root', x: 0.8, y: 0.8 }] }
+    render(<LabelDiagram block={block} />)
+    const chip = screen.getByRole('button', { name: 'Stem' })
+    fireEvent.click(chip, { detail: 0 })
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Empty label box' })[0])
+    expect(screen.getByRole('button', { name: /^Stem placed/ })).toBeInTheDocument()
+  })
+})

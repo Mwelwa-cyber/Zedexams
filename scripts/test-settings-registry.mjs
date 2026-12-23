@@ -9,6 +9,7 @@ import { SETTINGS_CATEGORIES, SETTINGS_GROUPS } from '../src/features/adminSetti
 import {
   allFields,
   buildDefaults,
+  buildSavePatch,
   denormalizeForSave,
   deriveInsights,
   diffKeys,
@@ -107,6 +108,19 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
   assert(denormalizeForSave({ registrationMode: 'open' }).registrationOpen === true, 'open writes registrationOpen:true')
   assert(denormalizeForSave({ registrationMode: 'invite' }).registrationOpen === false, 'invite writes registrationOpen:false')
   assert(denormalizeForSave({ registrationMode: 'closed' }).registrationOpen === false, 'closed writes registrationOpen:false')
+}
+
+// ── a save writes only what changed ────────────────────────────────────
+
+{
+  const base = normalizeSettings({ siteName: 'ZedExams', maintenanceMode: false, featureFlags: { universalDrafts: true } })
+  assert(Object.keys(buildSavePatch(base, base)).length === 0, 'nothing changed writes nothing')
+  const named = buildSavePatch(base, setPath(base, 'siteName', 'New name'))
+  assert(JSON.stringify(named) === JSON.stringify({ siteName: 'New name' }), 'a changed name writes the name alone, not maintenance mode or the flags')
+  const flag = buildSavePatch(base, setPath(base, 'featureFlags.universalDrafts', false))
+  assert(JSON.stringify(flag) === JSON.stringify({ featureFlags: { universalDrafts: false } }), 'a changed flag writes that flag alone')
+  const mode = buildSavePatch(base, setPath(base, 'registrationMode', 'invite'))
+  assert(mode.registrationMode === 'invite' && mode.registrationOpen === false && Object.keys(mode).length === 2, 'registrationMode carries the legacy boolean')
 }
 
 // ── diffing ────────────────────────────────────────────────────────────

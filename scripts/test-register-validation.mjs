@@ -128,11 +128,21 @@ test('unresolved conflicts and rejected writes block separately', () => {
   assert(run({ sync: { rejectedCount: 2 } }).errors.some((e) => e.code === 'rejected_changes'))
 })
 
-test('more marks than enrolled learners blocks', () => {
+test('more marks than learners enrolled that day blocks', () => {
+  const r = run({
+    learners: [LEARNERS[0], { ...LEARNERS[1], joinedClassOn: '2026-05-12' }],
+    days: [day('2026-05-11', { a: { status: 'present' }, b: { status: 'present' } })],
+  })
+  assert(r.errors.some((e) => e.code === 'impossible_totals'))
+})
+
+test('marks kept for a learner taken off the class list warn, and do not block', () => {
   const r = run({
     days: [day('2026-05-11', { a: { status: 'present' }, b: { status: 'present' }, ghost: { status: 'present' } })],
   })
-  assert(r.errors.some((e) => e.code === 'impossible_totals'))
+  eq(r.errors.length, 0)
+  eq(r.canFinalise, true)
+  assert(r.warnings.some((e) => e.code === 'marks_for_removed_learners'))
 })
 
 test('marks outside the term window block', () => {

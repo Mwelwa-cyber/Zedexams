@@ -508,6 +508,20 @@ describe('LibraryItemDetail — html lesson plan frame', () => {
   })
 })
 
+describe('LibraryItemDetail — the Edit details dialog', () => {
+  it('is a labelled modal that Escape (so Android back) closes', async () => {
+    mockItem.current = { ...TEST_ITEM, tool: 'sba_task', output: { header: { grade: '6' } } }
+    renderDetail()
+    fireEvent.click(await screen.findByRole('button', { name: /Edit details/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit details' })
+    // The phone dock hides only under a modal overlay of this exact shape.
+    expect(dialog).toHaveClass('fixed', 'inset-0')
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit details' })).toBeNull())
+  })
+})
+
 describe('LibraryItemDetail — copying a share link says whether it worked', () => {
   async function renderWithShare() {
     const share = await import('../../../utils/shareService')

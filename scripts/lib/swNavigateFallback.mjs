@@ -4,7 +4,7 @@
  *
  * VitePWA's `navigateFallback` (see vite.config.js) registers a workbox
  * NavigationRoute that answers EVERY request with `mode === 'navigate'` from
- * the precached /index.html. A browser navigation to a real static file is a
+ * the precached app shell (/app.html). A browser navigation to a real static file is a
  * navigate request — typing zedexams.com/sitemap.xml in the address bar,
  * "open link in new tab" on a PDF, a share-sheet link — so without an entry
  * here the service worker hands back the SPA shell for a file that exists in
@@ -30,6 +30,12 @@
  * until 2026-07-31; they are deliberately not carried over, and
  * test-sw-navigate-fallback.mjs fails if one is added back.
  *
+ * The same thing happened to the addresses a CLOUD FUNCTION answers through a
+ * firebase.json rewrite (2026-12): a Word download (/downloads/…,
+ * /api/teacher/download), the guardian's /consent page and the "Stop these
+ * emails" link are all opened as navigations, so a returning visitor got the
+ * app's 404 page and the function was never called.
+ *
  * This module exists separately from vite.config.js so the rules are
  * testable without booting Vite — the same reason scripts/lib/declaredRoutes.mjs
  * exists.
@@ -38,15 +44,22 @@
 /**
  * The denylist handed to VitePWA's `navigateFallbackDenylist`.
  *
- * Deliberately only two rules. The second is the one that makes this stop
- * recurring: rather than naming the files we already know about, it denies
+ * Deliberately few rules. The last is the one that makes this stop recurring
+ * for files: rather than naming the files we already know about, it denies
  * anything that looks like a file, so a new asset dropped into public/ is
  * covered the day it ships instead of the day someone reports a 404 for it.
+ * The function addresses can't be recognised by shape, so
+ * test-sw-navigate-fallback.mjs reads firebase.json and fails if a rewrite to a
+ * function is not covered here.
  */
 export const NAVIGATE_FALLBACK_DENYLIST = [
   // Firebase's reserved namespace — /__/auth/handler and friends must always
   // reach the network.
   /^\/__\//,
+  // Addresses answered by a Cloud Function, never by the app.
+  /^\/api\//,
+  /^\/downloads\//,
+  /^\/consent(?:[/?#]|$)/,
   // Any path whose final segment carries a file extension: /sitemap.xml,
   // /robots.txt, /llms.txt, /timetables/grade-7-2026-exam-timetable.pdf,
   // /notes/*.png, /syllabi/*.json …

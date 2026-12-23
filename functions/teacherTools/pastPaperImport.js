@@ -662,10 +662,22 @@ function buildContextLines(paper) {
   ].filter(Boolean).join("\n");
 }
 
-function buildExtractionPrompt({paper, segment, seenStems, round, progress}) {
-  const context = buildContextLines(paper);
-  if (round === 0) {
+// How many questions to ask for at a time once a reply was cut off with nothing
+// usable in it. Comfortably inside EXTRACTION_MAX_TOKENS, passages included.
+const SMALL_BATCH = 15;
+
+function buildExtractionPrompt({paper, segment, seenStems, round, progress, smallBatch}) {
+  const context = [
+    buildContextLines(paper),
+    smallBatch ?
+      `Return AT MOST the next ${SMALL_BATCH} questions this time. You will be ` +
+      "asked again for the ones after them." : null,
+  ].filter(Boolean).join("\n\n");
+  if (round === 0 || (smallBatch && !(progress && progress.count))) {
     return [
+      smallBatch ?
+        `Extract the first questions from ${segment.label} of this past paper, in ` +
+        "the order they appear. Use the tool schema exactly." :
       `Extract EVERY question from ${segment.label} of this past paper, in the ` +
       "order they appear. Use the tool schema exactly.",
       "",
@@ -718,7 +730,10 @@ async function extractSegment({
 }) {
   const segmentQuestions = [];
   let rounds = 0;
+  // Whether the LAST reply was cut off, i.e. more was still to come.
   let truncationHit = false;
+  let failed = false;
+  let smallBatch = false;
   const usage = {inputTokens: 0, outputTokens: 0};
 
   for (let round = 0; round < MAX_ROUNDS_PER_SEGMENT; round++) {
@@ -726,7 +741,7 @@ async function extractSegment({
     const seenStems = summariseSeenStems(segmentQuestions);
     const progress = extractionProgress(segmentQuestions);
     const promptText = buildExtractionPrompt({
-      paper, segment, seenStems, round, progress,
+      paper, segment, seenStems, round, progress, smallBatch,
     });
     const messages = [{
       role: "user",
@@ -746,12 +761,17 @@ async function extractSegment({
         toolName: "return_questions",
         toolDescription: "Return the extracted exam questions.",
         toolInputSchema: QUESTIONS_TOOL_SCHEMA,
+        // A long paper does not fit in one reply; the next round continues.
+        allowTruncated: true,
       });
     } catch (err) {
       // A single round failing (e.g. a transient shape error after retries)
       // shouldn't abandon the whole paper — keep what we have from this segment.
       console.warn("[pastPaperImport] segment round failed",
         segment.label, round, err && err.message);
+      // Nothing read at all, or known to be only partly read: the caller must
+      // not save this paper as if it were whole.
+      failed = round === 0 || truncationHit || smallBatch;
       break;
     }
 
@@ -781,8 +801,13 @@ async function extractSegment({
       }
     }
 
-    const rawQuestions = Array.isArray(result?.parsed?.questions) ?
+    const truncated = result?.stopReason === "max_tokens";
+    truncationHit = truncated;
+    let rawQuestions = Array.isArray(result?.parsed?.questions) ?
       result.parsed.questions : [];
+    // The last question of a cut-off reply may be missing its options or half
+    // its text. Leave it for the next round to read whole.
+    if (truncated) rawQuestions = rawQuestions.slice(0, -1);
     // Reject worked Examples / Part instructions / headings BEFORE they ever
     // become a candidate question — a rejected block never gets a number, a
     // ledger slot, or a chance to occupy a real question's place.
@@ -804,17 +829,25 @@ async function extractSegment({
       accum.push(q);
     });
 
-    const truncated = result?.stopReason === "max_tokens";
-    if (truncated) truncationHit = true;
-
     // Stop conditions:
     //  • nothing new AND not truncated → the segment is exhausted.
-    //  • nothing new AND truncated → can't make progress; stop to avoid a
-    //    pointless loop (logged via truncationHit so the report flags it).
-    if (fresh.length === 0) break;
+    //  • nothing new AND truncated → the reply was too long to use (a cut-off
+    //    tool call can arrive with no questions in it at all). Ask again for a
+    //    few at a time; if even that is cut off, this part was not read.
+    if (fresh.length === 0) {
+      if (truncated && !smallBatch) {
+        smallBatch = true;
+        continue;
+      }
+      failed = truncated;
+      break;
+    }
+    // Asked for a few at a time and still getting new ones on the last round:
+    // there may be more.
+    if (smallBatch && round === MAX_ROUNDS_PER_SEGMENT - 1) truncationHit = true;
   }
 
-  return {rounds, truncationHit, usage};
+  return {rounds, truncationHit, failed, usage};
 }
 
 function buildGapRecoveryPrompt({paper, segment, missingNumbers}) {
@@ -868,6 +901,7 @@ async function recoverNumberGaps({apiKey, paper, segments, accum, seenKeys, seen
           toolName: "return_questions",
           toolDescription: "Return the recovered exam questions.",
           toolInputSchema: QUESTIONS_TOOL_SCHEMA,
+          allowTruncated: true,
         });
       } catch (err) {
         console.warn("[pastPaperImport] gap recovery round failed",
@@ -876,7 +910,8 @@ async function recoverNumberGaps({apiKey, paper, segments, accum, seenKeys, seen
       }
       usage.inputTokens += Number(result?.usage?.inputTokens || 0);
       usage.outputTokens += Number(result?.usage?.outputTokens || 0);
-      const raw = Array.isArray(result?.parsed?.questions) ? result.parsed.questions : [];
+      let raw = Array.isArray(result?.parsed?.questions) ? result.parsed.questions : [];
+      if (result?.stopReason === "max_tokens" && raw.length > 1) raw = raw.slice(0, -1);
       // Same content-role rejection as the main coverage loop — a worked
       // Example or Part instruction must never fill a missing-number gap.
       const questionBlocks = [];
@@ -1203,6 +1238,7 @@ async function runPastPaperImport({uid, paperId, quizId, apiKey, isAdmin = false
   let pagesProcessed = 0;
   let extractionRounds = 0;
   let truncationHit = false;
+  const failedSegments = [];
   const usage = {inputTokens: 0, outputTokens: 0};
 
   for (const segment of segments) {
@@ -1214,7 +1250,8 @@ async function runPastPaperImport({uid, paperId, quizId, apiKey, isAdmin = false
     if (segResult.truncationHit) truncationHit = true;
     usage.inputTokens += segResult.usage.inputTokens;
     usage.outputTokens += segResult.usage.outputTokens;
-    pagesProcessed += segment.pageCount;
+    if (segResult.failed) failedSegments.push(segment.label);
+    else pagesProcessed += segment.pageCount;
   }
 
   // Targeted recovery for holes in the printed numbering (e.g. the model
@@ -1258,8 +1295,8 @@ async function runPastPaperImport({uid, paperId, quizId, apiKey, isAdmin = false
   // ── Declared-range reconciliation (printed "Questions X–Y" — or a bare
   // cover-page total on a paper with no Part headings — as ground truth) ──
   // Drop questions numbered outside every declared range (the phantom
-  // over-count), dedupe same-number reads, snap mis-read numbers to the printed
-  // sequence when the count lines up, and give a stem-less spelling/punctuation
+  // over-count), dedupe same-number reads, put the questions in printed-number
+  // order, and give a stem-less spelling/punctuation
   // item the Part instruction as its question. Skips the number reconcile on a
   // restart-numbering paper (overlapping ranges) and no-ops when the paper
   // declares no ranges/total at all. Same logic as the client scanned importer.
@@ -1333,7 +1370,24 @@ async function runPastPaperImport({uid, paperId, quizId, apiKey, isAdmin = false
   // (expectedQuestionNumbers === importedQuestionNumbers), not just a count or
   // a gap check: it also catches extras past the declared end and a
   // truncated tail the gap-only check can't see.
-  const gate = gateImport({questions, expectedNumbers: reconciled.expectedNumbers});
+  const structuralGate = gateImport({questions, expectedNumbers: reconciled.expectedNumbers});
+  // Part of the paper could not be read. A paper whose cover states its total
+  // and that has every number is whole anyway; any other would be saved short,
+  // and the prune below would delete the good questions of an earlier import.
+  // Part headings alone do not prove it: the unread pages may hold another Part.
+  const wholeAnyway = reconciled.declaredQuestionCount > 0 &&
+    reconciled.expectedNumbers.length >= reconciled.declaredQuestionCount &&
+    Boolean(structuralGate.manifest) &&
+    structuralGate.manifest.missing.length === 0;
+  const gate = failedSegments.length && !wholeAnyway ? {
+    ...structuralGate,
+    ok: false,
+    blockers: [
+      ...structuralGate.blockers,
+      `Could not read ${failedSegments.join(", ")}. Nothing was changed. ` +
+      "Please run the import again.",
+    ],
+  } : structuralGate;
 
   // Persist + keep the parent quiz count + passages in sync — only when the
   // gate passes. When gated, nothing is cleared or written (non-destructive).
@@ -1479,7 +1533,7 @@ async function runPastPaperImport({uid, paperId, quizId, apiKey, isAdmin = false
     }
     if (reconciled.snapped) {
       warnings.push(
-        `Question numbers were re-aligned to the paper's printed 1–${reconciled.declaredTotal} sequence — ` +
+        "Some questions were read out of order, so they were put back in the order of their printed numbers — " +
         "check a few land where you expect.");
     }
     if (reconciled.stemsFilled > 0) {

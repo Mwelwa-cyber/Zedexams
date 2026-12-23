@@ -175,6 +175,26 @@ describe('NumberTargetGame', () => {
     expect(saveScore).not.toHaveBeenCalled()
   })
 
+  it('a quick tap while a right answer is still showing is not judged as going over', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      startLevel('Start level 1')
+      for (let hit = 0; hit < LEVEL_TARGETS; hit += 1) {
+        solveCurrentTarget()
+        // The learner is already reaching for the next number.
+        const spare = [...document.querySelectorAll('.lhx-nt-tile')].find((el) => !el.className.includes('is-'))
+        if (spare) fireEvent.click(spare)
+        await act(async () => { vi.advanceTimersByTime(350) })
+      }
+      await act(async () => { vi.advanceTimersByTime(700) })
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(saveScore.mock.calls[0][0]).toMatchObject({ correct: LEVEL_TARGETS, wrong: 0 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a tap on a level opens its start sheet, and nothing starts until Start', () => {
     renderGame()
     fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))

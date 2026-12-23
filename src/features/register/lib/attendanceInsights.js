@@ -207,6 +207,10 @@ export function buildAttendanceInsights({ learners, days, policy, term }) {
       })
     }
 
+    // No marks at all says nothing about the learner's attendance: the register
+    // was not taken, and the "unmarked days" entry below reports that.
+    if (!entries.some((entry) => entry.status)) continue
+
     const totals = computeLearnerTotals({ learner, days: termDays, term, policy })
     const percent = totals.attendancePercentage
     if (totals.eligibleDays > 0 && percent != null) {

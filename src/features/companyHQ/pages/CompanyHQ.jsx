@@ -307,6 +307,9 @@ function HealthStrip({ health }) {
 export function CompanyHQ() {
   const { getRevenueByDay } = useFirestore()
   const [loading, setLoading] = useState(true)
+  // A read that failed is not a month with nothing in it.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [live, setLive] = useState({ revenueZmw: 0, apiCostUsd: 0, activations: 0, callCount: 0 })
   const [controlMap, setControlMap] = useState({})
   const [jobs, setJobs] = useState([])
@@ -320,11 +323,12 @@ export function CompanyHQ() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setLoadFailed(false)
     const now = new Date()
     const monthKey = currentMonthKey(now)
     Promise.all([
-      getRevenueByDay(31).catch(() => []),
-      listDailyUsage({ days: 31 }).catch(() => []),
+      getRevenueByDay(31, { throwOnError: true }),
+      listDailyUsage({ days: 31 }),
     ]).then(([revRows, costRows]) => {
       if (cancelled) return
       const revenueZmw = revRows
@@ -339,9 +343,11 @@ export function CompanyHQ() {
       setLive({ revenueZmw, apiCostUsd, activations, callCount })
       // Auto-fall back to Preview when there's nothing live to show.
       if (revenueZmw <= 0 && apiCostUsd <= 0) setMode('preview')
+    }).catch(() => {
+      if (!cancelled) setLoadFailed(true)
     }).finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [getRevenueByDay])
+  }, [getRevenueByDay, attempt])
 
   // Live agent pause-state (agentControl) — reactive.
   useEffect(() => {
@@ -425,6 +431,7 @@ export function CompanyHQ() {
 
   const hasLive = live.revenueZmw > 0 || live.apiCostUsd > 0
   const preview = mode === 'preview'
+  const liveUnknown = loadFailed && !preview
 
   const inputs = useMemo(() => {
     const { daysElapsed, daysInMonth } = monthProgress()
@@ -474,10 +481,12 @@ export function CompanyHQ() {
             </div>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black ${statusMeta.chip}`}>
-              <StatusIcon size={14} /> {statusMeta.label}
-            </span>
-            <ModeToggle mode={mode} setMode={setMode} hasLive={hasLive} />
+            {!liveUnknown && (
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black ${statusMeta.chip}`}>
+                <StatusIcon size={14} /> {statusMeta.label}
+              </span>
+            )}
+            <ModeToggle mode={mode} setMode={setMode} hasLive={hasLive || loadFailed} />
           </div>
         </div>
       </header>
@@ -485,7 +494,7 @@ export function CompanyHQ() {
       {preview && (
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
           <Sparkles size={14} />
-          {hasLive
+          {hasLive || loadFailed
             ? 'Preview mode — showing representative numbers. Switch to Live for this month’s real figures.'
             : 'No live revenue or AI spend recorded yet this month — showing a representative preview of how the treasury reads.'}
         </div>
@@ -501,6 +510,19 @@ export function CompanyHQ() {
           <h2 className="text-base font-black theme-text">Treasury — how it pays for its API</h2>
         </div>
 
+        {liveUnknown ? (
+          <div role="alert" className="theme-card theme-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm theme-text">
+            <span>This month’s revenue and AI spend could not be loaded, so no figures are shown.</span>
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="theme-border rounded-lg border px-3 py-1.5 text-xs font-black"
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900">
           <p className="font-bold">The self-funding rule</p>
           <p className="mt-1 leading-relaxed">
@@ -591,6 +613,8 @@ export function CompanyHQ() {
             </p>
           </div>
         </div>
+        </>
+        )}
       </section>
 
       {/* ── Org chart ────────────────────────────────────────── */}

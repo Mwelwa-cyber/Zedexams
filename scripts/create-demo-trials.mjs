@@ -37,11 +37,15 @@
  *   --password <pw>  Use this password for every account (skips random per-account
  *                    generation). Must be 6+ chars (Firebase Auth minimum).
  *
+ * An email that is already taken is skipped and reported, unless it belongs to a
+ * demo account this script made: that one gets the new password and a new trial.
+ *
  * Audit:
  *   Each user doc is tagged demo: true so it can be queried/cleaned up later.
  */
 
 import { loadAdminSdk } from './lib/adminSdk.mjs'
+import { demoReuseRefusal } from './lib/demoTrialReuse.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -240,6 +244,8 @@ async function main() {
   const results = []
 
   for (const row of plan_rows) {
+    // The CSV lists a password only for an account that really has it.
+    let account = { password: '', uid: '' }
     try {
       // Create Auth user.
       let userRecord
@@ -254,13 +260,23 @@ async function main() {
       } catch (err) {
         if (err.code === 'auth/email-already-exists') {
           userRecord = await auth.getUserByEmail(row.email)
-          console.log(`  ↻ ${row.email} already exists — reusing uid ${userRecord.uid}`)
+          const existing = await db.doc(`users/${userRecord.uid}`).get()
+          const refusal = demoReuseRefusal(existing.exists ? existing.data() : null)
+          if (refusal) {
+            // No password in the CSV: none was set on this account.
+            results.push({ ...row, password: '', uid: userRecord.uid, status: `skipped: ${refusal}` })
+            console.log(`  – ${row.email} skipped: ${refusal}`)
+            continue
+          }
+          await auth.updateUser(userRecord.uid, { password: row.password })
+          console.log(`  ↻ ${row.email} is a demo account already — reusing uid ${userRecord.uid}`)
         } else {
           throw err
         }
       }
 
       const uid = userRecord.uid
+      account = { password: row.password, uid }
       const ts = FieldValue.serverTimestamp()
 
       const learnerDoc = buildLearnerDoc({
@@ -278,7 +294,7 @@ async function main() {
       results.push({ ...row, uid, status: 'ok' })
       console.log(`  ✓ ${row.email}  uid=${uid}`)
     } catch (err) {
-      results.push({ ...row, uid: '', status: `error: ${err.message}` })
+      results.push({ ...row, ...account, status: `error: ${err.message}` })
       console.error(`  ✗ ${row.email}  ${err.message}`)
     }
   }
@@ -295,7 +311,7 @@ async function main() {
 
   const failed = results.filter(r => r.status !== 'ok')
   if (failed.length > 0) {
-    console.error(`\n${failed.length} account(s) failed.`)
+    console.error(`\n${failed.length} account(s) skipped or failed. See the status column.`)
     process.exit(1)
   }
 }

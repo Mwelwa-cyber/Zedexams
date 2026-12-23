@@ -88,7 +88,7 @@ export function uploadSyllabusFile({ version, file, onProgress }) {
       file.type ||
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     // The attested wrapper settles App Check BEFORE the upload starts, so it
-    // hands back a promise of the task rather than the task itself. Chained
+    // hands back a promise of `{ task }` rather than the task itself. Chained
     // rather than awaited because this is a (non-async) Promise executor;
     // .catch(reject) keeps an unattested device surfacing as a rejection of
     // this promise, exactly like an upload error would.
@@ -97,7 +97,7 @@ export function uploadSyllabusFile({ version, file, onProgress }) {
       file,
       { contentType, customMetadata: { uploadedBy: 'syllabus-replace-studio' } },
     )
-      .then((task) => {
+      .then(({ task }) => {
         task.on(
           'state_changed',
           (snap) => {

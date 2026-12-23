@@ -16,11 +16,13 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
 
 const functions = getFunctions(app, 'us-central1')
-const generateDiagramCallable = httpsCallable(functions, 'generateDiagram')
 
 // Server has timeoutSeconds: 120. Allow a small margin so the server's
-// own error surfaces rather than the client giving up first.
+// own error surfaces rather than the client giving up first. Passed to
+// httpsCallable too, or the SDK gives up at its own 70 second default.
 const DIAGRAM_TIMEOUT_MS = 130000
+
+const generateDiagramCallable = httpsCallable(functions, 'generateDiagram', { timeout: DIAGRAM_TIMEOUT_MS })
 
 function messageFromError(error) {
   const code = error?.code || ''

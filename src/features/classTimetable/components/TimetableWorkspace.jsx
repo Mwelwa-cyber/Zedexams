@@ -70,6 +70,8 @@ export default function TimetableWorkspace({
   schoolDayContent = null,
   subjectsContent = null,
   layoutContent = null,
+  // A node, or (closeDrawer) => node: its actions point at the grid or open a
+  // dialog, and both are behind this drawer.
   conflictsContent = null,
   previewContent = null,
 }) {
@@ -433,7 +435,7 @@ export default function TimetableWorkspace({
         {layoutContent}
       </WorkspaceDrawer>
       <WorkspaceDrawer open={drawer === 'conflicts'} title="Timetable conflicts" wide onClose={() => setDrawer(null)}>
-        {conflictsContent}
+        {typeof conflictsContent === 'function' ? conflictsContent(() => setDrawer(null)) : conflictsContent}
       </WorkspaceDrawer>
       <WorkspaceDrawer open={drawer === 'preview'} title="Printable preview" wide onClose={() => setDrawer(null)}>
         {previewContent}

@@ -33,6 +33,7 @@ import {
   oddSteps,
   provincesTouch,
   richSegments,
+  roundResult,
   PROVINCE_CODES,
   TOUCH_MIN,
   anchorsBefore,
@@ -575,6 +576,14 @@ test('the emphasis in a question is parsed, never injected', () => {
       assert.ok(set.q.includes(seg.text), `${set.id}: "${seg.text}" is not text from the question`)
     }
   }
+})
+
+test('a finished round reports its misses and accuracy, not just its score', () => {
+  const saved = roundResult({ game: { id: 'g' }, score: 300, solved: 6, misses: 2, peakCombo: 4, timeSpent: 31.6 })
+  assert.deepEqual(saved, {
+    game: { id: 'g' }, score: 300, correct: 6, wrong: 2, accuracy: 75, bestStreak: 4, timeSpent: 31,
+  })
+  assert.equal(roundResult({ solved: 0, misses: 0 }).accuracy, 0, 'an untouched round is not NaN')
 })
 
 if (failures > 0) {

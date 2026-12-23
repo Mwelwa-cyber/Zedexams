@@ -220,8 +220,11 @@ function teardownPostHog() {
   // first time a new switch is added to it.
   applyPolicy(posthogInstance, MINIMISED_POLICY)
   try {
-    posthogInstance.opt_out_capturing()
+    // reset() FIRST: it also clears the SDK's stored consent, so called after
+    // opt_out_capturing() it switched capturing back on and pageviews and
+    // clicks kept being sent after a decline.
     posthogInstance.reset()
+    posthogInstance.opt_out_capturing()
   } catch (err) {
     console.warn('[analytics] teardown failed', err)
   }
@@ -297,6 +300,9 @@ export function resetAnalytics() {
   try { posthogInstance.reset() } catch (err) {
     console.warn('[analytics] reset failed', err)
   }
+  // reset() clears every super-property, $geoip_disable included, so the policy
+  // is applied again for whoever uses the device next.
+  applyPolicy(posthogInstance, activePolicy)
 }
 
 /**

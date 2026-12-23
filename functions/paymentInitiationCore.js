@@ -52,7 +52,9 @@ const UNKNOWN_LENCO_STATUS = "unknown";
 // missing lencoStatus means the winning request is still mid-initiation
 // (doc created in the lock transaction, Lenco call in flight) — the
 // concurrent loser must reuse it and poll, NOT start a second collection.
-const REUSABLE_LENCO_STATUSES = new Set(["pending", "otp-required"]);
+// "pay-offline" belongs here too: the buyer approves it themselves from their
+// mobile-money menu, so it is exactly as live as a pushed prompt.
+const REUSABLE_LENCO_STATUSES = new Set(["pending", "otp-required", "pay-offline"]);
 
 function toMillis(value) {
   if (!value) return null;
@@ -161,6 +163,12 @@ function decideLockedInitiation({
   const ageMs = nowMs - created;
   const lencoStatus = String(d.lencoStatus || "pending");
 
+  // Collected, but for the wrong amount, so the access was withheld. The money
+  // IS gone: ask Lenco again (which re-checks it) rather than charge twice.
+  if (d.status === "amount_mismatch" && ageMs <= verifyWindowMs) {
+    return {action: "verify", payment: existing};
+  }
+
   // Long past → the prompt has certainly lapsed; a fresh attempt is fine.
   if (ageMs > verifyWindowMs) return CREATE;
 
@@ -190,7 +198,14 @@ function decideLockedInitiation({
     return {action: "reuse-pending", payment: existing};
   }
 
-  // Failed / declined / anything else → a retry is a legitimate new attempt.
+  // Still pending under a Lenco status this code does not know (or one Lenco
+  // already calls successful that has not been activated yet) → the money may
+  // be moving. Ask Lenco; never start a second collection beside it.
+  if (d.status === "pending" && lencoStatus !== "failed") {
+    return {action: "verify", payment: existing};
+  }
+
+  // Failed / declined → a retry is a legitimate new attempt.
   return CREATE;
 }
 
@@ -246,6 +261,15 @@ function statusLookupMessage({freshMessage, currentStatus, persistedStatus, pers
   return null;
 }
 
+// What a buyer reads when Lenco has their money but the access is not on. Both
+// say not to pay again, because that is the mistake this moment invites.
+const PAID_NOT_ACTIVE_MESSAGE =
+  "We received your payment and are turning on your access. This can take a few minutes. " +
+  "You do not need to pay again.";
+const PAID_NEEDS_SUPPORT_MESSAGE =
+  "We received your payment, but the amount did not match the price, so your access is not on yet. " +
+  "Please contact support. Do not pay again.";
+
 const DUPLICATE_CHARGE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -289,6 +313,8 @@ module.exports = {
   UNKNOWN_LENCO_STATUS,
   DUPLICATE_CHARGE_WINDOW_MS,
   PAY_OFFLINE_STATUS,
+  PAID_NOT_ACTIVE_MESSAGE,
+  PAID_NEEDS_SUPPORT_MESSAGE,
   isAmbiguousInitiationError,
   classifyStatusCheck,
   findPossibleDuplicateCharges,

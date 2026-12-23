@@ -31,7 +31,7 @@ const {assertVerifiedAuth} = require("../authGuard");
 const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {getUserRole, isStaffRole} = require("../aiService");
-const {assertAndIncrement} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration} = require("./usageMeter");
 const {callOpenAIImage} = require("../openaiClient");
 
 // Image providers the callable knows how to route to. These are request-time
@@ -339,7 +339,7 @@ function createGenerateDiagram(openaiApiKeySecret) {
       // teacher AI tools. Tracked under the `diagram` tool key (added in
       // usageMeter.js PLAN_LIMITS). All providers count against the same
       // bucket — teachers shouldn't get double quota for picking a style.
-      await assertAndIncrement(uid, "diagram");
+      const usage = await assertAndIncrement(uid, "diagram");
 
       const openaiKey = openaiApiKeySecret
         ? (openaiApiKeySecret.value() || process.env.OPENAI_API_KEY || "")
@@ -347,6 +347,12 @@ function createGenerateDiagram(openaiApiKeySecret) {
       try {
         return await runGenerateDiagram({uid, rawInputs: request.data, openaiKey});
       } catch (err) {
+        // No picture reached the teacher, so the slot goes back.
+        try {
+          await refundGeneration(uid, usage, "diagram");
+        } catch (refundErr) {
+          console.error("generateDiagram refund failed", {uid, err: refundErr});
+        }
         // Re-throw HttpsError so the client gets the structured code/message.
         // Any other thrown value would otherwise be coerced by the Functions
         // runtime into a bare {code:'internal', message:'INTERNAL'} payload,

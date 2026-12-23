@@ -59,6 +59,10 @@ ok(!/(^|[\s,}])\.studio-v2 button\s*\{/.test(studioCss),
     'the reset still resets padding and background for the studio’s own bare buttons')
 }
 
+// The chosen option of a segmented control is dark in Night, where the ink is near-white.
+ok(/\[data-theme='night'\] \.studio-v2 \.sv-seg-btn\.on\s*\{\s*background:\s*#[0-5]/.test(studioCss),
+  'Night gives the chosen segment a dark fill')
+
 // 2 ── page setup rows ────────────────────────────────────────────────────
 {
   const body = ruleBody(studioCss, '\\.studio-v2 \\.sv-row-2')

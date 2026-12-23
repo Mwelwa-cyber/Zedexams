@@ -260,6 +260,15 @@ export const AGENTS = [
   },
 ]
 
+// Agents nothing on the server can pause: they run on GitHub, in a Claude Code
+// session, or only when a person presses a button. Every other agent checks
+// agentControl/{id}.paused before it works, so only those get a Pause button.
+const NOT_PAUSABLE = new Set(['rex', 'ledger', 'mendi', 'dawn', 'vex'])
+
+export function isAgentPausable(agentId) {
+  return !NOT_PAUSABLE.has(agentId)
+}
+
 export const AGENTS_BY_ID = Object.fromEntries(AGENTS.map(a => [a.id, a]))
 
 export const JOB_STATUSES = [

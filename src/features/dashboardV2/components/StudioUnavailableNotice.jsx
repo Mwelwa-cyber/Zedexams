@@ -29,7 +29,7 @@ export default function StudioUnavailableNotice() {
   return (
     <div
       role="status"
-      className="mx-auto flex w-full max-w-4xl items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3"
+      className="mx-auto flex w-full max-w-4xl items-center gap-3 rounded-2xl border border-slate-200 soft-tint-slate px-4 py-3"
     >
       <p className="min-w-0 flex-1 text-sm text-slate-700">{notice}</p>
       <button

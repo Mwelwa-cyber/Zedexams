@@ -112,6 +112,46 @@ async function test(name, fn) {
     assert.strictEqual(buf.slice(0, 2).toString("ascii"), "PK");
   });
 
+  await test("a picture keeps its shape in Word", async () => {
+    const {imagePixelSize, fitImage} = require("./imageSize");
+    const png = Buffer.alloc(24);
+    png.set([0x89, 0x50]); png.writeUInt32BE(800, 16); png.writeUInt32BE(1600, 20);
+    assert.deepStrictEqual(imagePixelSize(png), {width: 800, height: 1600});
+    assert.deepStrictEqual(fitImage(imagePixelSize(png), 360), {width: 180, height: 360});
+    // JPEG: an APP0 segment, then the frame header.
+    const jpg = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0, 0xFF, 0xC0, 0, 17, 8, 0x01, 0x90, 0x01, 0x90, 3, 0, 0]);
+    assert.deepStrictEqual(imagePixelSize(jpg), {width: 400, height: 400});
+    assert.deepStrictEqual(fitImage({width: 100, height: 50}, 360), {width: 100, height: 50});
+    assert.strictEqual(imagePixelSize(Buffer.from("nope")), null);
+  });
+
+  await test("only our own bucket is read with the server's own access", async () => {
+    const {fetchImages} = require("./imageFetch");
+    const read = [];
+    const storage = {bucket: (name = "examsprepzambia.firebasestorage.app") => ({name, file: (path) => ({
+      async getMetadata() { return [{size: path === "big.png" ? 99e6 : 3}]; },
+      async download() { read.push(`${name}/${path}`); return [Buffer.from("png")]; },
+    })})};
+    const url = (bucket, path) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${path}?alt=media`;
+    const realFetch = global.fetch;
+    const fetched = [];
+    global.fetch = async (u) => { fetched.push(u); throw new Error("offline"); };
+    try {
+      const own = url("examsprepzambia.firebasestorage.app", "a.png");
+      const out = await fetchImages([own, url("examsprepzambia.firebasestorage.app", "big.png"),
+        url("someone-else", "b.png"), "http://169.254.169.254/x", "https://evil.example.com/x.png"], storage);
+      assert.deepStrictEqual(Object.keys(out), [own]);
+      assert.deepStrictEqual(read, ["examsprepzambia.firebasestorage.app/a.png"]);
+      assert.deepStrictEqual(fetched, [url("someone-else", "b.png")]);
+    } finally { global.fetch = realFetch; }
+  });
+
+  await test("a document saved as a JSON string prints its text, not its JSON", () => {
+    const text = JSON.stringify({type: "doc", content: [{type: "paragraph", content: [{type: "text", text: "Name a shape."}]}]});
+    const m = buildServerPaperModel(assessment, [{order: 1, type: "short_answer", text, marks: 1}], "paper");
+    assert.strictEqual(m.blocks.find((b) => b.kind === "question").text, "Name a shape.");
+  });
+
   // ── PDF ────────────────────────────────────────────────────
   await test("PDF buffer is a valid non-empty PDF (%PDF header)", async () => {
     const buf = await buildAssessmentPdfBuffer(assessment, questions, {mode: "paper"});

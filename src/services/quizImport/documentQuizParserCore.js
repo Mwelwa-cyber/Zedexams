@@ -38,14 +38,19 @@ const SUBJECTS = (() => {
   return out.sort((a, b) => b.label.length - a.label.length)
 })()
 
-const QUESTION_RE = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[).:-]\s*(.+)$/i
+// "." ":" and "-" straight before another digit belong to a number, not to a
+// question: "12.5 kg of maize", "5:30 in the morning", "10-15 learners".
+const QUESTION_RE = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s*(?:\)|[.:-](?!\d))\s*(.+)$/i
 const QUESTION_NO_PUNCT_RE = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s+(.+\?)$/i
 const OPTION_RE = /^(?:\(([A-Da-d])\)|([A-Da-d])\s*[).:-])\s*(.+)$/
 const OPTION_LABEL_RE = /(^|\s)(?:\(([A-Da-d])\)|([A-Da-d])\s*[).:-])\s*/g
 const ANSWER_RE = /^(?:answer|correct answer|ans|key)\s*[:-]\s*(.+)$/i
 const EXPLANATION_RE = /^(?:explanation|reason|because)\s*[:-]\s*(.+)$/i
 const IMAGE_HINT_RE = /\b(diagram|figure|picture|image|graph|chart|map|shown|label|observe|study the|look at)\b/i
-const ANSWER_KEY_HEADING_RE = /^(answers\b|(?:quick\s+)?answer\s+key|memorandum|marking scheme)\b/i
+// "Answers" counts only as a heading (alone, "Answers to Section A", "Answers:",
+// "Answers 1. B 2. C"), never as the first word of a sentence such as
+// "Answers must be written in ink."
+const ANSWER_KEY_HEADING_RE = /^(?:answers(?=\s*(?:$|[:–—([-]|\.\s*$|\d{1,3}\s*[).:-]?\s*(?:[A-D]|true|false)\b|(?:to|for|and|key|only|section|part|paper|grade|form)\b(?!.*\b(?:must|should|shall|will|can|may|is|are|be)\b)))|(?:(?:quick\s+)?answer\s+key|memorandum|marking scheme)\b)/i
 const ANSWER_KEY_PAIR_RE = /(?:^|\s)(\d{1,3})\s*[).:-]?\s*(?:answer\s*)?([A-D]|true|false)\b/gi
 const SECTION_HEADING_RE = /^(?:spelling bee\b|elimination round\b|category\b|words\b|easy round\b|average level\b|round\s+\d+\b|tie[-\s]?breakers?\b|extra words?\b|oral recitation\b)/i
 const PARA_ORDER_INSTRUCTION_RE = /each question has four paragraphs|sentences in the best order|choose the paragraph which has the sentences/i
@@ -665,7 +670,7 @@ function stripInstructionPrefix(text) {
 
 function optionOnlyQuestionMatch(line) {
   const text = cleanImportedText(line)
-  const match = text.match(/^(\d{1,3})\s*[).:-]\s*(.+)$/)
+  const match = text.match(/^(\d{1,3})\s*(?:\)|[.:-](?!\d))\s*(.+)$/)
   if (!match) return null
 
   const optionText = cleanImportedText(match[2])
@@ -834,7 +839,22 @@ function extractAnswerKey(blocks) {
 function parseAnswerIndex(rawAnswer, options, sourceOptions = options) {
   const answer = cleanImportedText(rawAnswer)
   if (!answer) return null
-  const letter = answer.match(/^[A-D]/i)?.[0]?.toUpperCase()
+  const normalized = answer.toLowerCase()
+  const label = answer.match(/^\(?([A-D])(?![A-Za-z])\)?/i)
+  const isLoneLabel = Boolean(label) && /^[\s).:-]*$/.test(answer.slice(label[0].length))
+  // The option's own words win over a letter: "Dog", "Copper" and "a goat" start
+  // with one without being one. A letter on its own is always the label.
+  if (!isLoneLabel) {
+    const exactIndex = options.findIndex(option => cleanImportedText(option).toLowerCase() === normalized)
+    if (exactIndex >= 0) return exactIndex
+    // "A goat" for the option "Goat": the A is a word here, not a label.
+    const afterArticle = normalized.match(/^an?\s+(.+)$/)?.[1]
+    const articleIndex = afterArticle
+      ? options.findIndex(option => cleanImportedText(option).toLowerCase() === afterArticle)
+      : -1
+    if (articleIndex >= 0) return articleIndex
+  }
+  const letter = label?.[1]?.toUpperCase()
   if (letter) {
     const origIndex = letter.charCodeAt(0) - 65
     const optText = origIndex >= 0 && origIndex < sourceOptions.length
@@ -846,13 +866,10 @@ function parseAnswerIndex(rawAnswer, options, sourceOptions = options) {
     }
     return null
   }
-  const normalized = answer.toLowerCase()
-  const exactIndex = options.findIndex(option => cleanImportedText(option).toLowerCase() === normalized)
-  if (exactIndex >= 0) return exactIndex
-  const containedIndex = options.findIndex(option =>
-    cleanImportedText(option).toLowerCase().includes(normalized) ||
-    normalized.includes(cleanImportedText(option).toLowerCase()),
-  )
+  const containedIndex = options.findIndex(option => {
+    const optionText = cleanImportedText(option).toLowerCase()
+    return Boolean(optionText) && (optionText.includes(normalized) || normalized.includes(optionText))
+  })
   return containedIndex >= 0 ? containedIndex : null
 }
 
@@ -867,6 +884,8 @@ function explanationFromAnswerRaw(rawAnswer, sourceOptions = []) {
   // Require a lone leading letter (not a word like "Dangerous").
   const letterMatch = answer.match(/^([A-Da-d])(?![A-Za-z])/)
   if (!letterMatch) return ''
+  // The whole answer is an option's own words ("A goat"), so no reason follows.
+  if (sourceOptions.some(option => cleanImportedText(option).toLowerCase() === answer.toLowerCase())) return ''
   let rest = answer.slice(1).replace(/^[\s).:–—-]+/, '')
   const origIndex = letterMatch[1].toUpperCase().charCodeAt(0) - 65
   const optText = origIndex >= 0 && origIndex < sourceOptions.length
@@ -968,7 +987,11 @@ function questionFromCurrent(current, answerKey = new Map()) {
   if (type === 'mcq' && options.length < 4) reviewNotes.push('Multiple-choice question has fewer than four options.')
   if (current.tableFlattened) reviewNotes.push('Question may have come from a flattened table.')
 
-  const marksMatch = text.match(/\[?\(?(\d{1,2})\s*marks?\)?\]?/i)
+  // The marks a question carries are in brackets, on a line of their own, or
+  // after the end of its last sentence. "Mary got 15 marks" is part of the sum.
+  const marksMatch = text.match(/[[(]\s*(?:total\s*:?\s*)?(\d{1,2})\s*marks?\s*[\])]/i)
+    || current.textParts.map(part => cleanImportedText(part).match(/^(\d{1,2})\s*marks?\.?$/i)).find(Boolean)
+    || text.match(/[.?!:;)]\s*(\d{1,2})\s*marks?\.?$/i)
 
   // Build the optionMedia payload only for MCQ-style questions, and only if
   // at least one option carries an image. The editor's pre-publish checklist
@@ -1421,7 +1444,7 @@ function buildParaOrderBlocks(lineObjects, instruction) {
 
 function normalizeOptionOnlyQuestionBlock(block, instruction) {
   const text = cleanImportedText(String(block.text || '').replace(/\n+/g, ' '))
-  const match = text.match(/^(\d{1,3})\s*[).:-]\s*(.+)$/)
+  const match = text.match(/^(\d{1,3})\s*(?:\)|[.:-](?!\d))\s*(.+)$/)
   if (!match) return null
 
   const optionSegments = extractOptionSegments(cleanImportedText(match[2]))
@@ -1846,7 +1869,9 @@ function parseQuestionsFromBlocks(blocks, warnings) {
       if (ANSWER_KEY_HEADING_RE.test(line)) {
         finalizeComprehension()
         finalizeStandaloneQuestion()
-        inAnswerKey = true
+        // A key follows its questions. Before the first one, a line like this is
+        // part of the cover, and must not swallow the paper.
+        inAnswerKey = questions.length > 0
         sharedInstruction = ''
         numberStemInstruction = ''
         currentPartTitle = ''
@@ -2558,7 +2583,26 @@ function questionContentKey(question) {
   const options = (Array.isArray(question?.options) ? question.options : [])
     .map(opt => cleanImportedText(opt).toLowerCase())
     .join('␟')
-  return `${question?.type || ''}␟${text}␟${options}`
+  // Same words, different picture is a different question ("Name the part
+  // shown."), so the pictures are part of the key.
+  const pictures = [
+    question?.imageAssetId || '',
+    ...(Array.isArray(question?.optionMedia) ? question.optionMedia : []).map(slot => slot?.imageAssetId || ''),
+  ].join('␟')
+  return `${question?.type || ''}␟${text}␟${options}␟${pictures}`
+}
+
+// Same content is a repeat only when the numbers do not say otherwise: "3. Name
+// the animal" and "4. Name the animal" are two questions on the paper.
+function isRepeatedContent(seenContent, contentKey, number) {
+  const numbers = seenContent.get(contentKey)
+  if (!numbers) return false
+  return !number || numbers.has('') || numbers.has(number)
+}
+
+function rememberContent(seenContent, contentKey, number) {
+  if (!seenContent.has(contentKey)) seenContent.set(contentKey, new Set())
+  seenContent.get(contentKey).add(number)
 }
 
 // A standalone "question" whose entire stem is just an option letter (A–D) or
@@ -2586,17 +2630,17 @@ function questionCompleteness(question) {
 
 function dedupeSubQuestions(subQuestions, onRemove) {
   const out = []
-  const seenContent = new Set()
+  const seenContent = new Map()
   const seenNumber = new Set()
   subQuestions.forEach(sub => {
     if (isAnswerKeyFragment(sub)) { onRemove(); return }
     const contentKey = questionContentKey(sub)
-    if (seenContent.has(contentKey)) { onRemove(); return }
     const number = sub?.sourceQuestionNumber
     const hasNumber = number != null && number !== ''
+    if (isRepeatedContent(seenContent, contentKey, hasNumber ? String(number) : '')) { onRemove(); return }
     if (hasNumber && seenNumber.has(String(number))) { onRemove(); return }
     out.push(sub)
-    seenContent.add(contentKey)
+    rememberContent(seenContent, contentKey, hasNumber ? String(number) : '')
     if (hasNumber) seenNumber.add(String(number))
   })
   return out
@@ -2604,7 +2648,8 @@ function dedupeSubQuestions(subQuestions, onRemove) {
 
 // Collapse questions the document repeated. Two independent signals mark a
 // duplicate, both scoped so legitimately distinct questions are never merged:
-//   1. Identical normalised content (stem + options + type).
+//   1. Identical normalised content (stem + options + type + pictures), unless
+//      both copies carry a source number and the numbers differ.
 //   2. The same source question number inside the same Part. A real paper
 //      numbers each Part once (the parts test asserts 1..60 are unique), so a
 //      repeated `Q12` in one Part is always a double-detection; numbering that
@@ -2614,7 +2659,7 @@ function dedupeSubQuestions(subQuestions, onRemove) {
 function dedupeImportedQuestions(questions) {
   let removed = 0
   const out = []
-  const seenContent = new Set()
+  const seenContent = new Map()
   const indexByNumberKey = new Map()
 
   questions.forEach(question => {
@@ -2627,9 +2672,10 @@ function dedupeImportedQuestions(questions) {
     if (isAnswerKeyFragment(question)) { removed += 1; return }
 
     const contentKey = questionContentKey(question)
-    if (seenContent.has(contentKey)) { removed += 1; return }
-
     const number = question?.sourceQuestionNumber
+    const numberText = number != null && number !== '' ? String(number) : ''
+    if (isRepeatedContent(seenContent, contentKey, numberText)) { removed += 1; return }
+
     const numberKey = number != null && number !== ''
       ? `${question.partTitle || ''}␟${number}`
       : null
@@ -2642,14 +2688,14 @@ function dedupeImportedQuestions(questions) {
       if (questionCompleteness(question) > questionCompleteness(existing)) {
         seenContent.delete(questionContentKey(existing))
         out[existingIndex] = question
-        seenContent.add(contentKey)
+        rememberContent(seenContent, contentKey, numberText)
       }
       removed += 1
       return
     }
 
     out.push(question)
-    seenContent.add(contentKey)
+    rememberContent(seenContent, contentKey, numberText)
     if (numberKey) indexByNumberKey.set(numberKey, out.length - 1)
   })
 

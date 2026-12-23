@@ -8,6 +8,8 @@ import {
 } from 'firebase/auth'
 import app, { auth } from '../firebase/config'
 import { pickReauthMethod } from './accountReauth'
+import { isNativePlatform } from './runtime'
+import { getNativeGoogleCredential } from './nativeGoogleCredential'
 import { beginAccountDeletion, endAccountDeletion } from './accountDeletionState'
 
 const functions = getFunctions(app, 'us-central1')
@@ -37,7 +39,7 @@ export function currentReauthMethod(user = auth.currentUser) {
  * stolen/persisted session must not be able to silently purge an account).
  *
  * Password accounts re-enter their password; federated accounts re-auth via a
- * provider popup. After a successful re-auth the token is force-refreshed so
+ * provider popup (the native Google sheet in the Android app). After a successful re-auth the token is force-refreshed so
  * the very next callable sends the new `auth_time`.
  *
  * Throws a Firebase auth error (e.g. `auth/wrong-password`,
@@ -63,12 +65,13 @@ export async function reauthenticateForAccountDeletion({ password } = {}) {
     }
     const credential = EmailAuthProvider.credential(user.email, password)
     await reauthenticateWithCredential(user, credential)
+  } else if (isNativePlatform()) {
+    // Federated account (Google) in the Android app. A popup throws in its
+    // WebView every time, so the native Google sheet gives the credential, as
+    // it does at sign-in.
+    await reauthenticateWithCredential(user, await getNativeGoogleCredential())
   } else {
-    // Federated account (Google). Popups don't work inside the native Android
-    // WebView; there `reauthenticateWithPopup` throws
-    // auth/operation-not-supported-in-this-environment, which the UI surfaces
-    // as "sign out and sign in again, then try once more" (a fresh sign-in
-    // also refreshes auth_time).
+    // Federated account (Google), in a browser.
     await reauthenticateWithPopup(user, new GoogleAuthProvider())
   }
 

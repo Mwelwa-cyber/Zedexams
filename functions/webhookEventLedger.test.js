@@ -135,7 +135,7 @@ console.log("\nwebhookEventLedger — claim against a fake Firestore");
     return origLoad.call(this, request, ...rest);
   };
   delete require.cache[require.resolve("./webhookEventLedger")];
-  const {claimWebhookEvent, COLLECTION} = require("./webhookEventLedger");
+  const {claimWebhookEvent, releaseWebhookEvent, COLLECTION} = require("./webhookEventLedger");
 
   // A fake Firestore whose create() throws ALREADY_EXISTS the second time,
   // exactly as the real one does.
@@ -145,7 +145,7 @@ console.log("\nwebhookEventLedger — claim against a fake Firestore");
     return {
       written,
       collection: (name) => ({
-        doc: (id) => ({__collection: name, __id: id}),
+        doc: (id) => ({__collection: name, __id: id, delete: async () => { seen.delete(id); }}),
       }),
       runTransaction: async (fn) => fn({
         create: (ref, data) => {
@@ -182,6 +182,20 @@ console.log("\nwebhookEventLedger — claim against a fake Firestore");
     const b = await claimWebhookEvent({db, provider: PROVIDERS.LENCO, parts: success});
     ok("pending then successful BOTH process — a paid buyer is never stranded",
         a.shouldProcess && b.shouldProcess);
+  }
+
+  {
+    // Processing FAILED, so the caller answers 500 and the provider retries.
+    const db = fakeDb();
+    const parts = ["pay_1", "collection.successful", "successful"];
+    const first = await claimWebhookEvent({db, provider: PROVIDERS.LENCO, parts});
+    ok("a failed delivery's claim can be released", await releaseWebhookEvent({db, key: first.key}) === true);
+    const retry = await claimWebhookEvent({db, provider: PROVIDERS.LENCO, parts});
+    ok("…so the retry is processed instead of being called a duplicate",
+        retry.outcome === "claimed" && retry.shouldProcess === true);
+    const down = {collection: () => ({doc: () => ({delete: async () => { throw new Error("down"); }})})};
+    ok("a release that fails never throws", await releaseWebhookEvent({db: down, key: "k"}) === false);
+    ok("nothing to release is a no-op", await releaseWebhookEvent({db: down, key: null}) === false);
   }
 
   {

@@ -90,6 +90,8 @@ export async function suggestAnswer({ type, text, options, wordBank, unit, toler
       routedTo: data.routedTo || 'claude-haiku',
     }
   } catch (error) {
-    throw new Error(messageFromError(error))
+    // The code travels too: useAiOperationLock reads it to tell a definite
+    // refusal from a dropped connection.
+    throw Object.assign(new Error(messageFromError(error)), { code: error?.code })
   }
 }

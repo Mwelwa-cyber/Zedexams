@@ -47,8 +47,7 @@ import ClassListTable, { updatedLabel } from './ClassListTable'
 import ClassListMobileList from './ClassListMobileList'
 import LearnerFormDialog from './LearnerFormDialog'
 import { NewLearnerSyncModal } from '../../register'
-import { isNativePlatform } from '../../../utils/runtime'
-import { saveBlob } from '../../../utils/saveBlob'
+import { downloadCsv } from '../services/classListDownload'
 import {
   AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste,
   Download, Filter, Plus, Search, Upload, UserMinus, Users, X,
@@ -67,25 +66,6 @@ function relativeTime(date) {
 export function classListFileName(className) {
   const safe = String(className ?? '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
   return `${safe || 'Class'} class list.csv`
-}
-
-function downloadCsv(fileName, csv) {
-  // The BOM makes Excel read names with accents correctly.
-  const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' })
-  // The Android app's WebView ignores a link-click download, so the file
-  // never reached the phone. saveBlob writes it into the phone's Downloads.
-  if (isNativePlatform()) return saveBlob(blob, fileName)
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  // Released a moment later: some browsers start reading the file after the
-  // click returns, and an at-once release can cancel the download.
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-  return Promise.resolve()
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

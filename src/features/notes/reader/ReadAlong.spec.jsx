@@ -579,3 +579,21 @@ describe('Read from a purple word', () => {
     expect(screen.queryByTestId('read-from-here')).toBeNull()
   })
 })
+
+describe('Listen paused before the sound starts', () => {
+  it('does not report a fault', async () => {
+    let stop
+    playSpy.mockImplementation(() => new Promise((_, reject) => { stop = reject }))
+    renderEngine({ reading: READING })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { stop(Object.assign(new Error('interrupted by pause()'), { name: 'AbortError' })) })
+    expect(screen.queryByText(/could not play/i)).toBeNull()
+  })
+
+  it('still reports a sound that cannot play', async () => {
+    playSpy.mockImplementation(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotSupportedError' })))
+    renderEngine({ reading: READING })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(screen.getByText(/could not play/i)).toBeInTheDocument()
+  })
+})

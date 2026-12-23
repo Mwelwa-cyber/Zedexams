@@ -1,4 +1,8 @@
 name: Deploy Firebase
+# Deploy Hosting reads this title to tell a manual run of everything from one
+# that deployed a single part (scripts/deploy/hostingFirebaseWait.js). Empty on
+# a push, where GitHub shows the commit title as usual.
+run-name: "${{ github.event_name == 'workflow_dispatch' && (inputs.functions != '' && 'Deploy Firebase (manual, named functions)' || format('Deploy Firebase (manual, target {0})', inputs.target)) || '' }}"
 
 # Runs automatically on every push to main that touches any Firebase-related
 # file. Also supports manual runs from the Actions tab (workflow_dispatch).

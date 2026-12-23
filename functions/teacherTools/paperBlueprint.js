@@ -171,6 +171,27 @@ function normalizeWeights(weights, allowedKeys) {
 }
 
 /**
+ * A topic or sub-topic name reduced to what identifies it, so "5.1 Fractions"
+ * and "fractions" are the same topic: the syllabus numbering, case and spacing
+ * all drift between the picker and the stored module.
+ */
+function nameKey(value) {
+  return String(value || "").trim().toLowerCase()
+      .replace(/^\d+(?:\.\d+)+\.?\s+|^\d+[.)]\s+/, "")
+      .replace(/\s+/g, " ");
+}
+
+/** Look a topic up in a map keyed by topic name, exactly first. */
+function forTopic(map, topic) {
+  const direct = (map || {})[topic];
+  if (Array.isArray(direct)) return direct;
+  const want = nameKey(topic);
+  if (!want) return [];
+  const key = Object.keys(map || {}).find((k) => nameKey(k) === want);
+  return key && Array.isArray(map[key]) ? map[key] : [];
+}
+
+/**
  * Build the blueprint.
  *
  * @param {object} input
@@ -189,6 +210,8 @@ function normalizeWeights(weights, allowedKeys) {
  * @param {object} input.outcomesByTopic topic → learning outcomes from the
  *   verified curriculum module. Missing/empty is fine — an item simply carries
  *   no outcome rather than an invented one.
+ * @param {object} input.subtopicsByTopic topic → its own sub-topics, from the
+ *   same module. Only needed when the paper covers more than one topic.
  * @param {string[]} input.competencies  curriculum strands to cover
  * @param {object} input.difficultyMix   optional teacher override
  * @returns {object} the blueprint
@@ -199,7 +222,7 @@ function buildPaperBlueprint(input = {}) {
     assessmentType = "topic_test", totalMarks = 20, durationMinutes = 40,
     topics = [], subtopics = [], activityTypes = [],
     band = null, paperStructure = [], outcomesByTopic = {},
-    competencies = [], difficultyMix = null,
+    subtopicsByTopic = {}, competencies = [], difficultyMix = null,
   } = input;
 
   const warnings = [];
@@ -339,6 +362,19 @@ function buildPaperBlueprint(input = {}) {
   let itemIndex = 0;
   let number = 0;
   const subtopicCursor = {};
+  // The studio sends one flat list of sub-topics for all the chosen topics. A
+  // slot may only carry one that belongs to ITS topic: "topic: Fractions ·
+  // sub-topic: The digestive system" is an impossible question. With several
+  // topics a sub-topic whose owner is unknown is therefore left off the slots.
+  const subtopicsFor = {};
+  for (const topic of topicList) {
+    if (topicList.length === 1) {
+      subtopicsFor[topic] = subtopicList;
+      continue;
+    }
+    const owned = new Set(forTopic(subtopicsByTopic, topic).map(nameKey));
+    subtopicsFor[topic] = subtopicList.filter((s) => owned.has(nameKey(s)));
+  }
 
   for (const section of sections) {
     const itemMarks = splitEvenly(section.marks, section.itemCount);
@@ -346,15 +382,14 @@ function buildPaperBlueprint(input = {}) {
     for (let i = 0; i < section.itemCount; i += 1) {
       const topic = topicList.length > 0 ?
         topicList[itemIndex % topicList.length] : "";
-      // Sub-topics are scoped to the paper as a whole (the studio collects them
-      // across every chosen topic), so they rotate independently.
       let subtopic = "";
-      if (subtopicList.length > 0) {
+      const topicSubtopics = topicList.length > 0 ? subtopicsFor[topic] : subtopicList;
+      if (topicSubtopics.length > 0) {
         const cursor = subtopicCursor[topic] || 0;
-        subtopic = subtopicList[cursor % subtopicList.length];
+        subtopic = topicSubtopics[cursor % topicSubtopics.length];
         subtopicCursor[topic] = cursor + 1;
       }
-      const outcomes = outcomesByTopic[topic] || [];
+      const outcomes = forTopic(outcomesByTopic, topic);
       const activity = section.activities[i % section.activities.length];
       const renderType = renderTypeFor(activity);
       number += 1;
@@ -569,8 +604,106 @@ function renderBlueprintDirective(blueprint) {
   return lines.join("\n");
 }
 
+const PICK_ONE_TYPES = new Set(["multiple_choice", "true_false"]);
+
+/**
+ * Give each question taken from the Master Bank a slot in the plan, and return
+ * the plan that is left for the model to write.
+ *
+ * The plan covers the whole paper, so without this the model was told to fill
+ * EVERY slot and the bank questions were then added on top: a 40-mark paper
+ * came back as 60. A bank question takes a slot only where it fits exactly
+ * (type, topic, marks); one that fits nowhere is not used. A pick-one question is
+ * simply worth what its slot says; a written answer keeps its own marks, because
+ * its marking guide is written for them. Every section keeps at least one slot for the model, so the paper it returns has every section.
+ *
+ * @param {object} blueprint
+ * @param {object[]} questions assessment-shaped bank questions
+ * @param {string[]} topics    parallel to `questions`; "" when unknown
+ * @returns {{placed: Array<{question: object, sectionIndex: number,
+ *   itemIndex: number}>, marks: number, remaining: object}}
+ */
+function assignSourcedToSlots(blueprint, questions, topics = []) {
+  const sections = (blueprint && blueprint.sections) || [];
+  const topicCount = ((blueprint && blueprint.topics) || []).length;
+  const taken = sections.map(() => new Set());
+  const placed = [];
+  (questions || []).forEach((question, i) => {
+    const topic = nameKey(topics[i]);
+    const sameTopic = (item) => {
+      if (topicCount < 2 || !topic) return true;
+      const slotTopic = nameKey(item.topic);
+      return !slotTopic || slotTopic.includes(topic) || topic.includes(slotTopic);
+    };
+    for (let s = 0; s < sections.length; s += 1) {
+      const items = sections[s].items || [];
+      if (taken[s].size >= items.length - 1) continue;
+      const itemIndex = items.findIndex((item, n) => !taken[s].has(n) &&
+        item.renderType === question.type &&
+        (PICK_ONE_TYPES.has(question.type) ||
+          Number(item.marks) === Number(question.marks)) &&
+        !item.figureRequired && sameTopic(item));
+      if (itemIndex === -1) continue;
+      taken[s].add(itemIndex);
+      placed.push({
+        question: {...question, marks: items[itemIndex].marks},
+        sectionIndex: s,
+        itemIndex,
+      });
+      return;
+    }
+  });
+
+  let number = 0;
+  const left = sections.map((section, s) => {
+    const items = (section.items || [])
+        .filter((_item, n) => !taken[s].has(n))
+        .map((item) => {
+          number += 1;
+          return {...item, id: `q${number}`, number};
+        });
+    return {
+      ...section,
+      items,
+      itemCount: items.length,
+      marks: items.reduce((sum, item) => sum + (Number(item.marks) || 0), 0),
+    };
+  });
+  return {
+    placed,
+    marks: placed.reduce((sum, p) => sum + (Number(p.question.marks) || 0), 0),
+    remaining: {
+      ...blueprint,
+      sections: left,
+      itemCount: number,
+      totalMarks: left.reduce((sum, section) => sum + section.marks, 0),
+    },
+  };
+}
+
+/**
+ * Put the placed bank questions back at their own positions in the sections the
+ * model returned, so question N on the paper is slot N of the plan — which is
+ * how rewriting one question finds its slot later. Returns null when the model
+ * did not return the planned sections; the caller then merges by type.
+ */
+function insertPlacedQuestions(sections, placed, blueprint) {
+  if (!Array.isArray(sections) || !blueprint ||
+    sections.length !== blueprint.sections.length) return null;
+  return sections.map((section, s) => {
+    const questions = Array.isArray(section && section.questions) ?
+      [...section.questions] : [];
+    placed.filter((p) => p.sectionIndex === s)
+        .sort((a, b) => a.itemIndex - b.itemIndex)
+        .forEach((p) => questions.splice(p.itemIndex, 0, p.question));
+    return {...section, questions};
+  });
+}
+
 module.exports = {
   BLUEPRINT_VERSION,
+  assignSourcedToSlots,
+  insertPlacedQuestions,
   buildPaperBlueprint,
   validateBlueprint,
   renderBlueprintDirective,

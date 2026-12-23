@@ -12,6 +12,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useOnlineNow } from '../../../hooks/useOnlineNow'
 import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
+import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 
 // The learner catalogue's grades, from the canonical model — a documented
 // FILTER on the one ladder (quizzes and lessons are authored for upper
@@ -79,6 +80,8 @@ export default function AdminLearners() {
 
   const [results, setResults] = useState([])
   const [resultsLoading, setResultsLoading] = useState(true)
+  const [resultsFailed, setResultsFailed] = useState(false)
+  const [resultsReload, setResultsReload] = useState(0)
   const loading = usersLoading || resultsLoading
 
   const [search, setSearch]   = useState('')
@@ -95,10 +98,17 @@ export default function AdminLearners() {
     getResultsInWindow(RESULTS_WINDOW).then((r) => {
       if (cancelled) return
       setResults(r)
+      setResultsFailed(false)
       setResultsLoading(false)
-    }).catch(() => { if (!cancelled) setResultsLoading(false) })
+    }).catch(() => {
+      if (cancelled) return
+      setResultsFailed(true)
+      setResultsLoading(false)
+      // "Has tests" and "no tests" cannot be answered without the results.
+      setStatusF(v => (v === 'active' || v === 'inactive' ? '' : v))
+    })
     return () => { cancelled = true }
-  }, [getResultsInWindow])
+  }, [getResultsInWindow, resultsReload])
 
   // Map: userId → { count, avg, best, weakest, last }
   const perLearner = useMemo(() => {
@@ -190,8 +200,8 @@ export default function AdminLearners() {
     const rows = learners.filter(l => {
       if (gradeF === 'none') { if (hasGrade(l)) return false }
       else if (gradeF && String(l.grade) !== gradeF) return false
-      if (statusF === 'premium' && !(l.isPremium || l.premium)) return false
-      if (statusF === 'free'    && (l.isPremium || l.premium))  return false
+      if (statusF === 'premium' && !hasPremiumAccess(l)) return false
+      if (statusF === 'free'    && hasPremiumAccess(l))  return false
       if (statusF === 'active'  && !perLearner[l.id]?.count)     return false
       if (statusF === 'inactive' && perLearner[l.id]?.count)     return false
       if (statusF === 'online'  && !online.onlineIds.has(l.id))  return false
@@ -246,9 +256,9 @@ export default function AdminLearners() {
         email: l.email || '',
         grade: l.grade ?? '',
         school: l.school || '',
-        plan: (l.isPremium || l.premium) ? 'premium' : 'free',
+        plan: hasPremiumAccess(l) ? 'premium' : 'free',
         registeredAt: fmtDate(l.createdAt),
-        testsWritten: agg.count || 0,
+        testsWritten: resultsFailed ? '' : (agg.count || 0),
         averageScore: agg.count ? `${agg.avg}%` : '',
         bestSubject: agg.best ? `${agg.best.subject} (${agg.best.avg}%)` : '',
       }
@@ -299,6 +309,19 @@ export default function AdminLearners() {
         />
       )}
 
+      {!loading && resultsFailed && (
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-3 text-xs font-bold">
+          Could not load test results, so test counts and averages are not shown.{' '}
+          <button
+            type="button"
+            onClick={() => { setResultsLoading(true); setResultsReload(n => n + 1) }}
+            className="underline"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
       {!loading && results.length >= RESULTS_WINDOW && (
         <div className="rounded-2xl border border-yellow-200 bg-yellow-50 text-yellow-800 p-3 text-xs font-bold">
           Test counts and averages use the most recent {RESULTS_WINDOW.toLocaleString()} results
@@ -312,11 +335,11 @@ export default function AdminLearners() {
           icon="👥" label="Total Learners" value={summary.totalLearners} color="green" loading={loading}
           hint={[!done ? 'Loaded so far' : '', summary.noGrade ? `${summary.noGrade} with no grade yet` : ''].filter(Boolean).join(' · ') || undefined}
         />
-        <StatCard icon="📝" label="Tests Written"    value={summary.totalTests}           color="blue"   loading={loading} />
+        <StatCard icon="📝" label="Tests Written"    value={resultsFailed ? '—' : summary.totalTests} color="blue"   loading={loading} hint="Last 90 days" />
         <StatCard icon="🔥" label="Most Attempted"   value={summary.mostAttempted}        color="orange" loading={loading} />
         <StatCard icon="🏆" label="Top Scorer"       value={summary.topScorer}            color="purple" loading={loading} />
-        <StatCard icon="📭" label="No Tests Yet"     value={summary.inactive}             color="yellow" loading={loading} />
-        <StatCard icon="⚠️" label="Below Expected"   value={summary.struggling}           color="red"    loading={loading} hint="Average under 50%, 2+ tests" />
+        <StatCard icon="📭" label="No Tests"         value={resultsFailed ? '—' : summary.inactive}   color="yellow" loading={loading} hint="Last 90 days" />
+        <StatCard icon="⚠️" label="Below Expected"   value={resultsFailed ? '—' : summary.struggling} color="red"    loading={loading} hint="Average under 50%, 2+ tests" />
       </div>
 
       {/* Filter bar */}
@@ -351,8 +374,8 @@ export default function AdminLearners() {
           >
             <option value="">All Status</option>
             <option value="online">Online now</option>
-            <option value="active">Active (has tests)</option>
-            <option value="inactive">No tests yet</option>
+            <option value="active" disabled={resultsFailed}>Has tests in the last 90 days</option>
+            <option value="inactive" disabled={resultsFailed}>No tests in the last 90 days</option>
             <option value="premium">Premium</option>
             <option value="free">Free</option>
           </select>
@@ -416,7 +439,7 @@ export default function AdminLearners() {
                 <tbody className="divide-y divide-gray-50">
                   {pageRows.map(l => {
                     const agg = perLearner[l.id] || {}
-                    const isPremium = Boolean(l.isPremium || l.premium)
+                    const isPremium = hasPremiumAccess(l)
                     return (
                       <tr key={l.id} className="hover:bg-gray-50 transition-colors">
                         <td className="px-4 py-3">
@@ -444,14 +467,14 @@ export default function AdminLearners() {
                             <Pill color={isPremium ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-600'}>
                               {isPremium ? '⭐ Premium' : 'Free'}
                             </Pill>
-                            {agg.count ? (
+                            {resultsFailed ? null : agg.count ? (
                               <Pill color="bg-blue-100 text-blue-700">Active</Pill>
                             ) : (
-                              <Pill color="bg-gray-100 text-gray-500">No tests</Pill>
+                              <Pill color="bg-gray-100 text-gray-500">No tests in 90 days</Pill>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-black text-gray-800">{agg.count || 0}</td>
+                        <td className="px-4 py-3 font-black text-gray-800">{resultsFailed ? '—' : (agg.count || 0)}</td>
                         <td className="px-4 py-3">
                           {agg.count ? (
                             <span className={`font-black ${pctColor(agg.avg)}`}>{agg.avg}%</span>

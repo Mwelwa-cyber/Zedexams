@@ -91,12 +91,19 @@ function resolveLearnerState(profile, now) {
   // Trial: only fires if a trial mechanism actually stamped the profile.
   // learnerTrialEndsAt is the opt-in learner free trial (functions/learnerTrial/).
   const trialExpiry = toDateValue(profile?.learnerTrialEndsAt ?? profile?.trialEndsAt ?? profile?.trialExpiry)
-  const onTrial =
+  const statusIsTrial =
     profile?.subscriptionStatus === 'trial' ||
     profile?.subscriptionStatus === 'trialing' ||
-    profile?.planType === 'trial' ||
-    (!!trialExpiry && trialExpiry > now)
+    profile?.planType === 'trial'
+  const onTrial = statusIsTrial || (!!trialExpiry && trialExpiry > now)
 
+  // Paid beats trial. A learner who buys during the free trial keeps a future
+  // trial date on the profile, and reading that first called them "Trial" (with
+  // the trial's end date) for the rest of it. A profile whose status IS the
+  // trial has no purchase behind its dates, so it stays a trial.
+  if (hasActiveFlag && !statusIsTrial && !!expiry && expiry > now) {
+    return { status: SUB_STATUS.PRO, planType, expiry }
+  }
   if (onTrial && !expired) {
     return { status: SUB_STATUS.TRIAL, planType: 'trial', expiry: trialExpiry || expiry }
   }

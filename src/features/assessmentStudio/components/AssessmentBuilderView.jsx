@@ -1,5 +1,6 @@
 import { useRef, useMemo } from 'react'
 import { hasOnlyEmptyStarterSection, orderPaperGroups } from '../../../utils/quizSections.js'
+import { sectionPartId } from '../lib/sectionPart.js'
 import { toEditableText } from './AssessmentQuestionEditors'
 import { MathsEditingProvider } from './MathsRichField.jsx'
 import { QUIZ_DOCUMENT_ACCEPT } from '../../../services/quizImport/documentQuizImporter'
@@ -291,7 +292,12 @@ export function BuilderView(props) {
             allParts={parts}
             questionNumbers={questionNumbers}
             questionIssues={questionIssues}
-            paperMeta={{ grade: form.grade, subject: form.subject, language: form.language, mcqAnswerChoiceCount: form.mcqAnswerChoiceCount }}
+            paperMeta={{
+              grade: form.grade, subject: form.subject, language: form.language,
+              framework: form.framework || '2023',
+              mcqAnswerChoiceCount: form.mcqAnswerChoiceCount,
+              allowPerQuestionChoiceCount: form.allowPerQuestionChoiceCount,
+            }}
             onAddBlock={onAddBlock}
             onEditQuestion={onEditQuestion}
             onMoveSection={onMoveSection}
@@ -329,7 +335,7 @@ export function BuilderView(props) {
               <Icon name="add" size={15} /> Add another question
             </button>
           )}
-          <button type="button" className="sv-add-row-other" onClick={() => onAddBlock(sections.length - 1)}>
+          <button type="button" className="sv-add-row-other" onClick={() => onAddBlock(lastBlockIndex, sectionPartId(sections[lastBlockIndex]))}>
             Add a different block
           </button>
         </div>
@@ -480,7 +486,7 @@ export function BuilderGroup({ group, groupIndex = 0, groupCount = 1, allParts, 
         />
       ))}
 
-      <AddHere onAdd={() => onAddBlock(group.members.length ? group.members[group.members.length - 1].index : null)} />
+      <AddHere onAdd={() => onAddBlock(group.members.length ? group.members[group.members.length - 1].index : null, group.part?.id ?? null)} />
     </>
   )
 }
@@ -510,7 +516,14 @@ export function SectionMarksControls({ part, partMarks, onUpdatePart }) {
         <span className="sv-section-setting-label">Marks</span>
         <select
           value={mode}
-          onChange={(e) => onUpdatePart(part.id, 'marksMode', e.target.value)}
+          onChange={(e) => {
+            onUpdatePart(part.id, 'marksMode', e.target.value)
+            // Store the 1 the box starts on, or the paper keeps each
+            // question's own marks while the box says otherwise.
+            if (e.target.value === 'uniform' && part.marksPerQuestion == null) {
+              onUpdatePart(part.id, 'marksPerQuestion', 1)
+            }
+          }}
           aria-label="How this section awards marks"
         >
           <option value="individual">Set marks individually</option>
@@ -523,8 +536,10 @@ export function SectionMarksControls({ part, partMarks, onUpdatePart }) {
               type="number"
               min="0"
               step="0.5"
-              value={part.marksPerQuestion ?? 1}
-              onChange={(e) => onUpdatePart(part.id, 'marksPerQuestion', Number(e.target.value))}
+              // Blank when nothing is stored: each question is then still
+              // worth its own marks, and a 1 here would be untrue.
+              value={part.marksPerQuestion ?? ''}
+              onChange={(e) => onUpdatePart(part.id, 'marksPerQuestion', e.target.value === '' ? undefined : Number(e.target.value))}
             />
           </label>
         )}

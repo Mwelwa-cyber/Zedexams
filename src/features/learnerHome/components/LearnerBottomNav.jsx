@@ -45,7 +45,7 @@ function scrollPageToTop() {
   }
 }
 
-export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = null }) {
+export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = null, pickedSubjects }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
   // scroll up. Desktop's sidebar ignores the hidden class in CSS.
@@ -143,7 +143,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
       {/* Computer sidebar only (CSS): the grade and its three terms. Only for
           an account the learner routes are open to — the subject pages they
           link to are learner-only. */}
-      {learnerRoutesOpen && grade && <LearnerSidebarTerms grade={grade} />}
+      {learnerRoutesOpen && grade && <LearnerSidebarTerms grade={grade} picked={pickedSubjects} />}
     </nav>
   )
 }

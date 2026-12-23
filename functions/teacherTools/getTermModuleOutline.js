@@ -21,6 +21,7 @@ const {resolveTermModuleOutline} = require("./cbcKnowledge");
 const ALLOWED_GRADES = new Set([
   "ECE", "ECE_N", "ECE_R", "G1", "G2", "G3", "G4", "G5", "G6", "G7",
   "G8", "G9", "G10", "G11", "G12",
+  "F1", "F2", "F3", "F4",
 ]);
 
 exports.getTermModuleOutline = onCall(

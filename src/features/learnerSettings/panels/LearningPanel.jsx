@@ -1,115 +1,65 @@
-// Learning preferences panel — study setup, quiz behaviour, reading/audio, and
-// app language. All learning prefs live on the flat `learningPrefs` field and
-// commit the whole normalized object on change; grade persists as a flat Number.
+// Learning preferences panel — /settings/learning: grade, the subjects to show
+// first, sound, and app language.
+//
+// Only controls with something behind them are here. Quiz difficulty, default
+// quiz mode, timers, hints, read-aloud speeds and the rest used to be drawn
+// too, and no quiz or reader ever read them. Their stored values stay on
+// `learningPrefs`; nothing here writes that field any more.
 
-import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
-import { Panel, Section, SelectField, Toggle, Note } from '../components/ui'
+import { Panel, Section, SelectField, Toggle } from '../components/ui'
 import LanguageToggle from '../../../shared/components/LanguageToggle'
-import {
-  normalizeLearningPrefs,
-  QUIZ_DIFFICULTY_OPTIONS,
-  QUIZ_MODE_OPTIONS,
-  READING_SPEED_OPTIONS,
-  PLAYBACK_SPEED_OPTIONS,
-  GRADE_NUMBERS,
-} from '../lib/learnerPrefs'
-
-const CURRICULUM_OPTIONS = [{ value: 'cbc', label: 'Zambian CBC' }]
+import { resolveSetupSubjects, togglePickedSubject } from '../../../shared/utils/learnerSubjects'
+import { getGradeSubjects } from '../../../config/curriculum'
+import { GRADE_NUMBERS } from '../lib/learnerPrefs'
+import useAllSounds from '../lib/useAllSounds'
 
 export default function LearningPanel({ section }) {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile } = useSettingsSave()
+  const [soundsOn, setSoundsOn] = useAllSounds()
 
-  const lp = normalizeLearningPrefs(userProfile?.learningPrefs)
-  const set = (key, value) => commit({ learningPrefs: { ...lp, [key]: value } })
+  const subjects = getGradeSubjects(profile?.grade)
+  const subjectIds = subjects.map((s) => s.id)
+  const picked = resolveSetupSubjects(profile?.learnerSubjects, subjectIds)
+  const toggleSubject = (id) => commit({
+    learnerSubjects: togglePickedSubject(readProfile().learnerSubjects, subjectIds, id),
+  })
 
   return (
     <Panel section={section}>
-      <Note tone="accent">These preferences sync across all your devices.</Note>
-
-      <Section title="Study setup" hint="Where you learn and how quizzes are pitched.">
+      <Section title="Study setup">
         <div className="lset-grid">
           <SelectField
             label="Grade"
-            value={String(userProfile?.grade ?? 4)}
+            value={String(profile?.grade ?? 4)}
             onChange={(v) => commit({ grade: Number(v) })}
             options={GRADE_NUMBERS.map((g) => ({ value: String(g), label: `Grade ${g}` }))}
           />
-          <SelectField
-            label="Preferred curriculum"
-            value={lp.curriculum}
-            onChange={(v) => set('curriculum', v)}
-            options={CURRICULUM_OPTIONS}
-          />
-          <SelectField
-            label="Quiz difficulty"
-            value={lp.quizDifficulty}
-            onChange={(v) => set('quizDifficulty', v)}
-            options={QUIZ_DIFFICULTY_OPTIONS}
-          />
-          <SelectField
-            label="Default quiz mode"
-            value={lp.defaultQuizMode}
-            onChange={(v) => set('defaultQuizMode', v)}
-            options={QUIZ_MODE_OPTIONS}
-          />
         </div>
       </Section>
 
-      <Section title="Quizzes" hint="How quizzes feel while you practise.">
-        <Toggle
-          title="Timed quizzes"
-          hint="Add a countdown to your practice quizzes."
-          checked={lp.timedQuizzes}
-          onChange={(v) => set('timedQuizzes', v)}
-        />
-        <Toggle
-          title="Auto-submit when timer ends"
-          hint="Hand in automatically the moment time runs out."
-          checked={lp.autoSubmitTimer}
-          onChange={(v) => set('autoSubmitTimer', v)}
-        />
+      {subjects.length > 0 && (
+        <Section
+          title="Your subjects"
+          hint="The ones you pick come first on Home, Notes and My progress. The others stay below them."
+        >
+          {subjects.map((s) => (
+            <Toggle
+              key={s.id}
+              title={s.label}
+              checked={picked.includes(s.id)}
+              onChange={() => toggleSubject(s.id)}
+            />
+          ))}
+        </Section>
+      )}
+
+      <Section title="Sound">
         <Toggle
           title="Sound effects"
-          hint="Play little chimes for correct and wrong answers."
-          checked={lp.soundEffects}
-          onChange={(v) => set('soundEffects', v)}
-        />
-        <Toggle
-          title="Show hints during practice"
-          hint="Offer a nudge when you're stuck on a question."
-          checked={lp.showHints}
-          onChange={(v) => set('showHints', v)}
-        />
-      </Section>
-
-      <Section title="Reading & audio" hint="Read-aloud and playback comfort.">
-        <Toggle
-          title="Text-to-speech"
-          hint="Read questions and notes aloud."
-          checked={lp.textToSpeech}
-          onChange={(v) => set('textToSpeech', v)}
-        />
-        <div className="lset-grid">
-          <SelectField
-            label="Reading speed"
-            value={lp.readingSpeed}
-            onChange={(v) => set('readingSpeed', v)}
-            options={READING_SPEED_OPTIONS}
-          />
-          <SelectField
-            label="Audio playback speed"
-            value={lp.audioSpeed}
-            onChange={(v) => set('audioSpeed', v)}
-            options={PLAYBACK_SPEED_OPTIONS}
-          />
-        </div>
-        <Toggle
-          title="Auto-advance lessons"
-          hint="Play the next lesson slide automatically."
-          checked={lp.autoplayLessons}
-          onChange={(v) => set('autoplayLessons', v)}
+          hint="Quiz and game sounds on this device."
+          checked={soundsOn}
+          onChange={setSoundsOn}
         />
       </Section>
 

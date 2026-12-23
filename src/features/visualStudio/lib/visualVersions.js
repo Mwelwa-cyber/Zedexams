@@ -82,6 +82,27 @@ export function labelTextForVersion(label, version) {
   return String(label.letter || '')
 }
 
+/**
+ * Where a saved picture's label-free art is, and what is printed on the image
+ * it was saved as. Pictures saved before `sourceImageUrl` existed only have the
+ * baked image; its file name carries the version it was baked as
+ * (visual-studio/{uid}/{id}-teacher-{time}.png).
+ *
+ * @returns {{ cleanUrl: string, wordsPrinted: boolean }} `cleanUrl` is '' when
+ *   only a baked image exists; `wordsPrinted` is true when that image may show
+ *   the answer words.
+ */
+export function savedVisualArt(asset) {
+  const imageUrl = String(asset?.imageUrl || '')
+  if (asset?.wordsPrinted) return { cleanUrl: '', wordsPrinted: true }
+  if (asset?.sourceImageUrl) return { cleanUrl: String(asset.sourceImageUrl), wordsPrinted: false }
+  const hasLabels = Array.isArray(asset?.labels) && asset.labels.length > 0
+  const baked = /-(teacher|learner|answerKey|picture|assessment)-\d+\.png$/i
+    .exec(String(asset?.storagePath || ''))?.[1]?.toLowerCase()
+  if (!hasLabels || baked === 'picture') return { cleanUrl: imageUrl, wordsPrinted: false }
+  return { cleanUrl: '', wordsPrinted: !['learner', 'answerkey', 'assessment'].includes(baked) }
+}
+
 /** Build the "P = Trachea" answer-key legend lines. */
 export function answerKeyLines(labels = []) {
   return assignLetters(labels)

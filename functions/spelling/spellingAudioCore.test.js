@@ -14,6 +14,7 @@ const {
   spellingAudioPath,
   slugForWord,
   planAudioBatch,
+  linkStoredAudio,
   batchCharacters,
   isPlayableAudioUrl,
 } = require("./spellingAudioCore");
@@ -102,11 +103,41 @@ for (const bad of ["", "  ", "javascript:alert(1)", "data:audio/mpeg;base64,AAAA
   check(isPlayableAudioUrl(bad) === false, `"${String(bad).slice(0, 24)}" is refused before it reaches an Audio element`);
 }
 
+/* ── a stored recording whose record has no link ────────────────────── */
+
+const linkChecks = (async () => {
+  const path = `${AUDIO_PREFIX}/g7/neighbour.mp3`;
+  const link = async (record) => {
+    const writes = [];
+    const url = await linkStoredAudio({
+      id: "a", path, urlFor: (p) => `https://host/${p}`, now: () => 1,
+      file: {getMetadata: async () => [{generation: "42", metadata: {voice: "v1", provider: "elevenlabs"}}]},
+      db: {doc: () => ({get: async () => ({exists: record !== null, data: () => record}), update: async (p) => writes.push(p)})},
+    });
+    return {url, writes};
+  };
+  const repaired = await link({word: "neighbour", audio: ""});
+  check(repaired.url === `https://host/${path}?v=42`, "a word with a stored file and no link gets the link");
+  check(repaired.writes.length === 1 && repaired.writes[0].audioVoice === "v1", "with the voice it was recorded in");
+  const linked = await link({word: "neighbour", audio: "https://host/x.mp3"});
+  check(linked.url === null && linked.writes.length === 0, "a word that already has audio is left alone");
+  const gone = await link(null);
+  check(gone.url === null && gone.writes.length === 0, "a deleted record is not brought back");
+  const plan = planAudioBatch({words, existing: new Set([path])});
+  const skip = plan.skipped.find((s) => s.reason === "already-voiced");
+  check(skip.id === "a" && skip.path === path, "the plan says which record and file to link");
+})();
+
 /* ── report ─────────────────────────────────────────────────────────── */
 
-if (failures.length) {
-  console.error(`\nspelling audio core: ${failures.length} FAILED\n`);
-  for (const f of failures) console.error("  ✗ " + f);
+linkChecks.then(() => {
+  if (failures.length) {
+    console.error(`\nspelling audio core: ${failures.length} FAILED\n`);
+    for (const f of failures) console.error("  ✗ " + f);
+    process.exit(1);
+  }
+  console.log(`spelling audio core: ${passed} checks passed`);
+}).catch((err) => {
+  console.error(err);
   process.exit(1);
-}
-console.log(`spelling audio core: ${passed} checks passed`);
+});

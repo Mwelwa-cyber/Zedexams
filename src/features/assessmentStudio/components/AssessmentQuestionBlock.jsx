@@ -30,6 +30,8 @@ import ImageEditorModal from '../../../shared/components/ImageEditorModal'
 import { DifficultySelect } from './AssessmentAnalysisActions'
 import {
   CardQuestionText,
+  ListTextInput,
+  toEditableText,
   McqOptions,
   ShortAnswerInputs,
   AnswerSpaceControl,
@@ -42,7 +44,8 @@ import {
   DataTableInputs,
   DiagramLabelEditor,
 } from './AssessmentQuestionEditors'
-import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue, patchForTypeChange } from '../lib/assessmentQuestionTypes'
+import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue, patchForTypeChange, answerFieldText, isRichAnswer } from '../lib/assessmentQuestionTypes'
+import { choiceCountFor, optionsThrough, withOption, withOptionMedia } from '../lib/optionSlots.js'
 import { SECTION_LETTERS } from '../lib/assessmentStudioMeta'
 import { isMathsSubject } from '../../../shared/utils/mathsSubjects.js'
 import { normalizeMathsInQuestion } from '../lib/mathsTextNormalizer.js'
@@ -192,7 +195,7 @@ function ConvertMathsNotation({ question, onUpdate }) {
 // picks a target grade and/or modifier, hits Rewrite, then either
 // Apply (overwrites question.text) or Discard (drops the preview).
 function ReviseQuestionPopover({
-  paperMeta, targetGrade, modifier, revising, error, preview,
+  paperMeta, targetGrade, modifier, revising, locked = false, error, preview,
   onTargetGradeChange, onModifierChange, onRevise, onApply, onDiscard, onClose,
 }) {
   const GRADES = [
@@ -240,7 +243,7 @@ function ReviseQuestionPopover({
         <button
           type="button"
           className="sv-btn sv-btn-primary"
-          disabled={revising || (!targetGrade && !modifier)}
+          disabled={revising || locked || (!targetGrade && !modifier)}
           onClick={onRevise}
           style={{ padding: '4px 12px', fontSize: 12 }}
         >
@@ -268,6 +271,7 @@ function ReviseQuestionPopover({
               type="button"
               className="sv-btn sv-btn-primary"
               onClick={onApply}
+              disabled={locked}
               style={{ padding: '3px 10px', fontSize: 11 }}
             >
               <Icon name="check" size={12} /> Apply
@@ -284,6 +288,12 @@ function ReviseQuestionPopover({
       )}
     </div>
   )
+}
+
+// What the AI helpers are sent. A formatted question is stored as a document
+// object, and `String()` of one is "[object Object]".
+function aiText(value) {
+  return (isRichAnswer(value) ? answerFieldText(value) : toEditableText(value)).trim()
 }
 
 export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, questionIssues, paperMeta, onEditQuestion, onMoveSection, onReorderSection, onRemoveSection, onDuplicateSection, onSaveToBank, onUpdateQuestion, onUploadImage, onRemoveImage, onUploadOptionImage, onRemoveOptionImage, onAssignSectionToPart, onToggleLock, onRewriteQuestion, rewriting = false }) {
@@ -355,6 +365,19 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
   const { run: runReviseLocked } = useAiOperationLock('assessment-question:revise')
   const { run: runSuggestLocked } = useAiOperationLock('assessment-question:suggest-answer')
 
+  // The question as it is NOW, for an AI reply that lands seconds later.
+  const questionRef = useRef(question)
+  questionRef.current = question
+  const LOCKED_REASON = 'Unlock this question first'
+
+  // One option slot's picture. A row the question does not store yet is added
+  // to its options too, so the picture has an option to belong to.
+  function updateOptionMedia(index, slot) {
+    const options = optionsThrough(question.options, index)
+    if (options.length !== question.options?.length) updateQuestion('options', options)
+    updateQuestion('optionMedia', withOptionMedia(question.optionMedia, options, index, slot))
+  }
+
   function updateQuestion(field, value) {
     if (aiSuggestion && FIELDS_THAT_INVALIDATE_SUGGESTION.includes(field)) {
       setAiSuggestion(null)
@@ -376,12 +399,8 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
       updateQuestion('imageUrl', '')
       updateQuestion('imageAssetId', '')
     } else if (typeof diagramTarget === 'number') {
-      const i = diagramTarget
-      const optionCount = Array.isArray(question.options) ? question.options.length : 4
-      const existing = Array.isArray(question.optionMedia) ? question.optionMedia : []
-      const next = Array.from({ length: optionCount }, (_, k) => existing[k] || null)
-      next[i] = { diagram: { libraryKey, params }, alt: existing[i]?.alt || String(params?.cap || libraryKey) }
-      updateQuestion('optionMedia', next)
+      const alt = question.optionMedia?.[diagramTarget]?.alt || String(params?.cap || libraryKey)
+      updateOptionMedia(diagramTarget, { diagram: { libraryKey, params }, alt })
     }
     setDiagramTarget(null)
   }
@@ -422,7 +441,11 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
   // Shared runner so the popover (handleRevise) and the one-click "Improve"
   // button (handleImprove) hit the same call without depending on async state.
   async function runRevise({ toGrade, modifier }) {
-    const text = String(question.text || '').trim()
+    if (question.locked) {
+      setReviseError(`${LOCKED_REASON}.`)
+      return
+    }
+    const text = aiText(question.text)
     if (!text) {
       setReviseError('Add the question text first, then ask AI to revise it.')
       return
@@ -478,6 +501,10 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
 
   function applyRevision() {
     if (!revisedPreview) return
+    if (question.locked) {
+      setReviseError(`${LOCKED_REASON}.`)
+      return
+    }
     updateQuestion('text', revisedPreview)
     setRevisedPreview(null)
     setReviseOpen(false)
@@ -489,13 +516,18 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
   }
 
   async function handleSuggestAnswer() {
-    const text = String(question.text || '').trim()
+    if (question.locked) {
+      setSuggestError(`${LOCKED_REASON}.`)
+      return
+    }
+    const text = aiText(question.text)
     if (!text) {
       setSuggestError('Add the question text first, then ask AI for the answer.')
       return
     }
+    const options = isMcq ? (question.options || []).map(aiText) : undefined
     if (isMcq) {
-      const nonEmpty = (question.options || []).filter(o => String(o || '').trim()).length
+      const nonEmpty = options.filter(Boolean).length
       if (nonEmpty < 2) {
         setSuggestError('Fill in at least two options before asking AI.')
         return
@@ -507,7 +539,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
       const payload = {
         type,
         text,
-        options: isMcq ? question.options : undefined,
+        options,
         wordBank: Array.isArray(question.wordBank) ? question.wordBank : undefined,
         // For numeric we pass the unit so Claude knows what physical
         // quantity the answer should be in (e.g. "kg" or "%"). Tolerance
@@ -541,6 +573,10 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
       if (!lockResult.ok) throw (lockResult.error || new Error('Could not suggest an answer.'))
       const result = lockResult.data
       if (result?.status === 'processing') return
+      if (questionRef.current.locked) {
+        setSuggestError('This question is locked now, so its answer was left as it is.')
+        return
+      }
       // Write the predicted answer to the question via the raw prop —
       // bypasses the local wrapper that would otherwise clear the
       // suggestion badge. Matching and sequence both store the answer
@@ -676,16 +712,20 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
           items={[
             {
               label: isEssay ? 'Suggest marking notes' : 'Suggest answer',
-              disabled: suggesting,
+              disabled: suggesting || question.locked,
+              disabledReason: question.locked ? LOCKED_REASON : undefined,
               onSelect: handleSuggestAnswer,
             },
             {
               label: 'Improve grammar & clarity',
-              disabled: revising,
+              disabled: revising || question.locked,
+              disabledReason: question.locked ? LOCKED_REASON : undefined,
               onSelect: handleImprove,
             },
             {
               label: 'Revise for another grade or tone…',
+              disabled: question.locked,
+              disabledReason: question.locked ? LOCKED_REASON : undefined,
               onSelect: () => setReviseOpen(true),
             },
             // Rewrite THIS question only. Every other question on the paper —
@@ -709,6 +749,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
           targetGrade={reviseTargetGrade}
           modifier={reviseModifier}
           revising={revising}
+          locked={Boolean(question.locked)}
           error={reviseError}
           preview={revisedPreview}
           onTargetGradeChange={setReviseTargetGrade}
@@ -938,11 +979,10 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
                 updateQuestion('imageAlt', defaultAlt)
               }
             } else {
-              const optionCount = Array.isArray(question.options) ? question.options.length : 4
-              const existing = Array.isArray(question.optionMedia) ? question.optionMedia : []
-              const next = Array.from({ length: optionCount }, (_, i) => existing[i] || null)
-              next[bankTarget] = { imageUrl: url, alt: existing[bankTarget]?.alt || defaultAlt }
-              updateQuestion('optionMedia', next)
+              updateOptionMedia(bankTarget, {
+                imageUrl: url,
+                alt: question.optionMedia?.[bankTarget]?.alt || defaultAlt,
+              })
             }
             setBankTarget(null)
           }}
@@ -954,24 +994,16 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
           question={question}
           maths={mathsPaper}
           grade={paperMeta?.grade}
-          maxOptions={typeof paperMeta?.mcqAnswerChoiceCount === 'number' ? paperMeta.mcqAnswerChoiceCount : undefined}
-          onChangeOption={(optIndex, value) => {
-            const next = [...(question.options || ['', '', '', ''])]
-            next[optIndex] = value
-            updateQuestion('options', next)
-          }}
+          maxOptions={choiceCountFor({ paperMeta, parts, partId: question.partId, question })}
+          onChangeOption={(optIndex, value) => updateQuestion('options', withOption(question.options, optIndex, value))}
           onSelectCorrect={(optIndex) => updateQuestion('correctAnswer', optIndex)}
           onUploadOptionImage={onUploadOptionImage ? (optIndex, file) => setCropTarget({ file, option: optIndex }) : undefined}
           onRemoveOptionImage={onRemoveOptionImage}
           onPickFromBank={(optIndex) => setBankTarget(optIndex)}
           onPickDiagram={(optIndex) => setDiagramTarget(optIndex)}
           onChangeOptionAlt={(optIndex, alt) => {
-            const optionCount = Array.isArray(question.options) ? question.options.length : 4
-            const existing = Array.isArray(question.optionMedia) ? question.optionMedia : []
-            const next = Array.from({ length: optionCount }, (_, i) => existing[i] || null)
-            const slot = next[optIndex] || {}
-            next[optIndex] = { ...slot, imageUrl: slot.imageUrl || '', alt }
-            updateQuestion('optionMedia', next)
+            const slot = question.optionMedia?.[optIndex] || {}
+            updateOptionMedia(optIndex, { ...slot, imageUrl: slot.imageUrl || '', alt })
           }}
         />
       )}
@@ -1002,10 +1034,11 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
         <>
           <div className="sv-field" style={{ marginBottom: 'var(--sv-s2)' }}>
             <label>Word bank (optional, separate with · or comma)</label>
-            <input
-              type="text"
-              value={Array.isArray(question.wordBank) ? question.wordBank.join(' · ') : (question.wordBank || '')}
-              onChange={e => updateQuestion('wordBank', e.target.value.split(/[·,]/).map(s => s.trim()).filter(Boolean))}
+            <ListTextInput
+              items={question.wordBank}
+              separator=" · "
+              splitOn={/[·,]/}
+              onChange={value => updateQuestion('wordBank', value)}
               placeholder="e.g. Lungs · Mouth · Nose · Trachea · Bronchi"
             />
           </div>
@@ -1050,7 +1083,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
         <div className="sv-answer-lines">
           <div className="sv-answer-meta"><Icon name="ruler" size={13} /> Answer space: One page (rendered on print)</div>
           <textarea
-            value={String(question.correctAnswer ?? '')}
+            value={answerFieldText(question.correctAnswer)}
             onChange={e => updateQuestion('correctAnswer', e.target.value)}
             placeholder="Marking notes / sample answer (not printed on the question paper)"
             rows={3}

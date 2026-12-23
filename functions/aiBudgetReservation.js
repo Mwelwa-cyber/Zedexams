@@ -46,7 +46,10 @@ const EPS = 1e-9;
 
 const DEFAULT_BUCKET_COUNT = 8;
 const MAX_BUCKET_COUNT = 64;
-const DEFAULT_TTL_MS = 2 * 60 * 1000; // 2 min — longer than any single generation
+// Longer than the longest function timeout (540 s), so a hold is only ever
+// reclaimed once nothing can still be running behind it. A large paper takes up
+// to four minutes, and a hold dropped mid-call lets others spend past the ceiling.
+const DEFAULT_TTL_MS = 10 * 60 * 1000;
 const DEFAULT_RECLAIM_LIMIT = 50;
 
 // ── Pure helpers ───────────────────────────────────────────────────────────
@@ -207,7 +210,8 @@ function toHandle(generationId, month, d) {
  * Reconcile a reservation to the actual cost: swap the reserved amount for
  * the actual spend in its bucket (returning the unused difference) and mark
  * the reservation settled. Idempotent — a missing/closed reservation is a
- * no-op. Never throws.
+ * no-op. An EXPIRED one is not closed: its hold was given back while the call
+ * was still running, so the money spent is added now. Never throws.
  */
 async function settleReservation(db, {month, generationId, actualCostUsd, now = Date.now()}) {
   const resRef = reservationRef(db, month, generationId);
@@ -217,12 +221,15 @@ async function settleReservation(db, {month, generationId, actualCostUsd, now = 
       const rSnap = await tx.get(resRef);
       if (!rSnap.exists) return {settled: false, reason: "missing"};
       const r = rSnap.data() || {};
-      if (r.status !== "open") return {settled: false, reason: "not_open"};
+      if (r.status !== "open" && r.status !== "expired") {
+        return {settled: false, reason: "not_open"};
+      }
+      const held = r.status === "open" ? Number(r.reservedUsd || 0) : 0;
       const bRef = bucketRef(db, month, r.bucketId);
       const bSnap = await tx.get(bRef);
       const reserved = bSnap.exists ? Number(bSnap.data().reservedUsd || 0) : 0;
       // Replace the held reservation with the actual spend.
-      const newReserved = Math.max(0, reserved - Number(r.reservedUsd || 0) + actual);
+      const newReserved = Math.max(0, reserved - held + actual);
       tx.set(bRef, {reservedUsd: newReserved, updatedAt: now}, {merge: true});
       tx.set(resRef, {status: "settled", actualUsd: actual, settledAt: now}, {merge: true});
       return {settled: true, actualUsd: actual};

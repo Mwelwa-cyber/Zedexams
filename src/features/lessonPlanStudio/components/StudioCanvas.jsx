@@ -8,6 +8,7 @@ import { formatCssVariableString, lessonPlanPrintCss } from '../../../utils/less
 import { useLessonPlanDocumentCss } from '../hooks/useLessonPlanDocumentCss'
 import { useStudioLessonCss } from '../hooks/useStudioLessonCss'
 import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
+import { isNativePlatform } from '../../../utils/runtime'
 
 /**
  * Wrap the rendered lesson-plan HTML (renderPlanHtml output, already escaped)
@@ -15,8 +16,8 @@ import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
  * stylesheet (/studio/lesson.css) and the same DOM scaffold the preview uses
  * (#view-plans > .doc-wrap > .doc), so the printed page / saved PDF matches the
  * on-screen preview exactly, and the lesson.css @media print rules (A4 size,
- * margins, chrome hidden) take effect. The inline <script> waits for the
- * stylesheet + images to load, then prints once.
+ * margins, chrome hidden) take effect. It carries no script: the window inherits
+ * the site's content policy, which refuses inline ones (see printWhenLoaded).
  */
 function buildPrintableDocument(planHtml, format) {
   const fmt = resolveLessonFormat(format)
@@ -36,15 +37,20 @@ ${lessonPlanPrintCss(fmt, { includePageRule: true })}
 </style>
 </head>
 <body>${planHtml}
-  <script>
-    (function(){
-      function go(){ try{ window.focus(); window.print(); }catch(e){} }
-      if (document.readyState === 'complete') { setTimeout(go, 350); }
-      else { window.addEventListener('load', function(){ setTimeout(go, 350); }); }
-    })();
-  </script>
 </body>
 </html>`
+}
+
+/** Open the print dialog of a window we wrote, once its pictures have loaded. */
+function printWhenLoaded(win) {
+  const go = () => setTimeout(() => {
+    try { win.focus(); win.print() } catch { /* window closed */ }
+  }, 350)
+  if (win.document.readyState === 'loading' || win.document.readyState === 'interactive') {
+    win.addEventListener('load', go, { once: true })
+  } else {
+    go()
+  }
 }
 
 /**
@@ -163,8 +169,35 @@ export function StudioCanvas({
   const isEditing = viewMode === 'edit'
   const canEdit   = isDone && !!planJson && typeof onPlanChange === 'function'
 
+  // The plan now, for an AI edit that answers after its editor has closed.
+  const planJsonRef = useRef(planJson)
+  useEffect(() => { planJsonRef.current = planJson }, [planJson])
+  const latestPlan = useCallback(() => planJsonRef.current, [])
+
   function setMode(mode) {
     if (typeof onViewModeChange === 'function') onViewModeChange(mode)
+  }
+
+  // The Android app has no print window: its WebView ignores window.print() and
+  // hands window.open() to nothing. There the same document is saved as a PDF
+  // file instead, which the phone can open, print or send.
+  const savesPdf = isNativePlatform()
+  const [pdfStatus, setPdfStatus] = useState('idle') // idle | saving | error
+  async function savePdf() {
+    if (pdfStatus === 'saving') return
+    setPdfStatus('saving')
+    const name = ['lesson-plan', lessonContext.grade, lessonContext.subject]
+      .filter(Boolean).join('-').replace(/[^\w-]+/g, '-').toLowerCase()
+    try {
+      const { downloadHtmlAsPdf } = await import('../../../utils/htmlToPdf')
+      const saved = await downloadHtmlAsPdf(
+        buildPrintableDocument(generatedPlan, fmt),
+        `${name}.pdf`,
+      )
+      setPdfStatus(saved ? 'idle' : 'error')
+    } catch {
+      setPdfStatus('error')
+    }
   }
 
   function handlePrint() {
@@ -179,6 +212,10 @@ export function StudioCanvas({
     // HTML and is kept in sync with edits, so this works in edit mode too.
     if (!generatedPlan) return
     if (typeof onBeforePrint === 'function' && onBeforePrint() === false) return
+    if (savesPdf) {
+      savePdf()
+      return
+    }
     const printable = buildPrintableDocument(generatedPlan, fmt)
     const win = window.open('', '_blank', 'width=900,height=1100')
     if (!win) {
@@ -195,6 +232,7 @@ export function StudioCanvas({
     win.document.open()
     win.document.write(printable)
     win.document.close()
+    printWhenLoaded(win)
   }
 
   // A short "Subject • Grade · Topic" title for the document toolbar.
@@ -292,6 +330,7 @@ export function StudioCanvas({
             <button
               type="button"
               onClick={handlePrint}
+              disabled={pdfStatus === 'saving'}
               className="lps-btn-ghost px-3 py-1.5 text-[13px]"
             >
               <svg
@@ -308,8 +347,13 @@ export function StudioCanvas({
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                 <rect x="6" y="14" width="12" height="8" />
               </svg>
-              Print
+              {!savesPdf ? 'Print' : pdfStatus === 'saving' ? 'Saving PDF…' : 'Save PDF'}
             </button>
+            {pdfStatus === 'error' && (
+              <span role="alert" className="text-[12px] font-semibold text-red-700">
+                The PDF could not be made. Use Export Word instead.
+              </span>
+            )}
 
             <button
               type="button"
@@ -503,6 +547,7 @@ export function StudioCanvas({
             curriculumMode={curriculumMode}
             context={lessonContext}
             onChange={onPlanChange}
+            latestPlan={latestPlan}
           />
         )}
 

@@ -205,6 +205,11 @@ function flattenMathNodes(container) {
     if (segments.length === 0) {
       el.textContent = latexToReadableText(latex)
     } else {
+      // "2" typed as text with a ½ formula right after it: keep them apart, or
+      // the page reads "21/2".
+      if (/^\s*\\[dtc]?frac\b/.test(latex) && /\d$/.test(el.previousSibling?.textContent || '')) {
+        el.appendChild(doc.createTextNode(' '))
+      }
       for (const segment of segments) {
         if (!segment.script) {
           el.appendChild(doc.createTextNode(segment.text))

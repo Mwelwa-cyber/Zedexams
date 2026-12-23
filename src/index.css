@@ -7613,7 +7613,7 @@ body[data-a11y-dyslexia="on"] {
 body[data-a11y-dyslexia="on"] p,
 body[data-a11y-dyslexia="on"] li { max-width: 66ch; }
 
-/* Colour-blind-friendly modes — daltonisation filters injected by
+/* Colour-blind-friendly modes — correction filters injected by
    src/utils/accessibility.js are referenced here on the app root. */
 body[data-a11y-colorblind="protanopia"]   #root { filter: url(#cb-protanopia); }
 body[data-a11y-colorblind="deuteranopia"] #root { filter: url(#cb-deuteranopia); }
@@ -7739,6 +7739,18 @@ html.dark .dark\:bg-slate-800 { background-color: #2A2A2C; }
 html.dark .dark\:text-slate-300 { color: #D0D0D5; }
 html.dark .dark\:text-slate-400 { color: #AEAEB4; }
 
+/* Pale notice and summary boxes whose text uses the grey classes. Those greys
+ * lighten in Night but an opacity variant such as `bg-orange-50/70` does not
+ * darken, which left pale text on a pale box (the payment window's plan and
+ * amount among them). Use one of these instead of an opacity variant. Both
+ * dark signals are named: a learner's Night sets only the body class. */
+.soft-tint-orange { background-color: #FFF9F2; }
+.soft-tint-green { background-color: #F0FDF4; }
+.soft-tint-slate { background-color: #F9FBFC; }
+.soft-tint-blue { background-color: #F4F9FF; }
+:is(body.theme-midnight, html[data-theme='night'] body) :is(.soft-tint-orange, .soft-tint-green, .soft-tint-slate, .soft-tint-blue) { background-color: var(--bg-subtle); }
+:is(body.theme-midnight, html[data-theme='night'] body) .soft-tint-head { background-image: none; background-color: var(--bg-subtle); }
+
 /* ── Translucent-white and amber surfaces, teacher Night (2026-12-06) ──────
  * `bg-white/60` over a dark page is mid-grey, and the cream `#faf6ee` panels
  * were inline styles: both left light-on-light or grey-on-grey text in the SBA
@@ -7756,7 +7768,7 @@ html[data-theme='night'] body .bg-amber-100:not(.force-light-theme *),
 html[data-theme='night'] body .hover\:bg-amber-100:hover:not(.force-light-theme *) { background-color: #4A402A; }
 html[data-theme='night'] body .text-amber-700:not(.force-light-theme *),
 html[data-theme='night'] body .text-amber-800:not(.force-light-theme *),
-html[data-theme='night'] body .text-amber-900:not(.force-light-theme *) { color: #F2D58A; }
+html[data-theme='night'] body .text-amber-900:not(.force-light-theme *), html[data-theme='night'] body .text-amber-950:not(.force-light-theme *) { color: #F2D58A; }
 html[data-theme='night'] body .border-amber-200:not(.force-light-theme *),
 html[data-theme='night'] body .border-amber-300:not(.force-light-theme *),
 html[data-theme='night'] body .border-amber-400:not(.force-light-theme *) { border-color: #7A6A3A; }
@@ -7799,7 +7811,7 @@ html[data-theme='night'] body .text-cyan-600:not(.force-light-theme *), html[dat
 html[data-theme='night'] body .border-cyan-200:not(.force-light-theme *), html[data-theme='night'] body .border-cyan-300:not(.force-light-theme *) { border-color: #3A6F80; }
 html[data-theme='night'] body .bg-sky-50:not(.force-light-theme *) { background-color: #1F3444; }
 html[data-theme='night'] body .bg-sky-100:not(.force-light-theme *) { background-color: #254256; }
-html[data-theme='night'] body .text-sky-600:not(.force-light-theme *), html[data-theme='night'] body .text-sky-700:not(.force-light-theme *), html[data-theme='night'] body .text-sky-800:not(.force-light-theme *), html[data-theme='night'] body .text-sky-900:not(.force-light-theme *) { color: #7DD3FC; }
+html[data-theme='night'] body .text-sky-600:not(.force-light-theme *), html[data-theme='night'] body .text-sky-700:not(.force-light-theme *), html[data-theme='night'] body .text-sky-800:not(.force-light-theme *), html[data-theme='night'] body .text-sky-900:not(.force-light-theme *), html[data-theme='night'] body .text-sky-950:not(.force-light-theme *) { color: #7DD3FC; }
 html[data-theme='night'] body .border-sky-200:not(.force-light-theme *), html[data-theme='night'] body .border-sky-300:not(.force-light-theme *) { border-color: #3A6A8A; }
 html[data-theme='night'] body .bg-blue-50:not(.force-light-theme *) { background-color: #202E4A; }
 html[data-theme='night'] body .bg-blue-100:not(.force-light-theme *) { background-color: #263A5E; }

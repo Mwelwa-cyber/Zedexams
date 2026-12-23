@@ -25,6 +25,18 @@ afterEach(() => {
 })
 
 describe('saveCreateQuizDraft', () => {
+  it('drops an unfinished option upload and dead extra figures', () => {
+    saveCreateQuizDraft('u1', {
+      form: { title: 'x' },
+      sections: [{ kind: 'standalone', question: {
+        text: 'Q1', optionImageUploadingIndex: 2, optionImageUploadStep: 'uploading',
+        images: [{ url: 'blob:dead', imageAssetId: 'a1' }, { url: 'https://x.test/a.png' }],
+      } }],
+    })
+    const [{ question }] = loadCreateQuizDraft('u1').sections
+    expect(question).toEqual({ text: 'Q1', images: [{ url: 'https://x.test/a.png' }] })
+  })
+
   it('persists form / sections / creationMode under a per-user key with a timestamp', () => {
     saveCreateQuizDraft('u1', {
       form: { title: 'My quiz' },

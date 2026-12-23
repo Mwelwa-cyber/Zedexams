@@ -108,7 +108,7 @@ exports.quizWidgetHandler = async (request) => {
       auth,
       data: {questionId, chosen, elapsedMs: Number(data.elapsedMs) || 0},
     });
-    return {answer: core.widgetAnswer({...res, chosen}, null, plain)};
+    return {answer: core.widgetAnswer({...res, chosen: res.chosen ?? chosen}, null, plain)};
   }
 
   throw new HttpsError("invalid-argument", "Unknown widget action.");

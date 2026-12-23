@@ -100,6 +100,33 @@ test('the answer is computed on the WOULD-BE set, before anything is written', (
   )
 })
 
+test("withdrawing also ends the account's own copy of the approval", () => {
+  // `users.guardian.consentStatus: 'granted'` approves a child with no link
+  // at all, so leaving it standing withdrew nothing.
+  const account = { consentStatus: 'granted', evidence: { via: 'link', tokenId: 't1' } }
+  const mine = link('mum', LINK_CONSENT.APPROVED)
+  mine.consent.evidence = { tokenId: 't1' }
+  const only = decideWithdrawal({ links: [mine], guardianUid: 'mum', account, deps })
+  assert.equal(only.endAccountGrant, true)
+  assert.equal(only.childStillApproved, false)
+
+  const two = decideWithdrawal({
+    links: [mine, link('dad', LINK_CONSENT.APPROVED)], guardianUid: 'mum', account, deps,
+  })
+  assert.equal(two.endAccountGrant, false, "dad's approval still stands")
+
+  // Another adult answered a different emailed link and has no account here.
+  const other = { ...account, evidence: { via: 'link', tokenId: 't2' } }
+  const theirs = decideWithdrawal({ links: [mine], guardianUid: 'mum', account: other, deps })
+  assert.equal(theirs.endAccountGrant, false)
+  assert.equal(theirs.childStillApproved, true)
+
+  const denied = decideWithdrawal({
+    links: [mine], guardianUid: 'mum', account: { consentStatus: 'denied' }, deps,
+  })
+  assert.equal(denied.endAccountGrant, false, "a decline is never softened to waiting")
+})
+
 test('somebody with no link cannot withdraw', () => {
   const v = decideWithdrawal({
     links: [link('mum', LINK_CONSENT.APPROVED)], guardianUid: 'nobody', deps,

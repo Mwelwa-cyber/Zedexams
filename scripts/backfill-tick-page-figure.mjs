@@ -21,6 +21,7 @@ import process from 'node:process'
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { confirmByTyping } from './lib/confirmPrompt.mjs'
 import { tickFigureFallback } from '../src/utils/tickPageCore.js'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 
 const LIVE = process.argv.includes('--live')
 
@@ -68,6 +69,6 @@ async function main() {
   console.log(`Updated ${n} question(s).`)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isDirectRun(import.meta.url)) {
   main().then(() => process.exit(0)).catch((err) => { console.error(err); process.exit(1) })
 }

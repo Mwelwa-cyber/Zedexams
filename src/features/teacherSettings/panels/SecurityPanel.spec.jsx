@@ -52,4 +52,13 @@ describe('password reset button in teacher settings', () => {
     expect(resetPassword).toHaveBeenCalledTimes(1)
     expect(resetPassword).toHaveBeenCalledWith('learner@example.com')
   })
+
+  it('says so when the email could not be sent', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    resetPassword.mockRejectedValue(new Error('offline'))
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not send the email')
+    expect(screen.queryByRole('button', { name: /reset email sent/i })).toBeNull()
+  })
 })

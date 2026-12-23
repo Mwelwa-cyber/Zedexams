@@ -485,6 +485,18 @@ describe('TimedQuizGame — the legacy path, after the reducer extraction', () =
     expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 18, correct: 2, wrong: 1 })
   })
 
+  it('the A, B and C keys answer like a tap, once, and D does nothing with three options', () => {
+    mountGame()
+    startRound()
+    fireEvent.keyDown(window, { key: 'd' })
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true })
+    expect(scoreValue()).toBe('0')
+    fireEvent.keyDown(window, { key: 'b' })
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(scoreValue()).toBe('10')
+    expect(wrongValue()).toBe('0')
+  })
+
   it('a fresh round does not inherit the last round\'s wait', async () => {
     mountGame()
     startRound()

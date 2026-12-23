@@ -31,6 +31,7 @@
  */
 
 import { z } from 'zod'
+import { patchSchema } from './patchSchema.js'
 import { normalizeSubject } from '../../config/curriculum.js'
 import { gradesForFeature, gradeNumberOf } from '../../config/canonicalEducation.js'
 
@@ -229,7 +230,7 @@ export const quizWriteSchema = z
  * value into 5..180 rather than reject it. A genuinely fresh out-of-range
  * value still gets corrected before it can fail the Firestore rule.
  */
-export const quizUpdateSchema = quizWriteSchema.partial().extend({
+export const quizUpdateSchema = patchSchema(quizWriteSchema.partial().extend({
   duration: z.preprocess(
     (v) => {
       if (typeof v !== 'number' || !Number.isFinite(v)) return v
@@ -237,7 +238,7 @@ export const quizUpdateSchema = quizWriteSchema.partial().extend({
     },
     z.number().int().min(5).max(180).optional(),
   ),
-})
+}))
 
 // ── Coerce helpers (read-side, never throw) ──────────────────────
 

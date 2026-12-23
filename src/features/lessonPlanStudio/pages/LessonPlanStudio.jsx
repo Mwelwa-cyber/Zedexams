@@ -25,7 +25,8 @@ import StudioHeader from '../../../shared/components/StudioHeader.jsx'
 import { LessonPlanWizard } from '../components/wizard/LessonPlanWizard.jsx'
 import { StudioCanvas } from '../components/StudioCanvas'
 import { renderPlanHtml } from '../../../shared/utils/renderPlanHtml'
-import { normalizePlanShape } from '../lib/planShape'
+import { normalizePlanShape, tidyPlanStages } from '../lib/planShape'
+import { outcomesForRow, planningModeFor, scopeFromForm, scopeFromGeneration } from '../lib/lessonScope'
 import { cleanSubjectName } from '../../../shared/utils/subjectName'
 import { STUDIO_SYSTEM_PROMPT_CBC, STUDIO_SYSTEM_PROMPT_PREVIOUS } from '../lib/studioSystemPrompt'
 import { classExercisePromptLines, resolveClassExercise } from '../lib/classExercise'
@@ -230,12 +231,12 @@ function computeIsValid(studioState) {
   if (curriculumMode === 'cbc') {
     if (!subtopicRow?.specificCompetence) return false
     if (!learningEnvironments || learningEnvironments.length === 0) return false
-    const planningMode = lessonSeries?.planningMode ?? 'single'
+    const planningMode = planningModeFor(curriculumMode, lessonSeries)
     if (planningMode === 'series' && (!lessonBreakdown || lessonBreakdown.length === 0)) return false
   }
 
   if (curriculumMode === 'previous') {
-    if (!selectedOutcomes || selectedOutcomes.length === 0) return false
+    if (outcomesForRow(selectedOutcomes, subtopicRow).length === 0) return false
   }
 
   return true
@@ -445,6 +446,10 @@ export default function LessonPlanStudio() {
   const [kit, setKit] = useState(null)
   const [lastPlanJson, setLastPlanJson] = useState(null)
   const [lastMeta, setLastMeta] = useState(null)
+  // The class, subject, topic and curriculum of the plan ON SCREEN. The form may
+  // hold another lesson by now (a reopened plan never touches it), so filing,
+  // drawing and exporting the plan read these.
+  const [planScope, setPlanScope] = useState(null)
   // Set when Fit to page exhausted every layout lever and the plan still
   // spills. Surfaced to the teacher rather than acted on: the only remaining
   // lever changes the words, and a plan silently rewritten to fit is not the
@@ -523,7 +528,7 @@ export default function LessonPlanStudio() {
     {
       grade: studioState.lessonDetails.grade,
       subject: studioState.lessonDetails.subject,
-      enabled: studioState.lessonSeries?.planningMode === 'series',
+      enabled: planningModeFor(studioState.curriculumMode, studioState.lessonSeries) === 'series',
     },
   )
 
@@ -532,6 +537,22 @@ export default function LessonPlanStudio() {
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed.
   const runRef = useRef(0)
+  // The run whose plan is still being written, so a double tap on Generate does
+  // not start a second run (refused by the lock) that discards the first one.
+  const activeRunRef = useRef(null)
+  // Counts the plans put on screen. A picture that arrives late compares it and
+  // is dropped when its plan has been replaced.
+  const planEpochRef = useRef(0)
+  // The plan on screen as it is NOW, for work that finishes after an edit.
+  const shownPlanRef = useRef(null)
+  useEffect(() => {
+    shownPlanRef.current = {
+      planJson: lastPlanJson,
+      meta: lastMeta ?? {},
+      diagrams,
+      mode: planScope?.curriculumMode ?? studioState.curriculumMode,
+    }
+  })
 
   // Idempotency lock: one intentional Generate → one provider call + one saved
   // plan + one usage charge, even across a double-click / rapid tap / refresh /
@@ -727,7 +748,7 @@ export default function LessonPlanStudio() {
     [memory.plans, subtopicKey],
   )
   const expectedCount = resolveExpectedCount({
-    breakdownLength: studioState.lessonSeries?.planningMode === 'series'
+    breakdownLength: planningModeFor(studioState.curriculumMode, studioState.lessonSeries) === 'series'
       ? (studioState.lessonBreakdown?.length || 0)
       : 0,
     aiRecommended: aiState?.recommendation?.count,
@@ -852,13 +873,17 @@ export default function LessonPlanStudio() {
       const genDiagrams = Array.isArray(planJson?.diagrams) ? planJson.diagrams : []
       // The library classification remembers which syllabus family the plan
       // was authored against (OBC ↔ the Previous curriculum).
-      const mode = gen.library?.syllabus === 'OBC' ? 'previous' : 'cbc'
+      const scope = scopeFromGeneration(gen)
+      const mode = scope.curriculumMode
       const s = studioStateRef.current
       if (!s.curriculumMode) s.setCurriculumMode(mode)
+      planEpochRef.current += 1
       setLastPlanJson(planJson)
       setLastMeta(meta)
       setLiveMeta(meta)
+      setPlanScope(scope)
       setDiagrams(genDiagrams)
+      setIllustrationStatus('idle')
       setSavedPlanId(gen.id)
       setSavedSignature(JSON.stringify({ plan: planJson, diagrams: genDiagrams }))
       setSaveStatus('saved')
@@ -940,6 +965,8 @@ export default function LessonPlanStudio() {
       topicData: now.topicData,
       selectedOutcomes: now.selectedOutcomes,
       learningEnvironments: now.learningEnvironments,
+      lessonSeries: now.lessonSeries,
+      lessonBreakdown: now.lessonBreakdown,
     })
     const topicChanged =
       example.topic !== now.topicData.topic || example.subtopic !== now.topicData.subtopic
@@ -956,6 +983,7 @@ export default function LessonPlanStudio() {
       // Topic step mounts.
       now.setTopicData({ topic: example.topic, subtopic: example.subtopic, subtopicRow: null })
       now.setSelectedOutcomes([])
+      now.resetLessonSeries()
     }
     now.setLearningEnvironments(example.learningEnvironments)
     now.setWizardStep(0)
@@ -971,9 +999,32 @@ export default function LessonPlanStudio() {
     now.setTopicData(exampleUndo.topicData)
     now.setSelectedOutcomes(exampleUndo.selectedOutcomes)
     now.setLearningEnvironments(exampleUndo.learningEnvironments)
+    now.setLessonSeries(exampleUndo.lessonSeries)
+    now.setLessonBreakdown(exampleUndo.lessonBreakdown)
     now.setWizardStep(0)
     setExampleUndo(null)
   }, [exampleUndo])
+
+  /**
+   * Put a finished picture on the plan it was drawn for, using that plan as it
+   * is NOW: the teacher may have edited it, or replaced it, while the picture
+   * was being made.
+   */
+  const attachIllustration = useCallback(({ planEpoch, url, caption }) => {
+    if (planEpoch !== planEpochRef.current) return
+    const shown = shownPlanRef.current
+    if (!shown?.planJson) return
+    const next = [
+      ...shown.diagrams,
+      { stage: pickIllustrationStage(shown.planJson, shown.mode), url, caption },
+    ]
+    shownPlanRef.current = { ...shown, diagrams: next }
+    setDiagrams(next)
+    studioStateRef.current.setGeneratedPlan(
+      renderPlanHtml({ ...shown.planJson, diagrams: next }, shown.meta, shown.mode),
+    )
+    setIllustrationStatus('idle')
+  }, [])
 
   // ── Generate handler ──────────────────────────────────────────────────────
 
@@ -994,7 +1045,11 @@ export default function LessonPlanStudio() {
     // unloaded meter fall through (ensureCanGenerate returns true).
     if (!gateRef.current('lesson_plan')) return
 
+    // A second tap while this same plan is being written changes nothing.
+    if (activeRunRef.current !== null && activeRunRef.current === runRef.current) return
+
     const run = ++runRef.current
+    activeRunRef.current = run
     // Hand the page over to the canvas so the teacher watches the plan being
     // written; "Back to form" returns to the wizard at any time.
     setStudioView('canvas')
@@ -1012,15 +1067,15 @@ export default function LessonPlanStudio() {
     const {
       lessonDetails,
       topicData,
-      selectedOutcomes,
       learningEnvironments,
       formatOptions,
       lessonSeries,
       lessonBreakdown,
       curriculumMode,
     } = current
+    const selectedOutcomes = outcomesForRow(current.selectedOutcomes, topicData.subtopicRow)
 
-    const planningMode = lessonSeries?.planningMode ?? 'single'
+    const planningMode = planningModeFor(curriculumMode, lessonSeries)
 
     // Assign a seriesId on the first generation in series mode.
     // We capture the effective ID in a local variable so Firestore writes
@@ -1108,7 +1163,10 @@ export default function LessonPlanStudio() {
     // Lesson focus: the series breakdown item's focus, OR the single-lesson
     // "Lesson Focus" input. The latter was previously never read — typing a
     // focus in single mode did nothing.
-    const lessonFocus = lessonItem?.focus || (lessonSeries?.lessonFocus || '').trim()
+    // Both belong to the CBC-only controls, which Previous never shows.
+    const lessonFocus = curriculumMode === 'previous'
+      ? ''
+      : lessonItem?.focus || (lessonSeries?.lessonFocus || '').trim()
     if (lessonFocus) {
       userPromptLines.push(`Focus for THIS lesson: ${lessonFocus}`)
     }
@@ -1237,8 +1295,10 @@ export default function LessonPlanStudio() {
       const genContext = {
         grade: lessonDetails.grade || '',
         subject: subjectName || '',
-        term: lessonDetails.term || '',
-        week: lessonDetails.week || '',
+        // From the lesson's own date. The server needs both: week 3 alone
+        // would match week 3 of another term's scheme.
+        term: lessonDetails.term || (plannedContext?.status === 'ok' && plannedContext.termNumber) || '',
+        week: lessonDetails.week || (plannedContext?.status === 'ok' && plannedContext.weekNumber) || '',
         topic: topicData.topic || '',
         subtopic: topicData.subtopic || '',
         lessonNumber,
@@ -1254,7 +1314,15 @@ export default function LessonPlanStudio() {
           systemPrompt, userPrompt, context: genContext, idempotencyKey,
         }),
       })
-      if (lockResult.reason === 'locked') return
+      if (lockResult.reason === 'locked') {
+        // A plan the teacher stopped (or left behind) is still being written, so
+        // this one was never sent. Say so; the canvas is already on "loading".
+        if (run === runRef.current) {
+          setGenerationError('Your last lesson plan is still being written. Wait a minute, then press Generate again.')
+          current.setGenerationStatus('error')
+        }
+        return
+      }
       if (!lockResult.ok) throw (lockResult.error || new Error('Generation failed'))
       const planKey = lockResult.idempotencyKey
 
@@ -1324,11 +1392,18 @@ export default function LessonPlanStudio() {
       // `meta` was built from the form before the call (and already drove the
       // live header animation); reuse it verbatim for the finished document.
       const html = renderPlanHtml(planJson, meta, curriculumMode)
+      const scope = scopeFromForm(current, plannedMeta?.termNumber)
+      planEpochRef.current += 1
+      const planEpoch = planEpochRef.current
+      shownPlanRef.current = { planJson, meta, diagrams: [], mode: scope.curriculumMode }
+      // eslint-disable-next-line require-atomic-updates -- this run is still the current one (checked above), so the slot is its own
+      activeRunRef.current = null
       current.setGeneratedPlan(html)
       current.setGenerationStatus('done')
       noteStudioItemMade('lesson_plan')
       setLastPlanJson(planJson)
       setLastMeta(meta)
+      setPlanScope(scope)
       setDiagrams([])
       setIllustrationError(null)
       setIllustrationStatus('idle')
@@ -1350,10 +1425,11 @@ export default function LessonPlanStudio() {
       // next generation simply starts from the defaults again.
       persistFormatPreferenceRef.current(lessonFormat)
 
+      let savedId = null
       if (uid) {
         setSaveStatus('saving')
         try {
-          const savedId = await saveLessonPlanGeneration({
+          savedId = await saveLessonPlanGeneration({
             uid,
             planJson,
             html,
@@ -1387,9 +1463,12 @@ export default function LessonPlanStudio() {
               term: filingTermNumber(plannedMeta, ac.context),
             },
           })
-          setSavedPlanId(savedId)
-          setSavedSignature(JSON.stringify({ plan: planJson, diagrams: [] }))
-          setSaveStatus('saved')
+          // Another plan may have taken the canvas while this one was saving.
+          if (planEpoch === planEpochRef.current) {
+            setSavedPlanId(savedId)
+            setSavedSignature(JSON.stringify({ plan: planJson, diagrams: [] }))
+            setSaveStatus('saved')
+          }
           // Plan is now persisted to the library — drop the input draft so it
           // doesn't resurface as a stale recovery prompt. (Only on the success
           // branch: a save failure keeps the draft for a retry.) Skipped when
@@ -1400,12 +1479,14 @@ export default function LessonPlanStudio() {
           }
         } catch (saveErr) {
           console.warn('[zedexams] lesson-plan auto-save failed', saveErr)
-          setSaveError(
-            saveErr instanceof Error ?
-              `Plan generated, but auto-saving to your library failed: ${saveErr.message}` :
-              'Plan generated, but auto-saving to your library failed. Use “Save to library” to retry.',
-          )
-          setSaveStatus('error')
+          if (planEpoch === planEpochRef.current) {
+            setSaveError(
+              saveErr instanceof Error ?
+                `Plan generated, but auto-saving to your library failed: ${saveErr.message}` :
+                'Plan generated, but auto-saving to your library failed. Use “Save to library” to retry.',
+            )
+            setSaveStatus('error')
+          }
         }
       }
 
@@ -1425,24 +1506,14 @@ export default function LessonPlanStudio() {
             grade: lessonDetails.grade,
           })
         : ''
-      if (diagramPrompt) {
+      if (diagramPrompt && planEpoch === planEpochRef.current) {
         setIllustrationStatus('generating')
         generateDiagram({ prompt: diagramPrompt, provider: 'recraft' })
-          .then(({ url }) => {
-            const next = [
-              {
-                stage: pickIllustrationStage(planJson, curriculumMode),
-                url,
-                caption: topicData.subtopic || topicData.topic || '',
-              },
-            ]
-            setDiagrams(next)
-            studioStateRef.current.setGeneratedPlan(
-              renderPlanHtml({ ...planJson, diagrams: next }, meta, curriculumMode),
-            )
-            setIllustrationStatus('idle')
-          })
+          .then(({ url }) => attachIllustration({
+            planEpoch, url, caption: topicData.subtopic || topicData.topic || '',
+          }))
           .catch((err) => {
+            if (planEpoch !== planEpochRef.current) return
             setIllustrationError(err instanceof Error ? err.message : String(err))
             setIllustrationStatus('error')
           })
@@ -1482,6 +1553,9 @@ export default function LessonPlanStudio() {
           : (topicData.subtopicRow?.specificCompetence || ''),
         lessonNumber,
         title: planJson?.lessonTitle || planJson?.title || topicData.subtopic || topicData.topic || '',
+        // The saved copy, so My lessons reopens THIS plan instead of writing it
+        // again. Null (the save failed) clears a link to an older plan.
+        generationId: savedId,
         focus: lessonFocus || '',
         status: 'draft',
         teachingStatus: 'planned',
@@ -1507,6 +1581,8 @@ export default function LessonPlanStudio() {
         }
       }
     } catch (err) {
+      // Stopped, or replaced by a newer run: its failure is not on screen.
+      if (run !== runRef.current) return
       // A server-side quota block (the meter throws 'failed-precondition' with a
       // structured reason) becomes the upgrade paywall, not a raw error string —
       // this covers the race where the client meter was stale and let the call
@@ -1519,9 +1595,10 @@ export default function LessonPlanStudio() {
       setGenerationError(msg)
       current.setGenerationStatus('error')
     } finally {
+      if (activeRunRef.current === run) activeRunRef.current = null
       releaseCriticalWork()
     }
-  }, [uid, runGenerateLocked]) // uid for Firestore writes; runGenerateLocked is a stable useCallback
+  }, [uid, runGenerateLocked, attachIllustration]) // uid for Firestore writes; the other two are stable useCallbacks
 
   // Navigate to the next non-completed lesson in the series.
   const handleContinue = useCallback(() => {
@@ -1540,26 +1617,19 @@ export default function LessonPlanStudio() {
   // Each new illustration accumulates onto the current plan and re-renders.
   const handleAddIllustration = useCallback(async (description) => {
     const text = String(description || '').trim()
-    if (!text || !lastPlanJson) return
-    const mode = studioStateRef.current.curriculumMode
+    if (!text || !shownPlanRef.current?.planJson) return
+    const planEpoch = planEpochRef.current
     setIllustrationError(null)
     setIllustrationStatus('generating')
     try {
       const { url } = await generateDiagram({ prompt: text, provider: 'recraft' })
-      const next = [
-        ...diagrams,
-        { stage: pickIllustrationStage(lastPlanJson, mode), url, caption: text },
-      ]
-      setDiagrams(next)
-      studioStateRef.current.setGeneratedPlan(
-        renderPlanHtml({ ...lastPlanJson, diagrams: next }, lastMeta ?? {}, mode),
-      )
-      setIllustrationStatus('idle')
+      attachIllustration({ planEpoch, url, caption: text })
     } catch (err) {
+      if (planEpoch !== planEpochRef.current) return
       setIllustrationError(err instanceof Error ? err.message : String(err))
       setIllustrationStatus('error')
     }
-  }, [lastPlanJson, lastMeta, diagrams])
+  }, [attachIllustration])
 
   // Manual / AI edits from the LessonPlanEditor. Update the source-of-truth
   // plan JSON and re-render the preview HTML so Print and the on-screen preview
@@ -1570,12 +1640,12 @@ export default function LessonPlanStudio() {
   const handlePlanChange = useCallback((nextJson) => {
     if (!nextJson) return
     setLastPlanJson(nextJson)
-    const mode = studioStateRef.current.curriculumMode
+    const mode = planScope?.curriculumMode ?? studioStateRef.current.curriculumMode
     const withDiagrams = diagrams.length ? { ...nextJson, diagrams } : nextJson
     studioStateRef.current.setGeneratedPlan(
       renderPlanHtml(withDiagrams, lastMeta ?? {}, mode),
     )
-  }, [diagrams, lastMeta])
+  }, [diagrams, lastMeta, planScope])
 
   // Content fingerprint of the current plan (including illustrations) — drives
   // the Save button's "unsaved changes vs. already saved" state.
@@ -1593,9 +1663,11 @@ export default function LessonPlanStudio() {
   const persistPlanToLibrary = useCallback(async () => {
     const ownerUid = currentUser?.uid
     if (!ownerUid || !lastPlanJson) return null
-    const s = studioStateRef.current
-    const mode = s.curriculumMode
-    const planJson = diagrams.length ? { ...lastPlanJson, diagrams } : lastPlanJson
+    // The plan's own class and subject, never the form's.
+    const scope = planScope ?? scopeFromForm(studioStateRef.current, lastMeta?.planned?.termNumber)
+    const mode = scope.curriculumMode
+    const tidyPlan = tidyPlanStages(lastPlanJson)
+    const planJson = diagrams.length ? { ...tidyPlan, diagrams } : tidyPlan
     const html = renderPlanHtml(planJson, lastMeta ?? {}, mode)
     const id = await saveLessonPlanGeneration({
       uid: ownerUid,
@@ -1604,10 +1676,10 @@ export default function LessonPlanStudio() {
       meta: lastMeta ?? {},
       studioFormat: lastMeta?.format || 'modern',
       inputs: {
-        grade: s.lessonDetails.grade || null,
-        subject: s.lessonDetails.subject || null,
-        topic: s.topicData.topic || null,
-        subtopic: s.topicData.subtopic || null,
+        grade: scope.grade || null,
+        subject: scope.subject || null,
+        topic: scope.topic || null,
+        subtopic: scope.subtopic || null,
         // Preserve the term stamped at generation time (carried on lastMeta).
         ...(lastMeta?.planned?.termNumber != null ? { term: String(lastMeta.planned.termNumber) } : {}),
       },
@@ -1616,12 +1688,13 @@ export default function LessonPlanStudio() {
         // Persist the curriculum so the library files this under CBC vs OBC
         // correctly (see the auto-save path above).
         syllabusHint: mode === 'previous' ? 'OBC' : 'CBC',
-        grade: s.lessonDetails.grade,
-        subject: s.lessonDetails.subject,
+        grade: scope.grade,
+        subject: scope.subject,
         // See the auto-save path above: this has to carry the same term
         // `inputs` does, or the plan files under Unsorted at the term level —
         // and the same calendar fallback when no term was planned.
-        term: filingTermNumber(lastMeta?.planned, assignmentContextRef.current?.context),
+        // A reopened plan keeps the term it was filed under.
+        term: scope.term ?? filingTermNumber(lastMeta?.planned, assignmentContextRef.current?.context),
       },
     })
     setSavedPlanId(id)
@@ -1631,13 +1704,13 @@ export default function LessonPlanStudio() {
     // the Saved Lessons panel's "Edit" button can reopen the exact plan, and
     // mark the lesson slot completed. Fail-soft — never blocks the save.
     try {
-      const ct = curriculumTypeLabel(s.curriculumMode)
+      const ct = curriculumTypeLabel(mode)
       const stKey = buildSubtopicKey({
         curriculumType: ct,
-        grade: s.lessonDetails.grade || '',
-        subject: s.lessonDetails.subject || '',
-        topic: s.topicData.topic || '',
-        subtopic: s.topicData.subtopic || '',
+        grade: scope.grade,
+        subject: scope.subject,
+        topic: scope.topic,
+        subtopic: scope.subtopic,
       })
       const ln = Number(lastMeta?.lessonNumber) || 1
       const memId = lessonPlanDocId({ uid: ownerUid, subtopicKey: stKey, lessonNumber: ln })
@@ -1649,7 +1722,7 @@ export default function LessonPlanStudio() {
     // came from the Save button or the Teaching Kit's silent "ensure saved".
     setSaveStatus('saved')
     return id
-  }, [currentUser, lastPlanJson, lastMeta, diagrams])
+  }, [currentUser, lastPlanJson, lastMeta, diagrams, planScope])
 
   const handleSaveToLibrary = useCallback(async () => {
     if (!currentUser?.uid || !lastPlanJson) return
@@ -1715,7 +1788,7 @@ export default function LessonPlanStudio() {
     if (!allowDownload()) return
     if (!lastPlanJson) return
     const m = lastMeta ?? {}
-    const mode = studioStateRef.current.curriculumMode
+    const mode = planScope?.curriculumMode ?? studioStateRef.current.curriculumMode
     const subject = m.subject ?? 'lesson'
     const grade   = m.grade   ?? ''
     const filename = `lesson-plan-${grade}-${subject}.docx`.replace(/\s+/g, '-').toLowerCase()
@@ -1734,13 +1807,13 @@ export default function LessonPlanStudio() {
       || (firstDiagram?.url ? { url: firstDiagram.url, prompt: firstDiagram.caption || '' } : undefined)
 
     const exportJson = {
-      ...lastPlanJson,
+      ...tidyPlanStages(lastPlanJson),
       header,
       ...(diagrams.length ? { diagrams } : {}),
       ...(lessonDiagram ? { lessonDiagram } : {}),
     }
     await downloadLessonPlanDocx(exportJson, filename, { ...m, curriculumMode: mode })
-  }, [lastPlanJson, lastMeta, diagrams, allowDownload])
+  }, [lastPlanJson, lastMeta, diagrams, planScope, allowDownload])
 
   /**
    * Fit to page changed the paper format (§2.5). Apply it to BOTH the form
@@ -1767,14 +1840,14 @@ export default function LessonPlanStudio() {
           renderPlanHtml(
             diagrams.length ? { ...lastPlanJson, diagrams } : lastPlanJson,
             next,
-            studioStateRef.current.curriculumMode,
+            planScope?.curriculumMode ?? studioStateRef.current.curriculumMode,
           ),
         )
       }
       return next
     })
     persistFormatPreferenceRef.current(fmt)
-  }, [lastPlanJson, diagrams])
+  }, [lastPlanJson, diagrams, planScope])
 
   /**
    * The Fit-to-page ladder ran out of layout levers. The only one left changes
@@ -1830,7 +1903,8 @@ export default function LessonPlanStudio() {
   // click to the matching action (generate / create-next / continue / review)
   // and guards against duplicates. Series planning keeps its dedicated flow.
   const handlePrimaryGenerate = useCallback(() => {
-    const planningMode = studioStateRef.current.lessonSeries?.planningMode ?? 'single'
+    const { curriculumMode: mode, lessonSeries: series } = studioStateRef.current
+    const planningMode = planningModeFor(mode, series)
     if (planningMode === 'series' || !subtopicKey) {
       handleGenerate(0)
       return
@@ -1904,6 +1978,10 @@ export default function LessonPlanStudio() {
     : (activeLessonDate && activeLessonDate === autoDateRef.current)
       ? 'Filled in with today. Change it if the lesson is on another day.'
       : ''
+
+  // What the canvas describes: the lesson being written, or the plan on screen.
+  const isWriting = studioState.generationStatus === 'loading'
+  const canvasScope = (!isWriting && planScope) || scopeFromForm(studioState)
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -2085,19 +2163,20 @@ export default function LessonPlanStudio() {
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             planJson={lastPlanJson}
-            liveMeta={lastMeta || liveMeta}
-            curriculumMode={studioState.curriculumMode}
+            // While a plan is being written the header is the NEW lesson's.
+            liveMeta={isWriting ? liveMeta : (lastMeta || liveMeta)}
+            curriculumMode={canvasScope.curriculumMode}
             lessonContext={{
-              grade: studioState.lessonDetails.grade || '',
-              subject: studioState.lessonDetails.subject || '',
-              topic: studioState.topicData.topic || '',
-              subtopic: studioState.topicData.subtopic || '',
+              grade: canvasScope.grade,
+              subject: canvasScope.subject,
+              topic: canvasScope.topic,
+              subtopic: canvasScope.subtopic,
             }}
             onPlanChange={handlePlanChange}
             // The paper format the plan on screen was rendered with. Read from
             // the SAVED meta first: reopening a plan must reproduce the sheet it
             // was generated as, not re-derive it from today's form state.
-            lessonFormat={lastMeta?.lessonFormat ?? studioState.formatOptions}
+            lessonFormat={(isWriting ? liveMeta : lastMeta)?.lessonFormat ?? studioState.formatOptions}
             onLessonFormatChange={handleLessonFormatChange}
             onCondenseToFit={handleCondenseToFit}
             onSaveToLibrary={handleSaveToLibrary}

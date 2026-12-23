@@ -3,8 +3,9 @@
 
 import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { StudyNoteEditor } from './StudyNoteEditor'
+import { uploadInlineImage } from '../lib/storage'
 import { newStudyBlock, STUDY_BLOCK_TYPES } from '../lib/studyBlocks'
 
 vi.mock('../lib/storage', () => ({ uploadInlineImage: vi.fn(async () => 'https://x/y.png') }))
@@ -83,4 +84,34 @@ describe('StudyNoteEditor', () => {
     render(<Harness initial={[bad]} />)
     expect(screen.getByText(/1 block is incomplete/)).toBeTruthy()
   })
+})
+
+describe('a picture that finishes uploading late', () => {
+  const upload = async (blocks, act1) => {
+    let finish
+    uploadInlineImage.mockImplementationOnce(() => new Promise((r) => { finish = r }))
+    const spy = vi.fn()
+    const { container } = render(<Harness initial={blocks} spy={spy} />)
+    const input = container.querySelector('input[type="file"]')
+    fireEvent.change(input, { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } })
+    act1(container)
+    await act(async () => { finish('https://x/late.png') })
+    return spy.mock.lastCall[0]
+  }
+
+  // Shipped notes have blocks with no id at all.
+  for (const ids of [true, false]) {
+    const image = { ...(ids ? { id: 'i' } : {}), type: 'image', url: '', caption: 'mine' }
+    const text = { ...(ids ? { id: 't' } : {}), type: 'image', url: 'https://x/other.png', caption: 'other' }
+
+    it(`lands on its own block after a move (${ids ? 'with' : 'without'} ids)`, async () => {
+      const out = await upload([image, text], () => fireEvent.click(screen.getAllByTitle('Move down')[0]))
+      expect(out.map((b) => b.url)).toEqual(['https://x/other.png', 'https://x/late.png'])
+    })
+
+    it(`lands nowhere once its block is deleted (${ids ? 'with' : 'without'} ids)`, async () => {
+      const out = await upload([image, text], () => fireEvent.click(screen.getAllByTitle('Delete')[0]))
+      expect(out.map((b) => b.url)).toEqual(['https://x/other.png'])
+    })
+  }
 })

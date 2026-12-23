@@ -46,10 +46,13 @@ function buildVerifyPayload(sections, parts) {
     // url + alt so the verifier can both attach the picture and skip the blocker.
     optionMedia: Array.isArray(q.optionMedia)
       ? q.optionMedia.map(m => (
-        m && typeof m === 'object' && (m.imageUrl || m.imageAssetId)
+        m && typeof m === 'object' && (m.imageUrl || m.imageAssetId || m.diagram?.libraryKey)
           ? {
             imageUrl: typeof m.imageUrl === 'string' ? m.imageUrl : null,
             alt: typeof m.alt === 'string' ? m.alt.slice(0, 200) : '',
+            ...(m.imageAssetId ? { imageAssetId: String(m.imageAssetId) } : {}),
+            // A library shape has no image to attach, so its name goes along.
+            ...(m.diagram?.libraryKey ? { diagram: { libraryKey: String(m.diagram.libraryKey) } } : {}),
           }
           : null
       ))
@@ -61,6 +64,9 @@ function buildVerifyPayload(sections, parts) {
       : undefined,
     passageId: q.passageId || null,
     imageUrl: q.imageUrl || null,
+    // A library shape on the question itself: drawn in the browser, so there
+    // is no picture to attach — only its name.
+    ...(q.imageDiagram?.libraryKey ? { imageDiagram: { libraryKey: String(q.imageDiagram.libraryKey) } } : {}),
   }))
   return { questions: questionsPayload, passages: passagesPayload }
 }
@@ -157,7 +163,11 @@ export default function QuizVerifyModal({
       setError(err?.message || 'Failed to prepare quiz for verification.')
       return null
     }
-  }, [open, quizId, form, sections, parts])
+    // Read once per opening. The parent hands over new form/sections objects on
+    // every render of the Studio (an autosave is enough), and each one used to
+    // start another paid check and wipe the result on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, quizId])
 
   useEffect(() => {
     if (!open) {

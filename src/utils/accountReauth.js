@@ -63,6 +63,9 @@ const REAUTH_MESSAGES = Object.freeze({
   'auth/user-cancelled': 'The confirmation was cancelled. Please try again.',
   'auth/popup-blocked':
     'Your browser blocked the confirmation popup. Please allow popups and try again.',
+  // Picked a different Google account from the one signed in.
+  'auth/user-mismatch':
+    'That is a different Google account. Please choose the one you signed in with.',
   // Network.
   'auth/network-request-failed':
     "We couldn't reach the server. Check your connection and try again.",

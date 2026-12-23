@@ -67,6 +67,7 @@ import {
   blockerText,
   levelById,
   levelState,
+  roundResult,
 } from '../lib/fractionLadderCore'
 import {
   COMPARE_SYMBOLS,
@@ -78,6 +79,7 @@ import {
   claimStage,
   clearResume,
   composeStage,
+  resumeStage,
   globalStageOrdinal,
   levelPassed,
   levelStars,
@@ -491,8 +493,19 @@ function blankDraft(question, stamp) {
 }
 
 function StageScreen({ game, levelId, stageNumber, progress, session, onExit, onFinish }) {
-  const composed = useMemo(
-    () => composeStage({ game, levelId, stageNumber, pool: progress.pool, salt: game?.id || 'default' }),
+  const { composed, resume } = useMemo(
+    () => {
+      const fresh = composeStage({ game, levelId, stageNumber, pool: progress.pool, salt: game?.id || 'default' })
+      const saved = progress.resume
+      const same = saved
+        && saved.levelId === levelId
+        && Number(saved.stageNumber) === Number(stageNumber)
+      // A resume plays the list the learner was playing, not a new draw.
+      const held = same ? resumeStage({ game, resume: saved, composed: fresh }) : null
+      return held && saved.answered.length < held.questions.length
+        ? { composed: held, resume: saved }
+        : { composed: fresh, resume: null }
+    },
     // The stage is composed ONCE per mount, deliberately: recomposing as the
     // pool changes mid-stage would swap the questions under the learner's feet
     // the moment they got one wrong.
@@ -506,15 +519,9 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
     [game, levelId, stageNumber],
   )
 
-  const resume = progress.resume
-  const canResume = resume
-    && resume.levelId === levelId
-    && Number(resume.stageNumber) === Number(stageNumber)
-    && resume.answered.length < questions.length
-
   const [state, setState] = useState(() => {
-    const base = machine.initialState({ intro: !canResume, total: questions.length })
-    if (!canResume) return base
+    const base = machine.initialState({ intro: !resume, total: questions.length })
+    if (!resume) return base
     // Resuming replays neither the questions nor the rewards: the answered
     // list and the score come back from the snapshot, and the index with them.
     return {
@@ -563,6 +570,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
       answered: nextState.answered.map((a) => ({ id: questions[a.index]?.id, correct: a.correct, firstTry: a.firstTry })),
       score: nextState.score,
       session,
+      questionIds: questions.map((q) => q.id),
       pool,
     })
   }, [levelId, stageNumber, questions, session, onFinish])
@@ -614,6 +622,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
         stageNumber,
         stars: starsForStage(summary.firstTry, summary.total),
         summary,
+        bestStreak: machine.bestRun(nextState),
         score: nextState.score,
         pool: poolRef.current,
         reviewIds: composed.review,
@@ -698,8 +707,12 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
    * even once it is settled, so the learner's own shading stays on the screen
    * while they are being told about it; `interactive` decides only whether the
    * regions are still buttons.
+   *
+   * CALLED, never rendered as `<Picture />`: a component declared in here is a
+   * new type on every render, so React would throw the drawing away on each
+   * tap and a learner on a keyboard would lose their place in it.
    */
-  function Picture() {
+  function renderPicture() {
     return (
       <>
         {question.visual && (
@@ -778,12 +791,12 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
             — the child meets the thing before the question about it. A round
             that asks the learner to DO something is an instruction, and an
             instruction printed under the thing it is about is read second. */}
-        {!promptFirst && <Picture />}
+        {!promptFirst && renderPicture()}
         <div className="lhx-fl-q">
           <span className="lhx-qbadge" aria-hidden="true">Q{state.index + 1}</span>
           <MathLine text={question.prompt} />
         </div>
-        {promptFirst && <Picture />}
+        {promptFirst && renderPicture()}
         {!question.visual && question.caption && <p className="lhx-fl-cap">{question.caption}</p>}
       </div>
 
@@ -966,7 +979,7 @@ export default function FractionLadderGame({ game }) {
     snapshot: ({ pool, ...rest }) => {
       save({ ...progress, pool, resume: snapshotStage(rest) })
     },
-    complete: ({ levelId: lid, stageNumber: sn, stars, summary, score, pool }) => {
+    complete: ({ levelId: lid, stageNumber: sn, stars, summary, bestStreak, score, pool }) => {
       // Read BEFORE the stage is recorded — afterwards every stage is "done".
       const round = stageRound(progress, lid, sn, score)
       // The snapshot is cleared in the SAME write that records the stage: a
@@ -987,14 +1000,14 @@ export default function FractionLadderGame({ game }) {
       // The stage is marked as paid only once its score is saved, for the
       // learner who saved it — read back from storage, because the save
       // resolves after the stage ended, possibly after the learner left.
-      finish({
+      finish(roundResult({
         game,
         score,
-        correct: summary.correct,
-        total: summary.total,
-        peakCombo: 1,
+        solved: summary.correct,
+        misses: summary.total - summary.correct,
+        peakCombo: bestStreak,
         timeSpent: Math.round((Date.now() - stageStartedAt.current) / 1000),
-      }, {
+      }), {
         onSaved: () => {
           if (!uid) return
           const key = learnerProgressKey(progressKey(game?.id), uid)

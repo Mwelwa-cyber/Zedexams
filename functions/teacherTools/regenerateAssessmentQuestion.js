@@ -28,6 +28,7 @@ const {assertVerifiedAuth} = require("../authGuard");
 const {getAnthropicApiKey, getUserRole, isStaffRole} = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {resolveCbcContext} = require("./cbcKnowledge");
@@ -114,14 +115,14 @@ async function runRegenerateQuestion({uid, rawInputs, apiKey, idempotencyKey}) {
   // Ground the replacement on the verified curriculum for its own topic, exactly
   // as the full generator does — a question rewritten from the model's general
   // knowledge would not be the Zambian curriculum even if the paper around it is.
-  const {contextBlock} = await resolveCbcContext({
+  const {contextBlock} = await failOperationOnThrow(idempotencyKey, resolveCbcContext({
     grade: inputs.grade,
     subject: inputs.subject,
     topic: slot.topic,
     subtopic: slot.subtopic,
     framework: inputs.framework,
     ownerUid: uid,
-  });
+  }));
 
   // What learners actually get wrong on this topic (§3.3), so a rewritten
   // multiple-choice question's wrong options are real mistakes rather than filler.
@@ -133,7 +134,8 @@ async function runRegenerateQuestion({uid, rawInputs, apiKey, idempotencyKey}) {
     topics: [slot.topic],
   }) : "";
 
-  const usage = await assertAndIncrement(uid, "revise_question");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "revise_question"));
 
   // Deterministic result store (= the idempotency key). This generator returns
   // its question inline rather than saving a library document, but the result is

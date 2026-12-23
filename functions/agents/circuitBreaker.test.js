@@ -5,7 +5,9 @@
  *   node functions/agents/circuitBreaker.test.js
  */
 const assert = require("node:assert");
-const {evaluateBreaker, recordAgentFailure, DEFAULT_THRESHOLD} =
+const fs = require("node:fs");
+const path = require("node:path");
+const {evaluateBreaker, recordAgentFailure, isAgentPaused, DEFAULT_THRESHOLD} =
   require("./circuitBreaker");
 
 // ── evaluateBreaker (pure) ─────────────────────────────────────────
@@ -98,6 +100,24 @@ function makeDb(initialDoc) {
   // 4) Missing args are a no-op.
   const noop = await recordAgentFailure({db: null, agentId: "x"});
   assert.strictEqual(noop.tripped, false, "null db → no-op");
+
+  // 5) isAgentPaused: only a stated `true` pauses; a failed read answers onError.
+  assert.strictEqual(await isAgentPaused(makeDb({paused: true}).db, "till"), true);
+  assert.strictEqual(await isAgentPaused(makeDb({paused: false}).db, "till"), false);
+  assert.strictEqual(await isAgentPaused(makeDb(null).db, "till"), false);
+  const broken = {collection: () => ({doc: () => ({get: async () => { throw new Error("fs down"); }})})};
+  assert.strictEqual(await isAgentPaused(broken, "till"), false);
+  assert.strictEqual(await isAgentPaused(broken, "gate", {onError: true}), true);
+
+  // 6) Every scheduled agent with a Pause button honours it, and before it works.
+  const cron = fs.readFileSync(path.join(__dirname, "cron.js"), "utf8");
+  for (const id of ["quill", "cala", "vigil", "till", "echo", "gate", "compass", "anchor", "marshal"]) {
+    assert.match(
+        cron,
+        new RegExp(`async \\(\\) => \\{\\n  const db = getFirestore\\(\\);\\n  if \\(await pausedByAdmin\\(db, "${id}"[^\\n]*\\) return;`),
+        `${id}'s schedule must check its pause first`,
+    );
+  }
 
   console.log("All circuitBreaker tests passed.");
 })().catch((err) => {

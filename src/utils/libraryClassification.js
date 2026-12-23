@@ -18,7 +18,7 @@ import {
   getSubjectsForGradeForm,
 } from '../config/library.js'
 import { cleanSubjectName } from '../shared/utils/subjectName.js'
-import { toKbSubjectKey } from '../shared/utils/paperTaxonomy.js'
+import { paperGradeLabel, toKbSubjectKey } from '../shared/utils/paperTaxonomy.js'
 import { MOE_CALENDAR } from './moeCalendar.js'
 import { resolveTeachingContext } from './calendarResolver.js'
 
@@ -127,6 +127,26 @@ export function resolveGradeForm(grade, syllabusHint) {
   }
 
   return { syllabus: syllabusHint || null, gradeForm: null }
+}
+
+/**
+ * The `{ grade, syllabusHint }` a saved assessment paper files under.
+ *
+ * A paper on the 2013 syllabus belongs in the OBC folders, which keep the grade
+ * NUMBER all the way up — so its level goes in as the internal code, which is
+ * mapped per syllabus ('G8' → 'Grade 8'), not as the Form it is printed with.
+ * Every other paper files as it always has.
+ */
+export function assessmentLibraryGrade(grade, framework) {
+  if (!grade) return { grade: null }
+  if (!['2013', 'obc', 'previous'].includes(String(framework || '').toLowerCase())) {
+    return { grade: paperGradeLabel(grade) }
+  }
+  const number = String(grade).trim().match(/^(?:G|Grade\s+)?(\d+)$/i)
+  return {
+    grade: number ? `G${number[1]}` : paperGradeLabel(grade),
+    syllabusHint: SYLLABUS_TYPES.OBC,
+  }
 }
 
 /* ── Subject translation ─────────────────────────────────────── */

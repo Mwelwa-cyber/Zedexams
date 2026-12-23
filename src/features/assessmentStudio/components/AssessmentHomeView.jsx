@@ -1,4 +1,5 @@
 import Icon from './studioIcons'
+import { paperGradeLabel } from '../../../shared/utils/paperTaxonomy.js'
 
 /* ==================================================================
  * HOME VIEW
@@ -88,7 +89,7 @@ export function Stat({ value, label }) {
 
 export function PaperCard({ paper, onClick }) {
   const status = paper.importStatus === 'needs_review' ? 'draft' : (paper.questionCount > 0 ? 'ready' : 'draft')
-  const tag = paper.subject ? `${paper.subject} · Grade ${paper.grade}` : `Grade ${paper.grade}`
+  const tag = [paper.subject, paperGradeLabel(paper.grade)].filter(Boolean).join(' · ')
   const updatedAt = paper.updatedAt?.toDate ? paper.updatedAt.toDate() : (paper.createdAt?.toDate ? paper.createdAt.toDate() : null)
   const ago = updatedAt ? formatAgo(updatedAt) : ''
   return (

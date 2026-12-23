@@ -5,6 +5,8 @@
 import { normalizeSubParts, sumSubPartMarks } from './questionParts.js'
 import { hydrateTableData } from './tableData.js'
 import { normalizeTickPage } from './tickPageCore.js'
+import { resolveNumericTolerance } from './numericTolerance.js'
+import { ACTIVITY_IDS } from '../config/questionActivities.js'
 
 let localIdCounter = 0
 
@@ -174,6 +176,9 @@ export function emptyQuestion(overrides = {}) {
     // is { text, answer, marks, answerFormat, answerLines }; the (a)(b)(c) label
     // is derived from position, never stored.
     subParts: [],
+    // Oral / teacher-marked item (early years) and the words read aloud.
+    oral: false,
+    teacherScript: '',
     ...overrides,
   }
 
@@ -542,6 +547,13 @@ function hydrateOptions(options) {
   })
 }
 
+// A written answer. A formatted one is stored as a document's JSON string (see
+// questionWritePayload); everything else is the text or number as typed.
+function hydrateWrittenAnswer(value) {
+  const answer = hydrateRichField(value)
+  return answer && typeof answer === 'object' ? answer : String(value ?? '')
+}
+
 // When a question has both an HTML mirror (e.g. `text`) and a JSON mirror
 // (e.g. `textJSON`), prefer the JSON. This rescues quizzes saved by an
 // earlier build whose normaliser corrupted the HTML mirror by escaping the
@@ -550,6 +562,23 @@ function hydrateOptions(options) {
 function pickRichField(jsonValue, htmlValue) {
   if (jsonValue && typeof jsonValue === 'object' && jsonValue.type === 'doc') return jsonValue
   return htmlValue ?? ''
+}
+
+// Content that lives outside the stem and the options: a library figure, stacked
+// or option pictures, typed table cells, sub-parts, matching and sequence rows.
+// The empty rows a new block is seeded with do not count.
+function hasStructuredContent(question) {
+  const filled = value => String(value ?? '').trim() !== ''
+  const anyFilled = list => Array.isArray(list) && list.some(filled)
+  const rows = question.tableData?.rows
+  return Boolean(question.imageDiagram?.libraryKey) ||
+    (Array.isArray(question.images) && question.images.some(image => filled(image?.url ?? image?.imageUrl))) ||
+    (Array.isArray(question.optionMedia) && question.optionMedia.some(m => filled(m?.imageUrl) || m?.diagram?.libraryKey)) ||
+    (Array.isArray(rows) && rows.some(row => (Array.isArray(row) ? anyFilled(row) : anyFilled(row?.cells)))) ||
+    (Array.isArray(question.subParts) && question.subParts.length > 0) ||
+    (Array.isArray(question.statements) && question.statements.some(s => filled(s?.text))) ||
+    anyFilled(question.matchingLeft) || anyFilled(question.matchingRight) ||
+    anyFilled(question.sequenceItems) || anyFilled(question.wordBank)
 }
 
 export function isQuestionBlank(question = {}) {
@@ -567,12 +596,9 @@ export function isQuestionBlank(question = {}) {
     return false
   }
 
-  // A Fill-in-the-Blanks question is "started" as soon as it has any statement
-  // text — its answer lives on the statements, not in correctAnswer.
-  if (type === 'fill_blanks' && Array.isArray(question.statements)
-    && question.statements.some(s => String(s?.text ?? '').trim().length > 0)) {
-    return false
-  }
+  // A question can be started without a word in its stem: a figure, a table, or
+  // fill-in statements (whose answers live on the statements).
+  if (hasStructuredContent(question)) return false
 
   // richFieldEmpty is format-aware (HTML string OR Tiptap JSON); the legacy
   // richTextHasContent only recognises HTML, so it would mark every Tiptap
@@ -584,7 +610,7 @@ export function isQuestionBlank(question = {}) {
     !String(question.diagramText ?? '').trim() &&
     !String(question.imageUrl ?? '').trim() &&
     options.every(option => !String(option ?? '').trim()) &&
-    (correctAnswer === '' || correctAnswer === 0)
+    (correctAnswer == null || correctAnswer === '' || correctAnswer === 0)
 }
 
 export function hasOnlyEmptyStarterSection(sections = []) {
@@ -990,6 +1016,40 @@ function hydrateCbcMeta(question = {}) {
   }
 }
 
+const DIFFICULTIES = ['easy', 'medium', 'hard']
+const BLOOM_LEVELS = ['remember', 'understand', 'apply', 'analyze', 'evaluate', 'create']
+
+// Stored fields both card kinds share and that used to be left out here. A
+// field that is not read back is gone from the editor, and the next save writes
+// the empty default over it: the extra figures, a hotspot's answer region, a
+// numeric tolerance.
+function hydrateSharedFields(question = {}) {
+  const text = value => (typeof value === 'string' ? value : '')
+  // The write schema refuses a value outside its list, so an odd stored one is
+  // left alone rather than carried into a save that would then fail.
+  const oneOf = (list, key) => (list.includes(question[key]) ? { [key]: question[key] } : {})
+  const region = question.correctRegion
+  const [x, y, radius] = [region?.x, region?.y, region?.radius].map(Number)
+  return {
+    // The stacked figures beside the main picture.
+    images: (Array.isArray(question.images) ? question.images : [])
+      .filter(image => typeof image?.url === 'string' && image.url && !image.url.startsWith('blob:'))
+      .map(image => ({ url: image.url, alt: text(image.alt), width: image.width || 'full' })),
+    ...(region && typeof region === 'object' && Number.isFinite(x) && Number.isFinite(y)
+      ? { correctRegion: { x, y, radius: Number.isFinite(radius) && radius > 0 ? radius : 0.05 } }
+      : {}),
+    // One number, stored under two names (see questionWritePayload).
+    numericTolerance: resolveNumericTolerance(question),
+    oral: question.oral === true,
+    teacherScript: text(question.teacherScript),
+    ...oneOf(DIFFICULTIES, 'difficulty'),
+    ...oneOf(BLOOM_LEVELS, 'bloom'),
+    ...oneOf(ACTIVITY_IDS, 'activityType'),
+    ...(text(question.learningOutcome) ? { learningOutcome: question.learningOutcome } : {}),
+    sourceBankId: question.sourceBankId ? String(question.sourceBankId) : null,
+  }
+}
+
 function hydrateStandaloneQuestion(question = {}) {
   const type = question.type ?? 'mcq'
   // `fill` answers are stored as a comma-separated string and behave like
@@ -1019,7 +1079,7 @@ function hydrateStandaloneQuestion(question = {}) {
     // arbitrary persisted fields back into the in-memory shape.
     optionMedia: isTextAnswer ? [] : hydrateOptionMedia(question.optionMedia),
     correctAnswer: isTextAnswer
-      ? String(question.correctAnswer ?? '')
+      ? hydrateWrittenAnswer(question.correctAnswer)
       : question.correctAnswer ?? 0,
     explanation: hydrateRichField(pickRichField(question.explanationJSON, question.explanation)),
     topic: question.topic ?? '',
@@ -1048,9 +1108,6 @@ function hydrateStandaloneQuestion(question = {}) {
     passageId: question.passageId ?? null,
     imageUploading: false,
     imageUploadStep: '',
-    numericTolerance: Number.isFinite(Number(question.numericTolerance))
-      ? Number(question.numericTolerance)
-      : 0,
     numericUnit: typeof question.numericUnit === 'string' ? question.numericUnit : '',
     matchingLeft: Array.isArray(question.matchingLeft)
       ? question.matchingLeft.map(s => String(s ?? '')).slice(0, 10)
@@ -1121,6 +1178,7 @@ function hydrateStandaloneQuestion(question = {}) {
     subParts: normalizeSubParts(question.subParts),
     ...normalizeAnswerSpace(question),
     ...hydrateCbcMeta(question),
+    ...hydrateSharedFields(question),
   })
 }
 
@@ -1146,7 +1204,7 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
     // as in hydrateStandaloneQuestion above.
     optionMedia: isTextAnswer ? [] : hydrateOptionMedia(question.optionMedia),
     correctAnswer: isTextAnswer
-      ? String(question.correctAnswer ?? '')
+      ? hydrateWrittenAnswer(question.correctAnswer)
       : question.correctAnswer ?? 0,
     explanation: hydrateRichField(pickRichField(question.explanationJSON, question.explanation)),
     topic: question.topic ?? '',
@@ -1209,6 +1267,7 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
     subParts: normalizeSubParts(question.subParts),
     ...normalizeAnswerSpace(question),
     ...hydrateCbcMeta(question),
+    ...hydrateSharedFields(question),
   })
 }
 
@@ -1397,6 +1456,9 @@ export function buildQuizDisplaySections(questions = [], passages = []) {
 
   sortedQuestions.forEach(question => {
     const hydratedQuestion = hydrateStandaloneQuestion(question)
+    // What the learner's quiz is marked with. The editor's copy carries only
+    // `numericTolerance`, so that an edit to it is never outranked on save.
+    const marking = question.type === 'numeric' ? { tolerance: resolveNumericTolerance(question) } : {}
 
     if (question.passageId) {
       const existingBlock = passageBlocks.get(question.passageId)
@@ -1417,6 +1479,7 @@ export function buildQuizDisplaySections(questions = [], passages = []) {
 
       block.questions.push({
         ...hydratePassageQuestion(question, question.passageId),
+        ...marking,
         id: question.id || question._id,
       })
 
@@ -1432,6 +1495,7 @@ export function buildQuizDisplaySections(questions = [], passages = []) {
       order: question.order ?? Number.MAX_SAFE_INTEGER,
       question: {
         ...hydratedQuestion,
+        ...marking,
         id: question.id || question._id,
       },
     })

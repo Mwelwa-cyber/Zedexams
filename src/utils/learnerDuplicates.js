@@ -47,6 +47,7 @@ const HONORIFICS = new Set(['mr', 'mrs', 'ms', 'miss', 'master', 'mstr'])
 export function normalizeLearnerName(name) {
   return String(name ?? '')
     .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/['’`]/g, '')
     .replace(/[^a-zA-Z\s-]/g, ' ')
     .replace(/-/g, ' ')

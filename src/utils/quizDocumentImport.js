@@ -82,7 +82,11 @@ export function compressImportedImage(file, maxWidth = 1200, quality = 0.85) {
       const canvas = document.createElement('canvas')
       canvas.width = width
       canvas.height = height
-      canvas.getContext('2d').drawImage(image, 0, 0, width, height)
+      const context = canvas.getContext('2d')
+      // JPEG has no transparency: unpainted, a transparent PNG comes out black.
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, width, height)
+      context.drawImage(image, 0, 0, width, height)
       canvas.toBlob(
         blob => (blob ? resolve(blob) : reject(new Error('Canvas compression failed'))),
         'image/jpeg',
@@ -189,6 +193,11 @@ export async function uploadImportedQuestionImages(questionsToSave, ctx) {
         }
       })
     }
+    if (Array.isArray(question.images)) {
+      question.images.forEach(image => {
+        if (image?.imageAssetId) assetIds.add(image.imageAssetId)
+      })
+    }
   })
   const uploadedById = await uploadImportedAssets({
     ...ctx,
@@ -211,6 +220,14 @@ export async function uploadImportedQuestionImages(questionsToSave, ctx) {
         if (!url) return slot
         const { imageAssetId: _unused, ...rest } = slot
         return { ...rest, imageUrl: url }
+      })
+    }
+    if (Array.isArray(question.images)) {
+      next.images = question.images.map(image => {
+        const url = image?.imageAssetId ? uploadedById.get(image.imageAssetId) : null
+        if (!url) return image
+        const { imageAssetId: _unused, ...rest } = image
+        return { ...rest, url }
       })
     }
     return next

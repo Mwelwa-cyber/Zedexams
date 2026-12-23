@@ -40,13 +40,14 @@ export function mapForecastGrade(raw) {
   if (!s) return ''
   if (/nursery/i.test(s)) return 'Nursery'
   if (/reception/i.test(s)) return 'Reception'
-  const form = s.match(/form\s*([1-4])/i)
+  // A saved forecast holds the grade CODE ('F1'), not the label ('Form 1').
+  const form = s.match(/form\s*([1-4])(?!\d)/i) || s.match(/^f\s*([1-4])$/i)
   if (form) return `Form ${form[1]}`
-  const grade = s.match(/grade\s*([1-9]|1[0-2])/i)
+  const grade = s.match(/grade\s*(1[0-2]|[1-9])(?!\d)/i)
   if (grade) return `Grade ${grade[1]}`
   // A bare number: only treat 1–6 as a CBC primary grade. Secondary classes
   // ("Form N") are ambiguous as a bare digit, so we require the explicit word.
-  const digit = s.match(/(?:^|\D)([1-6])(?:\D|$)/)
+  const digit = s.match(/^(?:g|class)?\s*([1-6])\s*[a-z]?$/i)
   if (digit) return `Grade ${digit[1]}`
   return ''
 }

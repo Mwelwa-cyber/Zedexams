@@ -115,8 +115,15 @@ function makeSheet(name, rows) {
   }
   const sheet = {
     name,
-    actualRowCount: trimmedRows.length,
+    // As in exceljs: actualRowCount COUNTS the non-empty rows, it is not the
+    // number of the last one.
+    actualRowCount: trimmedRows.filter((r) => r.some((v) => v !== '')).length,
     rowCount: trimmedRows.length,
+    eachRow(opts, fn) {
+      trimmedRows.forEach((r, i) => {
+        if (opts?.includeEmpty || r.some((v) => v !== '')) fn(makeRow(r), i + 1)
+      })
+    },
     getRow(r1) {
       const idx = r1 - 1
       return idx >= 0 && idx < trimmedRows.length ?
@@ -400,6 +407,18 @@ await test('Forms 1-4 workbook: Form sheets land under G8-G11 with the combined 
     assert(t.keyCompetencies.includes('Critical Thinking'),
       'key competences from the shared sheet must attach to every topic')
   }
+})
+
+await test('blank spacer rows do not cut the last topics off a sheet', async () => {
+  const header = ['TOPIC', 'SUB-TOPIC', 'SPECIFIC COMPETENCE', 'LEARNING ACTIVITIES', 'EXPECTED STANDARD']
+  const topic = (n) => [`${n}. Topic ${n}`, `${n}.1 Sub ${n}`, `Competence ${n}`, '• Do it', 'Done']
+  const wb = makeWorkbook([{
+    name: 'Syllabus',
+    rows: [[''], header, topic(1), [''], [''], topic(2), [''], topic(3)],
+  }])
+  const filename = 'Mathematics Grade 4.xlsx'
+  const result = parseWorkbook(wb, { filename, version: 'cbc-kb-test', filenameHints: parseFilenameHints(filename) })
+  assert(result.topicDocs.length === 3, `expected 3 topics, got ${result.topicDocs.length}`)
 })
 
 await test('legacy single-sheet "Syllabus" layout still parses (regression)', async () => {

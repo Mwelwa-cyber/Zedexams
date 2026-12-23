@@ -11,6 +11,7 @@
  *     "Phiri" marks four children present, sick and absent on the way.
  *   A learner outside their enrolment window is not on the day at all.
  */
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -246,6 +247,36 @@ describe('MarkAttendanceView — one-by-one mode', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Present' }))
     expect(hook.setStatus).toHaveBeenCalledWith('l1', 'present', {})
     expect(screen.getByText('Learner 2 of 3')).toBeInTheDocument()
+  })
+
+  // The register itself: marking a learner takes them off the Unmarked list.
+  function LiveRegister() {
+    const [records, setRecords] = useState({})
+    const hook = {
+      ...makeHook(),
+      displayedRecords: records,
+      setStatus: (id, status) => setRecords((r) => ({ ...r, [id]: { status, note: '' } })),
+    }
+    return <MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />
+  }
+
+  it('does not skip a learner while showing only the unmarked', async () => {
+    render(<LiveRegister />)
+    await userEvent.click(screen.getByRole('button', { name: 'One by one' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Show learners' })).getByRole('button', { name: /Unmarked/ }))
+    expect(screen.getByText('ADM-001')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Present' }))
+    expect(screen.getByText('ADM-002')).toBeInTheDocument()
+    await userEvent.keyboard('a')
+    expect(screen.getByText('ADM-003')).toBeInTheDocument()
+  })
+
+  it('starts again from the first learner when the filter changes', async () => {
+    render(<LiveRegister />)
+    await userEvent.click(screen.getByRole('button', { name: 'One by one' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Next learner' }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Show learners' })).getByRole('button', { name: /Unmarked/ }))
+    expect(screen.getByText('Learner 1 of 3')).toBeInTheDocument()
   })
 })
 

@@ -78,4 +78,16 @@ describe('ReportMistakeButton', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('does not carry a cancelled reason and note onto the next question', () => {
+    const { rerender } = render(<ReportMistakeButton uid="u1" surface="quiz" quizId="qz" question={question()} />)
+    fireEvent.click(screen.getByRole('button', { name: /report a mistake/i }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Wrong answer' }))
+    fireEvent.change(screen.getByLabelText(/tell us more/i), { target: { value: 'B is right' } })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    rerender(<ReportMistakeButton uid="u1" surface="quiz" quizId="qz" question={question()} />)
+    if (!screen.queryByRole('dialog')) fireEvent.click(screen.getByRole('button', { name: /report a mistake/i }))
+    expect(screen.getByRole('button', { name: /send report/i }).disabled).toBe(true)
+    expect(screen.getByLabelText(/tell us more/i).value).toBe('')
+  })
 })

@@ -127,7 +127,8 @@ async function renderFigureCrop(item, localFiles, pdfCache, paperId) {
  * one page per paper-role image, in upload order — the same mapping
  * `planFigureAttachments` uses, so "page 4" means the same page everywhere.
  * `render(n)` resolves to a JPEG Blob at the figure pass's own resolution.
- * Mark-scheme assets are never pages.
+ * Mark-scheme assets are never pages. `sourcePath(n)` names the uploaded file
+ * page n comes from.
  */
 export async function openPaperPages({ assets, localFiles, paperId }) {
   const paperAssets = (assets || []).filter(a => a?.role !== 'mark-scheme')
@@ -139,12 +140,14 @@ export async function openPaperPages({ assets, localFiles, paperId }) {
     cache.promise = Promise.resolve(pdf)
     return {
       numPages: pdf.numPages,
+      sourcePath: () => pdfAsset.path || '',
       render: (page) => renderFigureCrop({ source: { kind: 'pdf', asset: pdfAsset }, page, box: null }, localFiles || {}, cache, paperId),
     }
   }
   const images = paperAssets.filter(a => String(a?.contentType || '').toLowerCase().startsWith('image/'))
   return {
     numPages: images.length,
+    sourcePath: (page) => images[page - 1]?.path || '',
     render: (page) => renderFigureCrop({ source: { kind: 'image', asset: images[page - 1] }, page, box: null }, localFiles || {}, cache, paperId),
   }
 }

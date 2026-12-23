@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useFirestore } from './useFirestore'
+import { useStudioAvailability } from './useStudioAvailability'
 import { listMyGenerations } from '../utils/teacherLibraryService'
 import { buildReminders, SEEN_REMINDERS_KEY } from '../utils/teacherReminders'
 
@@ -12,8 +13,9 @@ import { buildReminders, SEEN_REMINDERS_KEY } from '../utils/teacherReminders'
  * marked seen — opening the tray clears the badge, the behaviour both bells
  * previously implemented as ~150 duplicated lines each.
  */
-export default function useTeacherReminders(currentUser, { open = false } = {}) {
+export default function useTeacherReminders(currentUser, { open = false, isAdmin = false } = {}) {
   const { getMyQuizzes } = useFirestore()
+  const { isAvailable } = useStudioAvailability({ isAdmin })
 
   const [generations, setGenerations] = useState([])
   const [quizzes, setQuizzes] = useState([])
@@ -36,8 +38,8 @@ export default function useTeacherReminders(currentUser, { open = false } = {}) 
   }, [currentUser, getMyQuizzes])
 
   const reminders = useMemo(
-    () => buildReminders({ generations, quizzes }),
-    [generations, quizzes],
+    () => buildReminders({ generations, quizzes, isAvailable, isAdmin }),
+    [generations, quizzes, isAvailable, isAdmin],
   )
 
   useEffect(() => {

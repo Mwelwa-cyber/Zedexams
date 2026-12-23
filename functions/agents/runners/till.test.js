@@ -181,6 +181,23 @@ async function run() {
     assert.deepStrictEqual(fakes.lookedUp, ["p_fresh"], "the out-of-window payment is never queried");
   });
 
+  await test("a paid-but-short payment is reported, not dropped", async () => {
+    const docs = [{id: "p_short", data: {provider: "lenco", userId: "u1", amountZMW: 50, createdAt: ts(NOW - 3_600_000)}}];
+    const fakes = makeFakes({
+      statusMap: {p_short: {status: "successful", amount: "5"}},
+      activateMap: {p_short: {ok: false, reason: "amount-mismatch",
+        amountMismatch: {paymentId: "p_short", userId: "u1", reason: "under-collection", collected: 5, charged: 50}}},
+    });
+    const s = await reconcilePendingPayments({
+      db: fakeDb(docs), apiKey: "test-key", now: NOW,
+      getCollectionStatus: fakes.getCollectionStatus,
+      activate: fakes.activate, markFailed: fakes.markFailed,
+    });
+    assert.strictEqual(s.recovered.length, 0);
+    assert.deepStrictEqual(s.amountMismatches,
+        [{paymentId: "p_short", userId: "u1", reason: "under-collection", charged: 50, collected: 5}]);
+  });
+
   // ── toMillis helper ────────────────────────────────────────────────
   await test("toMillis reads Timestamps, Dates, numbers and ISO strings", async () => {
     assert.strictEqual(toMillis(ts(123)), 123);

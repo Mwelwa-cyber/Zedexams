@@ -7,6 +7,7 @@ import {
   assignLetters, labelTextForVersion, answerKeyLines, blankLabelsFor,
   buildQuestionPatch, LETTER_SEQUENCE,
   defaultFollowUps, buildAssessmentDiagramHandoff,
+  savedVisualArt,
 } from '../src/features/visualStudio/lib/visualVersions.js'
 
 const labels = [
@@ -78,5 +79,17 @@ assert.equal(handoff.followUps[handoff.followUps.length - 1].text, 'Why is part 
 const handoff2 = buildAssessmentDiagramHandoff({ imageUrl: 'u', labels: [], followUps: ['Describe the picture.'] })
 assert.equal(handoff2.followUps.length, 1)
 assert.equal(handoff2.followUps[0].answerFormat, 'lines')
+
+// Saved pictures: edit and reuse start from the label-free art, and an older
+// picture with only its words-on image is recognised as such.
+const saved = { imageUrl: 'baked', labels: [{ text: 'Nose', x: 0.1, y: 0.1 }] }
+assert.deepEqual(savedVisualArt({ ...saved, sourceImageUrl: 'clean' }), { cleanUrl: 'clean', wordsPrinted: false })
+assert.deepEqual(savedVisualArt({ ...saved, storagePath: 'visual-studio/u/a-b-teacher-17.png' }), { cleanUrl: '', wordsPrinted: true })
+assert.deepEqual(savedVisualArt({ ...saved, storagePath: 'visual-studio/u/a-b-learner-17.png' }), { cleanUrl: '', wordsPrinted: false })
+assert.deepEqual(savedVisualArt({ ...saved, storagePath: 'visual-studio/u/a-b-assessment-17.png' }), { cleanUrl: '', wordsPrinted: false })
+assert.deepEqual(savedVisualArt({ ...saved, storagePath: 'visual-studio/u/a-b-picture-17.png' }), { cleanUrl: 'baked', wordsPrinted: false })
+// Saved again after editing: still marked, whatever version or labels it now has.
+assert.deepEqual(savedVisualArt({ imageUrl: 'again', sourceImageUrl: 'x', labels: [], wordsPrinted: true }), { cleanUrl: '', wordsPrinted: true })
+assert.deepEqual(savedVisualArt({ imageUrl: 'plain', labels: [] }), { cleanUrl: 'plain', wordsPrinted: false })
 
 console.log('✓ visual-versions tests passed')

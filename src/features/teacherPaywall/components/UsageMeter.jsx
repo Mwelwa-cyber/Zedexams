@@ -25,8 +25,9 @@ const FEATURES = [
   { key: 'flashcards',   label: 'Flashcards',      icon: '🦒' },
   { key: 'notes',        label: 'Teacher notes',   icon: '🦉' },
   { key: 'homework',     label: 'Homework',        icon: '🦝' },
-  { key: 'assessments',  label: 'Test papers',     icon: '🦅' },
-  { key: 'exams',        label: 'Exam papers',     icon: '🦬' },
+  // Tests AND examinations: the merged studio charges both to `assessment`, so
+  // the old `exam_paper` counter never moves and has no row.
+  { key: 'assessments',  label: 'Assessment papers', icon: '🦅' },
   { key: 'schemes',      label: 'Schemes of work', icon: '🦁' },
   { key: 'sba',          label: 'SBA tasks',       icon: '🦓' },
 ]
@@ -41,10 +42,7 @@ const FEATURE_ROUTE = {
   flashcards: '/teacher/generate/flashcards',
   notes: '/teacher/generate/notes',
   homework: '/teacher/generate/homework',
-  // Tests and examinations are one merged Assessment Paper Studio now — both
-  // feature keys deep-link into the same "Generate" entry point.
   assessments: '/teacher/assessment-papers/new',
-  exams: '/teacher/assessment-papers/new',
   schemes: '/teacher/generate/scheme-of-work',
   sba: '/teacher/generate/sba',
 }
@@ -165,7 +163,7 @@ export default function UsageMeter() {
   }
 
   function openMonthlyLimit(featureKey) {
-    // Max-only studios (test papers, exam papers) can't be unlocked by Pro —
+    // Max-only studios can't be unlocked by Pro —
     // their monthly-taster ceiling routes to the "Upgrade to Max" paywall.
     if (MAX_ONLY_FEATURE_KEYS.has(featureKey) && data.plan !== 'max') {
       paywall.show('max-feature', { feature: FEATURE_LABELS[featureKey] })

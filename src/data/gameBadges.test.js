@@ -24,4 +24,10 @@ assert.equal(explorer.rule({ subjectsPlayed: distinctSubjects(['english', 'socia
 assert.equal(explorer.rule({ subjectsPlayed: distinctSubjects(['english', 'social', 'mathematics']) }), true,
   'three subjects earn it')
 
+const scout = GAME_BADGES.find((b) => b.id === 'science-scout')
+assert.equal(scout.rule({ game: { subject: 'integrated science' }, playsCount: 1 }), true, 'the shipped Science game earns Science Scout')
+assert.equal(scout.rule({ game: { subject: 'science' }, playsCount: 1 }), true)
+assert.equal(scout.rule({ game: { subject: 'mathematics' }, playsCount: 1 }), false)
+assert.equal(scout.rule({ game: {}, playsCount: 1 }), false)
+
 console.log('game-badges subjects — all passed')

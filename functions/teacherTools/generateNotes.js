@@ -40,6 +40,7 @@ const {validateNotes} = require("./notesSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./notesPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow, refundOperationOnThrow} = require("./operationPreflight");
 const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
@@ -278,10 +279,11 @@ async function buildResumedNotesResponse(operation) {
  * document instead of creating a sibling.
  */
 async function runLearnerNotes({uid, inputs, apiKey, idempotencyKey, sourcePlan}) {
-  const usage = await assertAndIncrement(uid, "notes");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "notes"));
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
 
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "notes", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "notes",
     inputs,
@@ -301,7 +303,7 @@ async function runLearnerNotes({uid, inputs, apiKey, idempotencyKey, sourcePlan}
     visibility: "private",
     audience: "learner",
     ...(inputs.lessonPlanId ? {lessonPlanId: inputs.lessonPlanId} : {}),
-  });
+  }));
 
   let result;
   try {
@@ -447,7 +449,7 @@ async function runNotes({uid, rawInputs, apiKey, idempotencyKey}) {
     return runLearnerNotes({uid, inputs, apiKey, idempotencyKey, sourcePlan});
   }
 
-  const {contextBlock, kbMatch, kbWarning, kbVersion} = await resolveCbcContext({
+  const {contextBlock, kbMatch, kbWarning, kbVersion} = await failOperationOnThrow(idempotencyKey, resolveCbcContext({
     grade: inputs.grade,
     subject: inputs.subject,
     topic: inputs.topic,
@@ -458,9 +460,10 @@ async function runNotes({uid, rawInputs, apiKey, idempotencyKey}) {
     learningEnvironment: inputs.learningEnvironment,
     framework: inputs.framework,
     ownerUid: uid,
-  });
+  }));
 
-  const usage = await assertAndIncrement(uid, "notes");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "notes"));
 
   // Deterministic doc id (= the idempotency key), always. A retry of the SAME
   // logical request re-set()s this exact doc instead of creating a sibling, and
@@ -468,7 +471,7 @@ async function runNotes({uid, rawInputs, apiKey, idempotencyKey}) {
   // that used to sit here is deleted rather than bypassed: a reservation that
   // settles onto an auto-id document cannot be resumed.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "notes", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "notes",
     inputs,
@@ -488,7 +491,7 @@ async function runNotes({uid, rawInputs, apiKey, idempotencyKey}) {
     exportedFormats: [],
     visibility: "private",
     ...(inputs.lessonPlanId ? {lessonPlanId: inputs.lessonPlanId} : {}),
-  });
+  }));
 
   const userPrompt = buildUserPrompt({
     ...inputs,

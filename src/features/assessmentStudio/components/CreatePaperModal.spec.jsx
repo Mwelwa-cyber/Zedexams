@@ -390,6 +390,28 @@ describe('CreatePaperModal — stop-generation race', () => {
     expect(writeBtn).toBeInTheDocument()
     expect(writeBtn).not.toBeDisabled()
   })
+
+  it('Stop, then Write again, picks up the same request instead of buying another', async () => {
+    const { generateAssessment } = await import('../../../utils/teacherTools')
+    const { aiAssessmentToStudioBlocks } = await import('../../../utils/aiPaperToSections')
+    aiAssessmentToStudioBlocks.mockReturnValue({ questionCount: 0, sections: [], parts: [] })
+    let resolveGenerate
+    generateAssessment.mockImplementation(() => new Promise((res) => { resolveGenerate = res }))
+
+    renderModal()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Numbers' }))
+    await reachPlanStep()
+    fireEvent.click(writeButton())
+    act(() => { canvasCapture.onStop() })
+    fireEvent.click(writeButton())
+
+    await act(async () => {
+      resolveGenerate({ ok: true, data: { assessment: { header: {}, sections: [] }, warning: '' } })
+    })
+
+    expect(generateAssessment).toHaveBeenCalledTimes(1)
+    expect(aiAssessmentToStudioBlocks).toHaveBeenCalledTimes(1)
+  })
 })
 
 // Phase 2 follow-up: the chip map's `canonical` values must stay in lock-step

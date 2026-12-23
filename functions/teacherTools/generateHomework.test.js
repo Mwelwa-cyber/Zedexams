@@ -81,6 +81,7 @@ class HttpsError extends Error {
 const calls = {claude: [], refund: [], meter: [], reserve: [], complete: [], fail: []};
 let claudeImpl = async () => ({parsed: {__valid: true}, text: "raw", usage: {inputTokens: 10, outputTokens: 20}, model: "m"});
 let refundImpl = async () => {};
+let contextFails = false;
 
 // ── Fake aiOperations service (in-memory, keyed by idempotencyKey) ─────────
 let opStore = new Map();
@@ -153,7 +154,7 @@ Module._load = function (request, ...rest) {
   }
   if (request === "./cbcKnowledge") {
     return {
-      resolveCbcContext: async () => ({
+      resolveCbcContext: async () => contextFails ? Promise.reject(new Error("syllabus read failed")) : ({
         contextBlock: "CBC CONTEXT",
         kbMatch: true,
         kbWarning: null,
@@ -495,6 +496,18 @@ function reset() {
     const res2 = await runHomework({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
     ok("resume-flagged: no second provider call", calls.claude.length === claudeAfterFirst);
     ok("resume-flagged: carries the review warning", res2.resumed === true && /review/i.test(res2.warning || ""));
+  }
+
+  // The syllabus lookup fails while the meter is being charged alongside it.
+  reset();
+  {
+    contextFails = true;
+    const err = await runHomework({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK}).catch((e) => e);
+    contextFails = false;
+    ok("lookup failure: the real error surfaces", /syllabus read failed/.test(err.message));
+    ok("lookup failure: no provider call", calls.claude.length === 0);
+    ok("lookup failure: the slot is handed back", calls.meter.length === 1 && calls.refund.length === 1);
+    ok("lookup failure: the operation is closed", calls.fail.length === 1);
   }
 
   // Syllabus focus: sanitised and part of the reservation fingerprint.

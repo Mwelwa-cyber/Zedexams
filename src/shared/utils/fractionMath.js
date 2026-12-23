@@ -52,13 +52,14 @@ const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
   'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
 
-// The irregular unit names. Everything not listed falls back to "<number>th",
-// which is right for the denominators a learner meets after these.
+// The irregular unit names. Everything not listed is built by unitWord.
 const UNIT = {
-  2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth',
-  10: 'tenth', 11: 'eleventh', 12: 'twelfth', 16: 'sixteenth', 20: 'twentieth', 25: 'twenty-fifth',
-  50: 'fiftieth', 100: 'hundredth', 1000: 'thousandth',
+  2: 'half', 3: 'third', 4: 'quarter', 5: 'fifth', 8: 'eighth', 9: 'ninth', 12: 'twelfth',
+  100: 'hundredth', 1000: 'thousandth',
 }
+
+// The last digit of a compound: "twenty-first", never "twenty-half".
+const LAST_DIGIT = { ...UNIT, 1: 'first', 2: 'second', 4: 'fourth' }
 
 export function numWord(n) {
   const value = Math.abs(Math.trunc(n))
@@ -72,7 +73,17 @@ export function numWord(n) {
   return String(value)
 }
 
-export function unitWord(d) { return UNIT[d] || `${numWord(d)}th` }
+/** The name of one part: 7 -> "seventh", 30 -> "thirtieth", 21 -> "twenty-first". */
+export function unitWord(d) {
+  if (UNIT[d]) return UNIT[d]
+  if (d > 20 && d < 100) {
+    const tens = TENS[Math.floor(d / 10)]
+    const rest = d % 10
+    if (rest) return `${tens}-${LAST_DIGIT[rest] || `${ONES[rest]}th`}`
+  }
+  // twenty -> twentieth, thirty -> thirtieth
+  return `${numWord(d)}th`.replace(/yth$/, 'ieth')
+}
 
 export function pluralUnit(d) { const u = unitWord(d); return u === 'half' ? 'halves' : `${u}s` }
 

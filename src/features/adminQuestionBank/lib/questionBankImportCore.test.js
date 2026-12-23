@@ -6,6 +6,7 @@
 import {
   toCurriculumSubject, topicKey, normalizeGrade,
   buildGradeIndexFromCurriculum, lookupGradeClient, planBankAction,
+  candidateTopic, createGradeSender, GRADE_CALL_GAP_MS,
 } from './questionBankImportCore.js'
 import { TOPICS } from '../../../config/curriculum.js'
 
@@ -62,6 +63,33 @@ console.log('\nplanBankAction — create / skip / promote')
   assert(planBankAction({ id: 'x', ownerId: admin }, admin) === 'promote', 'admin-owned row with no master flag → promote')
   assert(planBankAction({ id: 'x', ownerId: 'teacher-9', masterEligible: false }, admin) === 'skip', "a teacher's private duplicate is never promoted")
   assert(planBankAction({ id: 'x', ownerId: 'teacher-9', masterEligible: false }, '') === 'skip', 'no admin uid → never promote')
+}
+
+console.log('\ncandidateTopic — the question first, never the placeholder')
+{
+  assert(candidateTopic({ topic: 'Fractions' }, { topic: 'past-paper' }) === 'Fractions', 'the question topic wins')
+  assert(candidateTopic({}, { topic: 'past-paper' }) === '', 'the placeholder is no topic')
+  assert(candidateTopic({ topic: ' ' }, { topic: 'Farming' }) === 'Farming', 'falls back to the quiz topic')
+}
+
+console.log('\ncreateGradeSender — paced, retried, and honest about failure')
+{
+  let clock = 0
+  const starts = []
+  const answers = [['4'], Object.assign(new Error('slow down'), { code: 'functions/resource-exhausted' }), ['5']]
+  const grade = createGradeSender({
+    now: () => clock,
+    sleep: async (ms) => { clock += ms },
+    call: async () => { starts.push(clock); const a = answers.shift(); if (a instanceof Error) throw a; return a },
+  })
+  assert((await grade([]))[0] === '4', 'first batch goes at once')
+  assert((await grade([]))[0] === '5', 'a "too soon" refusal is tried again')
+  assert(starts.length === 3 && starts[1] - starts[0] >= GRADE_CALL_GAP_MS && starts[2] - starts[1] >= GRADE_CALL_GAP_MS, 'calls start at least the gap apart')
+  const realError = console.error
+  console.error = () => {}
+  const broken = createGradeSender({ now: () => 0, sleep: async () => {}, call: async () => { throw new Error('down') } })
+  assert(await broken([]) === null, 'a failed batch is null, not an empty list of grades')
+  console.error = realError
 }
 
 if (failures > 0) {

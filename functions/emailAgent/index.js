@@ -150,12 +150,45 @@ async function draftsForUid(db, uid) {
 
 // ── Control (Manual / Auto) ────────────────────────────────────────────────
 
+// The Pause button on Posta's page (/admin/agents/posta) writes to the doc named
+// after its roster id, so a pause on EITHER doc stops the drafter.
+const ROSTER_CONTROL_ID = "posta";
+
 async function readControl(db) {
-  const snap = await db.collection(CONTROL_DOC[0]).doc(CONTROL_DOC[1]).get();
-  return snap.exists ? (snap.data() || {}) : {};
+  const col = db.collection(CONTROL_DOC[0]);
+  const [snap, roster] = await Promise.all([
+    col.doc(CONTROL_DOC[1]).get(), col.doc(ROSTER_CONTROL_ID).get(),
+  ]);
+  const control = snap.exists ? (snap.data() || {}) : {};
+  const rosterPaused = roster.exists && (roster.data() || {}).paused === true;
+  return rosterPaused ? {...control, paused: true} : control;
 }
 
 // ── Sending one draft ──────────────────────────────────────────────────────
+
+/**
+ * Record that a draft was sent. The email HAS gone, so a failed write here
+ * must not turn into "failed" (which offers to send it again): try once more,
+ * then leave the draft on "sending" and say so in the log.
+ */
+async function markSent(ref, id, sentTo) {
+  const patch = {
+    status: "sent",
+    sentTo,
+    sentAt: FieldValue.serverTimestamp(),
+    decidedAt: FieldValue.serverTimestamp(),
+    error: FieldValue.delete(),
+  };
+  try {
+    await ref.update(patch);
+  } catch {
+    try {
+      await ref.update(patch);
+    } catch (err) {
+      console.error("[emailAgent] sent, but could not record it", id, clamp(err));
+    }
+  }
+}
 
 /**
  * Claim, re-check and send one draft. Never throws for a per-draft problem;
@@ -177,7 +210,7 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
     draft = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const current = snap.exists ? snap.data() : null;
-      const decision = core.validateDecision(current, {action: "approve", ...edits});
+      const decision = core.validateDecision(current, {action: "approve", ...edits}, now().getTime());
       if (!decision.ok) {
         const e = new Error(decision.reason);
         e.reason = decision.reason;
@@ -203,12 +236,25 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
     return {status: "refused", reason: err.reason || clamp(err)};
   }
 
-  // A newsletter subscriber's welcome: re-check the list entry NOW (still
-  // there, not unsubscribed). There may be no ZedExams account at all.
-  if (draft.kind === "newsletterwelcome") {
-    return sendSubscriberDraft({db, id, ref, draft, mailer});
+  try {
+    // A newsletter subscriber's welcome: re-check the list entry NOW (still
+    // there, not unsubscribed). There may be no ZedExams account at all.
+    if (draft.kind === "newsletterwelcome") {
+      return await sendSubscriberDraft({db, id, ref, draft, mailer});
+    }
+    return await sendClaimedDraft({db, id, ref, draft, mailer, lastActive, now});
+  } catch (err) {
+    // Only a step BEFORE the email went out can land here (see markSent), so
+    // the draft goes back to "failed", where it can be approved again.
+    console.warn("[emailAgent] send stopped", id, clamp(err));
+    await ref.update({status: "failed", error: clamp(err), decidedAt: FieldValue.serverTimestamp()})
+        .catch((e) => console.error("[emailAgent] could not mark failed", id, clamp(e)));
+    return {status: "failed", reason: clamp(err)};
   }
+}
 
+/** Re-check the person and send one draft sendDraft has claimed. */
+async function sendClaimedDraft({db, id, ref, draft, mailer, lastActive, now}) {
   // Re-check the person NOW, not as they were when the draft was written.
   const userSnap = await db.collection("users").doc(draft.uid).get();
   const freshUser = userSnap.exists ? userSnap.data() : null;
@@ -268,13 +314,7 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
     return {status: "failed", reason: clamp(err)};
   }
 
-  await ref.update({
-    status: "sent",
-    sentTo: check.email,
-    sentAt: FieldValue.serverTimestamp(),
-    decidedAt: FieldValue.serverTimestamp(),
-    error: FieldValue.delete(),
-  });
+  await markSent(ref, id, check.email);
   return {status: "sent"};
 }
 
@@ -314,13 +354,7 @@ async function sendSubscriberDraft({db, id, ref, draft, mailer}) {
     return {status: "failed", reason: clamp(err)};
   }
 
-  await ref.update({
-    status: "sent",
-    sentTo: check.email,
-    sentAt: FieldValue.serverTimestamp(),
-    decidedAt: FieldValue.serverTimestamp(),
-    error: FieldValue.delete(),
-  });
+  await markSent(ref, id, check.email);
   return {status: "sent"};
 }
 
@@ -529,7 +563,7 @@ async function sendGroupDraft({db, id, mailer, approvedBy, edits = {}, nowMs = D
       }
       // Edits only before anybody has it.
       const canEdit = !(Number(current.sentCount) > 0);
-      const decision = core.validateDecision(current, {action: "approve", ...(canEdit ? edits : {})});
+      const decision = core.validateDecision(current, {action: "approve", ...(canEdit ? edits : {})}, nowMs());
       if (!decision.ok) {
         const e = new Error(decision.reason);
         e.reason = decision.reason;
@@ -1449,5 +1483,5 @@ module.exports = {
   // Exposed for tests.
   _internal: {runEmailDrafter, loadActivity, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
     composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup, authLastActive,
-    loadSubscribers},
+    loadSubscribers, readControl},
 };

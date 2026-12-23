@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import LegalLayout from '../components/LegalLayout'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { apiUrl } from '../../../utils/runtime'
 
 /**
  * Public account-deletion request page (zedexams.com/delete-account).
@@ -71,7 +72,7 @@ export default function DeleteAccountRequest() {
     setMessage('')
 
     try {
-      const res = await fetch(ENDPOINT, {
+      const res = await fetch(apiUrl(ENDPOINT), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -92,6 +93,9 @@ export default function DeleteAccountRequest() {
         setMessage(body.error || 'We could not submit your request. Please try again.')
         return
       }
+      // Only the server's own acknowledgement counts. A 200 that is not it (the
+      // app's page shell answers any unknown path with 200) recorded nothing.
+      if (body?.ok !== true) throw new Error('no-acknowledgement')
       setStatus('sent')
       setMessage(body.message || 'Request received.')
     } catch {

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import {
   getGreeting,
   firstNameOf,
+  greetingNameOf,
   resolveActiveTerm,
   calendarTermInputs,
   termNoteFor,
@@ -22,6 +23,7 @@ import {
   extractStrongTopics,
   getExamCountdownState,
   countdownParts,
+  daysUntilPaper,
   buildTodaysExamsSummary,
   deriveTopicTerms,
   topicsForTerm,
@@ -48,6 +50,12 @@ test('greeting is time-aware', () => {
   assert.equal(getGreeting(23), 'Good evening')
   assert.equal(getGreeting(3), 'Good evening')
   assert.equal(getGreeting(undefined), 'Good afternoon')
+})
+
+test('Home greets a learner by the name they asked for, else the first name', () => {
+  assert.equal(greetingNameOf({ preferredName: ' Lee ', displayName: 'Lydia Banda' }), 'Lee')
+  assert.equal(greetingNameOf({ preferredName: '', displayName: 'Lydia Banda' }), 'Lydia')
+  assert.equal(greetingNameOf(null), '')
 })
 
 test('firstNameOf extracts the first name safely', () => {
@@ -448,6 +456,12 @@ test('countdown: upcoming → in_progress → next → completed', () => {
   assert.equal(getExamCountdownState(sessions, 500).session.label, 'English P1')
   assert.equal(getExamCountdownState(sessions, 500).msRemaining, 500)
   assert.equal(getExamCountdownState(sessions, 1500).phase, 'in_progress')
+  // Calendar days in Lusaka: a 09:00 paper is "tomorrow" all of the day before.
+  const paper = Date.parse('2026-10-26T09:00:00+02:00')
+  assert.equal(daysUntilPaper(paper, Date.parse('2026-10-25T10:00:00+02:00')), 1)
+  assert.equal(daysUntilPaper(paper, Date.parse('2026-10-25T00:30:00+02:00')), 1)
+  assert.equal(daysUntilPaper(paper, Date.parse('2026-10-26T00:30:00+02:00')), 0)
+  assert.equal(daysUntilPaper(paper, Date.parse('2026-10-24T23:00:00+02:00')), 2)
   const afterFirst = getExamCountdownState(sessions, 2500)
   assert.equal(afterFirst.phase, 'upcoming')
   assert.equal(afterFirst.session.label, 'Maths P1')

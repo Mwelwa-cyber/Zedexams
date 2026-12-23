@@ -134,6 +134,20 @@ describe('the voice picker helpers', () => {
     expect(payload[1]).toMatchObject({ provider: 'elevenlabs', label: 'Rachel' })
   })
 
+  it('keeps an offered ElevenLabs voice when ElevenLabs could not be listed', () => {
+    const down = {
+      ...room,
+      voices: { ...room.voices, elevenlabs: [], elevenlabsError: 'timeout' },
+      offered: { voices: [{ id: '21m00Tcm4TlvDq8ikWAM', provider: 'elevenlabs', label: 'Rachel', lang: '' }] },
+    }
+    const rows = catalogueRows(down)
+    expect(rows.at(-1)).toMatchObject({ id: '21m00Tcm4TlvDq8ikWAM', label: 'Rachel', previewUrl: null })
+    const payload = buildOfferedPayload(rows, [...offeredIds(down), 'en-GB-Neural2-A'])
+    expect(payload.map((v) => v.id)).toEqual(['en-GB-Neural2-A', '21m00Tcm4TlvDq8ikWAM'])
+    // Unticking it is still how an admin removes it.
+    expect(buildOfferedPayload(rows, ['en-GB-Neural2-A'])).toHaveLength(1)
+  })
+
   it('an empty tick set builds an empty payload (server reads that as defaults)', () => {
     expect(buildOfferedPayload(catalogueRows(room), [])).toEqual([])
   })

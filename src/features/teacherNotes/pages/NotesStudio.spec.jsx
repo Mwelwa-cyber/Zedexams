@@ -15,6 +15,7 @@ import NotesStudio from './NotesStudio.jsx'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // The generator + the constant exports NotesStudio reads for its selects.
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../../utils/teacherTools', () => ({
   generateNotes: vi.fn(),
   TEACHER_LANGUAGES: [{ value: 'english', label: 'English' }],

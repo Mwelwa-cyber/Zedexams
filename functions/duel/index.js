@@ -30,6 +30,9 @@ const lobby = require("./duelLobbyCore");
 
 const QUESTION_COUNT = 5;
 
+/** How many timed quizzes to look through for one a race may use. */
+const RACE_GAME_SCAN = 30;
+
 function createDuelQueueOnCreate() {
   return onDocumentCreated(
     {document: "duelQueue/{uid}", region: "africa-south1"},
@@ -47,13 +50,22 @@ function createDuelQueueOnCreate() {
       if (!Number.isFinite(grade)) return;
 
       await db.runTransaction(async (tx) => {
+        // The learner's entry as it is NOW, not as it was in the event:
+        // someone else's trigger may already have paired them, or they may
+        // have left. Pairing again would put one learner in two races.
+        const mine = await tx.get(db.collection("duelQueue").doc(uid));
+        if (!mine.exists || mine.get("matchId")) return;
+
         // Oldest few live entries in this grade. The query is server-side
-        // only — rules deny clients any list of the queue.
+        // only — rules deny clients any list of the queue. The age limit is
+        // part of the QUERY: entries left behind by closed tabs are never
+        // deleted, and oldest-first they would fill the limit for good.
         const waitingSnap = await tx.get(
           db.collection("duelQueue")
             .where("grade", "==", grade)
+            .where("createdAtMs", ">=", Date.now() - core.QUEUE_TTL_MS)
             .orderBy("createdAtMs", "asc")
-            .limit(8),
+            .limit(20),
         );
         const waiting = waitingSnap.docs
           .filter((d) => d.id !== uid && !d.get("matchId"))
@@ -89,11 +101,11 @@ function createDuelQueueOnCreate() {
           db.collection("games")
             .where("grade", "==", grade)
             .where("type", "==", "timed_quiz")
-            .limit(1),
+            .limit(RACE_GAME_SCAN),
         );
-        const gameDoc = gameSnap.docs[0];
-        const bank = gameDoc ? (gameDoc.get("questions") || []) : [];
-        if (!bank.length) return; // nothing to race on — leave both queued
+        const gameDoc = gameSnap.docs.find((d) => core.canRaceOnGame(d.data()));
+        if (!gameDoc) return; // nothing to race on — leave both queued
+        const bank = gameDoc.get("questions");
 
         const matchRef = db.collection("matches").doc();
         const questions = core.drawQuestions(bank, matchRef.id, QUESTION_COUNT);
@@ -169,12 +181,15 @@ async function handleDuelLobbyQueueWrite(event) {
   const key = lobby.lobbyGradeKey((after || before || {}).grade);
   if (!key) return;
   const db = getFirestore();
+  const now = Date.now();
+  // The age limit is in the query, as in the matcher: old entries would
+  // otherwise fill the limit and hide everyone really waiting.
   const snap = await db.collection("duelQueue")
     .where("grade", "==", Number(key))
+    .where("createdAtMs", ">=", now - core.QUEUE_TTL_MS)
     .orderBy("createdAtMs", "asc")
     .limit(20)
     .get();
-  const now = Date.now();
   const waitingSince = lobby.waitingSinceFrom(
     snap.docs.map((d) => ({createdAtMs: d.get("createdAtMs"), matchId: d.get("matchId")})),
     now,

@@ -50,6 +50,27 @@ function toDate(value) {
 }
 
 /**
+ * The teacher half of a bonus.
+ *
+ * Teacher tools read `teacherPlanExpiresAt`, not `subscriptionExpiry`
+ * (functions/teacherTools/usageMeter.js), so moving only the subscription date
+ * gave a Pro/Max teacher bonus days on which their studios were already back
+ * on Free. A live paid teacher plan moves by the same number of days. A plan
+ * with no end date, a lapsed one, a trial and a learner are left alone.
+ *
+ * @returns {object} fields to merge into the user update ({} when none apply)
+ */
+const PAID_TEACHER_PLANS = new Set(["pro", "max", "individual", "school"]);
+function teacherBonusFields(user, bonusDays, now = new Date()) {
+  if (!PAID_TEACHER_PLANS.has(user?.teacherPlan)) return {};
+  const current = toDate(user.teacherPlanExpiresAt);
+  if (!current || !(current > now)) return {};
+  const next = new Date(current);
+  next.setDate(next.getDate() + bonusDays);
+  return {teacherPlanExpiresAt: Timestamp.fromDate(next)};
+}
+
+/**
  * Run referral-credit redemption for one referee. Idempotent + safe to
  * call from any payment-success path. All failures are caught + logged
  * — callers should NOT await this in a way that blocks the
@@ -126,6 +147,7 @@ async function redeemReferralCredit({userId, paymentId = null, planId = null}) {
       tx.update(refereeRef, {
         referralCreditRedeemed: true,
         subscriptionExpiry: Timestamp.fromDate(newExpiry),
+        ...teacherBonusFields(refereeData, REFERRAL_BONUS_DAYS),
       });
 
       // 2. Increment referrer counters.
@@ -215,6 +237,7 @@ async function consumeReferralCredits({userId, paymentId = null, planId = null})
       tx.update(userRef, {
         referralCredits: 0,
         subscriptionExpiry: Timestamp.fromDate(newExpiry),
+        ...teacherBonusFields(userData, bonusDays),
       });
 
       // Write audit row. Differentiated from PR 2's signup-redemption
@@ -242,5 +265,6 @@ async function consumeReferralCredits({userId, paymentId = null, planId = null})
 module.exports = {
   redeemReferralCredit,
   consumeReferralCredits,
+  teacherBonusFields,
   REFERRAL_BONUS_DAYS,
 };

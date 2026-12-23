@@ -22,9 +22,9 @@ import {
   resolveTimingMode,
 } from '../../../shared/utils/classTimetable'
 import { SCHOOL_SESSIONS, getSession } from '../../../shared/utils/timetableSessions'
-import { clampInt } from '../../../utils/inputs.js'
 import { durationLabelForEvent } from '../../../utils/durationOptions'
 import DurationSelect from '../../../shared/components/DurationSelect'
+import BoundedNumberInput from '../../../shared/components/BoundedNumberInput'
 import { FieldWrapper } from '../../../shared/components/studioFields'
 
 const TIMING_MODES = [
@@ -163,13 +163,13 @@ export default function WizardStepSchoolDay({
             </FieldWrapper>
           ) : (
             <FieldWrapper label="Period length (minutes)">
-              <input type="number" min={5} max={180} value={timing.periodMinutes}
-                onChange={(e) => setT('periodMinutes', clampInt(e.target.value, 5, 180))} className="studio-input" />
+              <BoundedNumberInput min={5} max={180} value={timing.periodMinutes}
+                onCommit={(n) => setT('periodMinutes', n)} className="studio-input" />
             </FieldWrapper>
           )}
           <FieldWrapper label="Lesson periods per day">
-            <input type="number" min={1} max={14} value={timing.lessonPeriods}
-              onChange={(e) => setT('lessonPeriods', clampInt(e.target.value, 1, 14))} className="studio-input" />
+            <BoundedNumberInput min={1} max={14} value={timing.lessonPeriods}
+              onCommit={(n) => setT('lessonPeriods', n)} className="studio-input" />
           </FieldWrapper>
         </div>
         )}
@@ -311,9 +311,9 @@ export default function WizardStepSchoolDay({
                     ) : (
                       <>
                         <label htmlFor={afterId} className="studio-label">After period</label>
-                        <input id={afterId} type="number" min={1} max={timing.lessonPeriods} value={b.afterPeriod}
+                        <BoundedNumberInput id={afterId} min={1} max={timing.lessonPeriods} value={b.afterPeriod}
                           aria-label={`${b.name} after period`}
-                          onChange={(e) => updateBreak(idx, 'afterPeriod', clampInt(e.target.value, 1, timing.lessonPeriods))}
+                          onCommit={(n) => updateBreak(idx, 'afterPeriod', n)}
                           className="studio-input w-full" style={{ minHeight: 44 }} />
                       </>
                     )}
@@ -435,8 +435,8 @@ export default function WizardStepSchoolDay({
                           </FieldWrapper>
                         </div>
                         <FieldWrapper label="Lesson periods">
-                          <input type="number" min={1} max={14} value={override.timing.lessonPeriods}
-                            onChange={(e) => updateDayTiming(day, 'lessonPeriods', clampInt(e.target.value, 1, 14))}
+                          <BoundedNumberInput min={1} max={14} value={override.timing.lessonPeriods}
+                            onCommit={(n) => updateDayTiming(day, 'lessonPeriods', n)}
                             className="studio-input w-20 !py-1 text-[11px]" />
                         </FieldWrapper>
 

@@ -18,6 +18,7 @@ import { attachLibraryToGeneration, isFreePlanTeacher } from '../../../utils/tea
 import { captureQuestionsToBank } from '../../../utils/questionBankService'
 import { homeworkQuestionToBank } from '../../../utils/questionBankCore'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useToast } from '../../../shared/components/Toast'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { useIsMounted } from '../../../hooks/useIsMounted'
 import { LIBRARY_TYPES } from '../../../config/library'
@@ -53,6 +54,7 @@ import { requireTeacherDownload } from '../../../engines/payment-engine/teacherD
  */
 export default function HomeworkStudio() {
   const { currentUser, userProfile, isAdmin } = useAuth()
+  const toast = useToast()
   const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
   const urlDefaults = useFormDefaultsFromUrl()
   const [form, setForm] = useState(() => ({
@@ -258,14 +260,21 @@ export default function HomeworkStudio() {
     })
     if (run !== runRef.current) return
     if (!isMounted.current) return
-    if (lockResult.reason === 'locked') return // a duplicate click slipped past the disabled button
+    if (lockResult.reason === 'locked') {
+      // A homework the teacher stopped is still being written, so this one was
+      // never sent. Say so rather than show "Generating…" with no end.
+      setStatus('error')
+      setErrorMessage('Your last homework is still being made. It will be in My Library. Wait a minute, then try again.')
+      return
+    }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
-      // The server already has this exact request in flight (a retried network
-      // call or another tab) — leave "Generating…" showing; the owning call
-      // completes it.
+      // The lock hook waits for a request already in flight and normally
+      // answers with the finished document; if it hands this back, say so.
+      setStatus('error')
+      setErrorMessage('This homework is still being made. Please try again in a minute.')
       return
     }
     if (!res.ok) {
@@ -307,6 +316,11 @@ export default function HomeworkStudio() {
     }
   }
 
+  function onPdfFailed(err) {
+    console.error('[HomeworkStudio] pdf export failed', err)
+    toast.error(err?.message || 'Could not create the PDF. Please try again.')
+  }
+
   function onExport(includeAnswers) {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'homework' })) return
     if (!homework) return
@@ -335,7 +349,7 @@ export default function HomeworkStudio() {
     downloadHomeworkPdf(homework, name, {
       attribution: isFreePlanTeacher({ userProfile, isAdmin }),
       includeAnswers,
-    })
+    }).catch(onPdfFailed)
   }
 
   return (

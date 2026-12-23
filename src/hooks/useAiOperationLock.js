@@ -25,7 +25,7 @@
 // both calling the provider; see reserveAiOperation's tx.create() race.
 
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {resolveIdempotencyKey, buildPendingRecord, storageKeyFor} from './aiOperationLockCore.js'
+import {resolveIdempotencyKey, buildPendingRecord, followProcessing, isTerminalServerRefusal, storageKeyFor} from './aiOperationLockCore.js'
 
 // Module-level (not per-hook-instance) so the SAME lockKey is coordinated
 // across every mounted component in this tab — not just repeated clicks on
@@ -133,7 +133,10 @@ export function useAiOperationLock(lockKey) {
       idempotencyKey = resumedKey || randomUuid()
       writePersisted(lockKey, buildPendingRecord({key: idempotencyKey, fingerprint, now: Date.now()}))
 
-      const data = await action(idempotencyKey)
+      const data = await followProcessing({
+        first: await action(idempotencyKey),
+        ask: () => action(idempotencyKey),
+      })
       // Done — a future click under this lockKey is a new logical request,
       // so it must mint a fresh key rather than resume this one.
       writePersisted(lockKey, null)
@@ -144,10 +147,10 @@ export function useAiOperationLock(lockKey) {
       // running, or may have completed) from a definitive server rejection.
       // Leaving it in place means the next attempt with the SAME inputs
       // reuses the same idempotencyKey and lets the server resume/no-op
-      // instead of billing twice (§14). A caller that receives a definitive
-      // terminal failure (e.g. a non-retryable AiOperationError) and wants
-      // the next click to start a genuinely new request should call
-      // `clear()` explicitly.
+      // instead of billing twice (§14). The one exception is a definite
+      // refusal by the server: resending that key gets the same refusal back
+      // for as long as the record lives.
+      if (isTerminalServerRefusal(error)) writePersisted(lockKey, null)
       return {ok: false, reason: 'error', error, idempotencyKey}
     } finally {
       // eslint-disable-next-line require-atomic-updates -- plain assignment after the preceding await, not a read-modify-write; nothing else can flip this ref between the check and this line.

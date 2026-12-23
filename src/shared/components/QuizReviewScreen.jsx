@@ -63,11 +63,16 @@ export default function QuizReviewScreen({
   const counts = useMemo(() => reviewCounts(entries), [entries])
   const visible = useMemo(() => filterReviewEntries(entries, filter), [entries, filter])
 
+  // Held in a ref: the parent passes a new onClose on every render, and the
+  // effect below must run on opening only.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
+
   useEffect(() => {
     if (!open) return
     setFilter('all')
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current?.()
     }
     document.addEventListener('keydown', onKey)
     const t = setTimeout(() => closeRef.current?.focus(), 0)
@@ -75,7 +80,7 @@ export default function QuizReviewScreen({
       document.removeEventListener('keydown', onKey)
       clearTimeout(t)
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

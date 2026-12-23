@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { loadAdminSdk } from './lib/adminSdk.mjs'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 /**
  * scripts/audit-answer-key-shapes.mjs
  *
@@ -343,8 +344,7 @@ function explainWithoutCredentials() {
 
 // Only run the CLI when this file IS the entry point, so importing it for its
 // exported helpers (the test does) cannot connect to Firestore.
-const invokedAsScript =
-  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`
+const invokedAsScript = isDirectRun(import.meta.url)
 
 if (invokedAsScript) {
   const admin = await loadAdmin()

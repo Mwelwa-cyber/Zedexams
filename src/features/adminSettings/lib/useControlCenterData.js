@@ -41,8 +41,8 @@ async function loadAiSpend() {
   try {
     const today = new Date().toISOString().slice(0, 10)
     const [todayDoc, days] = await Promise.all([
-      getDayUsage(today).catch(() => null),
-      listDailyUsage({ days: 30 }).catch(() => []),
+      getDayUsage(today),
+      listDailyUsage({ days: 30 }),
     ])
     const monthUsd = days.reduce((sum, d) => sum + (Number(d.totalCostUsd) || 0), 0)
     return {

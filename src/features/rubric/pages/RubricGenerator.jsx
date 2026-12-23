@@ -15,6 +15,7 @@ import { ListChecks } from 'lucide-react'
 import GeneratorStudioShell, { useStudioSetupForYou } from '../../../shared/components/GeneratorStudioShell'
 import { attachLibraryToGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useToast } from '../../../shared/components/Toast'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { useIsMounted } from '../../../hooks/useIsMounted'
 import { LIBRARY_TYPES } from '../../../config/library'
@@ -41,6 +42,7 @@ import { requireTeacherDownload } from '../../../engines/payment-engine/teacherD
 
 export default function RubricGenerator() {
   const { currentUser, userProfile, isAdmin } = useAuth()
+  const toast = useToast()
   const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
   const urlDefaults = useFormDefaultsFromUrl()
   // Selector seed: a deep-link handoff (?grade=…) wins; otherwise the
@@ -206,14 +208,21 @@ export default function RubricGenerator() {
     })
     if (run !== runRef.current) return
     if (!isMounted.current) return
-    if (lockResult.reason === 'locked') return // a duplicate click slipped past the disabled button
+    if (lockResult.reason === 'locked') {
+      // A rubric the teacher stopped is still being written, so this one was
+      // never sent. Say so rather than show "Generating…" with no end.
+      setStatus('error')
+      setErrorMessage('Your last rubric is still being made. It will be in My Library. Wait a minute, then try again.')
+      return
+    }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
-      // The server already has this exact request in flight (a retried network
-      // call or another tab) — leave "Generating…" showing; the owning call
-      // completes it.
+      // The lock hook waits for a request already in flight and normally
+      // answers with the finished document; if it hands this back, say so.
+      setStatus('error')
+      setErrorMessage('This rubric is still being made. Please try again in a minute.')
       return
     }
     if (!res.ok) {
@@ -240,6 +249,11 @@ export default function RubricGenerator() {
     }
   }
 
+  function onPdfFailed(err) {
+    console.error('[RubricGenerator] pdf export failed', err)
+    toast.error(err?.message || 'Could not create the PDF. Please try again.')
+  }
+
   function onExport() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'rubric' })) return
     if (!rubric) return
@@ -262,7 +276,7 @@ export default function RubricGenerator() {
       topic: form.taskType,
       ext: 'pdf',
     })
-    downloadRubricPdf(rubric, name, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
+    downloadRubricPdf(rubric, name, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) }).catch(onPdfFailed)
   }
 
   return (

@@ -53,7 +53,7 @@ function createGameScoreOnCreate() {
       async (event) => {
         const snap = event.data;
         if (!snap) return;
-        await handleScoreCreated({db: getFirestore(), row: snap.data() || {}});
+        await handleScoreCreated({db: getFirestore(), row: snap.data() || {}, scoreId: event.params?.scoreId});
       },
   );
 }

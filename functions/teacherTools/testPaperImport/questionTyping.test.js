@@ -120,6 +120,17 @@ test("extractMarks keeps a bare trailing (n) in the text but reads it", () => {
   assert.strictEqual(r.text, "What is 5 squared (2)");
 });
 
+test("extractMarks does not read sums as marks", () => {
+  for (const text of [
+    "Calculate 15 - 7", "Work out 45-12", "Work out 45 – 12", "Find the value of 6 + (-3)",
+    "Find the value of 6 + (3)", "Find f(3)", "Simplify (4) (5)", "Simplify 3x - 2",
+  ]) {
+    assert.deepStrictEqual(extractMarks(text), {marks: null, text});
+  }
+  assert.deepStrictEqual(extractMarks("Calculate 15 - 7 [2]"), {marks: 2, text: "Calculate 15 - 7 [2]"});
+  assert.deepStrictEqual(extractMarks("Calculate 15 - 7 — 4 marks"), {marks: 4, text: "Calculate 15 - 7"});
+});
+
 test("extractMarks returns null marks when none present", () => {
   assert.deepStrictEqual(extractMarks("What is the capital of Zambia?"), {
     marks: null, text: "What is the capital of Zambia?",

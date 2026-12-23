@@ -22,7 +22,7 @@
 const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {createNotification} = require("./createNotification");
-const {resolveExpiryReminderTarget} = require("./subscriptionExpiryReminderCore");
+const {resolveExpiryReminderTarget, renewalReminderUnwanted} = require("./subscriptionExpiryReminderCore");
 
 const BASE_OPTS = {
   timeZone: "Africa/Lusaka",
@@ -123,6 +123,7 @@ const subscriptionExpiryReminders = onSchedule(
         for (const docSnap of snap.docs) {
           const data = docSnap.data() || {};
           if (!(data.premium === true || data.isPremium === true)) continue;
+          if (renewalReminderUnwanted(data)) continue;
           const lastSent = data.notifyExpiryReminderAt &&
             typeof data.notifyExpiryReminderAt.toMillis === "function" ?
             data.notifyExpiryReminderAt.toMillis() : 0;

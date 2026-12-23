@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { useState } from 'react'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 
 // Mock the client wrapper so the editor never touches firebase/config and we
 // can assert exactly what it asks the AI to do.
-const { mockRevise } = vi.hoisted(() => ({ mockRevise: vi.fn() }))
+const { mockRevise, lock } = vi.hoisted(() => ({ mockRevise: vi.fn(), lock: { held: false } }))
 vi.mock('../../../utils/reviseLessonSection', () => ({
   reviseLessonSection: mockRevise,
   messageFromReviseError: (e) => e?.message || 'failed',
@@ -15,6 +16,7 @@ vi.mock('../../../utils/reviseLessonSection', () => ({
 vi.mock('../../../hooks/useAiOperationLock', () => ({
   useAiOperationLock: () => ({
     run: async ({ action }) => {
+      if (lock.held) return { ok: false, reason: 'locked' }
       try {
         return { ok: true, data: await action('11111111-1111-4111-8111-111111111111') }
       } catch (error) {
@@ -99,6 +101,30 @@ describe('LessonPlanEditor — manual editing', () => {
   })
 })
 
+describe('LessonPlanEditor — typing in a stage', () => {
+  // The editor is controlled by its parent, so what matters is what comes back.
+  function Host() {
+    const [plan, setPlan] = useState(samplePlan())
+    return <LessonPlanEditor planJson={plan} curriculumMode="cbc" context={{}} onChange={setPlan} />
+  }
+
+  it('keeps a space typed at the end of a stage name and an activity', () => {
+    render(<Host />)
+    fireEvent.change(screen.getByDisplayValue('INTRODUCTION'), { target: { value: 'CLASS ' } })
+    expect(screen.getByPlaceholderText(/stage name/i).value).toBe('CLASS ')
+    fireEvent.change(screen.getByDisplayValue('Ask learners about plants'), { target: { value: 'Ask ' } })
+    expect(screen.getByPlaceholderText('Ask learners to…').value).toBe('Ask ')
+  })
+
+  it('"Add item" adds an empty row to a stage list', () => {
+    render(<Host />)
+    const addButtons = screen.getAllByRole('button', { name: 'Add item' })
+    const before = screen.getAllByPlaceholderText('Learner correctly…').length
+    fireEvent.click(addButtons[addButtons.length - 1])
+    expect(screen.getAllByPlaceholderText('Learner correctly…')).toHaveLength(before + 1)
+  })
+})
+
 describe('LessonPlanEditor — AI editing', () => {
   beforeEach(() => mockRevise.mockReset())
 
@@ -151,5 +177,109 @@ describe('LessonPlanEditor — AI editing', () => {
     })
     await waitFor(() => expect(screen.getByText(/returned nothing/i)).toBeInTheDocument())
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('says so when another AI edit holds the lock', async () => {
+    lock.held = true
+    try {
+      render(<LessonPlanEditor planJson={{ lessonGoal: 'g', stages: [] }} onChange={() => {}} />)
+      fireEvent.click(screen.getByRole('button', { name: /edit with ai/i }))
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Polish' })) })
+      expect(screen.getByText(/another edit is still running/i)).toBeInTheDocument()
+      expect(mockRevise).not.toHaveBeenCalled()
+    } finally {
+      lock.held = false
+    }
+  })
+})
+
+describe('LessonPlanEditor — a slow AI edit on a stage', () => {
+  beforeEach(() => mockRevise.mockReset())
+
+  const twoStages = () => ({
+    lessonGoal: 'Goal',
+    stages: [
+      { name: 'ONE', durationMinutes: 5, teacherActivities: ['old one'], content: 'first column' },
+      { name: 'TWO', durationMinutes: 10, teacherActivities: ['old two'], content: 'second column' },
+    ],
+  })
+
+  function Harness({ spy }) {
+    const [plan, setPlan] = useState(twoStages)
+    return <LessonPlanEditor planJson={plan} onChange={(next) => { spy(next); setPlan(next) }} />
+  }
+
+  // Starts an AI rewrite of stage ONE's teacher activities and returns its answer.
+  function startEdit(spy) {
+    let answer
+    mockRevise.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    render(<Harness spy={spy} />)
+    // [0] is the Lesson Goal; [1] is stage ONE's teacher activities.
+    fireEvent.click(screen.getAllByRole('button', { name: /edit with ai/i })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Rewrite' }))
+    return (value) => act(async () => { answer(value) })
+  }
+
+  it('keeps what was typed while it was running', async () => {
+    const spy = vi.fn()
+    const answer = startEdit(spy)
+    await waitFor(() => expect(mockRevise).toHaveBeenCalled())
+    fireEvent.change(screen.getByDisplayValue('ONE'), { target: { value: 'STARTER' } })
+    fireEvent.change(screen.getByDisplayValue('old two'), { target: { value: 'typed two' } })
+    await answer({ items: ['new one'] })
+    const { stages } = spy.mock.calls.at(-1)[0]
+    expect(stages[0]).toMatchObject({ name: 'STARTER', teacherActivities: ['new one'] })
+    expect(stages[1].teacherActivities).toEqual(['typed two'])
+  })
+
+  it('follows its stage when the stage moves, extra columns included', async () => {
+    const spy = vi.fn()
+    const answer = startEdit(spy)
+    await waitFor(() => expect(mockRevise).toHaveBeenCalled())
+    fireEvent.click(screen.getAllByTitle('Move stage down')[0])
+    await answer({ items: ['new one'] })
+    const { stages } = spy.mock.calls.at(-1)[0]
+    expect(stages.map((s) => s.name)).toEqual(['TWO', 'ONE'])
+    expect(stages.map((s) => s.content)).toEqual(['second column', 'first column'])
+    expect(stages[0].teacherActivities).toEqual(['old two'])
+    expect(stages[1].teacherActivities).toEqual(['new one'])
+  })
+
+  it('is dropped when its stage was removed', async () => {
+    const spy = vi.fn()
+    const answer = startEdit(spy)
+    await waitFor(() => expect(mockRevise).toHaveBeenCalled())
+    fireEvent.click(screen.getAllByTitle('Remove stage')[0])
+    await answer({ items: ['new one'] })
+    const { stages } = spy.mock.calls.at(-1)[0]
+    expect(stages).toHaveLength(1)
+    expect(stages[0]).toMatchObject({ name: 'TWO', teacherActivities: ['old two'] })
+  })
+
+  // Preview closes the editor; the AI answer arrives after that.
+  async function answerAfterClosing(latest) {
+    const spy = vi.fn()
+    let answer
+    mockRevise.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const plan = twoStages()
+    const { unmount } = render(
+      <LessonPlanEditor planJson={plan} onChange={spy} latestPlan={() => latest(plan)} />,
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: /edit with ai/i })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Rewrite' }))
+    await waitFor(() => expect(mockRevise).toHaveBeenCalled())
+    unmount()
+    await act(async () => { answer({ items: ['new one'] }) })
+    return spy
+  }
+
+  it('still lands after the editor closed, when the plan is the same one', async () => {
+    const spy = await answerAfterClosing((plan) => plan)
+    expect(spy.mock.calls.at(-1)[0].stages[0].teacherActivities).toEqual(['new one'])
+  })
+
+  it('never puts an old plan back over one that changed after the editor closed', async () => {
+    const spy = await answerAfterClosing(() => ({ lessonGoal: 'A new lesson', stages: [] }))
+    expect(spy).not.toHaveBeenCalled()
   })
 })

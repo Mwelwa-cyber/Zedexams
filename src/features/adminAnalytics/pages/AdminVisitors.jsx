@@ -62,25 +62,34 @@ export default function AdminVisitors() {
   const [allTime, setAllTime] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [failed, setFailed] = useState(false) // the daily rollups could not be read
+  const [recentFailed, setRecentFailed] = useState(false) // nor the recent visits
 
   useEffect(() => {
     let cancelled = false
     async function load() {
       setLoading(true)
       try {
+        // The daily rollups are the page's numbers, so a failed read shows the
+        // error, never a row of zeros. The other two fail on their own.
         const [statsSnap, recentSnap, allTimeAgg] = await Promise.all([
-          getDocs(query(collection(db, 'visitorStats'), orderBy('date', 'desc'), limit(30))).catch(() => null),
+          getDocs(query(collection(db, 'visitorStats'), orderBy('date', 'desc'), limit(30))),
           getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(RECENT_LIMIT))).catch(() => null),
           getCountFromServer(collection(db, 'visits')).catch(() => null),
         ])
         if (cancelled) return
-        setStats(statsSnap ? statsSnap.docs.map(d => ({ id: d.id, ...d.data() })) : [])
+        setStats(statsSnap.docs.map(d => ({ id: d.id, ...d.data() })))
         setRecent(recentSnap ? recentSnap.docs.map(d => ({ id: d.id, ...d.data() })) : [])
+        setRecentFailed(!recentSnap)
         setAllTime(allTimeAgg?.data()?.count ?? null)
-        setError(null)
+        setError(recentSnap ? null : 'Could not load the recent visits. Please refresh.')
       } catch (e) {
         console.error('visitors load:', e)
-        if (!cancelled) setError('Could not load visitor data. The tracking collections may not exist yet — numbers will start appearing here once the Cloud Function is deployed and visitors browse the site.')
+        if (!cancelled) {
+          setFailed(true)
+          setRecentFailed(true)
+          setError('Could not load visitor data. Please refresh.')
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -98,6 +107,8 @@ export default function AdminVisitors() {
 
   const todayKey = lusakaDayKey()
   const today = byDay[todayKey] || {}
+  const recentEmpty = (text) => (recentFailed ? 'Could not load.' : text)
+  const known = (n) => (failed ? '—' : n)
 
   const sumWindow = (days, field) => {
     let total = 0
@@ -143,38 +154,43 @@ export default function AdminVisitors() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Tile label="Page views · today" value={today.pageviews ?? 0} loading={loading} />
-        <Tile label="Visitors · today" value={today.uniqueVisitors ?? 0} loading={loading} />
-        <Tile label="Page views · 7d" value={sumWindow(7, 'pageviews')} loading={loading} />
-        <Tile label="Visitors · 7d" value={sumWindow(7, 'uniqueVisitors')} loading={loading} />
-        <Tile label="Page views · 30d" value={sumWindow(30, 'pageviews')} loading={loading} />
-        <Tile label="Visitors · 30d" value={sumWindow(30, 'uniqueVisitors')} loading={loading} />
-        <Tile label="Sessions · 7d" value={sumWindow(7, 'sessions')} loading={loading} />
+        <Tile label="Page views · today" value={known(today.pageviews ?? 0)} loading={loading} />
+        <Tile label="Visitors · today" value={known(today.uniqueVisitors ?? 0)} loading={loading} />
+        <Tile label="Page views · 7d" value={known(sumWindow(7, 'pageviews'))} loading={loading} />
+        <Tile label="Visitors · 7d" value={known(sumWindow(7, 'uniqueVisitors'))} loading={loading} />
+        <Tile label="Page views · 30d" value={known(sumWindow(30, 'pageviews'))} loading={loading} />
+        <Tile label="Visitors · 30d" value={known(sumWindow(30, 'uniqueVisitors'))} loading={loading} />
+        <Tile label="Sessions · 7d" value={known(sumWindow(7, 'sessions'))} loading={loading} />
         <Tile label={`Page views · last ${VISIT_RETENTION_DAYS}d`} value={allTime ?? '—'} loading={loading} />
       </div>
 
       <Card variant="elevated" size="md">
         <h3 className="font-black theme-text mb-3">Daily traffic · last {TREND_DAYS} days</h3>
-        <div className="flex items-end gap-1.5 h-36">
+        {failed ? (
+          <p className="text-sm theme-text-muted">Could not load.</p>
+        ) : <div className="flex items-end gap-1.5 h-36">
           {trend.map(t => (
-            <div key={t.day} className="flex-1 flex flex-col items-center gap-1">
-              <div
-                className="w-full theme-accent-fill rounded-t"
-                style={{ height: `${(t.pageviews / maxTrend) * 100}%`, minHeight: 2 }}
-                title={`${t.day}: ${t.pageviews} views · ${t.visitors} visitors`}
-              />
+            <div key={t.day} className="h-full flex-1 flex flex-col items-center gap-1">
+              {/* The track has a definite height, so the bar's % resolves. */}
+              <div className="w-full flex-1 min-h-0 flex items-end">
+                <div
+                  className="w-full theme-accent-fill rounded-t"
+                  style={{ height: `${(t.pageviews / maxTrend) * 100}%`, minHeight: 2 }}
+                  title={`${t.day}: ${t.pageviews} views · ${t.visitors} visitors`}
+                />
+              </div>
               <span className="text-[9px] theme-text-muted">{t.day}</span>
             </div>
           ))}
-        </div>
+        </div>}
         <p className="text-[11px] theme-text-muted mt-2">Bar height = page views. Hover a bar for views + unique visitors that day.</p>
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <BreakdownCard title={`Top pages · last ${RECENT_LIMIT} views`} rows={topPages} loading={loading} empty="No visits recorded yet." />
-        <BreakdownCard title="Devices" rows={devices} loading={loading} empty="No visits recorded yet." />
-        <BreakdownCard title="Top referrers" rows={referrers} loading={loading} empty="No external referrers yet (mostly direct traffic)." />
-        <BreakdownCard title="Top countries" rows={countries} loading={loading} empty="No country data available." />
+        <BreakdownCard title={`Top pages · last ${RECENT_LIMIT} views`} rows={topPages} loading={loading} empty={recentEmpty('No visits recorded yet.')} />
+        <BreakdownCard title="Devices" rows={devices} loading={loading} empty={recentEmpty('No visits recorded yet.')} />
+        <BreakdownCard title="Top referrers" rows={referrers} loading={loading} empty={recentEmpty('No external referrers yet (mostly direct traffic).')} />
+        <BreakdownCard title="Top countries" rows={countries} loading={loading} empty={recentEmpty('No country data available.')} />
       </div>
 
       <Card variant="flat" size="md" className="!p-0 overflow-hidden">
@@ -187,7 +203,7 @@ export default function AdminVisitors() {
         {loading ? (
           <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading…</p>
         ) : recent.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm theme-text-muted">No visits recorded yet.</p>
+          <p className="px-5 py-8 text-center text-sm theme-text-muted">{recentEmpty('No visits recorded yet.')}</p>
         ) : (
           recent.map(r => (
             <div key={r.id} className="border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 md:grid-cols-[1.1fr_2fr_1.4fr_1fr_0.8fr] gap-1 md:gap-4 text-sm">

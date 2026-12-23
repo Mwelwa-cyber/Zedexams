@@ -111,6 +111,16 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    # The dispatch inputs reach the scripts as environment variables, never
+    # pasted into them: a reason is free text, and a quote or a backticked file
+    # name in it would otherwise end the string early or run as a command.
+    env:
+      INPUT_SCOPE: ${{ inputs.scope }}
+      INPUT_PULL_REQUEST: ${{ inputs.pull_request }}
+      INPUT_FIXTURE: ${{ inputs.fixture }}
+      INPUT_FAMILY: ${{ inputs.family }}
+      INPUT_REASON: ${{ inputs.reason }}
+      INPUT_SOURCE: ${{ inputs.source }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,10 +147,10 @@ jobs:
 
       - name: Validate the fixture(s) before re-recording
         run: |
-          if [ "${{ inputs.scope }}" = "every-moved-baseline" ] && [ -z "${{ inputs.fixture }}" ]; then
+          if [ "${INPUT_SCOPE}" = "every-moved-baseline" ] && [ -z "${INPUT_FIXTURE}" ]; then
             node scripts/visual/validateFixtures.mjs
           else
-            node scripts/visual/validateFixtures.mjs --fixture="${{ inputs.fixture }}"
+            node scripts/visual/validateFixtures.mjs --fixture="${INPUT_FIXTURE}"
           fi
 
       # Compare BEFORE replacing, so the audit record can state what changed
@@ -155,19 +165,19 @@ jobs:
         run: |
           node scripts/visual/runVisualGate.mjs \
             --mode=compare \
-            --fixture="${{ inputs.fixture }}" \
-            --family="${{ inputs.family }}" \
+            --fixture="${INPUT_FIXTURE}" \
+            --family="${INPUT_FAMILY}" \
             --allow-failure
 
       - name: Re-record the selected baseline(s)
         run: |
-          ARGS=(--mode=update --reason="${{ inputs.reason }}" --source="${{ inputs.source }}")
-          if [ -n "${{ inputs.fixture }}" ]; then ARGS+=(--fixture="${{ inputs.fixture }}"); fi
-          if [ -n "${{ inputs.family }}" ]; then ARGS+=(--family="${{ inputs.family }}"); fi
-          if [ "${{ inputs.scope }}" = "every-moved-baseline" ]; then
+          ARGS=(--mode=update --reason="${INPUT_REASON}" --source="${INPUT_SOURCE}")
+          if [ -n "${INPUT_FIXTURE}" ]; then ARGS+=(--fixture="${INPUT_FIXTURE}"); fi
+          if [ -n "${INPUT_FAMILY}" ]; then ARGS+=(--family="${INPUT_FAMILY}"); fi
+          if [ "${INPUT_SCOPE}" = "every-moved-baseline" ]; then
             # The recorder re-checks every one of these itself; passing them is
             # not what authorises the sweep, validateSweepUpdateRequest is.
-            ARGS+=(--sweep --pull-request="${{ inputs.pull_request }}" --branch="${{ github.ref_name }}")
+            ARGS+=(--sweep --pull-request="${INPUT_PULL_REQUEST}" --branch="${{ github.ref_name }}")
           fi
           node scripts/visual/runVisualGate.mjs "${ARGS[@]}"
 
@@ -204,14 +214,14 @@ jobs:
             echo "The baselines already match this render — nothing to update."
             exit 0
           fi
-          git commit -m "Visual baselines: re-recorded for #${{ inputs.pull_request }}
+          git commit -m "Visual baselines: re-recorded for #${INPUT_PULL_REQUEST}
 
-          Reason: ${{ inputs.reason }}
-          Source: ${{ inputs.source }}
+          Reason: ${INPUT_REASON}
+          Source: ${INPUT_SOURCE}
           Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           Recorded in one sweep because this change moves every fixture. The new
-          appearance is reviewed on #${{ inputs.pull_request }}, alongside the
+          appearance is reviewed on #${INPUT_PULL_REQUEST}, alongside the
           code change that caused it."
           git push origin HEAD:"$BRANCH"
           echo "Pushed to $BRANCH."
@@ -222,7 +232,7 @@ jobs:
           echo "appear lands in action_required until a maintainer approves it."
           echo
           echo "So do ONE of these, or the baselines sit unverified:"
-          echo "  - press 'Approve and run workflows' on pull request #${{ inputs.pull_request }}, or"
+          echo "  - press 'Approve and run workflows' on pull request #${INPUT_PULL_REQUEST}, or"
           echo "  - push any further commit to $BRANCH from a normal account."
 
       - name: Open a pull request for the baseline change
@@ -231,7 +241,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BRANCH="baseline/${{ inputs.fixture }}-${{ inputs.family }}-${{ github.run_id }}"
+          BRANCH="baseline/${INPUT_FIXTURE}-${INPUT_FAMILY}-${{ github.run_id }}"
           git config user.email "noreply@anthropic.com"
           git config user.name "Claude"
           git checkout -b "$BRANCH"
@@ -242,10 +252,10 @@ jobs:
             echo "The baseline already matches this render — nothing to update."
             exit 0
           fi
-          git commit -m "Visual baseline: ${{ inputs.fixture }} (${{ inputs.family }})
+          git commit -m "Visual baseline: ${INPUT_FIXTURE} (${INPUT_FAMILY})
 
-          Reason: ${{ inputs.reason }}
-          Source: ${{ inputs.source }}
+          Reason: ${INPUT_REASON}
+          Source: ${INPUT_SOURCE}
           Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           Only this fixture and this renderer family were re-recorded."
@@ -268,7 +278,7 @@ jobs:
             echo "Only this fixture and family were touched; every other baseline is unchanged."
           } >> "$BODY"
           gh pr create \
-            --title "Visual baseline: ${{ inputs.fixture }} (${{ inputs.family }})" \
+            --title "Visual baseline: ${INPUT_FIXTURE} (${INPUT_FAMILY})" \
             --body-file "$BODY" \
             --base main \
             --head "$BRANCH" \

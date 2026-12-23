@@ -30,6 +30,7 @@
 const {FieldValue} = require("firebase-admin/firestore");
 const {lusakaDayString} = require("../lusakaTime");
 const {weekIdFor} = require("../dailyQuiz/dailyQuizService");
+const {processedEventId, processedEventRecord} = require("../idempotency");
 const core = require("./gamesLeaderboardCore");
 
 const COLLECTION = "gamesLeaderboards";
@@ -87,6 +88,8 @@ function weekIdForRound(playedAt) {
  * @param {object} args
  * @param {object} args.db               Firestore (admin SDK, or a fake)
  * @param {object} args.row              the `scores` document just created
+ * @param {string} [args.scoreId]        the row's document id. Given by the
+ *   trigger, whose events can arrive more than once: each id counts once.
  * @param {Function} args.resolveConsent `(uid, db) => Promise<boolean>`
  * @param {object} args.increment        a field transform factory for points
  * @param {*} args.serverTimestamp
@@ -95,6 +98,7 @@ function weekIdForRound(playedAt) {
 async function handleScoreCreated({
   db,
   row,
+  scoreId = "",
   resolveConsent = mayRank,
   increment = FieldValue.increment,
   serverTimestamp = FieldValue.serverTimestamp,
@@ -166,7 +170,23 @@ async function handleScoreCreated({
       typeof row.playedAt?.toDate === "function" ? row.playedAt.toDate() : new Date(),
   );
   let counted = points;
+  // Eventarc delivers at least once. The claim is written in the SAME
+  // transaction as the points, so a round is never counted twice, and one
+  // whose write failed is not left marked as counted.
+  const claim = scoreId ? {scope: "gameScoreOnCreate", eventId: scoreId} : null;
+  const claimId = claim ? processedEventId(claim.scope, claim.eventId) : null;
+  const claimRef = claimId ? db.collection("processedEvents").doc(claimId) : null;
+  let duplicate = false;
   const writeEntry = async (read, write) => {
+    // Reset per attempt: a contended transaction runs this more than once.
+    duplicate = false;
+    if (claimRef) {
+      const claimed = await read(claimRef);
+      if (claimed.exists) {
+        duplicate = true;
+        return;
+      }
+    }
     const snap = await read(ref);
     const prev = snap && snap.exists ? (snap.data() || {}) : {};
     const day = core.dailyCappedPoints({
@@ -188,6 +208,7 @@ async function handleScoreCreated({
       lastPlayedAt: row.playedAt || serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    if (claimRef) await write(claimRef, processedEventRecord(claim));
   };
 
   try {
@@ -205,6 +226,7 @@ async function handleScoreCreated({
     console.error("[gamesLeaderboard] entry write failed:", err?.message || err);
     return {written: false, reason: "write-failed"};
   }
+  if (duplicate) return {written: false, reason: "duplicate"};
 
   return {written: true, path, weekId, grade: verdict.grade, points: counted, displayName};
 }

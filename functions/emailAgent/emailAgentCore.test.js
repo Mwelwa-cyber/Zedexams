@@ -195,6 +195,26 @@ test("HTML is escaped and only zedexams.com links become clickable", () => {
   assert.ok(!html.includes("href=\"https://evil.example"));
 });
 
+test("a link keeps its & and stops at a quotation mark", () => {
+  const html = core.renderHtml(
+      "Go to https://zedexams.com/papers?grade=7&subject=maths.\nOpen \"https://zedexams.com/topics\" & 'https://zedexams.com/daily' <now>", "t");
+  assert.ok(html.includes("<a href=\"https://zedexams.com/papers?grade=7&amp;subject=maths\">" +
+    "https://zedexams.com/papers?grade=7&amp;subject=maths</a>.<br>"));
+  assert.ok(html.includes("&quot;<a href=\"https://zedexams.com/topics\">https://zedexams.com/topics</a>&quot; &amp; " +
+    "&#39;<a href=\"https://zedexams.com/daily\">https://zedexams.com/daily</a>&#39; &lt;now&gt;"));
+});
+
+test("a draft stuck on sending can be approved again, unedited, once no send can still be running", () => {
+  const now = Date.parse("2026-12-20T08:00:00Z");
+  const at = (msAgo) => ({status: "sending", subject: "S", text: "T", approvedAt: new Date(now - msAgo)});
+  assert.equal(core.validateDecision(at(60 * 1000), {action: "approve"}, now).reason, "already-sending");
+  const old = at(core.STALE_SENDING_MS + 1);
+  assert.deepEqual(core.validateDecision(old, {action: "approve", text: "changed"}, now),
+      {ok: true, action: "approve", subject: "S", text: "T"});
+  assert.equal(core.validateDecision(old, {action: "reject"}, now).ok, false);
+  assert.ok(core.STALE_SENDING_MS > 300 * 1000, "longer than manageEmailDrafts may run");
+});
+
 test("decisions: only pending drafts (or failed, to retry) can be approved", () => {
   const draft = {status: "pending", subject: "S", text: "T"};
   assert.deepEqual(core.validateDecision(draft, {action: "approve"}), {ok: true, action: "approve", subject: "S", text: "T"});

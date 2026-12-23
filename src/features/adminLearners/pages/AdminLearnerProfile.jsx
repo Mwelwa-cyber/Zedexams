@@ -13,6 +13,7 @@ import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { csvCell } from '../../../utils/csvCell'
+import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 
 function pctColor(p) {
   if (p >= 70) return 'text-green-600'
@@ -101,19 +102,20 @@ function ActivitySection({ title, state, emptyText, limit, children }) {
 
 const TH = 'text-left px-4 py-3 font-black text-gray-600 text-xs'
 const ACTIVITY_LIMIT = 60
+const NO_ROWS = []
 
 export default function AdminLearnerProfile() {
   const { learnerId } = useParams()
 
   const [user, setUser]         = useState(null)
-  const [results, setResults]   = useState([])
   const [loading, setLoading]   = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
-  // Daily Quiz and games are loaded beside the tests, each on its own: one
+  // Tests, Daily Quiz, games and notes are loaded each on its own: one
   // failing must not blank the others, and a failure must not read as
   // "never played". `null` = still loading, `{ error }` = could not load.
+  const [tests, setTests] = useState(null)
   const [daily, setDaily] = useState(null)
   const [games, setGames] = useState(null)
   const [notes, setNotes] = useState(null)
@@ -139,6 +141,7 @@ export default function AdminLearnerProfile() {
           return
         }
         setUser({ id: snap.id, ...snap.data() })
+        setTests(null)
         setDaily(null)
         setGames(null)
         setNotes(null)
@@ -151,9 +154,9 @@ export default function AdminLearnerProfile() {
         getLearnerNoteProgressForAdmin(safeId)
           .then(rows => { if (!cancelled) setNotes({ rows }) })
           .catch(e => { console.error('AdminLearnerProfile notes:', e); if (!cancelled) setNotes({ error: true }) })
-        const r = await getLearnerResultsForAdmin(safeId, 200)
-        if (cancelled) return
-        setResults(r)
+        getLearnerResultsForAdmin(safeId, 200)
+          .then(rows => { if (!cancelled) setTests({ rows }) })
+          .catch(e => { console.error('AdminLearnerProfile tests:', e); if (!cancelled) setTests({ error: true }) })
       } catch (e) {
         console.error('AdminLearnerProfile load:', e)
         if (!cancelled) setLoadError(e?.message || 'Could not load this learner.')
@@ -164,6 +167,8 @@ export default function AdminLearnerProfile() {
     load()
     return () => { cancelled = true }
   }, [learnerId, reloadKey])
+
+  const results = tests?.rows || NO_ROWS
 
   const stats = useMemo(() => {
     if (!results.length) return { count: 0, avg: 0, pass: 0, best: null, weakest: null }
@@ -189,8 +194,8 @@ export default function AdminLearnerProfile() {
 
   // Stable, so the Day by day card regroups only when a source changes.
   const daySources = useMemo(
-    () => ({ results: { rows: results }, daily, games, notes }),
-    [results, daily, games, notes],
+    () => ({ results: tests, daily, games, notes }),
+    [tests, daily, games, notes],
   )
 
   function handleExport() {
@@ -277,7 +282,7 @@ export default function AdminLearnerProfile() {
     )
   }
 
-  const isPremium = Boolean(user.isPremium || user.premium)
+  const isPremium = hasPremiumAccess(user)
 
   return (
     <div className="space-y-5">
@@ -342,8 +347,8 @@ export default function AdminLearnerProfile() {
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatBlock label="Total Tests"   value={stats.count}                             color="blue"   />
-        <StatBlock label="Average Score" value={stats.count ? `${stats.avg}%` : '—'}     color={stats.avg >= 70 ? 'green' : stats.avg >= 50 ? 'orange' : 'red'} />
+        <StatBlock label="Total Tests"   value={tests?.rows ? stats.count : tests?.error ? '—' : '…'} color="blue"   />
+        <StatBlock label="Average Score" value={stats.count ? `${stats.avg}%` : '—'}     color={!stats.count ? 'blue' : stats.avg >= 70 ? 'green' : stats.avg >= 50 ? 'orange' : 'red'} />
         <StatBlock label="Best Subject"  value={stats.best ? stats.best.subject : '—'}   sub={stats.best ? `${stats.best.avg}% avg · ${stats.best.count} tests` : undefined} color="green" />
         {(() => {
           const hasWeakest = stats.weakest && stats.weakest !== stats.best
@@ -466,7 +471,7 @@ export default function AdminLearnerProfile() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-eyebrow">
-            {results.length >= 200 ? 'Most recent tests (200)' : `All tests written (${results.length})`}
+            {!tests?.rows ? 'Tests written' : results.length >= 200 ? 'Most recent tests (200)' : `All tests written (${results.length})`}
           </h2>
           {results.length > 0 && (
             <button
@@ -478,7 +483,14 @@ export default function AdminLearnerProfile() {
             </button>
           )}
         </div>
-        {results.length === 0 ? (
+        {tests === null ? (
+          <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-5"><Skeleton height={14} width="50%" /></div>
+        ) : tests.error ? (
+          <div role="alert" className="bg-white rounded-2xl border border-red-200 shadow-elev-sm p-5 text-sm font-bold text-red-600">
+            Could not load this learner’s tests.{' '}
+            <button type="button" onClick={() => setReloadKey(k => k + 1)} className="underline">Try again</button>
+          </div>
+        ) : results.length === 0 ? (
           <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-8 text-center">
             <div className="text-4xl mb-2" aria-hidden="true">📭</div>
             <p className="font-black text-gray-700" style={{ fontSize: 15 }}>No tests yet</p>

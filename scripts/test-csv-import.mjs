@@ -139,6 +139,20 @@ test('mcq with invalid correctAnswer reports error', () => {
   assert(r.status === 'error', `expected error, got ${r.status}`)
 })
 
+test('a blank option cell does not move the answer key', () => {
+  for (const correctAnswer of ['C', 'c', '3']) {
+    const { question } = rowToQuestion(mcqRow({ optionA: 'Apple', optionB: '', optionC: 'Cat', optionD: 'Dog', correctAnswer }))
+    assert(question.options[question.correctAnswer] === 'Cat', `${correctAnswer} → ${question.options[question.correctAnswer]}`)
+  }
+  const d = rowToQuestion(mcqRow({ optionB: '', optionD: 'Dog', correctAnswer: 'D' }))
+  assert(d.errors.length === 0 && d.question.options[d.question.correctAnswer] === 'Dog')
+})
+
+test('an answer pointing at a blank option cell is an error', () => {
+  const r = rowToQuestion(mcqRow({ optionB: '', correctAnswer: 'B' }))
+  assert(r.status === 'error' && r.errors.some(e => e.includes('optionB is blank')), r.errors.join())
+})
+
 test('mcq with < 2 options reports error', () => {
   const r = rowToQuestion(mcqRow({ optionB: '', optionC: '', optionD: '' }))
   assert(r.status === 'error')

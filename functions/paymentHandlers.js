@@ -45,6 +45,58 @@ exports.buildPaymentHandlers = (deps) => {
     shouldSendWebhookAlert,
   } = deps;
 
+  /**
+   * Lenco says a payment was collected: turn the access on, and say what
+   * actually happened. "successful" is returned ONLY when the access is on.
+   *
+   * Both other outcomes are reported as "pending", never "failed": the money
+   * HAS left the buyer, and an installed app answers "failed" with "No money
+   * was taken, try again", which would charge them twice.
+   *  - the activation threw: the webhook, the next poll or the Till sweep
+   *    finishes it, so the buyer is told to wait;
+   *  - the amount did not match, so the activation was withheld: nobody but an
+   *    admin can finish it. `needsSupport` tells the buyer to contact us, and
+   *    the admins are alerted the first time.
+   */
+  const settleCollected = async ({paymentId, data = {}, alreadyMismatched = false, label}) => {
+    const {activateSubscriptionFromPayment} = require("./subscriptionActivation");
+    const {PAID_NOT_ACTIVE_MESSAGE, PAID_NEEDS_SUPPORT_MESSAGE} = require("./paymentInitiationCore");
+    let result;
+    try {
+      // Lenco's reported amount goes along so activation checks it against the
+      // charged one (same guard as the webhook + Till paths; undefined skips it).
+      result = await activateSubscriptionFromPayment({
+        paymentId, lencoStatus: "successful",
+        collectedAmount: data.amount, collectedCurrency: data.currency,
+        emailSecrets: lencoEmailSecrets(),
+      });
+    } catch (err) {
+      console.error(`[${label}] activation failed`, err);
+      return {status: "pending", message: PAID_NOT_ACTIVE_MESSAGE};
+    }
+    if (result?.ok !== false) return {status: "successful"};
+
+    const mm = result.amountMismatch || {};
+    console.error(`[${label}] activation withheld`, {paymentId, reason: mm.reason || result.reason});
+    if (!alreadyMismatched) {
+      try {
+        const {sendOpsAlert} = require("./opsAlert");
+        await sendOpsAlert({
+          title: "Lenco payment amount mismatch: activation blocked",
+          severity: "critical",
+          lines: [
+            `Payment: ${paymentId}`,
+            `User: ${mm.userId || "(unknown)"}`,
+            `Reason: ${mm.reason || result.reason || "amount mismatch"}`,
+            "The buyer was NOT granted access and has been told to contact support. " +
+              "Verify the collection in Lenco and resolve the payment manually.",
+          ],
+        });
+      } catch (_alertErr) { /* alerting is best-effort */ }
+    }
+    return {status: "pending", needsSupport: true, message: PAID_NEEDS_SUPPORT_MESSAGE};
+  };
+
   return {
     resendInvoiceEmail: async (request) => {
       const uid = await assertVerifiedAuth(request, "Sign in required.");
@@ -403,21 +455,22 @@ exports.buildPaymentHandlers = (deps) => {
         const data = response?.data || {};
 
         if (verdict === "paid") {
-          const {activateSubscriptionFromPayment} = require("./subscriptionActivation");
-          await activateSubscriptionFromPayment({
-            paymentId: payment.id, lencoStatus: "successful",
-            collectedAmount: data.amount, collectedCurrency: data.currency,
-            emailSecrets: lencoEmailSecrets(),
-          }).catch((err) => console.error("[initiateLencoPayment] earlier-attempt activation failed", err));
+          const settled = await settleCollected({
+            paymentId: payment.id, data, label: "initiateLencoPayment",
+            alreadyMismatched: payment.data.status === "amount_mismatch",
+          });
+          const active = settled.status === "successful";
           return {
             paymentId: payment.id,
             reference: payment.id,
-            status: "successful",
             requiresOtp: false,
             amountZMW: Number(payment.data.amountZMW) || amount,
             reused: true,
-            alreadyPaid: true,
-            message: "Your earlier payment went through — your access is active.",
+            ...(active ? {
+              alreadyPaid: true,
+              message: "Your earlier payment went through — your access is active.",
+            } : {}),
+            ...settled,
             authorization: null,
           };
         }
@@ -531,13 +584,9 @@ exports.buildPaymentHandlers = (deps) => {
           ...(operator ? {operator} : {}),
         });
 
+        let settled = {};
         if (lencoStatus === "successful") {
-          const {activateSubscriptionFromPayment} = require("./subscriptionActivation");
-          // Forward Lenco's reported collected amount so activation verifies it
-          // against the charged amount (same guard as the webhook + Till paths;
-          // undefined here just skips the check, so no regression).
-          await activateSubscriptionFromPayment({paymentId: reference, lencoStatus, collectedAmount: data.amount, collectedCurrency: data.currency, emailSecrets: lencoEmailSecrets()})
-              .catch((err) => console.error("[initiateLencoPayment] activation failed", err));
+          settled = await settleCollected({paymentId: reference, data, label: "initiateLencoPayment"});
         } else if (lencoStatus === "failed") {
           const {markPaymentFailed} = require("./subscriptionActivation");
           await markPaymentFailed({paymentId: reference, lencoStatus, reason: data.reasonForFailure || data.message || ""})
@@ -551,6 +600,7 @@ exports.buildPaymentHandlers = (deps) => {
           requiresOtp: lencoStatus === "otp-required",
           amountZMW: amount,
           message: lencoMessage,
+          ...settled,
           authorization: null,
         };
       } catch (err) {
@@ -624,9 +674,13 @@ exports.buildPaymentHandlers = (deps) => {
       await payRef.update({lencoStatus}).catch(() => {});
 
       if (lencoStatus === "successful") {
-        const {activateSubscriptionFromPayment} = require("./subscriptionActivation");
-        await activateSubscriptionFromPayment({paymentId, lencoStatus, collectedAmount: data.amount, collectedCurrency: data.currency, emailSecrets: lencoEmailSecrets()})
-            .catch((err) => console.error("[submitLencoOtp] activation failed", err));
+        return {
+          ...(await settleCollected({
+            paymentId, data, label: "submitLencoOtp",
+            alreadyMismatched: (snap.data() || {}).status === "amount_mismatch",
+          })),
+          requiresOtp: false,
+        };
       } else if (lencoStatus === "failed") {
         const {markPaymentFailed} = require("./subscriptionActivation");
         await markPaymentFailed({paymentId, lencoStatus, reason: data.reasonForFailure || ""}).catch(() => {});
@@ -661,7 +715,9 @@ exports.buildPaymentHandlers = (deps) => {
       const apiKey = lencoApiKeyValue();
       if (!apiKey) throw new HttpsError("failed-precondition", "Payments are not configured.");
 
-      const {statusLookupMessage} = require("./paymentInitiationCore");
+      const {
+        statusLookupMessage, PAID_NOT_ACTIVE_MESSAGE, PAID_NEEDS_SUPPORT_MESSAGE,
+      } = require("./paymentInitiationCore");
       const lenco = require("./paymentProvider").getPaymentProvider();
       let resp;
       try {
@@ -671,6 +727,14 @@ exports.buildPaymentHandlers = (deps) => {
         // client keeps polling rather than erroring out.
         console.warn("[getLencoPaymentStatus] lookup failed", err?.message);
         const lastStatus = pay.lencoStatus || "pending";
+        // Lenco collected it, but this doc is not settled (checked above), so
+        // the access is not on. Saying "successful" here would be a lie.
+        if (pay.status === "amount_mismatch") {
+          return {status: "pending", needsSupport: true, message: PAID_NEEDS_SUPPORT_MESSAGE};
+        }
+        if (lastStatus === "successful") {
+          return {status: "pending", message: PAID_NOT_ACTIVE_MESSAGE};
+        }
         return {
           status: lastStatus,
           message: statusLookupMessage({
@@ -689,10 +753,10 @@ exports.buildPaymentHandlers = (deps) => {
       await payRef.update({lencoStatus, ...(lencoMessage ? {lencoMessage} : {})}).catch(() => {});
 
       if (lencoStatus === "successful") {
-        const {activateSubscriptionFromPayment} = require("./subscriptionActivation");
-        await activateSubscriptionFromPayment({paymentId, lencoStatus, collectedAmount: data.amount, collectedCurrency: data.currency, emailSecrets: lencoEmailSecrets()})
-            .catch((err) => console.error("[getLencoPaymentStatus] activation failed", err));
-        return {status: "successful"};
+        return settleCollected({
+          paymentId, data, label: "getLencoPaymentStatus",
+          alreadyMismatched: pay.status === "amount_mismatch",
+        });
       }
       if (lencoStatus === "failed") {
         const {markPaymentFailed} = require("./subscriptionActivation");
@@ -723,6 +787,16 @@ exports.buildPaymentHandlers = (deps) => {
         minAgeMs: 0,
         maxPerRun: 20,
       });
+
+      // A mismatch found here is parked, so the hourly sweep never sees it.
+      const {tillMismatchAlert} = require("./agents/cronCore");
+      const alert = tillMismatchAlert(summary);
+      if (alert) {
+        try {
+          const {sendOpsAlert} = require("./opsAlert");
+          await sendOpsAlert(alert);
+        } catch (_alertErr) { /* alerting is best-effort */ }
+      }
 
       return {
         recovered: summary.recovered.length,
@@ -863,8 +937,9 @@ exports.buildPaymentHandlers = (deps) => {
       // same id, and dropping the second would leave a paid buyer without
       // access. Fails open — activation is already idempotent, so processing a
       // duplicate is safe, while refusing a real one is not.
+      const {claimWebhookEvent, releaseWebhookEvent} = require("./webhookEventLedger");
+      let claimedKey = null;
       {
-        const {claimWebhookEvent} = require("./webhookEventLedger");
         const {lencoEventParts, PROVIDERS} = require("./webhookEventLedgerCore");
         const body = req.body || {};
         const claim = await claimWebhookEvent({
@@ -883,6 +958,7 @@ exports.buildPaymentHandlers = (deps) => {
           res.status(200).send("duplicate");
           return;
         }
+        if (claim.outcome === "claimed") claimedKey = claim.key;
       }
 
       try {
@@ -962,6 +1038,9 @@ exports.buildPaymentHandlers = (deps) => {
         res.status(200).send("ok");
       } catch (err) {
         console.error("[lencoWebhook] processing error", err);
+        // Give the claim back BEFORE answering 500, or Lenco's retry finds the
+        // row, is told "duplicate", and the payment is never activated by it.
+        if (claimedKey) await releaseWebhookEvent({db: getFirestore(), key: claimedKey});
         // A processing exception means the payment integration itself is broken
         // (key rotation, schema change making every event unprocessable) — the
         // money path is down and nobody is watching Cloud Logging. Page an admin.

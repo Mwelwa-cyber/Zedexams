@@ -28,7 +28,10 @@ function isTableLikeKind(kind) {
     k.includes('pictograph') ||
     k.includes('pictogram') ||
     k.includes('tally') ||
-    k.includes('chart')
+    // A "number chart" / "chart" of rows and columns is a table. A bar, pie or
+    // line chart is a drawing: turned into a table it loses the very thing the
+    // learner is asked to read.
+    (k.includes('chart') && !/(bar|pie|line|flow|food|column|organi[sz]ation)/.test(k))
   )
 }
 
@@ -167,7 +170,16 @@ export default function DiagramHandlingChooser({
       // "Clean original drawing" runs locally on the scanned figure — no server
       // round-trip (which is why the old path could surface a bare "internal").
       let res
-      if (option.id === 'clean_original' && haveOriginal && isDiagramCleanSupported()) {
+      if (option.id === 'keep_original' && haveOriginal) {
+        // Nothing to ask the server for, and it must be the PRISTINE scan:
+        // `originalUrl` already points at the cleaned or redrawn figure once
+        // another option has been applied.
+        res = {
+          action: 'kept_original',
+          url: pristineOriginalUrl || originalUrl,
+          source: 'original',
+        }
+      } else if (option.id === 'clean_original' && haveOriginal && isDiagramCleanSupported()) {
         res = await cleanOriginal()
       } else if (option.id === 'rebuild_as_table' && haveOriginal) {
         res = await rebuildAsTable()

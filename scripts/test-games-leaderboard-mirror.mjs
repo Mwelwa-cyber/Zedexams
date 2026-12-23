@@ -23,6 +23,7 @@ import {
   daysUntilWeekReset,
 } from '../src/shared/utils/lusakaWeek.js'
 import { stripUnsafeName } from '../src/features/games/lib/gamesLeaderboardCore.js'
+import { buildGameScorePayload, MAX_SAVED_ROUND_SCORE } from '../src/utils/gameScorePayload.js'
 
 const require = createRequire(import.meta.url)
 const { weekIdFor: serverWeekId } = require('../functions/dailyQuiz/dailyQuizService.js')
@@ -189,6 +190,12 @@ test('the rules bound and the rollup clamp are the same number', () => {
     rules.includes(`incoming().score <= ${MAX_ROUND_POINTS}`),
     `firestore.rules must bound scores.score at ${MAX_ROUND_POINTS}`,
   )
+  // The client saves a bigger round AT the limit. A combo pays without a cap,
+  // so a perfect round goes past it, and a refused write loses the whole round.
+  assert.equal(MAX_SAVED_ROUND_SCORE, MAX_ROUND_POINTS)
+  const saved = (score) => buildGameScorePayload({ game: { id: 'g', grade: 7 }, outcome: { score }, userId: 'u' }).score
+  assert.equal(saved(2720), MAX_ROUND_POINTS)
+  assert.equal(saved(180), 180)
 })
 
 if (failures) {

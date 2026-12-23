@@ -19,7 +19,9 @@ vi.mock('../../../utils/classRoster', () => ({
 vi.mock('./ClassListWorkspace', () => ({
   default: ({ onImportFile }) => <button type="button" onClick={onImportFile}>import</button>,
 }))
-vi.mock('./CaptureClassListFlow', () => ({ default: () => <div data-testid="scanner" /> }))
+vi.mock('./CaptureClassListFlow', () => ({
+  default: ({ initialFiles }) => <div data-testid="scanner">{initialFiles?.[0]?.name}</div>,
+}))
 vi.mock('./ImportReviewScreen', () => ({ default: () => null }))
 
 function pickPhoto() {
@@ -46,7 +48,8 @@ describe('ClassListPanel import', () => {
   it('opens the scanner for a Pro teacher', () => {
     auth.userProfile = { teacherPlan: 'pro' }
     pickPhoto()
-    expect(screen.getByTestId('scanner')).toBeInTheDocument()
+    // With the file already in it, so it does not have to be picked again.
+    expect(screen.getByTestId('scanner')).toHaveTextContent('list.pdf')
     expect(shown).toEqual([])
   })
 })

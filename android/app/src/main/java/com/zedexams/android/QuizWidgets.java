@@ -6,6 +6,13 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -53,6 +60,13 @@ import java.util.regex.Pattern;
  * on an answer is one call. Work runs on a background thread inside the
  * receiver's goAsync() window.
  *
+ * CUT-OFF WORDS
+ * ─────────────
+ * An answer is final and scored, so it is never taken from words the learner
+ * cannot read whole. The server keeps long questions out, and each placed
+ * widget measures the question and its answers against its own size (fits());
+ * one that does not fit is answered in the app.
+ *
  * TAPS that leave the widget (Open app, See the board) open MainActivity with
  * an in-app path, exactly like the study widgets (StudyWidgets.open).
  *
@@ -94,6 +108,15 @@ final class QuizWidgets {
     private static final String K_ERROR_AT = "errorAt";
     private static final String K_SHOWN_Q = "shownQ";       // for the time a question took
     private static final String K_SHOWN_AT = "shownAt";
+
+    private static final String K_PENDING_AT = "pendingAt";
+    private static final String K_SPENT = "spentMs";        // time taken by today's answered questions
+    private static final String K_SPENT_DAY = "spentDay";
+
+    /** An answer still "checking" after this lost its worker: it can be tapped again. */
+    private static final long PENDING_FOR_MS = 60L * 1000;
+    /** One question counts for at most this long: a widget sits on screen for hours unread. */
+    private static final long MAX_QUESTION_MS = 60L * 1000;
 
     private static final Object LOCK = new Object();
 
@@ -167,7 +190,21 @@ final class QuizWidgets {
         if ("key".equals(error)) return false;
         if (!error.isEmpty() && nowMs - p.getLong(K_ERROR_AT, 0) < RETRY_AFTER_MS) return false;
         JSONObject quiz = quiz(p);
-        return quiz == null || !today(nowMs).equals(quiz.optString("date", ""));
+        return quiz == null || !today(nowMs).equals(quiz.optString("date", "")) || missingScore(quiz);
+    }
+
+    /** Every question answered, but the reply with the score never arrived. */
+    private static boolean missingScore(JSONObject quiz) {
+        if (!quiz.optBoolean("ranked", false) || currentQuestion(quiz) != null) return false;
+        JSONObject result = quiz.optJSONObject("result");
+        return result == null || !result.optBoolean("finished", false);
+    }
+
+    /** Is an answer being checked right now? A marker left by a killed run runs out. */
+    private static boolean isPending(SharedPreferences p, long nowMs) {
+        if (p.getString(K_PENDING_Q, "").isEmpty()) return false;
+        long age = nowMs - p.getLong(K_PENDING_AT, 0);
+        return age >= 0 && age < PENDING_FOR_MS;
     }
 
     /** Fetch today's questions. Call off the main thread. */
@@ -185,7 +222,7 @@ final class QuizWidgets {
                 JSONObject old = quiz(p);
                 SharedPreferences.Editor e = p.edit()
                         .putString(K_QUIZ, quiz.toString())
-                        .remove(K_ERROR).remove(K_ERROR_AT).remove(K_PENDING_Q).remove(K_PENDING_I);
+                        .remove(K_ERROR).remove(K_ERROR_AT).remove(K_PENDING_Q).remove(K_PENDING_I).remove(K_PENDING_AT);
                 // A new day starts clean.
                 if (old == null || !old.optString("date", "").equals(quiz.optString("date", ""))) {
                     e.remove(K_SHOWING).remove(K_SMALL_OPEN);
@@ -203,31 +240,39 @@ final class QuizWidgets {
     /** A tap on answer `index` of question `questionId`. Call off the main thread. */
     static void answer(Context context, String questionId, int index) {
         String key;
-        long shownAt;
+        String day;
+        long spent;
         synchronized (LOCK) {
             SharedPreferences p = prefs(context);
             key = p.getString(K_KEY, null);
             JSONObject quiz = quiz(p);
             JSONObject current = quiz == null ? null : currentQuestion(quiz);
+            long nowMs = System.currentTimeMillis();
             // Only the question on screen, once, and never while another is being checked.
             if (!isKey(key) || current == null || !current.optString("id").equals(questionId)
                     || index < 0 || index >= optionCount(current)
-                    || !p.getString(K_PENDING_Q, "").isEmpty()) {
+                    || isPending(p, nowMs)) {
                 return;
             }
-            shownAt = questionId.equals(p.getString(K_SHOWN_Q, "")) ? p.getLong(K_SHOWN_AT, 0) : 0;
-            p.edit().putString(K_PENDING_Q, questionId).putInt(K_PENDING_I, index)
+            long shownAt = questionId.equals(p.getString(K_SHOWN_Q, "")) ? p.getLong(K_SHOWN_AT, 0) : 0;
+            long took = shownAt > 0 ? Math.max(0, Math.min(nowMs - shownAt, MAX_QUESTION_MS)) : 0;
+            // The server keeps only the last answer's time, as the whole quiz's
+            // (it breaks ties on the board), so every answer sends the total.
+            day = quiz.optString("date", "");
+            spent = (day.equals(p.getString(K_SPENT_DAY, "")) ? p.getLong(K_SPENT, 0) : 0) + took;
+            p.edit().putString(K_PENDING_Q, questionId).putInt(K_PENDING_I, index).putLong(K_PENDING_AT, nowMs)
                     .remove(K_ERROR).remove(K_ERROR_AT).apply();
         }
         updateAll(context);
 
+        boolean needsScore = false;
         try {
             JSONObject data = new JSONObject();
             data.put("key", key);
             data.put("action", "answer");
             data.put("questionId", questionId);
             data.put("chosen", index);
-            data.put("elapsedMs", shownAt > 0 ? Math.max(0, System.currentTimeMillis() - shownAt) : 0);
+            data.put("elapsedMs", spent);
             JSONObject verdict = call(data).optJSONObject("answer");
             if (verdict == null) throw new CallError("server", "");
             synchronized (LOCK) {
@@ -240,25 +285,29 @@ final class QuizWidgets {
                     quiz.put("answered", answered);
                     JSONObject result = verdict.optJSONObject("result");
                     if (result != null) quiz.put("result", result);
+                    needsScore = missingScore(quiz);
                 }
                 SharedPreferences.Editor e = p.edit()
-                        .remove(K_PENDING_Q).remove(K_PENDING_I)
-                        .putString(K_SHOWING, questionId);
+                        .remove(K_PENDING_Q).remove(K_PENDING_I).remove(K_PENDING_AT)
+                        .putString(K_SHOWING, questionId)
+                        .putLong(K_SPENT, spent).putString(K_SPENT_DAY, day);
                 if (quiz != null) e.putString(K_QUIZ, quiz.toString());
                 e.apply();
             }
         } catch (CallError err) {
             synchronized (LOCK) {
-                prefs(context).edit().remove(K_PENDING_Q).remove(K_PENDING_I).apply();
+                prefs(context).edit().remove(K_PENDING_Q).remove(K_PENDING_I).remove(K_PENDING_AT).apply();
             }
             fail(context, err.kind);
         } catch (Exception err) {
             synchronized (LOCK) {
-                prefs(context).edit().remove(K_PENDING_Q).remove(K_PENDING_I).apply();
+                prefs(context).edit().remove(K_PENDING_Q).remove(K_PENDING_I).remove(K_PENDING_AT).apply();
             }
             fail(context, "server");
         }
         updateAll(context);
+        // The first reply to the last answer was lost: ask for the score.
+        if (needsScore) fetch(context);
     }
 
     /** Next question: put the verdict away. */
@@ -528,6 +577,14 @@ final class QuizWidgets {
         if (current == null) {
             JSONObject result = quiz.optJSONObject("result");
             v.mode = M_MESSAGE;
+            if (missingScore(quiz)) {
+                // Never a made-up zero: the score is on the server.
+                v.question = "All " + total + " answered. Your score hasn't loaded yet.";
+                v.foot = "offline".equals(error) ? "No internet. Connect and try again." : "Today's Quiz";
+                v.button = "Try again";
+                v.route = null;
+                return v;
+            }
             int credited = result == null ? 0 : result.optInt("credited", 0);
             int points = result == null ? 0 : result.optInt("points", 0);
             v.question = credited + " out of " + total + " today";
@@ -543,26 +600,32 @@ final class QuizWidgets {
         v.question = current.optString("text", "");
         if (optionCount(current) == 0) {
             // Too long or not multiple choice: answered in the app, never cut off here.
-            v.mode = M_MESSAGE;
-            v.question = v.question.isEmpty() ? "This question needs the app." : v.question;
-            v.foot = "This one is answered in the app";
-            v.button = "Answer in ZedExams";
-            v.route = "/daily";
-            return v;
+            return answeredInApp(v);
         }
         v.mode = M_QUESTION;
         v.current = current;
-        String pendingQ = p.getString(K_PENDING_Q, "");
-        if (pendingQ.equals(current.optString("id"))) v.pending = p.getInt(K_PENDING_I, -1);
+        boolean sameQuestion = p.getString(K_PENDING_Q, "").equals(current.optString("id"));
+        boolean pending = isPending(p, nowMs);
+        if (sameQuestion && pending) v.pending = p.getInt(K_PENDING_I, -1);
         if (v.pending >= 0) v.foot = "Checking…";
         else if ("offline".equals(error)) v.foot = "No internet. Connect and tap your answer again.";
-        else if (!error.isEmpty()) v.foot = "That didn't go through. Tap your answer again.";
+        else if (!error.isEmpty() || (sameQuestion && !pending)) v.foot = "That didn't go through. Tap your answer again.";
         else v.foot = "Today's Quiz · tap an answer";
 
         // Remember when this question first appeared, for the time it took.
         if (!current.optString("id").equals(p.getString(K_SHOWN_Q, ""))) {
             p.edit().putString(K_SHOWN_Q, current.optString("id")).putLong(K_SHOWN_AT, nowMs).apply();
         }
+        return v;
+    }
+
+    private static Screen answeredInApp(Screen v) {
+        v.mode = M_MESSAGE;
+        v.current = null;
+        v.question = v.question.isEmpty() ? "This question needs the app." : v.question;
+        v.foot = "This one is answered in the app";
+        v.button = "Answer in ZedExams";
+        v.route = "/daily";
         return v;
     }
 
@@ -591,16 +654,93 @@ final class QuizWidgets {
     private static void update(Context context, AppWidgetManager manager, Class<?> provider, int kind) {
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
         if (ids == null || ids.length == 0) return;
-        RemoteViews views = build(context, kind);
-        for (int id : ids) manager.updateAppWidget(id, views);
+        for (int id : ids) manager.updateAppWidget(id, build(context, manager, kind, id));
     }
 
-    static RemoteViews build(Context context, int kind) {
+    /** What one placed widget shows: two of the same kind can be different sizes. */
+    static RemoteViews build(Context context, AppWidgetManager manager, int kind, int widgetId) {
         Screen v;
         synchronized (LOCK) {
             v = state(context, System.currentTimeMillis());
         }
+        if (v.mode == M_QUESTION && v.pending < 0 && !fits(context, manager.getAppWidgetOptions(widgetId), kind, v)) {
+            v = answeredInApp(v);
+        }
         return kind == SMALL ? small(context, v) : large(context, v);
+    }
+
+    /**
+     * Can the question and every answer be read whole on a widget this size?
+     * Measures with the text sizes, line limits, margins and paddings of
+     * zed_quiz_large.xml / zed_quiz_small.xml; change them together.
+     */
+    private static boolean fits(Context context, Bundle options, int kind, Screen v) {
+        DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        boolean land = dm.widthPixels > dm.heightPixels;
+        boolean isLarge = kind == LARGE;
+        // Android reports portrait as min width x max height, landscape as the other pair.
+        int w = options == null ? 0 : options.getInt(land
+                ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        int h = options == null ? 0 : options.getInt(land
+                ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        if (w <= 0) w = isLarge ? 250 : 110; // the launcher did not say: the smallest it is placed at
+
+        int inner = w - (isLarge ? 32 : 20);
+        int optionWidth = isLarge ? (inner - 6) / 2 - 18 : (inner - 4) / 2 - 10;
+        int questionHeight = textHeight(dm, v.question, isLarge ? 15 : 12, inner, isLarge ? 3 : 4);
+        if (questionHeight < 0) return false;
+
+        int count = optionCount(v.current);
+        int rowHeight = 0;
+        for (int i = 0; i < count; i++) {
+            int height = textHeight(dm, LETTERS[i] + "  " + option(v.current, i), isLarge ? 13 : 11, optionWidth, 2);
+            if (height < 0) return false;
+            rowHeight = Math.max(rowHeight, height);
+        }
+        if (h <= 0) return true;
+
+        // The rows share the height evenly, so the tallest answer sets both.
+        int rows = count > 2 ? 2 : 1;
+        int titleLine = lineHeight(dm, 12);
+        if (isLarge) {
+            int icon = px(dm, 22);
+            int fixed = px(dm, 24 + 4 + 8 + 6 + (rows - 1) * 6)
+                    + Math.max(icon, lineHeight(dm, 13)) + titleLine
+                    + (v.meta.isEmpty() ? 0 : px(dm, 6) + titleLine);
+            return fixed + questionHeight + rows * rowHeight <= px(dm, h);
+        }
+        // Small: the question and the answers take turns in the same space.
+        int fixed = px(dm, 20 + 4) + titleLine;
+        int asking = fixed + px(dm, 6 + 34) + questionHeight;
+        int answering = fixed + px(dm, (rows - 1) * 4) + rows * rowHeight;
+        return Math.max(asking, answering) <= px(dm, h);
+    }
+
+    /** The height in pixels of `text` in bold at `sp`, or -1 when it needs more than `maxLines`. */
+    private static int textHeight(DisplayMetrics dm, String text, int sp, int widthDp, int maxLines) {
+        // A little narrower than the view: some launchers draw widgets in a wider font.
+        int width = (int) (px(dm, widthDp) * 0.96f);
+        if (width <= 0) return -1;
+        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint(dm, sp), width)
+                .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+                .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+                .build();
+        return layout.getLineCount() > maxLines ? -1 : layout.getHeight();
+    }
+
+    private static int lineHeight(DisplayMetrics dm, int sp) {
+        return textHeight(dm, "Ag", sp, 100, 1);
+    }
+
+    private static TextPaint paint(DisplayMetrics dm, int sp) {
+        TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm));
+        return paint;
+    }
+
+    private static int px(DisplayMetrics dm, float dp) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, dm));
     }
 
     private static RemoteViews large(Context context, Screen v) {

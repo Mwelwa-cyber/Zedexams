@@ -32,15 +32,20 @@ import {
   resolvePrintSettings,
   verticalBandLetters,
   officialTimetableTitle,
+  timetableLevelLabel,
   MINISTRY_HEADER_TEXT,
 } from '../../../shared/utils/timetablePrintTemplates'
 import { buildAbbreviationLegend, legendLine } from '../../../utils/subjectAbbreviations'
 
+// The sheet is a picture of the printed page, so it stays black on white in
+// every theme. Inline, because Night repaints the bg-white / text-black classes
+// and cannot reach the fixed fills the cells below set for themselves.
+const PAPER = { background: '#fff', color: '#000' }
 const DOC_FONT = { fontFamily: "Georgia, 'Times New Roman', serif" }
 const TD = 'border border-black p-1.5 align-middle text-center'
 const STICKY = { position: 'sticky', left: 0, background: '#fff', zIndex: 1 }
 
-function HeaderBlock({ h, settings }) {
+function HeaderBlock({ h, settings, curriculumId }) {
   if (settings.template.id === 'government') {
     const underline = { textDecoration: 'underline', textUnderlineOffset: 3 }
     const meta = [h.term && `TERM ${h.term}`, h.year].filter(Boolean).join(' · ')
@@ -53,16 +58,16 @@ function HeaderBlock({ h, settings }) {
           <div className="mt-0.5 text-sm font-bold uppercase tracking-[0.06em]" style={underline}>{h.school}</div>
         )}
         <div className="mt-1 text-base font-bold uppercase tracking-[0.08em]" style={underline}>
-          {officialTimetableTitle({ grade: h.grade, className: h.className })}
+          {officialTimetableTitle({ grade: h.grade, className: h.className, curriculumId })}
         </div>
         {meta && <div className="mt-1 text-[12px] font-bold">{meta}</div>}
       </div>
     )
   }
-  const gradeLabel = String(h.grade || '').replace(/^G/i, '')
+  const gradeLabel = timetableLevelLabel({ grade: h.grade, className: h.className, curriculumId })
   const titleBits = [
     h.className && h.className.trim(),
-    gradeLabel && `Grade ${gradeLabel}`,
+    gradeLabel,
   ].filter(Boolean).join(' · ')
   return (
     <div className="text-center">
@@ -323,9 +328,9 @@ export default function ClassTimetableView({ timetable, layout, template }) {
   return (
     <article
       className="bg-white text-black rounded-xl border theme-border px-4 py-5 sm:px-6 text-[12px]"
-      style={DOC_FONT}
+      style={{ ...DOC_FONT, ...PAPER }}
     >
-      <HeaderBlock h={model.header} settings={settings} />
+      <HeaderBlock h={model.header} curriculumId={model.curriculumId} settings={settings} />
       <div className="mt-4 overflow-x-auto">
         {model.layout === 'days-as-rows'
           ? <DaysAsRows model={model} tints={tints} settings={settings} />

@@ -43,6 +43,7 @@ import {
 } from '../../../utils/quizScoring'
 import { buildQuizResultPayload } from '../../../utils/quizResultPayload'
 import { leaveResultHandoff } from '../lib/resultHandoff.js'
+import { markTypedAnswers, numericAnswer, setRowAnswer, withTypedAnswers } from '../lib/typedAnswers.js'
 import { coerceResult } from '../../../shared/schemas/result.js'
 import { useExamCountdown } from '../../../shared/hooks/useExamCountdown'
 import { useAssessmentEngineFlag } from '../../../hooks/useAssessmentEngineFlag'
@@ -199,6 +200,15 @@ function ZedNudge({ children }) {
 // which figure a question carries, now live in src/utils/questionFigure.js —
 // this file held the only copy, and the three other surfaces that render a
 // question each reimplemented part of it (see that module's header).
+
+// What the AI marker is told the question was.
+function questionTextForMarking(question) {
+  return [
+    getRichPlainText(question.sharedInstruction),
+    getRichPlainText(question.text),
+    String(question.diagramText ?? '').trim(),
+  ].filter(Boolean).join('\n')
+}
 
 function PreQuizCard({ quiz, canExam, onStart }) {
   const [mode, setMode] = useState('practice')
@@ -361,6 +371,8 @@ export default function QuizRunnerV2() {
   const [aiChecking, setAiChecking] = useState({})
   const [aiResults, setAiResults] = useState({})
   const submitRef = useRef(null)
+  // Text checks still running: question id → { text, promise }.
+  const textChecksRef = useRef({})
   useEffect(() => {
     if (!feedbackType || reactionTurn === lastSoundTurn.current) return
     lastSoundTurn.current = reactionTurn
@@ -399,8 +411,8 @@ export default function QuizRunnerV2() {
         // before shows from its saved copy after a few seconds instead of
         // waiting on the server (src/hooks/firestore/fastRead.js).
         const [quizDoc, questionDocs] = await Promise.all([
-          getQuizById(quizId, { preferCache: true }),
-          getQuestions(quizId, { preferCache: true }),
+          getQuizById(quizId, { preferCache: true, strict: true }),
+          getQuestions(quizId, { preferCache: true, strict: true }),
         ])
         questionDocsRef.current = questionDocs
         if (!quizDoc) {
@@ -490,7 +502,9 @@ export default function QuizRunnerV2() {
         console.error('QuizRunner load failed', err)
         // A read failure is usually a dropped connection, not a missing quiz —
         // let the translator pick the right card (offline / retryable generic).
-        setError(toFriendlyError(err, { online: typeof navigator !== 'undefined' ? navigator.onLine : undefined }))
+        // A refusal is different: the rules answer that way for a quiz that was
+        // removed or unpublished.
+        setError(err?.code === 'permission-denied' ? friendlyTemplate('quizNotFound') : toFriendlyError(err, { online: typeof navigator !== 'undefined' ? navigator.onLine : undefined }))
       } finally {
         setLoading(false)
       }
@@ -866,6 +880,24 @@ export default function QuizRunnerV2() {
     }
   }
 
+  // One question, one marker call. `text` lets submit share a check that is
+  // still running for the same answer instead of asking twice.
+  const runTextCheck = useCallback((question, text) => {
+    const running = textChecksRef.current[question.id]
+    if (running?.text === text) return running.promise
+    const promise = checkAnswerWithAI({
+      question: questionTextForMarking(question),
+      correctAnswer: String(question.correctAnswer ?? '').trim(),
+      studentAnswer: text,
+      subject: quiz?.subject ?? '',
+      grade: quiz?.grade ?? '',
+    }).finally(() => {
+      if (textChecksRef.current[question.id]?.promise === promise) delete textChecksRef.current[question.id]
+    })
+    textChecksRef.current[question.id] = { text, promise }
+    return promise
+  }, [quiz])
+
   async function checkShortAnswer(questionId) {
     const currentQuestion = questions.find(question => question.id === questionId)
     const typedAnswer = shortText[questionId]?.trim()
@@ -877,12 +909,7 @@ export default function QuizRunnerV2() {
     // scoring — it is never a precondition for the answer being saved.
     setAnswers(current => ({ ...current, [questionId]: { text: typedAnswer } }))
 
-    const questionText = [
-      getRichPlainText(currentQuestion.sharedInstruction),
-      getRichPlainText(currentQuestion.text),
-      String(currentQuestion.diagramText ?? '').trim(),
-    ].filter(Boolean).join('\n')
-    if (!questionText) {
+    if (!questionTextForMarking(currentQuestion)) {
       setActionError('This question needs question text before AI can check it.')
       return
     }
@@ -890,13 +917,7 @@ export default function QuizRunnerV2() {
     setAiChecking(current => ({ ...current, [questionId]: true }))
     setActionError('')
     try {
-      const result = await checkAnswerWithAI({
-        question: questionText,
-        correctAnswer: String(currentQuestion.correctAnswer ?? '').trim(),
-        studentAnswer: typedAnswer,
-        subject: quiz?.subject ?? '',
-        grade: quiz?.grade ?? '',
-      })
+      const result = await runTextCheck(currentQuestion, typedAnswer)
       setAiResults(current => ({ ...current, [questionId]: result }))
       if (result.graded === false) {
         // The AI grader could not evaluate this answer (burst throttle /
@@ -958,18 +979,25 @@ export default function QuizRunnerV2() {
       // because a duration that reads as measured but never was is worse than
       // an honest absence (persist/resultDocument.js).
       const nowMs = Date.now()
+      // Everything on the screen counts: a typed answer nobody pressed Save on
+      // is added, and any text answer still unmarked is marked now. One that
+      // cannot be marked goes in as pending, never as wrong.
+      const finalAnswers = await markTypedAnswers(
+        questions, withTypedAnswers(questions, answers, shortText), runTextCheck)
+      // Kept, so pressing submit again after a failed save does not mark twice.
+      setAnswers(finalAnswers)
       const payload = engineActive
         ? buildResultDocument({
           assessment: attemptAssessment,
           attempt: {
             userId: currentUser.uid,
-            answers,
+            answers: finalAnswers,
             mode,
             startedAtMs: startTime,
           },
           verdict: markAttempt({
             assessment: attemptAssessment,
-            answers,
+            answers: finalAnswers,
             strategy: 'clientKey',
           }),
           nowMs,
@@ -978,7 +1006,7 @@ export default function QuizRunnerV2() {
           quiz,
           quizId,
           questions,
-          answers,
+          answers: finalAnswers,
           mode,
           userId: currentUser.uid,
           startTime,
@@ -1013,8 +1041,8 @@ export default function QuizRunnerV2() {
   // `engineActive`/`engineAssessment` are dependencies, not incidentals: the
   // auto-submit path fires this from a timer through `submitRef`, and a stale
   // closure would pick the builder for a decision that no longer holds.
-  }, [answers, questions, quiz, quizId, currentUser, mode, startTime, saveResult, navigate,
-    engineActive, attemptAssessment])
+  }, [answers, shortText, questions, quiz, quizId, currentUser, mode, startTime, saveResult, navigate,
+    engineActive, attemptAssessment, runTextCheck])
   submitRef.current = handleSubmit
 
   if (loading) {
@@ -1378,11 +1406,7 @@ export default function QuizRunnerV2() {
           const dlChecked = !!dlResult
 
           function setLabel(flatIndex, value) {
-            setAnswers(current => {
-              const prev = Array.isArray(current[question.id]) ? [...current[question.id]] : []
-              prev[flatIndex] = value
-              return { ...current, [question.id]: prev }
-            })
+            setAnswers(current => ({ ...current, [question.id]: setRowAnswer(current[question.id], flatIndex, value) }))
             if (actionError) setActionError('')
             // Editing invalidates a prior check.
             if (dlChecked) {
@@ -1511,11 +1535,7 @@ export default function QuizRunnerV2() {
           const fbChecked = !!fbResult
 
           function setBlank(flatIndex, value) {
-            setAnswers(current => {
-              const prev = Array.isArray(current[question.id]) ? [...current[question.id]] : []
-              prev[flatIndex] = value
-              return { ...current, [question.id]: prev }
-            })
+            setAnswers(current => ({ ...current, [question.id]: setRowAnswer(current[question.id], flatIndex, value) }))
             if (actionError) setActionError('')
             // Editing invalidates a prior check.
             if (fbChecked) {
@@ -1627,11 +1647,10 @@ export default function QuizRunnerV2() {
           const mChecked = !!mResult
 
           function setMatch(rowIndex, value) {
-            setAnswers(current => {
-              const prev = Array.isArray(current[question.id]) ? [...current[question.id]] : []
-              prev[rowIndex] = value === '' ? -1 : Number(value)
-              return { ...current, [question.id]: prev }
-            })
+            setAnswers(current => ({
+              ...current,
+              [question.id]: setRowAnswer(current[question.id], rowIndex, value === '' ? -1 : Number(value), -1),
+            }))
             if (actionError) setActionError('')
             if (mChecked) {
               setAiResults(current => {
@@ -1914,6 +1933,17 @@ export default function QuizRunnerV2() {
                       setRevealed(current => {
                         const next = { ...current }
                         delete next[question.id]
+                        return next
+                      })
+                    }
+                    if (mode === 'exam') {
+                      // Saved as it is typed, like a text answer: the Save
+                      // button is not something an exam should depend on.
+                      const typedNumber = numericAnswer(event.target.value)
+                      setAnswers(current => {
+                        const next = { ...current }
+                        if (typedNumber) next[question.id] = typedNumber
+                        else delete next[question.id]
                         return next
                       })
                     }
@@ -2285,7 +2315,7 @@ export default function QuizRunnerV2() {
         onFinish={() => handleSubmit(false)}
         submitting={submitting}
         sections={sections}
-        answers={answers}
+        answers={withTypedAnswers(questions, answers, shortText)}
         flagged={flagged}
         revealed={mode === 'practice' ? revealed : {}}
         aiResults={aiResults}

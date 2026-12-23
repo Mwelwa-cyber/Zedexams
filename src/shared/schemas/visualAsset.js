@@ -13,6 +13,7 @@
  */
 
 import { z } from 'zod'
+import { patchSchema } from './patchSchema.js'
 
 function isPlainObject(v) {
   return v != null && typeof v === 'object' && !Array.isArray(v)
@@ -63,6 +64,13 @@ export const visualAssetWriteSchema = z
     // exporters read; storagePath is kept for cascade cleanup.
     imageUrl: str(2000).default(''),
     thumbnailUrl: str(2000).default(''),
+    // The same picture with no label drawn on it. `imageUrl` has the saved
+    // version's words or letters in its pixels, so editing and reuse start here.
+    // Empty on a picture saved without labels, and on older documents.
+    sourceImageUrl: str(2000).default(''),
+    // True when the answer words are in the picture itself and cannot be removed
+    // (re-saved from an older picture that only existed that way).
+    wordsPrinted: z.boolean().default(false),
     storagePath: str(500).default(''),
     width: z.number().int().min(0).max(8000).default(0),
     height: z.number().int().min(0).max(8000).default(0),
@@ -98,7 +106,7 @@ export const visualAssetWriteSchema = z
   })
   .passthrough()
 
-export const visualAssetUpdateSchema = visualAssetWriteSchema.partial()
+export const visualAssetUpdateSchema = patchSchema(visualAssetWriteSchema.partial())
 
 /** Permissive read-side coercer — never throws. */
 export function coerceVisualAsset(raw) {
@@ -124,6 +132,8 @@ export function coerceVisualAsset(raw) {
     subtopic: safeString(raw.subtopic),
     imageUrl: safeString(raw.imageUrl),
     thumbnailUrl: safeString(raw.thumbnailUrl) || safeString(raw.imageUrl),
+    sourceImageUrl: safeString(raw.sourceImageUrl),
+    wordsPrinted: Boolean(raw.wordsPrinted),
     storagePath: safeString(raw.storagePath),
     style: safeString(raw.style, 'bw_test_diagram'),
     isLabelled: Boolean(raw.isLabelled),

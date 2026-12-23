@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import admin from "firebase-admin";
+import {initializeApp} from "firebase-admin/app";
+import {FieldValue, getFirestore} from "firebase-admin/firestore";
 
 const args = new Set(process.argv.slice(2));
 const sourceArgIndex = process.argv.findIndex((arg) => arg === "--source");
@@ -100,7 +101,7 @@ async function embedBatch(texts) {
 
 async function writeInBatches(collectionRef, docs) {
   for (let i = 0; i < docs.length; i += WRITE_BATCH) {
-    const batch = admin.firestore().batch();
+    const batch = getFirestore().batch();
     const slice = docs.slice(i, i + WRITE_BATCH);
     slice.forEach(({id, data}) => {
       batch.set(collectionRef.doc(id), data, {merge: true});
@@ -204,9 +205,9 @@ async function main() {
     );
   }
 
-  admin.initializeApp({projectId});
+  initializeApp({projectId});
 
-  const db = admin.firestore();
+  const db = getFirestore();
 
   console.log("\n📝 Writing curriculum taxonomies...");
   await writeInBatches(
@@ -215,7 +216,7 @@ async function main() {
       id: doc.id,
       data: {
         ...doc.data,
-        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: FieldValue.serverTimestamp(),
       },
     })),
   );
@@ -253,7 +254,7 @@ async function main() {
       id: doc.id,
       data: {
         ...doc.data,
-        ingested_at: admin.firestore.FieldValue.serverTimestamp(),
+        ingested_at: FieldValue.serverTimestamp(),
       },
     })),
   );

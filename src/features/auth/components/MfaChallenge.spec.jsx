@@ -35,8 +35,9 @@ describe('MfaChallenge', () => {
     completeTotpSignIn.mockResolvedValue(cred)
     const onSuccess = vi.fn()
     render(<MfaChallenge resolver={resolver} onSuccess={onSuccess} onCancel={vi.fn()} />)
+    // The sixth digit submits by itself: no error first, no press on Verify.
     type6('123456')
-    fireEvent.click(screen.getByRole('button', { name: /^verify$/i }))
+    expect(screen.queryByText(/enter the 6-digit code from your authenticator app\.$/i)).toBeNull()
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(cred))
     expect(completeTotpSignIn).toHaveBeenCalledWith(resolver, { factorId: 'totp', uid: 'h1' }, '123456')
   })
@@ -46,7 +47,6 @@ describe('MfaChallenge', () => {
     completeTotpSignIn.mockRejectedValue(err)
     render(<MfaChallenge resolver={resolver} onSuccess={vi.fn()} onCancel={vi.fn()} />)
     type6('000000')
-    fireEvent.click(screen.getByRole('button', { name: /^verify$/i }))
     await waitFor(() => expect(screen.getByText(/isn't right/i)).toBeInTheDocument())
   })
 

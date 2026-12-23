@@ -79,10 +79,13 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
   // Nothing to resume, but something worth reading next (pickStartHere).
   // Never labelled "continue": the learner has not been here. "Up next" when
   // earlier topics in the subject are done, "Start here" when it is the first.
+  // The term printed is the item's OWN: in the holiday the next topic belongs
+  // to the term about to open, not the one that just closed.
   if (!resume && startHere) {
+    const term = startHere.term ?? activeTerm
     const kicker = startHere.reason === 'next' ? 'UP NEXT' : 'START HERE'
     const subLine = [
-      activeTerm ? `Term ${activeTerm}` : null,
+      term ? `Term ${term}` : null,
       startHere.total > 1 ? `Topic ${startHere.position} of ${startHere.total}` : null,
     ].filter(Boolean).join(' · ')
     const start = () => {
@@ -124,7 +127,8 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
     navigate(target)
   }
 
-  const subLine = [activeTerm ? `Term ${activeTerm}` : null, resume.detail].filter(Boolean).join(' · ')
+  const resumeTerm = resume.term ?? activeTerm
+  const subLine = [resumeTerm ? `Term ${resumeTerm}` : null, resume.detail].filter(Boolean).join(' · ')
   const percent = Math.max(0, Math.min(100, Math.round(Number(resume.percent) || 0)))
 
   return (

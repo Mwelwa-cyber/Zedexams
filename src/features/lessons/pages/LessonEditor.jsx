@@ -561,6 +561,10 @@ export default function LessonEditor() {
   const [quickNotes, setQuickNotes] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const [loading, setLoading] = useState(isEditing)
+  // A lesson that did not load must never leave an empty editor over it: a save
+  // would replace the lesson with the blank form.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const [quizzes, setQuizzes] = useState([])
@@ -601,7 +605,15 @@ export default function LessonEditor() {
     async function loadLesson() {
       if (!lessonId) return
       setLoading(true)
-      const lesson = await getLessonById(lessonId)
+      setLoadFailed(false)
+      let lesson
+      try {
+        lesson = await getLessonById(lessonId, { throwOnError: true })
+      } catch {
+        setLoadFailed(true)
+        setLoading(false)
+        return
+      }
       if (!lesson) {
         show('Lesson not found.', true)
         setLoading(false)
@@ -651,6 +663,7 @@ export default function LessonEditor() {
           if (draft && shouldRestoreLessonDraft(draft, { isEditing: true, serverUpdatedAtMs: serverMs })) {
             setForm({ ...draft.form, slides: draft.form.slides || slides })
             setQuickNotes(draft.quickNotes || '')
+            setPresentationAnswersText(answersToText(draft.form.answers || []))
             show('Restored your unsaved changes.')
           }
         } catch { /* a bad draft must never block opening the lesson */ }
@@ -658,7 +671,7 @@ export default function LessonEditor() {
       setLoading(false)
     }
     loadLesson()
-  }, [lessonId, getLessonById])
+  }, [lessonId, getLessonById, loadAttempt])
 
   useEffect(() => {
     async function loadQuizzes() {
@@ -710,6 +723,7 @@ export default function LessonEditor() {
       setSelectedMode(draft.selectedMode)
       setForm(draft.form)
       setQuickNotes(draft.quickNotes || '')
+      setPresentationAnswersText(answersToText(draft.form.answers || []))
       show('Restored your unsaved lesson.')
     } catch { /* storage unavailable — start fresh */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1054,6 +1068,10 @@ export default function LessonEditor() {
   }
 
   async function saveLesson({ publish = false, submit = false } = {}) {
+    // firestore.rules lets an author change only an unpublished lesson.
+    if (isEditing && form.isPublished && !isAdmin) {
+      return show('This lesson is published, so it cannot be changed here. Contact support if it needs a correction.', true)
+    }
     if (!form.title.trim()) return show('Please add a lesson title.', true)
     if (!form.topic.trim()) return show('Please add a topic.', true)
     const lessonMode = selectedMode || form.mode || form.creationMode || 'slide-builder'
@@ -1152,6 +1170,18 @@ export default function LessonEditor() {
       <div className="space-y-4">
         <Skeleton width="66%" height={40} className="!rounded-xl" />
         <Skeleton height={256} className="!rounded-3xl" />
+      </div>
+    )
+  }
+
+  if (loadFailed) {
+    return (
+      <div role="alert" className="theme-card border theme-border rounded-3xl py-16 text-center shadow-elev-sm">
+        <h1 className="text-display-md theme-text">This lesson could not load</h1>
+        <p className="mt-1 text-body-sm theme-text-muted">Check your internet connection, then try again.</p>
+        <button type="button" onClick={() => setLoadAttempt(n => n + 1)} className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white">
+          Try again
+        </button>
       </div>
     )
   }

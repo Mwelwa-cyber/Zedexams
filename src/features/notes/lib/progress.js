@@ -60,16 +60,19 @@ export function subscribeNoteProgress(uid, onChange, onError) {
 }
 
 /** Read a single progress record, or null. Best-effort: a denied/failed read
- * resolves to null (the reader treats it as a fresh open) rather than rejecting
- * — its caller in useRecordNoteProgress awaits this without a try/catch, so an
- * escaping rejection became "Missing or insufficient permissions" noise. */
-export async function getNoteProgress(uid, noteId) {
+ * resolves to null rather than rejecting, so it never becomes "Missing or
+ * insufficient permissions" noise. Null then means either "no record" or
+ * "could not read". A caller that WRITES on the answer must tell them apart
+ * (or it turns a finished note back to in-progress): it passes `strict`,
+ * which rejects on a failed read, and handles that. */
+export async function getNoteProgress(uid, noteId, { strict = false } = {}) {
   if (!uid || !noteId) return null
   try {
     const snap = await getDoc(doc(db, COL, idFor(uid, noteId)))
     return snap.exists() ? { id: snap.id, ...snap.data() } : null
   } catch (err) {
     console.warn('[notes] progress read skipped:', err?.code || err?.message || err)
+    if (strict) throw err
     return null
   }
 }
@@ -123,9 +126,12 @@ async function writeNoteProgress(uid, note, patch) {
   }
 }
 
-/** Record that the learner opened the note. Never downgrades a completed note. */
-export function recordNoteOpened(uid, note, { alreadyCompleted = false, isNew = false } = {}) {
+/** Record that the learner opened the note. Never downgrades a completed note.
+ * `unknown`: the existing record could not be read, so only the open itself
+ * is recorded — no status, which might undo a finished note. */
+export function recordNoteOpened(uid, note, { alreadyCompleted = false, isNew = false, unknown = false } = {}) {
   const patch = { lastOpenedAt: serverTimestamp() }
+  if (unknown) return writeNoteProgress(uid, note, patch)
   if (isNew) patch.startedAt = serverTimestamp()
   if (!alreadyCompleted) patch.status = NOTE_PROGRESS_STATUS.IN_PROGRESS
   return writeNoteProgress(uid, note, patch)

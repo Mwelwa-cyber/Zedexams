@@ -14,9 +14,10 @@ import {
 // Maps live server tool keys (functions/teacherTools/teacherPlans.js PLAN_LIMITS)
 // onto the dashboard-widget feature keys. Each feature row in UsageMeter.jsx
 // reads the counter for the tool mapped here, so this MUST use the exact tool
-// id each studio increments — e.g. the Test Paper studio writes `assessment`
-// (not `quiz`, which is the retired quiz creator), and the Exam studio writes
-// `exam_paper`. Keep this 1:1 with UsageMeter's FEATURES list.
+// id each studio increments — e.g. the Assessment Paper Studio writes
+// `assessment` for tests and examinations alike (not `quiz`, the retired quiz
+// creator). `exam_paper` is the retired separate Exam studio: nothing writes it
+// any more, so it has no row in UsageMeter's FEATURES list. Keep the rest 1:1.
 export const TOOL_TO_FEATURE = {
   lesson_plan:    'plans',
   worksheet:      'worksheets',
@@ -42,7 +43,7 @@ export const FEATURE_LABELS = {
   notes: 'teacher notes',
   homework: 'homework',
   rubric: 'rubrics',
-  assessments: 'test papers',
+  assessments: 'assessment papers',
   exams: 'exam papers',
   schemes: 'schemes of work',
   sba: 'SBA tasks',
@@ -155,6 +156,9 @@ export function useTeacherUsage(uid) {
   // day key, so a stale "today" self-corrects on re-projection.
   const rawRef = useRef(null)
   const hasSnapshotRef = useRef(false)
+  // The month being counted. Each month has its own meter doc, so a screen left
+  // open past midnight on the last day has to move to the next one.
+  const [period, setPeriod] = useState(() => yyyymm())
 
   useEffect(() => {
     if (!uid) {
@@ -164,7 +168,7 @@ export function useTeacherUsage(uid) {
     const projectNow = () =>
       isAdmin ? projectAdmin(rawRef.current) : project(rawRef.current, livePlan, credits)
 
-    const ref = doc(db, `usageMeters/${uid}/periods/${yyyymm()}`)
+    const ref = doc(db, `usageMeters/${uid}/periods/${period}`)
     const unsub = onSnapshot(
       ref,
       (snap) => {
@@ -177,10 +181,18 @@ export function useTeacherUsage(uid) {
 
     // Re-project just after the daily reset boundary so "today" flips back
     // to 0 without waiting for the next write, re-arming for each new day.
+    const refresh = () => {
+      if (yyyymm() !== period) {
+        // Last month's counts say nothing about this month.
+        rawRef.current = null
+        setPeriod(yyyymm())
+      }
+      if (hasSnapshotRef.current) setState({ loading: false, data: projectNow(), error: null })
+    }
     let boundaryTimer
     const armBoundary = () => {
       boundaryTimer = setTimeout(() => {
-        if (hasSnapshotRef.current) setState({ loading: false, data: projectNow(), error: null })
+        refresh()
         armBoundary()
       }, msUntilDailyReset() + 1000)
     }
@@ -189,9 +201,7 @@ export function useTeacherUsage(uid) {
     // App resume (tab refocus / Capacitor foreground): the clock may have
     // crossed the boundary while backgrounded — re-project from the cache.
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && hasSnapshotRef.current) {
-        setState({ loading: false, data: projectNow(), error: null })
-      }
+      if (document.visibilityState === 'visible') refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
 
@@ -200,7 +210,7 @@ export function useTeacherUsage(uid) {
       clearTimeout(boundaryTimer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [uid, isAdmin, livePlan, credits])
+  }, [uid, isAdmin, livePlan, credits, period])
 
   return state
 }

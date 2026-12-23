@@ -7,9 +7,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { SUBJECTS } from '../../../config/curriculum'
-import { listMyVisualAssets, deleteVisualAsset } from '../services/visualAssetService'
+import { listMyVisualAssets, deleteVisualAsset, uploadVisualImage } from '../services/visualAssetService'
 import { searchActivePictures } from '../../../utils/pictureBankService'
-import { buildQuestionPatch } from '../lib/visualVersions'
+import { assignLetters, buildQuestionPatch, savedVisualArt } from '../lib/visualVersions'
+import { bakeVisual } from '../lib/visualCanvasRaster'
 import { writeVisualHandoff } from '../../../utils/studioHandoff'
 import { IconSearch, IconSend, IconTrash } from './VsIcons'
 
@@ -23,6 +24,7 @@ export default function MyVisualsGrid({ mode = 'mine', onEdit, onToast }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [sendingId, setSendingId] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -53,8 +55,12 @@ export default function MyVisualsGrid({ mode = 'mine', onEdit, onToast }) {
   useEffect(() => { load() }, [load])
 
   function toVisual(row) {
+    const { cleanUrl, wordsPrinted } = savedVisualArt(row)
     return {
-      imageUrl: row.imageUrl,
+      // Labels are laid over the label-free art; an older save has only the
+      // image with its labels already printed on it.
+      imageUrl: cleanUrl || row.imageUrl,
+      wordsPrinted,
       title: row.title || 'Visual',
       grade: row.grade || '',
       subject: row.subject || '',
@@ -72,17 +78,47 @@ export default function MyVisualsGrid({ mode = 'mine', onEdit, onToast }) {
     }
   }
 
-  function reuseInAssessment(row) {
+  function edit(row) {
+    if (savedVisualArt(row).wordsPrinted) {
+      onToast?.('This older picture has its words printed on it. They cannot be removed here.')
+    }
+    onEdit(toVisual(row))
+  }
+
+  async function reuseInAssessment(row) {
     // Flow C: reuse a saved diagram with no new generation.
     const labels = Array.isArray(row.labels) ? row.labels : []
-    writeVisualHandoff(buildQuestionPatch({
-      imageUrl: row.imageUrl,
-      imageAlt: row.title || 'Diagram',
-      labels,
-      version: labels.length ? 'learner' : 'picture',
-    }))
-    onToast?.('Diagram ready — opening the Assessment Paper Studio…')
-    navigate('/teacher/assessment-papers/new?from=visual-studio')
+    const { cleanUrl, wordsPrinted } = savedVisualArt(row)
+    if (wordsPrinted) {
+      setError('This older picture has the answer words printed on it, so learners would see them. Make the picture again to use it on a paper.')
+      return
+    }
+    setError('')
+    setSendingId(row.id)
+    try {
+      let imageUrl = row.imageUrl
+      if (labels.length && cleanUrl) {
+        // The learner's sheet shows letters only, whichever version was saved.
+        const { blob } = await bakeVisual({
+          imageUrl: cleanUrl,
+          objects: assignLetters(labels).map((l) => ({ ...l, type: 'label', color: '#111111' })),
+          version: 'learner',
+        })
+        imageUrl = (await uploadVisualImage(blob, { uid, suffix: 'assessment' })).url
+      }
+      writeVisualHandoff(buildQuestionPatch({
+        imageUrl,
+        imageAlt: row.title || 'Diagram',
+        labels,
+        version: labels.length ? 'learner' : 'picture',
+      }))
+      onToast?.('Diagram ready — opening the Assessment Paper Studio…')
+      navigate('/teacher/assessment-papers/new?from=visual-studio')
+    } catch (e) {
+      setError(e?.message || 'Could not send this picture to the Assessment Paper Studio.')
+    } finally {
+      setSendingId('')
+    }
   }
 
   async function remove(row) {
@@ -143,8 +179,8 @@ export default function MyVisualsGrid({ mode = 'mine', onEdit, onToast }) {
                 </div>
               </div>
               <div className="vs-bankcard__bar">
-                <button type="button" className="vs-iconbtn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => onEdit(toVisual(row))}>Edit</button>
-                <button type="button" className="vs-iconbtn" title="Use in Assessment Paper Studio" aria-label="Use in Assessment Paper Studio" onClick={() => reuseInAssessment(row)}><IconSend size={14} /></button>
+                <button type="button" className="vs-iconbtn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => edit(row)}>Edit</button>
+                <button type="button" className="vs-iconbtn" title="Use in Assessment Paper Studio" aria-label="Use in Assessment Paper Studio" disabled={Boolean(sendingId)} onClick={() => reuseInAssessment(row)}>{sendingId === row.id ? <span className="vs-spinner" /> : <IconSend size={14} />}</button>
                 {!row.shared && <button type="button" className="vs-iconbtn danger" title="Delete" onClick={() => remove(row)}><IconTrash size={14} /></button>}
               </div>
             </div>

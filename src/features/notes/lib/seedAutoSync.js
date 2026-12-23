@@ -5,15 +5,17 @@
 // runs). The marker lives in settings/notesSeedSync, which only admins can
 // read or write (firestore.rules, match /settings/{settingId}).
 
-import { collection, doc, getDoc, getDocs, limit, query, runTransaction, setDoc, where } from 'firebase/firestore'
+import { arrayUnion, collection, doc, getDoc, getDocsFromServer, limit, query, runTransaction, setDoc, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { seedSyncDecision, seedSyncResultFields } from './seedSyncCore'
 
 const markerRef = () => doc(db, 'settings', 'notesSeedSync')
 
-/** The existing note for a bundle seedKey, or null. */
+/** The existing note for a bundle seedKey, or null. Asked of the server: with
+ * no connection the device's saved copy may simply not hold the note, and a
+ * "not found" there would make a second copy of it. Rejects when offline. */
 export async function findNoteBySeedKey(key) {
-  const snap = await getDocs(query(collection(db, 'lessons'), where('seedKey', '==', key), limit(1)))
+  const snap = await getDocsFromServer(query(collection(db, 'lessons'), where('seedKey', '==', key), limit(1)))
   return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() }
 }
 
@@ -30,7 +32,8 @@ export async function readSeedSyncMarker() {
 /** Record a finished run (the button's runs too, so the auto-import knows). */
 export async function recordSeedSync(fingerprint, summary, { auto = true } = {}) {
   try {
-    await setDoc(markerRef(), seedSyncResultFields(fingerprint, summary, Date.now(), { auto }), { merge: true })
+    const fields = seedSyncResultFields(fingerprint, summary, Date.now(), { auto })
+    await setDoc(markerRef(), { ...fields, seen: arrayUnion(fingerprint) }, { merge: true })
   } catch { /* best-effort: the next run decides again */ }
 }
 
@@ -79,7 +82,13 @@ export async function runSeedAutoSync({ uid }) {
     decision = await runTransaction(db, async (tx) => {
       const snap = await tx.get(markerRef())
       const d = seedSyncDecision(snap.exists() ? snap.data() : null, fingerprint, Date.now())
-      if (d === 'run') tx.set(markerRef(), { runningSince: Date.now(), runningBy: uid }, { merge: true })
+      if (d === 'run') {
+        // Markers from before `seen` existed: remember the bundle they name.
+        const last = snap.exists() ? snap.data().fingerprint : null
+        tx.set(markerRef(), {
+          runningSince: Date.now(), runningBy: uid, ...(last ? { seen: arrayUnion(last) } : {}),
+        }, { merge: true })
+      }
       return d
     })
   } catch {

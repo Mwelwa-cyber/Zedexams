@@ -17,7 +17,7 @@ const {
 } = await import('../src/features/register/lib/resultsAnalysis.js')
 const { buildResultsAnalysisDocument } = await import('../src/engines/export-engine/resultsAnalysisToDocx.js')
 const { classRecordWriteSchema } = await import('../src/shared/schemas/classRecord.js')
-const { buildResultsAnalysisPrintHtml, escapeHtml } = await import('../src/features/register/lib/resultsAnalysisPrint.js')
+const { buildResultsAnalysisPrintHtml, printResultsAnalysis, escapeHtml } = await import('../src/features/register/lib/resultsAnalysisPrint.js')
 
 let pass = 0
 let fail = 0
@@ -260,8 +260,21 @@ await test('the printed report is its own A4 page with the school, tables and si
   for (const needle of ['<!DOCTYPE html>', '@page', 'size: A4', 'Kabulonga Primary School', 'Results Analysis', 'Boys and girls', 'Question by question', 'Questions to re-teach', 'Head teacher', 'Q4']) {
     assert(html.includes(needle), `print html should contain "${needle}"`)
   }
-  assert(!html.includes('window.print()'), 'no print dialog unless asked')
-  assert(buildResultsAnalysisPrintHtml(a, {}, { autoPrint: true }).includes('window.print()'), 'autoPrint opens the dialog')
+  assert(!html.includes('<script'), 'the site refuses inline scripts, so the report carries none')
+})
+
+await test('printing opens the dialog from the page that made the report', async () => {
+  const a = analyseRecord({ snapshot, columns, marks })
+  let printed = 0
+  const win = { document: { open() {}, write() {}, close() {} }, focus() {}, print() { printed += 1 } }
+  globalThis.window = { open: () => win }
+  try {
+    assert(printResultsAnalysis(a, {}) === true, 'the window opened')
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    assert(printed === 1, `expected one print dialog, got ${printed}`)
+  } finally {
+    delete globalThis.window
+  }
 })
 
 await test('the printed report escapes names typed by teachers', () => {

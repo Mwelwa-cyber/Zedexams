@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { PLANS, PAYMENT_DETAILS } from '../../../engines/payment-engine/subscriptionConfig'
 import { captureReferralFromUrl } from '../../../utils/referrals'
 import { isNativePlatform } from '../../../utils/runtime'
+import { rememberSignupPlan } from '../../../utils/signupPlan'
 import Logo from '../../../shared/components/Logo'
 import Button from '../../../shared/components/Button'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -169,7 +170,11 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
   const { currentUser } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [showUpgrade, setShowUpgrade] = useState(false)
+  // Back from sign-up with the pack they had chosen: the checkout opens on it.
+  const chosenPlanId = useLocation().state?.planId
+  const [showUpgrade, setShowUpgrade] = useState(() => (
+    currentUser && pack && [pack.monthlyPlanId, pack.termlyPlanId].includes(chosenPlanId) ? chosenPlanId : false
+  ))
   // Android shell: grade packs have no Google Play product (v1) — the CTA
   // opens the Play subscription panel (learner weekly/monthly fallback), so
   // ZMW pack prices and the mobile-money/WhatsApp flow stay off-screen.
@@ -194,6 +199,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
 
   function handleStart(planId) {
     if (!currentUser) {
+      rememberSignupPlan({ role: 'learner', planId })
       navigate(`/register?intent=upgrade&plan=${planId}`)
       return
     }
@@ -270,7 +276,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                 )}
               </div>
               <p className="text-xs theme-text-muted mt-4 text-center">
-                Pay via Airtel Money or MTN MoMo · Confirm on WhatsApp · Activated in 30 minutes
+                Airtel Money, MTN MoMo, Zamtel or card · Approve on your phone · Unlocks instantly
               </p>
             </>
           )}
@@ -319,10 +325,10 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                   { n: 3, h: 'Start studying', b: 'Your account unlocks immediately — notes, quizzes and past papers are ready.' },
                 ]
               : [
-                  { n: 1, h: 'Pick a plan', b: `K${monthly.priceZMW} monthly or K${termly?.priceZMW || ''} for a whole term.` },
-                  { n: 2, h: 'Pay via Mobile Money', b: 'Airtel Money or MTN MoMo to our number. Use your email as the reference.' },
-                  { n: 3, h: 'Confirm on WhatsApp', b: 'Tap the button, send us the confirmation. Takes 30 seconds.' },
-                  { n: 4, h: 'Start studying', b: 'We activate within 30 minutes. Login at zedexams.com and the pack is unlocked.' },
+                  { n: 1, h: 'Pick a plan', b: termly ? `K${monthly.priceZMW} monthly or K${termly.priceZMW} for a whole term.` : `K${monthly.priceZMW} for 30 days.` },
+                  { n: 2, h: 'Enter your number', b: 'Pay in our secure checkout with Airtel Money, MTN MoMo or Zamtel, or use a card.' },
+                  { n: 3, h: 'Approve on your phone', b: 'Enter your PIN on the prompt your network sends. There is no number to send money to.' },
+                  { n: 4, h: 'Start studying', b: 'The pack unlocks as soon as the payment goes through.' },
                 ]
             ).map((step) => (
               <div key={step.n} className="theme-card border theme-border rounded-2xl p-4 flex gap-4 items-start">

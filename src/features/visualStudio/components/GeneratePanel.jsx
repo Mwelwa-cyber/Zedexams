@@ -73,21 +73,30 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
     }
   }
 
+  // Each result carries the details it was generated with: the form may already
+  // be set up for the next batch while these pictures are still on screen.
+  function detailsOf(result) {
+    const { grade: g, subject, topic: t, subtopic: st, style, useCase: use, isBlackAndWhite } = result.details
+    return {
+      title: buildVisualTitle({ topic: t, subtopic: st, grade: g, subject }),
+      grade: g,
+      subject,
+      topic: t,
+      subtopic: st,
+      style,
+      useCase: use,
+      isBlackAndWhite,
+      sourceType: 'ai',
+      aiModel: result.provider || '',
+      aiPrompt: result.prompt || result.details.prompt,
+    }
+  }
+
   function buildVisual(result) {
     return {
       imageUrl: result.url,
-      title: buildVisualTitle({ topic, subtopic, grade, subject: subjectLabel }),
-      grade,
-      subject: subjectLabel,
-      topic,
-      subtopic,
-      style: styleId,
-      useCase,
-      outputType,
-      isBlackAndWhite: Boolean(styleMeta?.blackAndWhite),
-      sourceType: 'ai',
-      aiModel: result.provider || '',
-      aiPrompt: result.prompt || promptText,
+      ...detailsOf(result),
+      outputType: result.details.outputType,
       // Spec 1C: a freshly generated picture must not arrive at "0 labels
       // placed" — the editor auto-runs one labelling pass on open.
       autoLabelOnOpen: true,
@@ -98,7 +107,8 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
   async function runSafetyCheck(result) {
     setSafety((s) => ({ ...s, [result.url]: { loading: true } }))
     try {
-      const res = await checkVisualSafety({ imageUrl: result.url, grade, subject: subjectLabel, topic, style: styleId })
+      const d = result.details
+      const res = await checkVisualSafety({ imageUrl: result.url, grade: d.grade, subject: d.subject, topic: d.topic, style: d.style })
       setSafety((s) => ({ ...s, [result.url]: { result: res } }))
     } catch (e) {
       setSafety((s) => ({ ...s, [result.url]: { error: e?.message || 'Check failed.' } }))
@@ -112,6 +122,10 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
     setBusy(true)
     const { provider, style, size } = resolveGenerationParams({ styleId, orientation, sizeId })
     const prompt = (promptText || autoPrompt).trim()
+    const details = {
+      grade, subject: subjectLabel, topic, subtopic, style: styleId, useCase, outputType, prompt,
+      isBlackAndWhite: Boolean(styleMeta?.blackAndWhite),
+    }
     const out = []
     try {
       const n = clampImageCount(count)
@@ -119,7 +133,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
         setProgress(`Generating ${i + 1} of ${n}…`)
         // Sequential so each call meters cleanly and one failure stops the rest.
         const r = await generateDiagram({ prompt, style, size, provider })
-        out.push(r)
+        out.push({ ...r, details })
         setResults([...out])
       }
     } catch (e) {
@@ -137,22 +151,12 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
       await saveVisualAsset({
         createdBy: uid,
         createdByName: userProfile?.displayName || '',
-        title: buildVisualTitle({ topic, subtopic, grade, subject: subjectLabel }),
-        grade,
-        subject: subjectLabel,
-        topic,
-        subtopic,
-        style: styleId,
-        useCase,
+        ...detailsOf(result),
         imageType: 'diagram',
         isLabelled: false,
         hasAnswerKey: false,
-        isBlackAndWhite: Boolean(styleMeta?.blackAndWhite),
         imageUrl: result.url,
         thumbnailUrl: result.url,
-        sourceType: 'ai',
-        aiModel: result.provider || '',
-        aiPrompt: result.prompt || promptText,
         ...safetyFieldsFor(result.url),
         status: 'draft',
         visibility: 'private',

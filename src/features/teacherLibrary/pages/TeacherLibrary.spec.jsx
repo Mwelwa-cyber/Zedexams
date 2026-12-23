@@ -8,12 +8,14 @@
  * file, which is the registry guarantee stated in the spec.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 // Controllable mock so per-test rejection can be tested.
 const mockGetMyAssessments = vi.hoisted(() => vi.fn().mockResolvedValue([]))
+const mockListGenerations = vi.hoisted(() => vi.fn(async () => []))
+const mockListOlder = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../firebase/config', () => ({ db: {}, auth: {}, storage: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -24,7 +26,7 @@ vi.mock('../../../hooks/useFirestore', () => ({
 }))
 vi.mock('../../../utils/teacherLibraryService', async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, listMyGenerations: async () => [] }
+  return { ...actual, listMyGenerations: mockListGenerations, listOlderGenerations: mockListOlder }
 })
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
@@ -44,7 +46,8 @@ vi.mock('../../../lib/library/studios.js', async (importOriginal) => {
 })
 
 const { STUDIOS: REAL_STUDIOS } = await import('../../../lib/library/studios.js')
-const { default: TeacherLibrary, resetLibraryCache } = await import('./TeacherLibrary')
+const { default: TeacherLibrary } = await import('./TeacherLibrary')
+const { resetLibraryCache, setCachedLibrary, forgetCachedItem, refileCachedItem, getCachedLibrary } = await import('../lib/libraryCache')
 
 const renderLibrary = () => render(
   <MemoryRouter initialEntries={['/teacher/library']}>
@@ -173,5 +176,86 @@ describe('TeacherLibrary — assessment read failure', () => {
     )
     // Error state is gone.
     expect(screen.queryByText('Could not load your library')).not.toBeInTheDocument()
+  })
+})
+
+describe('TeacherLibrary — the remembered copy', () => {
+  beforeEach(() => {
+    resetLibraryCache()
+    delete globalThis.__libraryStudiosOverride
+  })
+
+  it('says it is showing an earlier copy when the refresh fails', async () => {
+    setCachedLibrary('teacher_1', { generations: [], assessments: [] })
+    mockGetMyAssessments.mockRejectedValue(new Error('offline'))
+    renderLibrary()
+    expect(await screen.findByText(/Showing the copy saved on this device/i)).toBeInTheDocument()
+    expect(screen.getByText('Lesson Plans')).toBeInTheDocument()
+  })
+
+  it('leaves out a paper deleted on the Assessments page', async () => {
+    const { markAssessmentDeleted, unmarkAssessmentDeleted } = await import('../../../utils/assessmentDeletion')
+    setCachedLibrary('teacher_1', {
+      generations: [],
+      assessments: [{ id: 'gone', title: 'Old' }, { id: 'kept', title: 'Kept' }],
+    })
+    mockGetMyAssessments.mockRejectedValue(new Error('offline'))
+    markAssessmentDeleted('gone')
+    try {
+      renderLibrary()
+      expect(await screen.findByText(/^1 saved item across all studios/)).toBeInTheDocument()
+    } finally {
+      unmarkAssessmentDeleted('gone')
+    }
+  })
+
+  it('forgets a deleted document', () => {
+    setCachedLibrary('teacher_1', { generations: [{ id: 'a' }, { id: 'b' }], assessments: [] })
+    forgetCachedItem('teacher_1', 'a')
+    expect(getCachedLibrary('teacher_1').generations).toEqual([{ id: 'b' }])
+  })
+
+  it('remembers the folder a document was moved to', () => {
+    setCachedLibrary('teacher_1', { generations: [], assessments: [{ id: 'p', library: { term: 'Term 1' } }] })
+    refileCachedItem('teacher_1', 'p', { term: 'Term 2' })
+    expect(getCachedLibrary('teacher_1').assessments).toEqual([{ id: 'p', library: { term: 'Term 2' } }])
+  })
+})
+
+describe('TeacherLibrary — more documents than the newest page', () => {
+  const plan = (n) => ({
+    id: `g${n}`, tool: 'lesson_plan', inputs: { topic: `Topic ${n}` },
+    createdAt: { toMillis: () => 1000 - n },
+  })
+  beforeEach(() => {
+    resetLibraryCache()
+    delete globalThis.__libraryStudiosOverride
+    mockGetMyAssessments.mockResolvedValue([])
+    mockListGenerations.mockResolvedValue(Array.from({ length: 60 }, (_, i) => plan(i)))
+  })
+  afterAll(() => mockListGenerations.mockResolvedValue([]))
+
+  it('says the list is cut off, and loads the rest', async () => {
+    mockListOlder.mockResolvedValue({ rows: [plan(60), plan(61)], hasMore: false })
+    const { unmount } = renderLibrary()
+    expect(await screen.findByText(/Your newest 60 saved items/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load older documents' }))
+    expect(await screen.findByText(/^62 saved items across all studios/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load older documents' })).toBeNull()
+
+    // Coming back re-reads the newest page only; what was loaded stays.
+    unmount()
+    renderLibrary()
+    await waitFor(() => expect(screen.queryByText('Checking for new items…')).toBeNull())
+    expect(screen.getByText(/^62 saved items across all studios/)).toBeInTheDocument()
+  })
+
+  it('a failed load keeps the notice and offers it again', async () => {
+    mockListOlder.mockRejectedValue(new Error('offline'))
+    renderLibrary()
+    fireEvent.click(await screen.findByRole('button', { name: 'Load older documents' }))
+    expect(await screen.findByText(/Could not load your older documents/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Load older documents' })).toBeEnabled()
   })
 })

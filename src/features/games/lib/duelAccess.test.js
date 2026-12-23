@@ -14,6 +14,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { duelAllowed, liveRaceAgreed, LIVE_RACE_AGREEMENT_VERSION } from './duelAccess.js'
+import { MATCH_TTL_MS, handInRefusal } from './duelHandIn.js'
 
 const require = createRequire(import.meta.url)
 const serverDuelCore = require('../../../../functions/duel/duelCore.js')
@@ -34,6 +35,16 @@ console.log('\nduelAllowed')
 
 const USER = { uid: 'learner-1' }
 const LEARNER = { role: 'learner' }
+
+test('the hand-in rules match the server: time limit and refusal reasons', () => {
+  assert.equal(MATCH_TTL_MS, serverDuelCore.MATCH_TTL_MS)
+  const match = { state: 'active', players: ['a', 'b'], scores: { a: 10 }, startedAtMs: 0 }
+  const reasonOf = (r) => handInRefusal(new Error(r.reason))
+  assert.equal(reasonOf(serverDuelCore.settleMatch(match, 'a', 10, 1)), 'already_submitted')
+  assert.equal(reasonOf(serverDuelCore.settleMatch({ ...match, state: 'done' }, 'b', 10, 1)), 'match_done')
+  assert.equal(reasonOf(serverDuelCore.settleMatch(match, 'b', 10, MATCH_TTL_MS + 1)), 'match_expired')
+  assert.equal(handInRefusal(new Error('internal')), null)
+})
 
 test('a signed-out visitor may race', () => {
   assert.equal(duelAllowed(null, null), true)

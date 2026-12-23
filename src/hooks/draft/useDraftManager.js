@@ -19,7 +19,7 @@
  * On the studio's real save, it calls draft.clear().
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   buildDraftPayload,
   isLiveDraft,
@@ -45,6 +45,14 @@ import { beginCriticalWork } from '../../utils/criticalWork.js'
 import { useAutosavePreference } from '../useAutosavePreference.js'
 
 const EMPTY_RECOVERY = { available: false, payload: null, source: null }
+const NO_OFFERS = []
+
+/**
+ * Where work goes while an older draft is still waiting for an answer: beside
+ * it, on this device only, so the older one is never written over. It moves to
+ * the normal place once the teacher has answered.
+ */
+const besideDraftId = (draftId) => `${draftId}~new`
 
 export function useDraftManager({
   studioId,
@@ -61,7 +69,12 @@ export function useDraftManager({
 
   const [status, setStatus] = useState('idle') // idle | saving | saved | offline | local-only | error
   const [savedAt, setSavedAt] = useState(null)
-  const [recovery, setRecovery] = useState(EMPTY_RECOVERY)
+  // Drafts found on load that the teacher has not answered yet, newest first:
+  // { payload, source, beside }. Kept with the draft they were found for.
+  const [offered, setOffered] = useState({ key: null, list: NO_OFFERS })
+  // Set once this device has been searched (the cloud may still be answering).
+  const [localLook, setLocalLook] = useState({ key: null, beside: false })
+  const [checkedFor, setCheckedFor] = useState(null) // the draft whose first look-up has finished
   const [versions, setVersions] = useState([])
   const [tabStatus, setTabStatus] = useState('owner')
 
@@ -76,7 +89,17 @@ export function useDraftManager({
   const active = Boolean(enabled && autosavePref && uid && draftId && descriptor)
 
   // Refs so the persist path reads live values without re-subscribing effects.
-  const lastFingerprintRef = useRef(null)
+  const lastFingerprintRef = useRef(null) // `${where}|${fingerprint}` last saved
+  const clearedFingerprintRef = useRef(null) // the work clear() was called for
+  const besideRef = useRef(null) // the draftId of a beside copy this visit made or took over
+  // { payload, fingerprint, key, ident, save } scheduled for save. It carries the
+  // draft it belongs to: a studio may switch drafts while an edit is waiting.
+  const pendingRef = useRef(null)
+  const persistCountRef = useRef(0)
+  const inFlightRef = useRef(0)
+  const clearedAtRef = useRef(0) // persistCount at the last clear()
+  const stateRef = useRef(state)
+  stateRef.current = state
   const versionsRef = useRef([])
   const releaseRef = useRef(null) // held critical-work token while dirty
   const tabStatusRef = useRef('owner')
@@ -86,6 +109,26 @@ export function useDraftManager({
   onRestoreRef.current = onRestore
 
   const ident = { studioId, uid, draftId }
+  const checkKey = `${studioId}:${uid}:${draftId}`
+  const loading = active && checkedFor !== checkKey
+  // Set once the studio has moved from one draft to another on this visit.
+  const firstKeyRef = useRef(null)
+  const switchedRef = useRef(false)
+  if (active && firstKeyRef.current === null) firstKeyRef.current = checkKey
+  if (active && firstKeyRef.current !== checkKey) switchedRef.current = true
+  const switching = loading && switchedRef.current
+
+  const offers = offered.key === checkKey ? offered.list : NO_OFFERS
+  const recovery = useMemo(() => (
+    offers.length ? { available: true, payload: offers[0].payload, source: offers[0].source } : EMPTY_RECOVERY
+  ), [offers])
+  // Which stored copy the studio's current work belongs in. null = nowhere yet:
+  // both copies hold work nobody has answered for.
+  const besideId = besideDraftId(draftId)
+  let target = draftId
+  if (active && localLook.key === checkKey && (loading || offers.some((offer) => !offer.beside))) {
+    target = (loading ? localLook.beside : offers.some((offer) => offer.beside)) ? null : besideId
+  }
 
   const releaseCritical = useCallback(() => {
     if (releaseRef.current) {
@@ -100,9 +143,13 @@ export function useDraftManager({
     let cancelled = false
     ;(async () => {
       await idbSweepExpired(descriptor.ttl ?? DRAFT_TTL)
+      const live = (payload) => (payload && isLiveDraft(payload, descriptor) ? payload : null)
       const localRecord = await idbGetDraft(ident)
-      const localPayload = localRecord?.payload || null
-      const localLive = localPayload && isLiveDraft(localPayload, descriptor) ? localPayload : null
+      const localLive = live(localRecord?.payload)
+      const besideRecord = await idbGetDraft({ studioId, uid, draftId: besideId })
+      const besideLive = live(besideRecord?.payload)
+      if (cancelled) return
+      setLocalLook({ key: checkKey, beside: Boolean(besideLive) })
       const { draft, source, remoteVersions } = await loadDraftMerged({
         uid, studioId, draftId, descriptor, local: localLive,
       })
@@ -113,10 +160,12 @@ export function useDraftManager({
         : remoteVersions
       versionsRef.current = seed
       setVersions(seed)
-      if (draft && isLiveDraft(draft, descriptor)) {
-        setRecovery({ available: true, payload: draft, source })
-      }
-    })()
+      const list = []
+      if (live(draft)) list.push({ payload: draft, source, beside: false })
+      if (besideLive) list.push({ payload: besideLive, source: 'local', beside: true })
+      list.sort((a, b) => (b.payload.savedAt || 0) - (a.payload.savedAt || 0))
+      setOffered({ key: checkKey, list })
+    })().catch(() => {}).finally(() => { if (!cancelled) setCheckedFor(checkKey) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, uid, studioId, draftId])
@@ -135,57 +184,114 @@ export function useDraftManager({
   }, [active, studioId, draftId])
 
   /* ── the write path ── */
-  const persist = useCallback(async (payload, fingerprint) => {
-    const nextVersions = pushVersion(versionsRef.current, payload)
-    versionsRef.current = nextVersions
-    setVersions(nextVersions)
+  const persist = useCallback(async (payload, fingerprint, where) => {
+    const run = persistCountRef.current += 1
+    inFlightRef.current += 1
+    lastFingerprintRef.current = `${where}|${fingerprint}`
+    const beside = where !== draftId
+    const place = { studioId, uid, draftId: where }
+    // clear() was called while this save was on its way. Take back what it wrote,
+    // unless a newer save has the place by now.
+    const overtaken = () => clearedAtRef.current >= run
+    const isLatest = () => persistCountRef.current === run
 
-    await idbPutDraft({ ...ident, payload, versions: nextVersions })
-
-    let cloudOutcome = null
-    if (cloud && tabStatusRef.current === 'owner') {
-      cloudOutcome = await saveDraftRemote({ ...ident, payload, versions: nextVersions })
+    let nextVersions = []
+    if (beside) {
+      besideRef.current = where
+    } else {
+      nextVersions = pushVersion(versionsRef.current, payload)
+      versionsRef.current = nextVersions
+      setVersions(nextVersions)
     }
 
-    lastFingerprintRef.current = fingerprint
+    let cloudOutcome = null
+    try {
+      await idbPutDraft({ ...place, payload, versions: nextVersions })
+      if (overtaken()) {
+        if (isLatest()) await idbDeleteDraft(place)
+        return
+      }
+      // The work has its normal place back, so the copy beside it is spent.
+      if (!beside && besideRef.current === besideId) {
+        besideRef.current = null
+        await idbDeleteDraft({ studioId, uid, draftId: besideId })
+      }
+      if (cloud && !beside && tabStatusRef.current === 'owner') {
+        cloudOutcome = await saveDraftRemote({ ...place, payload, versions: nextVersions })
+        if (overtaken()) {
+          if (isLatest()) await deleteDraftRemote({ uid, draftId: where })
+          return
+        }
+      }
+    } finally {
+      inFlightRef.current -= 1
+      // A newer edit, or another save, still needs the page kept open.
+      if (!inFlightRef.current && !pendingRef.current) releaseCritical()
+    }
+
     setSavedAt(payload.savedAt)
+    if (pendingRef.current) return // a newer edit is waiting: still "saving"
     if (cloud && cloudOutcome === 'too-large') setStatus('local-only')
     else if (cloud && cloudOutcome === 'error') setStatus(onlineRef.current ? 'error' : 'offline')
     else if (!onlineRef.current) setStatus(cloud ? 'offline' : 'saved')
     else setStatus('saved')
-
-    releaseCritical()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloud, studioId, uid, draftId, releaseCritical])
-
-  const pendingRef = useRef(null) // { payload, fingerprint } scheduled for save
 
   /* ── debounced auto-save on state change ── */
   useEffect(() => {
     if (!active) return undefined
+    const waiting = pendingRef.current
+    if (waiting && waiting.key !== checkKey) {
+      pendingRef.current = null
+      waiting.save()
+    }
+    // Just switched: the studio still holds the PREVIOUS draft's work, so nothing
+    // is written under the new draft until its own stored copy has been looked for.
+    if (switching) return undefined
     const payload = buildDraftPayload(state, descriptor)
     // Don't create a draft for an untouched / empty form — nothing worth
     // recovering, and it avoids a spurious recovery prompt on the next visit.
     if (descriptor.isNonEmpty && !descriptor.isNonEmpty(payload)) {
+      pendingRef.current = null
+      lastFingerprintRef.current = null
+      clearedFingerprintRef.current = null
       releaseCritical()
       return undefined
     }
     const fingerprint = computeDirtyFingerprint(payload)
-    if (fingerprint === lastFingerprintRef.current) return undefined // nothing changed
+    // Nothing changed since it was saved, or since the studio said it was done.
+    if (`${target}|${fingerprint}` === lastFingerprintRef.current || fingerprint === clearedFingerprintRef.current) {
+      const undone = pendingRef.current
+      pendingRef.current = null
+      if (!inFlightRef.current) {
+        releaseCritical()
+        if (undone) setStatus('saved')
+      }
+      return undefined
+    }
+    clearedFingerprintRef.current = null
 
     // Dirty: announce critical work so a PWA update / unload can't silently
     // discard the pending edits (the token is released once the save lands).
     if (!releaseRef.current) releaseRef.current = beginCriticalWork()
+    if (!target) {
+      pendingRef.current = null // saved as soon as one of the prompts is answered
+      return undefined
+    }
     setStatus('saving')
-    pendingRef.current = { payload, fingerprint }
+    const save = () => persist(payload, fingerprint, target)
+    pendingRef.current = { payload, fingerprint, key: checkKey, ident: { studioId, uid, draftId: target }, save }
 
     const timer = setTimeout(() => {
-      pendingRef.current = null // handed to persist — nothing is waiting any more
-      persist(payload, fingerprint)
+      // Cleared, or already flushed by a page leave: nothing is waiting any more.
+      if (pendingRef.current?.save !== save) return
+      pendingRef.current = null
+      save()
     }, debounceMs)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, state, debounceMs, persist])
+  }, [active, state, debounceMs, persist, switching, target])
 
   useEffect(() => () => releaseCritical(), [releaseCritical])
 
@@ -204,8 +310,8 @@ export function useDraftManager({
     const pending = pendingRef.current
     if (!pending || !activeRef.current) return
     pendingRef.current = null
-    writeLocalMirror({ studioId, uid, draftId }, pending.payload)
-    persist(pending.payload, pending.fingerprint)
+    writeLocalMirror(pending.ident, pending.payload)
+    pending.save()
   }
 
   useEffect(() => {
@@ -230,49 +336,78 @@ export function useDraftManager({
   /* ── public actions ── */
   const flush = useCallback(async () => {
     if (!pendingRef.current) return
-    const { payload, fingerprint } = pendingRef.current
+    const { save } = pendingRef.current
     pendingRef.current = null
-    await persist(payload, fingerprint)
-  }, [persist])
+    await save()
+  }, [])
 
   const acceptRecovery = useCallback(() => {
-    const payload = recovery.payload
-    if (!payload) return
+    const offer = offers[0]
+    if (!offer) return
+    const { payload } = offer
     // Restoring sets the studio's state = payload, which would otherwise fire a
     // fresh auto-save; pin the fingerprint so the restored content isn't
     // re-persisted as a spurious new version.
-    lastFingerprintRef.current = computeDirtyFingerprint(payload)
+    lastFingerprintRef.current = `${offer.beside ? besideId : draftId}|${computeDirtyFingerprint(payload)}`
+    clearedFingerprintRef.current = null
+    if (offer.beside) {
+      besideRef.current = besideId
+    } else if (besideRef.current === besideId) {
+      // The older draft takes the place of the work kept beside it.
+      besideRef.current = null
+      idbDeleteDraft({ studioId, uid, draftId: besideId })
+    }
     onRestoreRef.current?.(descriptor.hydrate ? descriptor.hydrate(payload) : payload)
-    setRecovery(EMPTY_RECOVERY)
+    setOffered({ key: checkKey, list: offers.slice(1) })
     setSavedAt(payload.savedAt)
     setStatus('saved')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recovery])
+  }, [offers])
 
   const discardRecovery = useCallback(async () => {
-    setRecovery(EMPTY_RECOVERY)
+    const offer = offers[0]
+    if (!offer) return
+    setOffered({ key: checkKey, list: offers.slice(1) })
+    if (offer.beside) {
+      await idbDeleteDraft({ studioId, uid, draftId: besideId })
+      return
+    }
     await idbDeleteDraft(ident)
     if (cloud) await deleteDraftRemote({ uid, draftId })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cloud, uid, draftId])
+  }, [cloud, uid, draftId, offers])
 
+  // The work on screen is finished with. An older draft the teacher has not
+  // answered for yet is other work, so it stays, and so does its prompt.
   const clear = useCallback(async () => {
     releaseCritical()
     pendingRef.current = null
     lastFingerprintRef.current = null
-    versionsRef.current = []
-    setVersions([])
-    setRecovery(EMPTY_RECOVERY)
+    // Only a later edit makes a draft again: the finished inputs stay on screen.
+    clearedFingerprintRef.current = descriptor
+      ? computeDirtyFingerprint(buildDraftPayload(stateRef.current, descriptor))
+      : null
+    clearedAtRef.current = persistCountRef.current
     setStatus('idle')
     setSavedAt(null)
+    if (besideRef.current === besideId) {
+      besideRef.current = null
+      await idbDeleteDraft({ studioId, uid, draftId: besideId })
+    }
+    if (target !== draftId) return
+    versionsRef.current = []
+    setVersions([])
     await idbDeleteDraft(ident)
     if (cloud) await deleteDraftRemote({ uid, draftId })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cloud, uid, draftId, releaseCritical])
+  }, [cloud, uid, draftId, target, descriptor, releaseCritical])
 
   return {
     status,
     savedAt,
+    // True until this draftId's stored copy has been looked for. A studio that
+    // loads a draft without asking keeps its sheet locked until then.
+    loading,
     online,
     source: recovery.source,
     recovery,

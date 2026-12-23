@@ -44,10 +44,12 @@ export default function MfaChallenge({ resolver, onSuccess, onCancel }) {
     )
   }
 
-  async function submit(e) {
+  // `digits` is what the field has just completed: `code` still holds the
+  // previous render's value at that moment.
+  async function submit(e, digits = code) {
     e?.preventDefault?.()
     if (submitLockRef.current || submitting) return
-    if (code.length !== 6) {
+    if (digits.length !== 6) {
       setError('Enter the 6-digit code from your authenticator app.')
       return
     }
@@ -55,7 +57,7 @@ export default function MfaChallenge({ resolver, onSuccess, onCancel }) {
     setSubmitting(true)
     setError('')
     try {
-      const cred = await completeTotpSignIn(resolver, hint, code)
+      const cred = await completeTotpSignIn(resolver, hint, digits)
       // Success — hand back to the caller for role/route resolution.
       onSuccess(cred)
     } catch (err) {
@@ -86,7 +88,7 @@ export default function MfaChallenge({ resolver, onSuccess, onCancel }) {
           id="mfa-challenge-code"
           value={code}
           onChange={setCode}
-          onComplete={() => submit()}
+          onComplete={(digits) => submit(null, digits)}
           disabled={submitting}
           invalid={!!error}
           autoFocus

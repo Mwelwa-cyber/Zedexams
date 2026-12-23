@@ -7,6 +7,11 @@
 
 import { resolveActivityWordBank } from '../../utils/activityWordBank'
 
+// The activities are ink on white paper in every theme. The text below is fixed
+// dark ink, so the sheet behind it has to be fixed too: in Night the card it
+// sits on is dark.
+const PAPER = { background: '#fff', color: '#0e2a32', borderRadius: 10, padding: 16 }
+
 function titleCase(s) {
   return String(s || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
@@ -99,7 +104,7 @@ function ActivityCard({ activity, showAnswers }) {
   const { words, instructions } = resolveActivityWordBank(activity)
   return (
     <div style={{ marginBottom: 24 }}>
-      <h2 className="studio-display" style={{ fontSize: 20, margin: 0 }}>
+      <h2 className="studio-display" style={{ fontSize: 20, margin: 0, color: '#0e2a32' }}>
         {header.title || (activity.kind === 'homework' ? 'Homework' : 'Class Exercise')}
       </h2>
       <MetaStrip header={header} kind={activity.kind} />
@@ -131,7 +136,7 @@ export default function LessonActivitiesView({ activities, showAnswers = false }
     return <p className="text-sm theme-text-secondary italic">No activities to display.</p>
   }
   return (
-    <div>
+    <div style={PAPER}>
       <ActivityCard activity={activities.exercise} showAnswers={showAnswers} />
       <ActivityCard activity={activities.homework} showAnswers={showAnswers} />
     </div>

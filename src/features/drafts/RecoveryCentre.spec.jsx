@@ -108,6 +108,37 @@ describe('RecoveryCentre', () => {
     expect(navigate).toHaveBeenCalledWith('/teacher/generate/sba-tracker?subject=mathematics&grade=G5&curriculum=obc')
   })
 
+  it('says the drafts could not be loaded instead of saying there are none', async () => {
+    listDraftsRemote.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
+    render(<RecoveryCentre />)
+    expect(await screen.findByText(/couldn't load your drafts/)).toBeInTheDocument()
+    expect(screen.queryByText(/No drafts in progress/)).toBeNull()
+    await userEvent.click(screen.getByText('Try again'))
+    expect(await screen.findByText(/No drafts in progress/)).toBeInTheDocument()
+  })
+
+  it('lists the device drafts and says the cloud ones are missing', async () => {
+    listDraftsRemote.mockRejectedValue(new Error('offline'))
+    idbListDrafts.mockResolvedValue([
+      { draftId: 'scheme_of_work-current', studioId: 'scheme_of_work', payload: { savedAt: 1, curr: { topic: 'Fractions' } } },
+    ])
+    render(<RecoveryCentre />)
+    expect(await screen.findByText('Scheme of Work')).toBeInTheDocument()
+    expect(screen.getByText(/couldn’t load the drafts saved in the cloud/)).toBeInTheDocument()
+  })
+
+  it('discards while offline, when the cloud delete has not settled', async () => {
+    listDraftsRemote.mockResolvedValue([
+      { draftId: 'notes-current', studioId: 'notes', savedAt: 1, payload: { curr: { topic: 'Cells' } } },
+    ])
+    deleteDraftRemote.mockReturnValueOnce(new Promise(() => {}))
+    render(<RecoveryCentre />)
+    await userEvent.click(await screen.findByText('Discard'))
+    await userEvent.click(screen.getByText('__confirm__'))
+    await waitFor(() => expect(screen.queryByText('Teacher Notes')).not.toBeInTheDocument())
+    expect(screen.queryByText('__confirm__')).toBeNull()
+  })
+
   it('discards a draft (both stores) and removes the row', async () => {
     listDraftsRemote.mockResolvedValue([
       { draftId: 'notes-current', studioId: 'notes', savedAt: 1, payload: { curr: { topic: 'Cells' } } },

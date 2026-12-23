@@ -19,6 +19,20 @@
  */
 
 /**
+ * The most one round may be saved as. `firestore.rules` refuses a `scores`
+ * write above it and the weekly board clamps to it (`MAX_ROUND_POINTS`), so a
+ * round that scores more on screen — a perfect run on an unbroken combo — is
+ * saved AT the limit rather than being refused and lost. The three numbers are
+ * held together by `test:games-leaderboard-mirror`.
+ */
+export const MAX_SAVED_ROUND_SCORE = 1000
+
+/** The score a round is saved as: never negative, never above the limit. */
+export function savedRoundScore(score) {
+  return Math.min(MAX_SAVED_ROUND_SCORE, Math.max(0, Number(score) || 0))
+}
+
+/**
  * Build the `scores` document for a completed round.
  *
  * @param {object} args
@@ -52,7 +66,7 @@ export function buildGameScorePayload({ game, outcome, userId, displayName }) {
     // replay comparison fails if either changes.
     grade: Number(game.grade),
     subject: String(game.subject || '').toLowerCase(),
-    score: Number(outcome?.score) || 0,
+    score: savedRoundScore(outcome?.score),
     accuracy: Number(outcome?.accuracy) || 0,
     timeSpent: Number(outcome?.timeSpent) || 0,
     correct: Number(outcome?.correct) || 0,

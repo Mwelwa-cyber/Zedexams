@@ -127,6 +127,16 @@ describe('the sheet for an under-18 learner on the web', () => {
     expect(await screen.findByTestId('checkout')).toBeTruthy()
   })
 
+  it('leaves Escape to the checkout once it is open', async () => {
+    mockProfile.current = { role: 'learner', isMinor: true }
+    const user = userEvent.setup()
+    openCheckoutSheet()
+    await user.click(screen.getByRole('button', { name: /pay with a parent.s number/i }))
+    await screen.findByTestId('checkout')
+    await user.keyboard('{Escape}')
+    expect(screen.getByTestId('checkout')).toBeTruthy()
+  })
+
   it('mounts the checkout outside the sheet panel, so a transformed ancestor cannot clip it', async () => {
     mockProfile.current = { role: 'learner', isMinor: true }
     const user = userEvent.setup()

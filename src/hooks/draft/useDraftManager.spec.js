@@ -207,3 +207,117 @@ describe('useDraftManager — the "Autosave drafts" preference', () => {
     await waitFor(() => expect(idbPutDraft).toHaveBeenCalled())
   })
 })
+
+describe('useDraftManager — a studio that switches between drafts', () => {
+  const sheet = (draftId, topic) => ({ draftId, state: { form: { topic } } })
+  const setup = () => renderHook((props) => useDraftManager({ ...baseProps, ...props }), { initialProps: sheet('A', '') })
+
+  it('saves a waiting edit to the draft it was made on, never to the new one', async () => {
+    const { result, rerender } = setup()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    rerender(sheet('A', 'marks for A'))
+    // The draft id changes first; the studio blanks its sheet a render later.
+    rerender(sheet('B', 'marks for A'))
+    expect(result.current.loading).toBe(true)
+    rerender(sheet('B', ''))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    window.dispatchEvent(new Event('pagehide'))
+    await new Promise((r) => setTimeout(r, 60))
+    expect(idbPutDraft.mock.calls.map(([arg]) => [arg.draftId, arg.payload.form.topic])).toEqual([['A', 'marks for A']])
+    expect(writeLocalMirror.mock.calls.filter(([ident]) => ident.draftId === 'B')).toEqual([])
+  })
+
+  it('goes on saving the new draft once it has been looked for', async () => {
+    const { result, rerender } = setup()
+    rerender(sheet('B', ''))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    rerender(sheet('B', 'marks for B'))
+    await waitFor(() => expect(idbPutDraft).toHaveBeenCalledTimes(1))
+    expect(idbPutDraft.mock.calls[0][0].draftId).toBe('B')
+  })
+})
+
+describe('useDraftManager — an older draft nobody has answered for', () => {
+  const OLD = { form: { topic: 'Old work' }, savedAt: Date.now() - 1000, schemaVersion: 1 }
+  const empty = { state: { form: { topic: '' } } }
+  const stored = () => idbPutDraft.mock.calls.map(([arg]) => [arg.draftId, arg.payload.form.topic])
+  const offered = async () => {
+    loadDraftMerged.mockResolvedValueOnce({ draft: OLD, source: 'local', remoteVersions: [] })
+    const view = renderHook(({ state }) => useDraftManager({ ...baseProps, state }), { initialProps: empty })
+    await waitFor(() => expect(view.result.current.recovery.available).toBe(true))
+    return view
+  }
+
+  it('is never written over while its prompt is showing', async () => {
+    const { rerender } = await offered()
+    rerender({ state: { form: { topic: 'New work' } } })
+    await waitFor(() => expect(stored()).toEqual([['worksheet-current~new', 'New work']]))
+    rerender({ state: { form: { topic: 'New work 2' } } })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(writeLocalMirror.mock.calls.map(([ident]) => ident.draftId)).toEqual(['worksheet-current~new'])
+    expect(saveDraftRemote).not.toHaveBeenCalled()
+  })
+
+  it('gives the new work its normal place once the older draft is discarded', async () => {
+    const { result, rerender } = await offered()
+    rerender({ state: { form: { topic: 'New work' } } })
+    await waitFor(() => expect(stored()).toHaveLength(1))
+    await act(async () => { await result.current.discardRecovery() })
+    await waitFor(() => expect(saveDraftRemote).toHaveBeenCalled())
+    expect(stored().at(-1)).toEqual(['worksheet-current', 'New work'])
+    expect(idbDeleteDraft.mock.calls.at(-1)[0].draftId).toBe('worksheet-current~new')
+  })
+
+  it('offers both drafts next time, the newest first', async () => {
+    idbGetDraft.mockImplementation(async ({ draftId }) => (draftId.endsWith('~new')
+      ? { payload: { form: { topic: 'New work' }, savedAt: Date.now(), schemaVersion: 1 }, versions: [] }
+      : { payload: OLD, versions: [] }))
+    try {
+      const { result } = await offered()
+      expect(result.current.recovery.payload.form.topic).toBe('New work')
+      await act(async () => { await result.current.discardRecovery() })
+      expect(result.current.recovery.payload.form.topic).toBe('Old work')
+      expect(deleteDraftRemote).not.toHaveBeenCalled()
+      act(() => { result.current.acceptRecovery() })
+      expect(result.current.recovery.available).toBe(false)
+    } finally {
+      idbGetDraft.mockImplementation(async () => null)
+    }
+  })
+
+  it('stays, with its prompt, when the new work is finished', async () => {
+    const { result, rerender } = await offered()
+    rerender({ state: { form: { topic: 'New work' } } })
+    await waitFor(() => expect(stored()).toHaveLength(1))
+    await act(async () => { await result.current.clear() })
+    expect(result.current.recovery.available).toBe(true)
+    expect(idbDeleteDraft.mock.calls.map(([ident]) => ident.draftId)).toEqual(['worksheet-current~new'])
+  })
+})
+
+describe('useDraftManager — finished work stays finished', () => {
+  it('does not save the same inputs again after clear()', async () => {
+    // A new state object every render, as useStudioInputDraft passes it.
+    const { result, rerender } = renderHook(({ topic }) => useDraftManager({ ...baseProps, state: { form: { topic } } }), { initialProps: { topic: 'Fractions' } })
+    await waitFor(() => expect(saveDraftRemote).toHaveBeenCalledTimes(1))
+    await act(async () => { await result.current.clear() })
+    rerender({ topic: 'Fractions' })
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)) })
+    expect(idbPutDraft).toHaveBeenCalledTimes(1)
+
+    rerender({ topic: 'Decimals' }) // a real edit is a draft again
+    await waitFor(() => expect(idbPutDraft).toHaveBeenCalledTimes(2))
+  })
+
+  it('takes back a save that was still on its way when it was cleared', async () => {
+    let land
+    saveDraftRemote.mockImplementationOnce(() => new Promise((resolve) => { land = () => resolve('synced') }))
+    const { result } = renderHook(() => useDraftManager({ ...baseProps, state: { form: { topic: 'Fractions' } } }))
+    await waitFor(() => expect(saveDraftRemote).toHaveBeenCalled())
+    await act(async () => { await result.current.clear() })
+    expect(deleteDraftRemote).toHaveBeenCalledTimes(1)
+    await act(async () => { land(); await new Promise((r) => setTimeout(r, 0)) })
+    expect(deleteDraftRemote).toHaveBeenCalledTimes(2)
+    expect(result.current.status).toBe('idle')
+  })
+})

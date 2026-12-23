@@ -14,6 +14,8 @@ const {
   removePage,
   retakePage,
   captureSessionReadiness,
+  describeReadError,
+  pagesToRead,
 } = await import('../src/utils/captureSessionCore.js')
 
 let pass = 0
@@ -283,6 +285,23 @@ test('every page unreadable blocks with an instruction', () => {
   const r = captureSessionReadiness([page('a', 1, [], { status: 'failed' })])
   eq(r.ready, false)
   eq(r.reason, 'all_failed')
+})
+
+test('pages that never reached the reader can be sent again as they are', () => {
+  const readError = describeReadError({ code: 'functions/internal', message: 'internal' })
+  eq(readError.kind, 'connection')
+  eq(captureSessionReadiness([page('a', 1, [], { status: 'failed', readError })]).ready, true)
+})
+
+test('a used-up limit is passed on in the server\u2019s own words', () => {
+  const e = describeReadError({ code: 'functions/resource-exhausted', message: 'Daily limit reached.' })
+  eq(e.kind, 'limit')
+  eq(e.message, 'Daily limit reached.')
+})
+
+test('trying again reads only the pages that have not been read', () => {
+  const list = [page('a', 1, rows(0, 3), { status: 'extracted' }), page('b', 2, [], { status: 'failed' })]
+  eq(pagesToRead(list).map((p) => p.id).join(), 'b')
 })
 
 // ── summary ──────────────────────────────────────────────────────

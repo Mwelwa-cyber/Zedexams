@@ -44,6 +44,7 @@ console.log('\nname normalisation')
 test('folds case, accents, punctuation and whitespace', () => {
   eq(normalizeLearnerName('  Chanda   MULENGA '), 'chanda mulenga')
   eq(normalizeLearnerName('Nakazwé'), 'nakazwe')
+  eq(normalizeLearnerName('Renée Banda'), 'renee banda')
   eq(normalizeLearnerName("O'Brien"), 'obrien')
   eq(normalizeLearnerName('Mary-Jane Banda'), 'mary jane banda')
 })

@@ -18,6 +18,7 @@ import {
   suggestComment,
   buildSchedule,
   buildReportCards,
+  marksAboveMax,
   scheduleClassLabel,
 } from '../src/shared/utils/markSchedule.js'
 
@@ -178,6 +179,16 @@ test('buildReportCards leaves missing marks blank, not zero', () => {
   const english = card.rows.find((r) => r.subject === 'ENGLISH')
   assert(english.mark === '' && english.percent === 0, 'blank mark stays blank on the card')
   assert(card.rows.find((r) => r.subject === 'MATHS').mark === 10, 'entered mark intact')
+})
+
+test('marksAboveMax finds marks left above a lowered maximum', () => {
+  const subjects = [{ key: 'maths', max: 50 }, { key: 'eng', max: 100 }]
+  const over = marksAboveMax([
+    { id: 'a', marks: { maths: 80, eng: 80 } },
+    { id: 'b', marks: { maths: 50 } },
+    { id: 'c', marks: {} },
+  ], subjects)
+  assert(over.length === 1 && over[0].pupilId === 'a' && over[0].subjectKey === 'maths', JSON.stringify(over))
 })
 
 console.log('')

@@ -6,7 +6,7 @@
 //   /settings/profile         Name & avatar — and nothing else
 //   /settings/security        password, recovery, sign-in
 //   /settings/notifications   channels, categories, quiet hours
-//   /settings/learning        study setup, quizzes, reading & audio
+//   /settings/learning        grade, subjects, sound, language
 //   /settings/background      the Z-Study picture behind Home
 //   /settings/menu-colour     the side menu's colour on a computer
 //   /settings/guardian        who is linked, requests to answer, "is this my grown-up?"

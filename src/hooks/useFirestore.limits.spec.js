@@ -34,6 +34,7 @@ vi.mock('firebase/firestore', () => ({
   getCountFromServer: vi.fn(),
 }))
 
+import { getDoc, getDocs } from 'firebase/firestore'
 import { useFirestore, TEACHER_QUERY_LIMIT, ADMIN_QUERY_LIMIT } from './useFirestore'
 
 function hook() {
@@ -41,6 +42,22 @@ function hook() {
 }
 
 beforeEach(() => limitMock.mockClear())
+
+describe('getQuizzes — a failed read is not an empty library', () => {
+  it('rejects only for a caller that asked, offline-with-nothing-saved included', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    getDoc.mockResolvedValue({ exists: () => false })
+    const { getQuizzes } = hook()
+    getDocs.mockRejectedValue(new Error('down'))
+    await expect(getQuizzes({}, { throwOnError: true })).rejects.toThrow('down')
+    await expect(getQuizzes({})).resolves.toEqual([])
+    getDocs.mockResolvedValue({ docs: [], metadata: { fromCache: true } })
+    await expect(getQuizzes({}, { throwOnError: true })).rejects.toThrow()
+    getDocs.mockResolvedValue({ docs: [], metadata: { fromCache: false } })
+    await expect(getQuizzes({}, { throwOnError: true })).resolves.toEqual([])
+    getDocs.mockImplementation(async () => ({ docs: [] }))
+  })
+})
 
 describe('useFirestore — list queries are bounded', () => {
   it('constants are sane positive caps', () => {

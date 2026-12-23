@@ -117,6 +117,24 @@ check('a blank starter paper offers one position, and it REPLACES the starter', 
   assert.equal(plan.defaultOptionId, 'start')
 })
 
+check('a question somebody has started is never the blank starter', () => {
+  const doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Name the capital of Zambia' }] }] }
+  const started = [
+    { text: doc, type: 'short_answer', options: [], correctAnswer: 'Lusaka' },
+    { text: doc, options: ['', '', '', ''] },
+    { text: '', options: ['', '', '', ''], imageUrl: 'https://example.test/a.png' },
+    { text: '', options: ['', '', '', ''], imageDiagram: { libraryKey: 'fraction_bar', params: {} } },
+    { text: '', options: ['', '', '', ''], images: [{ url: 'https://example.test/a.png' }] },
+    { text: '', type: 'fill_blanks', options: [], correctAnswer: '', statements: [{ text: 'Plants need ____', answers: ['light'] }] },
+    { text: '', type: 'matching', options: [], correctAnswer: '', matchingLeft: ['Lion'], matchingRight: [''] },
+    { text: '', type: 'diagram', options: [], correctAnswer: '', tableData: { headers: ['A'], rows: [['3']] } },
+  ]
+  for (const question of started) {
+    const plan = buildPlacementPlan({ sections: [standalone(question)], parts: [] }, { type: 'mcq' })
+    assert.equal(plan.isBlankPaper, false, JSON.stringify(question).slice(0, 90))
+  }
+})
+
 check('a paper with no sections at all reads as blank, not as incompatible', () => {
   const plan = buildPlacementPlan({ sections: [], parts: [] }, { type: 'essay' })
   assert.equal(plan.isBlankPaper, true)

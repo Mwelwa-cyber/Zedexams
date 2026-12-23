@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
   getTokenMock: vi.fn(),
+  deleteTokenMock: vi.fn(),
   updateDocMock: vi.fn(),
   captureMock: vi.fn(),
 }))
@@ -28,12 +29,14 @@ vi.mock('./nativePush', () => ({
 }))
 vi.mock('../../firebase/config', () => ({ db: { __db: true }, messaging: { __messaging: true } }))
 vi.mock('firebase/messaging', () => ({
+  deleteToken: (...args) => h.deleteTokenMock(...args),
   getToken: (...args) => h.getTokenMock(...args),
   onMessage: vi.fn(() => () => {}),
 }))
 vi.mock('firebase/firestore', () => ({
   doc: (...args) => ({ __doc: args }),
   arrayUnion: (value) => ({ __arrayUnion: value }),
+  arrayRemove: (value) => ({ __arrayRemove: value }),
   serverTimestamp: () => ({ __ts: true }),
   updateDoc: (...args) => h.updateDocMock(...args),
 }))
@@ -116,5 +119,69 @@ describe('fcm.requestPushPermission (web)', () => {
     expect(h.getTokenMock).not.toHaveBeenCalled()
     expect(h.updateDocMock).not.toHaveBeenCalled()
     expect(h.captureMock).toHaveBeenCalledWith('push_permission_denied', { platform: 'web' })
+  })
+})
+
+describe('signing out on a shared device (web)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    h.getTokenMock.mockReset().mockResolvedValue('token-A')
+    h.deleteTokenMock.mockReset().mockResolvedValue(true)
+    h.updateDocMock.mockReset().mockResolvedValue(undefined)
+    installPushApis()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    localStorage.clear()
+  })
+
+  it('takes the token off the profile and deletes it', async () => {
+    const fcm = await loadFcm('vapid-key')
+    await fcm.registerToken('userA')
+    h.updateDocMock.mockClear()
+
+    await fcm.releasePushOnSignOut('userA')
+
+    const [ref, data] = h.updateDocMock.mock.calls[0]
+    expect(ref.__doc.slice(1)).toEqual(['users', 'userA'])
+    expect(data).toEqual({ fcmTokens: { __arrayRemove: 'token-A' } })
+    expect(h.deleteTokenMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a session that just ended deletes the token without touching the profile', async () => {
+    const fcm = await loadFcm('vapid-key')
+    await fcm.registerToken('userA')
+    h.updateDocMock.mockClear()
+
+    fcm.clearPushUser()
+    await vi.waitFor(() => expect(localStorage.getItem('zedexams:push-token')).toBeNull())
+
+    expect(h.deleteTokenMock).toHaveBeenCalledTimes(1)
+    expect(h.updateDocMock).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for a visitor who never turned push on', async () => {
+    const fcm = await loadFcm('vapid-key')
+    fcm.clearPushUser()
+    await fcm.releasePushOnSignOut('userA')
+    expect(h.deleteTokenMock).not.toHaveBeenCalled()
+    expect(h.updateDocMock).not.toHaveBeenCalled()
+  })
+
+  it('a release that failed offline is finished before the next account registers', async () => {
+    const fcm = await loadFcm('vapid-key')
+    await fcm.registerToken('userA')
+    h.deleteTokenMock.mockRejectedValueOnce(new Error('offline'))
+    await fcm.releasePushOnSignOut('userA')
+    expect(h.deleteTokenMock).toHaveBeenCalledTimes(1)
+
+    const order = []
+    h.deleteTokenMock.mockImplementation(async () => { order.push('delete') })
+    h.getTokenMock.mockImplementation(async () => { order.push('get'); return 'token-B' })
+    await fcm.registerToken('userB')
+
+    expect(order).toEqual(['delete', 'get'])
+    expect(h.updateDocMock.mock.calls.at(-1)[1].fcmTokens).toEqual({ __arrayUnion: 'token-B' })
   })
 })

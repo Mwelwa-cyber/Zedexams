@@ -169,3 +169,57 @@ describe('practice progress', () => {
     expect(window.localStorage.getItem(LOCAL_KEY)).toBeNull()
   })
 })
+
+describe('an exam and a practice run on one paper', () => {
+  it('sitting the exam leaves the practice copy on the device', async () => {
+    const practiceCopy = JSON.stringify({ attemptId: 'pr1', mode: 'practice', answers: { q1: 0 }, savedAtMs: 5 })
+    // Saved by an older build, under the key both modes used to share.
+    window.localStorage.setItem(LOCAL_KEY, practiceCopy)
+    const { result } = await startHook('exam', served())
+    act(() => { result.current.choose({ question: QUESTIONS[1], index: 1 }) })
+    expect(JSON.parse(window.localStorage.getItem(LOCAL_KEY)).answers).toEqual({ q2: 1 })
+    expect(window.localStorage.getItem(`${LOCAL_KEY}:practice`)).toBe(practiceCopy)
+  })
+
+  it('trying the paper again after a fix-up set keeps the practice copy', async () => {
+    const practiceCopy = JSON.stringify({ attemptId: 'pr1', mode: 'practice', answers: { q1: 0 } })
+    window.localStorage.setItem(`${LOCAL_KEY}:practice`, practiceCopy)
+    const { result } = await startHook('exam', served())
+    act(() => { result.current.startFixup(['q2']) })
+    act(() => { result.current.reset() })
+    expect(window.localStorage.getItem(`${LOCAL_KEY}:practice`)).toBe(practiceCopy)
+  })
+
+  it('practice opened offline carries on from the device copy', async () => {
+    window.localStorage.setItem(`${LOCAL_KEY}:practice`, JSON.stringify({ attemptId: 'pr1', mode: 'practice', answers: { q1: 0 } }))
+    const { result } = await startHook('practice', { ok: false, reason: 'offline', data: {} })
+    expect(result.current.answers).toEqual({ q1: 0 })
+    expect(result.current.resumed).toBe(true)
+  })
+})
+
+describe('leaving an exam with "don\'t count this" while offline', () => {
+  it('is sent again before the next start, and blocks an exam until it lands', async () => {
+    const { result } = await startHook('exam', served())
+    svc.abandonAttempt.mockResolvedValueOnce({ ok: false, reason: 'offline', data: {} })
+    await act(async () => { await result.current.abandon() })
+    expect(result.current.answers).toEqual({})
+
+    const begin = () => result.current.start({ mode: 'exam', strictForward: false, questions: QUESTIONS, freeSet: null, unlocked: true })
+    svc.startAttempt.mockClear()
+    svc.abandonAttempt.mockResolvedValueOnce({ ok: false, reason: 'offline', data: {} })
+    let out
+    await act(async () => { out = await begin() })
+    expect(out.ok).toBe(false)
+    expect(svc.startAttempt).not.toHaveBeenCalled()
+
+    svc.startAttempt.mockResolvedValueOnce(served({ attemptId: 'a2' }))
+    await act(async () => { out = await begin() })
+    expect(out.ok).toBe(true)
+    expect(svc.abandonAttempt).toHaveBeenLastCalledWith({ attemptId: 'a1' })
+    // Told once: nothing left to send.
+    svc.abandonAttempt.mockClear()
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(svc.abandonAttempt).not.toHaveBeenCalled()
+  })
+})

@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { describe, it, expect } from 'vitest'
 import {
   dailyRate,
@@ -5,6 +6,7 @@ import {
   computeUpgradeQuote,
   resolveCurrentProPlanId,
   getUpgradeQuoteForProfile,
+  resolveTermEnd,
   MIN_UPGRADE_ZMW,
 } from './subscriptionUpgrade'
 import { PLANS } from './subscriptionConfig'
@@ -97,5 +99,28 @@ describe('getUpgradeQuoteForProfile', () => {
   it('resolveCurrentProPlanId falls back to pro_monthly', () => {
     expect(resolveCurrentProPlanId({ subscriptionPlan: 'pro_yearly' })).toBe('pro_yearly')
     expect(resolveCurrentProPlanId({ subscriptionPlan: 'legacy' })).toBe('pro_monthly')
+  })
+})
+
+describe('resolveTermEnd', () => {
+  it('gives the same dates as functions/subscriptionUpgrade.js', () => {
+    const server = createRequire(import.meta.url)('../../../functions/subscriptionUpgrade.js')
+    const user = (teacherPlan, subscriptionPlan, left) => ({
+      teacherPlan, subscriptionPlan, subscriptionExpiry: inDays(left), teacherPlanExpiresAt: inDays(left),
+    })
+    const cases = [
+      [user('pro', 'pro_yearly', 300), 'max_monthly'],
+      [user('max', 'max_monthly', 20), 'pro_monthly'],
+      [user('pro', 'pro_monthly', 10), 'pro_yearly'],
+      [user('individual', 'monthly', 10), 'max_yearly'],
+      [user('pro', 'pro_yearly', -3), 'max_monthly'],
+      [{ subscriptionPlan: 'monthly', subscriptionExpiry: inDays(5) }, 'weekly'],
+      [{}, 'pro_monthly'],
+    ]
+    for (const [u, planId] of cases) {
+      const days = PLANS[planId].durationDays
+      expect(resolveTermEnd({ user: u, planId, days, now: NOW }))
+        .toEqual(server.resolveTermEnd({ user: u, planId, days, now: NOW }))
+    }
   })
 })

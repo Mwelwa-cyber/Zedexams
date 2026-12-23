@@ -69,14 +69,20 @@ describe('ResultsAnalysisView', () => {
 
   it('prints a separate report page, not the screen', () => {
     const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() }
-    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc })
+    const print = vi.fn()
+    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print })
+    vi.useFakeTimers()
     render(<ResultsAnalysisView record={record} register={register} />)
     fireEvent.click(screen.getByRole('button', { name: 'Print report' }))
     expect(open).toHaveBeenCalledTimes(1)
     const html = doc.write.mock.calls[0][0]
     expect(html).toContain('Results Analysis')
     expect(html).toContain('Test School')
-    expect(html).toContain('window.print()')
+    // The page opens the dialog: the site refuses scripts inside the report.
+    expect(html).not.toContain('<script')
+    vi.advanceTimersByTime(500)
+    vi.useRealTimers()
+    expect(print).toHaveBeenCalledTimes(1)
     open.mockRestore()
   })
 

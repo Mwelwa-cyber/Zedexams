@@ -307,6 +307,37 @@ function seed() {
     for (const d of Object.values(drafts)) assert.equal(d.status, "pending", "still waits for Approve");
   });
 
+  await test("a read that fails after the claim leaves the draft failed, and it can be approved again", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const mailer = fakeMailer();
+    const realCollection = db.collection.bind(db);
+    db.collection = (name) => name === "users" ?
+      {doc: () => ({get: async () => Promise.reject(new Error("unavailable"))})} : realCollection(name);
+    const first = await sendDraft({db, id: "welcome_newLearner", mailer, approvedBy: "a1", now: () => NOW});
+    assert.equal(first.status, "failed");
+    assert.equal(db.store.emailDrafts.welcome_newLearner.status, "failed");
+    assert.equal(mailer.sent.length, 0);
+    db.collection = realCollection;
+    const again = await sendDraft({db, id: "welcome_newLearner", mailer, approvedBy: "a1", now: () => NOW});
+    assert.equal(again.status, "sent");
+    assert.equal(mailer.sent.length, 1);
+  });
+
+  await test("an email that went out is never marked failed because recording it failed", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const mailer = fakeMailer();
+    const realCollection = db.collection.bind(db);
+    db.collection = (name) => name !== "emailDrafts" ? realCollection(name) : {
+      doc: (id) => ({...realCollection(name).doc(id), update: async () => Promise.reject(new Error("unavailable"))}),
+    };
+    const r = await sendDraft({db, id: "welcome_newLearner", mailer, approvedBy: "a1", now: () => NOW});
+    assert.equal(r.status, "sent");
+    assert.equal(mailer.sent.length, 1);
+    assert.equal(db.store.emailDrafts.welcome_newLearner.status, "sending");
+  });
+
   await test("a failed activity read still drafts the general email", async () => {
     const db = fakeDb(seed());
     const realCollection = db.collection.bind(db);
@@ -1012,6 +1043,15 @@ function seed() {
     const again = await approveDraft({db, id: r.id, mailer, approvedBy: "admin1"});
     assert.equal(again.status, "refused");
     assert.equal(mailer.sent.length, 1);
+  });
+
+  await test("pausing Posta from its agent page stops it, like a pause on its own control doc", async () => {
+    const read = (agentControl) => _internal.readControl(fakeDb({agentControl}));
+    assert.notEqual((await read({})).paused, true);
+    assert.equal((await read({emailAgent: {autoSend: true}, posta: {paused: true}})).paused, true);
+    assert.equal((await read({emailAgent: {paused: true}, posta: {paused: false}})).paused, true);
+    const running = await read({emailAgent: {autoSend: true}, posta: {paused: false}});
+    assert.deepEqual(running, {autoSend: true});
   });
 
   console.log(`\n${passed} passed`);

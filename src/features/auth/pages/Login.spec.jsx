@@ -608,3 +608,20 @@ describe('Login — one look with sign-up', () => {
     expect(screen.getByRole('heading', { level: 1, name: /welcome back/i })).toBeInTheDocument()
   })
 })
+
+describe('Login — the page a sign-in link came from', () => {
+  function renderAt(url) {
+    setAuth({ authReady: true, currentUser: { uid: 'u1' }, userProfile: { role: 'learner' } })
+    return render(<MemoryRouter initialEntries={[url]}><Login /></MemoryRouter>)
+  }
+
+  it('returns the learner to the ?next= page after sign-in', async () => {
+    renderAt('/login?next=/papers/p1/practice')
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/papers/p1/practice', { replace: true }))
+  })
+
+  it('ignores a ?next= that leaves the site', async () => {
+    renderAt('/login?next=//evil.example.com')
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }))
+  })
+})

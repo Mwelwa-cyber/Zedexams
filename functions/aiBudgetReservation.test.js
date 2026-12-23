@@ -195,6 +195,12 @@ ok("isExpired false when not open", R.isExpired({status: "settled", expiresAt: 1
     ok("reclaim returns its budget", approx(totalReserved(db, month, 4), 0));
     const again = await R.reclaimExpiredReservations(db, {month, now: 6000});
     ok("reclaim is idempotent (nothing left to reclaim)", again === 0);
+    // The call was slow, not dead: it still reports what it cost.
+    const late = await R.settleReservation(db, {month, generationId: "gexp", actualCostUsd: 0.3, now: 7000});
+    ok("a late settle on an expired hold still adds the real cost",
+        late.settled === true && approx(totalReserved(db, month, 4), 0.3));
+    const twice = await R.settleReservation(db, {month, generationId: "gexp", actualCostUsd: 0.3, now: 8000});
+    ok("and only once", twice.settled === false && approx(totalReserved(db, month, 4), 0.3));
   }
 
   // ── Reserve auto-reclaims expired holds when buckets look full ─────────

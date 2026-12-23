@@ -48,10 +48,46 @@ export function detectParagraphOptionLetter(text) {
 // Matches a paragraph that LOOKS like a question stem — leading "1.", "1)",
 // "Q1.", "Question 1.", etc. Used to find the question block a per-option
 // image run attaches to.
-const QUESTION_STEM_RE = /^(?:q(?:uestion)?\s*)?\d{1,3}\s*[.).:-]/i
+const QUESTION_STEM_RE = /^(?:q(?:uestion)?\s*)?\d{1,3}\s*(?:\)|[.:-](?!\d))/i
 
 export function looksLikeQuestionStem(text) {
   return QUESTION_STEM_RE.test(String(text || '').trim())
+}
+
+// How much further away a question's own first line may be and still win the
+// figure over the line it is nearest to (PDF points, about one line of text).
+const STEM_PREFERENCE_PT = 15
+
+/**
+ * Give every PDF figure to one text line of its page: the nearest line, or a
+ * question's first line that is about as near (a diagram printed between two
+ * questions is usually the next one's). The FIGURE chooses, so a line higher up
+ * the page cannot take it just by being read first.
+ *
+ * `figures` carry `pdfY` (centre) and `pdfHeight`, `lines` carry `y` and `text`.
+ * Returns one list of figures per line. A figure with no line in reach is in
+ * none of them: a forced match confuses more than a missing diagram.
+ */
+export function assignFiguresToLines(figures, lines) {
+  const byLine = lines.map(() => [])
+  figures.forEach(figure => {
+    // Half the figure plus 40pt covers "diagram right above the question"
+    // without reaching the next question down the page.
+    const reach = figure.pdfHeight / 2 + 40
+    let best = -1
+    let bestScore = Infinity
+    lines.forEach((line, index) => {
+      const distance = Math.abs(figure.pdfY - line.y)
+      if (distance > reach) return
+      const score = distance - (looksLikeQuestionStem(line.text) ? STEM_PREFERENCE_PT : 0)
+      if (score < bestScore) {
+        best = index
+        bestScore = score
+      }
+    })
+    if (best >= 0) byLine[best].push(figure)
+  })
+  return byLine
 }
 
 const PLACEHOLDER_LETTERS = ['A', 'B', 'C', 'D']

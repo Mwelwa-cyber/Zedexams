@@ -12,7 +12,7 @@
  * writing, not computed separately from a plan that may not have run in full.
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import {
@@ -24,6 +24,7 @@ import { classDisplayName } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import ResponsiveModal from '../../../shared/components/ResponsiveModal'
+import { downloadCsv } from '../services/classListDownload'
 import ClassListWorkspace from './ClassListWorkspace'
 import CaptureClassListFlow from './CaptureClassListFlow'
 import ImportReviewScreen from './ImportReviewScreen'
@@ -38,14 +39,12 @@ Naomi Chipeta
 1. Alex Lobela
 2. Bright Kapaso`
 
-function downloadTemplate() {
-  const blob = new Blob([buildRosterCsvTemplate()], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'zedexams-class-list-template.csv'
-  a.click()
-  URL.revokeObjectURL(url)
+/**
+ * Parsed rows as review proposals. Anything the parser could not use (a date it
+ * could not read) travels with its row, so the review can say so.
+ */
+function toProposals(rows, source) {
+  return rows.map((r) => ({ ...r.entry, source, confidence: 1, importWarnings: r.warnings || [] }))
 }
 
 /** Paste names — the fastest path when the list is already in a message. */
@@ -59,7 +58,7 @@ function PasteNamesDialog({ onClose, onParsed }) {
       footer={(
         <div className="flex items-center gap-2">
           <Button type="button" disabled={usable.length === 0}
-            onClick={() => onParsed(usable.map((r) => ({ ...r.entry, source: 'paste', confidence: 1 })))}>
+            onClick={() => onParsed(toProposals(usable, 'paste'))}>
             Review {usable.length || ''} learner{usable.length === 1 ? '' : 's'}
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -96,6 +95,11 @@ function ImportFileDialog({ onClose, onParsed, onNeedsCapture }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
 
+  function downloadTemplate() {
+    downloadCsv('zedexams-class-list-template.csv', buildRosterCsvTemplate())
+      .catch(() => toast.error('Could not save the template. Please try again.'))
+  }
+
   async function handleFile(file) {
     if (!file) return
     const name = file.name.toLowerCase()
@@ -117,7 +121,7 @@ function ImportFileDialog({ onClose, onParsed, onNeedsCapture }) {
         toast.error('No learners could be read from that file. Check it has a column of names.')
         return
       }
-      onParsed(usable.map((r) => ({ ...r.entry, source: 'file', confidence: 1 })))
+      onParsed(toProposals(usable, 'file'))
     } catch (err) {
       console.warn('[ClassListPanel] file import failed', err)
       toast.error(err?.message || 'That file could not be read.')
@@ -171,11 +175,27 @@ export default function ClassListPanel({ register, onRosterChange }) {
   const toast = useToast()
   const className = classDisplayName(register)
 
-  const [flow, setFlow] = useState(null)   // null | 'capture' | 'paste' | 'file'
-  const [review, setReview] = useState(null) // { proposed, existing, pages, pageCount }
+  const [flow, setFlowState] = useState(null) // null | 'capture' | 'paste' | 'file'
+  // What the scanner opens with: a file from the Import dialog, or the pages of
+  // a scan the teacher came back to.
+  const [captureStart, setCaptureStart] = useState({})
+  const [review, setReview] = useState(null) // { proposed, existing, pages, pageCount, failedPages }
   const [saving, setSaving] = useState(false)
 
-  const openReview = useCallback(async (proposed, { pages = [], pageCount = 0 } = {}) => {
+  // Reading a file or a list takes time, and the teacher can close the screen
+  // meanwhile. The number changes with every open and close, so an answer that
+  // arrives for a closed screen is dropped instead of opening the review.
+  const flowId = useRef(0)
+  const [openFlowId, setOpenFlowId] = useState(0)
+  const setFlow = useCallback((next, start = {}) => {
+    flowId.current += 1
+    setOpenFlowId(flowId.current)
+    setCaptureStart(start)
+    setFlowState(next)
+  }, [])
+
+  const openReview = useCallback(async (proposed, { pages = [], pageCount = 0, failedPages = [], from } = {}) => {
+    if (from !== flowId.current) return
     let existing = []
     try {
       // Read the CURRENT list rather than trusting a snapshot the workspace is
@@ -184,11 +204,23 @@ export default function ClassListPanel({ register, onRosterChange }) {
       existing = await listRoster(register.id)
     } catch (err) {
       console.warn('[ClassListPanel] could not read the existing list', err)
-      toast.info('We could not check these against your saved list, so duplicates may not be flagged.')
+      if (from === flowId.current) {
+        toast.info('We could not check these against your saved list, so duplicates may not be flagged.')
+      }
     }
+    if (from !== flowId.current) return
     setFlow(null)
-    setReview({ proposed, existing, pages, pageCount })
-  }, [register.id, toast])
+    setReview({ proposed, existing, pages, pageCount, failedPages })
+  }, [register.id, setFlow, toast])
+
+  /** Back to the scanner with the same pages, to retake one that failed. */
+  function backToPages() {
+    setFlow('capture', {
+      // The strip's own preview links were released when it closed.
+      pages: review.pages.map((p) => ({ ...p, previewUrl: p.dataUrl })),
+    })
+    setReview(null)
+  }
 
   /**
    * The ONLY place an import writes learners.
@@ -201,6 +233,8 @@ export default function ClassListPanel({ register, onRosterChange }) {
   async function commitImport(plan) {
     setSaving(true)
     const done = { added: 0, merged: 0, failed: 0 }
+    // Rows folded into another row of this import are saved, or not, with it.
+    const foldedInto = (row) => plan.mergedInImport.filter((m) => m.intoReviewId === row.reviewId).length
     try {
       for (const row of plan.toAdd) {
         try {
@@ -221,16 +255,20 @@ export default function ClassListPanel({ register, onRosterChange }) {
             reviewReasons: row.reasons || [],
           })
           done.added += 1
+          done.merged += foldedInto(row)
         } catch (err) {
           console.warn('[ClassListPanel] could not add a learner', err)
-          done.failed += 1
+          done.failed += 1 + foldedInto(row)
         }
       }
 
+      // Two rows can go into one saved learner. The second has to start from
+      // what the first left, or it writes the old blanks back.
+      const saved = new Map()
       for (const { row, into } of plan.toMerge) {
         if (!into?.id) { done.failed += 1; continue }
         try {
-          const { merged } = mergeLearners(into, row)
+          const { merged } = mergeLearners(saved.get(into.id) || into, row)
           await updateRosterEntry(register.id, into.id, {
             admissionNumber: merged.admissionNumber ?? null,
             gender: merged.gender ?? null,
@@ -240,6 +278,7 @@ export default function ClassListPanel({ register, onRosterChange }) {
             needsReview: merged.needsReview,
             reviewReasons: merged.reviewReasons,
           })
+          saved.set(into.id, merged)
           done.merged += 1
         } catch (err) {
           console.warn('[ClassListPanel] could not merge a learner', err)
@@ -278,29 +317,35 @@ export default function ClassListPanel({ register, onRosterChange }) {
       {flow === 'capture' && (
         <CaptureClassListFlow
           className={className}
+          initialPages={captureStart.pages}
+          initialFiles={captureStart.files}
           onCancel={() => setFlow(null)}
           onExtracted={(session, pages) => openReview(session.rows, {
             pages,
             pageCount: session.stats.pagesUsed,
+            failedPages: session.pages
+              .filter((p) => p.skipReason === 'extraction_failed')
+              .map((p) => p.position),
+            from: openFlowId,
           })}
         />
       )}
 
       {flow === 'paste' && (
-        <PasteNamesDialog onClose={() => setFlow(null)} onParsed={(rows) => openReview(rows)} />
+        <PasteNamesDialog onClose={() => setFlow(null)} onParsed={(rows) => openReview(rows, { from: openFlowId })} />
       )}
 
       {flow === 'file' && (
         <ImportFileDialog
           onClose={() => setFlow(null)}
-          onParsed={(rows) => openReview(rows)}
-          onNeedsCapture={() => {
+          onParsed={(rows) => openReview(rows, { from: openFlowId })}
+          onNeedsCapture={(file) => {
             // Reading a photo or PDF uses AI, the same lock as the Capture
             // button. The import window stays open so an Excel or CSV file
             // can still be picked.
             if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'class_list' })) return
             toast.info('That looks like a scan — opening the page scanner so we can read it.')
-            setFlow('capture')
+            setFlow('capture', { files: [file] })
           }}
         />
       )}
@@ -311,6 +356,8 @@ export default function ClassListPanel({ register, onRosterChange }) {
           existing={review.existing}
           pages={review.pages}
           pageCount={review.pageCount}
+          failedPages={review.failedPages}
+          onBackToPages={backToPages}
           className={className}
           saving={saving}
           onCancel={() => setReview(null)}

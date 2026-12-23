@@ -17,13 +17,22 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const signOut = vi.fn(async () => {})
 const callable = vi.fn()
+const reauthenticateWithCredential = vi.fn(async () => {})
+const reauthenticateWithPopup = vi.fn(async () => {})
+const native = vi.hoisted(() => ({ on: false }))
+const getNativeGoogleCredential = vi.fn(async () => 'google-credential')
+
+vi.mock('./runtime', () => ({ isNativePlatform: () => native.on }))
+vi.mock('./nativeGoogleCredential', () => ({
+  getNativeGoogleCredential: () => getNativeGoogleCredential(),
+}))
 
 vi.mock('firebase/auth', () => ({
   signOut: (...args) => signOut(...args),
   EmailAuthProvider: { credential: vi.fn() },
   GoogleAuthProvider: vi.fn(),
-  reauthenticateWithCredential: vi.fn(async () => {}),
-  reauthenticateWithPopup: vi.fn(async () => {}),
+  reauthenticateWithCredential: (...args) => reauthenticateWithCredential(...args),
+  reauthenticateWithPopup: (...args) => reauthenticateWithPopup(...args),
 }))
 vi.mock('firebase/functions', () => ({
   getFunctions: vi.fn(() => ({})),
@@ -115,5 +124,36 @@ describe('deleteMyAccount — dropping an orphaned session', () => {
     signOut.mockRejectedValueOnce(new Error('no network'))
     callable.mockResolvedValue({ data: { success: true } })
     await expect(deleteMyAccount()).resolves.toEqual({ success: true })
+  })
+})
+
+describe('deleteMyAccount — confirming a Google account', () => {
+  beforeEach(() => {
+    native.on = false
+    callable.mockReset().mockResolvedValue({ data: { success: true } })
+    reauthenticateWithCredential.mockClear()
+    reauthenticateWithPopup.mockClear()
+    getNativeGoogleCredential.mockClear()
+  })
+
+  it('uses the popup in a browser', async () => {
+    await deleteMyAccount()
+    expect(reauthenticateWithPopup).toHaveBeenCalledTimes(1)
+    expect(getNativeGoogleCredential).not.toHaveBeenCalled()
+  })
+
+  it('uses the native Google sheet in the Android app, where a popup always throws', async () => {
+    native.on = true
+    await deleteMyAccount()
+    expect(reauthenticateWithPopup).not.toHaveBeenCalled()
+    expect(reauthenticateWithCredential).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u1' }), 'google-credential')
+    expect(callable).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not delete anything when the sheet is cancelled', async () => {
+    native.on = true
+    getNativeGoogleCredential.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'auth/cancelled-popup-request' }))
+    await expect(deleteMyAccount()).rejects.toThrow()
+    expect(callable).not.toHaveBeenCalled()
   })
 })

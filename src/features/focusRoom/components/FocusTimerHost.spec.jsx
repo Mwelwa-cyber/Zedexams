@@ -22,14 +22,15 @@ vi.mock('../lib/focusSounds.js', () => ({ playCue: (...a) => playCue(...a), unlo
 
 import FocusTimerHost from './FocusTimerHost'
 import { initialTimer, startTimer } from '../lib/focusRoomCore.js'
-import { writeTimer } from '../lib/focusTimerStore.js'
+import { readTimer, writeTimer } from '../lib/focusTimerStore.js'
+import { readSessions } from '../lib/focusEffects.js'
 
 function mount(path = '/notes/n1') {
   return render(<MemoryRouter initialEntries={[path]}><FocusTimerHost /></MemoryRouter>)
 }
 
-function startStudy(minutes = 25) {
-  writeTimer(startTimer({ ...initialTimer(minutes), pick: { id: 'p', title: 'Fractions', subject: 'mathematics', to: null } }, Date.now(), 'fsession01').state)
+function startStudy(minutes = 25, uid = null) {
+  writeTimer(startTimer({ ...initialTimer(minutes), pick: { id: 'p', title: 'Fractions', subject: 'mathematics', to: null } }, Date.now(), 'fsession01').state, uid)
 }
 
 beforeEach(() => {
@@ -76,7 +77,7 @@ describe('FocusTimerHost', () => {
     expect(playCue).toHaveBeenCalledWith('break', 0)
     expect(screen.getByRole('status')).toHaveTextContent('Break time')
     expect(saveStudySession).toHaveBeenCalledTimes(1)
-    expect(saveStudySession.mock.calls[0][2]).toEqual({ uid: 'learner-1', subject: 'mathematics', topic: 'Fractions', minutes: 25, day: '2026-12-19' })
+    expect(saveStudySession.mock.calls[0][2]).toEqual({ uid: 'learner-1', subject: 'mathematics', topic: 'Fractions', minutes: 25, day: '2026-12-19', endTime: '16:25' })
     expect(recordLearning).toHaveBeenCalledWith(expect.objectContaining({ kind: 'focus', id: 'fsession01' }))
     act(() => { vi.advanceTimersByTime(60_000) })
     expect(saveStudySession).toHaveBeenCalledTimes(1)
@@ -90,6 +91,32 @@ describe('FocusTimerHost', () => {
     expect(playCue).not.toHaveBeenCalled()
     expect(saveStudySession).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('status')).toHaveTextContent('Break time')
+  })
+
+  it('leaves a session for the learner who started it when someone else signs in', () => {
+    startStudy(25, 'learner-1')
+    vi.setSystemTime(new Date('2026-12-20T08:00:00+02:00'))
+    mockAuth.currentUser = { uid: 'learner-2' }
+    const { unmount } = mount()
+    expect(saveStudySession).not.toHaveBeenCalled()
+    expect(recordLearning).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('focus-timer-host')).toBeNull()
+    unmount()
+
+    mockAuth.currentUser = { uid: 'learner-1' }
+    mount()
+    expect(saveStudySession).toHaveBeenCalledTimes(1)
+    expect(saveStudySession.mock.calls[0][0]).toBe('learner-1')
+    // The time it ended, not the time the app was opened again.
+    expect(saveStudySession.mock.calls[0][2]).toMatchObject({ day: '2026-12-19', endTime: '16:25' })
+    expect(readSessions('learner-1', '2026-12-19')).toBe(1)
+    expect(readSessions('learner-2', '2026-12-19')).toBe(0)
+  })
+
+  it('hands a timer saved before timers had owners to one account only', () => {
+    startStudy(25)
+    expect(readTimer('learner-1').running).toBe(true)
+    expect(readTimer('learner-2').running).toBe(false)
   })
 
   it('a second screen does not count the same session twice', () => {

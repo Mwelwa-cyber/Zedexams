@@ -131,6 +131,20 @@ test("normaliseScannedQuestion returns null without a stem or enough options", (
   assert.equal(normaliseScannedQuestion({prompt: "x", options: ["a"]}, [1]), null);
 });
 
+test("normaliseScannedQuestion keeps a numbered item whose choices are the question", () => {
+  const spelling = ["definately", "definitely", "definitly", "definetly"];
+  const q = normaliseScannedQuestion({sourceQuestionNumber: 12, prompt: "", options: spelling}, [1]);
+  assert.equal(q.text, "");
+  assert.equal(q.type, "mcq");
+  assert.deepEqual(q.options, spelling);
+  const mistyped = normaliseScannedQuestion(
+    {sourceQuestionNumber: 12, prompt: "", options: spelling, questionType: "short_answer"}, [1]);
+  assert.equal(mistyped.type, "mcq", "a wrong type must not make the choices a written answer");
+  assert.equal(normaliseScannedQuestion({sourceQuestionNumber: 12, prompt: "", options: ["a"]}, [1]), null);
+  assert.equal(normaliseScannedQuestion(
+    {sourceQuestionNumber: 12, prompt: "", options: [], questionType: "short_answer"}, [1]), null);
+});
+
 test("normaliseScannedQuestion carries diagram + instruction hints", () => {
   const q = normaliseScannedQuestion(
     {prompt: "Study the figure.", options: ["a", "b", "c", "d"], hasDiagram: true, instruction: "Choose the best answer.", sourcePageIndex: 1},

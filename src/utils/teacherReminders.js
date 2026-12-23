@@ -1,4 +1,5 @@
 import { titleForGeneration } from './teacherLibraryService'
+import { isToolAvailable } from '../config/studioAvailability'
 
 export const SEEN_REMINDERS_KEY = (uid) => `teacher:bellSeen:${uid}`
 
@@ -8,7 +9,12 @@ export function toMs(t) {
   return new Date(t).getTime() || 0
 }
 
-export function buildReminders({ generations = [], quizzes = [] }) {
+// A reminder must lead somewhere the reader can do what it asks: `isAvailable`
+// answers whether a studio is offered, and only an admin (`isAdmin`) can open
+// the Quiz Editor that finishes a draft quiz.
+export function buildReminders({
+  generations = [], quizzes = [], isAvailable = isToolAvailable, isAdmin = false,
+}) {
   const now = Date.now()
   const DAY = 24 * 60 * 60 * 1000
   const out = []
@@ -45,7 +51,9 @@ export function buildReminders({ generations = [], quizzes = [] }) {
       .map(g => g.inputs?.lessonPlanId || g.inputs?.sourceLessonId)
       .filter(Boolean),
   )
-  const planWithoutNotes = lessonPlans.find(g => !notesByLesson.has(g.id))
+  const planWithoutNotes = isAvailable('notes')
+    ? lessonPlans.find(g => !notesByLesson.has(g.id))
+    : null
   if (planWithoutNotes) {
     out.push({
       id: `notes-${planWithoutNotes.id}`,
@@ -57,14 +65,16 @@ export function buildReminders({ generations = [], quizzes = [] }) {
     })
   }
 
-  const draftQuiz = (quizzes || []).find(q => q.status === 'draft' || q.published === false)
+  const draftQuiz = isAdmin
+    ? (quizzes || []).find(q => q.status === 'draft' || q.published === false)
+    : null
   if (draftQuiz) {
     out.push({
       id: `draft-${draftQuiz.id}`,
       tone: 'warn',
-      title: 'Draft test paper ready to publish',
-      body: `“${draftQuiz.title || draftQuiz.topic || 'Untitled test paper'}” is still a draft.`,
-      to: `/teacher/assessment-papers/${draftQuiz.id}/edit`,
+      title: 'Draft quiz ready to publish',
+      body: `“${draftQuiz.title || draftQuiz.topic || 'Untitled quiz'}” is still a draft.`,
+      to: `/admin/quizzes/${draftQuiz.id}/edit`,
       cta: 'Finish it',
     })
   }

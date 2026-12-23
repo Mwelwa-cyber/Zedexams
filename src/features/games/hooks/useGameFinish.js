@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
+import { savedRoundScore } from '../../../utils/gameScorePayload'
 import { saveScore, readRoundBaseline, readRoundOutcome } from '../services/gamesService'
 import { evaluateAndAwardGameBadges } from '../../../utils/gameBadgesService'
 import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
@@ -111,13 +112,17 @@ export function useGameFinish() {
     finishingRef.current = true
     setPhase('done')
 
-    // Snapshot progression (windowed total + all-time best for this game)
+    // Snapshot progression (points total + all-time best for this game)
     // *before* saving, so a level-up / personal best can be resolved exactly.
     const baseline = await readRoundBaseline(result.game?.id)
 
+    // The score as it will be stored, used for everything below: a personal
+    // best compared on a higher number than the saved one would be "beaten"
+    // again by every later perfect round.
+    const score = savedRoundScore(result.score)
     const savePayload = {
       game: result.game,
-      score: result.score,
+      score,
       accuracy: result.accuracy,
       timeSpent: result.timeSpent,
       correct: result.correct,
@@ -132,7 +137,7 @@ export function useGameFinish() {
 
     try {
       const { levelChange: lc, personalBest: pb } = await readRoundOutcome({
-        score: result.score,
+        score,
         baseline,
       })
       if (lc) setLevelChange(lc)
@@ -143,7 +148,7 @@ export function useGameFinish() {
     try {
       const { newlyEarned } = await evaluateAndAwardGameBadges({
         game: result.game,
-        score: result.score,
+        score,
         correct: result.correct,
         wrong: result.wrong,
         accuracy: result.accuracy,

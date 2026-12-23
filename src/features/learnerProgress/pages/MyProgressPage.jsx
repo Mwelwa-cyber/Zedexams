@@ -87,7 +87,7 @@ function SummaryTiles({ overall, term, streak, best, finished }) {
   )
 }
 
-function SubjectsCard({ subjects, term }) {
+function SubjectsCard({ subjects, term, openTerm }) {
   const navigate = useNavigate()
   return (
     <section className="zs-prog-card zs-prog-subjects" aria-labelledby="zs-prog-subjects-title">
@@ -107,7 +107,7 @@ function SubjectsCard({ subjects, term }) {
                 <button
                   type="button"
                   className="zs-prog-subject lhx-press"
-                  onClick={() => navigate(`/subjects/${s.id}`)}
+                  onClick={() => navigate(openTerm ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)}
                 >
                   <span className="zs-prog-subject-ic" aria-hidden="true">
                     <LearnerIcon name={subjectIconName(s.id)} size={20} />
@@ -286,6 +286,11 @@ export default function MyProgressPage() {
   const strongTopics = progress?.strongTopics || []
   const termNumber = data?.activeTerm?.term || null
   const termText = termNumber ? termLabelShort(data?.calendar, termNumber) : ''
+  // My subjects and Overall count the term about to open during the holiday,
+  // as Home's do (useLearnerDashboard); the rest of the page keeps the term
+  // that just closed.
+  const subjectsTerm = data?.subjectsTerm || termNumber
+  const openTerm = subjectsTerm && subjectsTerm !== termNumber ? subjectsTerm : null
   const overall = overallPercent(subjects)
   const finished = week.reduce((n, d) => n + d.count, 0)
   const studiedDays = Number(data?.studyDaysThisWeek) || 0
@@ -308,7 +313,7 @@ export default function MyProgressPage() {
         <>
           <SummaryTiles
             overall={overall}
-            term={termText}
+            term={openTerm ? `Term ${openTerm}` : termText}
             streak={Number(data?.streak) || 0}
             best={Math.max(Number(progress?.bestStreak) || 0, Number(data?.streak) || 0)}
             finished={finished}
@@ -316,7 +321,7 @@ export default function MyProgressPage() {
           <div className="zs-prog-cols">
             <div className="zs-prog-main">
               <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} />
-              <SubjectsCard subjects={subjects} term={termNumber} />
+              <SubjectsCard subjects={subjects} term={subjectsTerm} openTerm={openTerm} />
               <ScoresCard scoreMarks={scoreMarks} />
             </div>
             <div className="zs-prog-side">

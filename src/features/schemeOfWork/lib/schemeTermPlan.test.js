@@ -10,6 +10,8 @@ import {
   deliveryWeekCount,
   defaultRevisionWeeks,
   toWeekPlanPayload,
+  fitPlanToWeeks,
+  clampSchemeWeeks,
   roleLabel,
 } from './schemeTermPlan.js'
 import { getTotalTeachingWeeks, getTermByNumber } from '../../../utils/moeCalendar.js'
@@ -36,6 +38,18 @@ console.log('buildTermPlan — real calendar years')
   assert(plan.weeks.every((w) => w.beginningLabel && w.endingLabel), 'every week has date labels')
   assert(plan.weeks[plan.weeks.length - 1].role === 'exam', 'final week defaults to exam')
   assert(plan.weeks.slice(0, -1).every((w) => w.role === 'teaching'), 'all other weeks default to teaching')
+}
+
+console.log('fitPlanToWeeks — a typed week count and the plan agree')
+{
+  const plan = buildTermPlan({ year: 2026, term: 1 })
+  const fitted = (n) => toWeekPlanPayload(reserveWeeks(fitPlanToWeeks(plan, n), { examWeeks: [n] }))
+  const short = fitted(10)
+  assert(short.length === 10 && short[9].role === 'exam', 'a 10-week scheme sends 10 weeks, ending on the exam')
+  const long = fitted(15)
+  assert(long.length === 15 && long[14].role === 'exam' && long[14].week === 15, 'a 15-week scheme has a week 15 exam')
+  assert(fitPlanToWeeks(plan, plan.weeks.length) === plan, 'the calendar count leaves the plan alone')
+  assert(clampSchemeWeeks('4') === 6 && clampSchemeWeeks('18') === 15 && clampSchemeWeeks('10') === 10, 'typed weeks stay in the 6 to 15 the server accepts')
 }
 
 console.log('buildTermPlan — supports 12 AND 13 week terms across years')

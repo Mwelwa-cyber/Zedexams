@@ -31,6 +31,7 @@ import { peekResultHandoff } from '../lib/resultHandoff.js'
 import { resultSyncState, whenResultSynced } from '../../../hooks/firestore/resultOutbox.js'
 import '../quizTheme.css'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
+import ErrorState from '../../../shared/components/ErrorState'
 
 // A learner "passes" at 50% — the same threshold that plays the success
 // chime — so the visual celebration and the audio stay in sync.
@@ -132,6 +133,8 @@ export default function QuizResultsV2() {
   const [sections, setSections] = useState(initial?.sections ?? [])
   const [questions, setQuestions] = useState(initial?.questions ?? [])
   const [loading, setLoading] = useState(!initial)
+  // A read that failed, as opposed to a result that is not there.
+  const [loadError, setLoadError] = useState(null)
   // 'pending' while this phone still holds the result for the server.
   const [syncState, setSyncState] = useState(() => resultSyncState(resultId))
   const [showReview, setShowReview] = useState(false)
@@ -156,7 +159,13 @@ export default function QuizResultsV2() {
     async function load() {
       // preferCache: a slow server does not hold the page when this phone
       // already has the result and quiz (src/hooks/firestore/fastRead.js).
-      const resultDoc = await getResultById(resultId, { preferCache: true })
+      let resultDoc = null
+      try {
+        resultDoc = await getResultById(resultId, { preferCache: true, strict: true })
+      } catch (err) {
+        // The rules refuse a result that does not exist, so that one is "not found".
+        if (err?.code !== 'permission-denied') setLoadError(err)
+      }
       if (!resultDoc) {
         setLoading(false)
         return
@@ -277,6 +286,21 @@ export default function QuizResultsV2() {
             ))}
           </div>
         </div>
+      </div>
+    )
+  }
+
+  if (!result && loadError) {
+    return (
+      <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center p-4">
+        <SeoHelmet title="Quiz results" path={`/results/${resultId}`} noIndex />
+        <ErrorState
+          error={loadError}
+          online={typeof navigator !== 'undefined' ? navigator.onLine : undefined}
+          inline
+          onRetry={() => window.location.reload()}
+          onGoBack={() => navigate(homePath)}
+        />
       </div>
     )
   }

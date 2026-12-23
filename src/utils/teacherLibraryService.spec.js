@@ -17,6 +17,7 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
   orderBy: vi.fn(),
   limit: vi.fn(),
+  startAt: vi.fn(),
   serverTimestamp: vi.fn(() => 'SERVER_TS'),
 }))
 vi.mock('../firebase/config', () => ({ db: {} }))
@@ -25,7 +26,7 @@ vi.mock('./libraryClassification', () => ({
   classifyForLibrary: vi.fn(() => ({ libraryType: 'lesson_plans', gradeForm: 'Grade 4', subject: 'Mathematics' })),
 }))
 
-import { getDoc, getDocs } from 'firebase/firestore'
+import { getDoc, getDocs, limit, startAt, where } from 'firebase/firestore'
 import { __resetRequestDeduplicationForTests } from './requestDeduplication.js'
 import {
   saveLessonPlanGeneration,
@@ -37,7 +38,9 @@ import {
   TOOL_FILTER_OPTIONS,
   getItemPermissions,
   listMyGenerations,
+  listOlderGenerations,
   getGeneration,
+  formatDate,
 } from './teacherLibraryService'
 
 function fakeSnap(rows) {
@@ -349,6 +352,19 @@ describe('homework library metadata', () => {
   })
 })
 
+describe('class timetable title', () => {
+  const title = (grade, curriculumId, className = '') => titleForGeneration({
+    tool: 'class_timetable', output: { header: { grade, className, term: '1', year: '2027' }, curriculumId },
+  })
+
+  it('calls a new-curriculum G8 class Form 1, and a 2013 one Grade 8', () => {
+    expect(title('G8', 'cbc-2023')).toBe('Form 1 Timetable — Term 1 2027')
+    expect(title('G8', 'obc-2013')).toBe('Grade 8 Timetable — Term 1 2027')
+    expect(title('G4', undefined)).toBe('Grade 4 Timetable — Term 1 2027')
+    expect(title('G8', 'cbc-2023', 'Form 1 A')).toBe('Form 1 A Timetable — Term 1 2027')
+  })
+})
+
 describe('listMyGenerations — request de-duplication', () => {
   beforeEach(() => {
     __resetRequestDeduplicationForTests()
@@ -403,5 +419,52 @@ describe('listMyGenerations — request de-duplication', () => {
     getDocs.mockResolvedValueOnce(fakeSnap([{ id: 'g1', tool: 'lesson_plan', inputs: {} }]))
     const rows = await listMyGenerations({ uid: 'teacher-1' })
     expect(rows).toHaveLength(1)
+  })
+})
+
+describe('documents older than the newest page', () => {
+  beforeEach(() => {
+    __resetRequestDeduplicationForTests()
+    getDocs.mockReset()
+    where.mockClear()
+    limit.mockClear()
+    startAt.mockClear()
+  })
+
+  it('a tool is part of the query, so its old documents are not cut off by newer work', async () => {
+    getDocs.mockResolvedValue(fakeSnap([{ id: 's1', tool: 'scheme_of_work', inputs: {} }]))
+    await listMyGenerations({ uid: 'teacher-1', tool: 'scheme_of_work' })
+    expect(where).toHaveBeenCalledWith('tool', '==', 'scheme_of_work')
+
+    await listMyGenerations({ uid: 'teacher-1', tool: 'lesson_plan' })
+    // Older studio plans carry the hyphenated spelling.
+    expect(where).toHaveBeenCalledWith('tool', 'in', ['lesson_plan', 'lesson-plan'])
+  })
+
+  it('loads the page behind the list, without repeating what is held', async () => {
+    getDocs.mockResolvedValue(fakeSnap([{ id: 'last' }, { id: 'older' }]))
+    const { rows, hasMore } = await listOlderGenerations('teacher-1', [{ id: 'new', createdAt: 9 }, { id: 'last', createdAt: 5 }])
+    expect(startAt).toHaveBeenCalledWith(5)
+    expect(rows.map((r) => r.id)).toEqual(['older'])
+    expect(hasMore).toBe(false)
+  })
+
+  it('an offline read is a failure, not the end of the library', async () => {
+    getDocs.mockResolvedValue({ docs: [], metadata: { fromCache: true } })
+    await expect(listOlderGenerations('teacher-1', [{ id: 'last', createdAt: 5 }])).rejects.toThrow(/older documents/)
+  })
+})
+
+describe('formatDate', () => {
+  it('counts calendar days, so yesterday evening is never "0d ago"', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 9, 14, 7, 0))
+      expect(formatDate(new Date(2026, 9, 13, 20, 0))).toBe('1d ago')
+      expect(formatDate(new Date(2026, 9, 12, 20, 0))).toBe('2d ago')
+      expect(formatDate(new Date(2026, 9, 14, 6, 5))).toBe('06:05')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

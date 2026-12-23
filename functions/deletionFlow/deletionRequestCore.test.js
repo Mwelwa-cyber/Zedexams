@@ -120,6 +120,15 @@ test("a DECLINED link is not a guardian either", () => {
   assert.equal(out.state, STATE.ESCALATED_SUPPORT);
 });
 
+test("a guardian who withdrew is not asked, though `status` still says active", () => {
+  const withdrawn = activeLink({consent: {state: "withdrawn"}});
+  const alone = openRequest({isMinor: true, links: [withdrawn], now: NOW});
+  assert.equal(alone.state, STATE.ESCALATED_SUPPORT);
+  const other = activeLink({parentUid: "g2", consent: {state: "approved"}});
+  const out = openRequest({isMinor: true, links: [withdrawn, other], now: NOW});
+  assert.equal(out.guardianUid, "g2");
+});
+
 test("a legacy link with no status still authorises its guardian", () => {
   // Links written before `status` existed. Reading them as inactive would strip
   // real guardians of children they have managed for months.

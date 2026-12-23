@@ -128,20 +128,82 @@ function restoreStep(sections, step) {
   return null
 }
 
+// A Part can be deleted while the bar is up. The card coming back then belongs
+// to no Part, as the cards still on the page were moved out of it.
+function withoutMissingPart(item, partIds) {
+  const missing = id => Boolean(id) && !partIds.has(id)
+  if (item.kind === 'standalone') {
+    return missing(item.question?.partId) ? { ...item, question: { ...item.question, partId: null } } : item
+  }
+  if (item.kind !== 'passage') return missing(item.partId) ? { ...item, partId: null } : item
+  const questions = item.passage?.questions || []
+  if (!missing(item.partId) && !questions.some(q => missing(q?.partId))) return item
+  return {
+    ...item,
+    partId: missing(item.partId) ? null : item.partId,
+    passage: { ...item.passage, questions: questions.map(q => (missing(q?.partId) ? { ...q, partId: null } : q)) },
+  }
+}
+
+// The upload that was running when the card was removed had no card to report
+// to, so its "uploading" mark would never end and would block every save.
+function withoutUploadMark(record) {
+  if (!record?.imageUploading && record?.optionImageUploadingIndex == null) return record
+  return {
+    ...record, imageUploading: false, imageUploadStep: '', optionImageUploadingIndex: null, optionImageUploadStep: '',
+  }
+}
+
+function withoutUploadMarks(item) {
+  if (item.kind === 'standalone') {
+    const question = withoutUploadMark(item.question)
+    return question === item.question ? item : { ...item, question }
+  }
+  if (item.kind !== 'passage') return withoutUploadMark(item)
+  const passage = withoutUploadMark(item.passage)
+  const questions = (passage?.questions || []).map(withoutUploadMark)
+  if (passage === item.passage && questions.every((q, i) => q === passage.questions[i])) return item
+  return { ...item, passage: { ...passage, questions } }
+}
+
+/**
+ * Patch one passage question wherever it now sits: a card can be moved to
+ * another passage while its picture is still uploading.
+ */
+export function patchPassageQuestion(sections, localId, patch) {
+  if (!localId) return sections
+  return sections.map(section => {
+    if (section.kind !== 'passage' || !section.passage?.questions?.some(q => q.localId === localId)) return section
+    return {
+      ...section,
+      passage: {
+        ...section.passage,
+        questions: section.passage.questions.map(q => (q.localId === localId ? { ...q, ...patch(q) } : q)),
+      },
+    }
+  })
+}
+
 /**
  * Put removed cards back. Steps are undone last-first. A step that can no
  * longer be placed is skipped and its ids are NOT returned — its question
  * stays removed, so it must stay queued for deletion.
  *
+ * `parts` is the quiz's current Parts; pass it so a card whose Part was deleted
+ * meanwhile comes back outside any Part instead of pointing at a missing one.
+ *
  * @returns {{ sections: object[], restoredIds: string[], restoredCount: number, skippedCount: number }}
  */
-export function restoreRemoved(sections, steps = []) {
+export function restoreRemoved(sections, steps = [], parts = null) {
+  const partIds = Array.isArray(parts) ? new Set(parts.map(part => part.id)) : null
   let next = Array.isArray(sections) ? sections : []
   const restoredIds = []
   let restoredCount = 0
   let skippedCount = 0
   for (let i = steps.length - 1; i >= 0; i -= 1) {
-    const result = restoreStep(next, steps[i])
+    const item = withoutUploadMarks(steps[i].item)
+    const step = { ...steps[i], item: partIds ? withoutMissingPart(item, partIds) : item }
+    const result = restoreStep(next, step)
     if (!result) {
       skippedCount += 1
       continue

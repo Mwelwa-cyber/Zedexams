@@ -112,7 +112,8 @@ function PaperPicker({ value, onPick }) {
 
 export default function TeacherNotesGuides() {
   const [grade, setGrade] = useState(String(LEARNER_GRADES[LEARNER_GRADES.length - 1] || 7))
-  const [state, setState] = useState({ status: 'loading', notes: [] })
+  const [state, setState] = useState({ status: 'loading', notes: [] }) // loading | ready | error
+  const [attempt, setAttempt] = useState(0) // "Try again" bumps it
   const [subject, setSubject] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [tab, setTab] = useState('guide')
@@ -127,18 +128,19 @@ export default function TeacherNotesGuides() {
     let live = true
     setState({ status: 'loading', notes: [] })
     Promise.all([
-      fetchLearnerNotes({ grade }),
+      // A failed read is told apart from a grade with no notes; the held
+      // topics ship with the app, so they are listed either way.
+      fetchLearnerNotes({ grade, throwOnError: true }).catch(() => null),
       gradeHasHeldGuides(grade) ? loadHeldNotes() : [],
     ]).then(([notes, heldNotes]) => {
       if (!live) return
       const readable = (notes || []).filter((n) => isReaderNote(n.blocks))
-      setState({ status: 'ready', notes: withHeldTopics(readable, heldNotes, grade) })
+      setState({ status: notes ? 'ready' : 'error', notes: withHeldTopics(readable, heldNotes, grade) })
     }).catch(() => {
-      // fetchLearnerNotes never throws; this only guards a future change.
-      if (live) setState({ status: 'ready', notes: [] })
+      if (live) setState({ status: 'error', notes: [] })
     })
     return () => { live = false }
-  }, [grade])
+  }, [grade, attempt])
 
   const groups = useMemo(() => groupNotesBySubject(state.notes), [state.notes])
   // Unless a subject or topic was picked, open on what learners can read.
@@ -184,14 +186,21 @@ export default function TeacherNotesGuides() {
         ))}
       </div>
 
+      {state.status === 'error' ? (
+        <div className="tng-card mb-5 p-6" role="alert">
+          <p className="font-bold">Notes could not load. Check your connection.</p>
+          <button type="button" className="tng-btn mt-3" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      ) : null}
+
       {state.status === 'loading' ? (
         <div className="tng-card tng-muted p-6" aria-busy="true">Loading the notes…</div>
-      ) : !topics.length ? (
+      ) : !topics.length ? (state.status === 'error' ? null : (
         <div className="tng-card p-6">
           <p className="font-bold">No notes for Grade {grade} yet.</p>
           <p className="tng-muted mt-1">Notes show here once they are published for learners.</p>
         </div>
-      ) : (
+      )) : (
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <aside className={`tng-card tng-topics p-3 lg:block lg:w-[280px] lg:flex-none ${showTopic ? 'hidden' : ''}`}>
             <div className="tng-muted px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-wider">

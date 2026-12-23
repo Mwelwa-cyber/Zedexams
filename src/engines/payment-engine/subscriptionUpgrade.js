@@ -117,3 +117,32 @@ export function getUpgradeQuoteForProfile(userProfile, toPlanId, now = new Date(
   const expiry = userProfile?.teacherPlanExpiresAt ?? userProfile?.subscriptionExpiry
   return { ...computeUpgradeQuote({ fromPlan, toPlan, expiry, now }), fromPlanId, toPlanId }
 }
+
+// The plan the unused days were bought on, when it is a teacher plan.
+function paidTeacherPlanId(userProfile, now) {
+  const subPlan = PLANS[userProfile?.subscriptionPlan]?.tier ? userProfile.subscriptionPlan : null
+  const tier = { pro: 'pro', individual: 'pro', max: 'max', school: 'max' }[userProfile?.teacherPlan]
+  const tierEnds = toDate(userProfile?.teacherPlanExpiresAt)
+  if (tier && (!tierEnds || tierEnds > now) && PLANS[subPlan]?.tier !== tier) return `${tier}_monthly`
+  return subPlan
+}
+
+/**
+ * When a full-price purchase or an admin grant of `planId` runs to. Mirror of
+ * resolveTermEnd in functions/subscriptionUpgrade.js — keep the maths
+ * identical. Same tier: the days go on the end. A different teacher tier: a
+ * fresh term from now plus the unused days carried over at their value.
+ */
+export function resolveTermEnd({ user, planId, days, now = new Date() }) {
+  const termMs = Number(days) * DAY
+  const current = toDate(user?.subscriptionExpiry) || toDate(user?.teacherPlanExpiresAt)
+  if (!current || current.getTime() <= now.getTime()) return new Date(now.getTime() + termMs)
+
+  const toTier = PLANS[planId]?.tier ?? null
+  const fromPlanId = toTier ? paidTeacherPlanId(user, now) : null
+  if (!fromPlanId || PLANS[fromPlanId].tier === toTier) return new Date(current.getTime() + termMs)
+
+  const unusedMs = current.getTime() - now.getTime()
+  const carriedMs = unusedMs * dailyRate(PLANS[fromPlanId]) / dailyRate(PLANS[planId])
+  return new Date(now.getTime() + termMs + Math.round(carriedMs))
+}

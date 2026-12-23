@@ -64,7 +64,12 @@ export default function PaperReaderOverlay({
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     try {
-      window.history.pushState({ paperReader: true }, '')
+      // A real entry on top of the paper's, counted like the router's own, so
+      // back and the "‹" arrows still know where they are afterwards.
+      const state = window.history.state
+      const next = { ...state, paperReader: true }
+      if (Number.isInteger(state?.idx)) next.idx = state.idx + 1
+      window.history.pushState(next, '')
     } catch { /* history blocked (rare) — Esc/Exit still close */ }
 
     return () => {

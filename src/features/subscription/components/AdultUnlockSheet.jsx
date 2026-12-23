@@ -19,7 +19,7 @@
  * Whether that purchase is allowed is the server's call, not this file's.
  */
 
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../../../shared/components/Icon'
 import { X } from '../../../shared/components/icons'
@@ -39,7 +39,7 @@ import '../learnerPopupTheme.css'
 
 const UpgradeModal = lazy(() => import('./UpgradeModal'))
 
-export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
+export default function AdultUnlockSheet({ gate, context = {}, onClose, onCheckoutChange }) {
   const copy = resolveGateCopy(gate, context)
   const { userProfile } = useAuth()
   const guardianPays = isGuardianPayer(userProfile)
@@ -58,6 +58,9 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
       || (plans.some((p) => p.id === DEFAULT_HIGHLIGHT_PLAN_ID) ? DEFAULT_HIGHLIGHT_PLAN_ID : plans[0]?.id),
   )
   const [checkingOut, setCheckingOut] = useState(Boolean(requested))
+  // The checkout is its own dialog, outside this sheet's panel, so the sheet
+  // has to let go of Escape and Tab while it is up.
+  useEffect(() => { onCheckoutChange?.(checkingOut) }, [checkingOut, onCheckoutChange])
   // The opt-in learner free trial, offered beside the plans to a learner who
   // has never had a trial or a plan. Its own confirm step; nothing starts
   // until "Start my free trial" is pressed there.

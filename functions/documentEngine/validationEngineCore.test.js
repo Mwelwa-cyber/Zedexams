@@ -388,4 +388,38 @@ test("an un-numbered paper does not falsely block on 'missing'", () => {
   assert.strictEqual(r.ok, true);
 });
 
+test("a question that only mentions the word is not an answer key", () => {
+  for (const stem of [
+    "Choose the correct answer: The boy ___ to school.",
+    "Which of these answers is correct?",
+    "Read the memo below. Who wrote it?",
+    "Memo writers should keep a memo short. What does short mean?",
+    "Answer the question in full sentences.",
+    "Work out 5 + 3 and choose the correct answer.",
+    "Which answers are even numbers?",
+  ]) {
+    assert.ok(!detectAnswerKeyBlock(stem), stem);
+    assert.ok(!detectAnswerKeyBlock({prompt: stem, options: ["a", "b", "c", "d"], sourceNumber: 4}), stem);
+  }
+  for (const heading of [
+    "ANSWERS", "Answers:", "MARKING KEY FOR MATHEMATICS", "Answers to Section B", "ANSWER KEY - PAPER 2",
+    "Grade 7 Mathematics Marking Scheme", "Section A Answers", "MARK SCHEME\nQ1 dog",
+    "Answers 1. dog 2. cat",
+  ]) {
+    assert.ok(detectAnswerKeyBlock(heading), heading);
+  }
+});
+
+test("an English paper full of 'choose the correct answer' passes the import gate", () => {
+  const r = gateImport({
+    questions: [1, 2, 3, 4].map((n) => ({
+      sourceNumber: String(n), type: "mcq",
+      prompt: `Choose the correct answer: word ${n} is ___.`,
+      options: ["a", "b", "c", "d"], correctAnswer: 0, answerKnown: true,
+    })),
+  });
+  assert.deepStrictEqual(r.blockers, []);
+  assert.strictEqual(r.ok, true);
+});
+
 console.log(`\n${passed} tests passed`);

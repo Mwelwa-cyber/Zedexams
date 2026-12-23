@@ -103,7 +103,11 @@ export function resolvePlanEnding(profile, opts = {}) {
   if (!profile || typeof profile !== 'object') return null
   if (profile.role === 'admin' || profile.role === 'superAdmin') return null
   if (profile.cancelAtPeriodEnd === true) return null
-  if (profile.googlePlayAutoRenewing === true) return null
+  // The flag outlives a move from Google Play to another way of paying, and
+  // that plan does not renew by itself. Same rule as renewalReminderUnwanted in
+  // functions/notifications/subscriptionExpiryReminderCore.js.
+  if (profile.googlePlayAutoRenewing === true &&
+    (!profile.subscriptionProvider || profile.subscriptionProvider === 'google_play')) return null
 
   let audience = null
   let expiry = null

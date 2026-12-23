@@ -8,6 +8,9 @@ const {
   teacherTierForPlan,
   resolveDurationDays,
   computeExpiry,
+  resolveConfirmExpiry,
+  preserveLifetime,
+  grantPlanProblem,
   buildActivationFields,
   buildRevokeFields,
   decideAdminPaymentAction,
@@ -60,6 +63,56 @@ test("computeExpiry adds days without mutating the base date", () => {
 
 test("computeExpiry returns null for a lifetime grant", () => {
   assert.strictEqual(computeExpiry(new Date(), 0), null);
+});
+
+test("a confirmed early renewal keeps the days already paid for", () => {
+  const now = new Date("2026-01-01T00:00:00.000Z");
+  const pay = {planId: "monthly"};
+  const iso = (user, p = pay) => resolveConfirmExpiry({user, pay: p, now, durationDays: 30}).toISOString();
+  const left25 = new Date("2026-01-26T00:00:00.000Z");
+  assert.strictEqual(iso({subscriptionExpiry: left25}), "2026-02-25T00:00:00.000Z");
+  // Firestore Timestamps, and a teacher whose only expiry is the tier's.
+  assert.strictEqual(iso({subscriptionExpiry: {toDate: () => left25}}), "2026-02-25T00:00:00.000Z");
+  assert.strictEqual(iso({teacherPlanExpiresAt: left25}), "2026-02-25T00:00:00.000Z");
+  // Lapsed or never subscribed: a fresh period from now.
+  assert.strictEqual(iso({subscriptionExpiry: new Date("2025-12-01T00:00:00.000Z")}), "2026-01-31T00:00:00.000Z");
+  assert.strictEqual(iso({}), "2026-01-31T00:00:00.000Z");
+  // A prorated upgrade paid for no new period, so it keeps the renewal date.
+  assert.strictEqual(iso({subscriptionExpiry: left25}, {isUpgrade: true, intendedExpiry: left25}), left25.toISOString());
+  assert.strictEqual(iso({subscriptionExpiry: left25}, {isUpgrade: true}), left25.toISOString());
+});
+
+test("a confirmed payment honours the store's own date and a change of tier", () => {
+  const now = new Date("2026-01-01T00:00:00.000Z");
+  const store = new Date("2026-02-10T00:00:00.000Z");
+  const left = new Date("2026-10-28T00:00:00.000Z"); // 300 days
+  assert.strictEqual(
+      resolveConfirmExpiry({user: {subscriptionExpiry: left}, pay: {planId: "monthly", grantExpiryAt: store}, now, durationDays: 30}).toISOString(),
+      store.toISOString());
+  const proYear = {teacherPlan: "pro", subscriptionPlan: "pro_yearly", subscriptionExpiry: left, teacherPlanExpiresAt: left};
+  const days = (resolveConfirmExpiry({user: proYear, pay: {planId: "max_monthly"}, now, durationDays: 30}) - now) / 86400000;
+  assert.ok(days > 30 && days < 130, `${days}`);
+});
+
+test("a lifetime account is never given an end date", () => {
+  const expiry = new Date("2026-02-01T00:00:00.000Z");
+  const grant = (planId) => buildActivationFields({planId, expiry, adminId: "a", provider: "manual_grant"});
+  const lifetimeMax = {subscriptionLifetime: true, subscriptionExpiry: null, teacherPlan: "max", teacherPlanExpiresAt: null};
+  const f = preserveLifetime(lifetimeMax, grant("pro_monthly"));
+  assert.strictEqual(f.subscriptionExpiry, null);
+  assert.ok(!("teacherPlan" in f) && !("teacherPlanExpiresAt" in f), "endless Max is not replaced by dated Pro");
+  // A lifetime learner plan holds no teacher tier, so a bought one is dated.
+  const g = preserveLifetime({subscriptionLifetime: true}, grant("pro_monthly"));
+  assert.strictEqual(g.subscriptionExpiry, null);
+  assert.strictEqual(g.teacherPlanExpiresAt, expiry);
+  assert.strictEqual(preserveLifetime({subscriptionExpiry: expiry}, grant("monthly")).subscriptionExpiry, expiry);
+});
+
+test("a learner plan is refused on a teacher account", () => {
+  assert.match(grantPlanProblem("teacher", "monthly"), /teacher account/);
+  assert.strictEqual(grantPlanProblem("teacher", "pro_monthly"), null);
+  assert.strictEqual(grantPlanProblem("learner", "monthly"), null);
+  assert.strictEqual(grantPlanProblem(undefined, "monthly"), null);
 });
 
 test("buildActivationFields (confirm) carries the full premium shape", () => {
@@ -197,6 +250,7 @@ test("adminConfirmPayment checks status inside a transaction before writing", ()
   const inTx = body.slice(txAt);
   assert.ok(inTx.indexOf('decideAdminPaymentAction(pay.status, "confirm")') > 0, "status decision inside the transaction");
   assert.ok(inTx.indexOf("decideAdminPaymentAction") < inTx.indexOf("tx.update("), "decision before any write");
+  assert.ok(inTx.includes("tx.get(userRef)") && inTx.includes("resolveConfirmExpiry("), "expiry built from the user's live subscription");
   assert.ok(!/batch\.commit|payRef\.get\(\)/.test(body), "no non-transactional read/write path left");
 });
 

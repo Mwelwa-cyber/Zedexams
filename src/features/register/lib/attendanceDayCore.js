@@ -109,7 +109,9 @@ export function mergeDayRecords({ base = {}, server = {}, local = {} }) {
   const merged = { ...server }
   const conflicts = []
   for (const [learnerId, record] of Object.entries(local)) {
-    const clean = normalizeRecord(record)
+    // `{ status: null }` is a mark being cleared: a real change, so it conflicts
+    // like any other and removes the learner from the merged day.
+    const clean = record?.status === null ? { status: null, note: '' } : normalizeRecord(record)
     if (!clean) continue
     const baseRec = base[learnerId] || null
     const serverRec = server[learnerId] || null
@@ -119,7 +121,8 @@ export function mergeDayRecords({ base = {}, server = {}, local = {} }) {
     const differsFromServer =
       clean.status !== (serverRec?.status || null) || clean.note !== sanitizeNote(serverRec?.note)
     if (serverChanged && differsFromServer) conflicts.push(learnerId)
-    merged[learnerId] = clean
+    if (clean.status === null) delete merged[learnerId]
+    else merged[learnerId] = clean
   }
   return { merged, conflicts }
 }

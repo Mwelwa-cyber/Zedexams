@@ -6,6 +6,9 @@
  * Single source of truth — add a type here and it appears everywhere.
  */
 
+import { getRichPlainText, optionPlainText } from '../../../../functions/shared/text/richPlainText.js'
+import { latexToUnicode } from '../../../utils/latexToUnicode.js'
+
 /**
  * All 8 studio question types with display labels. Used to build <select>
  * option lists consistently across every type picker in the studio.
@@ -37,6 +40,58 @@ export function typeSelectValue(type) {
   return type || 'mcq'
 }
 
+// Types whose correctAnswer is an INDEX into the choices, not text.
+const CHOICE_TYPES = new Set(['mcq', 'multiple_choice', 'tf', 'true_false'])
+
+/** Is this value a formatted answer — a Tiptap doc, live or as stored JSON? */
+export function isRichAnswer(value) {
+  if (value && typeof value === 'object') return true
+  if (typeof value !== 'string' || !value.trimStart().startsWith('{')) return false
+  try { return JSON.parse(value)?.type === 'doc' } catch { return false }
+}
+
+/**
+ * A stored answer as the text a plain input or textarea can show. A formatted
+ * answer is written out as readable text; a plain string is returned as typed.
+ */
+export function answerFieldText(value) {
+  if (!isRichAnswer(value)) return String(value ?? '')
+  const text = getRichPlainText(value)
+  return /[\\^_]/.test(text) ? latexToUnicode(text) : text
+}
+
+/** The correct choice of a choice question, as text ('' when it has none). */
+function correctOptionText(question) {
+  const index = question.correctAnswer
+  const options = Array.isArray(question.options) ? question.options : []
+  const text = optionPlainText(options[index])
+  if (text.trim()) return /[\\^_]\{|\\[a-z]/i.test(text) ? latexToUnicode(text).trim() : text.trim()
+  if (question.type === 'tf' || question.type === 'true_false') return ['True', 'False'][index] ?? ''
+  return ''
+}
+
+/**
+ * The answer a written question starts with after a type change. A choice
+ * question's answer is an option INDEX, so it becomes that option's text — the
+ * index itself would print in the marking key as if it were the answer.
+ */
+function writtenAnswer(question) {
+  const value = question.correctAnswer
+  const isChoice = question.type
+    ? CHOICE_TYPES.has(question.type)
+    : Array.isArray(question.options) && question.options.length > 0
+  if (typeof value === 'number' && isChoice) return correctOptionText(question)
+  return answerFieldText(value)
+}
+
+/** The option a written answer names, so switching to and fro keeps the key. */
+function matchingOptionIndex(question) {
+  const want = answerFieldText(question.correctAnswer).trim().toLowerCase()
+  if (!want || !Array.isArray(question.options)) return 0
+  const index = question.options.findIndex(option => optionPlainText(option).trim().toLowerCase() === want)
+  return index === -1 ? 0 : index
+}
+
 /**
  * Build a patch object for a type change on an existing question. Seeds ONLY
  * the type-specific fields that are missing on the question, so existing
@@ -56,23 +111,30 @@ export function patchForTypeChange(question, nextType) {
       if (!Array.isArray(question.options) || question.options.length === 0) {
         patch.options = ['', '', '', '']
       }
-      if (typeof question.correctAnswer !== 'number') {
-        patch.correctAnswer = 0
+      if (typeof question.correctAnswer !== 'number'
+        || (question.type && !CHOICE_TYPES.has(question.type))) {
+        patch.correctAnswer = matchingOptionIndex(question)
       }
       break
 
     case 'short_answer':
     case 'diagram':
+      // Text-answer types: correctAnswer is text, options not used. These two
+      // have a field that can hold a formatted answer, so one is left alone.
+      if (typeof question.correctAnswer !== 'string' && !isRichAnswer(question.correctAnswer)) {
+        patch.correctAnswer = writtenAnswer(question)
+      }
+      break
+
     case 'essay':
-      // Text-answer types: correctAnswer is a string, options not used.
-      if (typeof question.correctAnswer !== 'string') {
-        patch.correctAnswer = String(question.correctAnswer ?? '')
+      if (typeof question.correctAnswer !== 'string' || isRichAnswer(question.correctAnswer)) {
+        patch.correctAnswer = writtenAnswer(question)
       }
       break
 
     case 'numeric':
-      if (typeof question.correctAnswer !== 'string') {
-        patch.correctAnswer = String(question.correctAnswer ?? '')
+      if (typeof question.correctAnswer !== 'string' || isRichAnswer(question.correctAnswer)) {
+        patch.correctAnswer = writtenAnswer(question)
       }
       if (question.numericTolerance == null) patch.numericTolerance = 0
       if (question.numericUnit == null) patch.numericUnit = ''

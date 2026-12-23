@@ -503,5 +503,16 @@ for (const [key, title] of [
   })
 }
 
+test('hints never send a learner to a numbered picture (the reader draws no numbers)', () => {
+  const bad = bundle.notes.filter((n) => /\bpicture \d+/i.test(JSON.stringify(n.blocks))).map((n) => n.title)
+  assert(bad.length === 0, `numbered pictures in: ${bad.join(', ')}`)
+})
+
+test('a quiz never uses the eclipse picture with its answer printed on it', () => {
+  const qs = Object.values(bundle.quizzes).flat()
+  assert(!qs.some((q) => q.image === 'q_solar_eclipse.png'), 'the captioned picture names the answer')
+  assert(existsSync(join(REPO, 'public/notes/q_solar_eclipse_plain.png')), 'missing the picture without its caption')
+})
+
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)
 if (fail > 0) { for (const f of failures) console.error(`\n✖ ${f.name}\n  ${f.e.stack || f.e.message}`); process.exit(1) }

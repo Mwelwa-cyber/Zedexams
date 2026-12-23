@@ -105,7 +105,7 @@ export function subscribeLearnerNotes({ grade, subject }, onChange, onError) {
  * search, which needs a single read rather than a live subscription. Bounded
  * by `limit` (default 200) since it feeds a client-side substring match.
  */
-export async function fetchLearnerNotes({ grade, limit = 200 } = {}) {
+export async function fetchLearnerNotes({ grade, limit = 200, throwOnError = false } = {}) {
   if (!grade) return []
   try {
     const snap = await getDocs(query(
@@ -115,9 +115,13 @@ export async function fetchLearnerNotes({ grade, limit = 200 } = {}) {
       orderBy('publishedAt', 'desc'),
       fsLimit(limit),
     ))
+    // Offline, Firestore answers with whatever is saved on the device. An
+    // empty answer from there is not "this grade has no notes".
+    if (throwOnError && snap.empty && snap.metadata?.fromCache) throw new Error('offline')
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
   } catch (err) {
     console.error('[notes] fetchLearnerNotes error:', err)
+    if (throwOnError) throw err
     return []
   }
 }

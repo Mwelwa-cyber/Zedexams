@@ -59,4 +59,18 @@ describe('noteProgress — resilient reads/writes (no unhandled permission rejec
     await recordNoteOpened('uid1', {})
     expect(setDoc).not.toHaveBeenCalled()
   })
+
+  it('getNoteProgress rejects on a failed read when asked to (strict)', async () => {
+    vi.mocked(getDoc).mockRejectedValueOnce(new Error('offline'))
+    await expect(getNoteProgress('uid1', 'note1', { strict: true })).rejects.toThrow('offline')
+  })
+
+  it('an open whose record could not be read writes no status', async () => {
+    vi.mocked(setDoc).mockResolvedValueOnce(undefined)
+    await recordNoteOpened('uid1', { id: 'note1' }, { unknown: true })
+    const written = vi.mocked(setDoc).mock.calls[0][1]
+    expect(written).toHaveProperty('lastOpenedAt')
+    expect(written).not.toHaveProperty('status')
+    expect(written).not.toHaveProperty('startedAt')
+  })
 })

@@ -23,6 +23,7 @@ vi.mock('../../../hooks/useGenerationGate', () => ({
 vi.mock('../../../utils/teacherLibraryService', () => ({
   attachLibraryToGeneration: vi.fn(() => Promise.resolve()),
   isFreePlanTeacher: () => false,
+  getGeneration: vi.fn(() => Promise.resolve(null)),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/LiveGenerationCanvas', () => ({ default: () => null }))
@@ -93,5 +94,19 @@ describe('SbaSecondaryStudio', () => {
       fireEvent.click(generateButton())
     })
     expect(generateSecondarySbaTask).toHaveBeenCalledTimes(1)
+  })
+
+  it('names a reopened task after the task, not after the form', async () => {
+    const { getGeneration } = await import('../../../utils/teacherLibraryService')
+    const { downloadSbaTaskDocx } = await import('../../../engines/export-engine/sbaTaskToDocx')
+    getGeneration.mockResolvedValue({
+      id: 'gen-9', tool: 'sba_task', status: 'complete',
+      inputs: { form: 'F3', subject: 'french' },
+      output: { header: { title: 'T', taskType: 'Dialogue', grade: 'Form 3', subject: 'French' } },
+    })
+    render(<MemoryRouter initialEntries={['/?gen=gen-9']}><SbaSecondaryStudio /></MemoryRouter>)
+    const button = (await screen.findAllByRole('button', { name: /docx|word/i }))[0]
+    await act(async () => { fireEvent.click(button) })
+    expect(downloadSbaTaskDocx.mock.calls[0][1]).toMatch(/^Form 3 French Language SBA Task/)
   })
 })

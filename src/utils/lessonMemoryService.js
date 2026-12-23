@@ -21,7 +21,7 @@
 
 import {
   collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  onSnapshot, query, where, serverTimestamp,
+  onSnapshot, query, where, serverTimestamp, deleteField,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import {
@@ -39,6 +39,8 @@ import {
  *   uid (required), curriculumType, grade, subject, topic, subtopic,
  *   topicName, topicCode, subtopicName, subtopicCode, competence,
  *   lessonNumber, title, focus, status, teachingStatus, schoolId, generationId
+ *   (`generationId: null` says the lesson was remade but NOT saved: the link to
+ *   the older saved plan is removed. Leave it out to keep the stored link.)
  * @returns {Promise<string|null>}
  */
 export async function saveLessonPlanMemory(input = {}) {
@@ -86,7 +88,9 @@ export async function saveLessonPlanMemory(input = {}) {
       gradeSubjectKey,
       createdAt,
       updatedAt: serverTimestamp(),
-      ...(input.generationId ? { generationId: input.generationId } : {}),
+      ...(input.generationId
+        ? { generationId: input.generationId }
+        : (input.generationId === null ? { generationId: deleteField() } : {})),
     }
     await setDoc(ref, payload, { merge: true })
     return id

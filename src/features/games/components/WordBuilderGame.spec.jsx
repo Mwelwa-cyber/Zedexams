@@ -411,6 +411,34 @@ describe('Spelling — the round', () => {
     expect(screen.queryByText(/lives/i)).toBeNull()
   })
 
+  it('the same wrong guess is one miss, and Enter moves on from the panel', async () => {
+    await startFirstStage()
+    const missed = askedWord()
+    spellSomethingWrong()
+    fireEvent.click(checkButton())
+    expect(checkButton()).toBeDisabled()
+    fireEvent.click(checkButton())
+    // Leaving here must not bring the word back as a first try.
+    await waitFor(() => expect(store?.resume?.missedWords).toEqual([missed]))
+    expect(store.resume.index).toBe(1)
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    await waitFor(() => expect(askedWord()).not.toBe(missed))
+    expect(store.pool[missed].misses).toBe(1)
+  })
+
+  it('retyping a word after its spelling is shown earns nothing', async () => {
+    await startFirstStage()
+    const missed = askedWord()
+    spellSomethingWrong()
+    fireEvent.click(checkButton())
+    fireEvent.click(screen.getByRole('button', { name: /Clear/ }))
+    spell(missed)
+    fireEvent.click(checkButton())
+    expect(screen.getByText(/You got it this time/)).toBeInTheDocument()
+    const names = capture.mock.calls.map((call) => call[0])
+    expect(names).not.toContain('spelling_word_correct_first_try')
+  })
+
   it('no clock ever ends a round — a half-built word is never cut off', async () => {
     vi.useFakeTimers()
     renderGame()
@@ -555,6 +583,10 @@ describe('Spelling — results and persistence', () => {
   /** Play a whole stage, getting every word right first time. */
   async function clearStage() {
     await startFirstStage()
+    await playOn()
+  }
+
+  async function playOn() {
     for (let i = 0; i < 10; i += 1) {
       const word = askedWord()
       if (!word) break
@@ -574,6 +606,19 @@ describe('Spelling — results and persistence', () => {
     await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
     expect(saveScore.mock.calls[0][0].game).toBe(GAME)
   }, 30000)
+
+  it('the second stage of a sitting is saved too', async () => {
+    await clearStage()
+    await screen.findByText('Stage cleared')
+    await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: /Back to the map|map/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /Stage 2, play now/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Start stage 2/ }))
+    await waitFor(() => expect(document.querySelector('.lhx-sp-tiles')).toBeTruthy())
+    await playOn()
+    await screen.findByText('Stage cleared')
+    await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(2))
+  }, 40000)
 
   it('the stage result is written to the record, not just to component state', async () => {
     await clearStage()

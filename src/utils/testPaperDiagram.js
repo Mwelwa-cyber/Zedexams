@@ -22,8 +22,17 @@ import app from '../firebase/config'
 import { messageFromError, messageFromTableError } from './testPaperDiagramErrors'
 
 const functions = getFunctions(app, 'us-central1')
-const redrawCallable = httpsCallable(functions, 'redrawTestPaperDiagram')
-const rebuildTableCallable = httpsCallable(functions, 'rebuildTableFromImage')
+
+// Server has timeoutSeconds: 300 (redraw) and 120 (table); allow a small margin
+// so a slow-but-valid generation completes and a real server error surfaces,
+// rather than the client giving up first (and never letting the server's
+// descriptive error through). Both must reach httpsCallable: without the
+// option the SDK gives up at 70 seconds whatever withTimeout allows.
+const REDRAW_TIMEOUT_MS = 310000
+const REBUILD_TABLE_TIMEOUT_MS = 130000
+
+const redrawCallable = httpsCallable(functions, 'redrawTestPaperDiagram', { timeout: REDRAW_TIMEOUT_MS })
+const rebuildTableCallable = httpsCallable(functions, 'rebuildTableFromImage', { timeout: REBUILD_TABLE_TIMEOUT_MS })
 const analyzeLayoutCallable = httpsCallable(functions, 'analyzePaperLayout')
 
 // The product handling options, mirrored client-side so the review UI can render
@@ -39,11 +48,6 @@ export const DIAGRAM_HANDLING_OPTIONS = [
   { id: 'replace', label: 'Replace with a better educational diagram', generates: true },
   { id: 'remove', label: 'Remove diagram and leave blank space', generates: false },
 ]
-
-// Server has timeoutSeconds: 300; allow a small margin so a slow-but-valid
-// generation completes and a real server error surfaces, rather than the client
-// giving up first (and never letting the server's descriptive error through).
-const REDRAW_TIMEOUT_MS = 310000
 
 function withTimeout(promise, ms) {
   return new Promise((resolve, reject) => {
@@ -114,7 +118,7 @@ export async function rebuildTableFromImage({ detected, context, imageUrl } = {}
   try {
     const result = await withTimeout(
       rebuildTableCallable({ detected, context, imageUrl }),
-      130000,
+      REBUILD_TABLE_TIMEOUT_MS,
     )
     return result?.data || {}
   } catch (error) {

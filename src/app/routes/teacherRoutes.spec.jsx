@@ -202,6 +202,34 @@ describe('every teacher route renders inside TeacherLayout', () => {
     ])
   })
 
+  /* The plan gate used to wrap the availability check, so a Free teacher was
+     sold a plan for a studio nobody can open any more. */
+  it.each(removedShellRoutes.map((r) => [r.path, r]))(
+    '%s sends a Free teacher to the tools list, not to a plan offer',
+    async (path, route) => {
+      const profile = auth.userProfile
+      Object.assign(auth, { userProfile: { ...profile, teacherPlan: 'free' } })
+      try {
+        render(
+          <HelmetProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Suspense fallback={null}>
+                <Routes>
+                  <Route path={path} element={route.element} />
+                  <Route path="/teacher" element={<div data-testid="tools-list" />} />
+                </Routes>
+              </Suspense>
+            </MemoryRouter>
+          </HelmetProvider>,
+        )
+        expect(await screen.findByTestId('tools-list', {}, { timeout: SHELL_LOAD_TIMEOUT_MS })).toBeInTheDocument()
+      } finally {
+        Object.assign(auth, { userProfile: profile })
+        cleanup()
+      }
+    },
+  )
+
   it('every route path is unique', () => {
     const paths = TEACHER_ROUTES.map((r) => r.path)
     expect(new Set(paths).size).toBe(paths.length)

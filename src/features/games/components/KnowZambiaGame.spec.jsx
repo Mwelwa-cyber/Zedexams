@@ -145,9 +145,10 @@ describe('KnowZambiaGame', () => {
       expect(screen.getByText(/placed 10 of the ten provinces/i)).toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
       const saved = saveScore.mock.calls[0][0]
-      // Ten placements, each 20 × a combo that climbs from 1.
-      expect(saved.score).toBe(20 * (1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10))
-      expect(saved.correct).toBe(10)
+      // Ten placements, each 20 × a combo that climbs from 1, is 1100 — saved
+      // at the 1000 the rules accept, or the round would be refused and lost.
+      expect(saved.score).toBe(1000)
+      expect(saved).toMatchObject({ correct: 10, wrong: 0, accuracy: 100, bestStreak: 10 })
     } finally {
       vi.useRealTimers()
     }

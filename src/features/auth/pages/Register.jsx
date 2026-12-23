@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
@@ -31,6 +31,7 @@ import {
   clearSignupFlow,
   lockAgeAnswer,
   readLockedAgeAnswer,
+  readLockedAgeSource,
   readSignupFlow,
   writeSignupFlow,
 } from '../../../utils/signupOnboarding'
@@ -110,7 +111,7 @@ function releaseAgeLockForNextLearner() {
 }
 
 export default function Register() {
-  const { register, loginWithGoogle, ensureUserProfile } = useAuth()
+  const { register, loginWithGoogle, ensureUserProfile, authReady, currentUser } = useAuth()
   const navigate     = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   // Audit C7 — capture ?ref= once on mount and stash in localStorage.
@@ -152,6 +153,18 @@ export default function Register() {
   //   guardianChannel — whatsapp or email, so a resend goes the same way the
   //                     first message did
   const [flow, setFlow] = useState(() => readSignupFlow())
+  // A stored flow whose account already exists belongs to whoever made it. With
+  // nobody signed in, that person has left: the next one starts at the
+  // beginning, not on somebody else's guardian screen. Judged once, on the
+  // flow as it was restored, never on an account this visit is creating.
+  const restoredAccountRef = useRef(flow.accountCreated === true)
+  useEffect(() => {
+    if (!restoredAccountRef.current || !authReady) return
+    restoredAccountRef.current = false
+    if (currentUser) return
+    clearSignupFlow()
+    setFlow({})
+  }, [authReady, currentUser])
   const [lockedDob, setLockedDob] = useState(() => readLockedAgeAnswer())
   const [showPw, setShowPw]           = useState(false)
   const [loading, setLoading]         = useState(false)
@@ -245,7 +258,7 @@ export default function Register() {
     // Hold this device to its first answer. lockAgeAnswer ignores a second
     // call while the first is fresh, so backing out and returning re-shows
     // this date rather than accepting a new one.
-    lockAgeAnswer(dob)
+    lockAgeAnswer(dob, dobSource)
     setLockedDob(readLockedAgeAnswer())
     // `dobSource` travels with the date because a derived date and a typed
     // one are not the same evidence — support needs to be able to tell a
@@ -548,7 +561,11 @@ export default function Register() {
             Before any sign-up method, on its own, with a locked first answer
             if this device already gave one today. */}
         {step === STEP.AGE && (
-          <AgeGateStep onAnswer={handleAgeAnswer} lockedDob={lockedDob} />
+          <AgeGateStep
+            onAnswer={handleAgeAnswer}
+            lockedDob={lockedDob}
+            lockedDobSource={readLockedAgeSource()}
+          />
         )}
 
         {/* ── Step: guardian hand-off (minors only, account already made) ─ */}
@@ -669,8 +686,8 @@ export default function Register() {
             className="rounded-radius-md border border-emerald-200 bg-emerald-50 px-3 py-2 mb-3 text-xs text-emerald-900"
             role="status"
           >
-            🎁 Joining with referral code <strong className="font-mono">{referralCode}</strong> — both
-            you and the friend who invited you get a free month of Pro after signup.
+            🎁 Joining with referral code <strong className="font-mono">{referralCode}</strong> — when
+            you go Pro, you and the friend who invited you both get a free month.
           </div>
         )}
 

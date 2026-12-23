@@ -28,12 +28,15 @@ function AnswersPanel({ answers }) {
   )
 }
 
-export default function PowerPointViewerPlayer({ lesson }) {
+// The position (index, complete, answers open) belongs to LessonPlayer, which
+// saves and resumes it for every kind of lesson.
+export default function PowerPointViewerPlayer({
+  lesson, preview = false, index, complete, showAnswers,
+  onNext, onPrevious, onReplay, onFinish, onShowAnswers,
+}) {
   const navigate = useNavigate()
   const deckRef = useRef(null)
-  const [index, setIndex] = useState(0)
-  const [complete, setComplete] = useState(false)
-  const [showAnswers, setShowAnswers] = useState(false)
+  const backTo = preview ? '/teacher/lessons' : '/lessons'
   const [embedLoaded, setEmbedLoaded] = useState(false)
 
   const slides = useMemo(() => {
@@ -49,31 +52,6 @@ export default function PowerPointViewerPlayer({ lesson }) {
   const officeEmbedUrl = sourceUrl
     ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(sourceUrl)}`
     : ''
-
-  function goNext() {
-    setShowAnswers(false)
-    if (complete) return
-    if (index >= slides.length - 1) {
-      setComplete(true)
-      return
-    }
-    setIndex(current => Math.min(slides.length - 1, current + 1))
-  }
-
-  function goPrevious() {
-    setShowAnswers(false)
-    if (complete) {
-      setComplete(false)
-      return
-    }
-    setIndex(current => Math.max(0, current - 1))
-  }
-
-  function replay() {
-    setIndex(0)
-    setComplete(false)
-    setShowAnswers(false)
-  }
 
   async function toggleFullscreen() {
     try {
@@ -93,7 +71,7 @@ export default function PowerPointViewerPlayer({ lesson }) {
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <button onClick={() => navigate('/lessons')} className="mb-2 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-black text-gray-600">
+              <button onClick={() => navigate(backTo)} className="mb-2 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-black text-gray-600">
                 Back to Lessons
               </button>
               <h1 className="text-2xl font-black text-gray-900">{lesson.title}</h1>
@@ -115,11 +93,9 @@ export default function PowerPointViewerPlayer({ lesson }) {
             {complete ? (
               <LessonCompleteScreen
                 lesson={lesson}
-                onReplay={() => {
-                  setComplete(false)
-                  setShowAnswers(false)
-                }}
-                onCheckAnswers={() => setShowAnswers(true)}
+                preview={preview}
+                onReplay={onReplay}
+                onCheckAnswers={onShowAnswers}
               />
             ) : (
               <div className="overflow-hidden rounded-3xl bg-black">
@@ -148,7 +124,7 @@ export default function PowerPointViewerPlayer({ lesson }) {
               <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-black text-sky-700">
                 Original PowerPoint
               </span>
-              <button onClick={() => setComplete(true)} className="rounded-xl bg-sky-600 px-5 py-2 text-sm font-black text-white">
+              <button onClick={onFinish} className="rounded-xl bg-sky-600 px-5 py-2 text-sm font-black text-white">
                 Finish Lesson
               </button>
             </div>
@@ -174,7 +150,7 @@ export default function PowerPointViewerPlayer({ lesson }) {
                 Open Original File
               </a>
             )}
-            <Link to="/lessons" className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-black text-gray-700">
+            <Link to={backTo} className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-black text-gray-700">
               Back to Lessons
             </Link>
           </div>
@@ -188,7 +164,7 @@ export default function PowerPointViewerPlayer({ lesson }) {
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <button onClick={() => navigate('/lessons')} className="mb-2 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-black text-gray-600">
+            <button onClick={() => navigate(backTo)} className="mb-2 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-black text-gray-600">
               Back to Lessons
             </button>
             <h1 className="text-2xl font-black text-gray-900">{lesson.title}</h1>
@@ -212,8 +188,9 @@ export default function PowerPointViewerPlayer({ lesson }) {
           {complete ? (
             <LessonCompleteScreen
               lesson={lesson}
-              onReplay={replay}
-              onCheckAnswers={() => setShowAnswers(true)}
+              preview={preview}
+              onReplay={onReplay}
+              onCheckAnswers={onShowAnswers}
             />
           ) : (
             <div className="flex min-h-[360px] items-center justify-center rounded-3xl bg-black p-2 sm:min-h-[520px]">
@@ -226,13 +203,13 @@ export default function PowerPointViewerPlayer({ lesson }) {
           )}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3">
-            <button onClick={goPrevious} disabled={!complete && index === 0} className="rounded-xl border-2 border-gray-200 px-4 py-2 text-sm font-black text-gray-700 disabled:opacity-40">
+            <button onClick={onPrevious} disabled={!complete && index === 0} className="rounded-xl border-2 border-gray-200 px-4 py-2 text-sm font-black text-gray-700 disabled:opacity-40">
               Previous
             </button>
             <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-black text-gray-600">
               Presentation Mode
             </span>
-            <button onClick={goNext} className="rounded-xl bg-sky-600 px-5 py-2 text-sm font-black text-white">
+            <button onClick={onNext} className="rounded-xl bg-sky-600 px-5 py-2 text-sm font-black text-white">
               {index >= slides.length - 1 && !complete ? 'Finish Lesson' : 'Next'}
             </button>
           </div>

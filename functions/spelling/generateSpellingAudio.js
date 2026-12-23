@@ -39,6 +39,7 @@ const {getUserRole, isAdminRole} = require("./../aiService");
 const {
   MAX_BATCH,
   planAudioBatch,
+  linkStoredAudio,
   batchCharacters,
 } = require("./spellingAudioCore");
 
@@ -97,11 +98,15 @@ exports.generateSpellingAudioHandler = async (request) => {
     // to page through for a batch of 25.
     const candidates = planAudioBatch({words, existing: new Set(), force: true});
     const existing = new Set();
+    // Paths really SEEN in the bucket, as opposed to skipped because the check
+    // itself failed — only these may be linked to a record below.
+    const confirmed = new Set();
     if (!force) {
       const checks = await Promise.all(
         candidates.todo.map(async (item) => {
           try {
             const [exists] = await bucket.file(item.path).exists();
+            if (exists) confirmed.add(item.path);
             return exists ? item.path : null;
           } catch {
             // An unreadable bucket must not be read as "nothing is voiced",
@@ -114,14 +119,35 @@ exports.generateSpellingAudioHandler = async (request) => {
       for (const path of checks) if (path) existing.add(path);
     }
 
-    const {todo, skipped, overflow} = planAudioBatch({words, existing, force});
+    const {todo, skipped: passedOver, overflow} = planAudioBatch({words, existing, force});
 
     const {synthesizeVoice} = require("./../ttsSynthesis");
     const {recordAiTtsUsage} = require("./../aiCostTracking");
 
     const voiced = [];
     const failed = [];
+    const skipped = [];
     const db = getFirestore();
+
+    // A word whose recording is stored but whose record has no link: write the
+    // link, buy nothing. Reported as voiced (`linked`), because it now plays.
+    for (const {id, path, word, reason} of passedOver) {
+      let url = null;
+      if (id && confirmed.has(path)) {
+        try {
+          url = await linkStoredAudio({
+            db, id, path, file: bucket.file(path),
+            urlFor: (p) => publicUrlFor(bucket.name, p), now: () => Date.now(),
+          });
+        } catch (err) {
+          console.error("[generateSpellingAudio] link", err?.message || err);
+          failed.push({word, error: "Already recorded, but the record could not be updated."});
+          continue;
+        }
+      }
+      if (url) voiced.push({id, word, url, linked: true});
+      else skipped.push({word, reason});
+    }
 
     for (const item of todo) {
       let result;
@@ -175,8 +201,8 @@ exports.generateSpellingAudioHandler = async (request) => {
           }, {merge: true});
         } catch (err) {
           // The object IS stored — the spend happened and is not lost. Report
-          // the record as unstamped rather than as unvoiced, so a retry
-          // skips the synthesis and only redoes the write.
+          // the record as unstamped rather than as unvoiced; a retry skips
+          // the synthesis and only redoes the write (linkStoredAudio).
           console.error("[generateSpellingAudio] stamp", err?.message || err);
           failed.push({word: item.word, error: "Voiced, but the record could not be updated."});
           continue;

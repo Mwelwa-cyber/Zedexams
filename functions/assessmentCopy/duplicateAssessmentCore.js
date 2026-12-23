@@ -70,6 +70,49 @@ function planBlobCopies(assessment, questions, bucketName) {
   return [...byUrl.entries()].map(([url, path]) => ({url, path}));
 }
 
+// Folders storage.rules lets any teacher read, so copying from them hands over
+// nothing new. The per-user ones below are readable by their owner only.
+const SHARED_IMAGE_PREFIXES = ["picture-bank/", "quiz-images/", "visual-studio/",
+  "lesson-images/", "lesson-files/", "lesson-presentations/", "papers/"];
+const OWN_IMAGE_PREFIXES = ["assessment-images/", "user-branding/"];
+
+/** The download token a Firebase URL carries, or "". */
+function urlToken(url) {
+  const m = /[?&]token=([^&#]+)/.exec(String(url || ""));
+  if (!m) return "";
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return "";
+  }
+}
+
+function isImageObject(path, meta) {
+  const type = String((meta && meta.contentType) || "").toLowerCase();
+  if (type && type !== "application/octet-stream") return type.startsWith("image/");
+  return /\.(png|jpe?g|webp|gif|svg)$/i.test(String(path));
+}
+
+/**
+ * May this object be copied for `ownerUid`? The copy is made with the admin SDK
+ * and comes back with a public link, and the URL is whatever the question's
+ * author wrote, so without this a teacher could name any file in the bucket —
+ * an invoice, an admin's upload, a colleague's picture — and be handed it.
+ *
+ * Yes when it is a picture AND they could already open it: it is in a folder
+ * they may read, or the URL carries the file's own download token (which is how
+ * a bank picture, or one an admin generated, reaches a teacher's paper).
+ */
+function mayCopyObject({url, path, meta, ownerUid}) {
+  if (!isImageObject(path, meta)) return false;
+  if (SHARED_IMAGE_PREFIXES.some((p) => path.startsWith(p))) return true;
+  if (ownerUid && OWN_IMAGE_PREFIXES.some((p) => path.startsWith(`${p}${ownerUid}/`))) return true;
+  const token = urlToken(url);
+  const custom = (meta && meta.metadata) || {};
+  const tokens = String(custom.firebaseStorageDownloadTokens || "").split(",").filter(Boolean);
+  return Boolean(token) && tokens.includes(token);
+}
+
 /** Destination path for the n-th copied blob. Keeps the original file name. */
 function destinationPath(uid, newAssessmentId, index, srcPath) {
   const base = String(srcPath).split("/").pop() || "image";
@@ -151,6 +194,7 @@ module.exports = {
   copyTitle,
   questionImageUrls,
   planBlobCopies,
+  mayCopyObject,
   destinationPath,
   downloadUrl,
   rewriteQuestion,

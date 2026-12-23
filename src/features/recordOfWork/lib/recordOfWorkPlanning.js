@@ -13,6 +13,7 @@
 // Run tests: npm run test:record-of-work-planning
 
 import { normSubject, normGrade, termNumberOf } from '../../../utils/prepareThisWeek.js'
+import { weekHasVariance } from './recordOfWorkVariance.js'
 
 function toMs(t) {
   if (!t) return 0
@@ -141,7 +142,8 @@ export function recordWeekHasContent(w) {
     String(w.subtopic || '').trim() ||
     (Array.isArray(w.workDone) && w.workDone.length) ||
     String(w.coverage || '').trim() ||
-    String(w.remarks || '').trim(),
+    String(w.remarks || '').trim() ||
+    weekHasVariance(w),
   )
 }
 
@@ -154,32 +156,40 @@ export function recordWeekHasContent(w) {
  *
  * Seeding NEVER overwrites teacher content: an `existingWeeks` row with any
  * content keeps every teacher value; only its blank topic/subtopic/weekEnding
- * are filled in.
+ * are filled in. A second filled row for the same week is kept beside the first,
+ * and a filled row that matches no calendar week (week 14 of a 13-week term,
+ * "3-4") is kept at the end — no typed week is ever dropped.
  *
  * @param termWeeks     getTermWeeks() → [{ weekNumber, ending, endingLabel }]
  * @param plannedByWeek plannedLessonsForTerm() result
  * @param existingWeeks the studio's current week rows (may hold typed work)
  */
 export function buildRecordWeeksFromCalendar({ termWeeks = [], plannedByWeek = new Map(), existingWeeks = [] } = {}) {
-  const existingByWeek = new Map(
-    (Array.isArray(existingWeeks) ? existingWeeks : [])
-      .filter((w) => recordWeekHasContent(w))
-      .map((w) => [Number(w.week), w]),
-  )
-  return (Array.isArray(termWeeks) ? termWeeks : []).map((w) => {
+  const calendarWeeks = Array.isArray(termWeeks) ? termWeeks : []
+  const calendarNumbers = new Set(calendarWeeks.map((w) => w.weekNumber))
+  const existingByWeek = new Map() // week number → every filled row for it
+  const outsideTerm = []
+  for (const row of Array.isArray(existingWeeks) ? existingWeeks : []) {
+    if (!recordWeekHasContent(row)) continue
+    const n = Number(row.week)
+    if (!calendarNumbers.has(n)) outsideTerm.push(row)
+    else if (existingByWeek.has(n)) existingByWeek.get(n).push(row)
+    else existingByWeek.set(n, [row])
+  }
+  const rows = calendarWeeks.flatMap((w) => {
     const planned = plannedByWeek instanceof Map ? plannedByWeek.get(w.weekNumber) : null
-    const existing = existingByWeek.get(w.weekNumber)
+    const [existing, ...sameWeek] = existingByWeek.get(w.weekNumber) || []
     if (existing) {
       // Teacher-entered content wins; fill only the blanks.
       const topicFromPlan = !String(existing.topic || '').trim() && planned?.topic
-      return {
+      return [{
         ...existing,
         week: String(w.weekNumber),
         weekEnding: String(existing.weekEnding || '').trim() || w.endingLabel || w.ending || '',
         topic: String(existing.topic || '').trim() || (planned ? planned.topic : ''),
         subtopic: String(existing.subtopic || '').trim() || (planned ? planned.subtopic : ''),
         ...(topicFromPlan && planned.sourceLessonPlanId ? { sourceLessonPlanId: planned.sourceLessonPlanId } : {}),
-      }
+      }, ...sameWeek]
     }
     return {
       week: String(w.weekNumber),
@@ -192,6 +202,7 @@ export function buildRecordWeeksFromCalendar({ termWeeks = [], plannedByWeek = n
       ...(planned?.topic && planned.sourceLessonPlanId ? { sourceLessonPlanId: planned.sourceLessonPlanId } : {}),
     }
   })
+  return [...rows, ...outsideTerm]
 }
 
 /**
@@ -206,14 +217,12 @@ export function buildRecordOfWorkFromPlan({
 } = {}) {
   const plannedByWeek = plannedLessonsForTerm(generations, { grade, subject, termNumber, academicYear })
   const weeks = buildRecordWeeksFromCalendar({ termWeeks, plannedByWeek, existingWeeks })
-  const preservedWeeks = new Set(
-    (Array.isArray(existingWeeks) ? existingWeeks : [])
-      .filter((w) => recordWeekHasContent(w))
-      .map((w) => Number(w.week)),
-  )
-  const plannedCount = weeks.filter((w) => w.topic && !preservedWeeks.has(Number(w.week))).length
+  // Every filled row survives the build, so this counts rows, not week numbers.
+  const kept = (Array.isArray(existingWeeks) ? existingWeeks : []).filter((w) => recordWeekHasContent(w))
+  const preservedWeeks = new Set(kept.map((w) => Number(w.week)))
+  const plannedCount = weeks.filter((w) => w.topic && !kept.includes(w) && !preservedWeeks.has(Number(w.week))).length
   const conflictWeeks = [...plannedByWeek.values()].filter((p) => p.conflict).map((p) => p.week).sort((a, b) => a - b)
-  return { weeks, plannedCount, preservedCount: preservedWeeks.size, conflictWeeks }
+  return { weeks, plannedCount, preservedCount: kept.length, conflictWeeks }
 }
 
 /**

@@ -10,12 +10,30 @@
  *   • mount    — one "opened / in-progress" write
  *   • complete — one "completed" write
  *   • leave    — one final-position write (unmount / tab hidden)
+ *
+ * A finished lesson stays finished. Opening it again on another phone, or
+ * replaying it and leaving half way, only updates `lastOpenedAt` — so the
+ * stored record is read once before anything is written.
  */
 import { useEffect, useRef } from 'react'
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 
 const idFor = (uid, lessonId) => `${uid}_${lessonId}`
+
+/**
+ * Whether the stored record already says completed. null = could not be read
+ * (offline, nothing cached): the position is then left alone rather than risk
+ * taking a finished lesson back.
+ */
+async function readCompleted(uid, lesson) {
+  try {
+    const snap = await getDoc(doc(db, 'noteProgress', idFor(uid, lesson.id)))
+    return snap.exists() && snap.data()?.status === 'completed'
+  } catch {
+    return null
+  }
+}
 
 function write(uid, lesson, patch) {
   if (!uid || !lesson?.id) return
@@ -45,27 +63,33 @@ export default function useLessonResume({ uid, lesson, index, slideCount, comple
   // Latest position in a ref so leave-writes never re-run the effect.
   const posRef = useRef({ index: 0, slideCount: 0, complete: false })
   posRef.current = { index, slideCount, complete }
+  // The lesson finished in this session, by id.
+  const finishedId = useRef(null)
 
   useEffect(() => {
     if (!uid || !lesson?.id) return undefined
+    const stored = readCompleted(uid, lesson)
 
     const percentNow = () => {
-      const { index: i, slideCount: n, complete: done } = posRef.current
-      if (done) return 100
+      const { index: i, slideCount: n } = posRef.current
       if (!n) return 0
       // Cap below 100 — only the explicit completion screen counts as done.
       return Math.min(99, Math.round(((i + 1) / n) * 100))
     }
 
-    write(uid, lesson, { lastOpenedAt: serverTimestamp(), status: 'in-progress' })
+    stored.then((completed) => {
+      const mayMove = completed === false && finishedId.current !== lesson.id
+      write(uid, lesson, { lastOpenedAt: serverTimestamp(), ...(mayMove ? { status: 'in-progress' } : {}) })
+    }).catch(() => {})
 
     const flush = () => {
-      const done = posRef.current.complete
-      write(uid, lesson, {
-        percent: percentNow(),
-        status: done ? 'completed' : 'in-progress',
-        ...(done ? { completedAt: serverTimestamp() } : {}),
-      })
+      // Finishing has its own write below; here only an unfinished position.
+      if (posRef.current.complete || finishedId.current === lesson.id) return
+      const percent = percentNow()
+      stored.then((completed) => {
+        if (completed !== false || finishedId.current === lesson.id) return
+        write(uid, lesson, { percent, status: 'in-progress' })
+      }).catch(() => {})
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush()
@@ -78,10 +102,9 @@ export default function useLessonResume({ uid, lesson, index, slideCount, comple
   }, [uid, lesson])
 
   // One extra write at the moment of completion (don't wait for leave).
-  const wasComplete = useRef(false)
   useEffect(() => {
-    if (complete && !wasComplete.current && uid && lesson?.id) {
-      wasComplete.current = true
+    if (complete && uid && lesson?.id && finishedId.current !== lesson.id) {
+      finishedId.current = lesson.id
       write(uid, lesson, { percent: 100, status: 'completed', completedAt: serverTimestamp() })
     }
   }, [complete, uid, lesson])

@@ -62,6 +62,12 @@ test("reordering questions changes the hash", () => {
   assert.notStrictEqual(computeSourceHash(baseAssessment, baseQuestions), computeSourceHash(baseAssessment, reordered));
 });
 
+test("moving a question to another section changes the hash", () => {
+  const qs = [{order: 1, text: "a", marks: 1, partId: "A"}, {order: 2, text: "b", marks: 1, partId: "A"}];
+  const moved = [qs[0], {...qs[1], partId: "B"}];
+  assert.notStrictEqual(computeSourceHash({id: "x"}, qs), computeSourceHash({id: "x"}, moved));
+});
+
 test("changing the header (school name) changes the hash", () => {
   assert.notStrictEqual(
     computeSourceHash(baseAssessment, baseQuestions),

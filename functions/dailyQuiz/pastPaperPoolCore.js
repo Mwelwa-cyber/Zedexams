@@ -163,7 +163,8 @@ function wireText(value) {
 
 /** A stored MCQ key as an option index, or null when it is not one. */
 function keyIndex(correctAnswer, optionCount) {
-  if (correctAnswer === "" || correctAnswer === null || correctAnswer === undefined) return null;
+  if (typeof correctAnswer !== "number" && typeof correctAnswer !== "string") return null;
+  if (typeof correctAnswer === "string" && !correctAnswer.trim()) return null;
   const n = Number(correctAnswer);
   if (!Number.isInteger(n) || n < 0 || n >= optionCount) return null;
   return n;
@@ -269,6 +270,20 @@ function undrawableReason(question) {
   return null;
 }
 
+/** Question types a learner answers by tapping one option, as the bank spells them. */
+const TAPPABLE_TYPES = new Set([
+  "mcq", "multiple_choice", "tf", "true_false", "truefalse", "true-false",
+]);
+
+/** Why a learner could not answer this by tapping an option, or null when they can. */
+function unanswerableReason(q) {
+  const options = Array.isArray(q.options) ? q.options : [];
+  if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) return "option_count";
+  if (!options.every(hasContent)) return "blank_option";
+  if (keyIndex(q.correctAnswer, options.length) === null) return "no_key";
+  return null;
+}
+
 /**
  * May this past-paper question be served in the daily runner?
  *
@@ -282,32 +297,29 @@ function dailyEligibility(question) {
   if (q.requiresReview === true) return {ok: false, reason: "needs_review"};
   if (!hasContent(stemOf(q))) return {ok: false, reason: "no_stem"};
 
-  const options = Array.isArray(q.options) ? q.options : [];
-  if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) {
-    return {ok: false, reason: "option_count"};
-  }
-  if (!options.every(hasContent)) return {ok: false, reason: "blank_option"};
-  if (keyIndex(q.correctAnswer, options.length) === null) return {ok: false, reason: "no_key"};
-
-  const reason = undrawableReason(q);
+  const reason = unanswerableReason(q) || undrawableReason(q);
   return reason ? {ok: false, reason} : {ok: true};
 }
 
 /**
  * May this approved BANK row be served in the daily runner?
  *
- * Only the drawing rules apply here — the bank's own approval decides the
- * rest, as it did before. `row` is the Firestore doc (its `hasDiagram` is the
+ * The bank also approves short-answer, fill-in and other written questions.
+ * The runner only offers lettered options to tap, so a row must be a multiple
+ * choice or true/false question whose options and key it can use; anything
+ * else reaches a learner as a question with nothing to press. `row` is the Firestore doc (its `hasDiagram` is the
  * capture-time flag), `question` the parsed JSON `data`. A row whose data will
  * not parse is refused: the loaders would drop it later anyway.
  */
 function bankRowEligibility(row, question) {
   if (!question || typeof question !== "object") return {ok: false, reason: "unreadable"};
+  if (!TAPPABLE_TYPES.has(String(question.type || "mcq"))) return {ok: false, reason: "not_mcq"};
+  if (!hasContent(stemOf(question))) return {ok: false, reason: "no_stem"};
   if (row && row.hasDiagram === true) return {ok: false, reason: "image"};
   if (Array.isArray(question.diagramLabels) && question.diagramLabels.length) {
     return {ok: false, reason: "image"};
   }
-  const reason = undrawableReason(question);
+  const reason = undrawableReason(question) || unanswerableReason(question);
   return reason ? {ok: false, reason} : {ok: true};
 }
 

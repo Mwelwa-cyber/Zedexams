@@ -434,6 +434,28 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     }
   }
 
+  // The A / B / C / D keys, for a learner on a laptop. The letter is the one
+  // the card DRAWS beside the option, and it goes through `pick()`, so it has
+  // the same guards as a tap. No dependency list: the handler reads the
+  // question on screen, so it is replaced whenever that is.
+  useEffect(() => {
+    if (phase !== 'playing' || picked !== null) return undefined
+    const onKey = (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.defaultPrevented) return
+      // Typing in the report form, or an open menu or dialog, is not an answer.
+      const tag = event.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (document.querySelector('[aria-modal="true"]')) return
+      const at = ['a', 'b', 'c', 'd'].indexOf(String(event.key).toLowerCase())
+      const order = optionDisplayOrder((currentQuestion().options || []).length, roundSalt + questionNo * 7919)
+      if (at < 0 || at >= order.length) return
+      event.preventDefault()
+      pick(order[at])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   async function finish(endedBy = 'set_complete') {
     if (finishingRef.current) return
     finishingRef.current = true

@@ -21,6 +21,7 @@ import {
 import { buildTermWeeks } from '../../lib/registerWeeksCore'
 import { classDisplayName } from '../../../../shared/schemas/classRegister'
 import { saveAttendanceTermSettings, setAttendanceTermState } from '../../services/attendanceService'
+import { validateRegisterHook } from '../../lib/registerValidationCore'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 import Chip from '../../../../shared/components/Chip'
@@ -89,7 +90,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
     termSelection,
     uid,
     onConflict: ({ date, learnerIds }) => {
-      toast.info(`Another teacher edited ${learnerIds.length} learner${learnerIds.length === 1 ? '' : 's'} on ${formatDateLong(date)} — both sets of changes were kept, latest tap wins.`)
+      toast.info(`Another teacher also changed ${learnerIds.length} learner${learnerIds.length === 1 ? '' : 's'} on ${formatDateLong(date)}. Your marks for that day are not saved yet. Choose which to keep in Mark Attendance.`)
     },
   })
   const {
@@ -134,6 +135,17 @@ export default function AttendanceWorkspace({ register, termSelection }) {
       setReopenOpen(false)
       setReopenReason('')
     }
+  }
+
+  /** The header's Finalise runs the same checks as Term Summary. When one of
+      them blocks, open the list that says what to fix. */
+  function askToFinalise() {
+    if (validateRegisterHook(registerHook).canFinalise) {
+      setFinaliseConfirm(true)
+      return
+    }
+    setSection('summary')
+    toast.error('This register is not ready to finalise. See what to fix under "Before you finalise".')
   }
 
   async function saveCustomDates(e) {
@@ -245,7 +257,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {termState === 'draft' && (
-            <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setFinaliseConfirm(true)}
+            <Button type="button" size="sm" variant="secondary" loading={stateBusy} disabled={!hydrated} onClick={askToFinalise}
               className="min-h-[44px]">
               Finalise term register
             </Button>

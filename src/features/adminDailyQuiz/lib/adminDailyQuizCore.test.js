@@ -7,7 +7,7 @@
  * which is worse than reporting nothing.
  */
 import assert from 'node:assert/strict'
-import { runStatusChip, describeSwapState, formatRelaxed, skippedBankCount, formatSkipped } from './adminDailyQuizCore.js'
+import { buildTomorrowNotice, runStatusChip, describeSwapState, formatRelaxed, skippedBankCount, formatSkipped } from './adminDailyQuizCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -125,6 +125,17 @@ test('bank questions the quiz cannot draw are counted and named in plain words',
   assert.match(words, /3 have a picture/)
   assert.ok(!/figure_reference/.test(words), 'no machine keys')
   assert.match(formatSkipped({newReason: 2}), /2 newReason/)
+})
+
+// ── build tomorrow ───────────────────────────────────────────────────
+
+test('building tomorrow names a failed grade even though the call succeeded', () => {
+  assert.match(buildTomorrowNotice([{ grade: '7', ok: false, error: 'x' }]), /could not be built for Grade 7/)
+})
+test('building tomorrow tells built, thin and already built apart', () => {
+  assert.match(buildTomorrowNotice([{ grade: '7', ok: true, created: true, status: 'ok' }]), /is built/)
+  assert.match(buildTomorrowNotice([{ grade: '7', ok: true, created: true, status: 'thin' }]), /practice set/)
+  assert.match(buildTomorrowNotice([{ grade: '7', ok: true, created: false, status: 'ok' }]), /already built/)
 })
 
 if (failures) {

@@ -15,7 +15,8 @@ vi.mock('./offlineStore.js', () => ({
   deleteEntries: vi.fn(async () => {}),
 }))
 
-const { getOrFetch } = await import('./contentCache.js')
+const { getOrFetch, downloadForOffline } = await import('./contentCache.js')
+const { putContent } = await import('./offlineStore.js')
 
 const OLD = { id: 'n1', title: '2.1 Diseases', blocks: [{ type: 'paragraph', text: 'old' }] }
 const NEW = { id: 'n1', title: '2.1 Diseases', noteFormat: 'study', blocks: [{ type: 'keypoints', items: ['new'] }] }
@@ -65,5 +66,24 @@ describe('getOrFetch', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(onFresh).not.toHaveBeenCalled()
     expect(store.get('note:n1').payload).toEqual(OLD)
+  })
+})
+
+describe('downloadForOffline', () => {
+  const save = (fetcher) => downloadForOffline({ type: 'note', id: 'n1', fetcher })
+
+  it('stores the note pinned', async () => {
+    await save(async () => NEW)
+    expect(store.get('note:n1').entry.pinned).toBe(true)
+  })
+
+  it('throws when the device refuses the write, so nothing says "Saved"', async () => {
+    putContent.mockImplementationOnce(async () => ({ ok: false, reason: 'QuotaExceededError' }))
+    await expect(save(async () => NEW)).rejects.toThrow('QuotaExceededError')
+  })
+
+  it('throws, and stores nothing, when no note came back', async () => {
+    await expect(save(async () => null)).rejects.toThrow()
+    expect(store.size).toBe(0)
   })
 })

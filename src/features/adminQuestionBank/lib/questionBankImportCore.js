@@ -90,3 +90,57 @@ export function lookupGradeClient(index, subject, topic) {
   if (grades.size === 1) return { grade: [...grades][0], ambiguous: false }
   return { grade: null, ambiguous: true }
 }
+
+/** The placeholder the Past Paper Studio puts in a quiz's `topic`. Not a topic. */
+const PLACEHOLDER_TOPICS = new Set(['past paper', 'past-paper', 'past_paper'])
+
+/**
+ * The topic to grade a question by: its own, then its quiz's (or bank row's).
+ * The question's own comes first because a past-paper quiz covers the whole
+ * subject and carries only the placeholder.
+ */
+export function candidateTopic(question, parent) {
+  for (const value of [question?.topic, parent?.topic]) {
+    const topic = String(value ?? '').trim()
+    if (topic && !PLACEHOLDER_TOPICS.has(topic.toLowerCase())) return topic
+  }
+  return ''
+}
+
+/** The grade callable allows 6 calls a minute, so batches start this far apart. */
+export const GRADE_CALL_GAP_MS = 10_500
+/** How long to wait, and how many times to try again, when it is still too soon. */
+export const GRADE_RETRY_WAIT_MS = 30_000
+export const GRADE_MAX_TRIES = 3
+
+/**
+ * One paced sender for the AI grader. `grade(items)` resolves to the grades, or
+ * to null when the batch could not be graded: the caller counts those instead
+ * of reading a refusal as "the grade is fine".
+ *
+ * `call`, `sleep` and `now` are passed in so this runs under plain node.
+ */
+export function createGradeSender({ call, sleep, now = Date.now }) {
+  let lastStart = null
+  return async function grade(items) {
+    for (let attempt = 1; attempt <= GRADE_MAX_TRIES; attempt += 1) {
+      if (lastStart !== null) {
+        const wait = lastStart + GRADE_CALL_GAP_MS - now()
+        if (wait > 0) await sleep(wait)
+      }
+      lastStart = now()
+      try {
+        const grades = await call(items)
+        return Array.isArray(grades) ? grades : null
+      } catch (err) {
+        const tooSoon = String(err?.code || '').includes('resource-exhausted')
+        if (!tooSoon || attempt === GRADE_MAX_TRIES) {
+          console.error('classifyQuestionGrades failed', err)
+          return null
+        }
+        await sleep(GRADE_RETRY_WAIT_MS)
+      }
+    }
+    return null
+  }
+}

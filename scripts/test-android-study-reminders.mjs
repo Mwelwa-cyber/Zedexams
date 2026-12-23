@@ -80,6 +80,8 @@ check(/<vector/.test(read('android/app/src/main/res/drawable/ic_stat_study_remin
 // How it rings
 check(/FLAG_INSISTENT/.test(scheduler), 'the reminder keeps ringing until tapped (FLAG_INSISTENT)')
 check(/setTimeoutAfter\(RING_TIMEOUT_MS\)/.test(scheduler), 'a reminder left alone stops after RING_TIMEOUT_MS')
+check(/SDK_INT >= Build\.VERSION_CODES\.O \|\| scheduleStop\(app, index\)\) \{\s+notification\.flags \|= Notification\.FLAG_INSISTENT/.test(scheduler)
+  && /ACTION_STOP\.equals\(intent\.getAction\(\)\)/.test(receiver), 'on Android 7 an alarm stops it, or it does not keep ringing')
 check(/IMPORTANCE_HIGH/.test(scheduler), 'its channel is high importance')
 check(/USAGE_NOTIFICATION_EVENT/.test(scheduler) && !/USAGE_ALARM/.test(scheduler),
   'it rings on the notification stream, not the alarm stream, so silent mode and Do Not Disturb still apply')

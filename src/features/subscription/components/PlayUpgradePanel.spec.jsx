@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import PlayUpgradePanel from './PlayUpgradePanel'
+import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 import {
   fetchPlayProducts,
   purchasePlayProduct,
@@ -76,6 +77,15 @@ describe('PlayUpgradePanel', () => {
     mockProfile = freeLearner()
     fetchPlayProducts.mockResolvedValue(PRODUCTS)
     getUpgradeQuote.mockResolvedValue({ planId: 'monthly' })
+  })
+
+  it('Android back closes the panel', async () => {
+    __resetBackHandlers()
+    const onClose = vi.fn()
+    renderPanel({ onClose })
+    await screen.findByText('$2.99')
+    expect(handleBackPress()).toBe(true)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('renders Google Play store prices, never the ZMW web prices', async () => {

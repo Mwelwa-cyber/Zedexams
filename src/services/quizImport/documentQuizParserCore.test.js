@@ -1758,4 +1758,73 @@ function runFlattenedWordTableRecoveryTest() {
 
 runFlattenedWordTableRecoveryTest()
 
+function runCarefulReadingTest() {
+  const read = (lines, extras = {}) => processImportedQuestionBlocks(lines.map(line => (
+    typeof line === 'string' ? block(line) : line
+  )), [], extras).questions
+
+  // An answer written in words is matched by its words, not by its first letter.
+  const worded = read([
+    '1. Which animal barks?', 'A. Cat', 'B. Goat', 'C. Hen', 'D. Dog', 'Answer: Dog',
+    '2. Which animal gives milk?', 'A. Hen', 'B. A goat', 'C. Cat', 'D. Dog', 'Answer: A goat',
+    '3. Which metal is mined here?', 'A. Iron', 'B. Copper', 'C. Gold', 'D. Zinc', 'Answer: (B)',
+    '4. Which bird is largest?', 'A. Hen', 'B. Duck', 'C. Ostrich', 'D. Dove', 'Answer: C - Ostrich',
+    '5. Which animal eats grass?', 'A. Hen', 'B. Goat', 'C. Cat', 'D. Dog', 'Answer: A goat',
+  ])
+  assert.deepEqual(worded.map(q => q.correctAnswer), [3, 1, 1, 2, 1])
+
+  // Numbers inside the text do not open a question.
+  const decimals = read([
+    '1. Mary bought maize and shared it. She had', '12.5 kg of maize left at', '5:30 in the evening. How much did she share?',
+    'A. 1 kg', 'B. 2 kg', 'C. 3 kg', 'D. 4 kg',
+    '2. What is 4 + 4?', 'A. 6', 'B. 7', 'C. 8', 'D. 9',
+  ])
+  assert.deepEqual(decimals.map(q => String(q.sourceQuestionNumber)), ['1', '2'])
+
+  const sum = read([
+    '6. Work out:', '12.5', '+ 3.7', 'A. 15.2', 'B. 16.2', 'C. 16.3', 'D. 17.2',
+    '7. What is 4 + 4?', 'A. 6', 'B. 7', 'C. 8', 'D. 9',
+  ])
+  assert.deepEqual(sum.map(q => String(q.sourceQuestionNumber)), ['6', '7'])
+  assert.equal(sum[0].options.length, 4)
+
+  // Marks in the story are not the marks for the question.
+  const marks = read([
+    '1. Mary got 15 marks and John got 10. How many did they get together?',
+    '2. Name two planets. (2 marks)',
+    '3. Explain erosion. 3 marks',
+  ])
+  assert.deepEqual(marks.map(q => q.marks), [1, 2, 3])
+
+  // A cover line about answers does not start the answer key.
+  const cover = read([
+    'Answers must be written in the answer booklet.',
+    '1. What is 2 + 2?', 'A. 3', 'B. 4', 'C. 5', 'D. 6',
+    '2. What is 3 + 3?', 'A. 5', 'B. 6', 'C. 7', 'D. 8',
+    'ANSWERS', '1. B', '2. B',
+  ])
+  assert.equal(cover.length, 2)
+  assert.deepEqual(cover.map(q => q.correctAnswer), [1, 1])
+
+  // A key may be headed by the part it belongs to.
+  const partKey = read([
+    '1. What is 2 + 2?', 'A. 3', 'B. 4', 'C. 5', 'D. 6',
+    'ANSWERS PART A', '1. B',
+  ])
+  assert.equal(partKey.length, 1)
+  assert.equal(partKey[0].correctAnswer, 1)
+
+  // Same words over different pictures, or under different numbers, stay apart.
+  const pictures = read([
+    { ...block('1. Name the animal shown.'), assets: [{ id: 'cow' }] },
+    { ...block('2. Name the animal shown.'), assets: [{ id: 'hen' }] },
+    '3. Give one reason.',
+    '4. Give one reason.',
+    '4. Give one reason.',
+  ])
+  assert.deepEqual(pictures.map(q => String(q.sourceQuestionNumber)), ['1', '2', '3', '4'])
+}
+
+runCarefulReadingTest()
+
 console.log('All documentQuizParserCore tests passed.')

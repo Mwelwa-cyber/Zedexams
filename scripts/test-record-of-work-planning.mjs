@@ -196,6 +196,17 @@ test('recordWeekHasContent distinguishes typed rows from blanks', () => {
   eq(recordWeekHasContent(null), false)
 })
 
+test('no typed week is dropped: duplicates, weeks past the term and odd labels all survive', () => {
+  const typed = (week, topic) => ({ week, weekEnding: '', topic, subtopic: '', workDone: [], coverage: 'full', remarks: '' })
+  const existingWeeks = [typed('2', 'A'), typed('2', 'B'), typed('14', 'C'), typed('3-4', 'D'), typed('9', '')]
+  const { weeks, preservedCount } = buildRecordOfWorkFromPlan({ termWeeks: TERM_WEEKS, existingWeeks })
+  eq(weeks.length, TERM_WEEKS.length + 4)
+  eq(preservedCount, 5)
+  eq(weeks.filter((w) => w.coverage === 'full').length, 5)
+  eq(weeks.filter((w) => w.week === '2').map((w) => w.topic).join(), 'A,B')
+  eq(weeks.slice(-3).map((w) => w.week).join(), '14,3-4,9')
+})
+
 console.log('\nrestoreRecordFromGeneration (open by id)')
 const SAVED = {
   id: 'rec-1',

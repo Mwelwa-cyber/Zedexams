@@ -12,6 +12,7 @@ import {
   STUDIO_QUESTION_TYPE_OPTIONS,
   typeSelectValue,
   patchForTypeChange,
+  answerFieldText,
 } from './assessmentQuestionTypes.js'
 
 let passed = 0
@@ -167,6 +168,33 @@ test('fill_blanks: seeds statements and wordBank when missing', () => {
 test('fill_blanks: does NOT overwrite existing statements', () => {
   const patch = patchForTypeChange({ statements: [{ text: 'X', answers: ['Y'] }] }, 'fill_blanks')
   assert.equal(patch.statements, undefined)
+})
+
+test('leaving multiple choice writes the correct option, never its index', () => {
+  const mcq = { type: 'mcq', options: ['Lusaka', 'Ndola'], correctAnswer: 1 }
+  for (const next of ['short_answer', 'diagram', 'essay', 'numeric']) {
+    assert.equal(patchForTypeChange(mcq, next).correctAnswer, 'Ndola', next)
+  }
+  // A new block has no choices written yet, so there is no answer to carry.
+  const blank = { type: 'mcq', options: ['', '', '', ''], correctAnswer: 0 }
+  assert.equal(patchForTypeChange(blank, 'essay').correctAnswer, '')
+  assert.equal(patchForTypeChange(blank, 'numeric').correctAnswer, '')
+})
+
+test('a written answer that names a choice keeps the key on the way back', () => {
+  const back = patchForTypeChange({ type: 'short_answer', options: ['Lusaka', 'Ndola'], correctAnswer: 'Ndola' }, 'mcq')
+  assert.equal(back.correctAnswer, 1)
+})
+
+test('a formatted answer never becomes "[object Object]"', () => {
+  const doc = { type: 'doc', content: [{ type: 'paragraph', content: [
+    { type: 'mathInline', attrs: { latex: 'x^{2}' } }, { type: 'text', text: ' + 1' },
+  ] }] }
+  assert.equal(answerFieldText(doc), 'x² + 1')
+  assert.equal(answerFieldText(JSON.stringify(doc)), 'x² + 1')
+  assert.equal(answerFieldText('a_b {x}'), 'a_b {x}')
+  assert.equal(patchForTypeChange({ type: 'short_answer', correctAnswer: doc }, 'essay').correctAnswer, 'x² + 1')
+  assert.equal(patchForTypeChange({ type: 'short_answer', correctAnswer: doc }, 'diagram').correctAnswer, undefined)
 })
 
 /* ── done ── */

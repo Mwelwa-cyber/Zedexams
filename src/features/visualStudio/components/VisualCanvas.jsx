@@ -147,6 +147,10 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
     () => assignLetters(objects.filter((o) => o.type === 'label')),
     [objects],
   )
+  // For code that finishes after an await: the canvas stays editable meanwhile,
+  // so the `objects` it closed over may be out of date.
+  const objectsRef = useRef(objects)
+  objectsRef.current = objects
   const selected = objects.find((o) => o.id === selectedId) || null
 
   /* ----- history ----- */
@@ -354,6 +358,15 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
     return bakeVisual({ imageUrl, objects: lettered, version: forVersion })
   }
 
+  // The same picture without its labels, stored beside a labelled save so that
+  // editing or reusing it never starts from pixels with the answers in them.
+  // (An older picture with its words printed on it has no such copy.)
+  async function uploadUnlabelled() {
+    if (!labelObjs.length || visual.wordsPrinted) return ''
+    const { blob } = await bake('picture')
+    return (await uploadVisualImage(blob, { uid, suffix: 'picture' })).url
+  }
+
   // Replace the working image with the crop/rotate/enhanced result from the
   // shared ImageEditorModal (it returns a baked JPEG File, or null if only the
   // size preset changed — in which case there is nothing to swap).
@@ -385,8 +398,17 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
         subtopic: visual.subtopic || '',
         existingWords: labelObjs.map((l) => l.text).filter(Boolean),
       })
+      // Add to what is on the canvas NOW: labels placed while this ran are kept,
+      // and a part the admin has just named is not labelled a second time.
+      const current = objectsRef.current
+      const named = new Set(current.filter((o) => o.type === 'label').map((o) => String(o.text || '').trim().toLowerCase()))
       const proposed = proposalsToCanvasObjects(res.parts || [], { color })
-      if (proposed.length) commit([...objects, ...proposed])
+        .filter((o) => !named.has(o.text.toLowerCase()))
+      if (proposed.length) {
+        setPast((p) => [...p.slice(-49), current])
+        setFuture([])
+        setObjects([...current, ...proposed])
+      }
       onToast?.(autoLabelResultMessage({
         added: proposed.length,
         grounded: res.grounded !== false,
@@ -406,6 +428,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
     try {
       const { blob, width, height } = await bake(version)
       const { url, storagePath, sizeBytes } = await uploadVisualImage(blob, { uid, suffix: version })
+      const sourceImageUrl = version === 'picture' && !visual.wordsPrinted ? url : await uploadUnlabelled()
       const hasLabels = labelObjs.length > 0
       await saveVisualAsset({
         createdBy: uid,
@@ -423,6 +446,8 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
         isBlackAndWhite: visual.isBlackAndWhite !== false,
         imageUrl: url,
         thumbnailUrl: url,
+        sourceImageUrl,
+        wordsPrinted: Boolean(visual.wordsPrinted),
         storagePath,
         width,
         height,
@@ -491,11 +516,16 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
 
   async function sendToAssessment() {
     if (!uid) { setError('Please sign in.'); return }
+    if (visual.wordsPrinted) {
+      setError('This older picture has the answer words printed on it, so learners would see them. Make the picture again to use it on a paper.')
+      return
+    }
     setBusy('send'); setError('')
     try {
       const useVersion = labelObjs.length ? 'learner' : 'picture'
       const { blob, width, height } = await bake(useVersion)
       const { url, storagePath } = await uploadVisualImage(blob, { uid, suffix: 'assessment' })
+      const sourceImageUrl = await uploadUnlabelled()
 
       // Pre-export reliability check on the uploaded URL (item 8). If the byte
       // read fails, warn before handing off rather than after the teacher
@@ -518,6 +548,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
           isBlackAndWhite: visual.isBlackAndWhite !== false,
           imageUrl: url,
           thumbnailUrl: url,
+          sourceImageUrl,
           storagePath,
           width,
           height,

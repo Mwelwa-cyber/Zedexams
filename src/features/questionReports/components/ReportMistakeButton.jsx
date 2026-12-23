@@ -72,10 +72,18 @@ export default function ReportMistakeButton({
   const sheetRef = useRef(null)
   const triggerRef = useRef(null)
 
-  // A runner reuses one button across questions: follow the question.
+  // The question on screen now, for a send that lands after it has changed.
+  const shownPathRef = useRef(questionPath)
+  useEffect(() => { shownPathRef.current = questionPath }, [questionPath])
+
+  // A runner reuses one button across questions: follow the question, and
+  // never carry a cancelled reason or note onto the next one.
   useEffect(() => {
     setReported(reportedThisVisit.has(questionPath))
     setThanks(false)
+    setReason('')
+    setNote('')
+    setPhase('idle')
   }, [questionPath])
 
   useEffect(() => {
@@ -143,8 +151,9 @@ export default function ReportMistakeButton({
     }
     if (result === 'sent' || result === 'already') {
       reportedThisVisit.add(questionPath)
-      setReported(true)
     }
+    if (shownPathRef.current !== questionPath) return
+    if (result === 'sent' || result === 'already') setReported(true)
     if (result === 'sent') {
       setOpen(false)
       setPhase('idle')

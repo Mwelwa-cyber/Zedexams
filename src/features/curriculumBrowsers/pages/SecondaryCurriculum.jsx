@@ -8,14 +8,14 @@ const ZAMBIA_GREEN = '#1a7a4a'
 const ZAMBIA_GOLD = '#d4a017'
 
 const PATHWAYS = [
-  { id: 1, emoji: '🔬', title: 'Natural Sciences (STEM)',       subjects: 'Biology, Chemistry, Physics, Agricultural Science',       bg: '#e8f5ee', color: 'var(--success-fg)' },
-  { id: 2, emoji: '🌍', title: 'Social Sciences',                subjects: 'Geography, History, Civic Education',                     bg: '#e8f0ff', color: 'var(--info-fg)' },
+  { id: 1, emoji: '🔬', title: 'Natural Sciences (STEM)',       subjects: 'Biology, Chemistry, Physics, Agricultural Science',       bg: 'var(--success-bg)', color: 'var(--success-fg)' },
+  { id: 2, emoji: '🌍', title: 'Social Sciences',                subjects: 'Geography, History, Civic Education',                     bg: 'var(--info-bg)', color: 'var(--info-fg)' },
   { id: 3, emoji: '💼', title: 'Business & Finance',             subjects: 'Principles of Accounts, Commerce',                        bg: '#fff3e8', color: '#8c4a00' },
-  { id: 4, emoji: '🌱', title: 'Agriculture Science (STEM)',     subjects: 'Agricultural Science, Chemistry, Physics',                bg: '#e8fff0', color: 'var(--success-fg)' },
+  { id: 4, emoji: '🌱', title: 'Agriculture Science (STEM)',     subjects: 'Agricultural Science, Chemistry, Physics',                bg: 'var(--success-bg)', color: 'var(--success-fg)' },
   { id: 5, emoji: '🍳', title: 'Home Economics & Hospitality',   subjects: 'Food & Nutrition, Fashion, Hospitality, Tourism',         bg: '#fdf0ff', color: '#6b0080' },
-  { id: 6, emoji: '💻', title: 'Technology (STEM)',              subjects: 'Computer Science, Design & Technology, ICT',              bg: '#fff8e8', color: 'var(--warning-fg)' },
-  { id: 7, emoji: '🎭', title: 'Performing & Creative Arts',     subjects: 'Music, Art & Design, Literature',                          bg: '#ffe8e8', color: 'var(--danger-fg)' },
-  { id: 8, emoji: '⚽', title: 'Physical Education & Sport',     subjects: 'Physical Education, Biology',                              bg: '#e8faff', color: 'var(--info-fg)' },
+  { id: 6, emoji: '💻', title: 'Technology (STEM)',              subjects: 'Computer Science, Design & Technology, ICT',              bg: 'var(--warning-bg)', color: 'var(--warning-fg)' },
+  { id: 7, emoji: '🎭', title: 'Performing & Creative Arts',     subjects: 'Music, Art & Design, Literature',                          bg: 'var(--danger-bg)', color: 'var(--danger-fg)' },
+  { id: 8, emoji: '⚽', title: 'Physical Education & Sport',     subjects: 'Physical Education, Biology',                              bg: 'var(--info-bg)', color: 'var(--info-fg)' },
 ]
 
 const REFORMS = [
@@ -71,9 +71,9 @@ const A_LEVEL_SUBJECTS = [
 ]
 
 const CATEGORY_TONE = {
-  'STEM':            { bg: '#e8f0ff', color: 'var(--info-fg)' },
-  'Social Sciences': { bg: '#e8f5ee', color: 'var(--success-fg)' },
-  'Languages':       { bg: '#e8f5ee', color: 'var(--success-fg)' },
+  'STEM':            { bg: 'var(--info-bg)', color: 'var(--info-fg)' },
+  'Social Sciences': { bg: 'var(--success-bg)', color: 'var(--success-fg)' },
+  'Languages':       { bg: 'var(--success-bg)', color: 'var(--success-fg)' },
   'Business':        { bg: '#fff3e8', color: '#8c4a00' },
   'Home Econ.':      { bg: '#f0f0f0', color: '#555555' },
   'Sports':          { bg: '#fdf0ff', color: '#6b0080' },

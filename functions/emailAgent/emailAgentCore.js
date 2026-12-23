@@ -980,12 +980,21 @@ function escapeHtml(s) {
 // stays plain text, so an approved email can never carry a hidden link.
 const OWN_LINK_RE = /https:\/\/zedexams\.com(?:\/[A-Za-z0-9/_\-.?=&%#]*)?/g;
 
-function linkify(escapedLine) {
-  return escapedLine.replace(OWN_LINK_RE, (url) => {
-    const clean = url.replace(/[.,]+$/, "");
-    const tail = url.slice(clean.length);
-    return `<a href="${clean}">${clean}</a>${tail}`;
-  });
+/**
+ * One line of plain text as HTML: escaped, with our own links clickable.
+ * Takes the RAW line. Links are found before escaping, because an escaped
+ * "&" or quotation mark ("&amp;", "&quot;") would be cut in half by the link.
+ */
+function lineToHtml(line) {
+  let html = "";
+  let at = 0;
+  for (const match of line.matchAll(OWN_LINK_RE)) {
+    const url = match[0].replace(/[.,]+$/, "");
+    const link = escapeHtml(url);
+    html += `${escapeHtml(line.slice(at, match.index))}<a href="${link}">${link}</a>`;
+    at = match.index + url.length;
+  }
+  return html + escapeHtml(line.slice(at));
 }
 
 function whyLine(sendTo) {
@@ -1015,7 +1024,7 @@ function renderText(text, token, sendTo = "self") {
 /** HTML body as sent, derived from the approved text. */
 function renderHtml(text, token, sendTo = "self") {
   const paragraphs = String(text || "").trim().split(/\n{2,}/).map((block) => {
-    const lines = block.split("\n").map((l) => linkify(escapeHtml(l)));
+    const lines = block.split("\n").map(lineToHtml);
     return `<p>${lines.join("<br>")}</p>`;
   });
   const unsub = escapeHtml(unsubscribeUrl(token));
@@ -1097,21 +1106,35 @@ function inGroup(user, audience) {
   return true;
 }
 
+// A "sending" claim older than this is a send that crashed, not one in
+// progress: longer than manageEmailDrafts may run (300s, functions/index.js).
+// Mirrored by EmailDraftsPage.jsx, which offers the retry.
+const STALE_SENDING_MS = 10 * 60 * 1000;
+
+/** Was this draft claimed for sending and then abandoned? */
+function isStuckSending(draft, nowMs = Date.now()) {
+  if (!draft || draft.status !== "sending") return false;
+  const claimedAt = toMillis(draft.approvedAt);
+  return claimedAt !== null && nowMs - claimedAt > STALE_SENDING_MS;
+}
+
 /**
  * Validate an admin's decision on a draft.
  *
  * @param {object} draft current draft document
  * @param {{action: string, subject?: string, text?: string}} input
+ * @param {number} [nowMs]
  * @return {{ok: true, action: string, subject: string, text: string}|{ok: false, reason: string}}
  */
-function validateDecision(draft, input = {}) {
+function validateDecision(draft, input = {}, nowMs = Date.now()) {
   if (!draft || typeof draft !== "object") return {ok: false, reason: "not-found"};
   const action = input.action;
   if (action !== "approve" && action !== "reject") return {ok: false, reason: "bad-action"};
   // A group email part-way through its batches ("partial") can be approved
   // again to send to the rest, but not rejected and not edited: some people
-  // already have it, and the rest must get the same email.
-  const partial = draft.status === "partial";
+  // already have it, and the rest must get the same email. The same goes for
+  // a send that crashed part-way ("sending" for longer than a send can take).
+  const partial = draft.status === "partial" || isStuckSending(draft, nowMs);
   if (draft.status !== "pending" &&
       !(action === "approve" && (draft.status === "failed" || partial))) {
     return {ok: false, reason: `already-${draft.status || "decided"}`};
@@ -1251,6 +1274,8 @@ module.exports = {
   renderHtml,
   unsubscribeHeaders,
   validateDecision,
+  isStuckSending,
+  STALE_SENDING_MS,
   isAutoSendOn,
   checkSubjectText,
   normalizeAudience,

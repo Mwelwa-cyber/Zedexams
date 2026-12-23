@@ -71,6 +71,33 @@ const SENSITIVE_MARKERS = Object.freeze([
   'auth',
 ])
 
+/**
+ * Field NAMES dropped from inside a cached payload. Whole names, never part of
+ * one: the markers above matched any field containing "prompt", "card" or
+ * "auth", which deleted a note's own content (`bars[].prompt`, `authorName`).
+ */
+const SENSITIVE_FIELD_NAMES = new Set([
+  'firebaseconfig',
+  'payment',
+  'payments',
+  'paymentcard',
+  'paymentmethod',
+  'cardnumber',
+  'cvv',
+  'lenco',
+  'billing',
+  'invoice',
+  'invoices',
+  'subscription',
+  'aiprompt',
+  'systemprompt',
+  'session',
+  'auth',
+  'authorization',
+])
+/** Names a credential field ends with, whatever it is a credential for. */
+const CREDENTIAL_NAME = /(?:apikey|secret|secretkey|privatekey|token|tokens|password|credential|credentials|sessionid)$/
+
 /** Normalise a type/key to a lower-case, separator-collapsed comparison form. */
 function normalize(value) {
   return String(value == null ? '' : value).toLowerCase()
@@ -115,6 +142,17 @@ export function assertCacheable({ type, key } = {}) {
 }
 
 /**
+ * True when a payload FIELD called `name` holds a credential, payment or account
+ * secret. Case and separators don't matter (`api_key`, `apiKey`).
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function isSensitiveField(name) {
+  const k = normalize(name).replace(/[^a-z0-9]/g, '')
+  return SENSITIVE_FIELD_NAMES.has(k) || CREDENTIAL_NAME.test(k)
+}
+
+/**
  * Recursively strip fields that must never leave the network layer even inside
  * an otherwise-cacheable payload (a quiz doc that happens to carry an auth
  * token, say). Structure-preserving; returns a new object.
@@ -126,7 +164,7 @@ export function stripSensitiveFields(value) {
   if (value && typeof value === 'object') {
     const out = {}
     for (const [k, v] of Object.entries(value)) {
-      if (isSensitiveKey(k)) continue
+      if (isSensitiveField(k)) continue
       out[k] = stripSensitiveFields(v)
     }
     return out

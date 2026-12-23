@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest'
+import { CB_MATRICES, applyAccessibilityPrefs } from './accessibility.js'
+
+// How each eye sees a colour, in linear light (Machado, Oliveira & Fernandes
+// 2009, full severity). Used only to check that the correction helps.
+const EYES = {
+  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  tritanopia: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+}
+const NORMAL = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+// Colours the app uses to tell things apart: right/wrong marks and soft fills.
+const PAIRS = {
+  protanopia: [['#16a34a', '#dc2626'], ['#22c55e', '#ef4444'], ['#dcfce7', '#fee2e2']],
+  deuteranopia: [['#16a34a', '#dc2626'], ['#22c55e', '#ef4444'], ['#dcfce7', '#fee2e2']],
+  tritanopia: [['#2563eb', '#16a34a'], ['#3b82f6', '#10b981'], ['#facc15', '#f9a8d4']],
+}
+
+const clamp = (v) => Math.min(1, Math.max(0, v))
+const mul = (m, c) => m.map((row) => clamp(row[0] * c[0] + row[1] * c[1] + row[2] * c[2]))
+const linear = (hex) => [1, 3, 5].map((i) => {
+  const c = parseInt(hex.slice(i, i + 2), 16) / 255
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+})
+function lab(c) {
+  const xyz = [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]
+    .map((r, i) => (r[0] * c[0] + r[1] * c[1] + r[2] * c[2]) / [0.9505, 1, 1.089][i])
+    .map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116))
+  return [116 * xyz[1] - 16, 500 * (xyz[0] - xyz[1]), 200 * (xyz[1] - xyz[2])]
+}
+const apart = (eye, filter, [a, b]) => {
+  const [p, q] = [a, b].map((hex) => lab(mul(eye, mul(filter, linear(hex)))))
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
+}
+const rgbRows = (values) => {
+  const n = values.trim().split(/\s+/).map(Number)
+  return [0, 5, 10].map((i) => n.slice(i, i + 3))
+}
+
+describe('colour-blind filters', () => {
+  for (const [name, values] of Object.entries(CB_MATRICES)) {
+    const filter = rgbRows(values)
+
+    it(`${name}: pulls colours further apart, for that eye and for anybody else`, () => {
+      for (const pair of PAIRS[name]) {
+        expect(apart(EYES[name], filter, pair)).toBeGreaterThan(apart(EYES[name], NORMAL, pair) * 1.4)
+        expect(apart(NORMAL, filter, pair)).toBeGreaterThan(apart(NORMAL, NORMAL, pair))
+      }
+    })
+
+    it(`${name}: leaves white and grey alone`, () => {
+      for (const row of filter) expect(row[0] + row[1] + row[2]).toBeCloseTo(1, 6)
+    })
+  }
+
+  it('puts the filters on the page, in linear light', () => {
+    applyAccessibilityPrefs({ colorBlind: 'deuteranopia' })
+    const filter = document.getElementById('cb-deuteranopia')
+    expect(filter.getAttribute('color-interpolation-filters')).toBe('linearRGB')
+    expect(filter.firstChild.getAttribute('values')).toBe(CB_MATRICES.deuteranopia)
+  })
+})

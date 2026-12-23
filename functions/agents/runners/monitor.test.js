@@ -717,6 +717,41 @@ testAsync("notifyFailures sends no email for a first-sight transient warning", a
   assert.strictEqual(saved.failures["playBilling:probe"].lastNotified, null);
 });
 
+testAsync("a failed email is retried next hour, not silenced for 24h", async () => {
+  let saved = {failures: {}};
+  const db = {doc: () => ({
+    get: async () => ({data: () => saved}),
+    set: async (data) => { saved = data; },
+  })};
+  const crit = {check: "images", id: "x", severity: "critical", message: "broken"};
+  const sent = [];
+  let smtpUp = false;
+  const run = () => notifyFailures({
+    db,
+    report: {failures: [crit], counts: {critical: 1, warning: 0}},
+    smtpUser: "ops@example.com", smtpPass: "x", adminEmails: ["ops@example.com"],
+    createTransporter: () => ({sendMail: async (m) => {
+      if (!smtpUp) throw new Error("SMTP down");
+      sent.push(m);
+    }}),
+  });
+  const first = await run();
+  assert.strictEqual(first.emailed, false);
+  assert.strictEqual(saved.failures["images:x"].lastNotified, null);
+  smtpUp = true;
+  assert.strictEqual((await run()).emailed, true, "the next run sends it");
+  await run();
+  assert.strictEqual(sent.length, 1, "and once sent it is de-duplicated as before");
+});
+
+test("a picture or shape answer is not an empty option", () => {
+  const q = {type: "mcq", text: "Which is a cube?", options: ["", "", ""], correctAnswer: 0,
+    optionMedia: [{imageUrl: "https://x/a.png"}, {imageAssetId: "a1"}, {diagram: {libraryKey: "cube"}}]};
+  assert.deepStrictEqual(runStructuralChecks([q]), []);
+  const blank = runStructuralChecks([{...q, optionMedia: [{imageUrl: "https://x/a.png"}, null, {alt: ""}]}]);
+  assert.strictEqual(blank.length, 1);
+});
+
 Promise.all(pending)
     .then(() => console.log(`\n✓ monitor.test.js — ${passed} checks passed`))
     .catch((err) => {

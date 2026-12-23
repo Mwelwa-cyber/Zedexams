@@ -19,6 +19,7 @@ import { ArrowRight, BellOff, CalendarCheck, CalendarDays, CheckCircle2, Chevron
 import { useAuth } from '../../../contexts/AuthContext'
 import { usePressFeedback } from '../../../hooks/useGlassTile'
 import BottomSheet from '../../../shared/components/BottomSheet'
+import { FeedStatusCard } from './InsightCards'
 import MobileToolsScreen from './MobileToolsScreen'
 import StudioGroupPanels, { groupStudiosByCategory, usePermittedStudios } from './StudioGroupPanels'
 import { progressFraction } from '../lib/dashboardV2Core'
@@ -57,7 +58,7 @@ function CheckRowLink({ to, children, onNavigate }) {
  * Compact weekly checklist: overall count, a segmented progress indicator,
  * only the first two incomplete items, and a full-checklist bottom sheet.
  */
-function WeeklyChecklistCard({ items = [], loading = false }) {
+function WeeklyChecklistCard({ items = [], loading = false, unavailable = false }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const complete = items.filter((i) => (i.done || 0) >= i.total).length
   const incomplete = items.filter((i) => (i.done || 0) < i.total).slice(0, 2)
@@ -80,6 +81,8 @@ function WeeklyChecklistCard({ items = [], loading = false }) {
 
       {loading ? (
         <div className="tdv2-empty">Working out your week…</div>
+      ) : unavailable ? (
+        <div className="tdv2-empty">Your checklist will show once your library loads.</div>
       ) : items.length === 0 ? (
         <div className="tdv2-empty">
           No weekly plan yet — set up your week from a{' '}
@@ -224,7 +227,7 @@ function useVisibleRecommendations(recommendations = []) {
  * All recommendations still come from the existing
  * buildProfileRecommendations output — this only changes presentation.
  */
-function MobileAiRecommendation({ visible, onHide, storageKey }) {
+function MobileAiRecommendation({ visible, onHide, storageKey, unavailable = false }) {
   const [index, setIndex] = useState(0)
   const [view, setView] = useState(null) // null | 'detail' | 'all'
 
@@ -249,8 +252,14 @@ function MobileAiRecommendation({ visible, onHide, storageKey }) {
             AI Recommendation
           </h2>
         </div>
-        <p className="tdv2m-ai-title is-quiet">You’re all caught up</p>
-        <p className="tdv2m-ai-meta">New suggestions appear as your term progresses.</p>
+        {unavailable ? (
+          <p className="tdv2m-ai-meta">Suggestions will show once your library loads.</p>
+        ) : (
+          <>
+            <p className="tdv2m-ai-title is-quiet">You’re all caught up</p>
+            <p className="tdv2m-ai-meta">New suggestions appear as your term progresses.</p>
+          </>
+        )}
       </section>
     )
   }
@@ -435,7 +444,7 @@ function TermRows({ hero }) {
  * the AI card. Collapsed it shows only the counts; tapped it opens the term
  * rows, the checklist and the recommendation in place.
  */
-function ThisWeek({ hero, checklist = [], loading, recommendations }) {
+function ThisWeek({ hero, checklist = [], checklistError, libraryError, loading, recommendations }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const { visible, hide, storageKey } = useVisibleRecommendations(recommendations)
@@ -472,8 +481,8 @@ function ThisWeek({ hero, checklist = [], loading, recommendations }) {
       {open ? (
         <div className="tdv2m-week-panel" id={panelId}>
           <TermRows hero={hero} />
-          <WeeklyChecklistCard items={checklist} loading={loading} />
-          <MobileAiRecommendation visible={visible} onHide={hide} storageKey={storageKey} />
+          <WeeklyChecklistCard items={checklist} loading={loading} unavailable={checklistError} />
+          <MobileAiRecommendation visible={visible} onHide={hide} storageKey={storageKey} unavailable={libraryError} />
         </div>
       ) : null}
     </section>
@@ -494,6 +503,10 @@ export default function MobileDashboardContent({
   savedCounts = null,
   launcherWarnings = [],
   checklist,
+  checklistError = false,
+  libraryError = false,
+  loadErrors = [],
+  onRetryFeed,
   loading = false,
   banner = null,
 }) {
@@ -510,9 +523,15 @@ export default function MobileDashboardContent({
         <ThisWeek
           hero={hero}
           checklist={checklist}
+          checklistError={checklistError}
+          libraryError={libraryError}
           loading={loading}
           recommendations={recommendations}
         />
+
+        {/* The feed card is desktop only; a failed load must still be said
+            here, with its Retry. */}
+        {loadErrors.length > 0 ? <FeedStatusCard items={loadErrors} onRetry={onRetryFeed} /> : null}
 
         {banner}
 

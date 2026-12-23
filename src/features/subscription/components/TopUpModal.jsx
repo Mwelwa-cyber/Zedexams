@@ -3,6 +3,8 @@ import { Check, Loader2, Sparkles, X } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
+import { checkoutRefusalMessage } from '../lib/checkoutRefusal'
+import useCheckoutDialog from '../lib/useCheckoutDialog'
 import {
   initiateLencoPayment,
   looksLikeZambianPhone,
@@ -41,6 +43,8 @@ export default function TopUpModal({ onClose, feature }) {
   const [payState, setPayState] = useState('idle')
   const [error, setError] = useState('')
   const [timedOut, setTimedOut] = useState(false)
+  // The money arrived but the server withheld the credit: only support can finish it.
+  const [supportNote, setSupportNote] = useState('')
 
   const pollAbortRef = useRef({ aborted: false })
   useEffect(() => {
@@ -51,6 +55,14 @@ export default function TopUpModal({ onClose, feature }) {
   const phoneValid = looksLikeZambianPhone(phone)
   const detectedOperator = resolveOperator({ phone })
   const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying'
+
+  const { dialogProps, leavePrompt } = useCheckoutDialog({
+    label: 'One extra generation',
+    onClose,
+    inProgress: busy || payState === 'otp',
+    leaveMessage: 'If the payment is approved on the phone, your credit is added by itself. No need to pay again.',
+    view: payState,
+  })
 
   function resolveTerminal(status) {
     if (status === 'successful') {
@@ -70,9 +82,13 @@ export default function TopUpModal({ onClose, feature }) {
   async function beginPolling(ref) {
     setPayState('processing')
     setTimedOut(false)
+    setSupportNote('')
     const final = await pollLencoStatus(ref, {
       signal: pollAbortRef.current,
-      onTick: (status) => { if (status === 'successful' || status === 'failed') resolveTerminal(status) },
+      onTick: (status, _i, meta) => {
+        if (status === 'successful' || status === 'failed') resolveTerminal(status)
+        setSupportNote(meta?.needsSupport ? meta.message || '' : '')
+      },
     })
     if (pollAbortRef.current.aborted) return
     if (!resolveTerminal(final)) setTimedOut(true)
@@ -101,7 +117,7 @@ export default function TopUpModal({ onClose, feature }) {
       await beginPolling(res.paymentId)
     } catch (err) {
       setPayState('failed')
-      setError(friendlyMessage(err, 'Could not start the payment. Please try again.'))
+      setError(checkoutRefusalMessage(err) || friendlyMessage(err, 'Could not start the payment. Please try again.'))
       capture('topup_payment_failed', { reason: 'initiate_error' })
     }
   }
@@ -134,8 +150,9 @@ export default function TopUpModal({ onClose, feature }) {
   }
 
   return (
+    <>
     <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md my-4 overflow-hidden animate-scale-in">
+      <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-md my-4 overflow-hidden animate-scale-in outline-none">
         <div className="bg-gradient-to-r from-orange-400 to-orange-500 p-5 text-center relative">
           <button
             type="button"
@@ -183,13 +200,17 @@ export default function TopUpModal({ onClose, feature }) {
           {/* ── Processing / waiting ────────────────────────────── */}
           {payState === 'processing' && (
             <div className="text-center py-6">
-              <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-[#B8860B]" />
-              <h3 className="text-base font-black text-gray-800 mt-3">Approve the prompt on your phone</h3>
+              {!supportNote && <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-[#B8860B]" />}
+              <h3 className="text-base font-black text-gray-800 mt-3">
+                {supportNote ? 'We need to check this payment' : 'Approve the prompt on your phone'}
+              </h3>
               <p className="text-sm text-gray-600 mt-1">
-                Check your phone for a payment prompt and enter your PIN. Keep this page open and your credit is
-                added automatically.
+                {supportNote || (
+                  'Check your phone for a payment prompt and enter your PIN. Keep this page open and your credit is ' +
+                  'added automatically.'
+                )}
               </p>
-              {timedOut && (
+              {timedOut && !supportNote && (
                 <p className="text-xs text-gray-500 mt-3">
                   Still waiting… you can safely close this — we&apos;ll add your credit and email a receipt as soon as
                   the payment confirms.
@@ -288,5 +309,7 @@ export default function TopUpModal({ onClose, feature }) {
         </div>
       </div>
     </div>
+    {leavePrompt}
+    </>
   )
 }

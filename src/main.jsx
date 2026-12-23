@@ -109,12 +109,10 @@ function renderApp() {
     </React.StrictMode>
   )
 
-  // Tell the boot watchdog in index.html that the app started. React commits
-  // the first paint asynchronously after render() returns, so the watchdog
-  // primarily relies on #root having children; this flag is a belt-and-braces
-  // signal so a successful-but-slow boot can never trip the white-screen
-  // fallback. A render that throws before committing never reaches this line,
-  // leaving the watchdog free to show its recovery UI.
+  // Tell the boot watchdog (public/boot.js) that the app started. This flag is
+  // the ONLY signal it trusts: #root having children proves nothing, because a
+  // prerendered page puts them there before any script runs. If a script fails
+  // before this line, the watchdog is free to show its recovery UI.
   window.__ZED_APP_MOUNTED__ = true
 }
 

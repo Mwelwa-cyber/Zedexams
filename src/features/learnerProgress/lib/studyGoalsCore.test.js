@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import {
   GOAL_TARGETS, MAX_GOALS, dayString, shortDay, dateChoices, goalSummary,
-  cleanGoal, normalizeGoals, goalFor, setGoal, removeGoal, toStoredGoals,
+  cleanGoal, normalizeGoals, goalFor, goalsFull, setGoal, removeGoal, toStoredGoals,
   labelFromKey, goalRow, studyTopicPath,
 } from './studyGoalsCore.js'
 
@@ -78,6 +78,9 @@ test('setting a goal replaces the one on that topic and goes first', () => {
   assert.deepEqual(removeGoal(list, { subject: 'mathematics', topic: 'fractions' }).map((g) => g.topic), ['decimals'])
   const full = Array.from({ length: MAX_GOALS }, (_, i) => ({ ...goal, topic: `t${i}` }))
   assert.equal(setGoal(full, goal), null)
+  assert.equal(goalsFull(full, goal), true)
+  assert.equal(goalsFull(full, full[0]), false) // changing one of the ten
+  assert.equal(goalsFull(full.slice(1), goal), false)
   assert.equal(setGoal([], { ...goal, target: 1 }), null)
 })
 

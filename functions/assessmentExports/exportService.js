@@ -38,12 +38,26 @@ const {getStorage} = require("firebase-admin/storage");
 const {assertVerifiedAuth, assertDecodedVerified} = require("../authGuard");
 const {getUserRole} = require("../aiService");
 const {contentDispositionFor} = require("../downloadHeaders");
+const {applyCors} = require("../cors");
 const {computeSourceHash} = require("./sourceHash");
 const {buildExportFilename} = require("./exportFilename");
 const core = require("./exportsCore");
 const {buildServerPaperModel} = require("./renderModel");
 const {fetchImages} = require("./imageFetch");
 const {assessExportReadiness} = require("./exportReadiness");
+
+/**
+ * Whether this renderer can draw the paper as its author made it. When it
+ * cannot, the callables answer `failed` / UNSUPPORTED_CONTENT, which every
+ * released app already treats as "use the exporter in the browser".
+ * ESM shared with the studio, so loaded inside the handler.
+ */
+async function serverExportSupport(assessment, questions, typeCfg) {
+  const {assessServerExportSupport} = await import("../shared/assessment/serverExportSupportCore.js");
+  return assessServerExportSupport(assessment, questions, {format: typeCfg.format, mode: typeCfg.mode});
+}
+
+const UNSUPPORTED_CONTENT = "UNSUPPORTED_CONTENT";
 
 const TICKET_TTL_MS = 5 * 60 * 1000;
 const EXPORT_STATE_COLLECTION = "assessmentExports";
@@ -113,17 +127,32 @@ async function mintTicket(db, {uid, assessmentId, exportType, storagePath, filen
   return ref.id;
 }
 
-/** Delete obsolete export objects (any hash folder that isn't the current one). */
-async function reapObsoleteVersions(bucket, teacherUid, assessmentId, keepHash) {
+/**
+ * Delete obsolete copies of ONE export type (any hash folder that isn't the
+ * current one). Only that type: the other types' state entries still name their
+ * own files, and deleting those left an entry saying "ready" for a file that
+ * was gone.
+ */
+async function reapObsoleteVersions(bucket, teacherUid, assessmentId, keepHash, objectName) {
   try {
     const prefix = core.buildAssessmentPrefix(teacherUid, assessmentId);
     const keepPrefix = core.buildHashPrefix(teacherUid, assessmentId, keepHash);
     const [files] = await bucket.getFiles({prefix});
-    const stale = files.filter((f) => !f.name.startsWith(keepPrefix));
+    const stale = files.filter((f) => !f.name.startsWith(keepPrefix) && f.name.endsWith(`/${objectName}`));
     await Promise.all(stale.map((f) => f.delete().catch(() => {})));
     return stale.length;
   } catch {
     return 0;
+  }
+}
+
+/** Is the file still there? A lookup that fails is not proof that it is gone. */
+async function objectExists(bucket, storagePath) {
+  try {
+    const [exists] = await bucket.file(storagePath).exists();
+    return exists !== false;
+  } catch {
+    return true;
   }
 }
 
@@ -135,6 +164,11 @@ async function reapObsoleteVersions(bucket, teacherUid, assessmentId, keepHash) 
 async function ensureExport({db, bucket, uid, assessment, questions, typeCfg}) {
   const started = nowMs();
   const assessmentId = assessment.id;
+  const support = await serverExportSupport(assessment, questions, typeCfg);
+  if (!support.supported) {
+    logExport("unsupported", {assessmentId, exportType: typeCfg.key, reasons: support.reasons});
+    return {status: "failed", exportType: typeCfg.key, failureCode: UNSUPPORTED_CONTENT};
+  }
   const teacherUid = assessment.createdBy;
   const sourceHash = computeSourceHash(assessment, questions);
   const stateRef = db.collection(EXPORT_STATE_COLLECTION).doc(assessmentId);
@@ -146,7 +180,10 @@ async function ensureExport({db, bucket, uid, assessment, questions, typeCfg}) {
   const entry = state[typeCfg.kind] || null;
   const decision = core.classifyExportRequest(entry, sourceHash, nowMs());
 
-  if (decision.action === "serve") {
+  // A "ready" entry whose file is gone is made again, never served.
+  const missingPath = decision.action === "serve" && !(await objectExists(bucket, decision.storagePath)) ?
+    decision.storagePath : null;
+  if (decision.action === "serve" && !missingPath) {
     const ticket = await mintTicket(db, {uid, assessmentId, exportType: typeCfg.key,
       storagePath: decision.storagePath, filename, contentType: core.contentTypeForFormat(typeCfg.format)});
     logExport("serve", {assessmentId, exportType: typeCfg.key, assessmentVersion: sourceHash,
@@ -164,7 +201,8 @@ async function ensureExport({db, bucket, uid, assessment, questions, typeCfg}) {
     const s = await tx.get(stateRef);
     const cur = s.exists ? s.data() : {};
     const curEntry = cur[typeCfg.kind] || null;
-    if (curEntry && curEntry.status === "ready" && curEntry.sourceHash === sourceHash && curEntry.storagePath) {
+    if (curEntry && curEntry.status === "ready" && curEntry.sourceHash === sourceHash && curEntry.storagePath &&
+        curEntry.storagePath !== missingPath) {
       return {claimed: false, serve: curEntry.storagePath};
     }
     if (!core.canClaimLease(curEntry, nowMs())) {
@@ -223,7 +261,7 @@ async function ensureExport({db, bucket, uid, assessment, questions, typeCfg}) {
   //    is only removed AFTER the new one is durably ready).
   await stateRef.set({ownerUid: teacherUid,
     [typeCfg.kind]: core.buildReadyEntry(sourceHash, storagePath, buffer.length, nowMs())}, {merge: true});
-  reapObsoleteVersions(bucket, teacherUid, assessmentId, sourceHash).catch(() => {});
+  reapObsoleteVersions(bucket, teacherUid, assessmentId, sourceHash, typeCfg.objectName).catch(() => {});
 
   const ticket = await mintTicket(db, {uid, assessmentId, exportType: typeCfg.key,
     storagePath, filename, contentType});
@@ -321,12 +359,15 @@ const getAssessmentExportStatus = onCall(
     // why) and before anything is rendered or a ticket is minted. Lazy
     // require keeps the usage meter off this module's load path.
     await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
+    if (!(await serverExportSupport(assessment, questions, typeCfg)).supported) {
+      return {status: "failed", exportType: typeCfg.key, failureCode: UNSUPPORTED_CONTENT};
+    }
     const sourceHash = computeSourceHash(assessment, questions);
     const stateSnap = await db.collection(EXPORT_STATE_COLLECTION).doc(assessment.id).get();
     const entry = (stateSnap.exists ? stateSnap.data() : {})[typeCfg.kind] || null;
     const decision = core.classifyExportRequest(entry, sourceHash, nowMs());
     const filename = buildExportFilename(assessment, typeCfg.format, typeCfg.mode);
-    if (decision.action === "serve") {
+    if (decision.action === "serve" && await objectExists(getStorage().bucket(), decision.storagePath)) {
       const ticket = await mintTicket(db, {uid, assessmentId: assessment.id, exportType: typeCfg.key,
         storagePath: decision.storagePath, filename, contentType: core.contentTypeForFormat(typeCfg.format)});
       return {status: "ready", exportType: typeCfg.key, filename,
@@ -423,6 +464,11 @@ async function streamObject(res, bucket, storagePath, {contentType, filename, so
 const apiAssessmentDownload = onRequest(
   {region: "us-central1", timeoutSeconds: 120, memory: "512MiB", cors: false},
   async (req, res) => {
+    // The Android app cannot navigate to a download (its WebView has no
+    // download manager), so it fetches the file from https://localhost and
+    // saves it itself. It needs CORS, and the file name from the header.
+    applyCors(req, res, {methods: "GET"});
+    res.set("Access-Control-Expose-Headers", "Content-Disposition");
     if (req.method !== "GET") { res.status(405).send("Use GET."); return; }
     const parsed = parseDownloadPath(req.path || req.url);
     if (!parsed) { res.status(400).send("Invalid download link."); return; }
@@ -472,6 +518,9 @@ const apiAssessmentDownload = onRequest(
       if (!authz.ok) { res.status(core.httpStatusForCode(authz.code)).send(authz.code === "not-found" ? "Not found." : "Forbidden."); return; }
 
       const questions = await loadQuestions(db, parsed.assessmentId);
+      if (!(await serverExportSupport(assessment, questions, typeCfg)).supported) {
+        res.status(409).send("Open this paper in the Assessment Studio and download it there."); return;
+      }
       const sourceHash = computeSourceHash(assessment, questions);
       const stateSnap = await db.collection(EXPORT_STATE_COLLECTION).doc(parsed.assessmentId).get();
       const entry = (stateSnap.exists ? stateSnap.data() : {})[typeCfg.kind] || null;

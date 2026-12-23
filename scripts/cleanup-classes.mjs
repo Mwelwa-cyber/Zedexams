@@ -90,6 +90,7 @@
 
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { confirmByTyping } from './lib/confirmPrompt.mjs'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 
 /**
  * The three collections of the removed learner↔teacher class bridge, in
@@ -340,8 +341,7 @@ function explainWithoutCredentials() {
 
 // Only run the CLI when this file IS the entry point, so importing it for its
 // exported helpers (the test does) cannot connect to Firestore.
-const invokedAsScript =
-  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`
+const invokedAsScript = isDirectRun(import.meta.url)
 
 if (invokedAsScript) {
   const admin = await loadAdmin()

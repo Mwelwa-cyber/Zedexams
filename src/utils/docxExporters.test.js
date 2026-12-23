@@ -504,6 +504,46 @@ for (const c of CASES) {
   if (failures === before) passedCases += 1
 }
 
+// Content that used to vanish from, or be mangled in, a finished Word file
+// while the on-screen view and the PDF were right.
+console.log('\nno lost or mangled content')
+{
+  const bodyText = async (doc) => (await unzipDoc(doc)).docXml
+  const VMATH = '[[vmath op="+" lines="4821|2134" ans="6955"]]'
+  const notes = `Add the ones\nStep two carry\n${VMATH}`
+
+  const homework = await bodyText(homeworkMod.buildHomeworkDocument({
+    questions: [{ number: 1, prompt: 'Work it out', answer: '6955', workingNotes: notes }],
+  }))
+  assert(homework.includes('Step two carry') && homework.includes('4821'),
+    'homework: later lines and column sums of the working notes print')
+
+  const sheet = {
+    header: { totalMarks: 1 },
+    sections: [
+      { title: 'A', questions: [{ number: 1, type: 'short_answer', marks: 1, prompt: 'P', answer: 'A', workingNotes: notes }] },
+      { title: 'B', layout: 'grid', columns: 2, questions: [{ number: 2, prompt: VMATH.replace('4821', '7311'), answer: VMATH.replace('4821', '8422') }] },
+    ],
+  }
+  const key = await bodyText(worksheetMod.buildWorksheetDocument(sheet, { mode: 'answer_key' }))
+  assert(key.includes('Step two carry') && key.includes('4821'), 'worksheet: working notes print in full')
+  assert(key.includes('7311'), 'worksheet: a column sum in a drill grid prints')
+  assert(key.includes('8422'), 'worksheet: a column-sum answer in a drill grid prints')
+
+  const rubric = await bodyText(rubricMod.buildRubricDocument({
+    header: { grade: 'G5', subject: 'English', totalMarks: 20 },
+    criteria: [{ name: 'Ideas', maxMarks: 5, levels: [] }],
+    gradeBands: [{ symbol: 'A', name: 'Top', range: '80-100' }],
+  }))
+  assert(!rubric.includes('[object Object]') && rubric.includes('Criterion'), 'rubric: no "[object Object]" cells')
+
+  const oldScheme = await bodyText(schemeMod.buildSchemeOfWorkDocument({
+    header: { term: 1, numberOfWeeks: 1 },
+    weeks: [{ weekNumber: 1, topic: 'Sets', assessment: 'Quiz' }],
+  }))
+  assert(!oldScheme.includes('[object Object]') && oldScheme.includes('Quiz'), 'v1 scheme: no "[object Object]" cells')
+}
+
 console.log(`\n${'─'.repeat(60)}`)
 console.log(`${passedCases}/${CASES.length} exporter cases passed · ${assertions - failures}/${assertions} assertions passed`)
 if (failures) {

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import {
   MOE_CALENDAR,
   getActiveTerm,
+  getNextTerm,
   getTermStatus,
   daysUntil,
   fmtDate,
@@ -46,10 +47,11 @@ const termBg = [
 
 // ── Local helpers (UI-only, not worth exporting to lib) ───────────────────────
 
-/** Initialise the selected year from the active term, falling back to today's year or 2026. */
+/** The year to open on: the active term's, else the next term's (in December
+ *  that is next year), else today's year or 2026. */
 function detectCurrentYear() {
-  const active = getActiveTerm();
-  if (active) return active.year;
+  const current = getActiveTerm() ?? getNextTerm();
+  if (current) return current.year;
   const y = new Date().getFullYear();
   return MOE_CALENDAR[y] ? y : 2026;
 }
@@ -157,10 +159,17 @@ function TermCard({ term, index, isSelected, onClick }) {
   const bg     = termBg[index];
 
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={isSelected}
       onClick={onClick}
       style={{
         cursor: "pointer",
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        fontFamily: "inherit",
+        color: "inherit",
         borderRadius: 12,
         border: `2px solid ${isSelected ? color : BORDER}`,
         background: isSelected ? bg : SURFACE,
@@ -195,7 +204,7 @@ function TermCard({ term, index, isSelected, onClick }) {
       </div>
 
       <CountdownChip term={term} status={status} />
-    </div>
+    </button>
   );
 }
 

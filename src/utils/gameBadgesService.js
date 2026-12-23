@@ -52,7 +52,9 @@ export async function evaluateAndAwardGameBadges(ctx) {
   // 1. Pull cross-play context: subjects played + total plays count.
   const history = await _getUserScoresLight(user.uid)
   const subjectsPlayed = distinctSubjects([...history.map((s) => s.subject), ctx.game?.subject])
-  const playsCount = history.length + 1 // include the one we just saved
+  // Callers save the round first, so the history already holds it. At least 1
+  // for when that read failed and came back empty.
+  const playsCount = Math.max(1, history.length)
 
   const enrichedCtx = { ...ctx, subjectsPlayed, playsCount }
 

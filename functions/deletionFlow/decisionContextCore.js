@@ -47,6 +47,39 @@ const ACTIVE_WITHIN_DAYS = 7;
 /** And how many separate days of practice make "almost every day" true. */
 const ACTIVE_DAYS_THRESHOLD = 3;
 
+/** Zambia keeps UTC+2 all year. */
+const LUSAKA_OFFSET_MS = 2 * 60 * 60 * 1000;
+
+/** Mirrors STREAK_FORGIVE_EVERY_DAYS in src/utils/gamificationCore.js. */
+const STREAK_FORGIVE_EVERY_DAYS = 7;
+
+/** Whole days from a YYYY-MM-DD key to the Lusaka day of `now`, or null. */
+function daysSinceKey(key, now) {
+  if (typeof key !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+  const then = Date.parse(`${key}T00:00:00Z`);
+  if (!Number.isFinite(then)) return null;
+  const today = Math.floor((now + LUSAKA_OFFSET_MS) / MS_PER_DAY);
+  return today - Math.round(then / MS_PER_DAY);
+}
+
+/**
+ * The streak that is true TODAY, or null. The stored number is only true on
+ * the day it was written, so a child who stopped in March still has their last
+ * count on file. Same rule as `displayStreak` in src/utils/gamificationCore.js:
+ * alive through yesterday, and through one missed day when one can still be
+ * forgiven.
+ */
+function liveStreak(stats, now) {
+  const streak = Number(stats?.currentStreak);
+  if (!Number.isFinite(streak) || streak <= 0) return null;
+  const gap = daysSinceKey(stats.lastActivityDate, now);
+  if (gap === null) return null;
+  if (gap <= 1) return streak;
+  if (gap > 2) return null;
+  const forgiven = daysSinceKey(stats.streakForgivenOn, now);
+  return forgiven === null || forgiven >= STREAK_FORGIVE_EVERY_DAYS ? streak : null;
+}
+
 /**
  * The three stat tiles.
  *
@@ -64,7 +97,6 @@ const ACTIVE_DAYS_THRESHOLD = 3;
 function buildStatTiles({stats = {}, summary = {}, nextExamAt = null, now}) {
   assertNow(now);
 
-  const streak = Number(stats.currentStreak);
   const readiness = Number(summary.examReadiness ?? summary.readiness ?? summary.averageScore);
 
   let daysToExam = null;
@@ -73,7 +105,7 @@ function buildStatTiles({stats = {}, summary = {}, nextExamAt = null, now}) {
   }
 
   return {
-    streakDays: Number.isFinite(streak) && streak > 0 ? streak : null,
+    streakDays: liveStreak(stats, now),
     examReadiness: Number.isFinite(readiness) && readiness > 0 ?
       Math.round(Math.min(100, readiness)) : null,
     daysToExam,

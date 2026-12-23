@@ -41,6 +41,7 @@ const {getUserRole} = require("../aiService");
 const {
   invalidateKbCache,
   getActiveKbState,
+  KB_DEFAULT_VERSION,
 } = require("./cbcKnowledge");
 
 // Same regex the activate callable uses — keep version inputs
@@ -57,12 +58,11 @@ exports.cleanupArchivedSyllabusData = onCall(
     }
 
     const mode = String(request.data && request.data.mode || "").trim();
-    const active = await getActiveKbState();
-
     if (mode === "audit") {
       return runAudit();
     }
     if (mode === "delete-rag") {
+      const active = await getActiveKbState();
       if (active.usePrivateCurriculum) {
         throw new HttpsError(
           "failed-precondition",
@@ -97,7 +97,11 @@ exports.cleanupArchivedSyllabusData = onCall(
           "is the deliberate-deletion guard.",
         );
       }
-      if (version === active.version) {
+      // Read the pointer itself, not getActiveKbState(): that carries no
+      // previousVersion, and answers a failed read with the seed defaults —
+      // either way a protected version would look deletable.
+      const pointer = await readKbPointer();
+      if (version === pointer.version) {
         throw new HttpsError(
           "failed-precondition",
           `Refusing to delete the active version (${version}). Activate ` +
@@ -106,7 +110,7 @@ exports.cleanupArchivedSyllabusData = onCall(
       }
       // Note: previousVersion may not exist on _meta if the system is
       // still on the seed; only block when it's actually set.
-      const previousVersion = active.previousVersion || null;
+      const previousVersion = pointer.previousVersion;
       if (previousVersion && version === previousVersion) {
         throw new HttpsError(
           "failed-precondition",
@@ -131,6 +135,27 @@ exports.cleanupArchivedSyllabusData = onCall(
     );
   },
 );
+
+/** The live version and its rollback target. Refuses when it cannot be read. */
+async function readKbPointer() {
+  let snap;
+  try {
+    snap = await getFirestore().doc("cbcKnowledgeBase/_meta").get();
+  } catch (err) {
+    console.error("cleanupArchivedSyllabusData: could not read _meta", err);
+    throw new HttpsError(
+      "unavailable",
+      "Could not check which syllabus version is live. Nothing was deleted. " +
+      "Please try again.",
+    );
+  }
+  const data = (snap.exists && snap.data()) || {};
+  return {
+    version: (typeof data.version === "string" && data.version) || KB_DEFAULT_VERSION,
+    previousVersion:
+      (typeof data.previousVersion === "string" && data.previousVersion) || null,
+  };
+}
 
 // --- Audit -------------------------------------------------------------
 

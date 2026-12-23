@@ -222,6 +222,27 @@ function publicResult(attempt) {
 
 // ── §4  answerDailyQuizQuestion — the server marks it, one at a time ──
 
+/** How long after midnight a quiz begun the evening before may be finished. */
+const AFTER_MIDNIGHT_GRACE_HOURS = 3;
+
+/**
+ * Yesterday's quiz, for a learner who began it before midnight Lusaka and is
+ * still on it. Their next answer belongs to the day they started: judged
+ * against today's quiz it would be refused as "not in today's quiz" and the
+ * attempt could never be finished. Only an attempt that already EXISTS
+ * qualifies, so nobody can start a day late.
+ */
+async function startedBeforeMidnight(db, {uid, grade, today, isInQuiz}) {
+  if (svc.lusakaNowParts().hour >= AFTER_MIDNIGHT_GRACE_HOURS) return null;
+  const date = svc.shiftDate(today, -1);
+  const quizRef = db.collection(svc.QUIZZES).doc(svc.quizDocId(grade, date));
+  const [quizSnap, attemptSnap] = await Promise.all([
+    quizRef.get(),
+    db.collection(svc.ATTEMPTS).doc(svc.attemptDocId(uid, date)).get(),
+  ]);
+  return attemptSnap.exists && isInQuiz(quizSnap) ? {date, quizRef, quizSnap} : null;
+}
+
 /**
  * Record ONE answer and return the feedback for it.
  *
@@ -249,7 +270,7 @@ function publicResult(attempt) {
  */
 exports.answerDailyQuizQuestionHandler = async (request) => {
   const db = getFirestore();
-  const date = svc.today();
+  let date = svc.today();
   const {uid, grade, user} = await verifiedLearner(request, db);
 
   const questionId = String(request.data?.questionId || "");
@@ -257,8 +278,14 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
   const chosen = request.data?.chosen;
   const elapsedMs = Math.max(0, Math.min(Number(request.data?.elapsedMs) || 0, 6 * 60 * 60 * 1000));
 
-  const quizRef = db.collection(svc.QUIZZES).doc(svc.quizDocId(grade, date));
-  const quizSnap = await quizRef.get();
+  let quizRef = db.collection(svc.QUIZZES).doc(svc.quizDocId(grade, date));
+  let quizSnap = await quizRef.get();
+  const isInQuiz = (snap) => snap.exists &&
+    (snap.data().questionIds || []).map(String).includes(questionId);
+  if (!isInQuiz(quizSnap)) {
+    const started = await startedBeforeMidnight(db, {uid, grade, today: date, isInQuiz});
+    if (started) ({date, quizRef, quizSnap} = started);
+  }
   if (!quizSnap.exists) {
     throw new HttpsError("failed-precondition", "There is no ranked quiz for today.");
   }
@@ -397,8 +424,26 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
     await flagsWrite;
   }
 
+  // The last answer's reply can be lost on a weak connection. Sending that
+  // answer again replays the verdict, so a finished attempt's result rides
+  // along with a replay too — without it the learner would never see their
+  // score. `finalised` still marks only the call that did the finishing.
+  let result = null;
+  if (outcome.finalised) {
+    result = {...publicResult({...outcome.attempt, ranked}), rankHidden: !ranked, weekId};
+  } else if (outcome.replayed && outcome.attempt?.status === "submitted") {
+    result = {
+      ...publicResult(outcome.attempt),
+      rankHidden: outcome.attempt.ranked === false,
+      weekId: null,
+    };
+  }
+
   return {
     questionId,
+    // The answer on record. On a replay that is the FIRST one given, which
+    // need not be the option tapped this time.
+    chosen: outcome.row?.chosen ?? null,
     correct: outcome.row ? Boolean(outcome.row.correct) : null,
     correctAnswer: outcome.row?.correctAnswer ?? null,
     explanation: outcome.row?.explanation || "",
@@ -407,9 +452,7 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
     finalised: Boolean(outcome.finalised),
     answeredCount: outcome.attempt?.perQuestion?.length || 0,
     total: questionIds.length,
-    result: outcome.finalised
-      ? {...publicResult({...outcome.attempt, ranked}), rankHidden: !ranked, weekId}
-      : null,
+    result,
   };
 };
 

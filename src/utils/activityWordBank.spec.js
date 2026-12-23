@@ -44,6 +44,18 @@ describe('resolveActivityWordBank', () => {
     expect(instructions).toBe('Answer all the questions. Show your working where needed.')
   })
 
+  it('does not read ordinary wording about the box as a list', () => {
+    const instructions = 'Use the words in the word box to complete the sentences, then read them aloud, and share.'
+    expect(resolveActivityWordBank({ wordBank: ['sun', 'moon'], instructions }))
+      .toEqual({ words: ['sun', 'moon'], instructions })
+    expect(resolveActivityWordBank({ instructions })).toEqual({ words: [], instructions })
+  })
+
+  it('keeps text after a labelled box that is not the word bank', () => {
+    const instructions = 'Word box: read each word, then fill in the blanks.'
+    expect(resolveActivityWordBank({ wordBank: ['sun', 'moon'], instructions }).instructions).toBe(instructions)
+  })
+
   it('falls back to a default instruction when the box has no lead-in', () => {
     const { words, instructions } = resolveActivityWordBank({ wordBank: ['a', 'b'] })
     expect(words).toEqual(['a', 'b'])

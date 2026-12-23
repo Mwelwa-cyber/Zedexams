@@ -120,8 +120,12 @@ function resolveQuestionType(raw = {}) {
   return classifyQuestionType(raw);
 }
 
-// Trailing marks annotations: "[3 marks]", "(2)", "(5 marks)", "— 4 marks".
-const MARKS_RE = /[[(–—-]\s*(\d{1,2})\s*(?:marks?|mks?|m)?\s*[\])]?\s*$/i;
+// Trailing marks that say so: "[3 marks]", "(5 mks)", "— 4 marks".
+const MARKS_WORD_RE = /[[(–—-]\s*(\d{1,2})\s*(?:marks?|mks?)\s*[\])]?\s*$/i;
+// A bare trailing "(2)", "[2]" or "[2m]" (round brackets with an m are metres). The space before it matters: "f(3)" is maths.
+const MARKS_BARE_RE = /\s(?:\((\d{1,2})\)|\[(\d{1,2})\s*m?\])$/i;
+// … and so is a number right after a sign or another bracket: "6 + (3)", "(4) (5)".
+const MATHS_BEFORE_RE = /[+\-–—×÷*/=<>^√([{\])}]$/;
 
 /**
  * Pull a trailing marks annotation off a stem. Returns { marks, text } where
@@ -132,9 +136,12 @@ const MARKS_RE = /[[(–—-]\s*(\d{1,2})\s*(?:marks?|mks?|m)?\s*[\])]?\s*$/i;
  */
 function extractMarks(rawText) {
   const text = clean(rawText);
-  const m = text.match(MARKS_RE);
+  const worded = text.match(MARKS_WORD_RE);
+  const bare = worded ? null : text.match(MARKS_BARE_RE);
+  const m = worded ||
+    (bare && !MATHS_BEFORE_RE.test(text.slice(0, bare.index).trimEnd()) ? bare : null);
   if (!m) return {marks: null, text};
-  const value = Number.parseInt(m[1], 10);
+  const value = Number.parseInt(m[1] || m[2], 10);
   if (!Number.isFinite(value) || value < 1 || value > 50) return {marks: null, text};
   // Only strip the annotation when it explicitly said "marks"/"mks" — a bare
   // "(2)" might be a sub-part label or maths, so keep it in the stem.

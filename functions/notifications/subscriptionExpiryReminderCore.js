@@ -56,6 +56,26 @@ function guardianUidFor(data, uid) {
 }
 
 /**
+ * Must this account be left alone about renewing?
+ *
+ * Two cases, the same two the reminder emails (planEndingReminderCore.js) and
+ * the in-app pop-up skip:
+ *  - `cancelAtPeriodEnd`: the person asked not to be pressed to renew;
+ *  - `googlePlayAutoRenewing === true`: Google charges them by itself, so
+ *    "renew now" could make a family pay twice. Only while the plan IS the
+ *    Play one: the flag stays on the account after a move to another way of
+ *    paying (`subscriptionProvider`), and that plan does not renew by itself.
+ *
+ * @param {object} data  the expiring account's `users/{uid}` document.
+ * @returns {boolean}
+ */
+function renewalReminderUnwanted(data) {
+  if (data?.cancelAtPeriodEnd === true) return true;
+  const provider = data?.subscriptionProvider;
+  return data?.googlePlayAutoRenewing === true && (!provider || provider === "google_play");
+}
+
+/**
  * Was this plan paid from a guardian pay link (no guardian account)?
  *
  * Such a payment is the CHILD's own, so `subscriptionGrantedByGuardian` is
@@ -122,4 +142,6 @@ function resolveExpiryReminderTarget({uid, data, days, dateKey} = {}) {
   };
 }
 
-module.exports = {guardianUidFor, isGuardianLinkFunded, resolveExpiryReminderTarget};
+module.exports = {
+  guardianUidFor, renewalReminderUnwanted, isGuardianLinkFunded, resolveExpiryReminderTarget,
+};

@@ -15,7 +15,7 @@
  */
 import {
   collection, doc, getDoc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp, writeBatch,
+  query, where, orderBy, limit, serverTimestamp, writeBatch, deleteField,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { getDocsPreferCache } from './fastRead.js'
@@ -29,8 +29,15 @@ import { normalizeSubject } from '../../config/curriculum.js'
 // can replay REAL editor payloads through the exact production function. It
 // still lazy-loads the Tiptap write pipeline, so the editor stays out of the
 // eager entry chunk (see the module's docstring).
-import { normalizeQuestionPayload } from '../../utils/questionWritePayload.js'
+import { clearedQuestionFields, normalizeQuestionPayload } from '../../utils/questionWritePayload.js'
 import { TEACHER_QUERY_LIMIT, reportRead } from './internal.js'
+
+// What an update writes over a stored question: the payload, plus the removal
+// of anything optional the author switched off.
+function questionUpdate(q, payload) {
+  const cleared = clearedQuestionFields(q).map(key => [key, deleteField()])
+  return { ...payload, ...Object.fromEntries(cleared) }
+}
 
 export async function createQuiz(data) {
   // Validate the full payload before it hits Firestore. quizWriteSchema is
@@ -69,12 +76,17 @@ export async function deleteQuiz(quizId) {
 // results review): once the server has taken a few seconds, the copy already
 // on this phone is used. Editors must leave it off — saving back a cached
 // question list could overwrite newer work. See fastRead.js.
-export async function getQuestions(quizId, { preferCache = false } = {}) {
+// `strict`: reject when the questions could not be read. Offline, a list this
+// phone never saved comes back empty rather than failing, so that counts too.
+export async function getQuestions(quizId, { preferCache = false, strict = false } = {}) {
   try {
     const q = query(collection(db, 'quizzes', quizId, 'questions'), orderBy('order', 'asc'))
     const snap = await (preferCache ? getDocsPreferCache(q) : getDocs(q))
+    if (strict && snap.empty && snap.metadata?.fromCache) {
+      throw Object.assign(new Error('Questions are not saved on this device'), { code: 'unavailable' })
+    }
     return snap.docs.map(d => coerceQuestion({ id: d.id, ...d.data() })).filter(Boolean)
-  } catch (e) { reportRead('getQuestions', e); return [] }
+  } catch (e) { reportRead('getQuestions', e); if (strict) throw e; return [] }
 }
 
 export async function saveQuestions(quizId, questions) {
@@ -151,7 +163,7 @@ export async function updateQuizWithQuestions(quizId, quizData, questions, delet
     for (const [offset, q] of chunk.entries()) {
       const cleanQ = await normalizeQuestionPayload(q, i + offset + 1)
       if (q._id) {
-        upsertBatch.update(doc(db, 'quizzes', quizId, 'questions', q._id), cleanQ)
+        upsertBatch.update(doc(db, 'quizzes', quizId, 'questions', q._id), questionUpdate(q, cleanQ))
         idMap.push({ localId: q.localId, id: q._id })
       } else {
         const newRef = doc(collection(db, 'quizzes', quizId, 'questions'))
@@ -171,11 +183,20 @@ export async function getMyQuizzes(uid, limitCount = TEACHER_QUERY_LIMIT) {
   } catch (e) { reportRead('getMyQuizzes', e); return [] }
 }
 
-export async function getMyLessons(uid, limitCount = TEACHER_QUERY_LIMIT) {
+// `throwOnError` lets a screen tell a failed read from a teacher with no lessons.
+// Offline with nothing saved counts as failed: the SDK answers it with an empty list.
+export async function getMyLessons(uid, limitCount = TEACHER_QUERY_LIMIT, { throwOnError = false } = {}) {
   try {
     const snap = await getDocs(query(collection(db, 'lessons'), where('createdBy', '==', uid), orderBy('createdAt', 'desc'), limit(limitCount)))
+    if (throwOnError && snap.empty && snap.metadata?.fromCache) {
+      throw Object.assign(new Error('Lessons could not be read offline'), { code: 'unavailable' })
+    }
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-  } catch (e) { reportRead('getMyLessons', e); return [] }
+  } catch (e) {
+    reportRead('getMyLessons', e)
+    if (throwOnError) throw e
+    return []
+  }
 }
 
 export async function getMyAssessments(uid, limitCount = TEACHER_QUERY_LIMIT) {
@@ -331,11 +352,13 @@ export async function updateAssessmentWithQuestions(assessmentId, assessmentData
     updatedAt: serverTimestamp(),
   })
 
-  if (deletedIds.length > 0) {
-    const delBatch = writeBatch(db)
-    deletedIds.forEach(id => delBatch.delete(doc(db, 'assessments', assessmentId, 'questions', id)))
-    await delBatch.commit()
-  }
+  // A question that is still in the paper is never deleted. The rest go in the
+  // LAST batch of question writes: a delete that landed on its own while the
+  // questions failed would leave the next save updating documents that are gone.
+  const keptIds = new Set(questions.map(q => q._id).filter(Boolean))
+  const removals = deletedIds.filter(id => !keptIds.has(id))
+  const deleteFrom = (batch, ids) =>
+    ids.forEach(id => batch.delete(doc(db, 'assessments', assessmentId, 'questions', id)))
 
   // Return the assigned Firestore ID for every question so callers can patch
   // `_id` back into React state. Without this, questions that start with
@@ -351,7 +374,7 @@ export async function updateAssessmentWithQuestions(assessmentId, assessmentData
     for (const [offset, q] of chunk.entries()) {
       const cleanQ = await normalizeQuestionPayload(q, i + offset + 1)
       if (q._id) {
-        upsertBatch.update(doc(db, 'assessments', assessmentId, 'questions', q._id), cleanQ)
+        upsertBatch.update(doc(db, 'assessments', assessmentId, 'questions', q._id), questionUpdate(q, cleanQ))
         idMap.push({ localId: q.localId, id: q._id })
       } else {
         const newRef = doc(collection(db, 'assessments', assessmentId, 'questions'))
@@ -359,7 +382,15 @@ export async function updateAssessmentWithQuestions(assessmentId, assessmentData
         idMap.push({ localId: q.localId, id: newRef.id })
       }
     }
+    const room = i + chunkSize >= questions.length ? chunkSize - chunk.length : 0
+    deleteFrom(upsertBatch, removals.splice(0, room))
     await upsertBatch.commit()
+  }
+  // Whatever did not fit beside the questions (or a paper with none left).
+  while (removals.length > 0) {
+    const removalBatch = writeBatch(db)
+    deleteFrom(removalBatch, removals.splice(0, chunkSize))
+    await removalBatch.commit()
   }
   return idMap
 }

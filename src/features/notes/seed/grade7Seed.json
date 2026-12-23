@@ -794,7 +794,7 @@
             {
               "key": "bites",
               "name": "Insect bites",
-              "role": "Some insects carry germs and pass them into the blood when they bite. This mostly applies to bacteria."
+              "role": "Some insects carry germs and pass them into the blood when they bite. For example, a mosquito can pass on the germ that causes malaria."
             },
             {
               "key": "nose",
@@ -918,7 +918,7 @@
             {
               "key": "polio",
               "name": "Polio (poliomyelitis)",
-              "role": "A childhood killer disease, airborne through coughing and sneezing. Signs: fever, cold, sore muscles and paralysis of one or both legs that does not go away.",
+              "role": "A childhood killer disease, spread mainly through water, food and hands dirtied by the stools of an infected person, and sometimes through coughing and sneezing. Signs: fever, cold, sore muscles and paralysis of one or both legs that does not go away.",
               "parts": "There is no cure. Prevention: oral vaccine (drops in the mouth), and good hygiene and sanitation."
             }
           ]
@@ -4662,6 +4662,7 @@
           "id": "qz1",
           "type": "quiz",
           "quizKey": "4.1 The Flower",
+          "quizRev": 2,
           "quizTitle": "4.1 The Flower — Practice Quiz",
           "questionCount": 12
         },
@@ -5540,6 +5541,7 @@
           "id": "qz1",
           "type": "quiz",
           "quizKey": "4.2 Pollination and Fertilisation",
+          "quizRev": 2,
           "quizTitle": "4.2 Pollination and Fertilisation — Practice Quiz",
           "questionCount": 10
         },
@@ -8337,6 +8339,7 @@
         {
           "type": "quiz",
           "quizKey": "5.1 Energy",
+          "quizRev": 2,
           "quizTitle": "5.1 Energy — Practice Quiz",
           "questionCount": 12
         }
@@ -8837,6 +8840,7 @@
         {
           "type": "quiz",
           "quizKey": "5.4 The Solar System",
+          "quizRev": 2,
           "quizTitle": "5.4 The Solar System — Practice Quiz",
           "questionCount": 14
         }
@@ -10984,7 +10988,7 @@
             {
               "word": "assent",
               "meaning": "The President's agreement to a bill, given by signing it",
-              "how": "Without the President's assent, a bill does not become a law.",
+              "how": "The President gives assent by signing the bill. This is the last step before it becomes a law.",
               "examples": [
                 "The President gave **assent** to the new law."
               ]
@@ -11133,7 +11137,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "The President must agree to a bill. If the President does not sign it, it does not become a law."
+            "The President signs a bill to make it a law. If the President sends the bill back, Parliament can vote on it again."
           ]
         },
         {
@@ -50938,7 +50942,7 @@
           ],
           "remediation": {
             "explain": "In a butt joint the line on top is straight. A step shows that one piece sits inside the other.",
-            "example": "Look again at picture 28 in “Butt or lapped?”.",
+            "example": "Look again at the pictures of the two corners in “Butt or lapped?”.",
             "retryQ": "Try again: the whole end of one piece shows and the line is straight. Which joint is it?",
             "retryOptions": [
               {
@@ -52585,7 +52589,7 @@
                 "correct": false
               }
             ],
-            "retryHint": "Hint: look at picture 48."
+            "retryHint": "Hint: look again at “Parts of a screw”."
           }
         },
         {
@@ -71683,7 +71687,7 @@
           "corolla"
         ],
         "answer": 1,
-        "explanation": "The stamen is made up of the anthers, filaments and pollen grains.",
+        "explanation": "The stamen is made up of the anther and the filament. Pollen grains are made inside the anther.",
         "image": ""
       },
       {
@@ -71869,7 +71873,7 @@
         "image": ""
       },
       {
-        "q": "Fertilisation is the joining of a pollen grain and an",
+        "q": "In fertilisation, the male nucleus from a pollen grain joins the egg cell inside the",
         "options": [
           "anther",
           "ovule",
@@ -71877,7 +71881,7 @@
           "sepal"
         ],
         "answer": 1,
-        "explanation": "Fertilisation is the fusion of a pollen grain and an ovule to form a zygote.",
+        "explanation": "The male nucleus joins the egg cell inside the ovule to form a zygote.",
         "image": ""
       },
       {
@@ -72361,7 +72365,7 @@
         "options": [
           "Moon",
           "Sun",
-          "nearest star",
+          "Earth",
           "fire"
         ],
         "answer": 1,
@@ -72864,7 +72868,7 @@
         ],
         "answer": 1,
         "explanation": "The Moon is between the Sun and the Earth, blocking the Sun's light: a solar eclipse.",
-        "image": "q_solar_eclipse.png"
+        "image": "q_solar_eclipse_plain.png"
       },
       {
         "q": "The total (dark) shadow formed during an eclipse is called the",

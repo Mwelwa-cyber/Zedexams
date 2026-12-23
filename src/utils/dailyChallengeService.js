@@ -221,6 +221,16 @@ export async function getTodaysChallenge({ grade = null } = {}) {
   return { game: available[idx], source: 'rotation', dateId, grade }
 }
 
+/**
+ * The streak that is still alive. The stored number is only ever written on a
+ * play, so after a missed day it is a streak that has ended (recordDailyPlay
+ * restarts it at 1).
+ */
+function liveStreak(data) {
+  const last = data?.lastPlayedDate
+  return last === todaysDateId() || last === yesterdaysDateId() ? Number(data.streak) || 0 : 0
+}
+
 /** Current user's streak state: { streak, longestStreak, lastPlayedDate }. */
 export async function getMyStreak() {
   const user = auth.currentUser
@@ -230,7 +240,7 @@ export async function getMyStreak() {
     if (!snap.exists()) return { streak: 0, longestStreak: 0, lastPlayedDate: null, signedIn: true }
     const data = snap.data()
     return {
-      streak:        Number(data.streak) || 0,
+      streak:        liveStreak(data),
       longestStreak: Number(data.longestStreak) || 0,
       lastPlayedDate: data.lastPlayedDate || null,
       lastGameId:    data.lastGameId || null,

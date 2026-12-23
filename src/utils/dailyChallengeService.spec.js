@@ -11,9 +11,9 @@
 // and the date. The seed is the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ live: [], deleted: new Set() }))
+const h = vi.hoisted(() => ({ live: [], deleted: new Set(), auth: { currentUser: null }, streak: null }))
 
-vi.mock('../firebase/config', () => ({ auth: { currentUser: null }, db: {} }))
+vi.mock('../firebase/config', () => ({ auth: h.auth, db: {} }))
 vi.mock('./gameTombstones', () => ({ loadDeletedGameIds: async () => h.deleted }))
 vi.mock('firebase/firestore', () => ({
   collection: () => ({}),
@@ -22,8 +22,9 @@ vi.mock('firebase/firestore', () => ({
   where: () => ({}),
   setDoc: vi.fn(),
   Timestamp: { now: () => ({}) },
-  // No admin override for the day: the rotation answers.
-  getDoc: async () => ({ exists: () => false }),
+  // No admin override for the day: the rotation answers. `streak` is the
+  // signed-in learner's dailyStreaks document.
+  getDoc: async () => ({ exists: () => Boolean(h.streak), data: () => h.streak }),
   // `live: null` is the slow connection — the read that ran out of time.
   getDocs: async () => {
     if (h.live === null) {
@@ -33,7 +34,7 @@ vi.mock('firebase/firestore', () => ({
   },
 }))
 
-import { getTodaysChallenge } from './dailyChallengeService'
+import { getMyStreak, getTodaysChallenge } from './dailyChallengeService'
 
 const LIVE = [
   'english_grammar_g7', 'english_meaning_match_g7', 'english_punctuation_g7', 'english_word_builder_g7',
@@ -135,5 +136,22 @@ describe("getTodaysChallenge on a slow connection", () => {
     expect(pick.game).toBeTruthy()
     localStorage.setItem('zx:daily-rotation:v1:7', 'not json')
     expect((await today()).game).toBeTruthy()
+  })
+})
+
+describe('getMyStreak', () => {
+  const streakLastPlayed = (lastPlayedDate) => {
+    h.auth.currentUser = { uid: 'u1' }
+    h.streak = { streak: 12, longestStreak: 15, lastPlayedDate }
+    return getMyStreak()
+  }
+  afterEach(() => { h.auth.currentUser = null; h.streak = null })
+
+  it.each(['2026-12-20', '2026-12-19'])('shows a streak last played on %s', async (day) => {
+    expect((await streakLastPlayed(day)).streak).toBe(12)
+  })
+
+  it('shows 0 once a day was missed, and keeps the best', async () => {
+    expect(await streakLastPlayed('2026-12-18')).toMatchObject({ streak: 0, longestStreak: 15, lastPlayedDate: '2026-12-18' })
   })
 })

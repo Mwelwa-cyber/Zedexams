@@ -28,16 +28,20 @@ const PATTERNS = [
   [/\bzambian\b/i, 'ZIL'],
   [/\bsign\s*language\b/i, 'SIGN'],
   [/\bbraille\b/i, 'BRL'],
+  [/\bliterature\s+in\s+engl?ish\b/i, 'LIT'],
   [/\bengl?ish\b/i, 'ENG'],
+  [/\badditional\s+math/i, 'AMATH'],
+  [/\bmath\w*\s+(?:ii|2)\b/i, 'MATH2'],
   [/\bmath/i, 'MATHS'],
+  // Before Science: "Agricultural Science" and "Computer Science" are not it.
+  [/\bagricultur/i, 'AGRIC'],
+  [/\bcomputer|\bict\b/i, 'ICT'],
   [/\bscien/i, 'SCIE'],
   [/\bliterac/i, 'LIT'],
   [/\bcreative\b/i, 'CTS'],
   [/\bdaily\s*living\b/i, 'ADL'],
   [/\bphysical\s*education\b/i, 'PE'],
   [/\breligious\b/i, 'RE'],
-  [/\bagricultur/i, 'AGRIC'],
-  [/\bcomputer|\bict\b/i, 'ICT'],
   [/\bgeograph/i, 'GEOG'],
   [/\bhistor/i, 'HIST'],
   [/\bcivic/i, 'CIVIC'],
@@ -88,6 +92,28 @@ export function resolveSubjectAbbreviation(subject) {
 }
 
 /**
+ * The code each subject prints with on ONE timetable: { [label]: code }.
+ *
+ * Two subjects never share a code there, or the reader cannot tell the lessons
+ * apart. The first keeps it and the next gets a number ("MUSIC", "MUSIC2") —
+ * the grid and its key both read this, so they always agree.
+ */
+export function timetableAbbreviations(subjects) {
+  const codes = {}
+  const taken = new Set()
+  for (const s of Array.isArray(subjects) ? subjects : []) {
+    if (!s?.label || codes[s.label]) continue
+    const base = resolveSubjectAbbreviation(s)
+    if (!base) continue
+    let code = base
+    for (let n = 2; taken.has(code); n += 1) code = `${base}${n}`
+    taken.add(code)
+    codes[s.label] = code
+  }
+  return codes
+}
+
+/**
  * The legend printed under an abbreviated grid.
  *
  * Only the abbreviations that actually APPEAR on the grid are listed
@@ -101,12 +127,15 @@ export function resolveSubjectAbbreviation(subject) {
  */
 export function buildAbbreviationLegend(subjects, usedLabels) {
   const used = usedLabels instanceof Set ? usedLabels : new Set(usedLabels || [])
+  const rows = (Array.isArray(subjects) ? subjects : []).filter((s) => s?.label)
+  // A subject on the grid but missing from the saved list still needs its key.
+  for (const label of used) if (!rows.some((s) => s.label === label)) rows.push({ label })
+  const codes = timetableAbbreviations(rows)
   const seen = new Set()
   const out = []
-  for (const s of Array.isArray(subjects) ? subjects : []) {
-    if (!s?.label) continue
+  for (const s of rows) {
     if (used.size && !used.has(s.label)) continue
-    const abbr = resolveSubjectAbbreviation(s)
+    const abbr = codes[s.label]
     if (!abbr || seen.has(abbr)) continue
     seen.add(abbr)
     const display = String(s.displayLabel || '').trim()

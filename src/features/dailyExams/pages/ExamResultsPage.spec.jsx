@@ -179,6 +179,15 @@ describe('ExamResultsPage — score + tabs', () => {
       expect(mockGetExamWithQuestions).toHaveBeenCalledWith('exam-1', 'att-1'),
     )
   })
+
+  it('says so when the corrections cannot be loaded, and lets the learner try again', async () => {
+    mockGetExamWithQuestions.mockRejectedValue(new Error('offline'))
+    renderPage()
+    await screen.findByText('72%')
+    fireEvent.click(screen.getAllByRole('button', { name: /View Corrections/i })[0])
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t load the corrections')
+    expect(screen.queryByText(/Questions not available/)).toBeNull()
+  })
 })
 
 describe('ExamResultsPage — completion rewards', () => {

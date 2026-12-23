@@ -23,6 +23,7 @@
  */
 
 import { z } from 'zod'
+import { patchSchema } from './patchSchema.js'
 
 function isPlainObject(v) {
   return v != null && typeof v === 'object' && !Array.isArray(v)
@@ -165,7 +166,7 @@ export const diagramAssetWriteSchema = z
   })
   .passthrough()
 
-export const diagramAssetUpdateSchema = diagramAssetWriteSchema.partial()
+export const diagramAssetUpdateSchema = patchSchema(diagramAssetWriteSchema.partial())
 
 function coerceLabel(l) {
   if (!isPlainObject(l)) return null

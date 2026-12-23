@@ -211,8 +211,10 @@ export default function SbaMarkTracker() {
     toast.info('Cleared this sheet.')
   }
 
-  async function onSaveToLibrary({ silent = false } = {}) {
-    if (!named.length || saving) return
+  async function onSaveToLibrary({ silent = false, leaving = false } = {}) {
+    // Leaving the sheet is its last chance to be saved, so it does not wait for
+    // a save already on its way (which, offline, may not finish for a long time).
+    if (!named.length || (saving && !leaving)) return
     const startedFor = `${curriculum}:${subject}:${grade}`
     setSaving(true)
     try {
@@ -235,11 +237,25 @@ export default function SbaMarkTracker() {
   // Switching re-keys the draft manager, which would drop an edit still inside
   // its debounce window. Write the outgoing snapshot first (under its own key),
   // and push a pending library edit before the sheet is swapped out.
+  function beforeSwitch() {
+    Promise.resolve(draft.flush?.()).catch(() => {})
+    if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true, leaving: true })
+  }
   function switchCurriculum(next) {
     if (next === curriculum) return
-    Promise.resolve(draft.flush?.()).catch(() => {})
-    if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true })
+    beforeSwitch()
     setCurriculum(next)
+  }
+  function switchSubject(next) {
+    beforeSwitch()
+    setSubject(next)
+    // New curriculum: the Grade 4/5 combined totals belong to ONE subject's
+    // schedule; the old combiner isn't subject-specific.
+    if (isCbc) setCombo((c) => ({ ...c, g4: '', g5: '' }))
+  }
+  function switchGrade(next) {
+    beforeSwitch()
+    setGrade(next)
   }
 
   // Auto-save to the library so a hand-built SBA mark sheet is never lost.
@@ -314,12 +330,8 @@ export default function SbaMarkTracker() {
                 <label className="studio-label">Subject</label>
                 <select
                   value={subject}
-                  onChange={(e) => {
-                    setSubject(e.target.value)
-                    // New curriculum: the Grade 4/5 combined totals belong to ONE
-                    // subject's schedule; the old combiner isn't subject-specific.
-                    if (isCbc) setCombo((c) => ({ ...c, g4: '', g5: '' }))
-                  }}
+                  onChange={(e) => switchSubject(e.target.value)}
+                  aria-label="Subject"
                   className="studio-input"
                 >
                   {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -327,23 +339,23 @@ export default function SbaMarkTracker() {
               </div>
               <div>
                 <label className="studio-label">Grade</label>
-                <select value={grade} onChange={(e) => setGrade(e.target.value)} className="studio-input">
+                <select value={grade} onChange={(e) => switchGrade(e.target.value)} aria-label="Grade" className="studio-input">
                   {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="studio-label">School</label>
-                <input type="text" value={header.school} maxLength={120}
+                <input type="text" value={header.school} maxLength={120} disabled={draft.loading}
                   onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
               </div>
               <div>
                 <label className="studio-label">Class</label>
-                <input type="text" value={header.className} maxLength={40}
+                <input type="text" value={header.className} maxLength={40} disabled={draft.loading}
                   onChange={(e) => setH('className', e.target.value)} placeholder="e.g. 5 Blue" className="studio-input" />
               </div>
               <div>
                 <label className="studio-label">Year</label>
-                <input type="text" value={header.year} maxLength={4}
+                <input type="text" value={header.year} maxLength={4} disabled={draft.loading}
                   onChange={(e) => setH('year', e.target.value.replace(/[^\d]/g, ''))} className="studio-input" />
               </div>
             </div>
@@ -353,8 +365,14 @@ export default function SbaMarkTracker() {
             </p>
           </section>
 
-          {/* ── Pupils & marks ── */}
-          <section className="studio-card p-5">
+          {/* ── Pupils & marks ── locked until the saved sheet has been looked
+              for: it replaces these rows, so nothing may be typed before then. */}
+          <fieldset disabled={draft.loading} aria-busy={draft.loading} className="studio-card p-5 min-w-0">
+            {draft.loading && (
+              <p role="status" className="text-xs mb-3 font-bold" style={{ color: 'var(--zt-text-muted)' }}>
+                Opening your saved sheet…
+              </p>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h2 className="studio-display" style={{ fontSize: 20, margin: 0 }}>Pupils and task marks</h2>
@@ -451,7 +469,7 @@ export default function SbaMarkTracker() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </fieldset>
 
           {/* ── Final combiner ── */}
           {isCbc ? (

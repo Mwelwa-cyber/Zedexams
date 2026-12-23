@@ -314,8 +314,8 @@ test('an early-years rewrite carries its figure, oral flag and script onto the p
 test('a rewrite that is not oral clears the old oral flag and script', () => {
   const existing = question(2, { oral: true, teacherScript: 'Say the sounds.', diagramBrief: 'a cat' })
   const next = mergeRegeneratedQuestion(existing, { text: 'Circle the cat.' })
-  assert.equal('oral' in next, false)
-  assert.equal('teacherScript' in next, false)
+  assert.equal(next.oral, false)
+  assert.equal(next.teacherScript, '')
   assert.equal('diagramBrief' in next, false)
 })
 

@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { HelmetProvider } from 'react-helmet-async'
 import SyllabiLibrary from './SyllabiLibrary.jsx'
+import { getMergedSyllabi } from '../../../utils/syllabusKbService'
 
 // The studio loads the merged curriculum JSON via the KB service — feed it a
 // tiny fixture so the reading-first behaviours (subject panel, full screen
@@ -263,5 +264,44 @@ describe('SyllabiLibrary (Syllabus Studio)', () => {
   it('home copy reports the real subject count', async () => {
     renderStudio()
     expect(await screen.findByText(/Browse all 1 subjects/)).toBeInTheDocument()
+  })
+})
+
+describe('SyllabiLibrary — loading and counting', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  const legacy = {
+    'Technology Studies Syllabus (Grades 5-7, 2013)': {
+      'Grade 5': {
+        columns: ['TOPICS', 'SUB-TOPIC'],
+        rows: [
+          { type: 'data', cells: { TOPICS: 'Drawing', 'SUB-TOPIC': 'Lines' } },
+          { type: 'data', cells: { TOPICS: 'Woodwork', 'SUB-TOPIC': 'Tools' } },
+        ],
+      },
+    },
+  }
+
+  it('offers Try again after a failed load, and loads', async () => {
+    getMergedSyllabi.mockRejectedValueOnce(new Error('offline'))
+    renderStudio()
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect((await screen.findAllByRole('button', { name: /Physics/ })).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('counts topics in a 2013 table whose column is TOPICS, and reloads the current syllabi on the way back', async () => {
+    getMergedSyllabi.mockRejectedValueOnce(new Error('offline'))
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => legacy })))
+    renderStudio()
+    await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.click(screen.getByRole('tab', { name: /2013 Curriculum/ }))
+    const card = (await screen.findAllByRole('button', { name: /Technology Studies/ })).find((b) => b.classList.contains('ss-subj-card'))
+    expect(card).toHaveTextContent(/2 topics/i)
+    fireEvent.click(screen.getByRole('tab', { name: /Current Curriculum/ }))
+    expect((await screen.findAllByRole('button', { name: /Physics/ })).length).toBeGreaterThan(0)
   })
 })

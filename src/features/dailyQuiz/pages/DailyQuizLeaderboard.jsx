@@ -14,8 +14,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getWeeklyBoard, getMyWeekEntry, weekIdFor } from '../services/dailyQuizService'
-import { rankEntries, buildWeekSummary } from '../lib/dailyQuizCore'
+import { getWeeklyBoard, getMyWeekEntry, countAheadOnBoard, weekIdFor } from '../services/dailyQuizService'
+import { rankWithViewer, buildWeekSummary } from '../lib/dailyQuizCore'
 import { useAuth } from '../../../contexts/AuthContext'
 import '../dailyQuiz.css'
 
@@ -29,6 +29,7 @@ export default function DailyQuizLeaderboard() {
 
   const [entries, setEntries] = useState([])
   const [mine, setMine] = useState(null)
+  const [ahead, setAhead] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -41,7 +42,11 @@ export default function DailyQuizLeaderboard() {
           getWeeklyBoard({ grade, weekId }),
           getMyWeekEntry({ grade, weekId, uid: currentUser?.uid }),
         ])
+        // Below the fetched rows, their place has to be counted.
+        const outside = own && !board.some((e) => e.uid === own.uid)
+        const count = outside ? await countAheadOnBoard({ grade, weekId, points: own.points }) : null
         if (cancelled) return
+        setAhead(count)
         setEntries(board)
         setMine(own)
       } catch (err) {
@@ -55,8 +60,8 @@ export default function DailyQuizLeaderboard() {
   }, [grade, weekId, currentUser?.uid])
 
   const { rows, viewer } = useMemo(
-    () => rankEntries(entries, currentUser?.uid),
-    [entries, currentUser?.uid],
+    () => rankWithViewer(entries, currentUser?.uid, { mine, ahead }),
+    [entries, currentUser?.uid, mine, ahead],
   )
   const week = buildWeekSummary(mine || viewer)
 
@@ -72,7 +77,7 @@ export default function DailyQuizLeaderboard() {
           <div className="dq-stat-l">Points this week</div>
         </div>
         <div className="dq-stat">
-          <div className="dq-stat-v">{viewer ? `#${viewer.position}` : '—'}</div>
+          <div className="dq-stat-v">{viewer?.position ? `#${viewer.position}` : '—'}</div>
           <div className="dq-stat-l">Grade {grade || '—'} rank</div>
         </div>
       </div>
@@ -105,13 +110,13 @@ export default function DailyQuizLeaderboard() {
         ))}
 
         {/* The viewer's own row, when they are below the visible top. */}
-        {!loading && !error && viewer && viewer.position > TOP_N && (
+        {!loading && !error && viewer && !rows.slice(0, TOP_N).includes(viewer) && (
           <>
             <div style={{ textAlign: 'center', color: 'var(--lhx-faint)', fontWeight: 900, padding: 6 }}>
               · · ·
             </div>
             <div className="dq-lb-row is-viewer">
-              <div className="dq-lb-pos">{viewer.position}</div>
+              <div className="dq-lb-pos">{viewer.position ?? '—'}</div>
               <div className="dq-lb-name">You</div>
               <div className="dq-lb-points">{viewer.points}</div>
             </div>

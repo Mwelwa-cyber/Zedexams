@@ -58,6 +58,7 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const fileInputRef = useRef(null)
+  const cameraInputRef = useRef(null)
   const mountedRef = useRef(true)
 
   const [stage, setStage] = useState('capture') // 'capture' | 'enhancing' | 'review'
@@ -206,11 +207,22 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
             style={{ fontSize: 22, lineHeight: 1, border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
         </div>
 
-        {/* Hidden fallback file input — also used for "Choose a photo" on desktop. */}
+        {/* "Choose a photo" opens the gallery, so it must NOT carry `capture`:
+            with it, a phone opens the camera and never shows saved photos. */}
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          data-testid="camera-modal-gallery-input"
+          style={{ display: 'none' }}
+          onChange={onPickFile}
+        />
+        {/* The phone's own camera, for when no live preview can be opened. */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          data-testid="camera-modal-camera-input"
           capture="environment"
           style={{ display: 'none' }}
           onChange={onPickFile}
@@ -223,7 +235,7 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
                 <div style={{ fontSize: 40 }}>📷</div>
                 <p style={{ margin: '8px 0 0', fontSize: 14 }}>
                   We couldn't open a live camera here. You can still take or choose
-                  a photo — on a phone this opens the camera.
+                  a photo.
                 </p>
               </div>
             ) : (
@@ -251,13 +263,17 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
               drawing or table — we'll clean it up for printing.
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {cameraError !== 'no-camera' && (
+              {cameraError === 'no-camera' ? (
+                <button type="button" style={{ ...PRIMARY_BTN, flex: 1, minWidth: 140 }} onClick={() => cameraInputRef.current?.click()}>
+                  📷 Take a photo
+                </button>
+              ) : (
                 <button type="button" style={{ ...PRIMARY_BTN, flex: 1, minWidth: 140 }} onClick={captureFromVideo}>
                   📸 Capture
                 </button>
               )}
               <button type="button" style={{ ...GHOST_BTN, flex: 1, minWidth: 140 }} onClick={() => fileInputRef.current?.click()}>
-                {cameraError === 'no-camera' ? '📷 Take / choose a photo' : '🖼 Choose a photo'}
+                🖼 Choose a photo
               </button>
             </div>
           </div>
@@ -285,7 +301,7 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
                       style={{
                         padding: '6px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontWeight: 700,
                         border: `1.5px solid ${active ? '#d97757' : '#d9cfb8'}`,
-                        background: active ? '#fff3e8' : '#fff', color: 'var(--zt-text)',
+                        background: active ? '#fff3e8' : '#fff', color: '#0e2a32',
                       }}
                     >
                       {k === 'enhanced' ? '✨ Enhanced' : 'Original'}

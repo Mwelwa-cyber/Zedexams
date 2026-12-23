@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
-import { describeSwapState, formatRelaxed, formatSkipped, runStatusChip, skippedBankCount } from '../lib/adminDailyQuizCore'
+import { buildTomorrowNotice, describeSwapState, formatRelaxed, formatSkipped, runStatusChip, skippedBankCount } from '../lib/adminDailyQuizCore'
 // A bank stem may be a plain string, legacy HTML, or a *stringified* Tiptap doc.
 // These are one-line previews in a dense list, so they are flattened to text
 // rather than rendered — but flattened by the one extractor that knows all
@@ -91,6 +91,23 @@ export default function AdminDailyQuizPage() {
     }
   }
 
+  // The nightly run builds a day only once it has begun, so checking
+  // tomorrow's five early means building them here. The pick is seeded by
+  // grade and date, and tonight's run then leaves the document as it is.
+  const buildTomorrow = async () => {
+    setBusy(true)
+    setNotice(null)
+    try {
+      const res = await runNowCall({ date: data?.tomorrow })
+      setNotice(buildTomorrowNotice(res?.data?.results))
+      await load()
+    } catch (err) {
+      setNotice(`Build failed: ${err?.message || err}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const voidQuestion = async (args) => {
     setBusy(true)
     try {
@@ -144,7 +161,7 @@ export default function AdminDailyQuizPage() {
 
       {tab === 'run' && <RunTab data={data} onRun={runNow} busy={busy} />}
       {tab === 'funnel' && <FunnelTab grades={data?.grades || []} date={data?.date} />}
-      {tab === 'preview' && <PreviewTab data={data} onVoid={voidQuestion} busy={busy} />}
+      {tab === 'preview' && <PreviewTab data={data} onBuild={buildTomorrow} onVoid={voidQuestion} busy={busy} />}
       {tab === 'health' && <HealthTab rows={data?.health || []} />}
       {tab === 'log' && <LogTab events={data?.events || []} />}
     </div>
@@ -192,6 +209,7 @@ function FunnelTab({ grades, date }) {
   const [funnel, setFunnel] = useState(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -205,7 +223,7 @@ function FunnelTab({ grades, date }) {
       .catch((err) => { if (!cancelled) { console.error('funnel failed', err); setFailed(true) } })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [grade, date])
+  }, [grade, date, attempt])
 
   return (
     <>
@@ -228,7 +246,8 @@ function FunnelTab({ grades, date }) {
 
       {!loading && failed && (
         <div className="adq-card" role="alert">
-          The funnel for Grade {grade} could not be loaded. Choose the grade again to retry.
+          The funnel for Grade {grade} could not be loaded.
+          <button type="button" className="adq-btn adq-btn-indigo" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       )}
 
@@ -329,7 +348,8 @@ function TopicQuizRebuildCard() {
   )
 }
 
-function PreviewTab({ data, onVoid, busy }) {
+function PreviewTab({ data, onBuild, onVoid, busy }) {
+  const missing = (data?.preview || []).some((row) => !row.exists)
   const swap = describeSwapState({ nowHour: data?.nowHour, cutoffHour: data?.cutoffHour })
 
   return (
@@ -344,8 +364,10 @@ function PreviewTab({ data, onVoid, busy }) {
           <div className="adq-kicker">Grade {row.grade} · {row.date}</div>
           {!row.exists ? (
             <p className="adq-prose">
-              Not built yet — the cron writes it at 00:05, or use Run now.
+              Not built yet. It is written at 00:05, or build it now to check the questions.
             </p>
+          ) : !row.questions?.length ? (
+            <p className="adq-prose">Not enough questions for this day. Learners will get the practice set.</p>
           ) : (row.questions || []).map((q, i) => (
             <div key={q.id} className="adq-item">
               <b>{i + 1}.</b>
@@ -357,6 +379,12 @@ function PreviewTab({ data, onVoid, busy }) {
           ))}
         </div>
       ))}
+
+      {missing && data?.tomorrow && (
+        <button type="button" className="adq-btn adq-btn-primary" style={{ marginBottom: 10 }} onClick={onBuild} disabled={busy}>
+          {busy ? 'Building…' : 'Build tomorrow’s quiz now'}
+        </button>
+      )}
 
       <div className="adq-card">
         <div className="adq-kicker">If an error is found after midnight</div>

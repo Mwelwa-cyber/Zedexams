@@ -104,10 +104,15 @@ export default function ReadingSettingsSheet({ open, onClose, prefs, setPref, re
   const [tab, setTab] = useState('appearance')
   const closeRef = useRef(null)
 
+  // Held in a ref: the parent passes a new onClose on every render, and the
+  // effect below must run on opening only.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
+
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current?.()
     }
     document.addEventListener('keydown', onKey)
     // Move focus into the dialog for keyboard + screen-reader users.
@@ -116,7 +121,7 @@ export default function ReadingSettingsSheet({ open, onClose, prefs, setPref, re
       document.removeEventListener('keydown', onKey)
       clearTimeout(t)
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

@@ -130,6 +130,9 @@ checks += 1
 const SYSTEMS = [
   { root: 'lhx', file: 'src/shared/styles/learnerTheme.css' },
   { root: 'pq', file: 'src/features/papers/quiz/paperQuiz.css' },
+  // The teacher dashboard and both shells. As `.tdv2 button` its reset took the
+  // fill off the trial card's and the help dialogs' utility-classed buttons.
+  { root: 'tdv2', file: 'src/shared/styles/dashboardV2.css' },
 ]
 
 for (const { root, file } of SYSTEMS) {
@@ -154,6 +157,16 @@ for (const { root, file } of SYSTEMS) {
       `${file}: the reset \`${raw}\` must carry zero specificity, or it silently strips `
       + `${decls.join('/')} from every single-class component rule in the file`)
   }
+}
+
+// Even at zero specificity, `border: 0` sets the style to none, and Tailwind's
+// `border` sets only a width: an outlined utility button would draw no line.
+{
+  const css = fs.readFileSync(path.join(ROOT, 'src/shared/styles/dashboardV2.css'), 'utf8')
+  const reset = css.match(/:where\(\.tdv2 button\)\s*\{([^}]*)\}/)?.[1].replace(/\/\*[\s\S]*?\*\//g, '') || ''
+  assert.ok(/border-width:\s*0/.test(reset) && !/border(-style)?:/.test(reset),
+    'the .tdv2 button reset must clear the border width only')
+  checks += 1
 }
 
 /**

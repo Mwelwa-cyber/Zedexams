@@ -77,6 +77,7 @@ import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { planPhantomCleanup } from '../src/features/assessmentStudio/lib/phantomAssessment.js'
 import { createStandaloneSection, serializeQuizSections } from '../src/utils/quizSections.js'
 import { confirmByTyping } from './lib/confirmPrompt.mjs'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 
 const LIVE = process.argv.includes('--live')
 const ASSUME_YES = process.argv.includes('--yes')
@@ -251,8 +252,7 @@ function runFixtureDemo() {
 // for its exported rules (test:assessment-title does) runs the whole script —
 // and with GOOGLE_APPLICATION_CREDENTIALS set that means connecting to Firestore
 // from a test. Matches the guard on the other migration scripts.
-const invokedAsScript =
-  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`
+const invokedAsScript = isDirectRun(import.meta.url)
 
 if (invokedAsScript) {
   const admin = await loadAdmin()

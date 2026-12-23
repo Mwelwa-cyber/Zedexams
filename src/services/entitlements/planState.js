@@ -236,7 +236,13 @@ export function resolvePlanState(profile, opts = {}) {
   const expiresAt = toDate(profile?.subscriptionExpiry) || toDate(profile?.teacherPlanExpiresAt)
   const paid = hasPaidFlag(profile)
   const lifetime = profile?.subscriptionLifetime === true
-  const trialEndsAt = activeTeacherTrialEndsAt(profile, now) || activeLearnerTrialEndsAt(profile, now)
+  // Paid beats trial: a learner who buys during the free trial keeps a future
+  // learnerTrialEndsAt on the profile, and reading it first called a paying
+  // account "Trial". A teacher's trial needs no such check, because paying
+  // replaces teacherPlan 'trial' itself.
+  const livePaid = paid && !!expiresAt && expiresAt > now
+  const trialEndsAt = activeTeacherTrialEndsAt(profile, now) ||
+    (livePaid ? null : activeLearnerTrialEndsAt(profile, now))
 
   // Staff and lifetime grants are permanently active with no expiry to fade
   // from. Everyone else: paid + unexpired is active; paid-but-lapsed enters

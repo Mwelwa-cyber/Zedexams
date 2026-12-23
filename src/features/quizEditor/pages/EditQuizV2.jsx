@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ref as storageRef, getDownloadURL } from 'firebase/storage'
 import { uploadBytes } from '../../../firebase/attestedStorage'
@@ -27,6 +28,7 @@ import {
   hasOnlyEmptyStarterSection,
   hydrateQuizSections,
   insertStandaloneSection,
+  patchSectionsWithAssignedIds,
   serializeQuizSections,
   shuffleQuizSections,
 } from '../../../utils/quizSections.js'
@@ -86,7 +88,8 @@ import { collectReviewItems } from '../lib/reviewUtils'
 import StructuralValidationPanel from '../components/StructuralValidationPanel'
 import { runQuizValidation } from '../../../utils/quizEngineAdapter.js'
 import { mergeStandaloneSections } from '../lib/bulkQuestionOps.js'
-import { sectionRemoval, passageQuestionRemoval, restoreRemoved, withoutIds } from '../lib/removeUndo.js'
+import { moveSectionInGroup } from '../lib/sectionMove.js'
+import { sectionRemoval, passageQuestionRemoval, patchPassageQuestion, restoreRemoved, withoutIds } from '../lib/removeUndo.js'
 import { useRemoveUndo } from '../hooks/useRemoveUndo.js'
 import UndoRemoveBar from '../components/UndoRemoveBar'
 import ImageCropModal from '../components/ImageCropModal'
@@ -290,10 +293,8 @@ function hasPendingImportedAssets(sections = []) {
   function questionHasAsset(question) {
     if (!question) return false
     if (question.imageAssetId) return true
-    if (Array.isArray(question.optionMedia)) {
-      return question.optionMedia.some(slot => slot && typeof slot === 'object' && slot.imageAssetId)
-    }
-    return false
+    return [question.optionMedia, question.images].some(list =>
+      Array.isArray(list) && list.some(slot => slot && typeof slot === 'object' && slot.imageAssetId))
   }
   return sections.some(section => {
     if (section.kind === 'passage') {
@@ -485,6 +486,17 @@ export default function EditQuizV2() {
   // which StrictMode double-invokes in dev, double-queuing the deleted ids.
   const sectionsRef = useRef(sections)
   sectionsRef.current = sections
+  // Everything a save writes, as of the last render. A save takes a snapshot of
+  // it when it starts and compares when it ends, so an edit made while the write
+  // was running is never reported as saved.
+  const latestRef = useRef(null)
+  latestRef.current = { form, sections, parts, deletedIds }
+  // The autosave being written, if any, and the document ids it gave to new
+  // questions. A manual save waits for it and uses those ids; two overlapping
+  // writes would each create their own copy of a question that has no id yet.
+  const autoSavePromiseRef = useRef(null)
+  const savingRef = useRef(false)
+  const assignedIdsRef = useRef(new Map())
   // The one removal that can still be undone ("Question 12 removed. Undo").
   // A save makes a removal final — it deletes the question document, and the
   // storage-cleanup trigger then deletes its pictures — so autosave WAITS
@@ -695,7 +707,16 @@ export default function EditQuizV2() {
   // Release the blob: object URLs created by documentQuizImporter when
   // this editor unmounts — otherwise an imported quiz that wasn't saved
   // would leak the preview blobs until the tab is closed.
-  useEffect(() => () => revokeImportedQuizAssets(importedAssets), [importedAssets])
+  // An asset still held after a merge is kept; only the ones dropped go.
+  const heldAssetsRef = useRef({})
+  useEffect(() => {
+    const previous = heldAssetsRef.current
+    heldAssetsRef.current = importedAssets
+    revokeImportedQuizAssets(Object.fromEntries(
+      Object.entries(previous).filter(([id, asset]) => importedAssets[id] !== asset),
+    ))
+  }, [importedAssets])
+  useEffect(() => () => revokeImportedQuizAssets(heldAssetsRef.current), [])
 
   // Auto-expand the Word/PDF import panel for past-paper-linked quizzes
   // that are still empty. The admin almost always arrived here from the
@@ -1051,13 +1072,7 @@ export default function EditQuizV2() {
   }
 
   const moveSection = useCallback(function moveSection(sectionIndex, direction) {
-    setSections(currentSections => {
-      const nextSections = [...currentSections]
-      const targetIndex = sectionIndex + direction
-      if (targetIndex < 0 || targetIndex >= nextSections.length) return nextSections
-      ;[nextSections[sectionIndex], nextSections[targetIndex]] = [nextSections[targetIndex], nextSections[sectionIndex]]
-      return nextSections
-    })
+    setSections(currentSections => moveSectionInGroup(currentSections, sectionIndex, direction))
     setDirty(true)
   }, [])
 
@@ -1283,7 +1298,7 @@ export default function EditQuizV2() {
   const undoRemove = useCallback(function undoRemove() {
     const steps = takeUndo()
     if (!steps) return
-    const result = restoreRemoved(sectionsRef.current, steps)
+    const result = restoreRemoved(sectionsRef.current, steps, latestRef.current.parts)
     if (!result.restoredCount) {
       show('That could not be put back because the quiz has changed since.', true)
       return
@@ -1636,20 +1651,11 @@ export default function EditQuizV2() {
       return
     }
 
-    // Resolve the section by stable id so a mid-upload reorder/delete can't
-    // strand the flag on the wrong passage (the question is still addressed by
-    // its position within that passage).
-    const sectionId = sectionsRef.current?.[sectionIndex]?.id
+    // Resolve the question by its localId so the picture never lands on the one
+    // that moved into its place.
+    const questionLocalId = sectionsRef.current?.[sectionIndex]?.passage?.questions?.[questionIndex]?.localId
     const patchQuestion = (patch) =>
-      updateSectionById(sectionId, section => ({
-        ...section,
-        passage: {
-          ...section.passage,
-          questions: section.passage.questions.map((question, index) =>
-            index === questionIndex ? { ...question, ...patch(question) } : question
-          ),
-        },
-      }))
+      setSections(current => patchPassageQuestion(current, questionLocalId, patch))
 
     patchQuestion(() => ({
       optionImageUploadingIndex: optionIndex,
@@ -1683,7 +1689,7 @@ export default function EditQuizV2() {
       }))
       show(uploadErrorMessage(error, appCheckStateSafe()), true)
     }
-  }, [show, updateSectionById, currentUser])
+  }, [show, currentUser])
 
   const removePassageQuestionOptionImage = useCallback(function removePassageQuestionOptionImage(sectionIndex, questionIndex, optionIndex) {
     updateSection(sectionIndex, section => ({
@@ -1793,9 +1799,11 @@ export default function EditQuizV2() {
     // The quiz is about to be replaced or merged; an old removal no longer
     // has a place to go back to.
     clearUndo()
-    // Release the previous import's blob URLs before adopting new ones.
-    revokeImportedQuizAssets(importedAssets)
-    setImportedAssets(assetsById(imported.imageAssets))
+    // A replace drops the previous import's pictures (the effect that watches
+    // importedAssets releases them). A merge keeps questions from it, and their
+    // pictures still have to upload on save, so its assets stay too.
+    const incomingAssets = assetsById(imported.imageAssets)
+    setImportedAssets(current => (strategy === 'merge' ? { ...current, ...incomingAssets } : incomingAssets))
 
     const linkedToPaper = Boolean(form.linkedPaperId)
     setForm(current => ({
@@ -1904,12 +1912,12 @@ export default function EditQuizV2() {
         ? imported.sections
         : imported.questions.map(question => buildStandaloneSection(question))
       const diff = diffImportedSections(sections, incomingSections)
-      const hasMatchableQuestions = (diff.added.length + diff.changed.length + diff.unchanged.length + diff.removed.length) > 0
 
-      // First import (or an existing quiz with nothing matchable) goes
-      // straight to the legacy replace path — no decision is needed
-      // because there's nothing to preserve.
-      if (!hasExistingWork || !hasMatchableQuestions) {
+      // First import goes straight to the replace path — no decision is
+      // needed because there's nothing to preserve. With ANY existing work the
+      // teacher decides, even when nothing matches: replacing without asking
+      // deletes their questions.
+      if (!hasExistingWork) {
         applyImportedPayload(imported, file, 'replace')
         return
       }
@@ -1930,8 +1938,8 @@ export default function EditQuizV2() {
   // Upload any blob-backed imported images to Storage, then return the
   // serialized sections with imageAssetIds rewritten to real imageUrls.
   // No-op (cheap) when the quiz wasn't built from an imported document.
-  async function serializeWithImportedAssetUploads() {
-    const serialized = serializeQuizSections(sections, parts)
+  async function serializeWithImportedAssetUploads(snapshot) {
+    const serialized = serializeQuizSections(snapshot.sections, snapshot.parts)
 
     // Count distinct imageAssetIds across both question stems / option
     // media AND passages so the progress chip reflects the FULL batch,
@@ -1944,6 +1952,11 @@ export default function EditQuizV2() {
       if (Array.isArray(q.optionMedia)) {
         q.optionMedia.forEach((slot) => {
           if (slot?.imageAssetId) allAssetIds.add(slot.imageAssetId)
+        })
+      }
+      if (Array.isArray(q.images)) {
+        q.images.forEach((image) => {
+          if (image?.imageAssetId) allAssetIds.add(image.imageAssetId)
         })
       }
     })
@@ -1972,7 +1985,7 @@ export default function EditQuizV2() {
       storage,
       uid: currentUser?.uid,
       assets: importedAssets,
-      sourceFileName: form.sourceFileName || '',
+      sourceFileName: snapshot.form.sourceFileName || '',
       onProgress,
       collect: uploadedById,
     }
@@ -1998,32 +2011,41 @@ export default function EditQuizV2() {
   // explosion.
   function applyAssignedIds(idMap) {
     if (!idMap || idMap.length === 0) return
-    const byLocalId = new Map(idMap.map(({ localId, id }) => [localId, id]))
-    setSections(current =>
-      current.map(section => {
-        if (section.kind === 'standalone') {
-          const q = section.question
-          if (q?.localId && !q._id && byLocalId.has(q.localId)) {
-            return { ...section, question: { ...q, _id: byLocalId.get(q.localId) } }
-          }
-          return section
-        }
-        if (section.kind === 'passage') {
-          const qs = section.passage?.questions || []
-          let changed = false
-          const patched = qs.map(q => {
-            if (q?.localId && !q._id && byLocalId.has(q.localId)) {
-              changed = true
-              return { ...q, _id: byLocalId.get(q.localId) }
-            }
-            return q
-          })
-          if (!changed) return section
-          return { ...section, passage: { ...section.passage, questions: patched } }
-        }
-        return section
-      })
-    )
+    idMap.forEach(({ localId, id }) => { if (localId) assignedIdsRef.current.set(localId, id) })
+    setSections(current => patchSectionsWithAssignedIds(current, idMap))
+  }
+
+  // What a save is about to write. A new question may already have been given
+  // its id by a save whose result has not reached the state yet.
+  function takeSnapshot() {
+    const { form: latestForm, sections: latestSections, parts: latestParts, deletedIds: latestDeleted } = latestRef.current
+    const assigned = [...assignedIdsRef.current].map(([localId, id]) => ({ localId, id }))
+    return {
+      written: latestRef.current,
+      form: latestForm,
+      parts: latestParts,
+      deletedIds: latestDeleted,
+      sections: patchSectionsWithAssignedIds(latestSections, assigned),
+    }
+  }
+
+  // After a write: hand out the new ids, take the deleted ones off the queue and
+  // clear the unsaved mark — unless the quiz changed while it was being written.
+  // Returns true when nothing changed.
+  function settleSave(snapshot, idMap) {
+    const latest = latestRef.current
+    // A brand-new question removed during the write now has a document nobody
+    // is looking at; queue it for deletion like any other removed question.
+    const stillHere = new Set(serializeQuizSections(latest.sections, latest.parts).questions.map(q => q.localId))
+    const knownIds = new Set(snapshot.sections.flatMap(collectQuestionIds))
+    const orphans = (idMap || []).filter(({ localId, id }) => !stillHere.has(localId) && !knownIds.has(id))
+    const kept = (idMap || []).filter(entry => !orphans.includes(entry))
+    applyAssignedIds(kept)
+    setDeletedIds(current => [...withoutIds(current, snapshot.deletedIds), ...orphans.map(({ id }) => id)])
+    const unchanged = !orphans.length && ['form', 'sections', 'parts', 'deletedIds']
+      .every(key => latest[key] === snapshot.written[key])
+    if (unchanged) setDirty(false)
+    return unchanged
   }
 
   // Background auto-save: same write as a manual "Save draft" but without
@@ -2032,7 +2054,7 @@ export default function EditQuizV2() {
   // the form is too incomplete (no title, no questions) — auto-saving
   // empty drafts would just thrash Firestore.
   async function performAutoSave() {
-    if (autoSavingRef.current || saving) return
+    if (autoSavingRef.current || saving || savingRef.current) return
     // A removal can still be undone. Saving now would delete the question's
     // document and pictures; wait the few seconds until the bar closes (the
     // idle timer comes round again, `dirty` is still set).
@@ -2072,21 +2094,24 @@ export default function EditQuizV2() {
 
     autoSavingRef.current = true
     setAutoSaveState(AUTO_SAVE.SAVING)
+    let finished
+    autoSavePromiseRef.current = new Promise(resolve => { finished = resolve })
+    const snapshot = takeSnapshot()
     try {
-      const serializedSections = await serializeWithImportedAssetUploads()
+      const serializedSections = await serializeWithImportedAssetUploads(snapshot)
       // Defense in depth: the quiz schema requires title.min(1). An imported
       // doc whose detected title cleaned down to whitespace would otherwise
       // throw "Invalid quiz update at title" and silently fail every autosave.
       // Coerce an empty/whitespace title to a safe default derived from the
       // source filename so autosave can never fail on title. (We intentionally
       // do NOT relax the schema's min(1).)
-      const safeTitle = String(form.title || '').trim()
-        || String(form.sourceFileName || '').replace(/\.(docx?|pdf)$/i, '').trim()
+      const safeTitle = String(snapshot.form.title || '').trim()
+        || String(snapshot.form.sourceFileName || '').replace(/\.(docx?|pdf)$/i, '').trim()
         || 'Untitled quiz'
       const idMap = await updateQuizWithQuestions(
         quizId,
         {
-          ...form,
+          ...snapshot.form,
           title: safeTitle,
           passages: serializedSections.passages,
           parts: serializedSections.parts,
@@ -2101,12 +2126,13 @@ export default function EditQuizV2() {
           updatedBy: currentUser.uid,
         },
         serializedSections.questions,
-        deletedIds,
+        snapshot.deletedIds,
       )
       if (!mountedRef.current) return
-      applyAssignedIds(idMap)
-      setDeletedIds([])
-      setDirty(false)
+      // Still dirty when something changed meanwhile, so the timer saves again.
+      // Rendered at once: a manual save may be waiting to take its own snapshot,
+      // and must not mistake these new ids for an edit made while it was saving.
+      flushSync(() => { settleSave(snapshot, idMap) })
       setAutoSaveState(AUTO_SAVE.SAVED)
       setAutoSaveError('')
     } catch (error) {
@@ -2125,7 +2151,24 @@ export default function EditQuizV2() {
       // top of the function, so resetting it here is safe.
       // eslint-disable-next-line require-atomic-updates
       autoSavingRef.current = false
+      autoSavePromiseRef.current = null
+      finished()
     }
+  }
+
+  // A manual save starts here: no autosave begins after it, and one already
+  // writing is allowed to finish first.
+  async function beginManualSave() {
+    // An explicit save makes any pending removal final.
+    clearUndo()
+    savingRef.current = true
+    setSaving(true)
+    if (autoSavePromiseRef.current) await autoSavePromiseRef.current
+  }
+
+  function endManualSave() {
+    savingRef.current = false
+    setSaving(false)
   }
 
   // Keep the ref pointing at the freshest performAutoSave on every
@@ -2233,7 +2276,7 @@ export default function EditQuizV2() {
       show('Wait for image uploads to finish before saving.', true)
       return
     }
-    if (saving) return
+    if (saving || savingRef.current) return
     // Saving a past paper's live quiz as a draft (or sending it for review)
     // un-publishes it while the paper stays up. Ask first, once every other
     // guard has passed, so the question is only ever about a save that would
@@ -2242,12 +2285,11 @@ export default function EditQuizV2() {
       setPendingOffline({ kind: 'save', mode })
       return
     }
-    // An explicit save makes any pending removal final.
-    clearUndo()
-    setSaving(true)
+    await beginManualSave()
 
     try {
-      const serializedSections = await serializeWithImportedAssetUploads()
+      const snapshot = takeSnapshot()
+      const serializedSections = await serializeWithImportedAssetUploads(snapshot)
       const isPublished = mode === 'published'
       // Publishing must classify the quiz the same way the admin
       // ManageContent flow does, otherwise it lands as isPublished:true with
@@ -2266,7 +2308,7 @@ export default function EditQuizV2() {
       const saveIdMap = await updateQuizWithQuestions(
         quizId,
         {
-          ...form,
+          ...snapshot.form,
           passages: serializedSections.passages,
           parts: serializedSections.parts,
           passageCount: serializedSections.passages.length,
@@ -2279,9 +2321,9 @@ export default function EditQuizV2() {
           ...(mode === 'published' && { approvedBy: currentUser.uid }),
         },
         serializedSections.questions,
-        deletedIds,
+        snapshot.deletedIds,
       )
-      applyAssignedIds(saveIdMap)
+      const allSaved = settleSave(snapshot, saveIdMap)
 
       // Central Question Bank — capture finalized questions in the background
       // (no Share button). Only on publish/submit, not on every draft autosave,
@@ -2291,13 +2333,12 @@ export default function EditQuizV2() {
         captureQuestionsToBank(
           currentUser.uid,
           serializedSections.questions,
-          { subject: form.subject, grade: form.grade },
+          { subject: snapshot.form.subject, grade: snapshot.form.grade },
           'quiz_studio',
         )
       }
 
       setQuizStatus(mode)
-      setDeletedIds([])
       // Rewrite the LIVE sections' imported figures from their transient blob:
       // URLs to the uploaded Storage URLs BEFORE releasing the blobs below —
       // otherwise every imported figure on screen (and any that re-mounts, e.g.
@@ -2309,9 +2350,13 @@ export default function EditQuizV2() {
       // Imported image blobs are now persisted in Storage; release the
       // in-memory blob: URLs so unmount cleanup has nothing to do.
       setImportedAssets({})
-      setDirty(false)
       setAutoSaveState(AUTO_SAVE.SAVED)
       setAutoSaveError('')
+      if (!allSaved) {
+        // Leaving now would lose what was typed while the save was running.
+        show('Saved, but not the changes you made while it was saving. Save again to keep them.', true)
+        return
+      }
       show(mode === 'published' ? 'Quiz published!' : mode === 'pending' ? 'Submitted for approval!' : 'Changes saved as draft.')
       setTimeout(() => navigate(backPath), 1400)
     } catch (error) {
@@ -2322,14 +2367,14 @@ export default function EditQuizV2() {
       // which meant a successful save left the button disabled until the
       // navigation timeout fired. Pre-navigate state should already be
       // clean.
-      setSaving(false)
+      endManualSave()
     }
   }
 
   // `opts` is the click event when this is wired straight to a button, so
   // only an explicit `confirmedOffline: true` counts as the confirmation.
   async function handleTogglePublish(opts) {
-    if (!isAdmin) return
+    if (!isAdmin || saving || savingRef.current) return
     // Guard against persisting an empty-view over a quiz whose questions never
     // loaded (see suspectEmptyLoad). Publishing/unpublishing rewrites the
     // questions + passages too, so it would clobber the same way a save does.
@@ -2353,10 +2398,10 @@ export default function EditQuizV2() {
       setPendingOffline({ kind: 'toggle' })
       return
     }
-    clearUndo()
-    setSaving(true)
+    await beginManualSave()
     try {
-      const serializedSections = await serializeWithImportedAssetUploads()
+      const snapshot = takeSnapshot()
+      const serializedSections = await serializeWithImportedAssetUploads(snapshot)
       // Publishing classifies the quiz (practice vs exam-only, preserving a
       // Daily Exam pin) so it actually shows up for learners. Unpublishing
       // clears the assignment fields, otherwise the quiz keeps
@@ -2372,7 +2417,7 @@ export default function EditQuizV2() {
       const toggleIdMap = await updateQuizWithQuestions(
         quizId,
         {
-          ...form,
+          ...snapshot.form,
           passages: serializedSections.passages,
           parts: serializedSections.parts,
           passageCount: serializedSections.passages.length,
@@ -2383,17 +2428,15 @@ export default function EditQuizV2() {
           ...assignmentPatch,
         },
         serializedSections.questions,
-        deletedIds,
+        snapshot.deletedIds,
       )
-      applyAssignedIds(toggleIdMap)
+      settleSave(snapshot, toggleIdMap)
       setQuizStatus(nextStatus)
-      setDeletedIds([])
-      setDirty(false)
       show(nextStatus === 'published' ? 'Quiz published!' : 'Quiz unpublished.')
     } catch (error) {
       show(getErrorMessage(error, 'Failed to update publish status.'), true)
     } finally {
-      setSaving(false)
+      endManualSave()
     }
   }
 
@@ -2524,7 +2567,7 @@ export default function EditQuizV2() {
           <input value={form.title} onChange={event => setF('title', event.target.value)} placeholder="Quiz title (e.g. Grade 6 Science - Human Body)" className={FIELD} />
           <input value={form.topic || ''} onChange={event => setF('topic', event.target.value)} placeholder="Topic (optional, e.g. Photosynthesis)" className={FIELD} />
           <div className="grid gap-3 sm:grid-cols-3">
-            <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT}>{gradeOptions.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}</select>
+            <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT} aria-label="Grade">{!form.grade && <option value="">Choose grade</option>}{gradeOptions.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}</select>
             <select value={form.subject} onChange={event => setF('subject', event.target.value)} className={SELECT}>{subjectOptions.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select>
             <select value={Number(form.duration) || 30} onChange={event => setF('duration', clampInt(event.target.value, 5, 180, 30))} className={SELECT} aria-label="Quiz duration in minutes">{durationOptions.map(mins => <option key={mins} value={mins}>⏱️ {mins} minutes</option>)}</select>
           </div>

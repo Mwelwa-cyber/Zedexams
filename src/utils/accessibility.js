@@ -61,14 +61,22 @@ export function saveAccessibilityPrefs(prefs) {
   return normalized
 }
 
-// Colour-blind daltonisation filters (feColorMatrix). Injected once and
-// referenced from CSS via `filter: url(#cb-*)`. Standard correction matrices.
+// Colour-blind correction filters (feColorMatrix). Injected once and
+// referenced from CSS via `filter: url(#cb-*)`.
+//
+// These must be CORRECTION matrices, not the widely copied SIMULATION ones
+// (0.567/0.433/0 …), which merge red and green for everybody. Each starts from
+// the picture as it is and adds back, where the eye can still see it, the
+// difference that eye loses: red minus green for protanopia/deuteranopia, blue
+// minus green for tritanopia. Every row adds up to 1, so white and grey stay as
+// they are. The numbers apply to linear light (see color-interpolation-filters
+// below); accessibility.spec.js checks them against a model of each eye.
 const CB_FILTER_TAG_ID = 'zx-a11y-colorblind-filters'
-const CB_MATRICES = {
-  protanopia: '0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0',
-  deuteranopia: '0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0',
-  tritanopia: '0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0',
-}
+export const CB_MATRICES = Object.freeze({
+  protanopia: '1 0 0 0 0  -0.4 1.4 0 0 0  0.3 -0.3 1 0 0  0 0 0 1 0',
+  deuteranopia: '0.6 0.4 0 0 0  -0.4 1.4 0 0 0  0.3 -0.3 1 0 0  0 0 0 1 0',
+  tritanopia: '1 0 0 0 0  0 1.4 -0.4 0 0  0 -0.2 1.2 0 0  0 0 0 1 0',
+})
 
 function ensureColorBlindFilters() {
   if (typeof document === 'undefined') return
@@ -81,6 +89,7 @@ function ensureColorBlindFilters() {
   for (const [name, values] of Object.entries(CB_MATRICES)) {
     const filter = document.createElementNS(ns, 'filter')
     filter.id = `cb-${name}`
+    filter.setAttribute('color-interpolation-filters', 'linearRGB')
     const matrix = document.createElementNS(ns, 'feColorMatrix')
     matrix.setAttribute('type', 'matrix')
     matrix.setAttribute('values', values)

@@ -212,6 +212,16 @@ async function rejects(promise, re) {
   ok("invoice emitted once with payment payload", calls.invoice.length === 1 && calls.invoice[0].payment.id === "p1");
   ok("referral redeem + consume both fired", calls.redeem.length === 1 && calls.consume.length === 1);
 
+  // ── Paying again ends an earlier "stop at the end of the period" ─────────
+  for (const [provider, expected] of [["lenco", false], ["google_play", true]]) {
+    reset();
+    store["payments/pc"] = {planId: "monthly", userId: "u8", provider};
+    store["users/u8"] = {cancelAtPeriodEnd: true, cancelAtPeriodEndReason: "x"};
+    await activateSubscriptionFromPayment({paymentId: "pc"});
+    ok(`${provider} payment leaves cancelAtPeriodEnd ${expected}`,
+        store["users/u8"].cancelAtPeriodEnd === expected);
+  }
+
   // ── Teacher tier mapping ─────────────────────────────────────────────────
   reset();
   store["payments/pt"] = {planId: "pro_monthly", userId: "t1"};
@@ -226,6 +236,21 @@ async function rejects(promise, re) {
   await activateSubscriptionFromPayment({paymentId: "pm"});
   ok("max_yearly maps teacherPlan=max", store["users/t2"].teacherPlan === "max");
   ok("max_yearly expiry is ~365 days", daysFromNow(store["users/t2"].subscriptionExpiry._date) === 365);
+
+  // ── Change of teacher tier at full price ─────────────────────────────────
+  reset();
+  store["payments/px"] = {planId: "max_monthly", userId: "t9"};
+  {
+    const left = firestoreFn.Timestamp.fromDate(new Date(Date.now() + 300 * DAY));
+    store["users/t9"] = {
+      teacherPlan: "pro", subscriptionPlan: "pro_yearly", subscriptionExpiry: left, teacherPlanExpiresAt: left,
+    };
+    const promised = require("./subscriptionUpgrade").projectRenewalDate(store["users/t9"], "max_monthly");
+    await activateSubscriptionFromPayment({paymentId: "px"});
+    const got = store["users/t9"].teacherPlanExpiresAt._date;
+    ok("Pro Yearly → Max Monthly does not grant the whole Pro year as Max", daysFromNow(got) < 130);
+    ok("…and lands on the date the checkout showed", Math.abs(got - promised) < 5000);
+  }
 
   // ── Expiry stacking ──────────────────────────────────────────────────────
   reset();
@@ -353,6 +378,8 @@ async function rejects(promise, re) {
   ok("topup does NOT set a teacher tier", !("teacherPlan" in store["users/u7"]));
   ok("topup flips payment to successful", store["payments/ptu"].status === "successful");
   ok("topup emits a receipt invoice", calls.invoice.length === 1);
+  ok("topup receipt is told it is a top-up",
+    calls.invoice[0].plan.kind === "topup" && calls.invoice[0].plan.credits === 1);
   ok("topup skips referral side effects", calls.redeem.length === 0 && calls.consume.length === 0);
 
   // Credits stack onto an existing balance, and a webhook/poll replay must not

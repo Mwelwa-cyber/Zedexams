@@ -34,11 +34,13 @@ import { SbaTaskView, SbaTrackerView, SbaPlanView } from '../../sba'
 import LessonActivitiesView from '../../../shared/components/LessonActivitiesView'
 import { HomeworkView } from '../../homework'
 import { formatSavedStamp } from '../lib/libraryCardLabels'
+import { forgetCachedItem } from '../lib/libraryCache'
 import AssessmentPaperView from '../components/AssessmentPaperView'
 import { aiPaperToStudioDoc } from '../../../utils/aiPaperToSections'
 import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
 import { renderDiagramSvg } from '../../../curriculum/diagrams/diagramCatalog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import useFocusTrap from '../../../hooks/useFocusTrap'
 import { downloadLessonPlanDocx } from '../../../engines/export-engine/lessonPlanToDocx'
 import { downloadLibraryItemViaServer } from '../../../utils/serverLibraryDownload'
 import { downloadWorksheetDocx } from '../../../engines/export-engine/worksheetToDocx'
@@ -326,6 +328,7 @@ export default function LibraryItemDetail() {
     setDeleting(false)
     setConfirmingDelete(false)
     if (ok) {
+      forgetCachedItem(currentUser?.uid, item.id)
       navigate('/teacher/library')
     } else {
       toast.error('Could not delete this item. Please try again.')
@@ -676,8 +679,8 @@ export default function LibraryItemDetail() {
     setCreatingKit(true)
     try {
       // Detect an existing worksheet/homework already linked to this plan. This
-      // only scans the recent library (listMyGenerations caps at 60), so an
-      // older linked resource can be missed — a missed convenience warning, not
+      // only scans that tool's newest documents (listMyGenerations is capped),
+      // so an older linked resource can be missed — a missed convenience warning, not
       // a correctness issue.
       let existing = null
       let lookupFailed = false
@@ -1308,6 +1311,7 @@ export default function LibraryItemDetail() {
           masteredCards={masteredCards}
           onPrev={() => { setStudyIndex((i) => Math.max(i - 1, 0)); setStudyFlipped(false) }}
           onNext={() => { setStudyIndex((i) => Math.min(i + 1, item.output.cards.length - 1)); setStudyFlipped(false) }}
+          onGoTo={(i) => { setStudyIndex(i); setStudyFlipped(false) }}
           onFlip={() => setStudyFlipped((f) => !f)}
           onClose={() => setStudyOpen(false)}
           onMarkMastered={(i) => markMastered(i, item.output.cards.length)}
@@ -1358,6 +1362,13 @@ function EditHeaderModal({ tool, header, saving, onCancel, onSave }) {
     return d
   })
 
+  const panelRef = useRef(null)
+  const firstFieldRef = useRef(null)
+  useFocusTrap(panelRef, {
+    initialFocusRef: firstFieldRef,
+    onEscape: () => { if (!saving) onCancel() },
+  })
+
   function set(key, value) {
     setDraft((prev) => ({ ...prev, [key]: value }))
   }
@@ -1376,23 +1387,33 @@ function EditHeaderModal({ tool, header, saving, onCancel, onSave }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-start justify-center overflow-y-auto p-4">
+    // role + aria-modal on the overlay itself: the phone dock hides under
+    // `.fixed.inset-0[aria-modal="true"]`, and Android back closes only those.
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-details-title"
+      className="fixed inset-0 z-50 bg-slate-900/70 flex items-start justify-center overflow-y-auto p-4"
+    >
       <form
+        ref={panelRef}
         onSubmit={onSubmit}
         className="bg-white rounded-2xl max-w-xl w-full my-8 shadow-2xl"
       >
         <div className="sticky top-0 bg-white border-b theme-border px-5 py-3 flex items-center justify-between rounded-t-2xl">
-          <h2 className="font-black text-lg">Edit details</h2>
-          <button type="button" onClick={onCancel} className="text-slate-500 hover:text-slate-900">✕</button>
+          <h2 id="edit-details-title" className="font-black text-lg">Edit details</h2>
+          <button type="button" onClick={onCancel} aria-label="Close" className="text-slate-500 hover:text-slate-900">✕</button>
         </div>
         <div className="p-5 space-y-3">
-          {fields.map((f) => (
+          {fields.map((f, i) => (
             <div key={f.key}>
-              <label className="block text-xs font-black uppercase tracking-wide text-slate-600 mb-1">
+              <label htmlFor={`edit-details-${f.key}`} className="block text-xs font-black uppercase tracking-wide text-slate-600 mb-1">
                 {f.label}
               </label>
               {f.type === 'textarea' ? (
                 <textarea
+                  id={`edit-details-${f.key}`}
+                  ref={i === 0 ? firstFieldRef : undefined}
                   value={draft[f.key] ?? ''}
                   onChange={(e) => set(f.key, e.target.value)}
                   placeholder={f.placeholder || ''}
@@ -1401,6 +1422,8 @@ function EditHeaderModal({ tool, header, saving, onCancel, onSave }) {
                 />
               ) : (
                 <input
+                  id={`edit-details-${f.key}`}
+                  ref={i === 0 ? firstFieldRef : undefined}
                   type={f.type}
                   value={draft[f.key] ?? ''}
                   onChange={(e) => set(f.key, e.target.value)}

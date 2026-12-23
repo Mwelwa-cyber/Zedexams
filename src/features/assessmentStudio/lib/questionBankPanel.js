@@ -17,6 +17,7 @@
  */
 
 import { bankRowMatches, byNewest } from '../../../utils/questionBankCore.js'
+import { paperLevel } from '../../../shared/utils/paperTaxonomy.js'
 
 /** Normalise a grade label so "Grade 4", "G4", "grade  4" and "4" all match. */
 export function normalizeGrade(value) {
@@ -30,13 +31,33 @@ export function normalizeGrade(value) {
     .trim()
 }
 
-/** Grade match is lenient: an untagged row is kept, otherwise grades must align. */
+/**
+ * One key per class level, so "G4", "Grade 4" and "4" agree, and so do "G8" and
+ * "Form 1" (the same year under its two names).
+ */
+function levelKey(value) {
+  const level = paperLevel(value)
+  if (!level) return ''
+  return String(level.legacy ? `G${level.value}` : level.value).toLowerCase()
+}
+
+/**
+ * Grade match is lenient: an untagged row is kept, otherwise grades must align.
+ * Whole levels are compared, never substrings: "1" is inside "10", "11", "12".
+ */
 export function gradeMatches(row, grade) {
   const want = normalizeGrade(grade)
   if (!want) return true
   const have = normalizeGrade(row?.grade)
   if (!have) return true
-  return have === want || have.includes(want) || want.includes(have)
+  if (have === want || levelKey(row?.grade) === levelKey(grade)) return true
+  // A bare "ECE" says early childhood without saying which class.
+  if (have === 'ece' || want === 'ece') {
+    return paperLevel(row?.grade)?.stage === paperLevel(grade)?.stage
+  }
+  // A row tagged with several grades ("5, 6") matches each of them.
+  const grades = have.split(' ')
+  return grades.length > 1 && grades.every(token => /^\d+$/.test(token)) && grades.includes(want)
 }
 
 /** Subject match is lenient + case-insensitive; an untagged row is kept. */

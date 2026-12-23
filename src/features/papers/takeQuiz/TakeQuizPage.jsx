@@ -187,18 +187,28 @@ export default function TakeQuizPage() {
   const listsReady = (Boolean(catalog) || catalogFailed) && notes !== null
 
   // A link from elsewhere (a weak topic's Practise) opens on its subject and topic.
+  // Applied once per visit to the link (`location.key`, so tapping a link to the
+  // URL already open counts). The notes and the catalog arrive separately: the
+  // second list may still fill in a topic the first did not have, but never
+  // after the learner has picked for themselves or started.
   const preselect = useMemo(() => readPreselect(location.search), [location.search])
+  const linkRef = useRef({ visit: null, open: false })
   useEffect(() => {
     if (!subjects.length) return
-    const want = subjects.find((s) => s.slug === preselect.slug)
+    if (linkRef.current.visit !== location.key) {
+      linkRef.current = { visit: location.key, open: Boolean(preselect.slug) }
+    }
+    const want = linkRef.current.open ? subjects.find((s) => s.slug === preselect.slug) : null
     if (want) {
+      const hasTopic = want.topics.some((t) => t.key === preselect.key)
       setSlug(want.slug)
-      setTopicKey(want.topics.some((t) => t.key === preselect.key) ? preselect.key : '')
+      setTopicKey(hasTopic ? preselect.key : '')
       setStep(STEP.SETUP)
+      if (hasTopic || !preselect.key) linkRef.current.open = false
     } else {
       setSlug((cur) => (subjects.some((s) => s.slug === cur) ? cur : subjects[0].slug))
     }
-  }, [subjects, preselect])
+  }, [subjects, preselect, location.key])
 
   const subject = subjects.find((s) => s.slug === slug) || null
   const rows = useMemo(() => topicRows(subject, { unlocked, scores }), [subject, unlocked, scores])
@@ -325,7 +335,7 @@ export default function TakeQuizPage() {
                       key={s.slug}
                       subject={s}
                       on={s.slug === slug}
-                      onPick={() => { setSlug(s.slug); setTopicKey('') }}
+                      onPick={() => { linkRef.current.open = false; setSlug(s.slug); setTopicKey('') }}
                     />
                   ))}
                 </div>
@@ -341,7 +351,7 @@ export default function TakeQuizPage() {
                         className={`zs-tq-topic ${r.key === topicKey ? 'is-on' : ''} ${r.locked ? 'is-locked' : ''}`}
                         aria-pressed={r.key === topicKey}
                         disabled={r.locked}
-                        onClick={() => setTopicKey(r.key)}
+                        onClick={() => { linkRef.current.open = false; setTopicKey(r.key) }}
                       >
                         <span className="zs-tq-topic-name">{r.label}</span>
                         {r.locked ? (

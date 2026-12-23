@@ -87,15 +87,29 @@ export default function PdfScrollViewer({ url, title }) {
     const container = containerRef.current
     if (!container) return
     let cancelled = false
-    const renderTasks = []
+    // pdf.js allows one render per canvas, and resizing a canvas wipes it. So a
+    // new pass stops the one before it and waits for its canvas to be free.
+    let currentRun = 0
+    let activeTask = null
+    let lastWidth = 0
 
     async function renderAll() {
-      const width = Math.max(220, container.clientWidth)
+      currentRun += 1
+      const run = currentRun
+      const stopped = () => cancelled || run !== currentRun
+      lastWidth = container.clientWidth
+      const width = Math.max(220, lastWidth)
+      const previous = activeTask
+      if (previous) {
+        previous.cancel?.()
+        try { await previous.promise } catch { /* cancelled, as asked */ }
+        if (stopped()) return
+      }
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       for (let i = 1; i <= pdf.numPages; i += 1) {
-        if (cancelled) return
+        if (stopped()) return
         const page = await pdf.getPage(i)
-        if (cancelled) return
+        if (stopped()) return
         const canvas = container.querySelector(`canvas[data-page="${i}"]`)
         if (!canvas) continue
         const baseViewport = page.getViewport({ scale: 1 })
@@ -108,7 +122,9 @@ export default function PdfScrollViewer({ url, title }) {
         const ctx = canvas.getContext('2d')
         if (!ctx) continue
         const task = page.render({ canvasContext: ctx, viewport })
-        renderTasks.push(task)
+        // The pass before this one has been stopped by now, so this is the only task.
+        // eslint-disable-next-line require-atomic-updates
+        activeTask = task
         try {
           await task.promise
         } catch (err) {
@@ -116,6 +132,7 @@ export default function PdfScrollViewer({ url, title }) {
             console.warn('[PdfScrollViewer] render failed', err)
           }
         }
+        if (activeTask === task) activeTask = null
       }
     }
 
@@ -127,7 +144,9 @@ export default function PdfScrollViewer({ url, title }) {
     const ro = new ResizeObserver(() => {
       if (resizeTimer) clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
-        if (!cancelled) renderAll()
+        // It also fires once on observe, and when the pages change the height.
+        const { clientWidth } = container
+        if (!cancelled && clientWidth && clientWidth !== lastWidth) renderAll()
       }, 150)
     })
     ro.observe(container)
@@ -136,7 +155,7 @@ export default function PdfScrollViewer({ url, title }) {
       cancelled = true
       if (resizeTimer) clearTimeout(resizeTimer)
       ro.disconnect()
-      renderTasks.forEach((t) => t.cancel?.())
+      activeTask?.cancel?.()
     }
   }, [pdf])
 

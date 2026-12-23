@@ -5,15 +5,15 @@
  * Firestore is mocked with one switch per side: the network answers when the
  * test says so, and the cache answers at once with whatever it was given.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 
-const net = { release: null, gate: null, fromCache: false, notes: 0, results: [], fail: false, list: true, fullReads: 0 }
+const net = { release: null, gate: null, fromCache: false, notes: 0, term: null, title: null, results: [], fail: false, list: true, fullReads: 0 }
 const disk = { notes: 0, results: [], reads: 0, list: true }
 
 const noteDocs = (n) => Array.from({ length: n }, (_, i) => ({
   id: `n${i}`,
-  data: () => ({ title: `Note ${i}`, noteFormat: 'rich', subject: 'Mathematics', grade: '7', isPublished: true }),
+  data: () => ({ title: net.title || `Note ${i}`, noteFormat: 'rich', subject: 'Mathematics', grade: '7', isPublished: true, ...(net.term ? { term: net.term } : {}) }),
 }))
 const snapOf = (name, notes, fromCache) => ({
   docs: name === 'lessons' ? noteDocs(notes) : [],
@@ -91,7 +91,7 @@ const home = () => renderHook(() => useLearnerDashboard({ savedFirst: true }))
 
 beforeEach(() => {
   window.localStorage.clear()
-  Object.assign(net, { fromCache: false, notes: 4, results: [], fail: false, list: true, fullReads: 0 })
+  Object.assign(net, { fromCache: false, notes: 4, term: null, title: null, results: [], fail: false, list: true, fullReads: 0 })
   Object.assign(disk, { notes: 3, results: [], reads: 0, list: true })
   hold()
 })
@@ -189,5 +189,23 @@ describe('useLearnerDashboard, the notes list', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.data.notesCount).toBe(4)
     expect(net.fullReads).toBe(1)
+  })
+})
+
+describe('useLearnerDashboard, between terms', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('revises the term that closed while the cards show the term about to open', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-13T10:00:00+02:00'))
+    net.term = '3'
+    net.title = 'Perfect Squares' // a Term 3 topic of the Grade 7 plan
+    net.notes = 1
+    const { result } = home()
+    await answer()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.data.subjectsTerm).toBe(1)
+    expect(result.current.data.holidayRevision.term).toBe(3)
+    expect(result.current.data.holidayRevision.items.map((i) => i.to)).toContain('/notes/n0')
   })
 })

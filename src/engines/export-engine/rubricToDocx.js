@@ -57,8 +57,12 @@ function h1(str) {
 }
 
 function cell(content, {width, shading, bold, size = 18} = {}) {
-  const paras = Array.isArray(content) ? content :
-    [para(text(content, { size, bold }))]
+  // Accepts an array of Paragraphs, a single Paragraph, or a plain string. A
+  // single Paragraph used to fall through to the string branch and print as
+  // "[object Object]".
+  const paras = Array.isArray(content) ? content
+    : content instanceof Paragraph ? [content]
+    : [para(text(content, { size, bold }))]
   return new TableCell({
     children: paras,
     width: width ? { size: width, type: WidthType.PERCENTAGE } : undefined,

@@ -70,6 +70,13 @@ function plainText(value) {
   if (typeof value === "string") {
     const s = value.trim();
     if (!s) return "";
+    // The studio stores a TipTap document as a JSON string.
+    if (s.startsWith("{") && s.endsWith("}")) {
+      try {
+        const doc = JSON.parse(s);
+        if (doc && doc.type === "doc" && Array.isArray(doc.content)) return plainText(doc);
+      } catch { /* ordinary text that starts with a brace */ }
+    }
     // Looks like HTML? strip tags. Otherwise it's already plain.
     return /<[a-z][\s\S]*>/i.test(s) ? tidy(htmlToText(s)) : tidy(s);
   }

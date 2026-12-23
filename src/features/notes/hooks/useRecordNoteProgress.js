@@ -45,7 +45,9 @@ export function useRecordNoteProgress(note, { paced = null } = {}) {
   const { currentUser } = useAuth()
   const uid = currentUser?.uid
   const noteId = note?.id
-  const ref = useRef({ completed: false, maxPercent: 0, lastWritten: 0 })
+  // `known`: the learner's saved record has been read. Until it has, nothing
+  // that says "in progress" may be written — the note may be finished.
+  const ref = useRef({ completed: false, maxPercent: 0, lastWritten: 0, known: false })
   // Read through a ref inside the listeners, which are bound once per note.
   const pacedRef = useRef(paced)
   pacedRef.current = paced
@@ -54,23 +56,54 @@ export function useRecordNoteProgress(note, { paced = null } = {}) {
   canCompleteRef.current = canComplete
   const checkRef = useRef(null)
 
+  // Take in the saved record (null = the learner has none).
+  const learn = (existing) => {
+    const st = ref.current
+    st.known = true
+    if (st.completed || existing?.status === NOTE_PROGRESS_STATUS.COMPLETED) {
+      st.completed = true
+      st.maxPercent = 100
+    } else {
+      const saved = Math.round(existing?.percent || 0)
+      st.maxPercent = Math.max(st.maxPercent, saved)
+      st.lastWritten = Math.max(st.lastWritten, saved)
+    }
+  }
+
+  // Write a scroll position, reading the saved record first if it is still
+  // unknown; if it still can't be read, the position is left unsaved.
+  const savePercent = (percent) => {
+    const st = ref.current
+    if (st.known) { st.lastWritten = percent; recordNotePercent(uid, note, percent); return }
+    if (st.reading) return
+    st.reading = true
+    getNoteProgress(uid, noteId, { strict: true })
+      .then((existing) => {
+        learn(existing)
+        if (st.completed || !(st.maxPercent > st.lastWritten)) return
+        st.lastWritten = st.maxPercent
+        recordNotePercent(uid, note, st.maxPercent)
+      })
+      .catch(() => {})
+      .finally(() => { st.reading = false })
+  }
+
   // Record the open once we know the existing state (so we never downgrade a
   // completed note back to in-progress).
   useEffect(() => {
     if (!uid || !noteId) return
     let cancelled = false
     ;(async () => {
-      const existing = await getNoteProgress(uid, noteId)
-      if (cancelled) return
-      const st = ref.current
-      if (existing?.status === NOTE_PROGRESS_STATUS.COMPLETED) {
-        st.completed = true
-        st.maxPercent = 100
-      } else {
-        st.maxPercent = Math.max(st.maxPercent, Math.round(existing?.percent || 0))
-        st.lastWritten = st.maxPercent
+      let existing = null
+      try {
+        existing = await getNoteProgress(uid, noteId, { strict: true })
+      } catch {
+        if (!cancelled) recordNoteOpened(uid, note, { unknown: true })
+        return
       }
-      recordNoteOpened(uid, note, { alreadyCompleted: st.completed, isNew: !existing })
+      if (cancelled) return
+      learn(existing)
+      recordNoteOpened(uid, note, { alreadyCompleted: ref.current.completed, isNew: !existing })
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,10 +131,7 @@ export function useRecordNoteProgress(note, { paced = null } = {}) {
       if (pacedRef.current) return
       if (p > st.maxPercent) {
         st.maxPercent = p
-        if (p - st.lastWritten >= WRITE_STEP) {
-          st.lastWritten = p
-          recordNotePercent(uid, note, p)
-        }
+        if (p - st.lastWritten >= WRITE_STEP) savePercent(p)
       }
     }
 
@@ -119,8 +149,7 @@ export function useRecordNoteProgress(note, { paced = null } = {}) {
     const flush = () => {
       if (st.completed || pacedRef.current) return
       if (st.maxPercent > st.lastWritten && st.maxPercent > 0) {
-        st.lastWritten = st.maxPercent
-        recordNotePercent(uid, note, st.maxPercent)
+        savePercent(st.maxPercent)
       }
     }
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush() }

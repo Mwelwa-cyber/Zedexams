@@ -5,7 +5,6 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithCredential,
-  GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
   updateProfile,
@@ -13,9 +12,10 @@ import {
   sendPasswordResetEmail as sendPasswordResetEmailViaFirebase,
 } from 'firebase/auth'
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot } from 'firebase/firestore'
+import { doc, setDoc, getDoc, updateDoc, deleteField, serverTimestamp, onSnapshot } from 'firebase/firestore'
 import app, { auth, db, googleProvider, authPersistenceReady, ensureAuthAttestation } from '../firebase/config'
 import { isNativePlatform } from '../utils/runtime'
+import { getNativeGoogleCredential } from '../utils/nativeGoogleCredential'
 import { retryOnNetworkError } from '../utils/authRetry'
 import { ROLES, hasPremiumAccess, hasLearnerPortalAccess } from '../engines/payment-engine/subscriptionConfig'
 import { isSuperAdmin as isSuperAdminRole, isLearnerRole, resolvePermissionFlags } from '../utils/permissions'
@@ -26,10 +26,12 @@ import { isKnownDobSource } from '../utils/ageAnswerCore'
 import { shouldFallBackToFirebaseVerification } from '../utils/verification'
 // (The guardian consent request is sent from the sign-up flow's guardian
 // screen, which is the only place a guardian's address is collected.)
-import { refreshTokenIfGranted, clearPushUser } from '../services/notifications/fcm'
+import { refreshTokenIfGranted, clearPushUser, releasePushOnSignOut } from '../services/notifications/fcm'
 import { mintAndPersistReferralCode, readPendingReferral, clearPendingReferral } from '../utils/referrals'
 import { clearAllSearchCaches } from '../utils/cache/searchCache.js'
 import { isAccountDeletionInFlight, onAccountDeletionStart } from '../utils/accountDeletionState'
+import { beginSignUp, endSignUp, isSignUpInFlight } from '../utils/signUpState'
+import { clearSignupFlow } from '../utils/signupOnboarding'
 import { useAuthRecovery } from '../hooks/useAuthRecovery'
 import { shouldExpireSession, REFRESH_THROTTLE_MS } from '../hooks/authRecoveryPolicy'
 import { attestationDegraded } from '../firebase/appCheckResilient'
@@ -185,67 +187,10 @@ function defaultUserRecord({ displayName, email, role = ROLES.LEARNER, grade = n
   }
 }
 
-// Native Google sign-in via @capacitor-firebase/authentication. The plugin is
-// looked up through Capacitor's runtime registry rather than a static
-// `import('@capacitor-firebase/authentication')` so the web build never has to
-// resolve the native specifier — the same package-agnostic pattern App Check
-// uses in firebase/config.js. The plugin is configured with
-// `skipNativeAuth: true` (capacitor.config.json), so it performs only the
-// OAuth handshake and returns a credential; we complete sign-in on the JS SDK
-// with signInWithCredential so the app's auth state matches the web flow.
+// Native Google sign-in: the plugin runs the Google sheet and hands back a
+// credential; the JS SDK completes the sign-in. See nativeGoogleCredential.js.
 async function signInWithGoogleNative() {
-  const { Capacitor } = await import('@capacitor/core').catch(() => ({}))
-  const FirebaseAuthentication = Capacitor?.Plugins?.FirebaseAuthentication || null
-  if (!FirebaseAuthentication) {
-    // Plugin not registered — the native build is missing
-    // @capacitor-firebase/authentication or hasn't been `cap sync`-ed.
-    const err = new Error('Google sign-in is not available in this app build.')
-    err.code = 'auth/operation-not-supported-in-this-environment'
-    throw err
-  }
-  let result
-  try {
-    result = await FirebaseAuthentication.signInWithGoogle()
-  } catch (err) {
-    // Normalise a user-cancelled native sheet (Google code 12501 / "canceled"
-    // message) to the same code the popup flow uses, so Login/Register treat
-    // it as a silent no-op rather than a "sign-in failed" error.
-    const msg = String(err?.message || err || '')
-    if (err?.code === '12501' || /cancel/i.test(msg)) {
-      const cancelled = new Error('Google sign-in was cancelled.')
-      cancelled.code = 'auth/cancelled-popup-request'
-      throw cancelled
-    }
-    // Google Play Services code 10 (DEVELOPER_ERROR) / "developer error" means
-    // the signing key's SHA-1/SHA-256 fingerprint isn't registered against the
-    // Android OAuth client in Firebase, or google-services.json is stale.
-    // Give it a dedicated code so the UI shows an actionable message instead of
-    // a raw native string.
-    if (err?.code === '10' || /developer error/i.test(msg)) {
-      const devErr = new Error('Google sign-in is misconfigured for this build.')
-      devErr.code = 'auth/google-developer-error'
-      throw devErr
-    }
-    throw err
-  }
-  const idToken = result?.credential?.idToken
-  if (!idToken) {
-    // The native sheet completed but no Firebase ID token came back. On Android
-    // the plugin can only mint an ID token when the Web OAuth client ID is
-    // configured — `serverClientId` in capacitor.config.json, backed by a
-    // type-3 ("web") OAuth client in google-services.json. Without it
-    // signInWithGoogle returns an access token but no idToken, so
-    // signInWithCredential below would fail anyway.
-    //
-    // Use a DEDICATED code, not auth/invalid-credential: the email/password
-    // path maps auth/invalid-credential to "Wrong email or password", which
-    // would mislead the user on a Google sign-in failure.
-    const err = new Error('Google sign-in could not be completed on this device.')
-    err.code = 'auth/google-no-id-token'
-    throw err
-  }
-  const credential = GoogleAuthProvider.credential(idToken, result?.credential?.accessToken)
-  return signInWithCredential(auth, credential)
+  return signInWithCredential(auth, await getNativeGoogleCredential())
 }
 
 // Shared first-time-profile bootstrap for both the popup (web) and native
@@ -355,6 +300,8 @@ export function AuthProvider({ children }) {
   // effect publishes a re-subscribe closure here so the hook can call it
   // without the subscription internals leaking out of the effect.
   const subscribeProfileRef = useRef(null)
+  // The profile was missing during a sign-up, so its repair is waiting.
+  const repairHeldRef = useRef(false)
 
   // ── Why the actions below are useCallback ────────────────────────────────
   //
@@ -373,7 +320,24 @@ export function AuthProvider({ children }) {
   // `currentUser` React state, which is the convention the existing memoised
   // actions in this file already follow. The three that DO close over React
   // state declare it, so none of them can capture a stale user.
-  const register = useCallback(async (email, password, displayName, grade, school, role = ROLES.LEARNER, extras = {}) => {
+
+  // Runs a sign-up with the missing-profile repair on hold (see signUpState).
+  // If the profile is still missing when it ends, the listener is re-attached
+  // so a sign-up that failed half way is repaired as before.
+  const duringSignUp = useCallback(async (work) => {
+    beginSignUp()
+    try {
+      return await work()
+    } finally {
+      endSignUp()
+      if (repairHeldRef.current && !isSignUpInFlight()) {
+        repairHeldRef.current = false
+        subscribeProfileRef.current?.()
+      }
+    }
+  }, [])
+
+  const createAccount = useCallback(async (email, password, displayName, grade, school, role = ROLES.LEARNER, extras = {}) => {
     // Only learner / teacher are self-selectable at signup (the parent portal
     // is retired); anything else falls back to learner.
     const signupRole = role === ROLES.TEACHER ? role : ROLES.LEARNER
@@ -383,7 +347,13 @@ export function AuthProvider({ children }) {
     // `authPersistenceReady` in firebase/config.js.
     await authPersistenceReady
     const cred = await createUserWithEmailAndPassword(auth, email, password)
-    await updateProfile(cred.user, { displayName })
+    // The name is saved on the profile below; this copy on the login is a nicety
+    // and must not stop the profile being written.
+    try {
+      await updateProfile(cred.user, { displayName })
+    } catch (err) {
+      console.warn('[register] display name on the login failed', err)
+    }
 
     // Audit C7 — mint a fresh referral code + write the lookup doc.
     // Wrapped in try/catch so a Firestore hiccup here doesn't fail
@@ -484,6 +454,11 @@ export function AuthProvider({ children }) {
     return cred
   }, [])
 
+  const register = useCallback(
+    (...args) => duringSignUp(() => createAccount(...args)),
+    [duringSignUp, createAccount],
+  )
+
   const login = useCallback(async (email, password) => {
     // Auto-retry a transient `auth/network-request-failed` (a dropped/timed-out
     // fetch to Google's auth server — common on flaky Zambian mobile links)
@@ -518,13 +493,15 @@ export function AuthProvider({ children }) {
   const loginWithGoogle = useCallback(async ({ role, onboarding } = {}) => {
     const targetRole = role === ROLES.TEACHER ? role : ROLES.LEARNER
     await authPersistenceReady
-    const cred = isNativePlatform()
-      ? await signInWithGoogleNative()
-      : await signInWithPopup(auth, googleProvider)
-    const created = await ensureGoogleUserProfile(cred, targetRole, onboarding || {})
-    try { cred.isNewAccount = created } catch { /* frozen credential — caller falls back */ }
-    return cred
-  }, [])
+    return duringSignUp(async () => {
+      const cred = isNativePlatform()
+        ? await signInWithGoogleNative()
+        : await signInWithPopup(auth, googleProvider)
+      const created = await ensureGoogleUserProfile(cred, targetRole, onboarding || {})
+      try { cred.isNewAccount = created } catch { /* frozen credential — caller falls back */ }
+      return cred
+    })
+  }, [duringSignUp])
 
   // Two delivery paths, tried in order, because one of them depends on
   // things we do not control.
@@ -581,7 +558,14 @@ export function AuthProvider({ children }) {
     // Mark this browser's login session as signed out while the token is still
     // good (Settings › Security reads it). Best-effort and time-boxed: signing
     // out must never wait on, or fail because of, the sign-in record.
-    await endCurrentSession(auth.currentUser?.uid).catch(() => null)
+    // The same goes for taking this device's push token off the account.
+    const uid = auth.currentUser?.uid
+    await Promise.all([
+      endCurrentSession(uid).catch(() => null),
+      releasePushOnSignOut(uid).catch(() => null),
+    ])
+    // A sign-up left part-way belongs to this account, not to the next person.
+    clearSignupFlow()
     setUserProfile(null)
     setProfileIssue(null)
     return signOut(auth)
@@ -684,6 +668,8 @@ export function AuthProvider({ children }) {
     // Guarded here rather than only at the snapshot call site so every caller
     // (resume recovery, ensureUserProfile, refreshProfile) is covered.
     if (isAccountDeletionInFlight()) return null
+    // Nor is one the sign-up is still writing.
+    if (isSignUpInFlight()) return null
 
     const inFlight = bootstrapInFlightRef.current.get(uid)
     if (inFlight) return inFlight
@@ -719,7 +705,7 @@ export function AuthProvider({ children }) {
     if (profile || options.allowBootstrap === false) return profile
 
     const repairedProfile = await bootstrapMissingProfile(targetUser)
-    if (!repairedProfile) setProfileIssue('missing')
+    if (!repairedProfile && !isSignUpInFlight()) setProfileIssue('missing')
     return repairedProfile
   }, [bootstrapMissingProfile, fetchUserProfile])
 
@@ -757,10 +743,19 @@ export function AuthProvider({ children }) {
   // Same reasoning as refreshProfile, and the consequence of getting it wrong is
   // sharper: this WRITES to users/{uid}, so a stale `currentUser` would write
   // one account's fields onto another's document.
-  const updateProfileFields = useCallback(async (fields) => {
+  // `remove` lists fields to take off the document (Undo of a setting that was
+  // never set before). Firestore refuses `undefined`, so they go as deletes.
+  const updateProfileFields = useCallback(async (fields, { remove = [] } = {}) => {
     if (!currentUser) return
-    await updateDoc(doc(db, 'users', currentUser.uid), fields)
-    setUserProfile(prev => ({ ...prev, ...fields }))
+    const patch = remove.length === 0
+      ? fields
+      : { ...fields, ...Object.fromEntries(remove.map((key) => [key, deleteField()])) }
+    await updateDoc(doc(db, 'users', currentUser.uid), patch)
+    setUserProfile(prev => {
+      const next = { ...prev, ...fields }
+      for (const key of remove) delete next[key]
+      return next
+    })
   }, [currentUser])
 
   const updateLearnerGrade = useCallback(async (newGrade) => {
@@ -1058,6 +1053,7 @@ export function AuthProvider({ children }) {
         (snap) => {
           if (disposedRef.current) return
           if (snap.exists()) {
+            repairHeldRef.current = false
             const profile = toUserProfile(user.uid, snap.data())
             // Soft-suspend: if an admin has flipped status to
             // 'suspended' or 'deleted', sign the user out immediately
@@ -1105,6 +1101,13 @@ export function AuthProvider({ children }) {
             setUserProfile(null)
             setProfileIssue(null)
             setLoading(false)
+            return
+          }
+
+          // The sign-up in this tab has not written the profile yet. Keep
+          // loading; duringSignUp re-attaches this listener if it never does.
+          if (isSignUpInFlight()) {
+            repairHeldRef.current = true
             return
           }
 

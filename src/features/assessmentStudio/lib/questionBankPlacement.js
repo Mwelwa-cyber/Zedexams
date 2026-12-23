@@ -48,6 +48,8 @@
  * `npm run test:question-bank-placement`.
  */
 
+import { hasOnlyEmptyStarterSection } from '../../../utils/quizSections.js'
+
 /** Section letters, matching assessmentPaperLayout's printed A/B/C. */
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
@@ -164,10 +166,10 @@ export function deriveSectionType(questions = []) {
 
 /**
  * Is the paper still the single blank starter question a fresh studio seeds?
- * Mirrors `hasOnlyEmptyStarterSection` in quizSections.js, restated here so
- * this module stays free of the 1,400-line editor module. The consequence for
- * placement is that the one insertion point REPLACES the starter rather than
- * landing after it, which is what `option.replaceStarter` tells the caller.
+ * The consequence for placement is that the one insertion point REPLACES the
+ * starter rather than landing after it (`option.replaceStarter`), so this must
+ * be the editor's own test: a copy of it here once read a formatted stem as
+ * empty, and inserting a bank question threw the teacher's question away.
  */
 function isBlankStarterPaper(sections) {
   if (!Array.isArray(sections)) return false
@@ -176,15 +178,7 @@ function isBlankStarterPaper(sections) {
   // falling through to "no compatible section" — would tell a teacher starting
   // a new paper that their empty paper cannot hold the question they picked.
   if (sections.length === 0) return true
-  if (sections.length !== 1) return false
-  const only = sections[0]
-  if (!only || only.kind !== 'standalone') return false
-  const question = only.question || {}
-  const stem = typeof question.text === 'string' ? question.text.trim() : ''
-  const hasStem = Boolean(stem) && stem !== '<p></p>'
-  const hasOptions = Array.isArray(question.options)
-    && question.options.some(option => String(option ?? '').trim() !== '')
-  return !hasStem && !hasOptions
+  return hasOnlyEmptyStarterSection(sections)
 }
 
 function groupLabelFor(part, partIndex) {

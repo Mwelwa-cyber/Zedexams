@@ -128,7 +128,7 @@ export function canAdvance(step, draft = {}) {
  * The profile patch the wizard writes when it finishes.
  *
  * `subjects: []` is written as "no narrowing", never as "no subjects" — the
- * reader is `resolveSetupSubjects` below, and the two have to agree or an
+ * reader is `resolveSetupSubjects` (shared/utils/learnerSubjects.js), and the two have to agree or an
  * empty pick would read as an empty app.
  *
  * The notification answer maps onto the EXISTING preference shape rather than
@@ -176,21 +176,9 @@ export function cleanSchoolName(value) {
   return value.replace(/\s+/g, ' ').trim().slice(0, SCHOOL_NAME_MAX_LENGTH)
 }
 
-/**
- * Which subjects a learner's screens should show.
- *
- * The pair to `buildSetupPatch`: an empty or missing pick means "everything
- * the grade takes", never "nothing". A stored subject that is not in the
- * grade's catalogue is dropped rather than shown — a learner who picked
- * subjects in Grade 6 and moved up to Grade 7 must not carry a subject the
- * new grade does not sit.
- */
-export function resolveSetupSubjects(picked, gradeSubjectIds) {
-  const all = Array.isArray(gradeSubjectIds) ? gradeSubjectIds : []
-  if (!Array.isArray(picked) || picked.length === 0) return all
-  const kept = picked.filter((id) => all.includes(id))
-  return kept.length > 0 ? kept : all
-}
+// The pair to `buildSetupPatch`: how a stored pick is read back. It lives in
+// shared/ because Home, Notes and Settings read it too.
+export { resolveSetupSubjects } from '../../../shared/utils/learnerSubjects.js'
 
 /* ─────────────────────────────────────────────────────────────────
  * Staged grade rollout

@@ -20,6 +20,7 @@ import { Volume2, VolumeX } from '../../../shared/components/icons'
 import ExamCelebrations from '../components/ExamCelebrations'
 import RichContent from '../../../editor/RichContent'
 import { answerToText } from '../../../utils/answerText'
+import { subjectSlug, topicKey } from '../../../shared/utils/topicQuizLinks'
 import '../examResultsTheme.css'
 
 // ── helpers ────────────────────────────────────────────────────────────────────
@@ -380,6 +381,7 @@ export default function ExamResultsPage() {
   const [tab,       setTab]       = useState('My Results')
   const [showCorrections, setShowCorrections] = useState(false)
   const [loadingQs, setLoadingQs] = useState(false)
+  const [correctionsError, setCorrectionsError] = useState('')
   const [celebration, setCelebration] = useState(null) // { result, myRank, totalParticipants }
   const { isMuted, toggleMute, playSuccess, playClick, playWarning, primeSounds } = useSoundEffects()
 
@@ -446,14 +448,18 @@ export default function ExamResultsPage() {
     playClick()
     if (questions.length) { setShowCorrections(true); return }
     setLoadingQs(true)
+    setCorrectionsError('')
     try {
       // Pass the attempt id so the server includes the answer key — this
       // is the post-submission corrections/review screen.
       const result = await getExamWithQuestions(attempt.examId, attempt.id)
       setQuestions(result?.questions ?? [])
+      setShowCorrections(true)
+    } catch (err) {
+      console.error('Could not load the corrections', err)
+      setCorrectionsError('We couldn’t load the corrections. Please try again.')
     } finally {
       setLoadingQs(false)
-      setShowCorrections(true)
     }
   }
 
@@ -481,7 +487,7 @@ export default function ExamResultsPage() {
   )
 
   const weakSubjectLink = attempt.weaknesses?.length
-    ? `/quizzes?subject=${encodeURIComponent(attempt.subject)}&grade=${attempt.grade}`
+    ? `/quizzes?subject=${encodeURIComponent(subjectSlug(attempt.subject))}&topic=${encodeURIComponent(topicKey(attempt.weaknesses[0]))}`
     : `/quizzes`
 
   return (
@@ -566,6 +572,9 @@ export default function ExamResultsPage() {
             <TopicBreakdown topicBreakdown={attempt.topicBreakdown} />
 
             {/* Corrections */}
+            {correctionsError && (
+              <p role="alert" className="text-center text-sm font-bold text-red-600">{correctionsError}</p>
+            )}
             {!showCorrections ? (
               <button
                 type="button"

@@ -233,6 +233,17 @@ export function next(state, { alreadyAnswered = false } = {}) {
   return { ...state, phase: 'asking', index, answered, verdict: null, revealed: 0, attempts: 0 }
 }
 
+/** The longest run of questions answered right first time. */
+export function bestRun(state) {
+  let run = 0
+  let best = 0
+  for (const record of state.answered || []) {
+    run = record.firstTry ? run + 1 : 0
+    best = Math.max(best, run)
+  }
+  return best
+}
+
 /** How the stage went, for the stars and the completion card. */
 export function tally(state) {
   const answered = state.answered || []

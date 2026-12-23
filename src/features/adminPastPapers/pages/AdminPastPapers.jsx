@@ -36,6 +36,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import { paperIdsWithQuiz } from '../services/paperQuizLinks'
 import PaperOpenCheck from '../components/PaperOpenCheck'
 import PaperCoverMaker from '../components/PaperCoverMaker'
 
@@ -73,6 +74,14 @@ const SOURCE_FILTERS = [
   { id: 'mock', label: 'Mocks' },
 ]
 
+/**
+ * May this paper be bulk-converted? Only one with a PDF and no quiz, linked or
+ * still being written, or every press would convert the same papers again.
+ */
+function canBulkConvert(paper, withQuiz) {
+  return Boolean(paper?.pdfPath) && !paper.quizId && !paper.pendingQuizId && !withQuiz.has(paper.id)
+}
+
 /** True when this paper is one a human still has to label. */
 function needsLabelling(paper) {
   return normalizeSourceConfidence(paper?.sourceConfidence) === SOURCE_CONFIDENCE.UNKNOWN
@@ -95,6 +104,10 @@ export default function AdminPastPapers() {
   // convertErr show a banner above the list with the result.
   const [converting, setConverting] = useState(null)
   const [bulkBusy, setBulkBusy] = useState(false)
+  // Papers a quiz was already made from. The paper itself does not say so
+  // (see paperQuizLinks), so it is read from the quizzes and added to here.
+  const [withQuiz, setWithQuiz] = useState(() => new Set())
+  const markConverted = (ids) => setWithQuiz((prev) => new Set([...prev, ...ids]))
   const [convertMsg, setConvertMsg] = useState(null)
   const [convertErr, setConvertErr] = useState(null)
   const { currentUser } = useAuth()
@@ -114,6 +127,7 @@ export default function AdminPastPapers() {
         saveQuestions,
         onProgress: ({ step }) => setConvertMsg(step),
       })
+      markConverted([paper.id])
       setConvertMsg(`✓ Converted to a draft quiz with ${result.questionCount} question${result.questionCount === 1 ? '' : 's'}. Opening editor…`)
       setTimeout(() => navigate(`/admin/quizzes/${result.quizId}/edit`), 800)
     } catch (err) {
@@ -125,19 +139,33 @@ export default function AdminPastPapers() {
   }
 
   // Bulk variant — converts up to MAX_BULK papers from the current filter
-  // that have a PDF attached. Skips draft papers without pdfPath. Caps at
+  // that have a PDF and no quiz yet (canBulkConvert). Caps at
   // 10 per click so a runaway press can't chew through the whole archive
   // unintentionally (admin can re-click for the next batch).
   const MAX_BULK = 10
   async function handleBulkConvert() {
     if (converting || bulkBusy) return
-    const eligible = filtered.filter((p) => p.pdfPath).slice(0, MAX_BULK)
-    if (eligible.length === 0) {
-      setConvertErr('No papers in the current filter have a PDF attached.')
-      return
-    }
     setBulkBusy(true)
     setConvertErr(null)
+    setConvertMsg(null)
+    // Asked again at the press: a quiz may have been made in another tab, and
+    // converting without knowing is how the same papers were converted twice.
+    let known
+    try {
+      const candidates = filtered.filter((p) => canBulkConvert(p, withQuiz))
+      known = new Set([...withQuiz, ...await paperIdsWithQuiz(candidates.map((p) => p.id))])
+    } catch (err) {
+      setBulkBusy(false)
+      setConvertErr(err?.message || 'Could not check which papers already have a quiz. Please try again.')
+      return
+    }
+    setWithQuiz(known)
+    const eligible = filtered.filter((p) => canBulkConvert(p, known)).slice(0, MAX_BULK)
+    if (eligible.length === 0) {
+      setBulkBusy(false)
+      setConvertErr('Every paper with a PDF in this list already has a quiz.')
+      return
+    }
     const failed = []
     let saved = 0
     for (let i = 0; i < eligible.length; i++) {
@@ -151,6 +179,7 @@ export default function AdminPastPapers() {
           saveQuestions,
           onProgress: () => { /* swallow per-paper progress in bulk mode */ },
         })
+        markConverted([p.id])
         saved += 1
       } catch (err) {
         failed.push({ title: p.title || p.id, error: err?.message || 'failed' })
@@ -211,10 +240,27 @@ export default function AdminPastPapers() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    listAllPapersForAdmin({ limit: 500 })
-      .then((rows) => { if (!cancelled) setPapers(rows) })
-      .catch((err) => console.warn('[AdminPastPapers] list failed', err))
-      .finally(() => { if (!cancelled) setLoading(false) })
+    async function loadList() {
+      let rows = []
+      try {
+        rows = await listAllPapersForAdmin({ limit: 500 })
+        if (!cancelled) setPapers(rows)
+      } catch (err) {
+        console.warn('[AdminPastPapers] list failed', err)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+      const candidates = rows.filter((p) => canBulkConvert(p, new Set()))
+      if (cancelled || !candidates.length) return
+      try {
+        // Only makes the button's number right; the press checks again.
+        const ids = await paperIdsWithQuiz(candidates.map((p) => p.id))
+        if (!cancelled) markConverted(ids)
+      } catch (err) {
+        console.warn('[AdminPastPapers] quiz check failed', err)
+      }
+    }
+    loadList()
     return () => { cancelled = true }
   }, [])
 
@@ -226,6 +272,8 @@ export default function AdminPastPapers() {
     if (sourceFilter === 'mock' && (needsLabelling(p) || isOfficialSource(p.source))) return false
     return true
   })
+
+  const convertibleCount = filtered.filter((p) => canBulkConvert(p, withQuiz)).length
 
   // Counted across every paper, like the pending-quiz count above and for the
   // same reason: it is the size of a backlog, and a number that changed when
@@ -259,19 +307,19 @@ export default function AdminPastPapers() {
         </div>
         <div className="flex flex-wrap gap-2">
           {/* Bulk convert — only shows when there's at least one filtered
-              paper with a pdfPath to operate on. Caps internally at 10
+              paper with a PDF and no quiz yet. Caps internally at 10
               per click. */}
-          {filtered.some((p) => p.pdfPath) && (
+          {(convertibleCount > 0 || bulkBusy) && (
             <button
               type="button"
               onClick={handleBulkConvert}
               disabled={bulkBusy || converting !== null}
               className="rounded-full bg-violet-600 px-3 py-2 text-xs font-black text-white hover:bg-violet-700 disabled:opacity-50"
-              title="Convert every visible paper that has a PDF into a draft quiz (capped at 10 per click)"
+              title="Convert every visible paper that has a PDF and no quiz yet into a draft quiz (capped at 10 per click)"
             >
               {bulkBusy
                 ? '… converting'
-                : `✨ Bulk convert (${Math.min(filtered.filter((p) => p.pdfPath).length, 10)})`}
+                : `✨ Bulk convert (${Math.min(convertibleCount, MAX_BULK)})`}
             </button>
           )}
           <Link

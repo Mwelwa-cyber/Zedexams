@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import {
   examReadiness, weeklyActivity, buildStudyPlan, focusReason, daysUntil, toMillis,
   practiceDestination,
-  finishedThisWeek, weeklyScoreAverages,
+  finishedThisWeek, weeklyScoreAverages, finishedKindsToday,
 } from '../src/features/learnerProgress/lib/progressCore.js'
 
 let passed = 0
@@ -210,6 +210,19 @@ test('Practise never falls back to the quiz library', () => {
   assert.equal(bars[3].avg, 50)
   assert.equal(bars[4].avg, null) // an empty week is not 0%
   assert.equal(weeklyScoreAverages([], 'paper', now).every((b) => b.avg === null), true)
+}
+
+{
+  // 23:30 UTC on the 22nd is already the 23rd in Lusaka.
+  const now = Date.parse('2026-12-23T08:00:00Z')
+  const marks = [
+    { kind: 'paper', at: Date.parse('2026-12-22T23:30:00Z') },
+    { kind: 'quiz', at: Date.parse('2026-12-22T20:00:00Z') },
+    { kind: 'other', at: now },
+  ]
+  assert.deepEqual(finishedKindsToday(marks, now), { note: false, quiz: false, paper: true })
+  assert.deepEqual(finishedKindsToday(undefined, now), { note: false, quiz: false, paper: false })
+  passed += 1
 }
 
 console.log(`\nprogress-core: ${passed} tests passed`)

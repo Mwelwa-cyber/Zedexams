@@ -17,7 +17,7 @@ import {
   query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore'
 import { ref as storageRef, getDownloadURL } from 'firebase/storage'
-import { uploadBytes, deleteObject } from '../../../firebase/attestedStorage'
+import { uploadBytes } from '../../../firebase/attestedStorage'
 import { db, storage } from '../../../firebase/config'
 import {
   visualAssetWriteSchema, visualAssetUpdateSchema, coerceVisualAsset,
@@ -116,14 +116,16 @@ export async function listMyVisualAssets(uid, { search = '', subject = '', grade
   }
 }
 
-/** Delete a visualAsset doc + its Storage blob (best-effort on the blob). */
+/**
+ * Delete a visualAsset doc. The image file is left in Storage: a paper made
+ * from this visual shows the SAME file, so removing it here would blank the
+ * figure there. (The orphan audit does not scan `visual-studio/`, so an unused
+ * file stays until the owner's account is deleted.)
+ */
 export async function deleteVisualAsset(asset) {
   if (!asset?.id) return false
   try {
     await deleteDoc(doc(db, COLLECTION, asset.id))
-    if (asset.storagePath) {
-      deleteObject(storageRef(storage, asset.storagePath)).catch(() => {})
-    }
     return true
   } catch (err) {
     console.error('deleteVisualAsset failed', err)

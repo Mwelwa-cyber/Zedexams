@@ -490,3 +490,59 @@ describe('useStudioState — setTopicField unchanged-value bailout', () => {
     expect(result.current.topicData).toBe(afterSet)
   })
 })
+
+// ── useStudioState — what a change of subtopic takes with it ──────────────────
+
+describe('useStudioState — leaving a subtopic', () => {
+  function onSubtopicA() {
+    const hook = renderHook(() => useStudioState())
+    act(() => hook.result.current.setTopicField('topic', 'T'))
+    act(() => hook.result.current.setTopicField('subtopic', 'A'))
+    act(() => {
+      hook.result.current.setSelectedOutcomes(['A1'])
+      hook.result.current.setLessonBreakdown([{ lessonNumber: 1, title: 'L1', focus: 'A focus' }])
+      hook.result.current.setLessonSeries({
+        seriesId: 'series-a', planningMode: 'series', totalLessons: 4,
+        lessonNumber: 1, lessonFocus: 'A', aiSuggestedReason: 'why',
+      })
+    })
+    return hook
+  }
+
+  it('clears the outcomes and the series of the old subtopic', () => {
+    const { result } = onSubtopicA()
+    act(() => result.current.setTopicField('subtopic', 'B'))
+    expect(result.current.topicData).toMatchObject({ topic: 'T', subtopic: 'B', subtopicRow: null })
+    expect(result.current.selectedOutcomes).toEqual([])
+    expect(result.current.lessonBreakdown).toEqual([])
+    expect(result.current.lessonSeries).toEqual({
+      seriesId: null, planningMode: 'series', totalLessons: 1,
+      lessonNumber: 1, lessonFocus: '', aiSuggestedReason: '',
+    })
+  })
+
+  it('clears the series on a new topic and on a class or curriculum change', () => {
+    const a = onSubtopicA()
+    act(() => a.result.current.setTopicField('topic', 'U'))
+    expect(a.result.current.lessonSeries.seriesId).toBeNull()
+    const b = onSubtopicA()
+    act(() => b.result.current.resetTopicData())
+    expect(b.result.current.lessonBreakdown).toEqual([])
+    expect(b.result.current.lessonSeries.seriesId).toBeNull()
+  })
+
+  it('keeps everything when the same subtopic is set again', () => {
+    const { result } = onSubtopicA()
+    act(() => result.current.setTopicField('subtopic', 'A'))
+    expect(result.current.selectedOutcomes).toEqual(['A1'])
+    expect(result.current.lessonSeries.seriesId).toBe('series-a')
+  })
+
+  it('keeps a lesson focus typed before the first subtopic was picked', () => {
+    const { result } = renderHook(() => useStudioState())
+    act(() => result.current.setLessonSeriesField('lessonFocus', 'adding'))
+    act(() => result.current.setTopicField('topic', 'T'))
+    act(() => result.current.setTopicField('subtopic', 'A'))
+    expect(result.current.lessonSeries.lessonFocus).toBe('adding')
+  })
+})

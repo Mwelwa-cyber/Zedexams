@@ -100,11 +100,37 @@ async function isAgentPaused(agentId) {
   return pausedCache.paused.has(agentId);
 }
 
+/**
+ * Write fields onto the job. `update`, never `set(…, {merge: true})`: the
+ * stage results are written as dotted paths ("output.cala"), and only
+ * `update` reads a dot as a path. `set` stores a field literally NAMED
+ * "output.cala", so the next stage, the gate and /admin/agents all read an
+ * empty `output`.
+ */
 async function setJobFields(jobRef, fields) {
-  await jobRef.set({
+  await jobRef.update({
     ...fields,
     updatedAt: FieldValue.serverTimestamp(),
-  }, {merge: true});
+  });
+}
+
+/**
+ * Take a queued job for this run. Eventarc delivers at least once, so the
+ * same creation can arrive twice, minutes apart; the event's snapshot still
+ * says "queued" both times. The LIVE document decides: only the delivery that
+ * moves it off "queued" runs the chain, so a job is charged and written once.
+ */
+async function claimQueuedJob(db, jobRef) {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(jobRef);
+    if (!snap.exists || (snap.data() || {}).status !== "queued") return false;
+    tx.update(jobRef, {
+      status: "running",
+      agentId: "aria",
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return true;
+  });
 }
 
 /**
@@ -120,6 +146,11 @@ async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
   async function readJob() {
     const snap = await jobRef.get();
     return {id: snap.id, ...(snap.data() || {})};
+  }
+
+  if (!(await claimQueuedJob(db, jobRef))) {
+    console.log("[dispatcher] job already taken, skipping duplicate delivery", jobId);
+    return;
   }
 
   // 0. Per-user daily cap. agentJobs creation is a DIRECT client write
@@ -149,7 +180,6 @@ async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
     await setJobFields(jobRef, core.pausedJobFields("aria"));
     return;
   }
-  await setJobFields(jobRef, {status: "running", agentId: "aria"});
   let ariaOut;
   try {
     ariaOut = await runAria({jobId: jobRef.id, job: jobData, anthropicApiKeySecret});
@@ -348,4 +378,7 @@ module.exports = {
   createAgentJobsOnCreate,
   createAgentJobsOnApproved,
   runFromCala,
+  // Exported for dispatcherWrites.test.js.
+  setJobFields,
+  claimQueuedJob,
 };

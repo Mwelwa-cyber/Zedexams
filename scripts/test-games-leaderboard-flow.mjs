@@ -290,6 +290,23 @@ await test('posting rounds again and again stops adding points at the daily cap'
   assert.equal(last.points, 0)
 })
 
+await test('a score event delivered twice counts once', async () => {
+  const db = makeDb({ me: { grade: 7, displayName: 'Chanda Mwale' } })
+  const send = (scoreId) => handleScoreCreated({
+    db, row: round({ uid: 'me', score: 60 }), scoreId,
+    resolveConsent: consented, increment, serverTimestamp,
+  })
+  const first = await send('score1')
+  const again = await send('score1')
+  assert.equal(first.written, true)
+  assert.deepEqual(again, { written: false, reason: 'duplicate' })
+  assert.equal(db.docs.get(first.path).points, 60)
+  assert.equal(db.docs.get(first.path).plays, 1)
+  await send('score2')
+  assert.equal(db.docs.get(first.path).plays, 2, 'a different round still counts')
+  assert.ok(db.docs.get('processedEvents/gameScoreOnCreate_score1').expiresAt instanceof Date)
+})
+
 await test('the daily cap starts again the next day', async () => {
   const db = makeDb({ me: { grade: 7, displayName: 'Chanda Mwale' } })
   for (let i = 0; i < 3; i++) await play(db, round({ uid: 'me', score: 1000, at: '2026-08-20T09:00:00Z' }))

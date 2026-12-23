@@ -357,6 +357,24 @@ test('no writer pushes to the protected default branch', () => {
   }
 })
 
+test('no writer pastes a dispatch input into a shell script', () => {
+  // A reason is free text. Pasted into a script, a quote in it ends the string
+  // and a backticked file name runs as a command, in the job that can push.
+  for (const [name, workflow] of Object.entries(WRITERS)) {
+    for (const [jobName, job] of Object.entries(workflow.jobs)) {
+      const scripts = (job.steps || []).map((st) => st.run || '')
+      for (const run of scripts) {
+        assert.ok(!/\$\{\{\s*(github\.event\.)?inputs\./.test(run),
+          `${name}: ${jobName} pastes an input into a script; read it from env instead`)
+        // ...and every INPUT_ name a script reads is one the job provides.
+        for (const [, key] of run.matchAll(/\$\{(INPUT_[A-Z_]+)\}/g)) {
+          assert.ok(job.env?.[key], `${name}: ${jobName} reads ${key} but never sets it`)
+        }
+      }
+    }
+  }
+})
+
 test('the writers cannot run at the same time', () => {
   // Both commit to tests/visual/baselines. Concurrent runs would each branch
   // from a tree the other was changing, and the loser's pull request would

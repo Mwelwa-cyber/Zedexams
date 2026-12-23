@@ -183,6 +183,19 @@ describe('useAiOperationLock', () => {
     expect(action).toHaveBeenCalledTimes(1)
   })
 
+  it('mints a new key after the server definitely refused the last one', async () => {
+    const key = uniqueKey('terminal-refusal')
+    const {result} = renderHook(() => useAiOperationLock(key))
+    const keys = []
+    const action = vi.fn(async (k) => {
+      keys.push(k)
+      throw Object.assign(new Error('limit'), {response: {ok: false, code: 'functions/failed-precondition'}})
+    })
+    await act(async () => { await result.current.run({fingerprint: 'fp', action}) })
+    await act(async () => { await result.current.run({fingerprint: 'fp', action}) })
+    expect(keys[1]).not.toBe(keys[0])
+  })
+
   it('reuses the same idempotency key when the same logical request is retried after a lost response', async () => {
     const key = uniqueKey('resume-key')
     const {result} = renderHook(() => useAiOperationLock(key))

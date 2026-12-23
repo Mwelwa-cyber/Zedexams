@@ -12,6 +12,7 @@
  *                    Catches image swaps and diagram regenerations.
  */
 
+const {getFirestore, Timestamp} = require("firebase-admin/firestore");
 const {getStorage} = require("firebase-admin/storage");
 const {onDocumentDeleted, onDocumentUpdated} =
   require("firebase-functions/v2/firestore");
@@ -21,11 +22,13 @@ const {
   collectLivePathsFromQuestions,
   safeDelete,
 } = require("./helpers");
-// A picture under question-bank-images/ belongs to a question-bank row (it
-// arrived by inserting a bank question into this paper), so removing it from
-// the paper must never remove it from the bank, or from the other papers it is
-// in. See functions/questionBankImages/.
+// A question often shows a picture it only borrows — a bank question's, a
+// Picture Bank tile, a saved visual — so removing it from the paper must never
+// remove it from the bank, or from the other papers it is in. deletablePaths
+// keeps the folders a question owns; ownedPathsToDelete then checks the paper's
+// owner owns the file. See questionImageOwnership.js.
 const {deletablePaths} = require("../questionBankImages/bankImageOwnershipCore");
+const {ownedPathsToDelete} = require("./questionImageOwnership");
 
 /**
  * Build the set of Storage paths still referenced by the OTHER questions in
@@ -75,9 +78,13 @@ function makeDeletedTrigger(documentPath) {
         // safer than deleting an image a live question still renders.
         const live = await liveSiblingPaths(
           event.data.ref.parent, event.data.ref.id, bucket.name);
-        for (const path of paths) {
-          if (!live.has(path)) await safeDelete(bucket, path);
-        }
+        const owned = await ownedPathsToDelete({
+          db: getFirestore(), bucketName: bucket.name, question: data,
+          paths: paths.filter((path) => !live.has(path)),
+          parentRef: event.data.ref.parent.parent, eventTime: event.time,
+          timestampFromMillis: (ms) => Timestamp.fromMillis(ms),
+        });
+        for (const path of owned) await safeDelete(bucket, path);
       } catch (err) {
         console.warn(`[storageCleanup] deleted(${documentPath}) failed`,
           (err && err.message) || err);
@@ -110,9 +117,13 @@ function makeUpdatedTrigger(documentPath) {
         // as the delete trigger.
         const live = await liveSiblingPaths(
           event.data.after.ref.parent, event.data.after.ref.id, bucket.name);
-        for (const path of removed) {
-          if (!live.has(path)) await safeDelete(bucket, path);
-        }
+        const owned = await ownedPathsToDelete({
+          db: getFirestore(), bucketName: bucket.name, question: before,
+          paths: removed.filter((path) => !live.has(path)),
+          parentRef: event.data.after.ref.parent.parent, eventTime: event.time,
+          timestampFromMillis: (ms) => Timestamp.fromMillis(ms),
+        });
+        for (const path of owned) await safeDelete(bucket, path);
       } catch (err) {
         console.warn(`[storageCleanup] updated(${documentPath}) failed`,
           (err && err.message) || err);

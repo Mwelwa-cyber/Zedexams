@@ -19,8 +19,8 @@
 
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { validateTermRegister } from '../../lib/registerValidationCore'
-import { markableDays } from '../../../../utils/attendanceCalendarResolver'
+import { validateRegisterHook } from '../../lib/registerValidationCore'
+import { formatDateLong } from '../../../../utils/attendanceCalendarResolver'
 import { learnerIsMissingRegisterDetails } from '../../../../utils/classListCore'
 import Button from '../../../../shared/components/Button'
 import ConfirmDialog from '../../../../shared/components/ConfirmDialog'
@@ -46,7 +46,7 @@ const SEVERITY_META = {
   },
 }
 
-function IssueGroup({ severity, issues }) {
+function IssueGroup({ severity, issues, onClearDay }) {
   if (!issues.length) return null
   const meta = SEVERITY_META[severity]
   const { Icon } = meta
@@ -60,6 +60,12 @@ function IssueGroup({ severity, issues }) {
         {issues.map((issue, i) => (
           <li key={`${issue.code}-${issue.date || issue.learnerId || i}`} className="text-sm">
             {issue.message}
+            {onClearDay && issue.code === 'marks_on_non_teaching_day' && (
+              <button type="button" onClick={() => onClearDay(issue.date)}
+                className="ml-1.5 min-h-[44px] font-black underline">
+                Remove these marks
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -72,18 +78,20 @@ export default function RegisterValidationPanel({
 }) {
   const { roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues, classId } = registerHook
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [clearDate, setClearDate] = useState(null)
 
-  const result = useMemo(() => validateTermRegister({
-    learners: roster,
-    days: markableDays(daysWithRecords),
-    term: { startDate: termInfo?.startDate, endDate: termInfo?.endDate },
-    todayIso,
-    sync: {
-      pendingCount,
-      conflictCount: (syncIssues || []).filter((i) => i.kind === 'conflict').length,
-      rejectedCount: (syncIssues || []).filter((i) => i.kind !== 'conflict').length,
-    },
+  const result = useMemo(() => validateRegisterHook({
+    roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues,
   }), [roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues])
+
+  /** Take every mark off a day the school was closed. */
+  function clearClosedDay(date) {
+    const records = daysWithRecords.find((d) => d.date === date)?.records || {}
+    for (const learnerId of Object.keys(records)) {
+      if (records[learnerId]?.status) registerHook.setStatusOn(date, learnerId, null)
+    }
+    setClearDate(null)
+  }
 
   const { checks } = result
   const blocked = !result.canFinalise
@@ -141,7 +149,7 @@ export default function RegisterValidationPanel({
         ))}
       </ul>
 
-      <IssueGroup severity="error" issues={result.errors} />
+      <IssueGroup severity="error" issues={result.errors} onClearDay={allowedToFinalise ? setClearDate : null} />
       <IssueGroup severity="warning" issues={result.warnings} />
       <IssueGroup severity="information" issues={result.information} />
 
@@ -179,6 +187,16 @@ export default function RegisterValidationPanel({
         loading={finalising}
         onConfirm={() => { setConfirmOpen(false); onFinalise?.() }}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(clearDate)}
+        title="Remove these marks?"
+        message={`Every mark on ${clearDate ? formatDateLong(clearDate) : 'this day'} will be taken off the register. School was closed that day. The change is kept in the audit trail.`}
+        confirmLabel="Remove marks"
+        cancelLabel="Keep them"
+        onConfirm={() => clearClosedDay(clearDate)}
+        onCancel={() => setClearDate(null)}
       />
     </section>
   )

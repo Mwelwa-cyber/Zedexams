@@ -141,6 +141,26 @@ test('the once-a-day lock is a transactional create, not a read-then-write', () 
   assert.match(body, /if \(already\) return/)
 })
 
+test('a replay reports the answer on record, not the one tapped this time', () => {
+  const body = fns.slice(
+    fns.indexOf('exports.answerDailyQuizQuestionHandler'),
+    fns.indexOf('// ── §3  the nightly cron'),
+  )
+  assert.match(body, /chosen: outcome\.row\?\.chosen \?\? null/)
+  const widget = read('functions/dailyQuiz/quizWidgetFns.js')
+  assert.match(widget, /chosen: res\.chosen \?\? chosen/)
+})
+
+test('a quiz begun before midnight can be finished, and only by its own attempt', () => {
+  const helper = fns.slice(
+    fns.indexOf('async function startedBeforeMidnight'),
+    fns.indexOf('exports.answerDailyQuizQuestionHandler'),
+  )
+  assert.match(helper, /shiftDate\(today, -1\)/)
+  assert.match(helper, /attemptSnap\.exists && isInQuiz\(quizSnap\)/)
+  assert.match(helper, /AFTER_MIDNIGHT_GRACE_HOURS/)
+})
+
 test('the leaderboard is only written for a finalised, consented attempt', () => {
   const body = fns.slice(
     fns.indexOf('exports.answerDailyQuizQuestionHandler'),
@@ -190,6 +210,17 @@ test('a practice set is refused by the scorer rather than scored as zero', () =>
   )
   assert.match(body, /quiz\.status === "thin"/)
   assert.match(body, /not scored/)
+})
+
+test('an answer sent again after a finished quiz still brings the score back', () => {
+  // The last answer's reply can be lost on a weak connection; the replay must
+  // carry the stored result, and must not look like a second finish.
+  const body = fns.slice(
+    fns.indexOf('exports.answerDailyQuizQuestionHandler'),
+    fns.indexOf('// ── §3  the nightly cron'),
+  )
+  assert.match(body, /outcome\.replayed && outcome\.attempt\?\.status === "submitted"\) \{\s+result = \{\s+\.\.\.publicResult\(outcome\.attempt\)/)
+  assert.match(body, /finalised: Boolean\(outcome\.finalised\)/)
 })
 
 if (failures) {

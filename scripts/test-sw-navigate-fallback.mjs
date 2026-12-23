@@ -20,7 +20,7 @@
  *
  * Run: npm run test:sw-navigate-fallback   (also via npm run test:all)
  */
-import { readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -93,6 +93,36 @@ test('static files in nested public/ directories bypass the SPA fallback', () =>
 
 test("Firebase's reserved namespace bypasses the SPA fallback", () => {
   assert(denied('/__/auth/handler'), '/__/auth/handler must reach the network')
+})
+
+console.log('\naddresses a Cloud Function answers reach the network')
+
+test('every firebase.json rewrite to a function bypasses the SPA fallback', () => {
+  const { hosting } = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'))
+  const sources = hosting.rewrites.filter((r) => r.function || r.run).map((r) => r.source)
+  assert(sources.length > 5, `expected the function rewrites, got ${sources.length}`)
+  const leaked = sources
+    .map((s) => s.replace(/\*\*?/g, 'x'))
+    .filter((p) => !denied(p) || !denied(`${p}?t=abc`))
+  assert(leaked.length === 0, `a returning visitor would get the app's 404 page for: ${leaked.join(', ')}`)
+})
+
+test('download, consent and unsubscribe links as they are really sent', () => {
+  for (const p of [
+    '/downloads/assessments/abc/paper-docx?t=1',
+    '/api/teacher/download?ticket=1',
+    '/consent?token=1',
+    '/api/email/unsubscribe?t=1',
+  ]) assert(denied(p), `${p} would be answered with the app shell`)
+  assert(!denied('/consents-guide'), 'only /consent itself is the function')
+})
+
+test('the fallback is the neutral shell, and the build writes it before the precache list', () => {
+  const vite = readFileSync(join(root, 'vite.config.js'), 'utf8')
+  assert(/navigateFallback:\s*'\/app\.html'/.test(vite),
+    'navigateFallback must be /app.html: the deployed index.html is the marketing home page')
+  assert(/writeBundle\(\)\s*\{[^}]*dist\/app\.html/.test(vite) && /^\s*appShellCopy\(\),/m.test(vite),
+    'dist/app.html must be written in writeBundle, or the worker cannot precache it')
 })
 
 console.log('\nreal routes still get the SPA fallback (deep links keep working offline)')

@@ -45,7 +45,9 @@ export function gradeMatching(question, response) {
   const perRow = left.map((prompt, i) => {
     if (!prompt) return null
     totalPairs += 1
-    const chosen = Number(resp[i])
+    // A skipped row comes back from a saved session as null, and Number(null) is
+    // 0 — a real option. Only an actual choice counts.
+    const chosen = resp[i] == null || resp[i] === '' ? -1 : Number(resp[i])
     const expected = key[i]
     const ok = Number.isInteger(chosen) && chosen === expected && expected >= 0
     if (ok) correctPairs += 1

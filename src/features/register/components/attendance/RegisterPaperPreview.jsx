@@ -22,6 +22,8 @@ import {
   printAttendanceHtml,
   PREVIEW_DOCUMENTS,
 } from '../../lib/attendanceExportService'
+import { useAuth } from '../../../../contexts/AuthContext'
+import { requireTeacherDownload } from '../../../../engines/payment-engine/teacherDownloads'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 
@@ -40,6 +42,7 @@ export default function RegisterPaperPreview({
   registerHook, register, uid, teacherName, policy, monthKey = null, fallbackSchoolName = '',
 }) {
   const toast = useToast()
+  const { userProfile, isAdmin } = useAuth()
   const [open, setOpen] = useState(loadOpen)
   const [doc, setDoc] = useState('register')
   const [zoom, setZoom] = useState('fit') // 'fit' | 'actual'
@@ -129,6 +132,8 @@ export default function RegisterPaperPreview({
 
   function print() {
     if (!model) return
+    // The same lock as Print & Export: looking is free, printing is not.
+    if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     try {
       printAttendanceHtml(doc === 'summary' ? buildTermSummaryHtml(model) : buildOfficialRegisterHtml(model))
     } catch (err) {

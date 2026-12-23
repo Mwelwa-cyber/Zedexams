@@ -10,9 +10,10 @@
  * CardQuestionText — the builder half of the "reopened paper shows machinery"
  * regression. See the describe block for what it pins and why.
  */
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { McqOptions, CardQuestionText, toEditableText } from './AssessmentQuestionEditors.jsx'
+import { McqOptions, CardQuestionText, DiagramLabelEditor, FillBlanksInputs, toEditableText } from './AssessmentQuestionEditors.jsx'
 import { richTextToPaperHtml } from '../../../editor/utils/safeRender.js'
 
 // DiagramSvg renders an <svg> that needs real DOM measurements — stub it.
@@ -206,5 +207,65 @@ describe('CardQuestionText — a Tiptap stem is readable, never machinery', () =
     expect(html).toContain(STEM)
     expect(html).not.toContain('"type"')
     expect(html).not.toContain('[object Object]')
+  })
+})
+
+describe('McqOptions — more choices configured than stored', () => {
+  it('offers an empty row E on a four-option question when the paper is A–E', () => {
+    const onChangeOption = vi.fn()
+    render(<McqOptions question={makeQuestion()} maxOptions={5} onChangeOption={onChangeOption} onSelectCorrect={vi.fn()} />)
+    const fields = screen.getAllByRole('textbox')
+    expect(fields).toHaveLength(5)
+    fireEvent.change(fields[4], { target: { value: 'Epsilon' } })
+    expect(onChangeOption).toHaveBeenCalledWith(4, 'Epsilon')
+  })
+})
+
+describe('FillBlanksInputs — word bank typing', () => {
+  function Host() {
+    const [question, setQuestion] = useState({ statements: [], wordBank: ['soap'] })
+    return <FillBlanksInputs question={question} onUpdate={(k, v) => setQuestion(q => ({ ...q, [k]: v }))} />
+  }
+
+  it('keeps a comma and a space while the next word is being typed', () => {
+    render(<Host />)
+    const box = screen.getByPlaceholderText(/soap, clean/)
+    for (const value of ['soap,', 'soap, ', 'soap, clean ', 'soap, clean water']) {
+      fireEvent.change(box, { target: { value } })
+      expect(box).toHaveValue(value)
+    }
+  })
+
+  it('emptying the box does not take the word bank away', () => {
+    render(<Host />)
+    fireEvent.change(screen.getByPlaceholderText(/soap, clean/), { target: { value: '' } })
+    expect(screen.getByPlaceholderText(/soap, clean/)).toHaveValue('')
+  })
+})
+
+describe('DiagramLabelEditor — touch', () => {
+  it('drags a label with a finger and does not drop a new one at the end', () => {
+    const onChangeLabels = vi.fn()
+    const { container } = render(
+      <DiagramLabelEditor
+        imageUrl="https://x/y.png"
+        labels={[{ id: 'l1', x: 0.5, y: 0.5, text: 'Stem' }]}
+        onChangeLabels={onChangeLabels}
+        onRemoveImage={vi.fn()}
+      />,
+    )
+    const label = container.querySelector('[data-label]')
+    const wrapper = label.parentElement
+    wrapper.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 })
+    fireEvent.pointerDown(label, { pointerId: 1, pointerType: 'touch', clientX: 50, clientY: 50 })
+    fireEvent.pointerMove(wrapper, { pointerId: 1, pointerType: 'touch', clientX: 70, clientY: 50 })
+    fireEvent.pointerUp(wrapper, { pointerId: 1 })
+    fireEvent.click(wrapper, { clientX: 70, clientY: 50 })
+    expect(onChangeLabels).toHaveBeenCalledTimes(1)
+    expect(onChangeLabels.mock.calls[0][0]).toEqual([expect.objectContaining({ id: 'l1', x: 0.7 })])
+
+    fireEvent.pointerDown(wrapper, { pointerId: 2, clientX: 20, clientY: 20 })
+    fireEvent.click(wrapper, { clientX: 20, clientY: 20 })
+    expect(onChangeLabels.mock.calls[1][0]).toHaveLength(2)
   })
 })

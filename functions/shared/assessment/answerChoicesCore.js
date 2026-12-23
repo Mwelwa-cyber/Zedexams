@@ -238,6 +238,7 @@ export const CHOICE_ISSUES = Object.freeze({
   WRONG_COUNT: 'choice-count',
   EMPTY_CHOICE: 'choice-empty',
   DUPLICATE_CHOICE: 'choice-duplicate',
+  SIMILAR_CHOICE: 'choice-similar',
   EQUIVALENT_CHOICE: 'choice-equivalent',
   NO_CORRECT_ANSWER: 'choice-no-correct',
   CORRECT_OUT_OF_RANGE: 'choice-correct-missing',
@@ -292,9 +293,12 @@ export function validateChoices(question = {}, expected = DEFAULT_CHOICE_COUNT, 
   // Duplicates, then equivalence. Reported separately because they are different
   // authoring mistakes: a duplicate is a copy-paste, an equivalence is a
   // distractor the author did not realise was the answer again.
+  // Compared as PRINTED: "Where are you going?" and "where are you going?" are
+  // two real choices when capital letters or full stops are what is being tested.
+  const printed = options.map((option) => String(option ?? '').replace(/\s+/g, ' ').trim())
   const seen = new Map()
   for (let i = 0; i < present; i += 1) {
-    const key = normalizeOptionText(options[i])
+    const key = printed[i]
     if (!key) continue
     if (seen.has(key)) {
       issues.push({
@@ -309,7 +313,16 @@ export function validateChoices(question = {}, expected = DEFAULT_CHOICE_COUNT, 
   }
   for (let i = 0; i < present; i += 1) {
     for (let j = i + 1; j < present; j += 1) {
-      if (normalizeOptionText(options[i]) === normalizeOptionText(options[j])) continue
+      if (printed[i] === printed[j]) continue
+      if (printed[i] && normalizeOptionText(options[i]) === normalizeOptionText(options[j])) {
+        issues.push({
+          code: CHOICE_ISSUES.SIMILAR_CHOICE,
+          severity: 'warning',
+          questionNumber: meta.number ?? null,
+          message: `${label} choices ${optionLabel(i)} and ${optionLabel(j)} differ only in capital letters or a full stop. Check that this is meant.`,
+        })
+        continue
+      }
       if (!areNumericallyEquivalent(options[i], options[j])) continue
       issues.push({
         code: CHOICE_ISSUES.EQUIVALENT_CHOICE,

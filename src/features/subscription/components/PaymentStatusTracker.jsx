@@ -60,7 +60,7 @@ function TimelineStep({ state, label }) {
 
 function DetailsCard({ reference, operatorLabel, amountZMW, statusLabel }) {
   return (
-    <dl className="rounded-2xl bg-orange-50/70 border border-orange-100 px-4 py-3 text-sm text-left">
+    <dl className="rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm text-left">
       <div className="flex justify-between gap-3 py-0.5">
         <dt className="text-gray-500">Payment reference</dt>
         <dd className="font-mono font-semibold text-gray-800 break-all text-right">{reference}</dd>
@@ -86,6 +86,9 @@ function DetailsCard({ reference, operatorLabel, amountZMW, statusLabel }) {
 export default function PaymentStatusTracker({
   stage, // 'waiting' | 'verifying'
   timedOut,
+  // The money arrived but the access was withheld: the server's own words,
+  // shown in place of "we are still waiting".
+  supportNote = '',
   checking, // a manual status re-check is in flight
   phoneDisplay,
   reference,
@@ -143,16 +146,22 @@ export default function PaymentStatusTracker({
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl" aria-hidden="true">
           ⏳
         </div>
-        <h3 className="text-lg font-black text-gray-800">We are still waiting for confirmation</h3>
+        <h3 className="text-lg font-black text-gray-800">
+          {supportNote ? 'We need to check this payment' : 'We are still waiting for confirmation'}
+        </h3>
         <p className="text-sm text-gray-600 mt-1 mb-4">
-          The payment may still be processing. <span className="font-bold">Do not make another payment yet</span> —
-          if it completes, your access unlocks automatically and a receipt is emailed to you.
+          {supportNote || (
+            <>
+              The payment may still be processing. <span className="font-bold">Do not make another payment yet</span> —
+              if it completes, your access unlocks automatically and a receipt is emailed to you.
+            </>
+          )}
         </p>
         <DetailsCard
           reference={reference}
           operatorLabel={operatorLabel}
           amountZMW={amountZMW}
-          statusLabel="Awaiting confirmation"
+          statusLabel={supportNote ? 'Received, being checked' : 'Awaiting confirmation'}
         />
         <button
           type="button"
@@ -245,7 +254,7 @@ export default function PaymentStatusTracker({
           <TimelineStep state="done" label="Waiting for approval" />
           <TimelineStep state="current" label="Verifying payment" />
         </ol>
-        <div className="flex items-center justify-center gap-2 rounded-xl bg-orange-50 border border-orange-100 px-4 py-3 text-xs text-gray-700">
+        <div className="flex items-center justify-center gap-2 rounded-xl soft-tint-orange border border-orange-100 px-4 py-3 text-xs text-gray-700">
           <Icon as={Lock} size="xs" className="shrink-0 text-gray-500" />
           Please do not close this window while we verify your payment.
         </div>

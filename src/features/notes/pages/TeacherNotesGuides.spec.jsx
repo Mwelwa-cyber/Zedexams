@@ -33,6 +33,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 
 import TeacherNotesGuides from './TeacherNotesGuides'
+import { fetchLearnerNotes } from '../lib/firestore'
 
 const seedNote = (key) => seed.notes.find((n) => n.seedKey === key)
 const asDoc = (key, id) => ({ id, ...seedNote(key), isPublished: true })
@@ -174,5 +175,15 @@ describe('TeacherNotesGuides', () => {
 
     // The learner reader's own setting, kept on this device.
     expect(JSON.parse(window.localStorage.getItem('zx:noteReading')).page).toBe('plain')
+  })
+
+  it('says the notes could not load, and Try again loads them', async () => {
+    fetchLearnerNotes.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    expect(await screen.findByText(/Notes could not load/)).toBeTruthy()
+    expect(screen.queryByText(/No notes for Grade/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: '1.1 What is Democracy?' })).toBeTruthy()
+    expect(screen.queryByText(/Notes could not load/)).toBeNull()
   })
 })

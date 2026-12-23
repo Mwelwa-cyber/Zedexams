@@ -80,7 +80,8 @@ describe('DeleteAccountPage', () => {
   it('offers the lighter exits first — AND keeps the delete action on screen', async () => {
     renderPage()
     await waitFor(() => expect(screen.getByText(/Turn off notifications/)).toBeInTheDocument())
-    expect(screen.getByText(/Take a break/)).toBeInTheDocument()
+    // There is no daily goal to turn off, so no exit may offer it.
+    expect(screen.queryByText(/daily goal/i)).toBeNull()
     expect(screen.getByText(/Download my work first/)).toBeInTheDocument()
     // One tap away, in the same view. Not behind a menu, not below a fold we
     // control — the off-ramps are help, not concealment.
@@ -97,6 +98,9 @@ describe('DeleteAccountPage', () => {
     expect(screen.getByText('Kept')).toBeInTheDocument()
     expect(screen.getByText(/30 days to change your mind/)).toBeInTheDocument()
     expect(requestAccountDeletion).not.toHaveBeenCalled()
+    // Nothing cancels a deletion on sign-in, so the page must not say it does.
+    expect(screen.queryByText(/signing in brings it back/i)).toBeNull()
+    expect(screen.getByText('Keep it')).toBeInTheDocument()
   })
 
   it('does not promise a guardian it has not asked yet', async () => {

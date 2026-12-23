@@ -89,4 +89,32 @@ async function claimWebhookEvent({db, provider, parts, meta = {}, ttlMs = DEFAUL
   return {shouldProcess, outcome, key};
 }
 
-module.exports = {COLLECTION, claimWebhookEvent};
+/**
+ * Give a claim back after the delivery it covered FAILED to process.
+ *
+ * The caller answers 5xx so the provider sends the event again. The claim must
+ * not outlive that failure: with the row still there the redelivery reads as a
+ * replay and is acknowledged without being processed, so a payment whose
+ * activation hit a passing error would never be settled by the webhook.
+ *
+ * Call it only for an outcome of "claimed". A "replay" row belongs to another
+ * delivery, and there is no row for the other outcomes. Never throws: the
+ * caller is already on its error path.
+ *
+ * @param {object} args
+ * @param {object} [args.db]
+ * @param {(string|null)} args.key  from claimWebhookEvent
+ * @returns {Promise<boolean>} true when the row was removed
+ */
+async function releaseWebhookEvent({db, key}) {
+  if (!key) return false;
+  try {
+    await (db || getFirestore()).collection(COLLECTION).doc(key).delete();
+    return true;
+  } catch (err) {
+    console.error("[webhookLedger] could not release a failed delivery's claim", {key}, err?.message || err);
+    return false;
+  }
+}
+
+module.exports = {COLLECTION, claimWebhookEvent, releaseWebhookEvent};

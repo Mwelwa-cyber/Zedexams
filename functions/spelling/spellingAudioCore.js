@@ -123,7 +123,9 @@ function planAudioBatch({words = [], existing = new Set(), force = false} = {}) 
     }
     seen.add(path);
     if (!force && existing.has(path)) {
-      skipped.push({word, reason: "already-voiced"});
+      // The id and path go back too: the recording exists, so if the RECORD
+      // has no link to it the caller can write one (linkStoredAudio).
+      skipped.push({word, reason: "already-voiced", id: entry?.id || null, path});
       continue;
     }
     todo.push({id: entry?.id || null, word, grade: entry?.grade ?? null, path});
@@ -131,6 +133,30 @@ function planAudioBatch({words = [], existing = new Set(), force = false} = {}) 
 
   const overflow = Math.max(0, (words?.length || 0) - MAX_BATCH);
   return {todo, skipped, overflow};
+}
+
+/**
+ * Point a word's record at the recording that is already stored, buying
+ * nothing. A word gets here when it was deleted and added again, or when the
+ * file was stored and the record write after it failed: the page then counts
+ * it as unvoiced for ever, because every run skips a path that exists.
+ *
+ * Returns the URL written, or null when there was nothing to repair — no such
+ * record, or one that already has audio. `db`, `file` and `urlFor` are injected.
+ */
+async function linkStoredAudio({db, file, id, path, urlFor, now}) {
+  const ref = db.doc(`spellingWords/${id}`);
+  const snap = await ref.get();
+  if (!snap.exists || (snap.data() || {}).audio) return null;
+  const [meta] = await file.getMetadata();
+  const custom = (meta && meta.metadata) || {};
+  const url = `${urlFor(path)}?v=${(meta && meta.generation) || now()}`;
+  await ref.update({
+    audio: url,
+    ...(custom.voice ? {audioVoice: custom.voice} : {}),
+    ...(custom.provider ? {audioProvider: custom.provider} : {}),
+  });
+  return url;
 }
 
 /**
@@ -164,6 +190,7 @@ module.exports = {
   spellingAudioPath,
   slugForWord,
   planAudioBatch,
+  linkStoredAudio,
   batchCharacters,
   isPlayableAudioUrl,
 };

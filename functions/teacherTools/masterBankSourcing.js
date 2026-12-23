@@ -14,7 +14,7 @@
 const {getFirestore} = require("firebase-admin/firestore");
 const {
   normalizeGrade, normalizeSubject, editorQuestionToQuiz, editorQuestionToAssessment,
-  withNotationMarkup,
+  withNotationMarkup, bankTopicMatches, bankRowIsWordsOnly,
   selectBankQuestions,
 } = require("./masterBankSourcingCore");
 
@@ -63,7 +63,6 @@ async function scanMasterBank({grade, subject, topic, mapFn}) {
   const toMarkup = await loadNotationMarkup();
   const wantGrade = normalizeGrade(grade);
   const wantSubject = normalizeSubject(subject);
-  const wantTopic = String(topic || "").trim().toLowerCase();
 
   let snap;
   try {
@@ -83,13 +82,14 @@ async function scanMasterBank({grade, subject, topic, mapFn}) {
     // Match grade + subject by normalised value; topic by substring when given.
     if (wantGrade && normalizeGrade(row.grade) !== wantGrade) return;
     if (wantSubject && normalizeSubject(row.subject) !== wantSubject) return;
-    if (wantTopic) {
-      const rowTopic = String(row.topic || "").toLowerCase();
-      if (!rowTopic.includes(wantTopic) && !wantTopic.includes(rowTopic)) return;
-    }
+    if (!bankTopicMatches(row.topic, topic)) return;
+    // The mapper carries words only, so a question that leans on a picture, a
+    // table or a passage would be printed without it.
+    const editorQ = parseQuestion(row.data);
+    if (!bankRowIsWordsOnly(row, editorQ)) return;
     // Maths nodes become contract markup BEFORE the mapper strips tags —
     // otherwise a stacked fraction is deleted rather than flattened.
-    const item = mapFn(withNotationMarkup(parseQuestion(row.data), toMarkup));
+    const item = mapFn(withNotationMarkup(editorQ, toMarkup));
     if (!item) return;
     candidates.push({
       fingerprint: row.fingerprint || doc.id,
@@ -97,6 +97,7 @@ async function scanMasterBank({grade, subject, topic, mapFn}) {
       quality: (row.aiReview && row.aiReview.qualityScore) || 0,
       usage: row.usageCount || 0,
       marks: Number(item.marks) || 0,
+      topic: String(row.topic || "").trim(),
       item,
     });
   });
@@ -147,6 +148,9 @@ async function sourceAssessmentFromBank({grade, subject, topic, marksBudget, all
   return {
     questions: selected.map((c) => c.item),
     fromBank: selected.length,
+    // Parallel to `questions`, so the plan can give each one a slot on its own
+    // topic (assignSourcedToSlots).
+    topics: selected.map((c) => c.topic),
     marks: selected.reduce((sum, c) => sum + (Number(c.marks) || 0), 0),
     scanned,
   };

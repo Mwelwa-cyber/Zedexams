@@ -227,7 +227,7 @@ export const PLANS = {
       '40 lesson plans / month',
       '25 worksheets & teacher notes',
       '6 schemes of work / month',
-      '1 free assessment + exam paper to try',
+      '3 assessment papers / month',
       'Daily cap of 10 generations',
       'DOCX + PDF export',
       'Library kept forever',
@@ -269,7 +269,6 @@ export const PLANS = {
     badge: '🦅',
     features: [
       'Unlimited assessments & exam papers',
-      'The Assessment & Exam Paper studios — Max only',
       'Unlimited plans, notes & worksheets*',
       'Daily cap of 30 generations',
       'Bulk export (whole term in one click)',

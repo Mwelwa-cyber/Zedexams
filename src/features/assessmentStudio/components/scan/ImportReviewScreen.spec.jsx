@@ -11,6 +11,8 @@ vi.mock('./DiagramHandlingChooser', () => ({
       <button onClick={() => onResolved({ action: 'redrawn', url: 'https://gen/x.png', source: 'generated' })}>
         stub-redraw
       </button>
+      <button onClick={() => onResolved({ action: 'rebuilt_table', tableData: { headers: ['a'], rows: [] } })}>stub-table</button>
+      <button onClick={() => onResolved({ action: 'kept_original', url: 'blob:scan', source: 'original' })}>stub-keep</button>
       <button onClick={() => onError && onError('Could not rebuild this item automatically.')}>
         stub-fail
       </button>
@@ -101,6 +103,24 @@ describe('ImportReviewScreen', () => {
       expect.objectContaining({ sectionIndex: 1 }),
       expect.objectContaining({ imageUrl: 'https://gen/x.png', imageAssetId: '' }),
     )
+  })
+
+  it('keeping the original after a table rebuild brings the scan back and drops the table', () => {
+    const question = {
+      text: 'Study the figure', type: 'mcq', options: ['a', 'b'], correctAnswer: 0, hasDiagram: true,
+      sourceQuestionNumber: 1, sourcePage: 1, imageUrl: 'blob:scan', imageAssetId: 'asset-1', images: [{ url: 'blob:two' }],
+    }
+    const onPatchItem = vi.fn()
+    const screenFor = (q) => (
+      <ImportReviewScreen open sections={[{ kind: 'standalone', question: q }]} onPatchItem={onPatchItem} onClose={() => {}} onDone={() => {}} />
+    )
+    const { rerender } = render(screenFor(question))
+    fireEvent.click(screen.getByText('stub-table'))
+    rerender(screenFor({ ...question, ...onPatchItem.mock.calls[0][1] }))
+    fireEvent.click(screen.getByText('stub-keep'))
+    expect(onPatchItem.mock.calls[1][1]).toMatchObject({
+      imageUrl: 'blob:scan', imageAssetId: 'asset-1', images: [{ url: 'blob:two' }], tableData: null,
+    })
   })
 
   it('shows the original page image when a page url is provided', () => {

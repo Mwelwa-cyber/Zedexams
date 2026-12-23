@@ -25,6 +25,18 @@ describe('mapForecastGrade', () => {
     expect(mapForecastGrade('G4')).toBe('Grade 4')
   })
 
+  it('maps the Form codes a saved forecast stores', () => {
+    expect(mapForecastGrade('F1')).toBe('Form 1')
+    expect(mapForecastGrade('F4')).toBe('Form 4')
+    expect(mapForecastGrade('F5')).toBe('')
+  })
+
+  it('reads a two-digit grade whole', () => {
+    expect(mapForecastGrade('Grade 10')).toBe('Grade 10')
+    expect(mapForecastGrade('Grade 12')).toBe('Grade 12')
+    expect(mapForecastGrade('G10')).toBe('')
+  })
+
   it('does not guess a Form from a bare secondary digit', () => {
     expect(mapForecastGrade('9')).toBe('')
     expect(mapForecastGrade('')).toBe('')

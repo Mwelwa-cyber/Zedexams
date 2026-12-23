@@ -139,7 +139,7 @@ describe('useGenerationGate', () => {
     expect(result.current.ensureCanGenerate('assessment')).toBe(false)
     expect(paywall.show).toHaveBeenCalledWith(
       'monthly-limit',
-      expect.objectContaining({ feature: 'test papers', tool: 'assessment' })
+      expect.objectContaining({ feature: 'assessment papers', tool: 'assessment' })
     )
   })
 
@@ -151,7 +151,7 @@ describe('useGenerationGate', () => {
     expect(result.current.ensureCanGenerate('assessment')).toBe(false)
     expect(paywall.show).toHaveBeenCalledWith(
       'monthly-limit',
-      expect.objectContaining({ feature: 'test papers' })
+      expect.objectContaining({ feature: 'assessment papers' })
     )
   })
 

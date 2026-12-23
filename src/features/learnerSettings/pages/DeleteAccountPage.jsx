@@ -235,15 +235,7 @@ export default function DeleteAccountPage() {
               <span className="lhx-set-ic" aria-hidden="true">🔕</span>
               <span className="lhx-set-txt">
                 <span className="lhx-set-title">Turn off notifications</span>
-                <span className="lhx-set-desc">We&apos;ll stop reminding you</span>
-              </span>
-              <span className="lhx-set-chev" aria-hidden="true">›</span>
-            </button>
-            <button type="button" className="lhx-set-row" onClick={() => navigate('/settings/learning')}>
-              <span className="lhx-set-ic" aria-hidden="true">⏸️</span>
-              <span className="lhx-set-txt">
-                <span className="lhx-set-title">Take a break</span>
-                <span className="lhx-set-desc">Turn the daily goal off — your badges stay</span>
+                <span className="lhx-set-desc">Take a break without reminders. Your badges stay</span>
               </span>
               <span className="lhx-set-chev" aria-hidden="true">›</span>
             </button>
@@ -288,7 +280,8 @@ export default function DeleteAccountPage() {
             <ul>
               <li>
                 Nothing is deleted straight away. Your account keeps working for{' '}
-                {meta.graceDays} days, and signing in brings it back.
+                {meta.graceDays} days. To keep it, tap <b>Keep it</b> in the message at the top of
+                the app before then. Signing in on its own does not stop it.
               </li>
             </ul>
           </div>

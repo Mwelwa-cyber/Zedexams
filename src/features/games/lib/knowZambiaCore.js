@@ -479,16 +479,23 @@ export function starsForScore(score) {
 
 /**
  * The payload `useGameFinish` saves. Kept here so the engine has no scoring
- * decisions of its own — the server still validates what it is sent.
+ * decisions of its own — the server still validates what it is sent. The same
+ * shape every other game core returns: a missing `accuracy`, `wrong` or
+ * `bestStreak` is stored as 0. A miss does not have to end a placement, so
+ * `misses` counts wrong taps, as it does in the other games.
  */
 export function roundResult({ game, score, solved, misses, peakCombo, timeSpent }) {
+  const correct = Math.max(0, Math.floor(Number(solved) || 0))
+  const wrong = Math.max(0, Math.floor(Number(misses) || 0))
+  const attempts = correct + wrong
   return {
     game,
-    score: Number(score) || 0,
-    correct: Number(solved) || 0,
-    total: Number(solved || 0) + Number(misses || 0),
-    peakCombo: Number(peakCombo) || 1,
-    timeSpent: Number(timeSpent) || 0,
+    score: Math.max(0, Math.floor(Number(score) || 0)),
+    correct,
+    wrong,
+    accuracy: attempts ? Math.round((correct / attempts) * 100) : 0,
+    bestStreak: Math.max(0, Math.floor(Number(peakCombo) || 0)),
+    timeSpent: Math.max(0, Math.floor(Number(timeSpent) || 0)),
   }
 }
 

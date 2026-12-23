@@ -15,7 +15,8 @@
  * Mounted bare (outside the learner shell) like the other play screens, so
  * the phone's bottom bar does not sit on top of the keyboard. Progress
  * through a round is kept on the device (safeStorage), so a reload mid-round
- * picks up at the same word; it is cleared when the round is sent.
+ * picks up at the same word; it is cleared when the round is sent. It is kept
+ * per learner: both players of a challenge can share one phone.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -33,10 +34,10 @@ import { readJson, removeKey, writeJson } from '../../../shared/utils/safeStorag
 import { GameTopBar, ZSays } from '../components/protoGameChrome'
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
-const progressKey = (id) => `zedexams:spelling-bee:${id}`
+const progressKey = (id, uid) => `zedexams:spelling-bee:${id}:${uid}`
 
-function readProgress(id, count) {
-  const saved = readJson(progressKey(id), null)
+function readProgress(id, uid, count) {
+  const saved = readJson(progressKey(id, uid), null)
   if (!saved || !Array.isArray(saved.answers)) return []
   return saved.answers.slice(0, count).map((a) => normaliseAnswer(a))
 }
@@ -47,6 +48,7 @@ export default function SpellingBeePlay() {
   const practise = params.get('practise') === '1'
   const navigate = useNavigate()
   const { currentUser } = useAuth()
+  const uid = currentUser?.uid || null
 
   const [view, setView] = useState(null)
   const [error, setError] = useState('')
@@ -75,8 +77,8 @@ export default function SpellingBeePlay() {
   // Resume a round left part-way (a reload, a dropped connection).
   useEffect(() => {
     if (!view || practise || !words.length) return
-    setAnswers(readProgress(view.id, words.length))
-  }, [view, practise, words.length])
+    setAnswers(readProgress(view.id, uid, words.length))
+  }, [view, uid, practise, words.length])
 
   const index = Math.min(answers.length, Math.max(words.length - 1, 0))
   const item = words[index] || null
@@ -104,13 +106,13 @@ export default function SpellingBeePlay() {
     setSending(true)
     try {
       await submitBeeRound(challengeId, all)
-      removeKey(progressKey(challengeId))
+      removeKey(progressKey(challengeId, uid))
       navigate(`/games/bee/${challengeId}`, { replace: true })
     } catch (err) {
       setError(reasonText(err.reason))
       setSending(false)
     }
-  }, [practise, challengeId, navigate])
+  }, [practise, challengeId, uid, navigate])
 
   // A reload after the last word but before the round reached the server
   // leaves every answer saved on the device and nothing sent. Send it once,
@@ -134,9 +136,9 @@ export default function SpellingBeePlay() {
     if (!checked) return
     const all = [...answers, typed]
     setAnswers(all)
-    if (!practise) writeJson(progressKey(challengeId), { answers: all })
+    if (!practise) writeJson(progressKey(challengeId, uid), { answers: all })
     if (all.length >= words.length) send(all)
-  }, [checked, answers, typed, practise, challengeId, words.length, send])
+  }, [checked, answers, typed, practise, challengeId, uid, words.length, send])
 
   const press = useCallback((ch) => {
     if (checked) return
@@ -144,19 +146,23 @@ export default function SpellingBeePlay() {
   }, [checked, letters])
   const rubOut = useCallback(() => { if (!checked) setTyped((t) => t.slice(0, -1)) }, [checked])
 
-  // A real keyboard works too: letters, Backspace, Enter.
+  // A real keyboard works too: letters, Backspace, Enter. Only while a word is
+  // on the screen, and Enter on a focused link or button is left to it.
+  const playing = Boolean(currentUser && item) && !error && !finished && !sending && !practiseDone
   useEffect(() => {
+    if (!playing) return undefined
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return
       const key = e.key
+      if (key === 'Enter' && e.target?.closest?.('a, button')) return
       if (/^[a-zA-Z]$/.test(key)) { press(key.toLowerCase()); e.preventDefault() }
       else if (key === 'Backspace') { rubOut(); e.preventDefault() }
       else if (key === 'Enter') { if (checked) next(); else check(); e.preventDefault() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [press, rubOut, check, next, checked])
+  }, [playing, press, rubOut, check, next, checked])
 
   useEffect(() => { if (checked) nextRef.current?.focus() }, [checked])
 

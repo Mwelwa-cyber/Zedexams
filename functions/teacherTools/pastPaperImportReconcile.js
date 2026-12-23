@@ -2,7 +2,7 @@
  * pastPaperImportReconcile — declared-range reconciliation for the SERVER-side
  * Past Paper Studio importer (functions/teacherTools/pastPaperImport.js).
  *
- * Mirrors the client scanned-import reconciler (src/components/quiz/
+ * Mirrors the client scanned-import reconciler (src/services/quizImport/
  * pastPaperParts.js) so both import routes behave the same, but adapted to this
  * pipeline's flat question shape ({ prompt, sourceNumber, sectionLabel,
  * options, confidence, … }) and hardened for the papers this importer must also
@@ -14,8 +14,8 @@
  *   1. drop questions numbered OUTSIDE every declared range (the phantom
  *      over-count: 60 → 65),
  *   2. dedupe same-number reads, keeping the most complete,
- *   3. snap mis-read numbers back to the declared sequence when the surviving
- *      count matches the declared total,
+ *   3. put the questions in printed-number order (a number is never moved to
+ *      another question: that would swap their wording, options and answers),
  *   4. turn a stem-less spelling / punctuation item (the four choices ARE the
  *      question) into a real question whose prompt is the Part instruction.
  *
@@ -25,7 +25,11 @@
  * restarts numbering per section, so a global reconcile would wrongly treat
  * "Section B Q1" as a duplicate of "Section A Q1"; we skip the number reconcile
  * entirely in that case and only apply the safe, section-scoped stem-fill (4).
- * A paper that declares no ranges is returned untouched.
+ *
+ * The declared ranges can also be INCOMPLETE — one Part heading read and the
+ * rest missed. Then most of the paper lies "outside" them, so when they cover
+ * too little of what was read nothing is dropped (see MAX_PHANTOM_SHARE).
+ * A paper that declares no ranges only has its questions put in order.
  *
  * Pure + dependency-free so it loads in the root-only CI test env and the node
  * tests exercise it with plain fixtures.
@@ -104,7 +108,9 @@ function parseDeclaredRanges(texts) {
 
 /**
  * Build the canonical declared-range list from the model's `parts` array plus a
- * regex scan of every question's sectionLabel + prompt. Each entry:
+ * regex scan of every question's sectionLabel — never its prompt, where "answer
+ * questions 3 to 5" is part of a question and says nothing about the paper.
+ * Each entry:
  * `{ start, end, label, sectionLabel, instruction }`, sorted by start.
  */
 function collectDeclaredRanges(parts, questions) {
@@ -148,7 +154,6 @@ function collectDeclaredRanges(parts, questions) {
   const texts = [];
   (Array.isArray(questions) ? questions : []).forEach((q) => {
     if (q && str(q.sectionLabel).trim()) texts.push(str(q.sectionLabel));
-    if (q && str(q.prompt).trim()) texts.push(str(q.prompt));
   });
   parseDeclaredRanges(texts).forEach((r) => addRange(r));
 
@@ -188,6 +193,35 @@ function completenessScore(q) {
   return (Number.isFinite(conf) ? conf : 0.5) * 100 + options * 5 + Math.min(promptLen, 200) / 100;
 }
 
+// Above this share of the numbers read off the paper (and more than a stray one
+// or two), questions outside the declared structure mean IT is incomplete or
+// misread, and no question is dropped because of it.
+const MAX_PHANTOM_SHARE = 0.2;
+
+/** The distinct printed numbers in a question list. */
+function printedNumbers(questions) {
+  return [...new Set(questions.map((q) => toInt(q.sourceNumber)).filter((n) => n > 0))];
+}
+
+/**
+ * Put questions in printed-number order; an unnumbered one stays behind the
+ * question it followed. Left alone when a number repeats (numbering that
+ * restarts per section, or 1a / 1b). Returns `{ questions, moved }`.
+ */
+function inPrintedOrder(questions) {
+  const numbered = questions.map((q) => toInt(q.sourceNumber)).filter((n) => n > 0);
+  if (new Set(numbered).size !== numbered.length) return {questions, moved: false};
+  let last = 0;
+  const keyed = questions.map((q) => {
+    const n = toInt(q.sourceNumber);
+    if (n > 0) last = n;
+    return {q, at: last};
+  });
+  const moved = keyed.some((k, i) => i > 0 && k.at < keyed[i - 1].at);
+  if (!moved) return {questions, moved};
+  return {questions: keyed.sort((a, b) => a.at - b.at).map((k) => k.q), moved};
+}
+
 /**
  * Reconcile a flat question list against its declared ranges. Returns a NEW
  * `{ questions, droppedOutOfRange, droppedDuplicate, missing, snapped,
@@ -202,12 +236,15 @@ function completenessScore(q) {
  * cover-page "There are 60 questions in this paper." When NO Part/section
  * ranges were found at all (a continuously-numbered paper with no Part
  * headings), this is used to synthesise a single {1..declaredCount} global
- * range so the number reconcile (drop-out-of-range, dedupe, snap) still runs —
+ * range so the number reconcile (drop-out-of-range, dedupe) still runs —
  * this is the fix for a paper whose only structural signal is the cover
  * declaration, not printed "Questions X–Y" ranges. When explicit ranges DO
  * exist and disagree with declaredCount, the explicit ranges win (they are
- * more granular ground truth) and the disagreement is surfaced as a warning
- * rather than silently guessed.
+ * more granular ground truth) unless questions the ranges leave out were read
+ * inside 1..declaredCount: then a Part heading was missed, and the cover total
+ * is used. Either way the disagreement is surfaced as a warning.
+ *
+ * `snapped` means the questions were put in a different order.
  */
 function reconcilePastPaper(questions, parts, declaredCount) {
   const list = Array.isArray(questions) ? questions.map((q) => ({...q})) : [];
@@ -219,18 +256,43 @@ function reconcilePastPaper(questions, parts, declaredCount) {
   const scanTexts = [];
   (Array.isArray(list) ? list : []).forEach((qq) => {
     if (qq && str(qq.sectionLabel).trim()) scanTexts.push(str(qq.sectionLabel));
-    if (qq && str(qq.prompt).trim()) scanTexts.push(str(qq.prompt));
+    // Only when it speaks of the paper: "A quiz consists of 5 questions" is a
+    // probability question.
+    if (qq && /\bthis\s+(?:question\s+)?paper\b/i.test(str(qq.prompt))) scanTexts.push(str(qq.prompt));
   });
   const declaredCountNum = Number.isInteger(declaredCount) && declaredCount >= 1 && declaredCount <= 500 ?
     declaredCount : null;
   const effectiveDeclaredCount = declaredCountNum != null ? declaredCountNum : parseDeclaredCountFromText(scanTexts);
 
+  const readNumbers = printedNumbers(list);
+  const coverNumbers = effectiveDeclaredCount ?
+    Array.from({length: effectiveDeclaredCount}, (_, i) => i + 1) : [];
+  let declared = [];
+
   if (!ranges.length && effectiveDeclaredCount) {
     // No Part/section structure at all — the cover total IS the structure.
     ranges = [{start: 1, end: effectiveDeclaredCount, label: "", sectionLabel: "", instruction: ""}];
-  } else if (ranges.length && effectiveDeclaredCount) {
-    const totalFromRanges = declaredNumbers(ranges).length;
-    if (totalFromRanges !== effectiveDeclaredCount) {
+    declared = coverNumbers;
+  } else if (ranges.length) {
+    declared = declaredNumbers(ranges);
+    const inParts = new Set(declared);
+    const totalFromRanges = declared.length;
+    // Read off the paper, inside its extent, but under no Part we know of.
+    const extent = effectiveDeclaredCount || declared[declared.length - 1];
+    const underNoPart = readNumbers.filter((n) => n <= extent && !inParts.has(n));
+    if (rangesOverlap(ranges)) {
+      // Restart numbering: the number reconcile is skipped below.
+    } else if (effectiveDeclaredCount && totalFromRanges !== effectiveDeclaredCount && underNoPart.length) {
+      declared = [...new Set([...declared, ...coverNumbers])].sort((a, b) => a - b);
+      warnings.push(
+        `The paper declares ${effectiveDeclaredCount} question(s) but the Part headings found ` +
+        `only cover ${totalFromRanges} — using the cover total; check that no Part is missing.`,
+      );
+    } else if (!effectiveDeclaredCount && underNoPart.length) {
+      // A Part heading was missed, so the last one found may not be the end of
+      // the paper either: every number read belongs to it.
+      declared = [...new Set([...declared, ...readNumbers])].sort((a, b) => a - b);
+    } else if (effectiveDeclaredCount && totalFromRanges !== effectiveDeclaredCount) {
       warnings.push(
         `The paper declares ${effectiveDeclaredCount} question(s) but the printed Part ranges ` +
         `total ${totalFromRanges} — using the Part ranges; check the cover statement and Part headings agree.`,
@@ -252,10 +314,12 @@ function reconcilePastPaper(questions, parts, declaredCount) {
     declaredQuestionCount: effectiveDeclaredCount || 0,
     warnings,
   };
-  if (!ranges.length) return base;
+  if (!ranges.length) {
+    const ordered = inPrintedOrder(list);
+    return {...base, questions: ordered.questions, snapped: ordered.moved};
+  }
 
   const overlap = rangesOverlap(ranges);
-  const declared = declaredNumbers(ranges);
   base.declaredTotal = declared.length;
 
   let kept = list;
@@ -267,8 +331,20 @@ function reconcilePastPaper(questions, parts, declaredCount) {
   const droppedDuplicateNumbers = new Set();
 
   // ── Number reconcile — only when continuously numbered (non-overlapping). ──
-  if (!overlap && declared.length >= 3) {
-    const declaredSet = new Set(declared);
+  const declaredSet = new Set(declared);
+  const outside = readNumbers.filter((n) => !declaredSet.has(n)).length;
+  const trusted = outside <= 2 || outside / readNumbers.length <= MAX_PHANTOM_SHARE;
+  if (!overlap && declared.length >= 3 && !trusted) {
+    warnings.push(
+      `${outside} question${outside === 1 ? "" : "s"} read from this paper ` +
+      `${outside === 1 ? "falls" : "fall"} outside the numbers it declares, so nothing was removed — ` +
+      "check the Part headings and the cover total.",
+    );
+    // A printed total that disagrees with this much of the paper is for a
+    // person to settle: the import gate reports the extra numbers and saves
+    // nothing. Part headings alone may just be incomplete, so they do not block.
+    if (effectiveDeclaredCount) base.expectedNumbers = declared;
+  } else if (!overlap && declared.length >= 3) {
     const refs = list.map((q) => ({q, drop: false}));
 
     refs.forEach((ref) => {
@@ -299,19 +375,15 @@ function reconcilePastPaper(questions, parts, declaredCount) {
     droppedDuplicate = refs.filter((r) => r.drop).length - droppedOutOfRange;
 
     const keptRefs = refs.filter((r) => !r.drop);
-    const allNumbered = keptRefs.every((r) => {
-      const n = toInt(r.q.sourceNumber);
-      return Number.isInteger(n) && n > 0;
-    });
-    if (keptRefs.length === declared.length && allNumbered) {
-      keptRefs.forEach((ref, i) => { ref.q.sourceNumber = declared[i]; });
-      snapped = true;
-    }
-
     kept = keptRefs.map((r) => r.q);
-    const present = new Set(kept.map((q) => toInt(q.sourceNumber)).filter(Number.isInteger));
-    missing = snapped ? [] : declared.filter((n) => !present.has(n));
+    const present = new Set(printedNumbers(kept));
+    missing = declared.filter((n) => !present.has(n));
     base.expectedNumbers = declared;
+  }
+  if (!overlap) {
+    const ordered = inPrintedOrder(kept);
+    kept = ordered.questions;
+    snapped = ordered.moved;
   }
 
   // ── Stem-fill (safe regardless of overlap): a spelling / punctuation item

@@ -64,9 +64,9 @@ jobs:
       - name: Run the sweep exactly as §7a documents it
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pull_request || '2143' }}
         run: |
           set -euo pipefail
-          PR="${{ inputs.pull_request || '2143' }}"
           node scripts/sweepPrReviewThreads.mjs "$PR" --all | tee /tmp/sweep.txt
 
           # #2143 carries the Codex thread that produced #2145, posted after the

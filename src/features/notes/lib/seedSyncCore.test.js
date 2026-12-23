@@ -74,6 +74,17 @@ test('a run with a failed note keeps the old fingerprint, so it is tried again',
   assert.equal(thrown.lastRunAuto, false)
 })
 
+test('a bundle the live notes have moved past is never imported again by itself', () => {
+  const marker = { fingerprint: 'fp3', importedAt: NOW - SYNC_RECHECK_MS - 1, seen: ['fp1', 'fp2', 'fp3'] }
+  assert.equal(seedSyncDecision(marker, 'fp2', NOW), 'older')
+  assert.equal(seedSyncDecision(marker, 'fp3', NOW), 'run') // the weekly check of the current one
+  assert.equal(seedSyncDecision(marker, 'fp4', NOW), 'run') // a new one
+  // A newer bundle that only partly landed: the last good one is old too.
+  const half = { ...marker, failedFingerprint: 'fp4', failedAt: NOW - SYNC_RETRY_MS - 1, seen: ['fp1', 'fp2', 'fp3', 'fp4'] }
+  assert.equal(seedSyncDecision(half, 'fp3', NOW), 'older')
+  assert.equal(seedSyncDecision(half, 'fp4', NOW), 'run')
+})
+
 test('the admin panel line says what the last run did', () => {
   assert.equal(seedSyncStatusLine(null), null)
   const ok = seedSyncStatusLine(seedSyncResultFields('fp1', { created: 1, updated: 2, quizzes: 1 }, NOW))

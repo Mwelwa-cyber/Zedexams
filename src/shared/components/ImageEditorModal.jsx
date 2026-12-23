@@ -14,7 +14,8 @@
 // changed it returns `{ file: null, imageWidth }` so the studio can update the
 // width without a needless re-upload.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import useFocusTrap from '../../hooks/useFocusTrap'
 import { loadImage, enhanceImageFile } from '../../utils/imageEnhance'
 import { IMAGE_WIDTH_OPTIONS, normaliseImageWidth } from '../../utils/imageWidth'
 
@@ -58,6 +59,11 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+
+  const titleId = useId()
+  const cardRef = useRef(null)
+  // Escape, and so Android back, closes the editor and not the page behind it.
+  useFocusTrap(cardRef, { onEscape: onClose })
 
   const imgRef = useRef(null)
   const dragRef = useRef(null)
@@ -173,7 +179,23 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
   }
 
   /* ---------- crop drag handling (fractions of the displayed image) ---------- */
-  function startCrop() {
+  // The box is drawn over the picture as it is stored, so a turned picture is
+  // really turned first. Otherwise the crop would cut a different area.
+  async function startCrop() {
+    if (busy) return
+    if (rotation !== 0) {
+      setBusy('Turning…')
+      setError('')
+      try {
+        await flattenTransforms()
+      } catch {
+        if (mountedRef.current) setError('Could not crop this image. It may be blocked by cross-origin rules.')
+        return
+      } finally {
+        if (mountedRef.current) setBusy('')
+      }
+      if (!mountedRef.current) return
+    }
     setCrop((c) => c || { x: 0.1, y: 0.1, w: 0.8, h: 0.8 })
     setCropMode(true)
   }
@@ -243,9 +265,16 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
 
   return (
     <div style={OVERLAY} onClick={onClose}>
-      <div style={CARD} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        style={CARD}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between gap-3 mb-2">
-          <h3 style={{ fontWeight: 900, fontSize: 18, color: 'var(--zt-text)', margin: 0 }}>🖼 Edit image</h3>
+          <h3 id={titleId} style={{ fontWeight: 900, fontSize: 18, color: 'var(--zt-text)', margin: 0 }}>🖼 Edit image</h3>
           <button type="button" onClick={onClose} aria-label="Close"
             style={{ fontSize: 22, lineHeight: 1, border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
         </div>

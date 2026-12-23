@@ -317,6 +317,24 @@ test('a learner on the free plan has no chip, whatever the paper ledger holds', 
   assert.equal(planChipLabel(ended, NOW), '')
 })
 
+test('a learner who pays during the free trial is on the paid plan', () => {
+  const s = resolvePlanState({
+    role: 'learner', premium: true, subscriptionStatus: 'active', subscriptionPlan: 'monthly',
+    subscriptionExpiry: new Date(NOW.getTime() + 30 * DAY),
+    learnerTrialEndsAt: new Date(NOW.getTime() + 2 * DAY),
+  }, { now: NOW })
+  assert.equal(s.plan, 'month')
+  assert.equal(s.trialEndsAt, null)
+  assert.equal(s.unlocked, true)
+  // A plan that lapsed before the trial does not hide the trial.
+  const lapsed = resolvePlanState({
+    role: 'learner', premium: true, subscriptionPlan: 'monthly',
+    subscriptionExpiry: new Date(NOW.getTime() - DAY),
+    learnerTrialEndsAt: new Date(NOW.getTime() + 2 * DAY),
+  }, { now: NOW })
+  assert.equal(lapsed.plan, 'trial')
+})
+
 test('a teacher chip shows used-of-cap generations', () => {
   const t = resolvePlanState({ role: 'teacher' }, {
     now: NOW, used: { aiGenerationsThisMonth: 1 }, quotas: { aiGenerationsThisMonth: 3 },

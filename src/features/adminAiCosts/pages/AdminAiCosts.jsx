@@ -20,6 +20,7 @@ import {
   listToolsForDate,
   listTopUsersForDate,
   resolveUserLabels,
+  sumRecentDays,
 } from '../../../utils/aiCosts'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
@@ -129,14 +130,14 @@ export default function AdminAiCosts() {
     setErrored(false)
     const date = todayKey()
 
+    // The spend numbers are the page: if they cannot be read the page says so
+    // rather than showing $0.00. The two lists below them fail on their own
+    // (`null` = could not be read, not "nothing today").
     Promise.all([
-      listDailyUsage({ days: 30 }).catch((err) => {
-        console.warn('[AdminAiCosts] daily list failed', err)
-        return []
-      }),
-      getDayUsage(date).catch(() => null),
-      listToolsForDate(date).catch(() => []),
-      listTopUsersForDate(date).catch(() => []),
+      listDailyUsage({ days: 30 }),
+      getDayUsage(date),
+      listToolsForDate(date).catch(() => null),
+      listTopUsersForDate(date).catch(() => null),
     ]).then(([dailyRows, todayDoc, toolRows, userRows]) => {
       if (cancelled) return
       setDaily(dailyRows)
@@ -154,7 +155,7 @@ export default function AdminAiCosts() {
   // Resolve uids → names in a second pass so the list renders fast and a
   // users-read hiccup never blanks the spend numbers.
   useEffect(() => {
-    if (topUsers.length === 0) return undefined
+    if (!topUsers?.length) return undefined
     let cancelled = false
     resolveUserLabels(topUsers.map((u) => u.id))
       .then((labels) => { if (!cancelled) setUserLabels(labels) })
@@ -162,9 +163,8 @@ export default function AdminAiCosts() {
     return () => { cancelled = true }
   }, [topUsers])
 
-  const sevenDayTotal = useMemo(() => {
-    return daily.slice(-7).reduce((sum, d) => sum + (d.totalCostUsd || 0), 0)
-  }, [daily])
+  // By date, not the last seven rows: days with no spend have no row.
+  const sevenDayTotal = useMemo(() => sumRecentDays(daily, 7), [daily])
   const thirtyDayTotal = useMemo(() => {
     return daily.reduce((sum, d) => sum + (d.totalCostUsd || 0), 0)
   }, [daily])
@@ -239,7 +239,9 @@ export default function AdminAiCosts() {
               <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mb-2">
                 Today by tool
               </p>
-              {tools.length === 0 ? (
+              {tools === null ? (
+                <p role="alert" className="theme-text-muted text-sm">We couldn&apos;t load this list. Please refresh.</p>
+              ) : tools.length === 0 ? (
                 <p className="theme-text-muted text-sm">No tool calls yet today.</p>
               ) : (
                 <ul className="divide-y divide-current/10">
@@ -264,7 +266,9 @@ export default function AdminAiCosts() {
               <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mb-2">
                 Today's top consumers
               </p>
-              {topUsers.length === 0 ? (
+              {topUsers === null ? (
+                <p role="alert" className="theme-text-muted text-sm">We couldn&apos;t load this list. Please refresh.</p>
+              ) : topUsers.length === 0 ? (
                 <p className="theme-text-muted text-sm">No users have spent today.</p>
               ) : (
                 <ul className="divide-y divide-current/10">

@@ -13,7 +13,7 @@ import {
   archiveQuestion, keepPrivateQuestion, mergeWithExisting,
 } from '../lib/adminQuestionBankService'
 import {
-  QUEUE_FILTERS, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
+  QUEUE_FILTERS, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
 } from '../lib/reviewQueueCore'
 
 /**
@@ -100,6 +100,15 @@ function scorePill(label, value) {
   )
 }
 
+function FormattedNote() {
+  return (
+    <p className="text-xs text-indigo-700">
+      This has maths or formatting that would be lost here, so it can only be read. Change it in the quiz or paper it
+      came from. You can still change the marks and approve.
+    </p>
+  )
+}
+
 function ReviewCard({ row, busy, onAction }) {
   const [mode, setMode] = useState(null) // 'reject' | 'edit' | 'merge' | null
   const [reason, setReason] = useState('')
@@ -107,11 +116,25 @@ function ReviewCard({ row, busy, onAction }) {
   const q = parseBankQuestion(row)
   const ai = row.aiReview || {}
   const isDup = row.reviewStatus === 'duplicate'
-  const [edit, setEdit] = useState({
+  const seeded = {
     text: q ? plain(q.text) : '',
     explanation: q ? plain(q.explanation) : '',
     marks: row.marks || q?.marks || 1,
-  })
+  }
+  const [edit, setEdit] = useState(seeded)
+  const canEdit = {
+    text: canEditAsPlainText(q?.text, plain),
+    explanation: canEditAsPlainText(q?.explanation, plain),
+  }
+  // Only what was changed is sent. The boxes hold a plain copy, and writing an
+  // untouched copy back would replace the stored question with it.
+  function changedEdits() {
+    const out = { marks: edit.marks }
+    for (const field of ['text', 'explanation']) {
+      if (canEdit[field] && edit[field] !== seeded[field]) out[field] = edit[field]
+    }
+    return out
+  }
 
   const act = (fn) => () => onAction(row, fn)
 
@@ -194,18 +217,20 @@ function ReviewCard({ row, busy, onAction }) {
 
       {mode === 'edit' && (
         <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-3 space-y-2">
-          <label className="block text-xs font-black text-indigo-700">Question</label>
-          <textarea value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} rows={2}
+          <label htmlFor={`text-${row.id}`} className="block text-xs font-black text-indigo-700">Question</label>
+          <textarea id={`text-${row.id}`} value={edit.text} readOnly={!canEdit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} rows={2}
             className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-xs resize-none" />
-          <label className="block text-xs font-black text-indigo-700">Marking guide / explanation</label>
-          <textarea value={edit.explanation} onChange={e => setEdit({ ...edit, explanation: e.target.value })} rows={2}
+          {!canEdit.text && <FormattedNote />}
+          <label htmlFor={`explanation-${row.id}`} className="block text-xs font-black text-indigo-700">Marking guide / explanation</label>
+          <textarea id={`explanation-${row.id}`} value={edit.explanation} readOnly={!canEdit.explanation} onChange={e => setEdit({ ...edit, explanation: e.target.value })} rows={2}
             className="w-full border border-indigo-200 rounded-lg px-3 py-2 text-xs resize-none" />
+          {!canEdit.explanation && <FormattedNote />}
           <label className="block text-xs font-black text-indigo-700">Marks</label>
           <input type="number" min={1} value={edit.marks} onChange={e => setEdit({ ...edit, marks: e.target.value })}
             className="w-24 border border-indigo-200 rounded-lg px-3 py-2 text-xs" />
           <div className="flex gap-2">
             <Button variant="primary" size="sm" disabled={busy} className="flex-1"
-              onClick={() => { onAction(row, (id, uid) => editAndApproveQuestion(id, edit, uid)); setMode(null) }}>Save & approve</Button>
+              onClick={() => { onAction(row, (id, uid) => editAndApproveQuestion(id, changedEdits(), uid)); setMode(null) }}>Save & approve</Button>
             <Button variant="secondary" size="sm" className="flex-1" onClick={() => setMode(null)}>Cancel</Button>
           </div>
         </div>
@@ -252,30 +277,34 @@ export default function QuestionReviewQueue() {
   const [done, setDone] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [filter, setFilter] = useState('all')
+  // A page that could not be read. Never shown as an empty queue.
+  const [loadError, setLoadError] = useState('')
 
   function show(msg) { setToast(msg); setTimeout(() => setToast(null), 3000) }
 
   const load = useCallback(async () => {
     setLoading(true)
+    setLoadError('')
     countReviewQueue().then(setTotal).catch(() => setTotal(null))
     const page = await loadReviewQueue()
-    if (page.error) show('⚠ ' + page.error)
+    if (page.error) setLoadError(page.error)
     setRows(page.rows)
     setCursor(page.cursor)
-    setDone(page.done)
+    setDone(page.error ? false : page.done)
     setLoading(false)
   }, [])
 
   useEffect(() => { load() }, [load])
 
-  async function loadMore({ all = false } = {}) {
+  const loadMore = useCallback(async ({ all = false } = {}) => {
     if (done || loadingMore) return
     setLoadingMore(true)
+    setLoadError('')
     let next = cursor
     try {
       for (;;) {
         const page = await loadReviewQueue({ cursor: next })
-        if (page.error) { show('⚠ ' + page.error); break }
+        if (page.error) { setLoadError(page.error); break }
         next = page.cursor
         setRows(prev => {
           const seen = new Set(prev.map(r => r.id))
@@ -288,7 +317,12 @@ export default function QuestionReviewQueue() {
     } finally {
       setLoadingMore(false)
     }
-  }
+  }, [cursor, done, loadingMore])
+
+  // Every loaded question has been dealt with but the queue goes on: fetch the
+  // next page. This used to say "All caught up" with hundreds still waiting.
+  const needsNextPage = !loading && !loadingMore && !loadError && !done && rows.length === 0
+  useEffect(() => { if (needsNextPage) loadMore() }, [needsNextPage, loadMore])
 
   const counts = useMemo(() => summarizeQueue(rows), [rows])
   const shown = useMemo(() => rows.filter(r => matchesQueueFilter(r, filter)), [rows, filter])
@@ -328,6 +362,13 @@ export default function QuestionReviewQueue() {
         </div>
       </div>
 
+      {!loading && loadError && (
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 flex flex-wrap items-center gap-3">
+          <span className="flex-1 min-w-0">Could not load the questions. {loadError}</span>
+          <Button variant="secondary" size="sm" onClick={() => loadMore()}>Try again</Button>
+        </div>
+      )}
+
       {!loading && rows.length > 0 && (
         <LoadedCountBar
           loaded={rows.length}
@@ -364,9 +405,9 @@ export default function QuestionReviewQueue() {
         </div>
       )}
 
-      {loading ? (
+      {loading || (rows.length === 0 && !done && !loadError) ? (
         <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={180} className="!rounded-2xl" />)}</div>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && loadError ? null : rows.length === 0 ? (
         <div className="theme-card border theme-border rounded-2xl py-16 text-center shadow-elev-sm">
           <div className="text-5xl mb-3" aria-hidden="true">🎉</div>
           <p className="font-black theme-text">All caught up!</p>

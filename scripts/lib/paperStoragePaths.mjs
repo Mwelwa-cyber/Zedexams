@@ -21,7 +21,18 @@
  * So the entire scanned archive read as unreferenced. The `--min-age-days`
  * guard is no help: it spares blobs younger than a week, and the archive is
  * years old.
+ *
+ * Since 2026-12 a paper also holds a cover picture:
+ *
+ *   coverTop.path / .url       the top of page 1, made on /admin/papers
+ *                              (paperCoverService)
+ *
+ * The quiz crops and tick pages filed under `papers/` belong to QUESTION and
+ * quiz documents, not to this one; the audit reads those through
+ * liveImageRefs.mjs and keeps a file either set names.
  */
+
+import { documentStoragePaths } from './liveImageRefs.mjs';
 
 /**
  * @param {object} doc plain object of a pastPapers document's fields
@@ -38,6 +49,11 @@ export function paperStoragePaths(doc) {
 
   if (doc.pdfPath) paths.push(String(doc.pdfPath));
   if (doc.markSchemePath) paths.push(String(doc.markSchemePath));
+
+  if (doc.coverTop && typeof doc.coverTop === 'object') {
+    if (doc.coverTop.path) paths.push(String(doc.coverTop.path));
+    for (const p of documentStoragePaths(doc.coverTop.url)) paths.push(p);
+  }
 
   if (Array.isArray(doc.assets)) {
     for (const a of doc.assets) {

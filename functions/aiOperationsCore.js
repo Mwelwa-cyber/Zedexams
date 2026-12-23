@@ -25,6 +25,20 @@ const OPERATION_STATUSES = [
 const IN_FLIGHT_STATUSES = new Set(["reserved", "queued", "processing"]);
 
 const MAX_RETRIES = 3;
+
+// An in-flight record older than this has nothing running behind it: the
+// function was killed by its timeout, or died before it could record a
+// failure. Longer than every caller (generateAssessment 240 s, the agent
+// dispatcher 300 s), so a live provider call is never started twice.
+const STALE_IN_FLIGHT_MS = 6 * 60 * 1000;
+
+/** True when an in-flight record is too old to still be running. A record with
+ * no readable timestamp is treated as live. */
+function isStaleInFlight(existing, now) {
+  const since = toMillis(existing.startedAt) ?? toMillis(existing.updatedAt);
+  return since != null && now - since > STALE_IN_FLIGHT_MS;
+}
+
 // Exponential backoff from the last failure: 2s, 4s, 8s, capped at 60s.
 function retryBackoffMs(retryCount) {
   return Math.min(60_000, 2_000 * Math.pow(2, Math.max(0, Number(retryCount) || 0)));
@@ -89,7 +103,7 @@ function computeNextRetryAt(existing) {
  * @param {string} args.uid             Authenticated caller uid (server-derived, never client-supplied).
  * @param {string} args.inputFingerprint
  * @param {number} args.now             Date.now() — injected so this stays pure/testable.
- * @returns {{action: string, reason?: string, nextRetryAt?: number}}
+ * @returns {{action: string, reason?: string, nextRetryAt?: number, countsAsRetry?: boolean}}
  */
 function decideReservationOutcome({existing, uid, inputFingerprint, now}) {
   if (!existing) return {action: "create"};
@@ -107,10 +121,20 @@ function decideReservationOutcome({existing, uid, inputFingerprint, now}) {
   }
 
   if (existing.status === "completed") return {action: "return_completed"};
-  if (IN_FLIGHT_STATUSES.has(existing.status)) return {action: "return_processing"};
+  if (IN_FLIGHT_STATUSES.has(existing.status)) {
+    if (!isStaleInFlight(existing, now)) return {action: "return_processing"};
+    if (existing.cancelRequested === true) return {action: "return_cancelled"};
+    if (Number(existing.retryCount || 0) >= MAX_RETRIES) {
+      return {action: "return_terminal_failure", reason: "max-retries"};
+    }
+    return {action: "retry", reason: "stale-in-flight"};
+  }
   if (existing.status === "cancelled") return {action: "return_cancelled"};
 
   if (existing.status === "failed") {
+    // Refused before the provider was called (a used-up limit, say). Nothing
+    // was spent, so there is nothing to back off from or to count.
+    if (existing.preflight === true) return {action: "retry", countsAsRetry: false};
     if (existing.retryable !== true) {
       return {action: "return_terminal_failure", reason: "not-retryable"};
     }
@@ -151,6 +175,11 @@ function classifyProviderError(err) {
   }
   if (/rate.?limit|overloaded|too many requests|\b429\b|\b503\b|\b529\b/i.test(rawMessage)) {
     return {code: "PROVIDER_ERROR", message, retryable: true};
+  }
+  // The provider answered 429, or the monthly AI budget is paused. Both lift on
+  // their own or by an admin; neither is a verdict on this request.
+  if (code === "resource-exhausted") {
+    return {code: "PROVIDER_BUSY", message, retryable: true};
   }
   if (code === "internal" || code === "unavailable") {
     return {code: "PROVIDER_ERROR", message, retryable: true};
@@ -210,6 +239,7 @@ module.exports = {
   OPERATION_STATUSES,
   IN_FLIGHT_STATUSES,
   MAX_RETRIES,
+  STALE_IN_FLIGHT_MS,
   retryBackoffMs,
   isValidIdempotencyKey,
   deterministicIdempotencyKey,

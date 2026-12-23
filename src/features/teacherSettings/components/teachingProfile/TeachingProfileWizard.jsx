@@ -86,7 +86,10 @@ export default function TeachingProfileWizard({
     else onClose?.()
   }
 
-  useFocusTrap(panelRef, { active: true, onEscape: requestClose })
+  // Every open dialog hears the same Escape (Android back sends one too), so
+  // while one of the wizard's own dialogs is on top the wizard ignores it.
+  const childOpen = assignModal || exitConfirm || reportOpen || !!confirmRemove
+  useFocusTrap(panelRef, { active: true, onEscape: () => { if (!childOpen) requestClose() } })
 
   const yearOptions = useMemo(() => {
     const y = new Date().getFullYear()

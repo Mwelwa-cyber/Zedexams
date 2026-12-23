@@ -432,7 +432,7 @@ async function suggestTopics({grade, subject, framework}) {
  * the syllabus rather than invented to look plausible.
  *
  * @returns {Promise<{topics: string[], outcomesByTopic: object,
- *   competencies: string[], count: number}>}
+ *   subtopicsByTopic: object, competencies: string[], count: number}>}
  */
 async function resolveGradeSubjectCoverage({grade, subject, framework} = {}) {
   const gradeNorm = normalizeGrade(grade);
@@ -449,24 +449,38 @@ async function resolveGradeSubjectCoverage({grade, subject, framework} = {}) {
     console.error("resolveGradeSubjectCoverage failed", err);
     throw err;
   }
+  // Keyed by the topic's own NAME, which is what a teacher picks and what the
+  // blueprint looks up — not topicKey()'s grade|subject|topic merge key.
+  // Exact grade+subject matches come first in `candidates`, so the first entry
+  // under a name wins over a folded one.
+  const topicName = (t) => String(t.topic || "").trim();
   const outcomesByTopic = {};
+  const subtopicsByTopic = {};
   const competencies = new Set();
   for (const entry of candidates) {
-    const topic = topicKey(entry);
+    const topic = topicName(entry);
     if (!topic) continue;
     const outcomes = (entry.specificOutcomes || [])
         .map((o) => String(o || "").trim())
         .filter(Boolean)
         .slice(0, 6);
-    if (outcomes.length > 0) outcomesByTopic[topic] = outcomes;
+    if (outcomes.length > 0 && !outcomesByTopic[topic]) outcomesByTopic[topic] = outcomes;
+    const subtopics = (entry.subtopics || [])
+        .map((s) => subtopicName(s).trim())
+        .filter(Boolean);
+    if (subtopics.length > 0) {
+      subtopicsByTopic[topic] = Array.from(
+          new Set([...(subtopicsByTopic[topic] || []), ...subtopics]));
+    }
     for (const c of (entry.keyCompetencies || [])) {
       const clean = String(c || "").trim();
       if (clean) competencies.add(clean.slice(0, 120));
     }
   }
   return {
-    topics: candidates.map((t) => topicKey(t)).filter(Boolean),
+    topics: Array.from(new Set(candidates.map(topicName).filter(Boolean))),
     outcomesByTopic,
+    subtopicsByTopic,
     competencies: Array.from(competencies).slice(0, 8),
     count: candidates.length,
   };
@@ -835,16 +849,26 @@ async function lookupTermModules({grade, subject, term}) {
   try {
     const db = getFirestore();
     const version = await getActiveKbVersion();
-    const topicsSnap = await db.collection("cbcKnowledgeBase").doc(version)
-        .collection("topics")
-        .where("grade", "==", gradeNorm)
-        .where("subject", "==", subjectNorm)
-        .limit(80)
-        .get();
-    if (topicsSnap.empty) return null;
+    // Forms are stored under G-codes (F1 → G8), so read both and let the
+    // requested code come first — see gradeCandidates.
+    const codes = gradeCandidates(gradeNorm);
+    const topicsSnaps = await Promise.all(codes.map((code) =>
+      db.collection("cbcKnowledgeBase").doc(version)
+          .collection("topics")
+          .where("grade", "==", code)
+          .where("subject", "==", subjectNorm)
+          .limit(80)
+          .get()));
 
     const topics = [];
-    for (const topicDoc of topicsSnap.docs) {
+    // A topic held under both codes is listed once, from the requested code.
+    const codeByTopic = new Map();
+    const topicDocs = topicsSnaps.flatMap((snap, i) =>
+      snap.docs.map((topicDoc) => ({topicDoc, code: codes[i]})));
+    for (const {topicDoc, code} of topicDocs) {
+      const nameKey = String((topicDoc.data() || {}).topic || topicDoc.id)
+          .trim().toLowerCase();
+      if (codeByTopic.has(nameKey) && codeByTopic.get(nameKey) !== code) continue;
       const td = topicDoc.data() || {};
       const lessonsSnap = await topicDoc.ref.collection("lessons")
           .where("term", "==", t)
@@ -855,6 +879,7 @@ async function lookupTermModules({grade, subject, term}) {
           .map((d) => ({id: d.id, ...d.data()}))
           .filter((m) => m && m.subtopic);
       if (subtopics.length === 0) continue;
+      codeByTopic.set(nameKey, code);
       topics.push({
         topic: td.topic || subtopics[0].topic || "",
         subtopics,

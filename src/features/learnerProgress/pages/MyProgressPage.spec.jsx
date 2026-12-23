@@ -82,7 +82,7 @@ function TopicProbe() {
 
 function PathProbe({ label }) {
   const loc = useLocation()
-  return <div>{label} {loc.pathname}</div>
+  return <div>{label} {loc.pathname}{loc.search}</div>
 }
 
 function mount(ui, at) {
@@ -164,6 +164,14 @@ describe('MyProgressPage', () => {
     // (6 + 5) / (10 + 10)
     expect(screen.getByText('55%')).toBeInTheDocument()
     expect(screen.getByText('Grade 7 · Term 2')).toBeInTheDocument()
+  })
+
+  it('in the holiday, names and opens the term the subjects are counted for', () => {
+    mockDash.data = withProgress({ activeTerm: { term: 3, source: 'holiday' }, subjectsTerm: 1 })
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.getByText('of Term 1 topics, all subjects')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Integrated Science/ }))
+    expect(screen.getByText('SUBJECT /subjects/science?term=1')).toBeInTheDocument()
   })
 
   it('never claims minutes, because the app records no time', () => {
@@ -398,11 +406,25 @@ describe('StudyPlanPage', () => {
   })
 
   it('ticks today’s checklist from recorded activity, not from a stored plan', () => {
+    mockDash.data = { ...base, progress: { finishedMarks: [{ kind: 'quiz', at: Date.now() - 2 * HOUR }] } }
     mount(<StudyPlanPage />, '/study-plan')
     // A quiz was completed today; no note and no paper were.
     const done = document.querySelectorAll('.lhx-sp-check.is-done')
     expect(done).toHaveLength(1)
     expect(done[0].textContent).toMatch(/Practise: Fractions/)
+  })
+
+  it('ticks a paper as a paper, and never a note that was only opened', () => {
+    mockDash.data = {
+      ...base,
+      // What the activity list says about the same day: a note merely opened.
+      recentActivity: [{ type: 'note_viewed', completedAt: Date.now() - HOUR }],
+      progress: { finishedMarks: [{ kind: 'paper', at: Date.now() - HOUR }] },
+    }
+    mount(<StudyPlanPage />, '/study-plan')
+    const done = document.querySelectorAll('.lhx-sp-check.is-done')
+    expect(done).toHaveLength(1)
+    expect(done[0].textContent).toMatch(/One past-paper section/)
   })
 
   it('hides the countdown when no timetable is published', () => {

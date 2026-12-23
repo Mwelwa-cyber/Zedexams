@@ -14,7 +14,7 @@
 
 const assert = require("node:assert/strict");
 const {
-  buildPaperBlueprint, validateBlueprint, renderBlueprintDirective,
+  buildPaperBlueprint, assignSourcedToSlots, insertPlacedQuestions, validateBlueprint, renderBlueprintDirective,
   splitEvenly, allocateByWeight, parseCountHint, parseMarksHint,
 } = require("./paperBlueprint");
 const {ASSESSMENT_BAND_SEED} = require("./assessmentBandsCore");
@@ -325,6 +325,61 @@ test("the format hints parse", () => {
   assert.equal(parseMarksHint("1-2 marks each"), 1.5);
   assert.equal(parseMarksHint("3 marks"), 3);
   assert.equal(parseMarksHint(""), null);
+});
+
+test("a topic is matched whatever numbering, case or spacing it is stored with", () => {
+  const bp = blueprint({outcomesByTopic: {"4.2  human body": ["Name the parts"]}});
+  const body = bp.sections.flatMap((s) => s.items).filter((i) => i.topic === "Human Body");
+  assert.ok(body.length > 0);
+  for (const item of body) assert.equal(item.learningOutcome, "Name the parts");
+});
+
+test("a slot only carries a sub-topic of its own topic", () => {
+  const bp = blueprint({
+    topics: ["Fractions", "Human Body"],
+    subtopics: ["Adding fractions", "The digestive system", "Something unknown"],
+    subtopicsByTopic: {
+      "Fractions": ["5.1.1 Adding fractions"],
+      "Human Body": ["The digestive system", "The heart"],
+    },
+  });
+  const pairs = new Set(bp.sections.flatMap((s) => s.items)
+      .map((i) => `${i.topic}|${i.subtopic}`));
+  assert.deepEqual([...pairs].sort(),
+      ["Fractions|Adding fractions", "Human Body|The digestive system"]);
+});
+
+test("bank questions take slots, so plan + bank is still the planned paper", () => {
+  const slot = (number, topic, renderType, marks = 1) =>
+    ({id: `q${number}`, number, topic, renderType, marks, figureRequired: false});
+  const plan = {
+    topics: ["Fractions", "Sets"], itemCount: 5, totalMarks: 6,
+    sections: [
+      {marks: 3, itemCount: 3, items: [
+        slot(1, "Sets", "multiple_choice"), slot(2, "Fractions", "multiple_choice"),
+        slot(3, "Sets", "multiple_choice")]},
+      {marks: 3, itemCount: 2, items: [
+        slot(4, "Fractions", "short_answer", 2), slot(5, "Sets", "short_answer")]},
+    ],
+  };
+  const q = (type, prompt, marks) => ({type, prompt, marks});
+  const {placed, marks, remaining} = assignSourcedToSlots(plan, [
+    q("multiple_choice", "frac mcq", 3), // worth what its slot says
+    q("multiple_choice", "frac mcq 2", 1), // no second Fractions slot
+    q("short_answer", "frac short", 5), // its own marks do not fit
+    q("short_answer", "sets short", 1),
+  ], ["Fractions", "fractions", "Fractions", "Sets"]);
+  assert.deepEqual(placed.map((p) => p.question.prompt), ["frac mcq", "sets short"]);
+  assert.equal(marks, 2);
+  assert.equal(remaining.totalMarks + marks, plan.totalMarks);
+  assert.equal(remaining.itemCount + placed.length, plan.itemCount);
+  assert.deepEqual(remaining.sections.flatMap((s) => s.items).map((i) => i.number), [1, 2, 3]);
+
+  const written = [{questions: [{prompt: "a"}, {prompt: "b"}]}, {questions: [{prompt: "c"}]}];
+  const whole = insertPlacedQuestions(written, placed, plan);
+  assert.deepEqual(whole.map((s) => s.questions.map((x) => x.prompt)),
+      [["a", "frac mcq", "b"], ["c", "sets short"]]);
+  assert.equal(insertPlacedQuestions([written[0]], placed, plan), null);
 });
 
 console.log(`\n✓ paper blueprint — ${passed} tests passed`);

@@ -102,11 +102,12 @@ export const lessonPlanInputDescriptor = makeInputDescriptor({
     // restore to step 0 via the wizard's clamp).
     'wizardStep',
   ],
+  // Grade and subject do not count: the studio fills both in from the active
+  // class, so on their own they are not work the teacher did.
   isNonEmpty: (p) =>
     Boolean(
       p?.topicData?.topic ||
-      p?.lessonDetails?.grade ||
-      p?.lessonDetails?.subject ||
+      p?.selectedOutcomes?.length ||
       p?.lessonSeries?.lessonFocus?.trim(),
     ),
 })

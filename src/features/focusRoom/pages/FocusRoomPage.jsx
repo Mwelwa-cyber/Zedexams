@@ -12,7 +12,7 @@
  * also run by FocusTimerHost, mounted for the whole app, so it keeps going
  * while the learner opens a note, refreshes or locks the phone. A finished
  * study session is saved to `studyHistory/{uid}/entries/{sessionId}`: the
- * picked topic, the minutes and the day — the box only SEARCHES; nothing the
+ * picked topic, the minutes, the day and the end time — the box only SEARCHES; nothing the
  * learner types is saved or sent.
  *
  * WHAT THE MOCKUP HAS AND THIS DOES NOT: "From today's timetable" and "N of 3
@@ -28,18 +28,18 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import { readJson, writeJson } from '../../../shared/utils/safeStorage'
+import { writeJson } from '../../../shared/utils/safeStorage'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { buildStudyMessage } from '../../../shared/utils/parentShare.js'
 import { getTopics } from '../../../config/curriculum'
 import {
   TONES, CUE_TEXT, STUDY_LENGTHS, breakMinutesFor, phaseSeconds, formatClock, clockLabel,
-  startLabel, sessionsToday, sessionsLine, focusChoices, topicChoices, searchChoices,
+  startLabel, sessionsLine, focusChoices, topicChoices, searchChoices,
   startTimer, pauseTimer, chooseMode, resetTimer, setLength, setPick,
-  recentHistory, weekMinutes, minutesText, dayLabel, clock24,
+  recentHistory, weekMinutes, minutesText, dayLabel, sessionEndText,
 } from '../lib/focusRoomCore'
 import { CUE_EVENT, newSessionId, updateTimer } from '../lib/focusTimerStore'
-import { SOUND_KEY, SESSIONS_KEY, SESSIONS_EVENT, playNow, readSound } from '../lib/focusEffects'
+import { SOUND_KEY, SESSIONS_EVENT, playNow, readSessions, readSound } from '../lib/focusEffects'
 import { playCue, unlockSound } from '../lib/focusSounds'
 import useFocusTimer from '../hooks/useFocusTimer'
 import useTodaySlots from '../hooks/useTodaySlots'
@@ -57,17 +57,17 @@ export default function FocusRoomPage() {
   const [sound, setSound] = useState(() => readSound())
   useEffect(() => { writeJson(SOUND_KEY, sound) }, [sound])
 
-  const [sessions, setSessions] = useState(() => sessionsToday(readJson(SESSIONS_KEY, null), lusakaDayString()))
+  const [sessions, setSessions] = useState(() => readSessions(uid))
   const [historyTick, setHistoryTick] = useState(0)
   useEffect(() => {
     const onDone = () => {
-      setSessions(sessionsToday(readJson(SESSIONS_KEY, null), lusakaDayString()))
+      setSessions(readSessions(uid))
       // Give the history write a moment to land before reading it back.
       setTimeout(() => setHistoryTick((n) => n + 1), 1500)
     }
     window.addEventListener(SESSIONS_EVENT, onDone)
     return () => window.removeEventListener(SESSIONS_EVENT, onDone)
-  }, [])
+  }, [uid])
 
   const [toast, setToast] = useState(null)
   const toastTimer = useRef(null)
@@ -85,7 +85,9 @@ export default function FocusRoomPage() {
   // Declared after the listeners above on purpose: effects run in order, and
   // the timer settles a phase that ended while the app was closed in its
   // first effect, which announces the cue and the finished session.
-  const timer = useFocusTimer()
+  const timer = useFocusTimer({ uid })
+
+  const changeTimer = (fn) => updateTimer(fn, uid)
 
   const total = phaseSeconds(timer.mode, timer.minutes)
   const study = timer.mode === 'study'
@@ -110,7 +112,7 @@ export default function FocusRoomPage() {
 
   const pick = timer.pick || choices[0] || null
   const choose = (c) => {
-    updateTimer((s) => setPick(s, c))
+    changeTimer((s) => setPick(s, c))
     setQuery('')
   }
   const pickerRef = useRef(null)
@@ -119,8 +121,8 @@ export default function FocusRoomPage() {
   const [asked, setConfirm] = useState(null) // null | 'reset' | 'study' | 'break'
   const confirm = timer.running ? asked : null // a clock that stopped has nothing to confirm
   const stop = (action) => {
-    if (action === 'reset') updateTimer((s) => resetTimer(s))
-    else updateTimer((s) => chooseMode(s, action))
+    if (action === 'reset') changeTimer((s) => resetTimer(s))
+    else changeTimer((s) => chooseMode(s, action))
     setConfirm(null)
   }
   const askOrDo = (action) => {
@@ -131,11 +133,11 @@ export default function FocusRoomPage() {
   const press = () => {
     unlockSound()
     if (timer.running) {
-      updateTimer((s) => pauseTimer(s, Date.now()))
+      changeTimer((s) => pauseTimer(s, Date.now()))
       return
     }
     let cue = null
-    updateTimer((s) => {
+    changeTimer((s) => {
       const out = startTimer({ ...s, pick: s.pick || pick }, Date.now(), newSessionId())
       cue = out.cue
       return out.state
@@ -209,7 +211,7 @@ export default function FocusRoomPage() {
                 aria-checked={timer.minutes === m}
                 disabled={timer.running && timer.minutes !== m}
                 className={`zs-focus-length${timer.minutes === m ? ' is-on' : ''}`}
-                onClick={() => updateTimer((s) => setLength(s, m))}
+                onClick={() => changeTimer((s) => setLength(s, m))}
               >
                 {m} min
               </button>
@@ -356,7 +358,7 @@ export default function FocusRoomPage() {
                 <ul className="zs-focus-hist">
                   {recent.map((e) => (
                     <li key={e.id} className="zs-focus-hist-row">
-                      <span className="zs-focus-hist-when">{dayLabel(e.day)}{e.endedAtMs ? ` · ${clock24(e.endedAtMs)}` : ''}</span>
+                      <span className="zs-focus-hist-when">{[dayLabel(e.day), sessionEndText(e)].filter(Boolean).join(' · ')}</span>
                       <span className="zs-focus-hist-topic">{e.topic}</span>
                       <span className="zs-focus-hist-min">{minutesText(e.minutes)}</span>
                     </li>

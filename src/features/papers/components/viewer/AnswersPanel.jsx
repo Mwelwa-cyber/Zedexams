@@ -3,17 +3,23 @@
  */
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { resolvePaperUrl } from '../../../../utils/pastPapers'
+import { getPaperFileUrl } from '../../lib/paperOfflineStore'
 import { whenAppCheckReady } from '../../../../firebase/config'
 import FullBleed from './FullBleed'
 import PageImageList from './PageImageList'
 import { PdfPageStream } from './lazyOverlays'
+
+/** A copy saved with "Save offline" first (no network), else the live address. */
+async function answerFileUrl(paperId, path) {
+  return (await getPaperFileUrl(paperId, path)) || resolvePaperUrl(path)
+}
 
 /**
  * Answers panel rendered inside the "Answers" tab. PDF answers use the
  * canvas viewer; image-based answers stack vertically like the question
  * paper, with the same clean error handling per page.
  */
-function AnswersPanel({ source, paperTitle, onDownload, downloading = false, saved = false }) {
+function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle, onDownload, downloading = false, saved = false }) {
   const [url, setUrl] = useState(null)
   const [imageUrls, setImageUrls] = useState([])
   const [loading, setLoading] = useState(true)
@@ -39,14 +45,21 @@ function AnswersPanel({ source, paperTitle, onDownload, downloading = false, sav
     async function resolve() {
       try {
         if (source.kind === 'pdf') {
-          await whenAppCheckReady()
-          const u = await resolvePaperUrl(source.path)
+          const savedCopy = await getPaperFileUrl(paperId, source.path)
+          if (!savedCopy) await whenAppCheckReady()
+          const u = savedCopy || await resolvePaperUrl(source.path)
           if (!cancelled) setUrl(u)
         } else {
+          // '' marks a page whose address could not be had: it stays in the
+          // list with its own error and Retry rather than going missing.
           const urls = await Promise.all(source.assets.map((a) =>
-            resolvePaperUrl(a.path).catch(() => null),
+            answerFileUrl(paperId, a.path).catch(() => ''),
           ))
-          if (!cancelled) setImageUrls(urls)
+          if (cancelled) return
+          setImageUrls(urls)
+          setFailedPages(Object.fromEntries(
+            source.assets.flatMap((a, idx) => (urls[idx] ? [] : [[a.path || `answer-page-${idx}`, true]])),
+          ))
         }
       } catch (err) {
         console.warn('[PastPaperViewer] answers load failed', err)
@@ -57,7 +70,7 @@ function AnswersPanel({ source, paperTitle, onDownload, downloading = false, sav
     }
     resolve()
     return () => { cancelled = true }
-  }, [source, attempt])
+  }, [source, paperId, offlineVersion, attempt])
 
   const validPages = useMemo(() => {
     if (source.kind !== 'images') return []
@@ -66,11 +79,11 @@ function AnswersPanel({ source, paperTitle, onDownload, downloading = false, sav
         key: asset.path || `answer-page-${idx}`,
         pageNumber: idx + 1,
         path: asset.path,
-        url: imageUrls[idx] || null,
+        url: imageUrls[idx] ?? null,
         width: asset.width || null,
         height: asset.height || null,
       }))
-      .filter((p) => Boolean(p.url))
+      .filter((p) => typeof p.url === 'string')
       .sort((a, b) => a.pageNumber - b.pageNumber)
   }, [source, imageUrls])
 
@@ -155,7 +168,12 @@ function AnswersPanel({ source, paperTitle, onDownload, downloading = false, sav
             path: page?.path,
           })
         }}
-        onRetry={(key) => {
+        onRetry={(key, page) => {
+          if (page?.path && !page.url) {
+            answerFileUrl(paperId, page.path)
+              .then((u) => setImageUrls((prev) => prev.map((old, i) => (i === page.pageNumber - 1 ? u : old))))
+              .catch(() => setFailedPages((prev) => ({ ...prev, [key]: true })))
+          }
           setFailedPages((prev) => {
             const next = { ...prev }
             delete next[key]

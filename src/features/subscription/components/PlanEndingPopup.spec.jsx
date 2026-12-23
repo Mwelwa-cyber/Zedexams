@@ -234,6 +234,13 @@ describe('resolvePlanEnding — who never sees it', () => {
   })
 })
 
+describe('an old Google Play flag on a plan paid another way', () => {
+  it('still gets the reminder', () => {
+    const profile = learner({ googlePlayAutoRenewing: true, subscriptionProvider: 'lenco' })
+    expect(resolvePlanEnding(profile, { now: NOW })).not.toBeNull()
+  })
+})
+
 describe('the words', () => {
   it('teacher, 1 day — as in the approved mock-up', () => {
     const copy = planEndingCopy(resolvePlanEnding(teacher(), { now: NOW }))

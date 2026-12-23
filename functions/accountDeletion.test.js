@@ -155,6 +155,7 @@ function makeFakeDb(seed) {
       r3: {userId: "u1", score: 7},
     },
     quizzes: {q1: {createdBy: "u1"}, q2: {createdBy: "u2"}},
+    exam_attempts: {ea1: {userId: "u1"}, ea2: {userId: "u2"}},
     payments: {p1: {userId: "u1", phone: "0977"}},
     // LEGAL-004 newly-covered user-owned collections.
     teacherProfiles: {u1: {schoolLevel: "primary"}, u2: {schoolLevel: "secondary"}},
@@ -206,6 +207,9 @@ function makeFakeDb(seed) {
 
   // recursive collection (quizzes) went through recursiveDelete
   assert.ok(db.recursiveDeleted.includes("quizzes/q1"), "quizzes/q1 cascaded");
+  // exam_attempts keep the learner's answers in private/detail, below the doc.
+  assert.ok(db.recursiveDeleted.includes("exam_attempts/ea1"), "exam_attempts/ea1 cascaded");
+  assert.ok(db.store.exam_attempts.ea2, "another learner's attempt was left alone");
 
   // LEGAL-004 newly-covered collections: user's rows gone, others kept.
   assert.strictEqual(db.store.teacherProfiles.u1, undefined, "teacherProfiles/u1 not deleted");

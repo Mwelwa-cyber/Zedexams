@@ -20,7 +20,8 @@
  * The prototype's is hard-coded with one item pre-ticked; a checklist
  * that ticks itself regardless of what the learner did would be worse
  * than none, so each row is checked only when something of that kind was
- * actually finished today.
+ * actually finished today (`finishedKindsToday`): a note only opened, or a
+ * paper mistaken for a quiz, ticks nothing.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -33,7 +34,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { listSessions } from '../../../utils/examTimetableLogic'
-import { buildStudyPlan, focusReason, daysUntil, toMillis, practiceDestination } from '../lib/progressCore'
+import { buildStudyPlan, focusReason, daysUntil, finishedKindsToday, practiceDestination } from '../lib/progressCore'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { findTopicQuiz } from '../../../shared/utils/topicQuizLinks.js'
@@ -48,14 +49,6 @@ const TOPIC_ICON = '🎯'
 const titleOf = (item) => (item.untagged && item.displayTopic === item.topic
   ? 'Mixed questions'
   : item.displayTopic)
-
-function finishedToday(activity, kinds, now = Date.now()) {
-  const start = new Date(now); start.setHours(0, 0, 0, 0)
-  return (activity || []).some((a) => {
-    const t = toMillis(a.completedAt || a.createdAt)
-    return t != null && t >= start.getTime() && kinds.some((k) => String(a.type || '').includes(k))
-  })
-}
 
 export default function StudyPlanPage() {
   const navigate = useNavigate()
@@ -93,7 +86,7 @@ export default function StudyPlanPage() {
     return out
   }, [catalog, plan, grade, unlocked])
   const topicQuizFor = (item) => topicQuizzes.get(`${item.subject}|${item.topic}`) || null
-  const activity = data?.recentActivity || []
+  const finished = finishedKindsToday(data?.progress?.finishedMarks)
 
   // Days to the next paper of the published timetable, if there is one.
   // Read through the same `listSessions` the countdown card uses, so the
@@ -125,19 +118,19 @@ export default function StudyPlanPage() {
       label: data?.learningResume?.title
         ? `Revise: ${data.learningResume.title}`
         : 'Read one note',
-      done: finishedToday(activity, ['note']),
+      done: finished.note,
       go: () => navigate(data?.learningResume?.id ? `/notes/${data.learningResume.id}` : '/notes'),
     },
     {
       key: 'practise',
       label: plan[0] ? `Practise: ${titleOf(plan[0])}` : 'Practise a weak topic',
-      done: finishedToday(activity, ['quiz', 'exam']),
+      done: finished.quiz,
       go: () => (plan[0] ? practise(plan[0]) : navigate('/games')),
     },
     {
       key: 'paper',
       label: 'One past-paper section',
-      done: finishedToday(activity, ['paper']),
+      done: finished.paper,
       go: () => navigate('/papers'),
     },
   ]

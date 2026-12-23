@@ -43,6 +43,8 @@ export default function DashboardView({
   savedCounts,
   launcherWarnings = [],
   checklist,
+  checklistError = false,
+  libraryError = false,
   feed,
   activity,
   loading = false,
@@ -88,6 +90,10 @@ export default function DashboardView({
           savedCounts={savedCounts}
           launcherWarnings={launcherWarnings}
           checklist={checklist}
+          checklistError={checklistError}
+          libraryError={libraryError}
+          loadErrors={(feed || []).filter((item) => item.retry)}
+          onRetryFeed={() => onRetryFeed?.({ showToast })}
           loading={loading}
           banner={banner}
         />
@@ -113,7 +119,7 @@ export default function DashboardView({
 
           <div className="tdv2-row-1">
             <QuickCreateCard onViewAllTools={viewAllTools} />
-            <AiRecommendationsCard recommendations={recommendations} />
+            <AiRecommendationsCard recommendations={recommendations} unavailable={libraryError} />
           </div>
 
           <RecentDocumentsCard documents={documents} loading={loading} />
@@ -129,7 +135,7 @@ export default function DashboardView({
           </div>
 
           <div className="tdv2-row-3">
-            <ChecklistCard items={checklist} loading={loading} />
+            <ChecklistCard items={checklist} loading={loading} unavailable={checklistError} />
             <FeedStatusCard items={feed} onRetry={() => onRetryFeed?.({ showToast })} />
             <RecentActivityCard items={activity} />
           </div>

@@ -499,8 +499,8 @@ describe('QuizRunnerV2 — answering', () => {
     expect(handoff?.result).toEqual(expect.objectContaining({ id: 'result-99', percentage: 100, quizId: 'quiz-1' }))
     expect(handoff?.questionDocs).toHaveLength(1)
     // The quiz loads prefer this phone's copy when the server is slow.
-    expect(mockGetQuizById).toHaveBeenCalledWith('quiz-1', { preferCache: true })
-    expect(mockGetQuestions).toHaveBeenCalledWith('quiz-1', { preferCache: true })
+    expect(mockGetQuizById).toHaveBeenCalledWith('quiz-1', { preferCache: true, strict: true })
+    expect(mockGetQuestions).toHaveBeenCalledWith('quiz-1', { preferCache: true, strict: true })
   })
 })
 
@@ -556,6 +556,17 @@ describe('QuizRunnerV2 — session resume', () => {
   })
 })
 
+describe('QuizRunnerV2 — a quiz that could not be read', () => {
+  it('never says the quiz was removed when the read failed offline', async () => {
+    mockGetQuizById.mockRejectedValue(Object.assign(new Error('client is offline'), { code: 'unavailable' }))
+    mockGetQuestions.mockResolvedValue([])
+    renderRunner()
+    await waitFor(() => expect(screen.queryByText(/loading/i)).not.toBeInTheDocument())
+    expect(document.body.textContent).not.toMatch(/removed|not found/i)
+    expect(document.body.textContent).toMatch(/connect|internet|offline|try again/i)
+  })
+})
+
 describe('QuizRunnerV2 — exam short-answers are never lost to a dropped connection', () => {
   async function startExamWithShortAnswer() {
     mockGetQuizById.mockResolvedValue(quizDoc())
@@ -578,16 +589,26 @@ describe('QuizRunnerV2 — exam short-answers are never lost to a dropped connec
     return mockSaveResult.mock.calls[0][0]
   }
 
-  it('records the typed answer immediately — no "Save Answer" / AI call needed', async () => {
+  it('records and marks the typed answer without "Save Answer"', async () => {
+    mockCheckAnswerWithAI.mockResolvedValue({ graded: true, correct: true, feedback: 'Correct' })
     const input = await startExamWithShortAnswer()
     fireEvent.change(input, { target: { value: 'Photosynthesis' } })
 
-    // The learner never taps Save Answer (and never needs a network round-trip);
-    // the raw text is already in the submitted answers.
+    // The learner never taps Save Answer. The answer still goes in, and it is
+    // marked on submit — left unmarked it used to be scored as wrong.
     const payload = await submitExam()
     expect(payload.mode).toBe('exam')
-    expect(payload.answers.q1).toEqual({ text: 'Photosynthesis' })
-    expect(mockCheckAnswerWithAI).not.toHaveBeenCalled()
+    expect(payload.answers.q1).toEqual({ text: 'Photosynthesis', correct: true })
+    expect(mockCheckAnswerWithAI).toHaveBeenCalledTimes(1)
+  })
+
+  it('a typed answer nobody saved is pending, never wrong, when marking is unreachable', async () => {
+    mockCheckAnswerWithAI.mockRejectedValue(new Error('Failed to fetch'))
+    const input = await startExamWithShortAnswer()
+    fireEvent.change(input, { target: { value: 'Photosynthesis' } })
+    const payload = await submitExam()
+    expect(payload.answers.q1).toEqual({ text: 'Photosynthesis', pending: true })
+    expect(payload.gradingStatus).toBe('pending')
   })
 
   it('keeps the answer and reassures the learner when AI marking fails offline', async () => {

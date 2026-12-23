@@ -101,15 +101,20 @@ async function main() {
     process.exit(1)
   }
 
-  // Preserve the freshly-built, canonical-less SPA shell as dist/app.html BEFORE
+  // The canonical-less SPA shell is dist/app.html. `vite build` writes it
+  // (appShellCopy in vite.config.js) so the service worker can precache it, and
+  // it must stay that exact file: on a second run index.html is already the
+  // homepage snapshot. The copy here covers a dist/ built without it, BEFORE
   // we prerender "/" over dist/index.html below. Firebase Hosting's `**` fallback
   // now points at /app.html (see firebase.json), so every route without its own
   // prerendered file gets this neutral shell — never the homepage's content or
   // its canonical="/" (which is exactly the duplicate-canonical poisoning we
   // avoided by NOT prerendering "/" before). The homepage itself is served from
   // dist/index.html, which "/" overwrites with a real snapshot in the loop.
-  copyFileSync(join(DIST, 'index.html'), join(DIST, 'app.html'))
-  console.log('[prerender] saved neutral SPA shell → dist/app.html (Hosting ** fallback)')
+  if (!existsSync(join(DIST, 'app.html'))) {
+    copyFileSync(join(DIST, 'index.html'), join(DIST, 'app.html'))
+    console.log('[prerender] saved neutral SPA shell → dist/app.html (Hosting ** fallback)')
+  }
 
   // What the built shell itself ships, so the snapshots can be put back to it:
   // the Google Fonts link's non-blocking media value, and the stylesheets the

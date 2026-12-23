@@ -84,6 +84,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { duelAllowed } from '../lib/duelAccess'
 import { liveCardCopy } from '../lib/duelLobbyCore'
 import { useDuelLobby } from '../hooks/useDuelLobby'
+import { useMyBestScores } from '../hooks/useMyBestScores'
 import {
   buildCatalogue,
   collectMapGames,
@@ -112,7 +113,7 @@ import {
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { getTodaysChallenge, getMyStreak } from '../../../utils/dailyChallengeService'
 import { getMyGameBadges } from '../../../utils/gameBadgesService'
-import { SUBJECTS, getMyHistory, listGames } from '../services/gamesService'
+import { SUBJECTS, HISTORY_WINDOW, getMyHistory, getMyTotalPoints, listGames } from '../services/gamesService'
 import { levelInfo } from '../../../utils/gameProgress'
 import { currentLevel, normalizeProgress } from '../lib/numberPathCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -158,6 +159,7 @@ export default function GamesHub() {
     games: [],
     challenge: null,
     history: [],
+    allTimePoints: null,
     badgesById: {},
     streak: { streak: 0, longestStreak: 0, signedIn: false },
     // Permanently deleted game ids; null until the first load resolves.
@@ -189,7 +191,7 @@ export default function GamesHub() {
         // every grade's games to throw all but one away.
         listGames({ grade }),
         getTodaysChallenge({ grade }),
-        getMyHistory(40),
+        getMyHistory(HISTORY_WINDOW),
         getMyGameBadges(),
         getMyStreak(),
         // Games an admin permanently deleted. The seed fallback below ships
@@ -199,6 +201,7 @@ export default function GamesHub() {
         // empty set), because the fallback exists for exactly the outage
         // that would make this read fail.
         loadDeletedGameIds(),
+        getMyTotalPoints(),
       ])
       if (cancelled) return
 
@@ -222,6 +225,7 @@ export default function GamesHub() {
         games: liveGames,
         challenge: value(1, null),
         history: value(2, []),
+        allTimePoints: value(6, null),
         badgesById: value(3, { byId: {} })?.byId || {},
         streak: value(4, { streak: 0, longestStreak: 0, signedIn: !!currentUser }),
       }))
@@ -231,7 +235,10 @@ export default function GamesHub() {
     return () => { cancelled = true }
   }, [currentUser, grade])
 
-  const totalPoints = state.history.reduce((sum, row) => sum + (Number(row.score) || 0), 0)
+  // Every point ever saved, so a level is never lost. The recent rounds are the
+  // floor: they are all there is when the all-time total can't be read.
+  const recentPoints = state.history.reduce((sum, row) => sum + (Number(row.score) || 0), 0)
+  const totalPoints = Math.max(recentPoints, Number(state.allTimePoints) || 0)
   const progress = levelInfo(totalPoints)
   const earnedIds = new Set(Object.keys(state.badgesById || {}))
   const earnedCount = GAME_BADGES.filter((b) => earnedIds.has(b.id)).length
@@ -244,16 +251,6 @@ export default function GamesHub() {
     totalPoints,
   })
   const starterRow = progressStarterRow({ signedIn: !!currentUser, badgeCount: GAME_BADGES.length })
-
-  // Best saved score per game, from the same history rows the XP uses.
-  const bestByGame = useMemo(() => {
-    const map = new Map()
-    for (const row of state.history) {
-      if (!row?.gameId) continue
-      map.set(row.gameId, Math.max(map.get(row.gameId) || 0, Number(row.score) || 0))
-    }
-    return map
-  }, [state.history])
 
   // The catalogue: EVERY game this learner can play, at their grade and
   // no other, with the mockup's four mechanics leading — see
@@ -279,6 +276,10 @@ export default function GamesHub() {
     seeded: getFallbackGames({ grade, exclude: state.deletedIds }),
     grade,
   })), [state.games, state.deletedIds, grade])
+
+  const bestByGame = useMyBestScores(
+    currentUser?.uid || null, state.history, catalogue.map((entry) => entry.game?.id),
+  )
 
   // The catalogue grouped by subject. Map Quest has no engine yet, so it
   // joins Social Studies as a teaser row at the end of that group.

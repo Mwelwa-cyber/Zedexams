@@ -236,7 +236,55 @@ const paperDoc = (id, data) => ({id, data: () => data});
 // (ESM under src/, CommonJS here). A source added there and forgotten here
 // would silently drop every paper of that source out of the public index, so
 // the copies are asserted against the original rather than trusted.
+
+// A rebuild that read the papers earlier must not overwrite a later one.
+const Module = require("node:module");
+const realLoad = Module._load;
+Module._load = function(request, ...rest) {
+  if (request === "firebase-admin/firestore") {
+    return {FieldValue: {serverTimestamp: () => "now"}, getFirestore: () => null};
+  }
+  if (request.startsWith("firebase-functions/")) {
+    return {onDocumentWritten: (_o, fn) => fn, onSchedule: (_o, fn) => fn};
+  }
+  return realLoad.call(this, request, ...rest);
+};
+const {rebuildPastPapersIndex} = require("./pastPapersIndex");
+Module._load = realLoad;
+
+async function rebuildRaceChecks() {
+  const store = {};
+  const dbWith = (ids, readAt) => {
+    const query = {
+      where: () => query, orderBy: () => query, limit: () => query,
+      get: async () => ({
+        readTime: {toMillis: () => readAt},
+        docs: ids.map((id) => ({id, data: () => ({title: id, status: "published"})})),
+      }),
+    };
+    return {
+      collection: () => query,
+      doc: (path) => ({path}),
+      runTransaction: (fn) => fn({
+        get: async (ref) => ({exists: ref.path in store, data: () => store[ref.path]}),
+        set: (ref, data) => {
+          store[ref.path] = data;
+        },
+      }),
+    };
+  };
+  const listed = () => store["pastPapersIndex/published"].papers.map((p) => p.id).join();
+  store["pastPapersIndex/published"] = {papers: [], count: 0}; // written before builtFrom existed
+  await rebuildPastPapersIndex(dbWith(["one", "two"], 20));
+  ok("a rebuild replaces a list that has no builtFrom", listed() === "one,two");
+  await rebuildPastPapersIndex(dbWith(["one"], 10));
+  ok("a slower rebuild with an older reading does not drop a paper", listed() === "one,two");
+  await rebuildPastPapersIndex(dbWith(["two"], 30));
+  ok("a newer reading does replace it", listed() === "two");
+}
+
 (async () => {
+  await rebuildRaceChecks();
   const open = await readQuizOpen(fakeDb, [
     paperDoc("a", {quizId: "q-on", quizStatus: "attached"}),
     paperDoc("b", {quizId: "q-off"}),

@@ -3,7 +3,6 @@
 // shell reads learnerSettings.personalisation live and applies data-accent /
 // data-card-style / data-nav to the root, so committing here previews instantly.
 
-import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { Panel, Section, Toggle, OptionCards, Note } from '../components/ui'
@@ -18,15 +17,16 @@ import {
 } from '../lib/learnerPrefs'
 
 export default function PersonalisationPanel({ section }) {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile } = useSettingsSave()
   const { theme, setTheme, setThemeMode } = useTheme()
 
-  const ps = normalizePersonalisation(userProfile?.learnerSettings?.personalisation)
+  const ps = normalizePersonalisation(profile?.learnerSettings?.personalisation)
 
   // Merge one personalisation key and persist the whole normalized object.
-  const set = (key, value) =>
-    commit({ 'learnerSettings.personalisation': { ...ps, [key]: value } })
+  const set = (key, value) => {
+    const current = normalizePersonalisation(readProfile().learnerSettings?.personalisation)
+    commit({ 'learnerSettings.personalisation': { ...current, [key]: value } })
+  }
 
   const isDark = theme === 'midnight'
   // A MODE, not a palette — see the note on LearnerHeader's NightToggle.

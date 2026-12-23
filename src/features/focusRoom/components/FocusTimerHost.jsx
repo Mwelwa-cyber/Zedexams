@@ -6,7 +6,7 @@
  * count for today, the study history row and the streak — see
  * lib/focusEffects.js), and shows a small pill with the time left that opens
  * the Focus room. On /focus itself the page shows the clock, so the pill
- * hides. Nothing shows, and nothing is settled, for a signed-out visitor.
+ * hides. The timer is the signed-in account's own. Nothing shows, and nothing is settled, for a signed-out visitor.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -39,7 +39,7 @@ export default function FocusTimerHost() {
 
   // After the cue listener: effects run in order, and the timer's first
   // effect may settle a phase that ended while the app was closed.
-  const timer = useFocusTimer({ enabled: signedIn })
+  const timer = useFocusTimer({ uid: currentUser?.uid || null, enabled: signedIn })
 
   if (!signedIn || onFocus) return null
   const showPill = timer.running

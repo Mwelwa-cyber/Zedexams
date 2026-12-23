@@ -188,13 +188,16 @@ export default function LearnerSchoolCalendarPage() {
                 : ''}
           </p>
         )}
-        {/* The one line that explains the rest of the app. A learner in the
-            August holiday is shown Term 2 topics everywhere, and without this
-            sentence that reads as the app being a term behind. */}
+        {/* The one line that explains the rest of the app. In a holiday Home's
+            subjects count the term about to open (subjectsTermFor) while
+            Holiday revision goes back over the one that closed, and without
+            this sentence the two read as a disagreement. */}
         {view.status === 'ok' && view.phase === 'holiday' && view.termName && (
           <p className="lhx-cal-now-why">
-            Your subjects are still showing <b>{view.termName}</b> work — that is what you were
-            taught last, and the holiday is a good time to go back over it.
+            {view.nextTerm?.termName && (
+              <>Your subjects on Home are set to <b>{view.nextTerm.termName}</b>, ready for when school opens. </>
+            )}
+            Holiday revision goes back over <b>{view.termName}</b>, the work you were taught last.
           </p>
         )}
         {view.status !== 'ok' && (

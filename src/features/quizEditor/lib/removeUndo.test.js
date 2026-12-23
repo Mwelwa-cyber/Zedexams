@@ -11,6 +11,7 @@ import {
   sectionRemoval,
   passageQuestionRemoval,
   describeRemoval,
+  patchPassageQuestion,
   restoreRemoved,
   withoutIds,
 } from './removeUndo.js'
@@ -149,6 +150,36 @@ test('withoutIds takes back only the restored ids', () => {
   assert.deepEqual(withoutIds(['x', 'id-a', 'y', 'id-b'], ['id-a', 'id-b']), ['x', 'y'])
   const queue = ['x']
   assert.equal(withoutIds(queue, []), queue)
+})
+
+test('a card whose Part was deleted meanwhile comes back outside any Part', () => {
+  const card = standalone('a')
+  card.question.partId = 'p2'
+  const step = sectionRemoval([card], 0)
+  assert.equal(restoreRemoved([], [step], [{ id: 'p1' }]).sections[0].question.partId, null)
+  assert.equal(restoreRemoved([], [step], [{ id: 'p2' }]).sections[0].question.partId, 'p2')
+  const story = { ...passage('x', [{ ...q('x1'), partId: 'p2' }]), partId: 'p2' }
+  const back = restoreRemoved([], [sectionRemoval([story], 0)], []).sections[0]
+  assert.equal(back.partId, null)
+  assert.equal(back.passage.questions[0].partId, null)
+  assert.equal(card.question.partId, 'p2')
+})
+
+test('a card removed during an upload does not come back stuck on "uploading"', () => {
+  const card = standalone('a')
+  Object.assign(card.question, { imageUploading: true, imageUploadStep: 'uploading' })
+  const story = passage('x', [{ ...q('x1'), optionImageUploadingIndex: 1 }, q('x2')])
+  const sections = [card, story]
+  const back = restoreRemoved([], [sectionRemoval(sections, 0), sectionRemoval(sections, 1)]).sections
+  assert.equal(back.find(s => s.id === 's-a').question.imageUploading, false)
+  assert.equal(back.find(s => s.id === 'p-x').passage.questions[0].optionImageUploadingIndex, null)
+})
+
+test('a passage question is patched wherever it now sits', () => {
+  const sections = [passage('x', [q('x1')]), passage('y', [q('y1'), q('x2')])]
+  const next = patchPassageQuestion(sections, 'l-x2', () => ({ done: true }))
+  assert.equal(next[0], sections[0])
+  assert.deepEqual(next[1].passage.questions.map(item => item.done), [undefined, true])
 })
 
 test('inputs are not mutated', () => {

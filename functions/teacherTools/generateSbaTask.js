@@ -38,6 +38,7 @@ const {
   buildUserPrompt,
 } = require("./sbaTaskPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {chargeWithLookups, refundOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {
@@ -213,7 +214,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   } else if (inputs.subject === "creative_and_technology_studies" && inputs.component) {
     groundingSubject = ctsComponentToKbSubject(inputs.component);
   }
-  const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await Promise.all([
+  const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await chargeWithLookups({idempotencyKey, uid, tool: "sba_task", refundGeneration}, [
     resolveCbcContext({
       grade: inputs.grade,
       subject: groundingSubject,
@@ -222,8 +223,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
       framework: inputs.framework,
       ownerUid: uid,
     }),
-    assertAndIncrement(uid, "sba_task"),
-  ]);
+  ], assertAndIncrement(uid, "sba_task"));
 
   // Deterministic doc id (= the idempotency key), always. A retry of the SAME
   // logical request re-set()s this exact doc instead of creating a sibling, and
@@ -231,7 +231,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   // that used to sit here is deleted rather than bypassed: a reservation that
   // settles onto an auto-id document cannot be resumed.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "sba_task", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "sba_task",
     inputs,
@@ -250,7 +250,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   const userPrompt = buildUserPrompt({
     gradeLabel,

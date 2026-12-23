@@ -110,6 +110,35 @@ assert(obc.includes('STAGE/TIME') && obc.includes('LEARNING POINT'), 'OBC column
 assert(obc.includes('PRE-REQUISITE') && obc.includes('LESSON LEARNT'), 'OBC field set and footer')
 assert(!obc.includes('ASSESSMENT CRITERIA'), 'no CBC assessment-criteria column')
 
+console.log('\nlesson-plan PDF — older saved plans')
+const v2Html = buildPrintableHtml({
+  schemaVersion: '2.0',
+  header: { topic: 'Fractions' },
+  lessonGoal: 'GOALTEXT',
+  expectedTargetCompetence: 'TARGETTEXT',
+  methodology: { approach: 'APPROACHTEXT', strategies: ['STRATEGYTEXT'] },
+  lessonProgression: Object.fromEntries(
+    ['engagement', 'exploration', 'explanation', 'synthesis', 'evaluation'].map((k) => [k, {
+      durationMinutes: 8, teacherActivities: [`T-${k}`], learnerActivities: [`L-${k}`], assessmentCriteria: [`C-${k}`],
+    }]),
+  ),
+  competenceContinuity: { longTermProjects: ['PROJECTTEXT'] },
+  references: [{ title: 'REFTEXT' }],
+}, 'Lesson Plan')
+for (const s of ['GOALTEXT', 'TARGETTEXT', 'APPROACHTEXT', 'STRATEGYTEXT', 'PROJECTTEXT', 'REFTEXT']) {
+  assert(v2Html.includes(s), `v2 plan prints ${s}`)
+}
+for (const k of ['engagement', 'exploration', 'explanation', 'synthesis', 'evaluation']) {
+  assert(['T', 'L', 'C'].every((c) => v2Html.includes(`${c}-${k}`)), `v2 plan prints the ${k} phase`)
+}
+const v1Html = buildPrintableHtml({
+  header: { topic: 'Sums' },
+  specificOutcomes: ['OUTCOMETEXT'],
+  lessonDevelopment: { development: [{ stepNumber: 1, title: "Learners' work & sums", teacherActivities: ['a'] }] },
+}, 'Lesson Plan')
+assert(v1Html.includes('OUTCOMETEXT') && !v1Html.includes('Lesson Progression (5E)'), 'a v1 plan keeps its own body')
+assert(v1Html.includes('Learners&#39; work &amp; sums'), 'a v1 step title is escaped once, not twice')
+
 if (failures > 0) {
   console.error(`\n${failures} assertion(s) failed.`)
   process.exit(1)

@@ -139,3 +139,33 @@ export function cropRectToPixels(rect, naturalW, naturalH) {
     sh: Math.max(1, Math.min(H - sy, Math.round(r.h * H))),
   }
 }
+
+/**
+ * Where to scroll the zoomed picture for a two-finger gesture: the spot that
+ * was between the fingers when it began stays between them, whether they moved
+ * apart (zoom), together, or across (pan). `origin` is the scroll window's
+ * top-left corner on screen; `ratio` is new zoom / zoom at the start.
+ */
+export function pinchScroll({ startScroll, startMid, mid, origin, ratio }) {
+  const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+  const left = (startScroll.left + startMid.x - origin.left) * r - (mid.x - origin.left)
+  const top = (startScroll.top + startMid.y - origin.top) * r - (mid.y - origin.top)
+  return { left: Math.max(0, left), top: Math.max(0, top) }
+}
+
+/**
+ * How far to scroll while a drag is held within `margin` pixels of an edge of
+ * the scroll window (or past it). Zero away from the edges.
+ */
+export function edgeScrollStep(point, box, { margin = 28, step = 12 } = {}) {
+  if (!box?.width || !box?.height) return { x: 0, y: 0 }
+  const along = (value, start, end) => {
+    if (value < start + margin) return -step
+    if (value > end - margin) return step
+    return 0
+  }
+  return {
+    x: along(point.clientX, box.left, box.left + box.width),
+    y: along(point.clientY, box.top, box.top + box.height),
+  }
+}

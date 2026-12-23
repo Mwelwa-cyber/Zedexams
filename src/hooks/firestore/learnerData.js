@@ -44,7 +44,11 @@ import {
 // `fromCache`: only what is already on this phone, never the network. A cached
 // list can be incomplete, so the caller decides whether it is enough
 // (learnerHome's savedHomeCore). Nothing to find is not an error worth filing.
-export async function getQuizzes(filters = {}, { fromCache = false } = {}) {
+//
+// `throwOnError`: for a page that must tell "the read failed" from "there are
+// none". A failure is reported either way; offline with nothing saved counts as
+// one, because the SDK answers it with an empty list.
+export async function getQuizzes(filters = {}, { fromCache = false, throwOnError = false } = {}) {
   // Build the constraint list fresh per source so the mirror query and the
   // source-of-truth query stay byte-for-byte identical.
   //
@@ -71,14 +75,20 @@ export async function getQuizzes(filters = {}, { fromCache = false } = {}) {
     const snap = await getDocsFromCache(query(collection(db, source), ...constraints()))
     return snap.docs.map(d => coerceQuiz({ id: d.id, ...d.data() })).filter(Boolean)
   }
+  const read = async (source) => {
+    const snap = await getDocs(query(collection(db, source), ...constraints()))
+    if (throwOnError && !snap.docs.length && snap.metadata?.fromCache) {
+      throw Object.assign(new Error('Quizzes could not be read offline'), { code: 'unavailable' })
+    }
+    return snap.docs.map(d => coerceQuiz({ id: d.id, ...d.data() })).filter(Boolean)
+  }
   // Prefer the lightweight mirror once cut over. coerceQuiz still defaults a
   // missing passages[] to [], so a runner that somehow received a summary
   // object would degrade gracefully — but the runner reads quizzes/{id}
   // directly via getQuizById, so it always gets the full doc.
   if (await shouldUseQuizSummaries()) {
     try {
-      const snap = await getDocs(query(collection(db, 'quizSummaries'), ...constraints()))
-      return snap.docs.map(d => coerceQuiz({ id: d.id, ...d.data() })).filter(Boolean)
+      return await read('quizSummaries')
     } catch (e) {
       // Index still building, rules race, etc. — fall through to the full
       // collection so the library is never empty because of the mirror.
@@ -86,14 +96,19 @@ export async function getQuizzes(filters = {}, { fromCache = false } = {}) {
     }
   }
   try {
-    const snap = await getDocs(query(collection(db, 'quizzes'), ...constraints()))
-    return snap.docs.map(d => coerceQuiz({ id: d.id, ...d.data() })).filter(Boolean)
-  } catch (e) { reportRead('getQuizzes', e); return [] }
+    return await read('quizzes')
+  } catch (e) {
+    reportRead('getQuizzes', e)
+    if (throwOnError) throw e
+    return []
+  }
 }
 
 // `preferCache` (learner screens only — see fastRead.js): once the server has
 // taken a few seconds, use the copy already on this phone.
-export async function getQuizById(quizId, { preferCache = false, fromCache = false } = {}) {
+// `strict`: reject when the quiz could not be read. Otherwise null means
+// "missing" and "could not read" alike, which is not enough to act on.
+export async function getQuizById(quizId, { preferCache = false, fromCache = false, strict = false } = {}) {
   try {
     const ref = doc(db, 'quizzes', quizId)
     if (fromCache) {
@@ -102,7 +117,7 @@ export async function getQuizById(quizId, { preferCache = false, fromCache = fal
     }
     const snap = await (preferCache ? getDocPreferCache(ref) : getDoc(ref))
     return snap.exists() ? coerceQuiz({ id: snap.id, ...snap.data() }) : null
-  } catch (e) { reportRead('getQuizById', e); return null }
+  } catch (e) { reportRead('getQuizById', e); if (strict) throw e; return null }
 }
 
 export async function getLessons(filters = {}) {
@@ -117,11 +132,19 @@ export async function getLessons(filters = {}) {
   } catch (e) { reportRead('getLessons', e); return [] }
 }
 
-export async function getLessonById(lessonId) {
+/**
+ * null means the lesson does not exist. A read that FAILED also gives null,
+ * unless the caller asks for `throwOnError` so it can say "try again" instead.
+ */
+export async function getLessonById(lessonId, { throwOnError = false } = {}) {
   try {
     const snap = await getDoc(doc(db, 'lessons', lessonId))
     return snap.exists() ? { id: snap.id, ...snap.data() } : null
-  } catch (e) { reportRead('getLessonById', e); return null }
+  } catch (e) {
+    reportRead('getLessonById', e)
+    if (throwOnError) throw e
+    return null
+  }
 }
 
 /**
@@ -134,6 +157,18 @@ export async function getLessonById(lessonId) {
 export const RESULT_ACK_WAIT_MS = 3000
 
 /**
+ * Firestore refuses `undefined` anywhere in a document. In a list it becomes
+ * null, so later rows keep their place; on an object the key is left out.
+ */
+function withoutUndefined(value) {
+  if (Array.isArray(value)) return Array.from(value, (v) => (v === undefined ? null : withoutUndefined(v)))
+  if (value === null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return value
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => [k, withoutUndefined(v)]),
+  )
+}
+
+/**
  * Save a finished quiz and return its id — quickly, whatever the network.
  *
  * The id is chosen on the phone (`doc(collection(...))`), so the result page
@@ -144,13 +179,22 @@ export const RESULT_ACK_WAIT_MS = 3000
  * then shows "Failed to save" and lets the learner retry, as before). A slow
  * or absent acknowledgement is not a failure: see RESULT_ACK_WAIT_MS.
  */
-export async function saveResult(data, { ackWaitMs = RESULT_ACK_WAIT_MS } = {}) {
+export async function saveResult(rawData, { ackWaitMs = RESULT_ACK_WAIT_MS } = {}) {
   const ref = doc(collection(db, 'results'))
+  const data = withoutUndefined(rawData)
   const uid = data?.userId
   // The copy goes in BEFORE the write starts, so there is no moment when the
   // result exists only in memory.
   addToOutbox(uid, ref.id, data)
-  const write = setDoc(ref, { ...data, completedAt: serverTimestamp() })
+  let write
+  try {
+    write = setDoc(ref, { ...data, completedAt: serverTimestamp() })
+  } catch (e) {
+    // The SDK throws straight away on data it cannot store. Nothing was sent,
+    // and a copy left behind would be re-sent as an extra result.
+    removeFromOutbox(uid, ref.id)
+    throw e
+  }
   write
     .then(
       () => removeFromOutbox(uid, ref.id),
@@ -239,12 +283,13 @@ export async function drainResultOutbox(uid) {
   return { resent, confirmed }
 }
 
-export async function getResultById(resultId, { preferCache = false } = {}) {
+// `strict` as in getQuizById.
+export async function getResultById(resultId, { preferCache = false, strict = false } = {}) {
   try {
     const ref = doc(db, 'results', resultId)
     const snap = await (preferCache ? getDocPreferCache(ref) : getDoc(ref))
     return snap.exists() ? coerceResult({ id: snap.id, ...snap.data() }) : null
-  } catch (e) { reportRead('getResultById', e); return null }
+  } catch (e) { reportRead('getResultById', e); if (strict) throw e; return null }
 }
 
 export async function getUserResults(userId, limitCount = 20, { fromCache = false } = {}) {

@@ -34,6 +34,12 @@ describe('slideToSpeechText', () => {
     ).toBe('Try it. Solve 2 + 2. Add the numbers.')
   })
 
+  it('keeps a question slide’s explanation back until the answer is shown', () => {
+    const slide = { type: 'question', prompt: 'Why does the chest expand?', explanation: 'The lungs fill with air' }
+    expect(slideToSpeechText(slide)).toBe('Why does the chest expand?')
+    expect(slideToSpeechText(slide, { showAnswer: true })).toBe('Why does the chest expand? The lungs fill with air.')
+  })
+
   it('returns an empty string when the slide has no readable text', () => {
     expect(slideToSpeechText({ type: 'image', imageUrl: 'x.png' })).toBe('')
   })

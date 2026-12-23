@@ -114,6 +114,11 @@ eq(
   'My Test Paper.docx',
   'custom title with no grade uses the title directly',
 )
+eq(
+  buildDownloadName({ docType: 'Notes', grade: 'G8', topic: "newton's laws (part one)" }),
+  "Grade 8 Notes - Newton's Laws (Part One).docx",
+  'an apostrophe does not start a new word',
+)
 
 if (failed > 0) {
   console.error(`\n${failed} test(s) failed, ${passed} passed.`)

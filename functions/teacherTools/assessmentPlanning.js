@@ -131,6 +131,7 @@ function buildBlueprintForRequest({
     band,
     paperStructure,
     outcomesByTopic: coverage.outcomesByTopic || {},
+    subtopicsByTopic: coverage.subtopicsByTopic || {},
     competencies: coverage.competencies || [],
     difficultyMix: inputs.difficultyMix || null,
   });

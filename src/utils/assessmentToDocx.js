@@ -2192,6 +2192,11 @@ async function renderQuestion(b, stats = null) {
           } else if (media?.imageUrl) {
             const run = await loadImageRun(media.imageUrl, { width: 140, height: 140, alt: media.alt || '' })
             if (run) cellChildren.push(centeredPara([run]))
+            else {
+              const label = `option ${SECTION_LETTERS[i]}${b.number != null ? ` of question ${b.number}` : ''}`
+              recordImageFailure(stats, label)
+              cellChildren.push(imageFallbackBlock(label))
+            }
           }
           const isCorrect = b.showAnswer && Number(b.correctAnswer) === i
           const labelOpts = { bold: true, size: 20, color: isCorrect ? '047857' : undefined }
@@ -2246,6 +2251,10 @@ async function renderQuestion(b, stats = null) {
           if (run) {
             runs.push(run)
             runs.push(runText('  ', { size: 20 }))
+          } else {
+            const label = `option ${SECTION_LETTERS[i]}${b.number != null ? ` of question ${b.number}` : ''}`
+            recordImageFailure(stats, label)
+            runs.push(runText('⚠ figure missing ', { bold: true, size: 18, color: 'B91C1C' }))
           }
         }
         runs.push(...optionRuns(optNodes[i] || optsHtml[i], runOpts, optsPlain[i] ?? b.options[i] ?? ''))

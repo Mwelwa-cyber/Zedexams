@@ -16,7 +16,8 @@
  * surface the same way a reload would.
  *
  * Role-aware:
- *   - Learners see Dashboard / Quizzes / Lessons / Games tours.
+ *   - Learners see Quizzes / Games tours. (The Dashboard and Lessons
+ *     tours went with the pages that mounted them.)
  *   - Teachers / admins see the Teacher tour.
  *   - Everyone with a Capacitor wrapper still sees their relevant
  *     tours — localStorage is the same surface there.
@@ -24,16 +25,9 @@
 
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import { isSuperAdmin } from '../../utils/permissions'
 
 const LEARNER_TOURS = [
-  {
-    id: 'dashboard',
-    title: 'Dashboard tour',
-    description: 'Pick your grade, take quizzes, change theme, earn badges.',
-    storageKey: 'examprep:onboarded',
-    path: '/dashboard',
-    icon: '🎓',
-  },
   {
     id: 'quizzes',
     title: 'Quizzes tour',
@@ -41,14 +35,6 @@ const LEARNER_TOURS = [
     storageKey: 'zedexams:quizzes-onboarded',
     path: '/quizzes/all',
     icon: '✏️',
-  },
-  {
-    id: 'lessons',
-    title: 'Lessons tour',
-    description: 'How to read teacher notes and what unlocks with Premium.',
-    storageKey: 'zedexams:lessons-onboarded',
-    path: '/lessons',
-    icon: '📖',
   },
   {
     id: 'games',
@@ -64,9 +50,10 @@ const TEACHER_TOURS = [
   {
     id: 'teacher',
     title: 'Teacher dashboard tour',
-    description: 'AI generators, classes, learner analytics — the four-step intro.',
-    storageKey: 'zedexams:teacher-onboarded',
-    path: '/teacher',
+    description: 'A short walk around the teacher dashboard.',
+    // The dashboard replays its tour from the link itself (onboardingTourCore),
+    // so there is no seen-flag to clear here.
+    path: '/teacher?tour=1',
     icon: '🧑‍🏫',
   },
 ]
@@ -102,14 +89,14 @@ export default function ReplayTourCard() {
   const role = userProfile?.role
 
   // Pick the relevant tour list per role. Admins get teacher tours
-  // since they have a teacher-style operating surface too. Mixed-role
-  // accounts are rare; keeping it simple beats trying to be clever.
-  const tours = role === 'teacher' || role === 'admin'
+  // since they have a teacher-style operating surface too — 'superAdmin'
+  // included, which is the same thing as 'admin' everywhere else.
+  const tours = role === 'teacher' || isSuperAdmin(userProfile)
     ? TEACHER_TOURS
     : LEARNER_TOURS
 
   function handleReplay(tour) {
-    clearTourKey(tour.storageKey)
+    if (tour.storageKey) clearTourKey(tour.storageKey)
     navigate(tour.path)
   }
 

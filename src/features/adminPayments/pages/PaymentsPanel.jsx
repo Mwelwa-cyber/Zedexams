@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
-import { PLANS, PAYMENT_DETAILS, hasPremiumAccess, daysUntilExpiry } from '../../../engines/payment-engine/subscriptionConfig'
+import { PLANS, hasPremiumAccess, daysUntilExpiry } from '../../../engines/payment-engine/subscriptionConfig'
+import { resolveTermEnd } from '../../../engines/payment-engine/subscriptionUpgrade'
 import { resendInvoiceEmail } from '../../../utils/invoices'
 import { sendActivationConfirmation, sendExpiryReminders } from '../lib/whatsapp'
+import { customerWhatsAppUrl } from '../lib/whatsappLink'
 import { adminSetUserRole } from '../../../utils/adminUsersService'
 import {
   adminConfirmPayment,
@@ -27,6 +29,19 @@ const GRANT_PLAN_IDS = [
   'full_platform_termly',
   'single_subject_monthly',
 ]
+
+// Only these open the teacher studios. A learner plan on a teacher account sets
+// the premium flags but no teacherPlan, so the teacher would stay on Free.
+const TEACHER_PLAN_IDS = ['pro_monthly', 'pro_yearly', 'max_monthly', 'max_yearly']
+const TEACHER_PLAN_MESSAGE = 'This is a teacher account. Choose a Teacher Pro or Max plan first.'
+
+function needsTeacherPlan(user, planId) {
+  return user?.role === 'teacher' && !PLANS[planId]?.tier
+}
+
+// The reads on this page say so when they fail, rather than returning "none".
+const STRICT_READ = { throwOnError: true }
+const PAGE_LIMIT = 200
 
 const statusColors = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -57,13 +72,19 @@ export default function PaymentsPanel() {
     getPendingPayments, getAllPayments, confirmPayment, rejectPayment,
     grantPremium, revokePremium, getAllUsers,
     grantAccessByEmail, getTodayPaymentStats, getActivePremiumCount,
-    getRecentConfirmedPayments, findUserByEmail, getMyPayments,
+    getRecentConfirmedPayments, getTodayConfirmedPayments, findUserByEmail, getMyPayments,
   } = useFirestore()
 
   const [tab, setTab] = useState('grant')
   const [payments, setPayments] = useState([])
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  // The tab on screen and the newest request, so a slow answer for a tab the
+  // admin has left cannot replace the list they are looking at.
+  const tabRef = useRef(tab)
+  const loadRef = useRef(0)
+  const latestLoadRef = useRef(null)
   const [actionId, setActionId] = useState(null)
   const [toast, setToast] = useState(null)
   // One shared ConfirmDialog serves every confirm flow on this panel —
@@ -84,7 +105,7 @@ export default function PaymentsPanel() {
   const [grantProductDays, setGrantProductDays] = useState(PLANS[GRANT_PLAN_IDS[0]]?.durationDays ?? 30)
   const [grantPaymentRef, setGrantPaymentRef] = useState('')
   const [grantSubmitting, setGrantSubmitting] = useState(false)
-  const [grantStats, setGrantStats] = useState({ revenue: 0, activations: 0, activeUsers: 0 })
+  const [grantStats, setGrantStats] = useState(null) // null until read
   const [recentActivations, setRecentActivations] = useState([])
   const [lastGrant, setLastGrant] = useState(null)
   const [remindersRunning, setRemindersRunning] = useState(false)
@@ -93,34 +114,57 @@ export default function PaymentsPanel() {
   // doesn't fire a Firestore query.
   const [lookupResult, setLookupResult] = useState(null) // { user, lastPayment } | { notFound: true } | null
   const [lookupLoading, setLookupLoading] = useState(false)
+  // The number the lookup filled in, so changing the email can take it back
+  // out. A number the admin typed is never touched.
+  const autoPhoneRef = useRef('')
+  const [exporting, setExporting] = useState(false)
 
   function show(msg) { setToast(msg); setTimeout(() => setToast(null), 3500) }
 
   const loadGrantTab = useCallback(async () => {
     const [stats, activeUsers, recent] = await Promise.all([
-      getTodayPaymentStats(),
-      getActivePremiumCount(),
-      getRecentConfirmedPayments(10),
+      getTodayPaymentStats(STRICT_READ),
+      getActivePremiumCount(STRICT_READ),
+      getRecentConfirmedPayments(10, STRICT_READ),
     ])
-    setGrantStats({ ...stats, activeUsers })
-    setRecentActivations(recent)
+    return () => {
+      setGrantStats({ ...stats, activeUsers })
+      setRecentActivations(recent)
+    }
   }, [getTodayPaymentStats, getActivePremiumCount, getRecentConfirmedPayments])
 
   const load = useCallback(async () => {
+    // An action started on another tab finished after the admin left it: refresh
+    // the tab on screen, whose list may still show the row as it was.
+    if (tabRef.current !== tab) return latestLoadRef.current?.()
+    const request = ++loadRef.current
     setLoading(true)
-    if (tab === 'grant') {
-      await loadGrantTab()
-    } else if (tab === 'pending' || tab === 'all') {
-      const p = await (tab === 'pending' ? getPendingPayments() : getAllPayments())
-      setPayments(p)
-    } else if (tab === 'users') {
-      const u = await getAllUsers()
-      setUsers(u)
-    }
+    setLoadFailed(false)
+    let apply = () => {}
+    let failed = false
+    try {
+      if (tab === 'grant') {
+        apply = await loadGrantTab()
+      } else if (tab === 'pending' || tab === 'all') {
+        const p = await (tab === 'pending' ? getPendingPayments : getAllPayments)(PAGE_LIMIT, STRICT_READ)
+        apply = () => setPayments(p)
+      } else if (tab === 'users') {
+        const u = await getAllUsers(PAGE_LIMIT, STRICT_READ)
+        apply = () => setUsers(u)
+      }
+    } catch { failed = true }
+    if (loadRef.current !== request) return
+    if (failed) setLoadFailed(true)
+    else apply()
     setLoading(false)
   }, [tab, loadGrantTab, getAllPayments, getAllUsers, getPendingPayments])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    tabRef.current = tab
+    latestLoadRef.current = load
+    load()
+    return () => { loadRef.current += 1 }
+  }, [tab, load])
 
   // Debounced email → user lookup. Pre-fills phone + shows current
   // subscription state inline. Falls through silently if the field is
@@ -152,15 +196,21 @@ export default function PaymentsPanel() {
       // the admin hasn't already typed one. Saves the WhatsApp-number
       // lookup step entirely for repeat customers.
       const onFile = user.subscriptionPhoneNumber || ''
-      if (onFile && !grantPhone.trim()) setGrantPhone(onFile)
+      if (onFile) {
+        autoPhoneRef.current = onFile
+        setGrantPhone((typed) => (typed.trim() ? typed : onFile))
+      }
     }, 400)
     return () => { cancelled = true; clearTimeout(handle) }
-    // grantPhone deliberately omitted: we read it inside the effect to
-    // decide whether to auto-fill, but re-running on every phone
-    // keystroke would re-fire the Firestore lookup. ESLint can't model
-    // this nuance cleanly — the manual dep list is correct.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grantEmail, findUserByEmail, getMyPayments])
+
+  function handleGrantEmailChange(value) {
+    setGrantEmail(value)
+    // A filled-in number belongs to the previous customer.
+    const filled = autoPhoneRef.current
+    autoPhoneRef.current = ''
+    if (filled) setGrantPhone((phone) => (phone === filled ? '' : phone))
+  }
 
   async function handleGrantAccess(e) {
     e.preventDefault()
@@ -223,7 +273,7 @@ export default function PaymentsPanel() {
       setGrantEmail('')
       setGrantPhone('')
       setGrantPaymentRef('')
-      loadGrantTab()
+      load()
     } catch (err) {
       show('❌ ' + err.message)
     }
@@ -239,9 +289,7 @@ export default function PaymentsPanel() {
 
   function handleOpenWhatsApp() {
     if (!lastGrant) return
-    const number = PAYMENT_DETAILS.contact.whatsapp.replace(/[^\d]/g, '')
-    const url = `https://wa.me/${number}?text=${encodeURIComponent(lastGrant.confirmText)}`
-    window.open(url, '_blank', 'noopener,noreferrer')
+    window.open(customerWhatsAppUrl(lastGrant.phone, lastGrant.confirmText), '_blank', 'noopener,noreferrer')
   }
 
   function handleSendReminders() {
@@ -270,16 +318,18 @@ export default function PaymentsPanel() {
     setRemindersRunning(false)
   }
 
-  function handleExportTodayCsv() {
-    if (!recentActivations.length) {
-      show('No activations to export yet.')
+  async function handleExportTodayCsv() {
+    if (exporting) return
+    setExporting(true)
+    let todaysRows
+    try {
+      todaysRows = await getTodayConfirmedPayments()
+    } catch {
+      show("❌ Could not load today's sales. Nothing was exported.")
       return
+    } finally {
+      setExporting(false)
     }
-    const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0)
-    const todaysRows = recentActivations.filter((p) => {
-      const dt = p.confirmedAt?.toDate?.() ?? (p.confirmedAt ? new Date(p.confirmedAt) : null)
-      return dt && dt >= startOfToday
-    })
     if (!todaysRows.length) {
       show('No activations today yet.')
       return
@@ -319,7 +369,7 @@ export default function PaymentsPanel() {
       // The server refuses to activate a payment twice (double-click, or a
       // payment Lenco already settled) and says so rather than re-running it.
       if (res?.data?.alreadyConfirmed) show(`Already confirmed — ${p.displayName} was not charged or activated again.`)
-      else show(`✅ Activated ${plan?.name} for ${p.displayName}`)
+      else show(`✅ Activated ${plan?.name || p.planName || planId} for ${p.displayName}`)
       load()
     } catch (e) { show('❌ ' + e.message) }
     setActionId(null)
@@ -407,6 +457,7 @@ export default function PaymentsPanel() {
     try {
       const days = (+grantDays) || PLANS[grantPlan]?.durationDays || 30
       const uid = grantUid.trim()
+      if (needsTeacherPlan(users.find((u) => u.id === uid), grantPlan)) throw new Error(TEACHER_PLAN_MESSAGE)
       await adminGrantPremium(
         { uid, planId: grantPlan, durationDays: days },
         () => grantPremium(uid, grantPlan, days, currentUser.uid),
@@ -421,6 +472,7 @@ export default function PaymentsPanel() {
   // Per-row grant: uses the currently selected plan + days from the form
   // so admins don't have to copy a 28-char Firestore UID into the input.
   async function handleRowGrant(u) {
+    if (needsTeacherPlan(u, grantPlan)) { show(`❌ ${TEACHER_PLAN_MESSAGE}`); return }
     setRowActionUid(u.id)
     try {
       const days = (+grantDays) || PLANS[grantPlan]?.durationDays || 30
@@ -429,8 +481,13 @@ export default function PaymentsPanel() {
         () => grantPremium(u.id, grantPlan, days, currentUser.uid),
       )
       const planName = PLANS[grantPlan]?.name ?? grantPlan
+      // The same end date the grant itself writes: days already held are kept,
+      // and a lifetime account stays without one.
+      const lifetime = u.subscriptionLifetime === true && !u.subscriptionExpiry
+      const expiry = lifetime ? null : resolveTermEnd({ user: u, planId: grantPlan, days })
+      const tier = PLANS[grantPlan]?.tier
       setUsers(list => list.map(x => x.id === u.id
-        ? { ...x, premium: true, isPremium: true, paymentStatus: 'active', subscriptionStatus: 'active', subscriptionPlan: grantPlan }
+        ? { ...x, premium: true, isPremium: true, paymentStatus: 'active', subscriptionStatus: 'active', subscriptionPlan: grantPlan, subscriptionExpiry: expiry, ...(tier ? { teacherPlan: tier, teacherPlanExpiresAt: expiry } : {}) }
         : x))
       show(`⭐ Granted ${planName} to ${u.displayName || u.id.slice(0, 10)}`)
     } catch (e) { show('❌ ' + e.message) }
@@ -452,7 +509,7 @@ export default function PaymentsPanel() {
     try {
       await adminRevokePremium({ uid: u.id }, () => revokePremium(u.id))
       setUsers(list => list.map(x => x.id === u.id
-        ? { ...x, premium: false, isPremium: false, paymentStatus: 'inactive', subscriptionStatus: 'inactive', subscriptionPlan: 'free' }
+        ? { ...x, premium: false, isPremium: false, paymentStatus: 'inactive', subscriptionStatus: 'inactive', subscriptionPlan: 'free', subscriptionExpiry: null, subscriptionLifetime: false, teacherPlan: null, teacherPlanExpiresAt: null }
         : x))
       show('Premium revoked.')
     } catch (e) { show('❌ ' + e.message) }
@@ -491,6 +548,15 @@ export default function PaymentsPanel() {
         ))}
       </div>
 
+      {loadFailed && !loading && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center justify-between gap-3 flex-wrap" role="alert">
+          <p className="text-sm font-bold text-red-800">
+            {tab === 'users' ? 'Could not load users.' : 'Could not load payments.'} Check your connection and try again.
+          </p>
+          <Button variant="secondary" size="sm" onClick={load}>Try again</Button>
+        </div>
+      )}
+
       {tab === 'grant' && (
         <div className="space-y-4">
           {/* 7-day revenue trend — visual cue when daily volume is
@@ -501,15 +567,15 @@ export default function PaymentsPanel() {
           {/* Stats row */}
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-white rounded-2xl shadow-sm border theme-border p-4 text-center">
-              <div className="text-2xl font-black text-[#B8860B]">K{grantStats.revenue.toLocaleString()}</div>
+              <div className="text-2xl font-black text-[#B8860B]">{grantStats ? `K${grantStats.revenue.toLocaleString()}` : '—'}</div>
               <div className="text-xs uppercase tracking-wider text-gray-500 mt-1 font-bold">Today</div>
             </div>
             <div className="bg-white rounded-2xl shadow-sm border theme-border p-4 text-center">
-              <div className="text-2xl font-black text-gray-800">{grantStats.activations}</div>
+              <div className="text-2xl font-black text-gray-800">{grantStats ? grantStats.activations : '—'}</div>
               <div className="text-xs uppercase tracking-wider text-gray-500 mt-1 font-bold">Activations</div>
             </div>
             <div className="bg-white rounded-2xl shadow-sm border theme-border p-4 text-center">
-              <div className="text-2xl font-black text-gray-800">{grantStats.activeUsers}</div>
+              <div className="text-2xl font-black text-gray-800">{grantStats ? grantStats.activeUsers : '—'}</div>
               <div className="text-xs uppercase tracking-wider text-gray-500 mt-1 font-bold">Active users</div>
             </div>
           </div>
@@ -529,7 +595,7 @@ export default function PaymentsPanel() {
                   <input
                     type="email"
                     value={grantEmail}
-                    onChange={(e) => setGrantEmail(e.target.value)}
+                    onChange={(e) => handleGrantEmailChange(e.target.value)}
                     required
                     placeholder="parent.mwape@gmail.com"
                     className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:border-green-500 focus:outline-none"
@@ -602,11 +668,19 @@ export default function PaymentsPanel() {
                     {isPrem && daysLeft != null && daysLeft > 0 && (() => {
                       const planForGrant = PLANS[grantProductId]
                       const addDays = +grantProductDays || planForGrant?.durationDays || 30
-                      const totalDays = daysLeft + addDays
+                      // The rule the grant itself uses. A different teacher tier
+                      // carries the unused days over at their value, so the total
+                      // can be less (or more) than the two numbers added.
+                      const end = resolveTermEnd({ user: u, planId: grantProductId, days: addDays })
+                      const totalDays = Math.ceil((end - new Date()) / 86400000)
+                      const straightAdd = Math.abs(totalDays - (daysLeft + addDays)) <= 1
                       return (
                         <p className="text-xs text-blue-700 mt-2 leading-snug">
                           ℹ Customer has {daysLeft} day{daysLeft === 1 ? '' : 's'} left.
-                          Granting adds {addDays} day{addDays === 1 ? '' : 's'} on top — new expiry in <strong>{totalDays} days</strong>.
+                          {straightAdd
+                            ? `Granting adds ${addDays} day${addDays === 1 ? '' : 's'} on top`
+                            : `This is a different plan level: they get ${addDays} new day${addDays === 1 ? '' : 's'}, and the days left carry over by price`}
+                          {' '}— new expiry in <strong>{totalDays} days</strong>.
                         </p>
                       )
                     })()}
@@ -628,10 +702,14 @@ export default function PaymentsPanel() {
                     }}
                     className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:border-green-500 focus:outline-none"
                   >
-                    {GRANT_PLAN_IDS.map((pid) => (
-                      <option key={pid} value={pid}>
-                        {PLANS[pid].name} · K{PLANS[pid].priceZMW}
-                      </option>
+                    {[['Learner plans', GRANT_PLAN_IDS], ['Teacher plans', TEACHER_PLAN_IDS]].map(([label, ids]) => (
+                      <optgroup key={label} label={label}>
+                        {ids.map((pid) => (
+                          <option key={pid} value={pid}>
+                            {PLANS[pid].name} · K{PLANS[pid].priceZMW}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </div>
@@ -660,6 +738,9 @@ export default function PaymentsPanel() {
                   className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:border-green-500 focus:outline-none"
                 />
               </div>
+              {needsTeacherPlan(lookupResult?.user, grantProductId) && (
+                <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">{TEACHER_PLAN_MESSAGE}</p>
+              )}
               <Button type="submit" variant="primary" size="lg" fullWidth loading={grantSubmitting}>
                 {grantSubmitting ? 'Granting…' : 'Grant access'}
               </Button>
@@ -726,7 +807,7 @@ export default function PaymentsPanel() {
                 Recent activations
               </h3>
               <div className="flex gap-2 flex-wrap">
-                <Button variant="secondary" size="sm" onClick={handleExportTodayCsv}>
+                <Button variant="secondary" size="sm" loading={exporting} onClick={handleExportTodayCsv}>
                   ⬇ Export today's sales
                 </Button>
                 <Button variant="secondary" size="sm" loading={remindersRunning} onClick={handleSendReminders}>
@@ -736,7 +817,7 @@ export default function PaymentsPanel() {
             </div>
             {loading ? (
               <div className="space-y-2">{[1, 2, 3].map((i) => <Skeleton key={i} height={40} />)}</div>
-            ) : recentActivations.length === 0 ? (
+            ) : loadFailed && recentActivations.length === 0 ? null : recentActivations.length === 0 ? (
               <p className="text-center text-gray-400 py-8 text-sm">No activations yet.</p>
             ) : (
               <div className="overflow-x-auto">
@@ -772,6 +853,7 @@ export default function PaymentsPanel() {
 
       {(tab === 'pending' || tab === 'all') && (
         loading ? <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} height={96} className="!rounded-2xl" />)}</div>
+        : loadFailed ? null
         : payments.length === 0 ? <div className="text-center py-12 text-gray-400"><div className="text-5xl mb-3">🎉</div><p className="font-bold">No payments</p></div>
         : <div className="space-y-3">
           {payments.map(p => (
@@ -780,7 +862,7 @@ export default function PaymentsPanel() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="font-black text-gray-800 break-words min-w-0">{p.displayName || '—'}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${statusColors[p.status] || statusColors.pending}`}>{statusIcons[p.status] || '⏳'} {p.status}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${statusColors[p.status] || statusColors.pending}`}>{statusIcons[p.status] || '⏳'} {p.status === 'amount_mismatch' ? 'wrong amount' : p.status}</span>
                     <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold">{PLANS[p.planId ?? p.plan]?.name ?? p.planId ?? p.plan} K{p.amountZMW}</span>
                   </div>
                   <p className="text-sm text-gray-500">{p.email}</p>
@@ -789,8 +871,13 @@ export default function PaymentsPanel() {
                   )}
                   <p className="text-xs text-gray-400 mt-1">Submitted: {fmtDate(p.createdAt)}</p>
                   {p.reason && <p className="text-xs text-red-500 mt-1">{p.reason}</p>}
+                  {p.status === 'amount_mismatch' && (
+                    <p className="text-xs font-bold text-red-600 mt-1">
+                      The amount or currency Lenco collected does not match the price (collected {p.collectedAmount ?? 'unknown'}, price K{p.amountZMW}). Access is off. Check it in Lenco before you confirm.
+                    </p>
+                  )}
                 </div>
-                {p.status === 'pending' && (
+                {(p.status === 'pending' || p.status === 'amount_mismatch') && (
                   <div className="flex gap-2 flex-shrink-0">
                     <Button variant="primary" size="sm" disabled={actionId === p.id} onClick={() => handleConfirm(p)}>✅ Confirm</Button>
                     <Button variant="danger" size="sm" disabled={actionId === p.id} onClick={() => handleReject(p)}>❌ Reject</Button>
@@ -821,9 +908,14 @@ export default function PaymentsPanel() {
             <form onSubmit={handleGrant} className="flex flex-wrap gap-3 items-end">
               <input value={grantUid} onChange={e => setGrantUid(e.target.value)} placeholder="User ID"
                 className="flex-1 min-w-[140px] border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none" />
-              <select value={grantPlan} onChange={e => { setGrantPlan(e.target.value); setGrantDays(PLANS[e.target.value]?.durationDays ?? 30) }}
+              <select aria-label="Plan to grant" value={grantPlan} onChange={e => { setGrantPlan(e.target.value); setGrantDays(PLANS[e.target.value]?.durationDays ?? 30) }}
                 className="border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none">
-                {['weekly', 'monthly'].map(p => <option key={p} value={p}>{PLANS[p].name}</option>)}
+                <optgroup label="Learner plans">
+                  {['weekly', 'monthly'].map(p => <option key={p} value={p}>{PLANS[p].name}</option>)}
+                </optgroup>
+                <optgroup label="Teacher plans">
+                  {TEACHER_PLAN_IDS.map(p => <option key={p} value={p}>{PLANS[p].name}</option>)}
+                </optgroup>
               </select>
               <input type="number" value={grantDays} onChange={e => setGrantDays(e.target.value)}
                 className="w-20 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none" />
@@ -834,6 +926,7 @@ export default function PaymentsPanel() {
           </div>
 
           {loading ? <div className="space-y-2">{[1, 2, 3].map(i => <Skeleton key={i} height={56} />)}</div>
+          : loadFailed ? null
           : <div className="overflow-x-auto rounded-2xl border border-gray-200">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b border-gray-200">

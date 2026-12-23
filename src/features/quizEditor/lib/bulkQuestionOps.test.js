@@ -179,4 +179,30 @@ test('image overflow past the 6-image cap becomes a note, not a silent drop', ()
   assert.ok(result.notes.some(note => /image cap/.test(note)))
 })
 
+test('a merged figure still waiting to upload keeps its upload id', () => {
+  const result = mergeStandaloneSections([
+    section('a', { text: 'x', marks: 1 }),
+    section('b', { text: 'y', marks: 1, imageUrl: 'blob:b', imageAssetId: 'asset-b' }),
+  ], ['a', 'b'])
+  assert.equal(result.sections[0].question.images[0].imageAssetId, 'asset-b')
+  assert.equal(result.sections[0].contentRevision, 1, 'the open card is rebuilt with the merged text')
+})
+
+test('a library diagram moves to the kept question, or is named in a note', () => {
+  const shape = (key) => ({ libraryKey: key, params: {} })
+  const moved = mergeStandaloneSections([
+    section('a', { text: 'x', marks: 1 }),
+    section('b', { text: 'y', marks: 1, imageDiagram: shape('triangle') }),
+    section('c', { text: 'z', marks: 1, imageDiagram: shape('circle') }),
+  ], ['a', 'b', 'c'])
+  assert.equal(moved.sections[0].question.imageDiagram.libraryKey, 'triangle')
+  assert.ok(moved.notes.some(note => /1 library diagram/.test(note)))
+  const noRoom = mergeStandaloneSections([
+    section('a', { text: 'x', marks: 1, imageUrl: 'https://x/1.png' }),
+    section('b', { text: 'y', marks: 1, imageDiagram: shape('triangle') }),
+  ], ['a', 'b'])
+  assert.ok(!noRoom.sections[0].question.imageDiagram)
+  assert.ok(noRoom.notes.some(note => /1 library diagram/.test(note)))
+})
+
 console.log(`\n${passed} tests passed`)

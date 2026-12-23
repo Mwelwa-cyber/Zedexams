@@ -55,6 +55,8 @@ export default function FlashcardsView({ flashcards, masteredCards, onStudy }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {cards.map((card, i) => {
           const isMastered = masteredCards?.has(i)
+          // The cards are paper: light in every theme. So their text is fixed
+          // ink, not theme or slate classes, which turn light in Night.
           return (
             <button
               key={i}
@@ -70,25 +72,25 @@ export default function FlashcardsView({ flashcards, masteredCards, onStudy }) {
               }
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-black uppercase tracking-wide text-slate-500">
+                <span className="text-[10px] font-black uppercase tracking-wide text-[#475569]">
                   Card {i + 1} · {card.category}
                 </span>
                 {isMastered ? (
-                  <span className="text-[10px] font-bold text-emerald-600">✓ mastered</span>
+                  <span className="text-[10px] font-bold text-[#047857]">✓ mastered</span>
                 ) : (
-                  <span className="text-[10px] text-slate-500">click to flip</span>
+                  <span className="text-[10px] text-[#475569]">click to flip</span>
                 )}
               </div>
               {!flipped[i] ? (
-                <p className="theme-text font-bold">{renderText(card.front)}</p>
+                <p className="text-[#0f172a] font-bold">{renderText(card.front)}</p>
               ) : (
                 <div>
-                  <p className="theme-text text-sm">{renderText(card.back)}</p>
+                  <p className="text-[#0f172a] text-sm">{renderText(card.back)}</p>
                   {card.example && (
-                    <p className="text-xs text-slate-600 italic mt-2">e.g. {renderText(card.example)}</p>
+                    <p className="text-xs text-[#475569] italic mt-2">e.g. {renderText(card.example)}</p>
                   )}
                   {card.hint && (
-                    <p className="text-xs text-slate-600 italic mt-1">💡 {renderText(card.hint)}</p>
+                    <p className="text-xs text-[#475569] italic mt-1">💡 {renderText(card.hint)}</p>
                   )}
                 </div>
               )}

@@ -4,7 +4,7 @@
  * Run: npm run test:note-import  (also via npm run test:all)
  */
 const {
-  buildNoteStructureMessages, parseStructuredNote,
+  buildNoteStructureMessages, splitDocumentText, parseStructuredNote,
 } = require('./noteStructurePrompt')
 
 let pass = 0, fail = 0
@@ -46,6 +46,38 @@ test('parseStructuredNote throws on unparseable input', () => {
   let threw = false
   try { parseStructuredNote('not json at all {{{') } catch { threw = true }
   assert(threw, 'expected a throw on garbage input')
+})
+
+test('a reply cut off mid-block keeps every finished block and says so', () => {
+  const full = JSON.stringify({ blocks: [
+    { type: 'heading', level: 2, text: 'Cells' },
+    { type: 'keyterms', rows: [{ term: 'Cell', def: 'a "small" unit {of} life' }] },
+    { type: 'paragraph', text: 'the last one' },
+  ], warnings: [] })
+  for (const cut of [full.length - 25, full.length - 45]) {
+    const out = parseStructuredNote(full.slice(0, cut))
+    assert(out.truncated === true, 'should be marked truncated')
+    assert(out.blocks.length === 2 && out.blocks[1].rows.length === 1, `kept ${out.blocks.length} blocks`)
+  }
+  assert(parseStructuredNote('```json\n' + full.slice(0, full.length - 25)).blocks.length === 2, 'unclosed fence')
+  assert(parseStructuredNote(full).truncated === false, 'a whole reply is not truncated')
+})
+
+test('a long document is split without losing a word or cutting an image marker', () => {
+  const paras = Array.from({ length: 700 }, (_, i) => `Paragraph ${i} ${'word '.repeat(18)}[[IMAGE:img-${i}]]`)
+  const doc = paras.join('\n\n')
+  assert(doc.length > 60000, 'fixture should pass the old 60,000 cut')
+  const parts = splitDocumentText(doc)
+  assert(parts.length > 1 && parts.every(p => p.length <= 15000), 'parts too long')
+  assert(parts.join('\n\n') === doc, 'text was lost')
+  assert(splitDocumentText('short').length === 1, 'a short document is one part')
+  assert(splitDocumentText('x'.repeat(40000)).join('').length === 40000, 'unbroken text was lost')
+})
+
+test('a later part is told to carry on, and a single document is not', () => {
+  const later = buildNoteStructureMessages({ documentText: 'x', part: 2, partCount: 3 })[1].content
+  assert(/part 2 of 3/.test(later) && /carry straight on/.test(later), 'no position given')
+  assert(!/part 1/.test(buildNoteStructureMessages({ documentText: 'x' })[1].content), 'single document should read as before')
 })
 
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)

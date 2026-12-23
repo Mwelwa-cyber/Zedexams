@@ -181,6 +181,36 @@ check('repair never introduces a new violation', () => {
   }
 })
 
+check('a root or fraction holding other maths is wrapped once, whole', () => {
+  const cases = [
+    ['Find \\sqrt{x^2}', 'Find $\\sqrt{x^{2}}$'],
+    ['Simplify \\frac{x^2}{4}', 'Simplify $\\frac{x^{2}}{4}$'],
+    ['Find \\sqrt{\\frac{9}{16}}', 'Find $\\sqrt{\\frac{9}{16}}$'],
+    ['Find sqrt(\\frac{9}{16})', 'Find $\\sqrt{\\frac{9}{16}}$'],
+    ['Find \\sqrt 49', 'Find $\\sqrt{49}$'],
+    ['The value of \\pi^2 is', 'The value of $\\pi^{2}$ is'],
+    ['Expand \\left(\\frac{x}{2}\\right)^2 now', 'Expand $\\left(\\frac{x}{2}\\right)^{2}$ now'],
+    ['Turn through 30^{\\circ}C', 'Turn through $30^{\\circ}$C'],
+    ['Turn through 90^\\circ now', 'Turn through $90^{\\circ}$ now'],
+    ['Find x^{\\frac{1}{2}}', 'Find $x^{\\frac{1}{2}}$'],
+    ['Find \\frac{1}{2}^2', 'Find $\\frac{1}{2}^{2}$'],
+    ['Already \\(\\sqrt{x^2}\\) fine', 'Already \\(\\sqrt{x^2}\\) fine'],
+    ['Add \\frac{1}{2} \\times \\frac{3}{4}', 'Add \\frac{1}{2} $\\times$ \\frac{3}{4}'],
+  ]
+  for (const [source, expected] of cases) {
+    const { text, remaining } = repairNotation(source)
+    assert.equal(text, expected)
+    assert.deepEqual(remaining, [], source)
+  }
+})
+
+check('a bare \\frac the converter cannot read is reported', () => {
+  assert.ok(codesOf('Simplify \\frac{x+1}{4}').includes('LATEX_UNWRAPPED'))
+  // Never closed: nothing to wrap, so it stays reported for the retry and floor.
+  const { remaining } = repairNotation('Simplify \\frac{x^2}{4')
+  assert.ok(remaining.some((v) => v.code === 'LATEX_UNWRAPPED' && !v.repairable))
+})
+
 check('a division by zero is never turned into a fraction', () => {
   const { text } = repairNotation('Write the fraction 3/0 in its lowest terms')
   assert.ok(!/\\frac\{3\}\{0\}/.test(text))

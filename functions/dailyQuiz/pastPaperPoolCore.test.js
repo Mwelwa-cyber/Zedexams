@@ -169,6 +169,26 @@ it("a bank row the runner cannot draw is refused, with its reason", () => {
   assert.deepStrictEqual(core.bankRowEligibility({}, null), {ok: false, reason: "unreadable"});
 });
 
+it("a bank row with nothing to tap is refused", () => {
+  const plain = {type: "mcq", text: "What is 3 + 4?", options: ["5", "6", "7", "8"], correctAnswer: 2};
+  const cases = [
+    [{type: "short_answer", options: [], correctAnswer: "7"}, "not_mcq"],
+    [{type: "fill_blanks"}, "not_mcq"],
+    [{options: []}, "option_count"],
+    [{options: ["5", "", "7"]}, "blank_option"],
+    [{correctAnswer: "seven"}, "no_key"],
+    [{correctAnswer: null}, "no_key"],
+    [{type: "tf", options: ["True", "False"], correctAnswer: false}, "no_key"],
+    [{text: ""}, "no_stem"],
+  ];
+  for (const [over, reason] of cases) {
+    assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, ...over}), {ok: false, reason}, JSON.stringify(over));
+  }
+  assert.deepStrictEqual(core.bankRowEligibility({}, {
+    type: "tf", text: "The sun is a star.", options: ["True", "False"], correctAnswer: 0,
+  }), {ok: true});
+});
+
 it("a bank row's empty option slots are not pictures", () => {
   // sanitizeQuestionForBank strips blob: URLs and leaves the slot object.
   const q = {type: "mcq", text: "What is 3 + 4?", options: ["5", "6", "7", "8"], correctAnswer: 2,

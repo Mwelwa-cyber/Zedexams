@@ -45,6 +45,11 @@ assert.equal(new Set(tiles.map((t) => t.key)).size, tiles.length, 'no tile twice
 for (const card of SOUND_CARDS) assert.ok(tiles.some((t) => t.card === card.id), `${card.id}: no tile opens its card`)
 for (const t of tiles.filter((x) => x.n === 2)) assert.ok(lessonFor(t.lesson).words.some((w) => w.text === t.shown), `${t.shown} is not a word of the lesson ${t.lesson}`)
 
+// In front of the class, the lesson a tile opens has the word on the tile's own spelling.
+for (const [shown, like, lesson] of [['el', 'camel', 'le-more'], ['al', 'pedal', 'le-more'], ['il', 'pencil', 'le-more'], ['er', 'sister', 'er-end'], ['er', 'her', 'er']]) {
+  assert.equal(tiles.find((t) => t.shown === shown && t.like === like).lesson, lesson, `${shown}, as in ${like}`)
+}
+
 // The guide: nine parts, each with something to read, and words that can be drawn.
 assert.equal(GUIDE_PARTS.length, 9)
 assert.equal(new Set(GUIDE_PARTS.map((p) => p.id)).size, 9)

@@ -92,6 +92,36 @@ ok("storage path matches the invoices/{uid}/{paymentId}.pdf contract",
       lines[1] === `30 days · activated ${fmtDate(issuedAtMs)}`);
 }
 
+// A top-up is a one-off credit, not a subscription with days.
+{
+  const plan = {name: "Extra generation (top-up)", durationDays: 0, kind: "topup", credits: 1};
+  const lines = invoiceDescriptionLines({plan, invoice: {issuedAtMs: Date.UTC(2000, 5, 1)}});
+  ok("top-up PDF line says what was bought",
+      lines[0] === "1 extra AI generation" && lines[1] === "added to your account 01 June 2000");
+  const mail = buildReceiptEmailContent({user: {}, plan, payment: {amount: 25, currency: "ZMW"}, number: "ZE-1"});
+  ok("top-up email says the credit was added",
+      mail.text.includes("1 extra AI generation has been added to your account."));
+  ok("top-up receipt never mentions a subscription or days",
+      !/subscription|days/.test(`${lines.join(" ")} ${mail.text} ${mail.html}`));
+}
+
+// 22:30 UTC is 00:30 the next day in Zambia, whatever zone the server runs in.
+{
+  const instant = Date.UTC(2026, 11, 22, 22, 30);
+  ok("receipt date is the Zambian day", fmtDate(instant) === "23 December 2026");
+  const RealDate = Date;
+  global.Date = class extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [instant]));
+    }
+  };
+  try {
+    ok("invoice number carries the Zambian day", shortInvoiceNumber("abcdef-1").startsWith("ZE-20261223-"));
+  } finally {
+    global.Date = RealDate;
+  }
+}
+
 // ── senderDomainOf ──────────────────────────────────────────────────────────
 ok("extracts the sender's domain", senderDomainOf("noreply@example.org") === "example.org");
 ok("falls back to the company domain for a malformed sender", senderDomainOf("no-at-sign") === "zedexams.com");

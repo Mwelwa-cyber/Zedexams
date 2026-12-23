@@ -67,6 +67,9 @@ const UID_DOC_COLLECTIONS = [
   // "Report a mistake": how many question reports this account sent today.
   // Doc id is the uid.
   "questionReportQuota",
+  // The home-screen quiz widget: the list of this learner's widget keys.
+  // Server-only (no block in firestore.rules). Doc id is the uid.
+  "quizWidgetOwners",
 ];
 
 // A field on the doc holds the uid. `recursive: true` for collections whose
@@ -84,7 +87,7 @@ const FIELD_QUERY_COLLECTIONS = [
   // and answers; like a live match it goes whole when either player leaves.
   {collection: "beeCodes", field: "uid"},
   {collection: "beeChallenges", field: "players", op: "array-contains"},
-  {collection: "exam_attempts", field: "userId"},
+  {collection: "exam_attempts", field: "userId", recursive: true}, // + private/detail (their answers)
   {collection: "daily_exam_locks", field: "userId"},
   // The Daily Quiz attempt: the learner's answers, score and the once-a-day
   // lock, one doc per day. Keyed uid_date, and it also carries `uid` as a
@@ -215,6 +218,12 @@ const FIELD_QUERY_COLLECTIONS = [
   // reason, an optional note. The reporter's uid ties it to them; the admin
   // page never shows it, and it goes with the account.
   {collection: "questionReports", field: "reporterUid"},
+  // Home-screen quiz widget keys: each row is a hashed bearer key and the uid
+  // it stands for. Purged so a widget left on a phone stops working too.
+  {collection: "quizWidgetKeys", field: "uid"},
+  // Every change to this learner's guardian controls (before, after, when).
+  // It describes one child and goes with their account, like guardianLinkAudit.
+  {collection: "guardianControlAudit", field: "uid"},
 ];
 
 // The uid identifies a doc in a SUBCOLLECTION, reachable only by collection

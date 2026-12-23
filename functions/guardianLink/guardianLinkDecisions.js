@@ -35,17 +35,26 @@
  * @param {object} args
  * @param {Array<object>} args.links   every link for this learner
  * @param {string} args.guardianUid
+ * @param {object} [args.account]  `users/{learner}.guardian`, the
+ *   account-level record of an approval
  * @param {object} args.deps  { normalizeLink, resolveLinkConsent, LINK_CONSENT }
  * @returns {{ok: boolean, reason?: string, message?: string,
- *             childStillApproved?: boolean, remainingGuardians?: number}}
+ *             childStillApproved?: boolean, remainingGuardians?: number,
+ *             endAccountGrant?: boolean}}
  *
  * The interesting output is `childStillApproved`. Withdrawal by one of
  * two guardians must NOT drop the child into limited mode — the other
  * adult's approval is still standing, and taking the leaderboard away from
  * a child because their father closed his account would be a bug the
  * family would experience as a punishment.
+ *
+ * `endAccountGrant` is the other half. An approval is also stored on the
+ * learner's account, and that copy approves the child with no link at all, so
+ * a withdrawal that left it standing withdrew nothing. It ends when no other
+ * link is approved, unless the account copy came from a DIFFERENT emailed
+ * link than this guardian's: that is another adult's answer.
  */
-function decideWithdrawal({links, guardianUid, deps}) {
+function decideWithdrawal({links, guardianUid, account = null, deps}) {
   const {normalizeLink, resolveLinkConsent, LINK_CONSENT} = deps;
   const rows = (Array.isArray(links) ? links : []).map((raw) => ({raw, l: normalizeLink(raw)}));
   const mine = rows.find((r) => r.l.parentUid === guardianUid);
@@ -66,11 +75,17 @@ function decideWithdrawal({links, guardianUid, deps}) {
       r.raw
   ));
   const consent = resolveLinkConsent(after);
+  const accountGranted = account?.consentStatus === "granted";
+  const accountToken = account?.evidence?.tokenId;
+  const myToken = mine.raw?.consent?.evidence?.tokenId;
+  const grantedByAnother = accountGranted &&
+    Boolean(accountToken && myToken) && accountToken !== myToken;
 
   return {
     ok: true,
     wasState: mine.l.state,
-    childStillApproved: consent.approved,
+    childStillApproved: consent.approved || grantedByAnother,
+    endAccountGrant: accountGranted && !consent.approved && !grantedByAnother,
     remainingGuardians: consent.approvedBy.length,
   };
 }

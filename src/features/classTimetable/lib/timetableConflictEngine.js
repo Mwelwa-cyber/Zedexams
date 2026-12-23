@@ -38,6 +38,7 @@
  */
 
 import { periodsForDay } from '../../../shared/utils/classTimetable.js'
+import { timetableLevelLabel } from '../../../shared/utils/timetablePrintTemplates.js'
 
 /* ── Canonical shared facilities ──────────────────────────────────
  * ZedExams has no school room model yet, so this catalog is the safe
@@ -136,9 +137,9 @@ export function normaliseTimetableForConflictCheck(doc, opts = {}) {
   const dayStructure = artifact.dayStructure || null
   const rawBlocks = Array.isArray(artifact.blocks) ? artifact.blocks : []
 
-  const gradeLabel = str(header.grade).replace(/^G/i, '')
+  const gradeLabel = timetableLevelLabel({ grade: header.grade, curriculumId: artifact.curriculumId })
   const displayTitle = [
-    str(header.className) || (gradeLabel && `Grade ${gradeLabel}`),
+    str(header.className) || gradeLabel,
     header.term && `Term ${header.term}`,
     header.year,
   ].filter(Boolean).join(' · ') || 'Class timetable'

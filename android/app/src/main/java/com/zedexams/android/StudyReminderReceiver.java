@@ -15,10 +15,17 @@ import org.json.JSONObject;
  * from the kept list, so an alarm left over from a list that has since
  * changed (another slot now sits at that index) does nothing. Not exported:
  * only this app's own AlarmManager PendingIntent reaches it.
+ *
+ * ACTION_STOP is the Android 7 alarm that ends a ring nobody answered.
  */
 public class StudyReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent != null && StudyReminderScheduler.ACTION_STOP.equals(intent.getAction())) {
+            StudyReminderScheduler.stopRing(context.getApplicationContext(),
+                    intent.getIntExtra(StudyReminderScheduler.EXTRA_INDEX, -1));
+            return;
+        }
         if (intent == null || !StudyReminderScheduler.ACTION_RING.equals(intent.getAction())) return;
         try {
             Context app = context.getApplicationContext();

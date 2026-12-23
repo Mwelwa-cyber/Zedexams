@@ -46,6 +46,10 @@ export function useSpeech() {
   const activeIdRef  = useRef(null)
   const audioRef     = useRef(null)
   const objectUrlRef = useRef(null)
+  // Goes up with every new read, stop and unmount. A read that was still loading
+  // compares its own number and says nothing if it is no longer the current one.
+  const requestRef   = useRef(0)
+  const abortRef     = useRef(null)
   // Which backend is currently playing — pause/resume differ between the cloud
   // <audio> element and the browser speechSynthesis engine.
   const modeRef      = useRef(null) // 'cloud' | 'browser' | null
@@ -78,15 +82,24 @@ export function useSpeech() {
     }
   }, [])
 
-  const stop = useCallback(() => {
+  // Silence whatever is playing AND whatever is still on its way.
+  const cancelCurrent = useCallback(() => {
+    requestRef.current += 1
+    try { abortRef.current?.abort() } catch { /* ignore */ }
+    abortRef.current = null
     cleanupAudio()
     try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
+    return requestRef.current
+  }, [cleanupAudio])
+
+  const stop = useCallback(() => {
+    cancelCurrent()
     setSpeaking(false)
     setPaused(false)
     setActiveId(null)
     activeIdRef.current = null
     modeRef.current = null
-  }, [cleanupAudio])
+  }, [cancelCurrent])
 
   // Pause the current utterance without discarding it. No-op if nothing plays.
   const pause = useCallback(() => {
@@ -123,6 +136,7 @@ export function useSpeech() {
     const synth = window.speechSynthesis
     synth.cancel()
     modeRef.current = 'browser'
+    const request = requestRef.current
     const chunks = chunkBySentence(text, 200)
     if (!chunks.length) {
       setSpeaking(false); setActiveId(null); activeIdRef.current = null
@@ -137,7 +151,7 @@ export function useSpeech() {
       utter.volume = 1.0
       if (index === chunks.length - 1) {
         const finish = () => {
-          if (activeIdRef.current === id) {
+          if (requestRef.current === request && activeIdRef.current === id) {
             setSpeaking(false); setPaused(false); setActiveId(null); activeIdRef.current = null
             modeRef.current = null
           }
@@ -154,8 +168,9 @@ export function useSpeech() {
     const text = stripMarkdown(rawText)
     if (!text) return
 
-    cleanupAudio()
-    try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
+    const request = cancelCurrent()
+    const isCurrent = () => requestRef.current === request
+    modeRef.current = null
 
     setSpeaking(true)
     setPaused(false)
@@ -166,15 +181,19 @@ export function useSpeech() {
     // is nothing to gain from the round trip, so read with the browser voice
     // directly — the normal path for a signed-out learner on /papers.
     const headers = await ttsAuthHeaders()
+    if (!isCurrent()) return
     if (!headers) {
       speakBrowserFallback(text, id)
       return
     }
 
     try {
+      const abort = typeof AbortController === 'undefined' ? null : new AbortController()
+      abortRef.current = abort
       const res = await fetch(apiUrl(TTS_ENDPOINT), {
         method:  'POST',
         headers,
+        ...(abort && { signal: abort.signal }),
         // NO `voice` field, deliberately. Which voice a learner hears is the
         // ADMIN's choice, resolved server-side from settings/ttsVoices; the
         // server uses its first offered voice when the request names none.
@@ -193,6 +212,7 @@ export function useSpeech() {
       }
 
       const blob  = await res.blob()
+      if (!isCurrent()) return
       const url   = URL.createObjectURL(blob)
       const audio = new Audio(url)
       audioRef.current     = audio
@@ -200,6 +220,7 @@ export function useSpeech() {
       modeRef.current      = 'cloud'
 
       const finish = () => {
+        if (!isCurrent()) return
         if (activeIdRef.current === id) {
           setSpeaking(false); setPaused(false); setActiveId(null); activeIdRef.current = null
           modeRef.current = null
@@ -211,18 +232,16 @@ export function useSpeech() {
 
       await audio.play()
     } catch (err) {
+      if (!isCurrent()) return // stopped, or another read took over
       console.warn('[useSpeech] Cloud TTS failed, falling back to browser:', err?.message || err)
       speakBrowserFallback(text, id)
     }
-  }, [supported, cleanupAudio, speakBrowserFallback])
+  }, [supported, cancelCurrent, cleanupAudio, speakBrowserFallback])
 
   // Cancel any speech on unmount
   useEffect(() => {
-    return () => {
-      cleanupAudio()
-      try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
-    }
-  }, [cleanupAudio])
+    return () => { cancelCurrent() }
+  }, [cancelCurrent])
 
   /* ────────────────────────────────────────────────────────────────────
    * Speech recognition (microphone → text) — unchanged from previous
@@ -249,8 +268,7 @@ export function useSpeech() {
 
   const startListening = useCallback(() => {
     if (!recognitionSupported) return
-    cleanupAudio()
-    try { window.speechSynthesis?.cancel() } catch { /* ignore */ }
+    stop()
     const rec = new SpeechRecognition()
     rec.lang            = voice?.lang || 'en-GB'
     rec.continuous      = true
@@ -298,7 +316,7 @@ export function useSpeech() {
     } catch (err) {
       setRecognitionError('Could not start the microphone. Is another tab using it?')
     }
-  }, [recognitionSupported, SpeechRecognition, voice, stopListening, cleanupAudio])
+  }, [recognitionSupported, SpeechRecognition, voice, stopListening, stop])
 
   const resetTranscript = useCallback(() => {
     setFinalTranscript('')

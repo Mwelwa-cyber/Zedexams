@@ -37,8 +37,12 @@ export const STUBS = {
       { slug: 'social', label: 'Social Studies' },
     ]
     export const GRADES = [1,2,3,4,5,6,7].map((value) => ({ value, label: 'Grade ' + value }))
+    export const gradeByValue = (v) => GRADES.find((g) => g.value === Number(v)) || null
     export const listGames = async () => (${FIXTURE}).games || []
+    export const HISTORY_WINDOW = 40
     export const getMyHistory = async () => (${FIXTURE}).history || []
+    export const getMyTotalPoints = async () => null
+    export const getMyBestForGame = async () => null
   `,
   'src/utils/dailyChallengeService': `
     export const getTodaysChallenge = async ({ grade = null } = {}) => {
@@ -112,6 +116,13 @@ export const STUBS = {
     export const whenAppCheckReady = async () => {}
     export const messaging = Promise.resolve(null)
     export default app
+  `,
+  // The live race card's "who is around" counts. The hook reaches
+  // `services/duelService`, which calls `getFunctions(app)` as it loads and
+  // throws on the inert app above, before React commits. Counts only, no
+  // layout of its own: an empty lobby is the card's ordinary quiet state.
+  'src/features/games/hooks/useDuelLobby': `
+    export const useDuelLobby = () => null
   `,
   'src/shared/components/SeoHelmet': `
     export default function SeoHelmet() { return null }

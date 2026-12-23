@@ -209,4 +209,15 @@ console.log("assessmentFormats");
   ok("examination and final_exam borrow the mock_exam format profile", true);
 }
 
+{
+  // Every question type ticked in the studio: none is dropped.
+  const {normalizeQuestionTypes} = require("./assessmentFormats");
+  const all = [
+    "multiple_choice", "short_answer", "structured", "essay",
+    "calculation", "true_false", "matching", "fill_blanks",
+  ];
+  assert.deepStrictEqual(normalizeQuestionTypes(all), all);
+  ok("ticking all eight question types keeps all eight", true);
+}
+
 console.log(`assessmentFormats: ${passed} checks passed`);

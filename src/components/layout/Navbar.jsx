@@ -19,7 +19,7 @@ import { useSubscription } from '../../hooks/useSubscription'
 import { canOpenLearnerRoutes, getRoleLandingPath } from '../../utils/navigation'
 import Logo from '../../shared/components/Logo'
 import Icon from '../../shared/components/Icon'
-import CharacterAvatar from '../../shared/components/CharacterAvatar'
+import ProfileAvatar, { hasProfilePicture } from '../../shared/components/ProfileAvatar'
 import { NotificationBell } from '../../features/notifications'
 import MobileBottomNav from '../../shared/components/MobileBottomNav'
 import useHideOnScroll from '../../hooks/useHideOnScroll'
@@ -87,22 +87,20 @@ export default function Navbar() {
 
   const initials = (userProfile?.displayName || 'U')
     .split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
-  const avatarCharacterId = userProfile?.avatarCharacter || null
+  const hasPicture = hasProfilePicture(userProfile)
 
-  // Avatar = chosen character (if any) inside a circular crop, else initials.
+  // Avatar = the chosen photo or character inside a circular crop, else initials.
   // Sized by the parent's h-/w- classes so all three nav slots stay in sync
   // with the existing layout.
   const renderAvatar = (sizeClasses) => (
     <div
       className={`${sizeClasses} flex-shrink-0 overflow-hidden rounded-full ${
-        avatarCharacterId
+        hasPicture
           ? 'theme-bg-subtle theme-border border'
           : 'theme-accent-fill theme-on-accent flex items-center justify-center text-xs font-black shadow-elev-inner-hl'
       }`}
     >
-      {avatarCharacterId
-        ? <CharacterAvatar characterId={avatarCharacterId} className="w-full h-full" />
-        : initials}
+      <ProfileAvatar profile={userProfile} fallback={initials} />
     </div>
   )
 

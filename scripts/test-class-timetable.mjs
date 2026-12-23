@@ -49,6 +49,8 @@ import {
   removeCalendarOverride,
   calendarOverrideForDate,
   effectiveDayScheduleForDate,
+  DEFAULT_TIMING,
+  timingAsFit,
 } from '../src/shared/utils/classTimetable.js'
 import {
   getFrameworkForGrade,
@@ -57,6 +59,7 @@ import {
   subjectLoad,
   CURRICULA,
 } from '../src/utils/curriculumFramework.js'
+import { newSubject, withUniqueSubjectIds } from '../src/shared/utils/classTimetable.js'
 import { BLOCK_TYPES, makeBlock, segmentsOf, fitsInOneSegment } from '../src/shared/utils/timetableBlocks.js'
 import { buildTimetableGridModel, cellState, dayRowForSlot, subjectTintMap } from '../src/shared/utils/timetableGridModel.js'
 import { buildClassTimetableWorkbookFiles } from '../src/engines/export-engine/classTimetableToXlsx.js'
@@ -952,6 +955,25 @@ test('the XLSX workbook carries both sheets, merges, frozen panes and the detail
   assert(rowsFiles['xl/worksheets/sheet1.xml'].includes('DAY'), 'days-as-rows sheet renders')
 })
 
+test('timingAsFit: a customised day starts as the week and then obeys its knock-off and break times', () => {
+  const week = { ...DEFAULT_TIMING, lessonPeriods: 9, breaks: DEFAULT_TIMING.breaks.map((b) => ({ ...b, enabled: true })) }
+  const day = timingAsFit(week, { day: 'Friday' })
+  assert(JSON.stringify(buildPeriods(day).map((r) => [r.start, r.end])) === JSON.stringify(buildPeriods(week).map((r) => [r.start, r.end])),
+    'switching moves nothing')
+  assert(lastLessonEndTime(buildPeriods({ ...day, endTime: '12:00' })) === '12:00', 'the knock-off is obeyed')
+  const moved = { ...day, breaks: day.breaks.map((b) => (b.event === 'break' ? { ...b, time: '10:00' } : b)) }
+  assert(buildPeriods(moved).find((r) => r.event === 'break').start === '10:00', 'a break lands at its clock time')
+  // Saved before the fix: flagged to fit, but still carrying the week's mode.
+  const old = timingAsFit({ ...week, fitToEndTime: true, endTime: '12:00' })
+  assert(lastLessonEndTime(buildPeriods(old)) === '12:00', 'an older saved day keeps the time that was typed')
+  const custom = timingAsFit({ ...week, timingMode: 'custom', customRows: [
+    { kind: 'lesson', start: '08:00', end: '09:00' },
+    { kind: 'break', event: 'break', name: 'TEA', start: '09:00', end: '09:30' },
+    { kind: 'lesson', start: '09:30', end: '10:30' },
+  ] })
+  assert(buildPeriods(custom).map((r) => `${r.start}-${r.end}`).join(' ') === '08:00-09:00 09:00-09:30 09:30-10:30', 'typed rows carry over')
+})
+
 test('subjectTintMap survives a subject named for an Object.prototype member', () => {
   // The keys are subject labels off a saved timetable. Into a plain `{}`, a
   // subject named '__proto__' had its tint SILENTLY DROPPED (the assignment
@@ -970,6 +992,17 @@ test('subjectTintMap survives a subject named for an Object.prototype member', (
     Object.keys(tints).join(',') === subjects.join(','),
     `every subject must be an own key, got ${JSON.stringify(Object.keys(tints))}`,
   )
+})
+
+test('a subject added after a reload never takes the id of a saved one', () => {
+  const added = newSubject('Swimming')
+  assert(!/^s\d+$/.test(added.id), `a bare counter id repeats on the next page load: ${added.id}`)
+  assert(added.id !== newSubject('Literacy').id, 'two added subjects must differ')
+  // A draft saved while ids could repeat is repaired as it is restored.
+  const kept = { id: 's9', label: 'Literacy' }
+  const restored = withUniqueSubjectIds([kept, { id: 's9', label: 'Swimming' }, { label: 'Chess' }])
+  assert(restored[0] === kept, 'the first keeps its id')
+  assert(new Set(restored.map((s) => s.id)).size === 3, 'every row has an id of its own')
 })
 
 console.log('')

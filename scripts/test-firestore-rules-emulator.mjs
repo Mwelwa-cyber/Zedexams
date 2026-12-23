@@ -48,6 +48,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  increment,
   serverTimestamp,
   orderBy,
   query,
@@ -1406,6 +1407,15 @@ async function main() {
     })
   }
 
+  await test('a teacher can edit the questions of their own draft, not of their published quiz', async () => {
+    const question = { type: 'mcq', text: 'Q?', options: ['a', 'b'], correctAnswer: 1, marks: 1, order: 9 }
+    await assertSucceeds(setDoc(doc(teacherA, 'quizzes', 'draft_quiz', 'questions', 'teacher_q'), question))
+    await assertSucceeds(deleteDoc(doc(teacherA, 'quizzes', 'draft_quiz', 'questions', 'teacher_q')))
+    await assertFails(setDoc(doc(teacherA, 'quizzes', 'published_practice', 'questions', 'teacher_q'), question))
+    await assertFails(updateDoc(doc(teacherA, 'quizzes', 'published_practice', 'questions', 'q1'), { correctAnswer: 1 }))
+    await assertFails(deleteDoc(doc(teacherA, 'quizzes', 'published_practice', 'questions', 'q1')))
+  })
+
   await test('a bogus question type is still rejected', async () => {
     await assertFails(setDoc(doc(admin, 'quizzes', 'draft_quiz', 'questions', 'type_bogus'), {
       type: 'not_a_real_type',
@@ -1735,6 +1745,29 @@ async function main() {
       learnerCount: 1,
       updatedAt: serverTimestamp(),
     }))
+  })
+
+  await test('every grade the class picker offers can be saved', async () => {
+    for (const grade of ['nursery', 'reception', 'form-5', 'form-6']) {
+      await assertSucceeds(setDoc(doc(teacherA, 'classRegisters', `reg_grade_${grade}`), {
+        className: 'A class', grade, teacherUid: TEACHER_A, status: 'active', learnerCount: 0,
+      }))
+    }
+    await assertFails(setDoc(doc(teacherA, 'classRegisters', 'reg_grade_bogus'), {
+      className: 'A class', grade: 'form-9', teacherUid: TEACHER_A, status: 'active', learnerCount: 0,
+    }))
+  })
+
+  await test('a term with no state yet can still be edited and finalised; a reopened one stays editable', async () => {
+    const term = (id) => doc(teacherA, 'classRegisters', 'reg_teacher_a', 'attendanceTerms', id)
+    await assertSucceeds(setDoc(term('t_nostate'), { teacherUid: TEACHER_A, policy: {} }))
+    await assertSucceeds(updateDoc(term('t_nostate'), { policy: { a: 1 } }))
+    await assertSucceeds(updateDoc(term('t_nostate'), { state: 'submitted' }))
+    await assertFails(updateDoc(term('t_nostate'), { state: 'reopened' }))
+    await assertSucceeds(updateDoc(term('t_nostate'), { state: 'locked' }))
+    await assertFails(updateDoc(term('t_nostate'), { policy: { a: 2 } }))
+    await assertSucceeds(updateDoc(doc(admin, 'classRegisters', 'reg_teacher_a', 'attendanceTerms', 't_nostate'), { state: 'reopened' }))
+    await assertSucceeds(updateDoc(term('t_nostate'), { policy: { a: 3 } }))
   })
 
   await test('owner can LIST an EMPTY records subcollection', async () => {
@@ -3491,6 +3524,15 @@ async function main() {
     await assertSucceeds(deleteDoc(doc(teacherA, 'questionBank', 'qb_owned_del')))
   })
 
+  await test('a teacher CAN count one use of a Master-Bank question, and change nothing else', async () => {
+    const ref = doc(teacherA, 'questionBank', 'qb_master')
+    await assertSucceeds(updateDoc(ref, { usageCount: increment(1), updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { usageCount: increment(50), updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { usageCount: increment(1), updatedAt: serverTimestamp(), text: 'Vandalised' }))
+    await assertFails(updateDoc(doc(learnerA, 'questionBank', 'qb_master'), { usageCount: increment(1), updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(teacherB, 'questionBank', 'qb_owned'), { usageCount: increment(1), updatedAt: serverTimestamp() }))
+  })
+
   // ── passkeys — server-only WebAuthn store + admin audit trail ──
   section('passkeys — credentials/challenges/handles fully server-only, audit admin-read')
 
@@ -4762,6 +4804,8 @@ async function main() {
 
   await test('a study history row is bounded, server-stamped and carries nothing else', async () => {
     await assertSucceeds(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession04'), historyRecord(LEARNER_A, { subject: null })))
+    await assertSucceeds(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession06'), historyRecord(LEARNER_A, { endTime: '19:45' })))
+    await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { endTime: 'what I typed' })))
     await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { minutes: 61 })))
     await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { minutes: 0 })))
     await assertFails(setDoc(historyDoc(learnerA, LEARNER_A, 'fsession05'), historyRecord(LEARNER_A, { minutes: 22.5 })))

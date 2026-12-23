@@ -158,7 +158,7 @@ function createRedrawTestPaperDiagram(openaiApiKeySecret) {
   const {assertVerifiedAuth} = require("../../authGuard");
   const {FieldValue, getFirestore} = require("firebase-admin/firestore");
   const {getUserRole, isStaffRole} = require("../../aiService");
-  const {assertAndIncrement} = require("../usageMeter");
+  const {assertAndIncrement, refundGeneration} = require("../usageMeter");
   const {runGenerateDiagram} = require("../generateDiagram");
 
   const secrets = [];
@@ -186,6 +186,7 @@ function createRedrawTestPaperDiagram(openaiApiKeySecret) {
       // failure surfaces as a descriptive error instead of the bare "internal"
       // a raw throw before the try used to produce. Only the generating options
       // ever touch the image secrets or a quota slot.
+      let usage = null;
       try {
         const role = await getUserRole(uid);
         if (!isStaffRole(role)) {
@@ -198,7 +199,7 @@ function createRedrawTestPaperDiagram(openaiApiKeySecret) {
         // Only the generating options consume a diagram quota slot — keeping,
         // cleaning or removing the original costs nothing.
         const generates = handling === "redraw" || handling === "replace";
-        if (generates) await assertAndIncrement(uid, "diagram");
+        if (generates) usage = await assertAndIncrement(uid, "diagram");
 
         const db = getFirestore();
 
@@ -253,6 +254,13 @@ function createRedrawTestPaperDiagram(openaiApiKeySecret) {
           deps,
         );
       } catch (err) {
+        // No picture reached the teacher, so the slot goes back (a no-op when none
+        // was taken).
+        try {
+          await refundGeneration(uid, usage, "diagram");
+        } catch (refundErr) {
+          console.error("redrawTestPaperDiagram refund failed", {uid, err: refundErr});
+        }
         if (err instanceof HttpsError) throw err;
         console.error("redrawTestPaperDiagram unexpected error", {uid, err});
         const detail = err && err.message ? err.message : "unknown error";

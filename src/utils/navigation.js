@@ -110,6 +110,26 @@ function isSafeInAppPath(path) {
 }
 
 /**
+ * The page a /login link asks to return to: `?next=` or `?redirect=`, as
+ * `{ pathname, search }` like the router's own location, or null.
+ *
+ * A URL anybody can write, so it is parsed rather than pattern-matched: the
+ * parser drops tabs and newlines that would hide a second slash, and anything
+ * that leaves this site, or comes back to a sign-in page, is refused.
+ */
+export function returnLocationFromSearch(search) {
+  const params = new URLSearchParams(search || '')
+  const raw = params.get('next') || params.get('redirect')
+  if (!raw || !raw.startsWith('/')) return null
+  const base = 'https://in-app.invalid'
+  let url
+  try { url = new URL(raw, base) } catch { return null }
+  if (url.origin !== base || !isSafeInAppPath(url.pathname)) return null
+  if (['/login', '/register', '/verify-email'].includes(url.pathname)) return null
+  return { pathname: url.pathname, search: url.search }
+}
+
+/**
  * Where to land a user once auth completes.
  *
  * A guard that bounces someone to /login or /verify-email stashes the page

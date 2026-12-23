@@ -34,24 +34,26 @@ function formatDob(dob) {
 // Panel wrapper for any direct use.
 export function ProfileBody({ pushToast }) {
   const { userProfile, currentUser } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile, revision } = useSettingsSave()
 
   const [form, setForm] = useState({
     displayName: '', preferredName: '', school: '', className: '',
   })
 
   // Initialise text fields once the profile arrives (keyed on uid so onSnapshot
-  // updates from our own saves don't clobber in-progress typing).
+  // updates from our own saves don't clobber in-progress typing) and again
+  // after an Undo.
   useEffect(() => {
     if (!userProfile) return
+    const seed = readProfile()
     setForm({
-      displayName: userProfile.displayName ?? '',
-      preferredName: userProfile.preferredName ?? '',
-      school: userProfile.school ?? '',
-      className: userProfile.className ?? '',
+      displayName: seed.displayName ?? '',
+      preferredName: seed.preferredName ?? '',
+      school: seed.school ?? '',
+      className: seed.className ?? '',
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile?.id, userProfile?.uid])
+  }, [userProfile?.id, userProfile?.uid, revision])
 
   const setText = (key, value) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -66,7 +68,7 @@ export function ProfileBody({ pushToast }) {
 
   return (
     <>
-      <AvatarStudio profile={userProfile} commit={commit} pushToast={pushToast} />
+      <AvatarStudio profile={profile} commit={commit} pushToast={pushToast} />
 
       <Section title="Personal details" hint="Used across your dashboard, results and the parent view.">
         <div className="lset-grid">
@@ -108,7 +110,7 @@ export function ProfileBody({ pushToast }) {
           </Field>
           <SelectField
             label="Grade"
-            value={String(userProfile?.grade ?? GRADE_NUMBERS[0])}
+            value={String(profile?.grade ?? GRADE_NUMBERS[0])}
             onChange={(v) => commit({ grade: Number(v) })}
             options={GRADE_NUMBERS.map((g) => ({ value: String(g), label: `Grade ${g}` }))}
           />
@@ -149,20 +151,20 @@ export function ProfileBody({ pushToast }) {
           {!isMinorLearner && (
           <SelectField
             label="Gender"
-            value={userProfile?.gender ?? ''}
+            value={profile?.gender ?? ''}
             onChange={(v) => commit({ gender: v })}
             options={GENDER_OPTIONS}
           />
           )}
           <SelectField
             label="Preferred language"
-            value={userProfile?.preferredLanguage ?? 'en'}
+            value={profile?.preferredLanguage ?? 'en'}
             onChange={(v) => commit({ preferredLanguage: v })}
             options={LANGUAGE_OPTIONS}
           />
           <SelectField
             label="Country"
-            value={userProfile?.country ?? 'ZM'}
+            value={profile?.country ?? 'ZM'}
             onChange={(v) => commit({ country: v })}
             options={COUNTRY_OPTIONS}
           />

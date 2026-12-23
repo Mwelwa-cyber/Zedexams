@@ -17,7 +17,7 @@ import {
   serverTimestamp, setDoc, updateDoc,
 } from 'firebase/firestore'
 import { ref as storageRef, getDownloadURL } from 'firebase/storage'
-import { uploadBytes, deleteObject } from '../firebase/attestedStorage'
+import { uploadBytes } from '../firebase/attestedStorage'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db, storage } from '../firebase/config'
 import { generateDiagram } from './generateDiagram'
@@ -188,14 +188,15 @@ export async function activateBankPicture(pic, { name, keywords, subject, gradeB
   return pic.id
 }
 
-/** Admin: discard a picture (doc + blob, best effort on the blob). */
+/**
+ * Admin: discard a picture's document. The file is left in Storage because
+ * papers that use a bank picture show the SAME file. (The orphan audit does
+ * not scan `picture-bank/`, so an unused file simply stays.)
+ */
 export async function deleteBankPicture(pic) {
   if (!pic?.id) return false
   try {
     await deleteDoc(doc(db, 'pictureBank', pic.id))
-    if (pic.storagePath) {
-      deleteObject(storageRef(storage, pic.storagePath)).catch(() => {})
-    }
     return true
   } catch (err) {
     console.error('deleteBankPicture failed', err)
@@ -323,22 +324,35 @@ export async function bulkUploadStagedPictures(files, { subject, gradeBand, uid,
 }
 
 const functions = getFunctions(app, 'us-central1')
-const nameBankPicturesCallable = httpsCallable(functions, 'nameBankPictures')
+// The server may work for up to 300 s; the SDK would give up after 70.
+const nameBankPicturesCallable = httpsCallable(functions, 'nameBankPictures', { timeout: 310_000 })
+const NAME_BATCH_SIZE = 40 // the most the callable accepts in one request
 
 /**
  * Admin: ask the AI naming agent to look at staged pictures and suggest a
  * name, keywords and subject for each. Writes the suggestions onto the docs
  * (as aiSuggested* fields) server-side; returns { named, total, warnings }.
  * The pictures stay staged — the admin reviews the suggestions and activates.
+ * A long list goes in batches, one after another. If a later batch fails, the
+ * names already written are reported with the failure as a warning.
  */
 export async function nameStagedPictures(pictureIds) {
   const ids = (Array.isArray(pictureIds) ? pictureIds : [])
     .map((x) => String(x || '').trim()).filter(Boolean)
   if (!ids.length) throw new Error('No pictures selected to name.')
+  const result = { named: 0, total: ids.length, warnings: [] }
   try {
-    const res = await nameBankPicturesCallable({ pictureIds: ids })
-    return res?.data || { named: 0, total: ids.length, warnings: [] }
+    for (let i = 0; i < ids.length; i += NAME_BATCH_SIZE) {
+      const res = await nameBankPicturesCallable({ pictureIds: ids.slice(i, i + NAME_BATCH_SIZE) })
+      result.named += Number(res?.data?.named) || 0
+      result.warnings.push(...(res?.data?.warnings || []))
+    }
+    return result
   } catch (err) {
+    if (result.named > 0) {
+      result.warnings.push(`Naming stopped part-way: ${err?.message || 'the request failed'}.`)
+      return result
+    }
     const code = err?.code || ''
     if (code.includes('permission-denied')) {
       throw new Error('Only admins can auto-name pictures.')

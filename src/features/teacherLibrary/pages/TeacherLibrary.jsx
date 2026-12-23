@@ -4,8 +4,10 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
+  GENERATIONS_PAGE_SIZE,
   listMyGenerations,
   listMyGenerationsFromDevice,
+  listOlderGenerations,
   titleForGeneration,
   bucketIntoTree,
   librarySectionForGeneration,
@@ -27,8 +29,10 @@ import {
 // there surfaces its card here with no change to this file.
 import { STUDIOS, STUDIO_BY_ID, creatableStudios } from '../../../lib/library/studios'
 import { NEUTRAL_TINT, studioIcon, studioTint } from '../lib/studioPresentation'
-import { classifyForLibrary, resolveFiledLibrary } from '../../../utils/libraryClassification'
+import { assessmentLibraryGrade, classifyForLibrary, resolveFiledLibrary } from '../../../utils/libraryClassification'
+import { isAssessmentDeleted } from '../../../utils/assessmentDeletion'
 import { cardMetaLine, numberedTitles } from '../lib/libraryCardLabels'
+import { getCachedLibrary, refileCachedItem, setCachedLibrary, withOlderDocuments } from '../lib/libraryCache'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Icon from '../../../shared/components/Icon'
 import {
@@ -214,12 +218,6 @@ function singularLabel(label) {
 // Folder grids: 2 compact columns on phones, 3 when there's room.
 const FOLDER_GRID_CLASS = 'grid grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5'
 
-// Per-teacher last-loaded library, module scope so it survives navigation.
-const libraryCache = new Map()
-
-/** Test seam: drop remembered libraries so specs start cold. */
-export function resetLibraryCache() { libraryCache.clear() }
-
 export default function TeacherLibrary() {
   const { currentUser } = useAuth()
   const { getMyAssessments, getMyAssessmentsFromDevice } = useFirestore()
@@ -237,7 +235,7 @@ export default function TeacherLibrary() {
   // Seed from the last result for this teacher so a return visit paints the
   // library at once and refreshes quietly (stale-while-revalidate) instead of
   // sitting on a skeleton for two Firestore round trips every time.
-  const seeded = currentUser ? libraryCache.get(currentUser.uid) : null
+  const seeded = currentUser ? getCachedLibrary(currentUser.uid) : null
   const [generations, setGenerations] = useState(() => seeded?.generations || [])
   const [assessments, setAssessments] = useState(() => seeded?.assessments || [])
   const [status, setStatus] = useState(() => (seeded ? 'ready' : 'loading'))
@@ -247,6 +245,9 @@ export default function TeacherLibrary() {
   //   'device'  — the copy saved on this device, live read still running;
   //   'offline' — that copy, and the live read failed.
   const [interimSource, setInterimSource] = useState('')
+  // The list holds the newest documents only; true while there may be more.
+  const [hasOlder, setHasOlder] = useState(() => Boolean(seeded?.hasOlder))
+  const [olderStatus, setOlderStatus] = useState('idle') // idle | loading | error
   // Bumped by the Retry button — re-triggers the data-load effect.
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -280,6 +281,7 @@ export default function TeacherLibrary() {
     const { row } = moving
     await moveLibraryDocument(row, library)
     const patch = (list) => list.map((d) => (d.id === row.id ? { ...d, library } : d))
+    refileCachedItem(currentUser?.uid, row.id, library)
     if (row.tool === 'assessment') setAssessments(patch)
     else setGenerations(patch)
     setMoving(null)
@@ -289,7 +291,7 @@ export default function TeacherLibrary() {
   useEffect(() => {
     if (!currentUser) return
     let cancelled = false
-    const cached = libraryCache.get(currentUser.uid)
+    const cached = getCachedLibrary(currentUser.uid)
     // Set when the copy saved on THIS DEVICE (Firestore's own offline cache)
     // has been painted while the live read is still on its way.
     let paintedFromDevice = false
@@ -298,6 +300,7 @@ export default function TeacherLibrary() {
     if (cached) {
       setGenerations(cached.generations)
       setAssessments(cached.assessments)
+      setHasOlder(Boolean(cached.hasOlder))
       setStatus('ready')
     } else {
       setStatus('loading')
@@ -331,12 +334,17 @@ export default function TeacherLibrary() {
       listMyGenerations({ uid: currentUser.uid }),
       getMyAssessments(currentUser.uid),
     ])
-      .then(([gens, asmts]) => {
+      .then(([newest, asmts]) => {
         liveSettled = true
-        libraryCache.set(currentUser.uid, { generations: gens, assessments: asmts })
+        // Older documents already loaded this session stay in the list.
+        const { generations: gens, hasOlder: older } = withOlderDocuments(
+          newest, getCachedLibrary(currentUser.uid), GENERATIONS_PAGE_SIZE,
+        )
+        setCachedLibrary(currentUser.uid, { generations: gens, assessments: asmts, hasOlder: older })
         if (cancelled) return
         setGenerations(gens)
         setAssessments(asmts)
+        setHasOlder(older)
         setInterimSource('')
         setStatus('ready')
       })
@@ -344,12 +352,11 @@ export default function TeacherLibrary() {
         liveSettled = true
         if (cancelled) return
         // A failed background refresh must not wipe a library we already show.
-        if (libraryCache.has(currentUser.uid)) return
-        // Only the device copy is on screen: keep it, but say plainly that it
+        // What is on screen is an earlier copy: keep it, but say plainly that it
         // may be missing newer items, with a way to try again — the library
         // "cannot be trusted to be complete" rule above, without taking away
         // what the teacher can already open.
-        if (paintedFromDevice) {
+        if (paintedFromDevice || getCachedLibrary(currentUser.uid)) {
           setInterimSource('offline')
           return
         }
@@ -360,6 +367,30 @@ export default function TeacherLibrary() {
   // reloadKey lets the Retry button re-trigger this effect.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser, reloadKey])
+
+  /* ── Older documents ───────────────────────────────────────── */
+  async function loadOlder() {
+    if (olderStatus === 'loading') return
+    const uid = currentUser?.uid
+    setOlderStatus('loading')
+    try {
+      const { rows, hasMore } = await listOlderGenerations(uid, generations)
+      // Added to whatever is held now: a document can be moved while this runs.
+      const append = (list) => {
+        const held = new Set(list.map((d) => d.id))
+        return [...list, ...rows.filter((d) => !held.has(d.id))]
+      }
+      const remembered = getCachedLibrary(uid)
+      if (remembered) {
+        setCachedLibrary(uid, { ...remembered, generations: append(remembered.generations), hasOlder: hasMore })
+      }
+      setGenerations(append)
+      setHasOlder(hasMore)
+      setOlderStatus('idle')
+    } catch {
+      setOlderStatus('error')
+    }
+  }
 
   /* ── Selection helpers ─────────────────────────────────────── */
   function setStep(updates) {
@@ -384,7 +415,7 @@ export default function TeacherLibrary() {
 
   /* ── Index legacy rows (no library coords) into the tree ──── */
   // Backfill on the fly so old generations still show up in the right
-  // folder. Cheap because the user's full library is ≤60 rows.
+  // folder.
   const indexedGenerations = useMemo(() => {
     return generations.map((g) => {
       if (g.library?.libraryType) return g
@@ -407,7 +438,9 @@ export default function TeacherLibrary() {
   // Treat each saved assessment as a library row so they appear in the
   // Assessments folder alongside generated drafts.
   const assessmentRows = useMemo(() => {
-    return assessments.map((a) => ({
+    // A paper deleted on the Assessments page may still be in the remembered
+    // copy; the live reads already leave it out.
+    return assessments.filter((a) => !isAssessmentDeleted(a.id)).map((a) => ({
       id:        a.id,
       ownerUid:  a.createdBy,
       tool:      'assessment',
@@ -416,7 +449,7 @@ export default function TeacherLibrary() {
       createdAt: a.createdAt,
       library:   a.library || classifyForLibrary({
         libraryType:    LIBRARY_TYPES.ASSESSMENTS,
-        grade:          a.grade ? `Grade ${a.grade}` : null,
+        ...assessmentLibraryGrade(a.grade, a.framework),
         term:           a.term,
         subject:        a.subject,
         assessmentType: a.assessmentType,
@@ -488,7 +521,9 @@ export default function TeacherLibrary() {
     subtitle = `${searchRows.length} result${searchRows.length === 1 ? '' : 's'} for “${trimmedQuery}”`
     body = <SearchResults rows={searchRows} onMove={(row, sec) => setMoving({ row, section: sec })} />
   } else if (!sel.type) {
-    subtitle = `${totalSaved} saved item${totalSaved === 1 ? '' : 's'} across all studios`
+    subtitle = hasOlder
+      ? `Your newest ${totalSaved} saved items across all studios`
+      : `${totalSaved} saved item${totalSaved === 1 ? '' : 's'} across all studios`
     body = (
       <>
         {recentItem && <RecentStrip item={recentItem} />}
@@ -589,6 +624,9 @@ export default function TeacherLibrary() {
         />
       )}
       {body}
+      {status === 'ready' && !interimSource && hasOlder && (
+        <OlderDocumentsNotice status={olderStatus} onLoad={loadOlder} />
+      )}
       {moving && (
         <MoveToFolderDialog
           row={moving.row}
@@ -1264,6 +1302,33 @@ function LoadingState() {
           />
         ))}
       </div>
+    </div>
+  )
+}
+
+/** The list stops at the newest documents: say so, and offer the rest. */
+function OlderDocumentsNotice({ status, onLoad }) {
+  const loading = status === 'loading'
+  return (
+    <div
+      role="status"
+      className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3"
+      style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, fontSize: 13, color: COLORS.inkSoft }}
+    >
+      <span>
+        {status === 'error'
+          ? 'Could not load your older documents. Check your connection and try again.'
+          : 'Only your newest documents are listed. Older ones are not in the folders or search yet.'}
+      </span>
+      <button
+        type="button"
+        onClick={onLoad}
+        disabled={loading}
+        className="font-bold underline-offset-2 hover:underline"
+        style={{ color: COLORS.ink }}
+      >
+        {loading ? 'Loading…' : 'Load older documents'}
+      </button>
     </div>
   )
 }

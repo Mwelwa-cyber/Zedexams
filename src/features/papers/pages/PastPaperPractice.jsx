@@ -43,6 +43,7 @@ import {
   startPaperAttempt,
   submitPaperAttempt,
 } from '../../../utils/pastPapers'
+import { getPaperFileUrl } from '../lib/paperOfflineStore'
 import { resolveExamSpec } from '../../../utils/paperExamSpec'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
@@ -55,6 +56,11 @@ import { useGoBack } from '../../../shared/hooks/useGoBack'
 // Timed practice reads the paper the same way the viewer does: one
 // continuous vertical stack, whatever the file format.
 const PdfPageStream = lazy(() => import('../../../shared/components/PdfPageStream'))
+
+/** A copy saved with "Save offline" first (no network), else the live address. */
+async function paperFileUrl(paperId, path) {
+  return (await getPaperFileUrl(paperId, path)) || resolvePaperUrl(path)
+}
 
 function fmtClock(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds))
@@ -89,7 +95,11 @@ export default function PastPaperPractice() {
 
   const [paper, setPaper] = useState(null)
   const [paperUrl, setPaperUrl] = useState(null)
+  // One slot per scanned page; '' is a page whose address could not be had.
   const [imageAssetUrls, setImageAssetUrls] = useState([])
+  // The paper's own file could not be reached: shown with a Try again.
+  const [filesError, setFilesError] = useState(false)
+  const [filesAttempt, setFilesAttempt] = useState(0)
   const [loadError, setLoadError] = useState(false)
 
   const [attemptId, setAttemptId] = useState(null)
@@ -116,7 +126,7 @@ export default function PastPaperPractice() {
   const headerRef = useRef(null)
   const [headerHeight, setHeaderHeight] = useState(0)
 
-  // ── Load the paper + storage URL ───────────────────────────────
+  // ── Load the paper ─────────────────────────────────────────────
   useEffect(() => {
     if (!paperId) return
     let cancelled = false
@@ -129,27 +139,6 @@ export default function PastPaperPractice() {
           return
         }
         setPaper(row)
-        const source = pickPreviewSource(row)
-        if (source?.kind === 'pdf') {
-          try {
-            const url = await resolvePaperUrl(source.path)
-            if (!cancelled) setPaperUrl(url)
-          } catch (err) {
-            console.warn('[PastPaperPractice] pdf url failed', err)
-          }
-        } else if (source?.kind === 'images') {
-          try {
-            const urls = await Promise.all(source.assets.map((a) =>
-              resolvePaperUrl(a.path).catch((err) => {
-                console.warn('[PastPaperPractice] image url failed', a.path, err)
-                return null
-              }),
-            ))
-            if (!cancelled) setImageAssetUrls(urls)
-          } catch (err) {
-            console.warn('[PastPaperPractice] images failed', err)
-          }
-        }
       } catch (err) {
         console.warn('[PastPaperPractice] load failed', err)
         if (!cancelled) setLoadError(true)
@@ -158,9 +147,49 @@ export default function PastPaperPractice() {
     return () => { cancelled = true }
   }, [paperId])
 
-  // ── Start the attempt as soon as we have paper + user ───────────
+  const previewSource = useMemo(() => pickPreviewSource(paper), [paper])
+
+  // ── Then its file address(es) ──────────────────────────────────
   useEffect(() => {
-    if (!paper || !currentUser || attemptId) return
+    if (!previewSource) return undefined
+    let cancelled = false
+    setFilesError(false)
+    setPaperUrl(null)
+    setImageAssetUrls([])
+    ;(async () => {
+      try {
+        if (previewSource.kind === 'pdf') {
+          const url = await paperFileUrl(paperId, previewSource.path)
+          if (!cancelled) setPaperUrl(url)
+          return
+        }
+        const urls = await Promise.all(previewSource.assets.map((a) =>
+          paperFileUrl(paperId, a.path).catch((err) => {
+            console.warn('[PastPaperPractice] image url failed', a.path, err)
+            return ''
+          }),
+        ))
+        if (cancelled) return
+        if (urls.some(Boolean)) setImageAssetUrls(urls)
+        else setFilesError(true)
+      } catch (err) {
+        console.warn('[PastPaperPractice] pdf url failed', err)
+        if (!cancelled) setFilesError(true)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [previewSource, paperId, filesAttempt])
+
+  const setPageUrl = useCallback((idx, url) => {
+    setImageAssetUrls((prev) => prev.map((old, i) => (i === idx ? url : old)))
+  }, [])
+
+  // The clock must not run while there is nothing to read.
+  const paperReady = Boolean(paper) && (!previewSource || Boolean(paperUrl) || imageAssetUrls.length > 0)
+
+  // ── Start the attempt as soon as we have the paper to read + user ─
+  useEffect(() => {
+    if (!paperReady || !currentUser || attemptId) return
     let cancelled = false
     ;(async () => {
       try {
@@ -178,7 +207,7 @@ export default function PastPaperPractice() {
       }
     })()
     return () => { cancelled = true }
-  }, [paper, currentUser, attemptId])
+  }, [paper, paperReady, currentUser, attemptId])
 
   // ── Tick once a second while the timer is running ──────────────
   useEffect(() => {
@@ -212,8 +241,6 @@ export default function PastPaperPractice() {
       abandonPaperAttempt(attemptId).catch(() => {})
     }
   }, [attemptId])
-
-  const previewSource = useMemo(() => pickPreviewSource(paper), [paper])
 
   // "That paper's own official duration", per this file's own promise at the
   // top — resolved by the module the quiz cover and the exam clock share, not
@@ -446,6 +473,16 @@ export default function PastPaperPractice() {
           paperUrl={paperUrl}
           imageAssetUrls={imageAssetUrls}
           paperTitle={paper.title}
+          error={filesError}
+          onRetry={() => setFilesAttempt((n) => n + 1)}
+          onPageError={(idx) => setPageUrl(idx, '')}
+          onRetryPage={async (idx) => {
+            try {
+              setPageUrl(idx, await paperFileUrl(paperId, previewSource.assets[idx].path))
+            } catch (err) {
+              console.warn('[PastPaperPractice] page retry failed', err)
+            }
+          }}
         />
       </div>
 
@@ -463,11 +500,29 @@ export default function PastPaperPractice() {
   )
 }
 
-function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle }) {
+function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle, error, onRetry, onPageError, onRetryPage }) {
   if (!previewSource) {
     return (
       <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex items-center justify-center theme-text-muted text-sm">
         No paper file is attached.
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div role="alert" className="theme-card border theme-border rounded-radius-md h-[40vh] flex flex-col items-center justify-center gap-3 text-center px-4">
+        <p className="theme-text font-black text-base">Couldn't load this paper</p>
+        <p className="theme-text-muted text-sm max-w-sm">
+          Check your connection and try again. The clock starts when the paper opens.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
+        >
+          Try again
+        </button>
       </div>
     )
   }
@@ -489,7 +544,7 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle }) {
   }
 
   // images
-  const validPages = previewSource.assets
+  const pages = previewSource.assets
     .map((asset, idx) => ({
       key: asset.path || `page-${idx}`,
       pageNumber: idx + 1,
@@ -497,7 +552,6 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle }) {
       height: asset.height || null,
       url: imageAssetUrls[idx] || null,
     }))
-    .filter((p) => p.url)
 
   if (!imageAssetUrls.length) {
     return (
@@ -505,32 +559,40 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle }) {
     )
   }
 
-  if (!validPages.length) {
-    return (
-      <div className="theme-card border theme-border rounded-radius-md h-[40vh] flex items-center justify-center theme-text-muted text-sm">
-        Paper pages are unavailable. Please refresh or contact support.
-      </div>
-    )
-  }
-
   const total = previewSource.assets.length
   return (
     <div className="flex flex-col gap-4">
-      {validPages.map((page) => (
+      {pages.map((page) => (
         <article key={page.key} className="w-full">
           <p className="text-center text-xs font-bold theme-text-muted mb-2">
             Page {page.pageNumber} of {total}
           </p>
           <div className="w-full bg-white rounded-radius-md overflow-hidden shadow-elev-sm">
-            <img
-              src={page.url}
-              alt={`Question paper page ${page.pageNumber} of ${total}`}
-              loading={page.pageNumber <= 2 ? 'eager' : 'lazy'}
-              decoding="async"
-              width={page.width || undefined}
-              height={page.height || undefined}
-              className="block w-full h-auto max-w-[900px] mx-auto"
-            />
+            {page.url ? (
+              <img
+                src={page.url}
+                alt={`Question paper page ${page.pageNumber} of ${total}`}
+                loading={page.pageNumber <= 2 ? 'eager' : 'lazy'}
+                decoding="async"
+                width={page.width || undefined}
+                height={page.height || undefined}
+                onError={() => onPageError(page.pageNumber - 1)}
+                className="block w-full h-auto max-w-[900px] mx-auto"
+              />
+            ) : (
+              <div className="px-4 py-8 text-center bg-rose-50">
+                <p className="text-sm font-bold text-[var(--danger-fg)]">
+                  Page failed to load. Please check your connection and try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onRetryPage(page.pageNumber - 1)}
+                  className="mt-3 inline-flex items-center justify-center rounded-full bg-rose-600 text-white px-4 py-2 text-xs font-black hover:bg-rose-700 min-h-[40px]"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
           </div>
         </article>
       ))}

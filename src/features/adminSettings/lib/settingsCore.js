@@ -81,6 +81,20 @@ export function denormalizeForSave(form) {
   }
 }
 
+/**
+ * What a save writes: ONLY the fields this admin changed (plus the legacy
+ * boolean when registrationMode is one of them). The page loads the doc once,
+ * so writing the whole form back would undo whatever another admin changed
+ * since. Merge-written, so nested maps keep their other keys.
+ */
+export function buildSavePatch(baseline, form, categories = SETTINGS_CATEGORIES) {
+  let patch = {}
+  for (const key of diffKeys(baseline, form, categories)) {
+    patch = setPath(patch, key, getPath(form, key))
+  }
+  return patch.registrationMode === undefined ? patch : denormalizeForSave(patch)
+}
+
 /** Field keys whose values differ between two settings objects. */
 export function diffKeys(baseline, form, categories = SETTINGS_CATEGORIES) {
   return allFields(categories)
@@ -235,10 +249,10 @@ export function deriveInsights(settings = {}, stats = {}) {
   const push = (id, tone, text, action) => out.push({ id, tone, text, action })
 
   if (settings.maintenanceMode) {
-    push('maintenance', 'alert', 'Maintenance mode is ON — non-admin sign-ins are blocked.', { label: 'Review', category: 'website' })
+    push('maintenance', 'alert', 'Maintenance mode is ON — everyone sees the banner. It does not block sign-ins.', { label: 'Review', category: 'website' })
   }
   if (settings.registrationMode && settings.registrationMode !== 'open') {
-    push('registration', 'warn', `Registration is ${settings.registrationMode === 'invite' ? 'invite-only' : 'closed'} — new users cannot self-register.`, { label: 'Review', category: 'registration' })
+    push('registration', 'warn', `Registration is ${settings.registrationMode === 'invite' ? 'invite-only' : 'closed'} in these settings, but sign-up does not read this yet: anyone can still create an account.`, { label: 'Review', category: 'registration' })
   }
 
   const alerts = settings.aiCostAlertsEnabled !== false

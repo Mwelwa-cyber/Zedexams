@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
+import useGroupParam from '../hooks/useGroupParam'
 import useVoice from '../hooks/useVoice'
 import { doorPath } from '../lib/paths'
 import { markMatched, readAccess, readDone, readMatched } from '../lib/progressStore'
@@ -66,14 +67,13 @@ export default function RoundPage({ game, Game }) {
   const uid = currentUser?.uid
   const navigate = useNavigate()
   const voice = useVoice()
-  const [params, setParams] = useSearchParams()
+  const [askedFor, toGroup] = useGroupParam()
   const [matched, setMatched] = useState(() => readMatched(uid, game))
   const [points, setPoints] = useState(0)
   const [access] = useState(() => ({ ...readAccess(uid), done: readDone(uid) }))
   const isShut = (group) => game.known(group, access).length < ENOUGH
-  const asked = game.groups.find((g) => g.n === Number(params.get('group')))
+  const asked = game.groups.find((g) => g.n === askedFor)
   const group = asked && !isShut(asked) ? asked : null
-  const toGroup = (n) => setParams(n ? { group: String(n) } : {}, { replace: Boolean(group) })
   useBackHandler(group !== null, () => toGroup(null))
   return (
     <Stage rails label={group ? `${game.name}, group ${group.n}` : game.name}>

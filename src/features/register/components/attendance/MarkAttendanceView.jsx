@@ -352,6 +352,20 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     return rows
   }, [eligible, rowFilter, search, displayedRecords, recentlyEdited])
 
+  // One by one: a filter or search can shorten the list under the counter, so
+  // every step starts from the learner actually on screen.
+  const lastIndex = Math.max(0, visible.length - 1)
+  const currentIndex = Math.min(oneIndex, lastIndex)
+  useEffect(() => { setOneIndex(0) }, [rowFilter, search, selectedDate])
+
+  /** Move on after a mark. When the mark takes this learner OUT of the filtered
+      list the next one slides into their place, so the counter stays put. */
+  const advanceAfter = useCallback((status) => {
+    const leavesList = rowFilter === 'unmarked'
+      || ((rowFilter === 'absent' || rowFilter === 'sick') && status !== rowFilter)
+    setOneIndex(leavesList ? currentIndex : Math.min(currentIndex + 1, lastIndex))
+  }, [rowFilter, currentIndex, lastIndex])
+
   const disabled = !canMark.allowed || !hydrated
 
   const handleStatus = useCallback((learnerId, status) => {
@@ -403,7 +417,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
         el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
       )
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
-      const rows = mode === 'one' ? visible.slice(oneIndex, oneIndex + 1) : visible
+      const rows = mode === 'one' ? visible.slice(currentIndex, currentIndex + 1) : visible
       const current = mode === 'one'
         ? rows[0]
         : (visible.find((l) => l.id === focusedId) || visible[0])
@@ -413,7 +427,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
       if (KEY_TO_STATUS[key]) {
         e.preventDefault()
         handleStatus(current.id, KEY_TO_STATUS[key])
-        if (mode === 'one') setOneIndex((i) => Math.min(i + 1, visible.length - 1))
+        if (mode === 'one') advanceAfter(KEY_TO_STATUS[key])
         else {
           const index = visible.indexOf(current)
           if (index >= 0 && index + 1 < visible.length) setFocusedId(visible[index + 1].id)
@@ -427,7 +441,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
         e.preventDefault()
-        if (mode === 'one') setOneIndex((i) => Math.min(i + 1, visible.length - 1))
+        if (mode === 'one') setOneIndex(Math.min(currentIndex + 1, lastIndex))
         else {
           const index = visible.indexOf(current)
           setFocusedId(visible[Math.min(index + 1, visible.length - 1)]?.id ?? null)
@@ -435,7 +449,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault()
-        if (mode === 'one') setOneIndex((i) => Math.max(i - 1, 0))
+        if (mode === 'one') setOneIndex(Math.max(currentIndex - 1, 0))
         else {
           const index = visible.indexOf(current)
           setFocusedId(visible[Math.max(index - 1, 0)]?.id ?? null)
@@ -444,7 +458,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [isMobile, disabled, mode, visible, focusedId, oneIndex, handleStatus])
+  }, [isMobile, disabled, mode, visible, focusedId, currentIndex, lastIndex, advanceAfter, handleStatus])
 
   const prevDate = selectedDate ? nearestMarkableDate(days, selectedDate, -1) : null
   const nextDate = selectedDate ? nearestMarkableDate(days, selectedDate, +1) : null
@@ -456,7 +470,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     else toast.info('Everyone already has a mark for this day.')
   }
 
-  const oneLearner = visible[Math.min(oneIndex, Math.max(0, visible.length - 1))] || null
+  const oneLearner = visible[currentIndex] || null
 
   // No markable day yet: the term has not started, or every day so far is a
   // holiday or closure. There is no date to mark, so say when marking opens.
@@ -667,7 +681,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
         /* ── one-by-one: calling the roll ── */
         <div className="theme-card border theme-border rounded-radius-lg p-5 text-center space-y-4">
           <p className="theme-text-muted text-xs font-black uppercase tracking-wider tabular-nums">
-            Learner {Math.min(oneIndex, visible.length - 1) + 1} of {visible.length}
+            Learner {currentIndex + 1} of {visible.length}
           </p>
           <div>
             <p className="theme-text font-display font-black text-2xl">{oneLearner.fullName}</p>
@@ -684,7 +698,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
                   aria-pressed={active}
                   onClick={() => {
                     handleStatus(oneLearner.id, s)
-                    setOneIndex((i) => Math.min(i + 1, visible.length - 1))
+                    advanceAfter(s)
                   }}
                   className={`min-w-[104px] min-h-[56px] px-4 rounded-radius-md border text-base font-black disabled:opacity-40 ${
                     active ? cfg.activeClass : 'theme-card theme-border theme-text'
@@ -712,13 +726,13 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
             />
           )}
           <div className="flex items-center justify-between gap-2 pt-1">
-            <Button type="button" variant="secondary" disabled={oneIndex === 0}
-              onClick={() => setOneIndex((i) => Math.max(0, i - 1))}
+            <Button type="button" variant="secondary" disabled={currentIndex === 0}
+              onClick={() => setOneIndex(Math.max(0, currentIndex - 1))}
               leadingIcon={<ChevronLeft size={16} aria-hidden="true" />} className="min-h-[48px]">
               Previous learner
             </Button>
-            <Button type="button" variant="secondary" disabled={oneIndex >= visible.length - 1}
-              onClick={() => setOneIndex((i) => Math.min(visible.length - 1, i + 1))}
+            <Button type="button" variant="secondary" disabled={currentIndex >= lastIndex}
+              onClick={() => setOneIndex(Math.min(lastIndex, currentIndex + 1))}
               className="min-h-[48px]">
               Next learner
             </Button>

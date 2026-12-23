@@ -23,7 +23,7 @@ import {
   extractClassListPages, nextPageId,
 } from '../services/classListCapture'
 import {
-  buildCaptureSession, captureSessionReadiness, removePage, reorderPages,
+  buildCaptureSession, captureSessionReadiness, pagesToRead, removePage, reorderPages,
 } from '../../../utils/captureSessionCore'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
@@ -32,8 +32,12 @@ import {
   Loader2, RotateCw, ScanLine, Trash2, Upload, X,
 } from '../../../shared/icons/classListIcons'
 
-/** A page in the strip, before it has been read. */
-function newPage(position, image, file) {
+/**
+ * A page in the strip, before it has been read. `source` is the image Rotate
+ * and Enhance work from: the photograph, or for a PDF the rendered page, since
+ * a whole PDF cannot be opened as an image.
+ */
+function newPage(position, image, file, source) {
   return {
     id: nextPageId(),
     position,
@@ -45,7 +49,7 @@ function newPage(position, image, file) {
     fileName: file?.name || `Page ${position}`,
     rotation: 0,
     enhanced: false,
-    sourceFile: file,
+    sourceFile: source,
     status: 'captured',
     rows: [],
   }
@@ -53,14 +57,15 @@ function newPage(position, image, file) {
 
 /**
  * @param {object} props
- * @param {Array} [props.initialPages] Pages the strip starts with. Used by the
- *   preview route (/teacher/register-preview/capture) so a reviewer sees the
- *   three-pages-captured state rather than the empty one. It is a seam for the
- *   preview and nothing else — the alternative was a hand-built replica of
- *   this strip, which makes the preview a drawing of the screen instead of the
- *   screen. Production callers pass nothing.
+ * @param {Array} [props.initialPages] Pages the strip starts with: the pages of
+ *   a scan the teacher came back to from the review, to retake one that could
+ *   not be read. Also used by the preview route
+ *   (/teacher/register-preview/capture) so a reviewer sees the real strip with
+ *   three pages in it.
+ * @param {Array<File>} [props.initialFiles] Files already picked elsewhere (the
+ *   Import dialog), added as the first pages.
  */
-export default function CaptureClassListFlow({ className, onCancel, onExtracted, initialPages }) {
+export default function CaptureClassListFlow({ className, onCancel, onExtracted, initialPages, initialFiles }) {
   const toast = useToast()
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
@@ -68,14 +73,22 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
   const [busy, setBusy] = useState(null)          // null | 'preparing' | 'reading'
   const [progress, setProgress] = useState(null)  // { done, total }
   const [zoomed, setZoomed] = useState(null)
+  const [readError, setReadError] = useState(null) // why the last read got nothing
 
   // Object URLs are revoked when the flow closes; a six-page session of
   // un-revoked bitmaps is how a low-cost Android tablet runs out of memory.
   const pagesRef = useRef(pages)
   useEffect(() => { pagesRef.current = pages })
-  useEffect(() => () => {
-    for (const page of pagesRef.current) {
-      if (page.previewUrl) URL.revokeObjectURL(page.previewUrl)
+  // Reading goes on after Cancel; its answer must not open the review over the
+  // screen the teacher went back to.
+  const closedRef = useRef(false)
+  useEffect(() => {
+    closedRef.current = false
+    return () => {
+      closedRef.current = true
+      for (const page of pagesRef.current) {
+        if (page.previewUrl) URL.revokeObjectURL(page.previewUrl)
+      }
     }
   }, [])
 
@@ -83,32 +96,45 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
     const files = [...(fileList || [])]
     if (!files.length) return
     setBusy('preparing')
+    setReadError(null)
     try {
       const added = []
+      const unopened = []
       for (const file of files) {
-        if (file.type === 'application/pdf') {
-          const { images, truncated, totalPages } = await pdfToPageImages(file)
-          images.forEach((image) => added.push({ image, file }))
-          if (truncated) {
-            toast.info(`That PDF has ${totalPages} pages — the first ${images.length} were added. Add the rest as a second file.`)
+        // One file that will not open must not cost the teacher the others.
+        try {
+          // Some Android file pickers give a PDF no type at all.
+          if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
+            const { images, truncated, totalPages } = await pdfToPageImages(file)
+            images.forEach((image) => added.push({ image, file, source: image.blob }))
+            if (truncated) {
+              toast.info(`That PDF has ${totalPages} pages — the first ${images.length} were added. Add the rest as a second file.`)
+            }
+            continue
           }
-          continue
+          if (!file.type.startsWith('image/')) {
+            toast.error(`${file.name} is not a photograph or a PDF.`)
+            continue
+          }
+          added.push({ image: await preparePageImage(file), file, source: file })
+        } catch (err) {
+          console.warn('[CaptureClassListFlow] page preparation failed', err)
+          unopened.push(file.name || 'One page')
         }
-        if (!file.type.startsWith('image/')) {
-          toast.error(`${file.name} is not a photograph or a PDF.`)
-          continue
-        }
-        added.push({ image: await preparePageImage(file), file })
+      }
+      if (closedRef.current) {
+        added.forEach(({ image }) => URL.revokeObjectURL(image.previewUrl))
+        return
       }
       if (added.length) {
         setPages((prev) => [
           ...prev,
-          ...added.map(({ image, file }, i) => newPage(prev.length + i + 1, image, file)),
+          ...added.map(({ image, file, source }, i) => newPage(prev.length + i + 1, image, file, source)),
         ])
       }
-    } catch (err) {
-      console.warn('[CaptureClassListFlow] page preparation failed', err)
-      toast.error(err?.message || 'That page could not be opened. Try photographing it again.')
+      if (unopened.length) {
+        toast.error(`Could not open ${unopened.join(', ')}. Try photographing ${unopened.length === 1 ? 'that page' : 'those pages'} again.`)
+      }
     } finally {
       setBusy(null)
       // Cleared so re-picking the SAME file fires a change event; without this
@@ -117,6 +143,14 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
       if (galleryRef.current) galleryRef.current.value = ''
     }
   }, [toast])
+
+  // Files handed over by the Import dialog become the first pages. Once only.
+  const pickedRef = useRef(initialFiles)
+  useEffect(() => {
+    const picked = pickedRef.current
+    pickedRef.current = null
+    if (picked?.length) addFiles(picked)
+  }, [addFiles])
 
   async function reprocess(pageId, patch) {
     const page = pages.find((p) => p.id === pageId)
@@ -139,8 +173,10 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
           // The reading belonged to the image that was just replaced.
           rows: [],
           status: 'captured',
+          readError: null,
         }
       }))
+      setReadError(null)
     } catch (err) {
       toast.error(err?.message || 'That page could not be adjusted.')
     } finally {
@@ -152,6 +188,7 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
     const page = pages.find((p) => p.id === pageId)
     if (page?.previewUrl) URL.revokeObjectURL(page.previewUrl)
     setPages((prev) => removePage(prev, pageId))
+    setReadError(null)
   }
 
   function move(index, delta) {
@@ -165,19 +202,28 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
       toast.error(readiness.message)
       return
     }
+    const unread = pagesToRead(pages)
     setBusy('reading')
-    setProgress({ done: 0, total: pages.length })
+    setReadError(null)
+    setProgress({ done: 0, total: unread.length })
     try {
-      const read = await extractClassListPages(pages, { onProgress: setProgress })
+      const fresh = new Map(
+        (unread.length ? await extractClassListPages(unread, { onProgress: setProgress }) : [])
+          .map((p) => [p.id, p]),
+      )
+      if (closedRef.current) return
+      const read = pages.map((p) => fresh.get(p.id) || p)
       setPages(read)
       const session = buildCaptureSession(read)
       if (session.rows.length === 0) {
-        toast.error('No learners could be read from these pages. Retake them in better light, or type the names instead.')
-        setBusy(null)
-        setProgress(null)
+        // A dropped connection or a used-up limit is not bad light: say what
+        // happened, and leave the pages here to be sent again.
+        const failure = read.find((p) => p.readError)?.readError
+        setReadError(failure?.message
+          || 'No learners could be read from these pages. Retake them in better light, or type the names instead.')
         return
       }
-      onExtracted(session, read)
+      await onExtracted(session, read)
     } catch (err) {
       console.warn('[CaptureClassListFlow] extraction failed', err)
       toast.error(err?.message || 'The pages could not be read. Check your connection and try again.')
@@ -286,7 +332,7 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
           </ol>
         )}
 
-        {readiness.warning && (
+        {readiness.warning && !readError && (
           <p role="status" className="flex items-start gap-2 rounded-radius-sm border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 text-xs font-bold">
             <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
             {readiness.warning}
@@ -311,11 +357,17 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
       {/* footer */}
       <footer className="border-t theme-border theme-card px-4 py-3 shrink-0"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        {readError && (
+          <p role="alert" className="flex items-start gap-2 rounded-radius-sm border border-red-300 bg-red-50 px-3 py-2 mb-2 text-red-800 text-xs font-bold">
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+            {readError}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" onClick={finish} loading={busy === 'reading'}
             disabled={!readiness.ready || Boolean(busy)}
             className="min-h-[48px]">
-            Finish scanning
+            {readError && readiness.ready ? 'Try again' : 'Finish scanning'}
           </Button>
           <Button type="button" variant="secondary" onClick={() => cameraRef.current?.click()}
             disabled={Boolean(busy)} leadingIcon={<Camera size={16} aria-hidden="true" />}
@@ -327,7 +379,7 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
             className="min-h-[48px]">
             From gallery or PDF
           </Button>
-          {!readiness.ready && captured === 0 && (
+          {!readiness.ready && !readError && (
             <span className="theme-text-muted text-xs ml-auto">{readiness.message}</span>
           )}
         </div>

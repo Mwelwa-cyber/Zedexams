@@ -35,6 +35,9 @@ export function useNoteResume(noteId, note, { record = true } = {}) {
   // Furthest step already in the account; steps never move backwards there.
   const knownRef = useRef(0)
   const completedRef = useRef(false)
+  // The account's record has been read for this note. Until then a section
+  // may not be written: it says "in progress", and the note may be finished.
+  const readRef = useRef(false)
 
   useEffect(() => {
     if (!uid || !noteId) return
@@ -42,21 +45,24 @@ export function useNoteResume(noteId, note, { record = true } = {}) {
     let timedOut = false
     knownRef.current = 0
     completedRef.current = false
+    readRef.current = false
     const timer = setTimeout(() => {
       if (cancelled) return
       timedOut = true
       setAnswer({ id: noteId, remote: null })
     }, READ_TIMEOUT_MS)
-    getNoteProgress(uid, noteId).then((rec) => {
+    getNoteProgress(uid, noteId, { strict: true }).then((rec) => {
       if (cancelled) return
       clearTimeout(timer)
+      readRef.current = true
       knownRef.current = Math.max(knownRef.current, Number(rec?.step) || 0)
       completedRef.current = rec?.status === NOTE_PROGRESS_STATUS.COMPLETED
       // Too late to choose where the reader opens — the reader already
       // has; the record still guards the writes above.
       if (!timedOut) setAnswer({ id: noteId, remote: rec || null })
     }).catch(() => {
-      // getNoteProgress never rejects; this is belt and braces.
+      // Could not read it: open from this device's marker. recordStep reads
+      // again before it writes.
       if (!cancelled && !timedOut) { clearTimeout(timer); setAnswer({ id: noteId, remote: null }) }
     })
     return () => { cancelled = true; clearTimeout(timer) }
@@ -65,17 +71,29 @@ export function useNoteResume(noteId, note, { record = true } = {}) {
   const settled = !uid || !noteId || answer.id === noteId
   const remote = answer.id === noteId ? answer.remote : null
 
+  const noteIdRef = useRef(noteId)
+  noteIdRef.current = noteId
   const recordRef = useRef(record)
   recordRef.current = record
 
   const recordStep = useCallback((step, maxStep) => {
     writeLearnStep(noteId, step)
     if (!uid || !note?.id || !recordRef.current) return
-    // A finished note re-read from the top stays finished.
-    if (completedRef.current) return
-    if (!(step > knownRef.current)) return
-    knownRef.current = step
-    recordNoteStep(uid, note, stepProgress(step, maxStep))
+    const send = () => {
+      // A finished note re-read from the top stays finished.
+      if (completedRef.current) return
+      if (!(step > knownRef.current)) return
+      knownRef.current = step
+      recordNoteStep(uid, note, stepProgress(step, maxStep))
+    }
+    if (readRef.current) { send(); return }
+    getNoteProgress(uid, noteId, { strict: true }).then((rec) => {
+      if (noteIdRef.current !== noteId) return
+      readRef.current = true
+      knownRef.current = Math.max(knownRef.current, Number(rec?.step) || 0)
+      if (rec?.status === NOTE_PROGRESS_STATUS.COMPLETED) completedRef.current = true
+      send()
+    }).catch(() => {})
   }, [uid, note, noteId])
 
   return { remote, settled, recordStep }

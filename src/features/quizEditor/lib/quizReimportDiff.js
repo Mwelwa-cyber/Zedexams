@@ -28,25 +28,99 @@
  * unmatched passage appends.
  */
 
-import { richTextToPlainText } from '../../../utils/quizRichText.js'
+import { latexToReadableText, richTextToPlainText } from '../../../utils/quizRichText.js'
+import { withContentRevision } from './contentRevision.js'
 import { sectionSignature, matchScore } from '../../../services/quizImport/documentQuizReconcile.js'
+
+const MATH_NODES = new Set(['math', 'inlineMath', 'mathBlock', 'mathInline'])
+
+// An equation reads as its raw LaTeX from a Tiptap doc but as plain symbols
+// from HTML. Spell it the HTML way, so the same equation compares as equal.
+function withReadableMath(value) {
+  let doc = value
+  if (typeof value === 'string') {
+    if (!/^\s*\{\s*"type"\s*:\s*"doc"/.test(value)) return value
+    try { doc = JSON.parse(value) } catch { return value }
+  }
+  if (doc?.type !== 'doc') return value
+  const walk = (node) => {
+    if (MATH_NODES.has(node?.type)) {
+      return { type: 'text', text: `${latexToReadableText(node.attrs?.latex || node.attrs?.['data-latex'] || '')} ` }
+    }
+    return Array.isArray(node?.content) ? { ...node, content: node.content.map(walk) } : node
+  }
+  return walk(doc)
+}
 
 /**
  * Normalise a value to a stable string we can compare across imports.
- * Handles Tiptap JSON, JSON-stringified Tiptap docs, and plain strings.
- * Whitespace is collapsed so trivial paragraph reflow doesn't register
- * as a change.
+ * A question read back from Firestore is a Tiptap doc while the importer
+ * writes HTML, so both are reduced to their words — comparing the shapes
+ * flagged every question as changed. Whitespace is collapsed so trivial
+ * paragraph reflow doesn't register as a change.
  */
 function normaliseField(value) {
   if (value == null) return ''
-  if (typeof value === 'object') {
-    try {
-      return richTextToPlainText(value).replace(/\s+/g, ' ').trim()
-    } catch {
-      return ''
+  try {
+    return richTextToPlainText(withReadableMath(value)).replace(/\s+/g, ' ').trim()
+  } catch {
+    return typeof value === 'object' ? '' : String(value).replace(/\s+/g, ' ').trim()
+  }
+}
+
+// 'truefalse' (the importer) and 'tf' (what is saved) are one type.
+function normaliseType(type) {
+  return type === 'truefalse' ? 'tf' : String(type || 'mcq')
+}
+
+// sectionSignature reads strings only; give it the words of a Tiptap doc.
+function signatureOf(section) {
+  const plain = (question) => question && ({
+    ...question,
+    text: normaliseField(question.text),
+    options: (Array.isArray(question.options) ? question.options : []).map(normaliseField),
+  })
+  if (section?.kind === 'passage') {
+    const first = section.passage?.questions?.[0]
+    return sectionSignature({ ...section, passage: { ...section.passage, questions: first ? [plain(first)] : [] } })
+  }
+  return sectionSignature({ ...section, question: plain(section?.question) })
+}
+
+// The letters that are underlined, raised or lowered, in either shape. Losing
+// these to plain text would hide a real correction ("the underlined word", x2
+// against x²).
+function markedLetters(value) {
+  const found = { u: '', sup: '', sub: '' }
+  const tagOf = { underline: 'u', superscript: 'sup', subscript: 'sub' }
+  let doc = value
+  if (typeof value === 'string' && /^\s*\{\s*"type"\s*:\s*"doc"/.test(value)) {
+    try { doc = JSON.parse(value) } catch { doc = value }
+  }
+  if (doc && typeof doc === 'object') {
+    const walk = (node) => {
+      if (typeof node?.text === 'string') {
+        ;(node.marks || []).forEach((mark) => {
+          const tag = tagOf[mark?.type]
+          if (tag) found[tag] += node.text
+        })
+      }
+      if (Array.isArray(node?.content)) node.content.forEach(walk)
+    }
+    walk(doc)
+  } else if (typeof value === 'string') {
+    for (const [, tag, inner] of value.matchAll(/<(u|sup|sub)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+      // Collect the words between the tags and entities; only compared, never shown.
+      for (const [, words] of inner.matchAll(/<[^>]+>|&[a-z]+;|([^<&]+|[<&])/gi)) {
+        if (words) found[tag.toLowerCase()] += words
+      }
     }
   }
-  return String(value).replace(/\s+/g, ' ').trim()
+  return Object.entries(found).map(([tag, text]) => `${tag}:${text.replace(/[^\p{L}\p{N}]+/gu, '')}`).join('|')
+}
+
+function richFieldChanged(before, after) {
+  return normaliseField(before) !== normaliseField(after) || markedLetters(before) !== markedLetters(after)
 }
 
 function optionsEqual(a, b) {
@@ -63,8 +137,9 @@ function optionsEqual(a, b) {
  */
 export function isQuestionChanged(existing, incoming) {
   if (!existing || !incoming) return Boolean(existing) !== Boolean(incoming)
-  if (normaliseField(existing.text) !== normaliseField(incoming.text)) return true
+  if (richFieldChanged(existing.text, incoming.text)) return true
   if (!optionsEqual(existing.options, incoming.options)) return true
+  if ((incoming.options || []).some((option, index) => markedLetters(option) !== markedLetters(existing.options?.[index]))) return true
   // A BLANK incoming answer/explanation is not a change: scanned imports never
   // carry a key, so "teacher set '2', re-import brings ''" must not flag the
   // question as changed (that path used to wipe every set answer on merge).
@@ -72,11 +147,17 @@ export function isQuestionChanged(existing, incoming) {
   if (incomingAnswer !== '' && String(existing.correctAnswer ?? '') !== incomingAnswer) return true
   const incomingExplanation = normaliseField(incoming.explanation)
   if (incomingExplanation !== '' && normaliseField(existing.explanation) !== incomingExplanation) return true
-  if ((existing.marks || 1) !== (incoming.marks || 1)) return true
+  if (printsMarks(incoming) && (existing.marks || 1) !== incoming.marks) return true
   if (normaliseField(existing.diagramText) !== normaliseField(incoming.diagramText)) return true
-  if (normaliseField(existing.sharedInstruction) !== normaliseField(incoming.sharedInstruction)) return true
-  if (String(existing.type || 'mcq') !== String(incoming.type || 'mcq')) return true
+  if (richFieldChanged(existing.sharedInstruction, incoming.sharedInstruction)) return true
+  if (normaliseType(existing.type) !== normaliseType(incoming.type)) return true
   return false
+}
+
+// The importer gives 1 mark when the paper prints none, so 1 says nothing: it
+// is not a change, and it never replaces marks the teacher set.
+function printsMarks(question) {
+  return Number(question?.marks) > 1
 }
 
 function sourceNumber(section) {
@@ -85,6 +166,10 @@ function sourceNumber(section) {
   if (raw === null || raw === undefined || raw === '') return null
   return String(raw)
 }
+
+// How alike two questions must be to be called the same one when there is no
+// printed number to go on.
+const UNNUMBERED_MATCH_THRESHOLD = 0.6
 
 /**
  * Pair existing↔incoming standalone sections by printed number, using content
@@ -101,11 +186,19 @@ function sourceNumber(section) {
  * there's a real match — leftovers become genuine adds / removes rather than
  * being stamped onto unrelated questions.
  *
+ * A question with NO printed number (typed by hand, or a paper the importer
+ * could not number) pairs by content alone, and only on a close match. Left
+ * unpaired it is an add or a remove like any other: it used to be in neither
+ * list, so a merge dropped it from the import without a word.
+ *
  * Returns { pairs: Map(existingSection → incomingSection), added: [], removed: [] }.
  * `pairs` is keyed by the existing section object so callers can walk existing
  * in its own order and look up each one's incoming match.
  */
 function pairStandalonesByNumber(existing = [], incoming = []) {
+  const unnumbered = (sections) => sections.filter((section) => (
+    section?.question && section.kind !== 'passage' && !sourceNumber(section)
+  ))
   const groupByNumber = (sections) => {
     const map = new Map()
     sections.forEach((section) => {
@@ -124,6 +217,30 @@ function pairStandalonesByNumber(existing = [], incoming = []) {
   const added = []
   const removed = []
 
+  // Greedy, best match first; whatever is left over is a remove or an add.
+  function pairByContent(exs, ins, accepts) {
+    const inSigs = ins.map(signatureOf)
+    const candidates = []
+    exs.forEach((e, ei) => {
+      const eSig = signatureOf(e)
+      ins.forEach((n, ni) => {
+        const score = matchScore(eSig, inSigs[ni])
+        if (accepts(score, e, n)) candidates.push({ ei, ni, score })
+      })
+    })
+    candidates.sort((a, b) => b.score - a.score)
+    const usedEx = new Set()
+    const usedIn = new Set()
+    candidates.forEach(({ ei, ni }) => {
+      if (usedEx.has(ei) || usedIn.has(ni)) return
+      usedEx.add(ei)
+      usedIn.add(ni)
+      pairs.set(exs[ei], ins[ni])
+    })
+    exs.forEach((e, ei) => { if (!usedEx.has(ei)) removed.push(e) })
+    ins.forEach((n, ni) => { if (!usedIn.has(ni)) added.push(n) })
+  }
+
   const allNumbers = new Set([...existingByNumber.keys(), ...incomingByNumber.keys()])
   allNumbers.forEach((num) => {
     const exs = existingByNumber.get(num) || []
@@ -138,27 +255,24 @@ function pairStandalonesByNumber(existing = [], incoming = []) {
     }
 
     // Duplicated number → greedily pair by content similarity, best first.
-    const candidates = []
-    exs.forEach((e, ei) => {
-      const eSig = sectionSignature(e)
-      ins.forEach((n, ni) => {
-        candidates.push({ ei, ni, score: matchScore(eSig, sectionSignature(n)) })
-      })
-    })
-    candidates.sort((a, b) => b.score - a.score)
-    const usedEx = new Set()
-    const usedIn = new Set()
-    candidates.forEach(({ ei, ni, score }) => {
-      if (score <= 0 || usedEx.has(ei) || usedIn.has(ni)) return
-      usedEx.add(ei)
-      usedIn.add(ni)
-      pairs.set(exs[ei], ins[ni])
-    })
-    exs.forEach((e, ei) => { if (!usedEx.has(ei)) removed.push(e) })
-    ins.forEach((n, ni) => { if (!usedIn.has(ni)) added.push(n) })
+    pairByContent(exs, ins, (score) => score > 0)
   })
 
-  return { pairs, added, removed }
+  // Questions without a number on at least one side: content decides.
+  const leftoverExisting = removed.splice(0)
+  const leftoverIncoming = added.splice(0)
+  pairByContent(
+    [...leftoverExisting, ...unnumbered(existing)],
+    [...leftoverIncoming, ...unnumbered(incoming)],
+    (score, e, n) => score >= UNNUMBERED_MATCH_THRESHOLD && !(sourceNumber(e) && sourceNumber(n)),
+  )
+
+  // Back to paper order, so what is appended and listed reads naturally.
+  const inOrder = (list, order) => {
+    const wanted = new Set(list)
+    return order.filter((section) => wanted.has(section))
+  }
+  return { pairs, added: inOrder(added, incoming), removed: inOrder(removed, existing) }
 }
 
 // Carry a teacher's existing MCQ answer onto the re-imported question SAFELY.
@@ -193,6 +307,76 @@ export function remapPreservedAnswer(existing = {}, incoming = {}) {
   }
 }
 
+function isBlankField(value) {
+  return value == null || value === '' || (Array.isArray(value) && value.length === 0)
+}
+
+function hasFigure(question) {
+  return !isBlankField(question?.imageUrl) || !isBlankField(question?.imageAssetId) ||
+    Boolean(question?.imageDiagram) || !isBlankField(question?.images)
+}
+
+// The figure travels as one group: its picture, description, size and place.
+const FIGURE_FIELDS = [
+  'imageUrl', 'imageAssetId', 'imageAlt', 'imageWidth', 'imagePosition',
+  'imageDiagram', 'images', 'figureMeta', 'diagramLabels', 'diagramMode',
+]
+// What a person sets in the editor and an imported paper does not print.
+const EDITOR_FIELDS = [
+  'topic', 'subtopic', 'competency', 'specificOutcome', 'curriculum',
+  'difficulty', 'bloom', 'subtype', 'sourceBankId', 'tickPage',
+]
+
+function pickDefined(source, fields) {
+  const out = {}
+  fields.forEach((field) => { if (source[field] !== undefined) out[field] = source[field] })
+  return out
+}
+
+// Option pictures follow their option: by position while the options read the
+// same, else by the option's words.
+function keptOptionMedia(existing, incoming) {
+  const saved = Array.isArray(existing.optionMedia) ? existing.optionMedia : []
+  if (!saved.some(Boolean)) return null
+  const options = Array.isArray(incoming.options) ? incoming.options : []
+  const before = Array.isArray(existing.options) ? existing.options : []
+  const own = Array.isArray(incoming.optionMedia) ? incoming.optionMedia : []
+  const samePlaces = optionsEqual(before, options)
+  return options.map((option, index) => {
+    if (own[index]) return own[index]
+    if (samePlaces) return saved[index] ?? null
+    const words = normaliseField(option)
+    const from = words ? before.findIndex((candidate) => normaliseField(candidate) === words) : -1
+    return from >= 0 ? (saved[from] ?? null) : null
+  })
+}
+
+// Everything on the existing question that the new file says nothing about.
+function keptFields(existing, incoming) {
+  const kept = {}
+  EDITOR_FIELDS.forEach((field) => {
+    if (isBlankField(incoming[field]) && !isBlankField(existing[field])) kept[field] = existing[field]
+  })
+  if (hasFigure(existing) && !hasFigure(incoming)) Object.assign(kept, pickDefined(existing, FIGURE_FIELDS))
+  const optionMedia = keptOptionMedia(existing, incoming)
+  if (optionMedia) kept.optionMedia = optionMedia
+  if (!printsMarks(incoming) && printsMarks(existing)) kept.marks = existing.marks
+  if (existing.locked) kept.locked = true
+  if (existing.teacherEdited) kept.teacherEdited = true
+  return kept
+}
+
+// A matched question whose wording did not change is left alone, except for
+// pictures the new file has and the quiz does not. Returns `existing` itself
+// when there are none.
+function withNewFigure(existing, incoming) {
+  if (existing?.tickPage) return existing
+  const patch = !hasFigure(existing) && hasFigure(incoming) ? pickDefined(incoming, FIGURE_FIELDS) : {}
+  const hasOptionPictures = (question) => Array.isArray(question?.optionMedia) && question.optionMedia.some(Boolean)
+  if (!hasOptionPictures(existing) && hasOptionPictures(incoming)) patch.optionMedia = incoming.optionMedia
+  return Object.keys(patch).length ? { ...existing, ...patch } : existing
+}
+
 // Blank-answer preservation for the merge: take the incoming question's
 // content, but keep the existing answer/explanation when the incoming one is
 // blank (scanned re-imports never carry a key — replacing would wipe the
@@ -201,7 +385,16 @@ export function remapPreservedAnswer(existing = {}, incoming = {}) {
 function mergeQuestionPreservingAnswers(existingQuestion, incomingQuestion) {
   const incoming = incomingQuestion || {}
   const existing = existingQuestion || {}
-  const next = { ...incoming }
+  const next = { ...incoming, ...keptFields(existing, incoming) }
+  // A tick-on-the-paper question's options ARE the letters under its rings, so
+  // its options, type and answer stay together.
+  if (next.tickPage && next.tickPage === existing.tickPage) {
+    next.type = existing.type
+    next.options = existing.options
+    next.correctAnswer = existing.correctAnswer
+    if (normaliseField(incoming.explanation) === '') next.explanation = existing.explanation
+    return next
+  }
   if (String(incoming.correctAnswer ?? '') === '' && String(existing.correctAnswer ?? '') !== '') {
     const mapped = remapPreservedAnswer(existing, incoming)
     next.correctAnswer = mapped.correctAnswer
@@ -246,6 +439,7 @@ function passagesMatch(sigA, sigB) {
 function unionPassageChildren(existingSection, incomingSection) {
   const existingQuestions = existingSection.passage?.questions || []
   const incomingQuestions = incomingSection.passage?.questions || []
+  let replaced = false
   const incomingByKey = new Map()
   incomingQuestions.forEach((q) => {
     const key = passageChildKey(q)
@@ -257,8 +451,13 @@ function unionPassageChildren(existingSection, incomingSection) {
     const key = passageChildKey(existingChild)
     const incomingChild = key ? incomingByKey.get(key) : null
     if (!incomingChild) return existingChild
-    if (!isQuestionChanged(existingChild, incomingChild)) return existingChild
+    if (!isQuestionChanged(existingChild, incomingChild)) {
+      const child = withNewFigure(existingChild, incomingChild)
+      if (child !== existingChild) changed = true
+      return child
+    }
     changed = true
+    replaced = true
     // Take the re-imported content, keep the child's identity + a safely
     // remapped answer (same rules as the standalone merge below).
     return {
@@ -277,13 +476,14 @@ function unionPassageChildren(existingSection, incomingSection) {
   })
 
   if (!changed && !additions.length) return existingSection
-  return {
+  const next = {
     ...existingSection,
     passage: {
       ...existingSection.passage,
       questions: [...updated, ...additions],
     },
   }
+  return replaced ? withContentRevision(next) : next
 }
 
 /**
@@ -292,13 +492,11 @@ function unionPassageChildren(existingSection, incomingSection) {
  * as a separate bucket so callers can preserve them verbatim.
  *
  * Returns:
- *   added     — sections in `incoming` whose sourceQuestionNumber isn't
- *               in `existing`
+ *   added     — sections in `incoming` with no match in `existing`
  *   changed   — { sourceQuestionNumber, before, after } for matched
  *               sections that differ on any compared field
  *   unchanged — sections that matched and are identical
- *   removed   — sections in `existing` whose sourceQuestionNumber isn't
- *               in `incoming`
+ *   removed   — sections in `existing` with no match in `incoming`
  *   existingPassages / incomingPassages — passage sections preserved
  *                                          unchanged for the merge step
  */
@@ -316,7 +514,9 @@ export function diffImportedSections(existing = [], incoming = []) {
     if (existingSection?.kind === 'passage') return
     const incomingSection = pairs.get(existingSection)
     if (!incomingSection) return // in `removed`
-    if (isQuestionChanged(existingSection.question, incomingSection.question)) {
+    // A picture the quiz was missing counts: the merge adds it.
+    if (isQuestionChanged(existingSection.question, incomingSection.question) ||
+        withNewFigure(existingSection.question, incomingSection.question) !== existingSection.question) {
       changed.push({
         sourceQuestionNumber: sourceNumber(existingSection),
         before: existingSection,
@@ -364,7 +564,7 @@ export function mergeImportedSections(existing = [], incoming = []) {
   // re-imported counterpart (each incoming passage matches at most once).
   const incomingPassageInfo = incoming
     .filter((section) => section?.kind === 'passage')
-    .map((section) => ({ section, signature: sectionSignature(section), used: false }))
+    .map((section) => ({ section, signature: signatureOf(section), used: false }))
 
   const merged = []
 
@@ -375,7 +575,7 @@ export function mergeImportedSections(existing = [], incoming = []) {
       // A re-imported copy of this passage? Keep the teacher's copy and union
       // in the re-imported children (updating changed ones, appending new
       // ones) — never append the whole passage again (that doubled every one).
-      const signature = sectionSignature(section)
+      const signature = signatureOf(section)
       const match = signature
         ? incomingPassageInfo.find((p) => !p.used && passagesMatch(p.signature, signature))
         : null
@@ -388,14 +588,18 @@ export function mergeImportedSections(existing = [], incoming = []) {
       return
     }
     const incomingSection = pairs.get(section)
-    if (incomingSection) {
+    if (incomingSection && !isQuestionChanged(section.question, incomingSection.question)) {
+      const question = withNewFigure(section.question, incomingSection.question)
+      merged.push(question === section.question ? section : { ...section, question })
+    } else if (incomingSection) {
       // Take the incoming content but preserve identity fields so the
       // Firestore record updates in place. The teacher's manual fields
       // that the importer doesn't set (topic, partId) carry over, and a
       // blank incoming answer/explanation never overwrites a set one.
-      merged.push({
+      merged.push(withContentRevision({
         ...incomingSection,
         id: section.id,
+        contentRevision: section.contentRevision,
         question: {
           ...mergeQuestionPreservingAnswers(section.question, incomingSection.question),
           _id: section.question?._id,
@@ -403,7 +607,7 @@ export function mergeImportedSections(existing = [], incoming = []) {
           partId: section.question?.partId ?? incomingSection.question?.partId ?? null,
           topic: section.question?.topic || incomingSection.question?.topic || '',
         },
-      })
+      }))
     } else {
       merged.push(section)
     }

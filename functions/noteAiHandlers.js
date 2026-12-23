@@ -105,12 +105,19 @@ exports.buildNoteAiHandlers = (deps) => {
         );
       }
       await assertDailyLimit(request.auth.uid, role, "importNote");
-      return runNoteImport({
+      const note = await runNoteImport({
         documentText,
         fileName,
         apiKey: getAnthropicApiKey(anthropicApiKey),
         uid: request.auth.uid,
       });
+      if (String(request.data?.documentText || "").trim().length > LIMITS.importDocumentText) {
+        note.warnings.push(
+          "This document is very long, so only the first part was imported. " +
+          "Import the rest as a second note.",
+        );
+      }
+      return note;
     },
 
     ocrNotePages: async (request) => {
