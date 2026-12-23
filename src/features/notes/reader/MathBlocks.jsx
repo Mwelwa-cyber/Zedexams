@@ -16,7 +16,7 @@
  * live in mathBlocksCore.js so they run under plain `node`.
  */
 import { useEffect, useRef, useState } from 'react'
-import { InlineText, MathText } from './ReaderBlock'
+import { InlineText } from './ReaderBlock'
 import {
   barCells, barFine, cutApplies, checkTypedFraction, combinedRows, fractionText, matchTypedHint,
 } from './mathBlocksCore'
@@ -183,7 +183,7 @@ export function FractionBars({ block, onWord, revealed = false }) {
   return (
     <div className="lhx-fb-card">
       <div className="lhx-fb-tag">🧱 SEE IT WITH FRACTION BARS</div>
-      {title ? <div className="lhx-fb-eq" aria-live="polite"><MathText text={title} /></div> : null}
+      {title ? <div className="lhx-fb-eq" aria-live="polite"><span><InlineText text={title} /></span></div> : null}
       {bars.map((bar, i) => {
         const fine = barFine(block, bar, isCut)
         const piecesPer = fine / bar.den
@@ -272,11 +272,11 @@ function GuessStep({ step, index, total, open, onOpen, onWord }) {
             className={picked === j ? 'is-ok' : wrong[j] && fb && !fb.ok ? 'is-no' : ''}
             onClick={() => pick(j)}
           >
-            <MathText text={o.text} />
+            <span><InlineText text={o.text} /></span>
           </button>
         ))}
       </div>
-      {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><MathText text={fb.text} /></p>}
+      {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} /></p>}
       {!open && (
         <button type="button" className="lhx-gs-skip" onClick={() => { setFb(null); onOpen() }}>
           Just show me
@@ -293,7 +293,7 @@ export function GuessSteps({ block, onWord, revealed = false }) {
   return (
     <div className="lhx-gs-card">
       <div className="lhx-gs-tag">🔍 WORKED EXAMPLE · GUESS THE NEXT STEP</div>
-      {block.title ? <div className="lhx-fb-eq"><MathText text={block.title} /></div> : null}
+      {block.title ? <div className="lhx-fb-eq"><span><InlineText text={block.title} /></span></div> : null}
       {block.lead ? <p className="lhx-gs-lead"><InlineText text={block.lead} onWord={onWord} /></p> : null}
       {steps.map((s, i) => (i <= opened && i < steps.length ? (
         <GuessStep
@@ -351,7 +351,7 @@ function TryChips({ block, onWord }) {
             className={verdicts[i] === true ? 'is-ok' : verdicts[i] === false ? 'is-no' : ''}
             onClick={() => pick(i)}
           >
-            <MathText text={o.text} />
+            <span><InlineText text={o.text} /></span>
           </button>
         ))}
       </div>

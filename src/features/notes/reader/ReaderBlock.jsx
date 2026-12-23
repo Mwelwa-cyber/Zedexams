@@ -48,8 +48,13 @@ export function MathText({ text }) {
 export function InlineText({ text, onWord }) {
   const tokens = useMemo(() => tokenizeInline(text), [text])
   return tokens.map((tk, i) => {
-    if (tk.t === 'bold') return <b key={i}><MathText text={tk.v} /></b>
+    // A glossary word can sit inside bold (`**the [[ovary]]**`), so bold
+    // text is read again for marks instead of being printed as it is.
+    if (tk.t === 'bold') return <b key={i}><InlineText text={tk.v} onWord={onWord} /></b>
     if (tk.t === 'kw') {
+      // Nowhere to open the meaning (a pop-up box, a feedback line): show
+      // the plain word, never the square brackets.
+      if (!onWord) return <span key={i}><MathText text={tk.v} /></span>
       return (
         <button key={i} type="button" className="lhx-kw" onClick={(e) => onWord?.(tk.v, e.currentTarget)}>
           {tk.v}
@@ -113,7 +118,7 @@ function OptionChips({ options, onPick, locked, verdicts }) {
           className={verdicts[i] === true ? 'is-ok' : verdicts[i] === false ? 'is-no' : ''}
           onClick={() => onPick(i)}
         >
-          <MathText text={o.text} />
+          <span><InlineText text={o.text} /></span>
         </button>
       ))}
     </div>
@@ -161,7 +166,7 @@ function PracticeCard({ block, onWord }) {
       <div className="lhx-try-q"><InlineText text={block.q} onWord={onWord} /></div>
       <OptionChips options={block.options} onPick={pick} locked={state === 'correct'} verdicts={verdicts} />
       {state === 'correct' && (
-        <p className="lhx-try-fb is-ok" role="status"><MathText text={block.correctNote || '✓ Correct!'} /></p>
+        <p className="lhx-try-fb is-ok" role="status"><InlineText text={block.correctNote || '✓ Correct!'} /></p>
       )}
       {state === 'wrong' && (
         <p className="lhx-try-fb is-no" role="status">Not quite — try another answer.</p>
@@ -244,7 +249,7 @@ function SectionCheck({ block, onWord }) {
               <p className="lhx-try-fb is-ok" role="status">✓ Now you have it! 🎉</p>
             )}
             {retryState === 'wrong' && (
-              <p className="lhx-try-fb is-no" role="status"><MathText text={rem.retryHint || 'Not quite — read the explanation once more.'} /></p>
+              <p className="lhx-try-fb is-no" role="status"><InlineText text={rem.retryHint || 'Not quite — read the explanation once more.'} /></p>
             )}
           </div>
         </>
@@ -340,7 +345,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
       return (
         <div className="lhx-note-table-wrap">
           <table className="lhx-note-table">
-            <thead><tr>{(block.headers || []).map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+            <thead><tr>{(block.headers || []).map((h, i) => <th key={i}>{inline(h)}</th>)}</tr></thead>
             <tbody>
               {(block.rows || []).map((r, i) => (
                 <tr key={i}>{(r.cells || []).map((c, j) => <td key={j}>{inline(c)}</td>)}</tr>
