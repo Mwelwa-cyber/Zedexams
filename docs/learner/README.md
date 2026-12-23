@@ -178,7 +178,7 @@ What each one actually runs, rather than describes:
   which is why the road to Mansa either crosses another country or goes the long
   way round — and **Central borders eight of the other nine**, every one except
   Northern. **Odd one out** is *derived, never authored*: each set declares a
-  rule (`borders:cd`, `borders:any`, `touches:ce`) evaluated against the new
+  rule (`borders:cd`, `borders:zw|mz`, `touches:ce`) evaluated against the new
   per-province `borders` list, and a set is only correct if exactly three of its
   four satisfy it and the fourth is the one marked odd — so a wrong set fails
   CI instead of quietly teaching the wrong thing. Its dimmed six carry no hit

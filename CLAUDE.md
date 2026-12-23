@@ -145,6 +145,19 @@ now STREAMED through `tee` rather than captured in `out=$(...)`, because a
 buffered log dies with the process and #784's 16 minutes of output were lost at
 exactly the moment they were needed.
 
+**Hosting waits for everything it is about to ship, not for one push
+(2026-12-23).** `deploy-hosting.yml` looks at every commit since the last
+Hosting deploy that SUCCEEDED, finds the newest one that needs a Firebase deploy
+and waits for a Deploy Firebase run on `main` that CONTAINS it
+(`scripts/deploy/hostingFirebaseWait.js`, `test:hosting-firebase-wait`). So a
+quick second push cannot ship the first push's frontend ahead of its functions,
+and a queued Firebase run dropped for a newer one is no longer read as a
+failure. The consequence: while a Firebase deploy stays failed, later
+frontend-only pushes wait behind it too. Get Deploy Firebase green (re-run it,
+or run it by hand with target `all`), or run Deploy Hosting by hand with
+`skip_firebase_wait`. A push that changes only `functions/shared/**` deploys
+Hosting as well, because the browser imports it.
+
 **Not every red deploy is ours.** Run #785 failed on `Quota exceeded for total
 allowable CPU per project per region` — the project's **Cloud Run CPU quota in
 us-central1**, which no repository change fixes; it needs a quota increase or
@@ -868,6 +881,10 @@ actions and they stay two. So are **Clear selection** — which unchecks boxes
 and reaches no Firestore call at all — and **Delete selected**; the old
 button was labelled just "Clear", which reads as "clear the games" on a
 screen that can now delete.
+
+**Deactivating writes a `gameTombstones` doc too, `kind: 'hidden'` (2026-12)**, because
+the bundled seed otherwise replaces a game learners can no longer read; activating
+removes it, and the importer does not list it as deleted.
 
 - **A deleted game LEAVES the list.** It moves to the `Deleted` tab, where
   it can be restored. The first version left it in place reading "Not
@@ -1746,7 +1763,8 @@ Audio, `lib/focusSounds.js`). Each phase ends paused and waits for Start.
 Stopping a running clock (Reset, or switching Study/Break) asks first ("Stop
 the timer? The time so far won't count."). **The timer keeps running across
 pages, refreshes and a locked phone**: it lives in the device's storage
-(`zs:focus:timer`: end timestamp, mode, length, pick, session id;
+(`zs:focus:timer:{uid}`, one per account so a shared phone never credits a
+session to the wrong learner: end timestamp, mode, length, pick, session id;
 `lib/focusTimerStore.js`) and `components/FocusTimerHost.jsx`, mounted once
 lazily in `App.jsx` for signed-in users, ticks it, plays the cue, and shows a
 small pill (time left, Study/Break, opens `/focus`) on every page but
@@ -1759,9 +1777,10 @@ topic their quizzes point to, their subjects) plus a search box over that list
 and the grade's curriculum topics (`getTopics`); the box only searches, so
 nothing typed is saved or sent, and only a picked item is kept. "Now studying"
 links to the work (a note, `/study-topic?…`, or `/subjects/:id`). **A
-finished study session** counts on the device (`zs:focus:sessions`, Lusaka
+finished study session** counts on the device (`zs:focus:sessions:{uid}`, Lusaka
 day), in the learner's study history `studyHistory/{uid}/entries/{sessionId}`
-(`{uid, subject, topic, minutes, day, endedAt}`; owner create/read/delete,
+(`{uid, subject, topic, minutes, day, endTime, endedAt}`, where `endTime` is
+when the session ended and `endedAt` when the server got it; owner create/read/delete,
 never updated, admin read, nobody else; purged on account deletion by the
 `entries`/`uid` collection group, whose index is in `firestore.indexes.json`),
 and towards the streak and XP (`recordLearning`, kind `focus`). Home's Today's
@@ -3526,6 +3545,8 @@ The passkey feature was removed in full on owner instruction: the login button, 
 ### Service worker
 
 VitePWA `generateSW` with `registerType: 'autoUpdate'` — the new SW activates + claims clients automatically. The already-rendered page crosses over at two safe moments (never a hard reload mid-operation): `public/sw-reload-clients.js` posts `SW_RELOAD_REQUEST` on activation → `usePwaUpdate` shows `<UpdatePrompt />`'s "Refresh now" toast; AND `<UpdatePrompt />` auto-applies the update on the user's next in-app navigation (`src/hooks/pwaAutoReload.js` — a route teardown point; imports/long ops don't navigate so they're never interrupted). `vite.config.js` has a post-build `firebaseMessagingSwConfig` plugin that substitutes `__FIREBASE_*__` tokens in `dist/firebase-messaging-sw.js` because the SW context can't read `import.meta.env`. On Capacitor the SW is not registered.
+
+**The worker answers app pages with `/app.html`, never `/index.html`** (the deployed `index.html` is the prerendered home page), and never answers an address a Cloud Function serves: a new `firebase.json` function rewrite must be on the list in `scripts/lib/swNavigateFallback.mjs` (`test:sw-navigate-fallback` reads `firebase.json`). It stores only readable copies of Storage pictures (`scripts/lib/swStorageCache.mjs`). Tapped web pushes reach an open tab through `src/app/NotificationLinkListener.jsx`. `build.target` is `scripts/lib/jsBuildTarget.mjs`, the same floor as the CSS.
 
 **A page change must not rename the other pages' files (2026-12).** The worker downloads every renamed file again, one at a time. Code the entry shares with lazy pages sits in its own `app-shared` chunk (`scripts/lib/sharedAppChunk.mjs`, `codeSplitting` in `vite.config.js`; the npm packages group has the higher priority, or `app-shared` swallows Firebase and Sentry), apart from `App.jsx`, which names every page's hashed file. While it sat in the entry chunk, every deploy renamed ~340 files (~1.9 MB gzipped), even an admin-only one. `check:bundle-edges` fails if any chunk imports the entry; `test:shared-app-chunk` covers the rule.
 

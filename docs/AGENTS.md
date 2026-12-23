@@ -22,9 +22,11 @@ How to operate the ZedExams agent stack day-to-day. For the *why*
 4. Hit **Approve & Publish** (Pubo runs) or **Reject** with a reason.
 
 ### Pausing an agent
-Set `agentControl/{agentId}.paused = true` in Firestore (admin SDK only).
-The dispatcher will refuse to enqueue new work for that agent until cleared.
-A future tab in `/admin/agents` will surface a one-click toggle.
+Open `/admin/agents/{agentId}` and press **Pause** (it writes
+`agentControl/{agentId}.paused = true`). The dispatcher refuses new work for
+that agent, and a scheduled agent skips its runs, until you press **Resume**.
+Agents the server does not run (Rex, Ledger, Mendi) or that only act when a
+person presses a button (Dawn, Vex) have no Pause button.
 
 ### Investigating a failure
 - `agentJobs.status = failed` carries `error: <message>`.

@@ -521,7 +521,9 @@ cursor:pointer;display:flex;align-items:center;gap:9px;width:100%;font-family:in
   "ce": {
    "fact": "The middle of the country, and the road and rail line through it. The provincial capital is Kabwe, where the Broken Hill skull was found.",
    "hint": "Central is in the middle, between the Copperbelt and Lusaka.",
-   "borders": []
+   "borders": [
+    "cd"
+   ]
   },
   "ea": {
    "fact": "Borders Malawi and Mozambique, and holds the Luangwa valley. The provincial capital is Chipata.",
@@ -1199,7 +1201,7 @@ cursor:pointer;display:flex;align-items:center;gap:9px;width:100%;font-family:in
    "people": "Lunda of Kazembe",
    "province": "lp",
    "month": "Late July",
-   "fact": "Mutomboko means \"the dance of victory\". Mwata Kazembe dances it with a sword at Mwansabombwe in Kawambwa District, remembering the Lunda's journey from the Congo and the land they took.",
+   "fact": "Mutomboko means \"the dance of victory\". Mwata Kazembe dances it with a sword at Mwansabombwe in Luapula Province, remembering the Lunda's journey from the Congo and the land they took.",
    "hint": "It happens in the narrow northern province along the Luapula river.",
    "peopleOptions": [
     "Lunda of Kazembe",
@@ -1514,7 +1516,7 @@ cursor:pointer;display:flex;align-items:center;gap:9px;width:100%;font-family:in
  ],
  "provinceBorders": {
   "_readme": "Which countries each province touches, in provinces[code].borders. Odd-one-out is built from this rather than from a hand-written list of answers, so a set whose three provinces do not actually share the property fails test:zambia-game instead of quietly teaching the wrong thing.",
-  "note": "Central is the only province that touches no other country. Four provinces meet the DRC — North-Western, Copperbelt, Luapula and Northern — which is more than most people expect, and is why an odd-one-out set about the DRC has to leave one of the four out rather than being asked as \"which three\".",
+  "note": "Every province touches at least one other country. Five provinces meet the DRC — North-Western, Copperbelt, Central, Luapula and Northern. Central is the one people miss: it meets the DRC at the tip of the Congo Pedicle, between Copperbelt and Luapula. That is why an odd-one-out set about the DRC has to leave two of the five out rather than being asked as \"which three\".",
   "unverified": "ONE BOUNDARY IS GENUINELY UNSETTLED HERE and a teacher should rule on it: at Kazungula, Zambia, Zimbabwe, Botswana and Namibia meet at very nearly a single point. Southern Province is recorded as touching Zimbabwe and Botswana, and Namibia is recorded against Western Province alone. Whether Southern also faces Namibia across the Zambezi east of Sesheke depends on exactly where the Western/Southern boundary meets the river, which a hand trace cannot settle. Nothing the game asks turns on it."
  },
  "journeys": [
@@ -1614,20 +1616,20 @@ cursor:pointer;display:flex;align-items:center;gap:9px;width:100%;font-family:in
    ],
    "odd": "so",
    "q": "Three of these provinces share a border with the <b>DR Congo</b>. Tap the one that does not.",
-   "why": "Luapula, Copperbelt and North-Western all run along the DRC border across the north. Southern is at the other end of the country, on the Zambezi opposite Zimbabwe. Northern borders the DRC as well — four provinces in all."
+   "why": "Luapula, Copperbelt and North-Western all run along the DRC border across the north. Southern is at the other end of the country, on the Zambezi opposite Zimbabwe. Northern and Central border the DRC as well — five provinces in all. Central meets it at the tip of the Congo Pedicle."
   },
   {
-   "id": "landlocked",
-   "rule": "borders:any",
+   "id": "zimmoz",
+   "rule": "borders:zw|mz",
    "set": [
-    "we",
+    "lu",
     "so",
-    "ce",
+    "we",
     "ea"
    ],
-   "odd": "ce",
-   "q": "Three of these provinces touch <b>another country</b>. Tap the one that touches none.",
-   "why": "Western meets Angola and Namibia, Southern meets Zimbabwe and Botswana, Eastern meets Malawi and Mozambique. Central touches no other country at all — it is the one province wrapped entirely by the rest of Zambia."
+   "odd": "we",
+   "q": "Three of these provinces touch <b>Zimbabwe or Mozambique</b>. Tap the one that touches neither.",
+   "why": "Southern meets Zimbabwe, Eastern meets Mozambique, and Lusaka meets both. Western is out on the other side of the country, where its foreign neighbours are Angola and Namibia."
   },
   {
    "id": "east",

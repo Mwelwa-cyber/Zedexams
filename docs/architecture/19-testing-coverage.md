@@ -65,6 +65,5 @@ Emulator/smoke suites (separate CI jobs, **not** in `test:all` because they aren
 ## Gaps / notes
 
 - Android native Java has no real unit/instrumented coverage.
-- `npm-publish-github-packages.yml` is **vestigial/dead** (`npm test` is not a defined script; repo is `private:true`).
 - Several CI-consumed `VITE_*` secrets (Sentry/VAPID/AppCheck-reCAPTCHA/PostHog) are missing from `.env.example` — onboarding doc gap.
 - "Build + mobile smoke" runs but is not yet a required merge check.
