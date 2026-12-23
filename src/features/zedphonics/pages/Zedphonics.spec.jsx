@@ -399,6 +399,26 @@ describe('the birds game', () => {
   const find = () => birds().filter((b) => b.getAttribute('aria-label') === asked())
   const catchAll = () => { find().forEach((b) => fireEvent.click(b)); wait(2100) }
 
+  it('takes a bar for a wrong bird, wins one back, and starts the part again when they are gone, points kept', () => {
+    open('/admin/zedphonics/birds?group=1')
+    const wrong = () => fireEvent.click(birds().find((b) => b.getAttribute('aria-label') !== asked()))
+    catchAll()
+    expect(screen.getByRole('img', { name: '7 of 7 bars left' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '3 points' })).toBeTruthy()
+    // Three right ones in a row win a lost bar back.
+    wrong()
+    expect(screen.getByRole('img', { name: '6 of 7 bars left' })).toBeTruthy()
+    catchAll()
+    expect(screen.getByRole('img', { name: '7 of 7 bars left' })).toBeTruthy()
+    for (let left = 6; left >= 0; left -= 1) { wrong(); expect(screen.getByRole('img', { name: `${left} of 7 bars left` })).toBeTruthy() }
+    expect(screen.getByText('Let\u2019s start again!')).toBeTruthy()
+    wait(2600)
+    expect(screen.getByRole('img', { name: '7 of 7 bars left' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Turn 1 of 8' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '6 points' })).toBeTruthy()
+    expect(document.querySelector('.is-glowing')).toBeNull()
+  })
+
   it('gives a point for each right bird and never takes one away', () => {
     open('/admin/zedphonics')
     fireEvent.click(screen.getByRole('link', { name: 'Birds game' }))

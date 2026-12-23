@@ -754,7 +754,9 @@ and 2: read each sentence, see the picture, then find each missing last word.
   file. Songs are over in `SONG` ms and the letter's sound or the word comes
   after, so nothing covers it. They follow the site's own mute switch
   (`soundEffects.js`), and the game never waits for them.
-- **A miss in the birds game costs nothing.** `lib/birdsCore.js`: three right
+- **A miss in the birds game costs one of seven bars, never a point** (the owner's
+  ask). Three right taps in a row win a bar back; with none left the part starts
+  again with all seven and the points stay. `lib/birdsCore.js`: three right
   birds a turn out of twelve, a point for each; after two misses the birds slow down, the
   right ones glow, and the sound comes back next turn with fewer birds. What
   they carry is `lib/birds.js`: only the group's own sounds, and never a bird
