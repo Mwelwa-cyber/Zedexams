@@ -7,6 +7,7 @@ import { wideOf } from '../lib/slideCore'
 import { wordSlot } from '../lib/zedphonicsContent'
 import { CloseIcon, SpeakerIcon } from './Icons'
 import { SoftButton } from './LessonFrame'
+import Robot from './look/Robot'
 
 const TITLE = 'Listen. Tap the word'
 
@@ -54,6 +55,7 @@ export default function EverydayTap({ words, day, voice, onDone, onLeave }) {
         <div className="zph-bars" role="img" aria-label={`Word ${at + 1} of ${queue.length}`}>
           {queue.map((_, i) => <span key={i} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} />)}
         </div>
+        <Robot happy={note === 'Yes!'} />
       </div>
       <div className="zph-mid zph-day-picks" style={{ '--ems': Math.max(...opts.map(wideOf)) }}>
         {opts.map((text, i) => (
