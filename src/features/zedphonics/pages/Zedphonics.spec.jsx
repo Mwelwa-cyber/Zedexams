@@ -398,7 +398,7 @@ describe('the birds game', () => {
     expect(screen.getByRole('heading', { name: 'Pick a group' })).toBeTruthy()
     press('Group 1, Letter sounds')
     expect(document.querySelector('.zph-ask').textContent).toBe('Tap on the s')
-    expect(sayings()).toHaveLength(8)
+    expect(sayings()).toHaveLength(12)
     // The letter waits for its recording. The device voice never says it.
     expect(screen.getByText(/Sound to come/)).toBeTruthy()
 
@@ -407,11 +407,15 @@ describe('the birds game', () => {
     fireEvent.pointerDown(one)
     fireEvent.click(one, { detail: 1 })
     expect(screen.getByRole('img', { name: '1 point' })).toBeTruthy()
+    // It leaves its letters in stars; a wrong one starts and flies on.
+    expect(one.disabled).toBe(true)
+    expect(one.querySelector('.zph-burst').textContent).toBe('+1')
 
     const wrong = birds().find((b) => b.getAttribute('aria-label') !== 's')
     fireEvent.pointerDown(wrong)
     fireEvent.click(wrong, { detail: 1 })
     expect(screen.getByText('Try again')).toBeTruthy()
+    expect([wrong.className, wrong.disabled]).toEqual(['zph-bird is-near', false])
     expect(document.querySelector('.is-glowing')).toBeNull()
     fireEvent.click(wrong)
     expect(screen.getByText('Listen again')).toBeTruthy()
@@ -424,7 +428,7 @@ describe('the birds game', () => {
     // s comes back once, with fewer birds.
     expect([asked(), sayings().length]).toEqual(['s', 6])
     catchAll()
-    expect([asked(), sayings().length]).toEqual(['a', 8])
+    expect([asked(), sayings().length]).toEqual(['a', 12])
     expect(spoken).toEqual([])
   })
 

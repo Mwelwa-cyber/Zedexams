@@ -16,7 +16,7 @@ import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, less
 import { BIRD_GROUPS } from './birds.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
 import { EVERYDAY_GROUPS, EVERYDAY_WORDS } from './everydayWords.js'
-import { RIGHT, birdScale, crossingOf, flockOf, nextTurn, startPart, tapBird, turnDone } from './birdsCore.js'
+import { BIRD_H, BIRD_W, RIGHT, ROWS, birdScale, flightOf, flockOf, nextTurn, startPart, tapBird, turnDone } from './birdsCore.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
 const near = (a, b, by = 2) => Math.abs(a - b) <= by
@@ -221,9 +221,9 @@ for (const { n, parts } of BIRD_GROUPS) {
       const { t } = game.turns[game.at]
       const birds = flockOf(game)
       const right = birds.flatMap((text, i) => (text === t ? [i] : []))
-      assert.deepEqual([birds.length, right.length], [8, RIGHT], `group ${n}, ${t}`)
-      // Both rows carry one to find, so neither can be ignored.
-      assert.equal(new Set(right.map((i) => i % 2)).size, 2, `group ${n}, ${t}: all in one row`)
+      assert.deepEqual([birds.length, right.length], [12, RIGHT], `group ${n}, ${t}`)
+      // Every row carries one to find, so none can be ignored.
+      assert.equal(new Set(right.map((i) => i % ROWS)).size, ROWS, `group ${n}, ${t}: a row has none`)
       for (const i of right) { assert.equal(turnDone(game), false); game = tapBird(game, i) }
       assert.equal(turnDone(game), true)
       assert.equal(tapBird(game, birds.findIndex((text) => text !== t)), game, 'a finished turn takes no more taps')
@@ -250,17 +250,23 @@ assert.deepEqual([play.turns[play.at].t, flockOf(play).length, flockOf(play).fil
 play = tapBird(tapBird(play, 1), 1)
 assert.deepEqual([play.help, play.turns.length], [true, 9], 'a sound that came back does not come back again')
 
-// Four birds fit across every screen, two rows fit down it, and all of them move.
+// Four birds fit across every screen and three rows down it, whatever they do in the air.
 for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [1366, 768, { mouse: true, rails: true }], [1920, 1000, { mouse: true, rails: true }]]) {
   const fit = fitStage(w, h, opts)
   const u = birdScale(fit)
-  assert.ok(u > 0.9 && u <= 2, `${w}x${h}: birds at ${u}`)
-  assert.ok((fit.midW + 134 * u) / 4 > 116 * u, `${w}x${h}: birds touch`)
-  assert.ok(138 * u * 2 <= fit.midH, `${w}x${h}: two rows do not fit`)
-  for (let i = 0; i < 8; i += 1) {
-    const { animationDuration, animationDelay } = crossingOf(i, 8, fit)
-    assert.ok(parseFloat(animationDuration) > 9 && parseFloat(animationDuration) < 40, `${w}x${h}: ${animationDuration}`)
-    assert.ok(parseFloat(animationDelay) < 0 && -parseFloat(animationDelay) < parseFloat(animationDuration))
+  assert.ok(u > 0.9 && u <= 1.5, `${w}x${h}: birds at ${u}`)
+  // A bird sways 6 either way as it crosses.
+  assert.ok((fit.midW / u + BIRD_W) / 4 > BIRD_W + 12, `${w}x${h}: birds touch`)
+  for (const count of [6, 12]) {
+    const flights = Array.from({ length: count }, (_, i) => flightOf(i, count, fit))
+    const at = (i, name) => parseFloat(flights[i][name])
+    for (let i = 0; i < count; i += 1) {
+      assert.ok(at(i, '--cross') > 8 && at(i, '--cross') < 40, `${w}x${h}: ${flights[i]['--cross']}`)
+      assert.ok(at(i, '--wait') < 0 && -at(i, '--wait') < at(i, '--cross'), `${w}x${h}: bird ${i} is not in the sky`)
+      assert.ok(at(i, '--rise') > 5 && at(i, '--rise') + BIRD_H * u / 2 <= fit.midH / ROWS / 2, `${w}x${h}: bird ${i} leaves its row`)
+      assert.equal(at(i, '--cross'), at(i % ROWS, '--cross'), 'a row keeps one speed, so no bird catches another')
+      for (let j = 0; j < i; j += 1) assert.notDeepEqual([at(i, '--beat'), at(i, '--late')], [at(j, '--beat'), at(j, '--late')], 'no two birds beat together')
+    }
   }
 }
 

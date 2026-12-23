@@ -5,18 +5,20 @@
  * comes back in the next turn with fewer birds.
  */
 export const RIGHT = 3
-const SEATS = [[0, 3, 6], [1, 4, 7], [2, 5, 6], [1, 2, 7]]
+export const ROWS = 3
+// Bird i flies in row i % 3. Every row carries one to find, never one under another.
+const SEATS = [[0, 5, 7], [3, 1, 11], [6, 4, 2], [9, 8, 1], [3, 10, 2]]
 
 export const startPart = (part) => ({
   turns: part.map((turn) => ({ ...turn, few: false })), at: 0, found: [], misses: 0, help: false, near: -1, points: 0,
 })
 
-/** What each bird of the turn carries, in two rows: birds 0, 2, 4 fly on top. */
+/** What each bird of the turn carries, in three rows: birds 0, 3, 6 and 9 fly on top. */
 export function flockOf({ turns, at }) {
   const { t, o, few } = turns[at]
-  const seats = few ? [0, 3, 4] : SEATS[at % SEATS.length]
+  const seats = few ? [0, 4, 5] : SEATS[at % SEATS.length]
   let next = at
-  return Array.from({ length: few ? 6 : 8 }, (_, i) => {
+  return Array.from({ length: few ? 6 : 12 }, (_, i) => {
     if (seats.includes(i)) return t
     next += 1
     return o[(next - 1) % o.length]
@@ -42,21 +44,36 @@ export const nextTurn = (state) => (state.at + 1 < state.turns.length
   ? { ...state, at: state.at + 1, found: [], misses: 0, help: false, near: -1 }
   : null)
 
-/** How large a bird is drawn: 1 on a phone, where four must fit across, up to 2. */
-export const birdScale = ({ midW, midH }) => Math.min(midH / 330, midW / 400, 2)
+/**
+ * How large a bird is drawn, 1 to about 1.1 on a phone and 1.5 at most: three
+ * rows must fit down the sky, with room to rise and fall, and four birds across.
+ */
+export const birdScale = ({ midW, midH }) => Math.min(midH / 336, midW / 400, 1.5)
+
+/** The room a bird takes with its letters, in those sizes: BIRD_W at the widest word. */
+export const BIRD_W = 104
+export const BIRD_H = 82
 
 /**
- * How bird i crosses, as a CSS animation: about 38 pixels a second on a phone,
- * the rows a little apart in speed and in opposite directions. The delay is
- * negative, so the sky is full from the start.
+ * How bird i flies, as the variables its animations share (zedphonics.css):
+ * --cross, how long the sky takes to cross, one speed for each row so that no
+ * bird catches up with the next; --wait, where in the sky it starts, negative
+ * so that the sky is full from the start; --beat, one climb with beating wings
+ * and one glide, a little different for each bird so that no two move together;
+ * --rise, how far it climbs. The middle row flies the other way.
  */
-export function crossingOf(i, count, fit) {
-  const row = i % 2
-  const across = count / 2
-  const time = Math.round((fit.midW / birdScale(fit) + 134) / (row ? 34 : 38) * 10) / 10
+export function flightOf(i, count, fit) {
+  const u = birdScale(fit)
+  const row = i % ROWS
+  const across = count / ROWS
+  const cross = (fit.midW / u + BIRD_W) / [40, 35, 44][row]
+  const room = (fit.midH / u / ROWS - BIRD_H) / 2 - 3
+  const beat = 2.5 + ((i * 5) % 12) * 0.11
   return {
-    animationDuration: `${time}s`,
-    animationDelay: `${(-time * (Math.floor(i / 2) + 0.5 + row * 0.2) / across).toFixed(2)}s`,
-    animationDirection: row ? 'reverse' : 'normal',
+    '--cross': `${cross.toFixed(1)}s`,
+    '--wait': `${(-cross * (Math.floor(i / ROWS) + 0.4 + [0, 0.5, 0.25][row]) / across).toFixed(2)}s`,
+    '--beat': `${beat.toFixed(2)}s`,
+    '--late': `${(-beat * ((i * 7) % 12) / 12).toFixed(2)}s`,
+    '--rise': `${(Math.min(24, room) * (0.7 + ((i * 7) % 4) * 0.1) * u).toFixed(1)}px`,
   }
 }

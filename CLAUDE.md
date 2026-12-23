@@ -740,8 +740,14 @@ and 2: read each sentence, see the picture, then find each missing last word.
   are recorded. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
+- **The birds are small, many, and fly like birds** (the owner's ask).
+  `FlyingBird.jsx` is our own drawing; `flightOf` in `lib/birdsCore.js` gives each bird its own timing, and
+  the climb with beating wings, the glide, the loop after a right tap and the
+  start after a wrong one are CSS transforms in `zedphonics.css`, so a phone
+  only moves layers. The tap area is larger than the bird. With motion turned
+  off on the device the birds hold still.
 - **A miss in the birds game costs nothing.** `lib/birdsCore.js`: three right
-  birds a turn, a point for each; after two misses the birds slow down, the
+  birds a turn out of twelve, a point for each; after two misses the birds slow down, the
   right ones glow, and the sound comes back next turn with fewer birds. What
   they carry is `lib/birds.js`: only the group's own sounds, and never a bird
   that could also be right by ear (`CLOSE`). The letters asked for stay on the

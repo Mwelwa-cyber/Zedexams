@@ -280,9 +280,38 @@ async function playBirds(page, size, { open, look, press }) {
     await open(`/admin/zedphonics/birds?group=${group}`)
   }
   const said = () => page.evaluate(() => ({ points: Number(document.querySelector('.zph-points span').textContent), glowing: document.querySelectorAll('.is-glowing').length, birds: document.querySelectorAll('.zph-bird').length }))
+  // Wherever its wave takes it, a bird keeps its letters inside the sky and off the letters of the others.
+  const inTheAir = async (what) => {
+    for (const p of await page.evaluate(() => {
+      const sky = document.querySelector('.zph-sky').getBoundingClientRect()
+      const up = document.querySelector('.zph-window').dataset.turned === 'yes'
+      const says = [...document.querySelectorAll('.zph-bird:not(:disabled) .zph-bird-says')].map((el) => ({ text: el.textContent, r: el.getBoundingClientRect() }))
+      const out = says.filter(({ r }) => (up ? r.left < sky.left - 1 || r.right > sky.right + 1 : r.top < sky.top - 1 || r.bottom > sky.bottom + 1)).map(({ text }) => `${text} leaves the sky at its top or bottom`)
+      says.forEach((a, i) => says.slice(i + 1).forEach((b) => {
+        if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 3 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 3) out.push(`${a.text} covers ${b.text}`)
+      }))
+      const beating = new Set(document.getAnimations().map((a) => a.animationName))
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const name of ['zph-cross', 'zph-climb', 'zph-tilt', 'zph-beat']) if (!beating.has(name)) out.push(`no ${name}: the birds are stiff`)
+      return out
+    })) problems.push(`${what}: ${p}`)
+  }
   await open('/admin/zedphonics/birds')
   await look('birds')
-  for (const { n, parts } of BIRD_GROUPS) for (const part of parts.keys()) { await begin(n, part); await look(`birds-${n}-${part + 1}`) }
+  for (const { n, parts } of BIRD_GROUPS) {
+    for (const part of parts.keys()) {
+      await begin(n, part)
+      await look(`birds-${n}-${part + 1}`)
+      for (let i = 0; i < 3; i += 1) { await inTheAir(`birds-${n}-${part + 1}`); await settle(150) }
+    }
+  }
+  // Someone who has turned motion off gets the same birds, holding still, all of them in the sky.
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await begin(4, 5)
+  await look('birds-still')
+  await inTheAir('birds-still')
+  const still = await page.evaluate(() => { const sky = document.querySelector('.zph-sky').getBoundingClientRect(); return [...document.querySelectorAll('.zph-bird-says')].filter((el) => { const r = el.getBoundingClientRect(); return r.left >= sky.left && r.right <= sky.right && r.top >= sky.top && r.bottom <= sky.bottom }).length })
+  if (still !== 12) problems.push(`birds: with motion off ${still} of 12 can be seen`)
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
 
   // The smallest screen plays the part with the longest letters and hints, the others the shortest part.
   const [group, part] = size.name === 'small-phone-with-bars' ? [9, 3] : [3, 1]
@@ -300,7 +329,7 @@ async function playBirds(page, size, { open, look, press }) {
     await page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 8000 }, `Turn ${turn + 1} of ${turns}`)
     const now = await said()
     if (now.points !== turn * 3) problems.push(`birds: ${now.points} points after ${turn} turns`)
-    if (now.birds !== (turn === 1 ? 6 : 8)) problems.push(`birds: ${now.birds} birds in turn ${turn + 1}`)
+    if (now.birds !== (turn === 1 ? 6 : 12)) problems.push(`birds: ${now.birds} birds in turn ${turn + 1}`)
     await look(`birds-turn-${turn + 1}`)
     await page.evaluate(() => { const ask = document.querySelector('.zph-ask b').textContent; document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === ask) b.click() }) })
   }

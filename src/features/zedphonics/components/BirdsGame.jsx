@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import useTimers from '../hooks/useTimers'
 import useVoice from '../hooks/useVoice'
 import { askFor } from '../lib/birds'
-import { birdScale, crossingOf, flockOf, nextTurn, startPart, tapBird, turnDone } from '../lib/birdsCore'
+import { ROWS, birdScale, flightOf, flockOf, nextTurn, startPart, tapBird, turnDone } from '../lib/birdsCore'
 import { wideOf } from '../lib/slideCore'
-import Bird from './Bird'
+import FlyingBird from './FlyingBird'
 import { CloseIcon, SpeakerIcon } from './Icons'
 import { Note } from './LessonFrame'
 import Points from './Points'
@@ -15,6 +15,40 @@ const PRAISE = ['Yes!', 'Great job!', 'Super!']
 const Cloud = () => (
   <svg className="zph-cloud" viewBox="0 0 80 36" aria-hidden="true"><path d="M16 34a14 14 0 0 1 2-28 20 20 0 0 1 36 2 13 13 0 0 1 8 26z" fill="#fff" opacity=".75" /></svg>
 )
+
+/** Birds too far off to carry anything: only two wings, and nothing to tap. */
+const FarAway = () => (
+  <div className="zph-far-birds" aria-hidden="true">
+    {[0, 1, 2].map((i) => <svg key={i} viewBox="0 0 24 10"><path d="M1 3c4-3 8-2 11 4 3-6 7-7 11-4" fill="none" stroke="#7f93c4" strokeWidth="1.8" strokeLinecap="round" /></svg>)}
+  </div>
+)
+
+/**
+ * One bird and the letters it carries. The row takes it across; inside, it
+ * climbs and glides, and its wings beat, each by a CSS animation of its own, so
+ * a busy phone cannot make it stutter. The whole of it, and a little around
+ * it, can be tapped.
+ */
+function Flyer({ text, tint, mood, flight, onTap }) {
+  const got = mood === 'is-got'
+  return (
+    <div className="zph-lane" style={flight}>
+      <div className="zph-climb">
+        <button
+          type="button" className={`zph-bird ${mood}`} aria-label={text} disabled={got} style={{ '--ems': wideOf(text) }}
+          // A moving bird is caught as the finger lands. A click with no
+          // finger or mouse behind it is a keyboard or a screen reader.
+          onPointerDown={(e) => { if (!e.button) onTap() }}
+          onClick={(e) => { if (!e.detail) onTap() }}
+        >
+          <span className="zph-bird-fly"><span className="zph-bird-turn"><span className="zph-bird-tilt"><FlyingBird tint={tint} /></span></span></span>
+          <span className="zph-bird-says zph-reading">{text}</span>
+          {got && <span className="zph-burst" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((k) => <i key={k} />)}<b>+1</b></span>}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 /**
  * One part of the game: birds cross the sky with letters, and the child taps the
@@ -65,8 +99,8 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
     if (!turnDone(next)) return
     stop()
     setNote(PRAISE[next.at % PRAISE.length])
-    later(1100, () => setLeaving(true))
-    later(2000, () => {
+    later(1250, () => setLeaving(true))
+    later(2100, () => {
       const after = nextTurn(live.current)
       setNote('')
       setLeaving(false)
@@ -85,29 +119,18 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
         <Note waiting={voice.waiting} />
       </div>
       <div className="zph-mid zph-sky" ref={sky} style={{ '--u': `${size}px` }}>
-        <Cloud /><Cloud />
-        <div key={state.at} className={`zph-flock ${turn.few ? 'is-fewer' : ''} ${leaving ? 'is-leaving' : ''}`}>
-          {birds.map((text, i) => {
-            const got = state.found.includes(i)
-            const mood = got ? 'is-got' : state.near === i ? 'is-near' : state.help && text === t ? 'is-glowing' : ''
-            return (
-              // A bird keeps its place in the flock for the whole turn.
-              <div key={i} className={`zph-lane ${i % 2 ? 'is-low' : ''}`} style={crossingOf(i, birds.length, fit)}>
-                <button
-                  type="button" className={`zph-bird zph-reading ${mood}`} aria-label={text} disabled={got}
-                  style={{ '--ems': wideOf(text) }}
-                  // A moving bird is caught as the finger lands. A click with no
-                  // finger or mouse behind it is a keyboard or a screen reader.
-                  onPointerDown={(e) => { if (!e.button) tap(i) }}
-                  onClick={(e) => { if (!e.detail) tap(i) }}
-                >
-                  <span className="zph-bird-fly"><Bird tint={i + state.at} /></span>
-                  <span className="zph-bird-says">{text}</span>
-                  {got && <span className="zph-plus" aria-hidden="true">+1</span>}
-                </button>
-              </div>
-            )
-          })}
+        <Cloud /><Cloud /><FarAway />
+        <div key={state.at} className={`zph-flock ${leaving ? 'is-leaving' : ''}`}>
+          {Array.from({ length: ROWS }, (_, row) => (
+            <div key={row} className={`zph-row ${row === 1 ? 'is-left' : ''}`}>
+              {birds.map((text, i) => {
+                if (i % ROWS !== row) return null
+                const mood = state.found.includes(i) ? 'is-got' : state.near === i ? 'is-near' : state.help && text === t ? 'is-glowing' : ''
+                // A bird keeps its place in the flock for the whole turn.
+                return <Flyer key={i} text={text} tint={i + state.at} mood={mood} flight={flightOf(i, birds.length, fit)} onTap={() => tap(i)} />
+              })}
+            </div>
+          ))}
         </div>
         <p className={`zph-sky-note ${note ? 'is-on' : ''}`} role="status">{note}</p>
       </div>
