@@ -1,35 +1,17 @@
 /**
- * The alphabet run as pure state: one letter, one of its sounds, and how far
- * the finger has slid. Letter 26 is the page with all of them.
+ * The alphabet run as pure state: one letter, one of its sounds, and which of
+ * them the child has checked. Letter 26 is the page with all of them.
  */
 export const ALL_LETTERS = 26
-export const LINE_DONE = 0.94
 
-export const openLetter = (i) => ({
-  i: Math.max(0, Math.min(ALL_LETTERS, i)), n: 0, p: 0, ok: [], held: false, begun: false,
-})
+export const openLetter = (i) => ({ i: Math.max(0, Math.min(ALL_LETTERS, i)), n: 0, ok: [] })
 
-export const openSound = (s, n) => ({ ...s, n, p: s.ok.includes(n) ? 1 : 0, held: false, begun: false })
-
-/**
- * Slide to `p` (0 to 1). A big jump moves on only a little, so the finger really
- * slides. A sound that was done stays done, and its arrow still slides back and
- * on again, as often as the child likes.
- */
-export function slideLetter(s, p) {
-  const to = Math.max(0, Math.min(1, p > s.p + 0.35 ? s.p + 0.35 : p))
-  if (to < LINE_DONE) return { ...s, p: to, begun: true }
-  return { ...s, p: 1, ok: s.ok.includes(s.n) ? s.ok : [...s.ok, s.n], held: false, begun: true }
-}
-
-/** The arrow goes home, to be slid once more. */
-export const slideHome = (s) => ({ ...s, p: 0, held: false, begun: false })
+export const openSound = (s, n) => ({ ...s, n })
 
 export const soundDone = (s) => s.ok.includes(s.n)
 
-/**
- * "Your turn!", said before a child says a sound: a recording, or the device's
- * own voice without one. It is a phrase and never a letter's sound, so that is
- * safe.
- */
-export const YOUR_TURN = 'say:your-turn'
+/** The sound came after the child's turn, so this one is done. */
+export const checkSound = (s) => (soundDone(s) ? s : { ...s, ok: [...s.ok, s.n] })
+
+/** The letter's next sound, where it has one that is still to do. */
+export const soundAfter = (s, count) => (s.n + 1 < count && !s.ok.includes(s.n + 1) ? s.n + 1 : null)

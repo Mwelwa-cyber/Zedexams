@@ -416,7 +416,6 @@ describe('a lesson', () => {
 
 describe('the alphabet', () => {
   const played = []
-  const slider = () => screen.getByRole('slider')
   beforeEach(() => {
     played.length = 0
     Object.assign(recorded, Object.fromEntries([['a:short', 'a'], ['a:long', 'long-a'], ['b', 'b'], ['c:hard', 'c']].map(([slot, name]) => [`sound:${slot}`, `/${name}.mp3`])))
@@ -429,10 +428,11 @@ describe('the alphabet', () => {
     press('Listen to the sound')
     expect(played).toEqual(['a'])
     expect(document.body.hasAttribute('data-zph-talking')).toBe(true)
-    arrows(4)
+    wait(4600)
+    expect(document.querySelector('.zph-letter-card').className).toContain('is-done')
     // The second sound of a comes by itself.
-    wait(1400)
-    expect(screen.getByRole('slider', { name: 'Slide under the long sound of a' })).toBeTruthy()
+    wait(1600)
+    expect(screen.getAllByRole('button', { name: 'Hear the long sound of a' })[0].className).toContain('zph-letter-card')
     expect(played).toEqual(['a', 'a', 'long-a'])
     next()
     expect(screen.getByText('Letter 2 of 26')).toBeTruthy()
@@ -444,11 +444,11 @@ describe('the alphabet', () => {
     next()
     expect(played).toEqual(['b'])
     wait(1600)
-    // The voice calls the turn, and a mouth stands where the speaker was.
-    expect(spoken).toEqual(['Your turn!'])
+    // No voice calls the turn: a mouth stands where the speaker was.
+    expect(spoken).toEqual([])
     expect(screen.getByRole('button', { name: 'Your turn. Tap to check the sound' }).querySelector('.zph-mouth')).toBeTruthy()
     expect(played).toEqual(['b'])
-    wait(4300)
+    wait(3000)
     expect(played).toEqual(['b', 'b'])
     expect(screen.getByRole('button', { name: 'Listen to the sound' })).toBeTruthy()
     // Going on ends a turn, and it does not come back on the next letter's page.
@@ -473,19 +473,18 @@ describe('the alphabet', () => {
     expect(played).toEqual(['b', 'b'])
   })
 
-  it('lets the arrow slide back and go again', () => {
+  it('has nothing to slide, and a tap on the letter is its sound', () => {
     open('/admin/zedphonics/alphabet')
     next()
-    arrows(4)
-    expect(slider().getAttribute('aria-valuenow')).toBe('1')
-    fireEvent.keyDown(slider(), { key: 'ArrowLeft' })
-    expect(slider().getAttribute('aria-valuenow')).toBe('0.8')
-    arrows(1)
-    expect(played).toEqual(['b', 'b', 'b'])
-    // A tap on the line brings it home, and keeps the tick.
-    fireEvent.click(document.querySelector('.zph-letter-line .zph-track'))
-    expect(slider().getAttribute('aria-valuenow')).toBe('0')
-    expect(slider().className).toContain('is-done')
+    expect([screen.queryByRole('slider'), document.querySelector('.zph-track')]).toEqual([null, null])
+    const card = screen.getByRole('button', { name: 'Hear the sound of b' })
+    // A long press makes no click: the finger coming up is enough, and its click is not a second sound.
+    fireEvent.pointerUp(card)
+    fireEvent.click(card)
+    expect(played).toEqual(['b', 'b'])
+    expect(card.className).toContain('is-done')
+    wait(9000)
+    expect(played).toEqual(['b', 'b'])
   })
 
   it('shows all 26 and opens any of them', () => {
