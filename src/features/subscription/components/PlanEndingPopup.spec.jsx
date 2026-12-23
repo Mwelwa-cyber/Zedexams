@@ -22,8 +22,9 @@ let mockNative = false
 vi.mock('../../../utils/runtime', () => ({ isNativePlatform: () => mockNative }))
 
 import { interruptionBudget } from '../../../services/entitlements'
-import PlanEndingPopup from './PlanEndingPopup'
-import { SHOWN_KEY, STEP, calendarDaysBetween, planEndingCopy, resolvePlanEnding } from '../lib/planEndingReminder'
+import { OWN_CADENCE_SURFACES } from '../../../services/entitlements/interruptionBudget'
+import PlanEndingPopup, { SURFACE } from './PlanEndingPopup'
+import { SHOWN_KEY, STEP, TRIAL_ENDED_DAYS, calendarDaysBetween, planEndingCopy, resolvePlanEnding } from '../lib/planEndingReminder'
 
 const DAY = 864e5
 const NOW = new Date(2026, 11, 14, 9, 0)
@@ -104,8 +105,7 @@ describe('an ended learner plan — the pop-up in place of the top strips (2026-
     expect(resolvePlanEnding(learner({ subscriptionPlan: 'day_pass', subscriptionExpiry: at(0) }), { now: NOW })).toBeNull()
   })
 
-  it('not for a teacher (teachers keep their own strip), nor a child whose guardian pays', () => {
-    expect(resolvePlanEnding(teacher({ teacherPlanExpiresAt: at(-2) }), { now: NOW })).toBeNull()
+  it('not for a child whose guardian pays', () => {
     expect(resolvePlanEnding(learner({ subscriptionExpiry: at(-2), subscriptionGrantedByGuardian: 'mum' }), { now: NOW })).toBeNull()
   })
 
@@ -119,6 +119,103 @@ describe('an ended learner plan — the pop-up in place of the top strips (2026-
     unmount()
     settleBudget()
     renderAt()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('closing the reminders before the end does not hide the one after it', () => {
+  it('the budget knows this pop-up by name', () => {
+    expect(OWN_CADENCE_SURFACES).toContain(SURFACE)
+  })
+
+  it('a learner who closed all three still hears it has expired, today and tomorrow', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(NOW)
+      interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
+      settleBudget()
+      const user = userEvent.setup()
+      const closeOn = async (day, words, button) => {
+        vi.setSystemTime(at(day, 9))
+        const view = renderAt()
+        expect(screen.getByRole('dialog')).toHaveTextContent(words)
+        await user.click(screen.getByRole('button', { name: button }))
+        view.unmount()
+      }
+      mockProfile = learner({ subscriptionExpiry: at(3) })
+      await closeOn(0, 'ends in 3 days', 'Remind me later')
+      await closeOn(2, 'ends tomorrow', 'Remind me later')
+      await closeOn(3, 'ends today', 'Remind me later')
+      await closeOn(4, 'Your subscription has expired', 'Not now')
+      await closeOn(5, 'Your subscription has expired', 'Not now')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('an app left open overnight says it again when it comes back to the front', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(NOW)
+      interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
+      settleBudget()
+      mockProfile = learner({ subscriptionExpiry: at(-2) })
+      renderAt()
+      await userEvent.click(screen.getByRole('button', { name: 'Not now' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      vi.setSystemTime(at(1, 8))
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(screen.getByRole('dialog')).toHaveTextContent('Your subscription has expired')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('a teacher whose plan or trial has ended (2026-12-23)', () => {
+  const ago = (days) => new Date(Date.now() - days * DAY)
+
+  it('a paid plan: once a day until they renew, however long ago', () => {
+    const r = resolvePlanEnding(teacher({ teacherPlanExpiresAt: at(-40) }), { now: NOW })
+    expect(r.step).toBe(STEP.ENDED)
+    expect(r.key).not.toBe(resolvePlanEnding(teacher({ teacherPlanExpiresAt: at(-40) }), { now: at(1) }).key)
+    const copy = planEndingCopy(r)
+    expect(copy.heading).toBe('Your Pro plan has ended')
+    expect(copy.body).toMatch(/schemes of work, lesson plans and tests/)
+    expect(copy.price).toBe('K59')
+    expect(copy.primary).toBe('Renew now')
+  })
+
+  it('a Max teacher reads Max', () => {
+    const max = teacher({ teacherPlan: 'max', subscriptionPlan: 'max_monthly', teacherPlanExpiresAt: at(-1) })
+    expect(planEndingCopy(resolvePlanEnding(max, { now: NOW })).heading).toBe('Your Max plan has ended')
+  })
+
+  it('a free trial: for a week, then never again', () => {
+    const on = (days) => resolvePlanEnding(trialTeacher({ teacherTrialEndsAt: at(-days) }), { now: NOW })
+    const copy = planEndingCopy(on(1))
+    expect(copy.heading).toBe('Your free trial has ended')
+    expect(copy.primary).toBe('Upgrade to Pro')
+    expect(copy.price).toBe('K59 a month')
+    expect(planEndingCopy(on(1), { native: true }).price).toBeNull()
+    expect(on(TRIAL_ENDED_DAYS).step).toBe(STEP.ENDED)
+    expect(on(TRIAL_ENDED_DAYS + 1)).toBeNull()
+  })
+
+  it('opens on the teacher home page, and Renew now goes to their checkout', async () => {
+    settleBudget()
+    mockProfile = teacher({ teacherPlanExpiresAt: ago(3) })
+    renderAt('/teacher')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Your Pro plan has ended')
+    await userEvent.click(screen.getByRole('button', { name: 'Renew now' }))
+    expect(lastLocation.pathname).toBe('/teacher/subscription')
+    expect(lastLocation.state).toEqual({ planId: 'pro_monthly' })
+  })
+
+  it('never opens over a page being filled in', () => {
+    settleBudget()
+    mockProfile = teacher({ teacherPlanExpiresAt: ago(3) })
+    renderAt('/teacher/register')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
@@ -172,8 +269,8 @@ const trialTeacher = (extra = {}) => ({
 
 describe('a teacher on the free trial', () => {
   it.each([
-    [3, null], [2, null], [1, STEP.D1], [0, STEP.D0], [-1, null],
-  ])('%i calendar days left → %s (only the last day and the day itself)', (days, step) => {
+    [3, null], [2, null], [1, STEP.D1], [0, STEP.D0], [-1, STEP.ENDED],
+  ])('%i calendar days left → %s (never three days ahead)', (days, step) => {
     const r = resolvePlanEnding(trialTeacher({ teacherTrialEndsAt: at(days) }), { now: NOW })
     expect(r?.step ?? null).toBe(step)
   })
