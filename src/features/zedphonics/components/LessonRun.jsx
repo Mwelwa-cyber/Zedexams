@@ -94,7 +94,7 @@ export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish, 
     <LessonFrame
       title={titleOf(step, shown, lesson)} say={spokenOf(step, lesson)} voice={voice} note={note || (voice.waiting ? '' : tip)} onLeave={onLeave} tools={tools} next={next}
       where={step.of > 1 ? `${step.kind === 'read' ? 'Sentence' : 'Word'} ${step.nth} of ${step.of}` : ''}
-      bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
+      robot={finished ? '' : 'reading'} bars={{ count: steps.at(-1).bar + 1, now: finished ? steps.at(-1).bar + 1 : step.bar }}
     >
       {body}
     </LessonFrame>
