@@ -233,6 +233,7 @@
 .zph .zph-rule p { flex: none; font-size: 18px; line-height: 1.35; font-weight: 800; text-align: center; }
 .zph .is-wide .zph-rule p { font-size: 24px; }
 .zph .zph-rule b { font-weight: 700; color: var(--read); }
+.zph .zph-rule u { text-decoration: none; border-bottom: .07em solid var(--now); }
 .zph .zph-magic { display: inline-flex; padding-top: .76em; }
 .zph .zph-magic-end { position: relative; display: inline-flex; }
 .zph .zph-magic-arrow { position: absolute; left: 0; bottom: calc(100% - .41em); width: 100%; height: 1.18em; overflow: visible; }

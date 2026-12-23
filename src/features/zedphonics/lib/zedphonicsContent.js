@@ -368,7 +368,7 @@ export const STAGES = Object.freeze([
       { name: 'With r', sounds: ['br', 'cr', 'dr', 'fr', 'gr', 'pr', 'tr'] },
       { name: 'With s, and tw', sounds: ['sc', 'sk', 'sm', 'sn', 'sp', 'st', 'sw', 'tw'] },
       { name: 'At the end', sounds: ['nd', 'nt', 'st-end', 'sk-end', 'sp-end', 'ft', 'mp', 'nk'] },
-      { name: 'More at the end', sounds: ['lt', 'lp', 'lf', 'lk', 'ld', 'ct', 'pt', 'xt'] },
+      { name: 'More at the end', sounds: ['lt', 'lp', 'lf', 'lk', 'ld', 'ct', 'pt', 'xt', 'nch'] },
       { name: 'Three letters', sounds: ['str', 'spl', 'spr', 'scr', 'squ', 'shr', 'thr'] },
     ],
   },
@@ -393,6 +393,7 @@ export const STAGES = Object.freeze([
       { name: 'A vowel by itself', sounds: ['e-he', 'o-go', 'i-find'] },
       { name: 'Long sounds', sounds: ['ee', 'ay', 'ie', 'oa', 'oo'] },
       { name: 'More vowel teams', sounds: ['oo-short', 'ow', 'oi', 'aw', 'ea-short'] },
+      { name: 'Other spellings', sounds: ['u-put', 'ew-new', 'ui-fruit', 'ey-they'] },
     ],
   },
   {
@@ -401,7 +402,7 @@ export const STAGES = Object.freeze([
     icon: 'ar',
     tint: 'peach',
     about: 'A vowel and r work together',
-    groups: [{ name: 'R sounds', sounds: ['ar', 'or', 'oor', 'er', 'er-end'] }],
+    groups: [{ name: 'R sounds', sounds: ['ar', 'or', 'oor', 'er', 'er-end', 'ear-learn', 'or-doctor'] }],
   },
   {
     n: 8,
@@ -409,7 +410,7 @@ export const STAGES = Object.freeze([
     icon: 'igh',
     tint: 'blue',
     about: 'Three letters, one sound',
-    groups: [{ name: 'Three letters', sounds: ['air', 'ear', 'igh', 'ore', 'ure', 'dge', 'tch'] }],
+    groups: [{ name: 'Three letters', sounds: ['air', 'ear', 'igh', 'ore', 'ure', 'dge', 'tch', 'ere-there'] }],
   },
   {
     n: 9,
@@ -424,6 +425,9 @@ export const STAGES = Object.freeze([
       { name: 'Vowels that change', sounds: ['ough', 'a-ball', 'a-want', 'o-mother', 'or-worm', 's-treasure'] },
       { name: 'More long vowels', sounds: ['a-baby', 'u-music'] },
       { name: 'More ways to write a sound', sounds: ['s-nose', 'se-horse', 'ch-school', 'ch-chef', 'gu-penguin'] },
+      { name: 'More vowels', sounds: ['al-walk', 'ou-young', 'y-gym'] },
+      { name: 'More surprises', sounds: ['gh-laugh', 'wh-who', 'st-listen'] },
+      { name: 'More ends of words', sounds: ['ture', 'ti-ci', 'sion', 'ssion'] },
     ],
   },
 ])
@@ -718,6 +722,7 @@ const BLENDS = [
   { sound: 'ct', like: 'fact', hear: ['insect'], list: 'fact act duct pact' },
   { sound: 'pt', like: 'kept', hear: [], list: 'kept wept slept crept' },
   { sound: 'xt', like: 'next', hear: [], list: 'next text' },
+  { sound: 'nch', like: 'lunch', hear: [], list: 'lunch bench bunch branch' },
   // Three letters.
   { sound: 'str', hear: ['straw'], list: 'strong string strap stress' },
   { sound: 'spl', like: 'splash', hear: [], list: 'splash split splat splint' },
@@ -788,6 +793,10 @@ const VOWEL_TEAMS = [
   { sound: 'oi', spellings: 'oi:coin oy:boy', list: 'boy toy joy oil coin', make: 'coin' },
   { sound: 'aw', spellings: 'aw:saw au:launch', list: 'saw paw jaw draw launch', make: 'paw' },
   { sound: 'ea-short', slot: soundSlot('e', 'short'), spellings: 'ea:bread', list: 'head bread thread', make: 'bread' },
+  { sound: 'u-put', slot: soundSlot('oo', 'short'), spellings: 'u:put', list: 'put pull push full', make: 'push' },
+  { sound: 'ew-new', slot: soundSlot('u', 'long'), spellings: 'ew:new', list: 'new few stew', make: 'few' },
+  { sound: 'ui-fruit', slot: soundSlot('oo'), spellings: 'ui:fruit ou:soup', list: 'suit soup fruit group', make: 'soup' },
+  { sound: 'ey-they', slot: soundSlot('a', 'long'), spellings: 'ey:they ea:great eigh:eight', list: 'they great break eight weight', make: 'great' },
 ]
 
 /**
@@ -801,6 +810,8 @@ const R_SOUNDS = [
   { sound: 'oor', slot: soundSlot('or'), spellings: 'oor:door our:four oar:board', list: 'door floor four pour board', make: 'floor' },
   { sound: 'er', spellings: 'er:her ur:turn ir:bird', list: 'her turn bird girl', make: 'bird' },
   { sound: 'er-end', spellings: 'er:sister', list: 'under river never sister', make: 'river' },
+  { sound: 'ear-learn', slot: soundSlot('er'), spellings: 'ear:learn', list: 'learn earth heard', make: 'heard' },
+  { sound: 'or-doctor', slot: soundSlot('er-end'), spellings: 'or:doctor ar:dollar', list: 'actor doctor tractor dollar', make: 'doctor' },
 ]
 
 /**
@@ -817,6 +828,7 @@ const TRIGRAPHS = [
   { sound: 'ure', spellings: 'ure:pure', list: 'pure cure', make: 'cure' },
   { sound: 'dge', slot: soundSlot('j'), spellings: 'dge:bridge', list: 'edge badge bridge', make: 'badge' },
   { sound: 'tch', slot: soundSlot('ch'), spellings: 'tch:match', list: 'match catch pitch', make: 'catch' },
+  { sound: 'ere-there', slot: soundSlot('air'), spellings: 'ere:there eir:their', list: 'there where their', make: 'where' },
 ]
 
 /**
@@ -835,14 +847,14 @@ const OTHERS = [
   { sound: 'ph', slot: soundSlot('f'), spellings: 'ph:phone', list: 'gr-a-ph ph-o-ne d-o-l-ph-i-n e-l-e-ph-a-nt', make: 'graph' },
   { sound: 'y-end', slot: soundSlot('e', 'long'), spellings: 'y:happy ey:key', list: 'k-ey f-u-nn-y h-a-pp-y p-u-pp-y', make: 'funny' },
   { sound: 'y-fly', slot: soundSlot('i', 'long'), spellings: 'y:fly', list: 'm-y fl-y sk-y dr-y', make: 'fly' },
-  { sound: 'c-soft', slot: soundSlot('s'), spellings: 'c:city ce:face', list: 'i-ce f-a-ce c-e-nt c-i-t-y', make: 'face' },
-  { sound: 'g-soft', slot: soundSlot('j'), spellings: 'g:gem ge:cage', list: 'g-e-m p-a-ge c-a-ge m-a-g-i-c', make: 'cage' },
+  { sound: 'c-soft', slot: soundSlot('s'), rule: { before: 'cat', after: 'city', letter: 'c', says: 's', often: '' }, spellings: 'c:city ce:face', list: 'i-ce f-a-ce c-e-nt c-i-t-y', make: 'face' },
+  { sound: 'g-soft', slot: soundSlot('j'), rule: { before: 'got', after: 'gem', letter: 'g', says: 'j', often: 'often ' }, spellings: 'g:gem ge:cage', list: 'g-e-m p-a-ge c-a-ge m-a-g-i-c', make: 'cage' },
   { sound: 'tion', spellings: 'tion:station', list: 'st-a-tion n-a-tion l-o-tion p-o-tion', make: 'nation' },
   { sound: 'le', spellings: 'le:apple', list: 'a-pp-le b-o-tt-le l-i-tt-le p-u-zz-le', make: 'apple' },
   { sound: 'le-more', slot: soundSlot('le'), spellings: 'el:camel al:pedal il:pencil', list: 'c-a-m-el t-u-nn-el p-e-d-al p-e-n-c-il', make: 'camel' },
   { sound: 'ough', slot: soundSlot('o', 'long'), spellings: 'ough:dough', list: 'd-ough th-ough d-ough-n-u-t', make: 'dough' },
   { sound: 'a-ball', slot: soundSlot('aw'), spellings: 'a:ball ar:warm', list: 'b-a-ll t-a-ll w-a-ll w-ar-m', make: 'wall' },
-  { sound: 'a-want', slot: soundSlot('o', 'short'), spellings: 'a:want', list: 'w-a-nt w-a-sh sw-a-n w-a-tch', make: 'swan' },
+  { sound: 'a-want', slot: soundSlot('o', 'short'), spellings: 'a:want', list: 'w-a-nt w-a-sh sw-a-n w-a-tch squ-a-sh', make: 'swan' },
   { sound: 'o-mother', slot: soundSlot('u', 'short'), spellings: 'o:mother', list: 's-o-n l-o-ve m-o-n-k-ey m-o-th-er br-o-th-er', make: 'mother' },
   { sound: 'or-worm', slot: soundSlot('er'), spellings: 'or:worm', list: 'w-or-d w-or-k w-or-m w-or-ld', make: 'worm' },
   { sound: 's-treasure', slot: soundSlot('zh'), spellings: 's:treasure', list: 'm-ea-s-ure pl-ea-s-ure tr-ea-s-ure', make: 'measure' },
@@ -854,6 +866,16 @@ const OTHERS = [
   { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f ch-u-te m-a-ch-i-ne', make: 'chute' },
   // One part that says two sounds, as qu does.
   { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'gu-a-v-a p-e-n-gu-i-n', make: 'penguin' },
+  { sound: 'al-walk', slot: soundSlot('aw'), spellings: 'al:walk augh:caught ough:bought', list: 'w-al-k t-al-k c-augh-t b-ough-t th-ough-t', make: 'talk' },
+  { sound: 'ou-young', slot: soundSlot('u', 'short'), spellings: 'ou:young', list: 't-ou-ch y-ou-ng d-ou-b-le c-ou-s-i-n', make: 'young' },
+  { sound: 'y-gym', slot: soundSlot('i', 'short'), spellings: 'y:gym', list: 'g-y-m m-y-th cr-y-st-al', make: 'gym' },
+  { sound: 'gh-laugh', slot: soundSlot('f'), spellings: 'gh:laugh', list: 'c-ou-gh r-ou-gh l-au-gh e-n-ou-gh', make: 'rough' },
+  { sound: 'wh-who', slot: soundSlot('h'), spellings: 'wh:who', list: 'wh-o wh-o-se wh-o-le', make: 'whose' },
+  { sound: 'st-listen', slot: soundSlot('s'), spellings: 'st:listen sc:scissors', list: 'l-i-st-e-n c-a-st-le wh-i-st-le sc-i-ss-or-s', make: 'listen' },
+  { sound: 'ture', spellings: 'ture:picture', list: 'n-a-ture p-i-c-ture f-u-ture', make: 'nature' },
+  { sound: 'ti-ci', slot: soundSlot('sh'), spellings: 'ti:patient ci:special', list: 's-o-ci-al sp-e-ci-al p-a-ti-e-nt', make: 'special' },
+  { sound: 'sion', spellings: 'sion:vision', list: 'v-i-sion d-i-v-i-sion d-e-c-i-sion', make: 'vision' },
+  { sound: 'ssion', slot: soundSlot('tion'), spellings: 'ssion:mission sion:mansion', list: 'm-i-ssion m-a-n-sion p-e-n-sion d-i-sc-u-ssion', make: 'mission' },
 ]
 
 const spelledLessons = (sounds) => Object.freeze(sounds.map(({ list, ...lesson }) => {
@@ -910,7 +932,11 @@ const SAID = {
   face: LONG_A, page: LONG_A, cage: LONG_A, station: LONG_A, nation: LONG_A,
   ghost: LONG_O, phone: LONG_O, lotion: LONG_O, potion: LONG_O,
   baby: { y: 'y-end' }, lady: { y: 'y-end' }, paper: { er: 'er-end' }, music: { s: 'z' }, pupil: { il: 'le' },
-  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, chute: { u: 'oo' }, guava: { a: 'ar' },
+  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, parachute: { u: 'oo' }, guava: { a: 'ar' },
+  they: VOICED, there: VOICED, their: VOICED, double: { le: 'le' }, cousin: { s: 'z' }, gym: { g: 'g-soft' }, crystal: { al: 'le' },
+  cough: { ou: 'a-want' }, rough: { ou: 'o-mother' }, enough: { ou: 'o-mother' }, laugh: { au: 'ar' },
+  who: { o: 'oo' }, whose: { o: 'oo', se: 'z' }, whole: { o: 'oa', le: 'l' }, scissors: { ss: 'z', s: 'z', or: 'er-end' },
+  nature: LONG_A, future: { u: 'u_e' }, patient: LONG_A, special: { al: 'le' }, social: { o: 'oa', al: 'le' }, decision: { c: 'c-soft' },
   ice: { i: 'ie' }, city: { y: 'y-end' }, monkey: { ey: 'y-end' }, pencil: { c: 'c-soft' },
 }
 

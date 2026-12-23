@@ -28,7 +28,7 @@ const openingOf = ({ team, blend, magic, spellings }) => {
 const listOf = (texts) => (texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : texts[0])
 
 const titleOf = (step, sound, lesson) => ({
-  rule: 'Magic e',
+  rule: lesson.magic ? 'Magic e' : 'Look at the next letter',
   hear: openingOf(lesson) || `Tap and say it: ${sound}, ${sound}, ${sound}`,
   say: `Your turn. Say ${sound}`,
   trace: 'Trace it with your finger',
@@ -45,7 +45,7 @@ const titleOf = (step, sound, lesson) => ({
 // What the speaker beside the title reads out. The device voice would read "t"
 // as its name, so a title with a letter in it is said without the letter.
 const spokenOf = (step, lesson) => ({
-  rule: 'The last letter is quiet. It tells the other letter to say its long sound.',
+  rule: lesson.magic ? 'The last letter is quiet. It tells the other letter to say its long sound.' : 'Look at the letter that comes next. It changes the sound.',
   hear: openingOf(lesson) || 'Tap the letter, and say its sound',
   say: 'Your turn. Say the sound five times',
   find: `Which ones ${lesson.ends ? 'end' : 'start'} with this sound?`,
