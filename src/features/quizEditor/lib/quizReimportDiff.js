@@ -110,7 +110,10 @@ function markedLetters(value) {
     walk(doc)
   } else if (typeof value === 'string') {
     for (const [, tag, inner] of value.matchAll(/<(u|sup|sub)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-      found[tag.toLowerCase()] += inner.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '')
+      // Collect the words between the tags and entities; only compared, never shown.
+      for (const [, words] of inner.matchAll(/<[^>]+>|&[a-z]+;|([^<&]+|[<&])/gi)) {
+        if (words) found[tag.toLowerCase()] += words
+      }
     }
   }
   return Object.entries(found).map(([tag, text]) => `${tag}:${text.replace(/[^\p{L}\p{N}]+/gu, '')}`).join('|')
