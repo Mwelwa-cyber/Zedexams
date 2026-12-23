@@ -487,6 +487,27 @@ test('24 hours quiet after any dismissal, 7 days after the third of one surface'
   )
 })
 
+test('the plan-ending pop-up keeps its own cadence, not the upsell cooldowns', () => {
+  const request = { tier: TIER.FULL_SCREEN, surface: 'plan-ending' }
+  // Closed at 3 days, at 1 day and on the last day; it is now the day after.
+  const closedThrice = {
+    ...SETTLED,
+    lastDismissedAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(),
+    dismissals: { 'plan-ending': { count: 3, lastAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString() } },
+    tier3ShownThisSession: 1,
+  }
+  assert.equal(decideCanShow(closedThrice, request).allowed, true)
+  // The same history still quiets an upsell.
+  assert.equal(decideCanShow(closedThrice, { ...request, surface: 'moment-of-win' }).allowed, false)
+  // It never follows straight on from something the person just closed…
+  const justClosed = { ...closedThrice, lastDismissedAt: new Date(Date.now() - 5 * 60 * 1000).toISOString() }
+  assert.equal(decideCanShow(justClosed, request).reason, SUPPRESSION.DISMISSAL_COOLDOWN)
+  // …nor a quiz, a cold start or a new account.
+  assert.equal(decideCanShow({ ...closedThrice, activeContexts: ['quiz_active'] }, request).reason, SUPPRESSION.BLOCKED_CONTEXT)
+  assert.equal(decideCanShow({ ...closedThrice, appOpenAt: new Date().toISOString() }, request).reason, SUPPRESSION.APP_OPEN_QUIET)
+  assert.equal(decideCanShow({ ...closedThrice, sessions: 1 }, request).reason, SUPPRESSION.NEW_ACCOUNT_GRACE)
+})
+
 test('tier 0 and tier 1 are never suppressed — a hidden padlock converts nobody', () => {
   const hostile = {
     ...SETTLED,
