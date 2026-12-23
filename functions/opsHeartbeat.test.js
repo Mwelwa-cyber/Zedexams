@@ -38,9 +38,9 @@ Module._load = origLoad;
 let passed = 0;
 function ok(name, cond) { assert.ok(cond, name); passed += 1; console.log(`  ok  ${name}`); }
 
-function fakeDb(seedVerdict) {
+function fakeDb(seedVerdict, unhealthy) {
   const writes = [];
-  const state = seedVerdict == null ? null : {verdict: seedVerdict};
+  const state = seedVerdict == null ? null : {verdict: seedVerdict, ...(unhealthy ? {unhealthy} : {})};
   return {
     writes,
     collection: () => ({
@@ -167,6 +167,20 @@ ok("the error-watch heartbeat is tighter than the backup ones, matching its cade
       readTimestamp: mkRead({...allFresh, "ratelimit-health": 9}),
     });
     ok("sustained outage does NOT re-alert every run", res.verdict === "unhealthy" && res.alerted === false && alerts.length === 0);
+  }
+
+  // ── a second job stops while the first is still failing → a new alert ─────
+  {
+    const alerts = [];
+    const run = (ages) => runOpsHeartbeatCheck({
+      db: fakeDb("unhealthy", ["storage-backup"]), now: NOW,
+      alert: async (a) => alerts.push(a), readTimestamp: mkRead({...allFresh, ...ages}),
+    });
+    ok("the job already reported stays quiet",
+      (await run({"storage-backup": null})).alerted === false && alerts.length === 0);
+    ok("another job stopping is reported, naming it",
+      (await run({"storage-backup": null, "firestore-backup": null})).alerted === true &&
+      alerts[0].lines.join("\n").includes("firestore-backup"));
   }
 
   // ── recovery (previous unhealthy, now all fresh) → silent ────────────────

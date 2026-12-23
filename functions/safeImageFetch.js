@@ -21,6 +21,28 @@ const {isTrustedImageUrl} = require("./agents/trustedImageHost");
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_MAX_BYTES = 4 * 1024 * 1024;
 
+/**
+ * The body, or null once it passes `maxBytes`. Read a chunk at a time: a
+ * response with no content-length says nothing about its size, and
+ * `arrayBuffer()` would hold all of it before anything could be checked.
+ */
+async function readCapped(res, maxBytes) {
+  if (typeof res.body?.getReader !== "function") return Buffer.from(await res.arrayBuffer());
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) return Buffer.concat(chunks, total);
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(Buffer.from(value));
+  }
+}
+
 async function fetchTrustedImage(url, {
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -34,8 +56,8 @@ async function fetchTrustedImage(url, {
     if (!res || !res.ok) return null;
     const declared = Number(res.headers?.get?.("content-length"));
     if (Number.isFinite(declared) && declared > maxBytes) return null;
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (!buffer.length || buffer.length > maxBytes) return null;
+    const buffer = await readCapped(res, maxBytes);
+    if (!buffer || !buffer.length || buffer.length > maxBytes) return null;
     return {buffer, contentType: String(res.headers?.get?.("content-type") || "")};
   } catch {
     return null;

@@ -731,6 +731,10 @@ function sanitiseDiagrams(rawList, max = MAX_DIAGRAMS_PER_QUESTION) {
  * Normalise one question, applying the scanned-import answer policy: answer
  * always blank, flagged for review. Returns null for an unusable item.
  *
+ * A numbered item with no stem of its own but two or more printed choices is
+ * kept (spelling and punctuation lists: the choices ARE the question). The
+ * client gives it the Part's instruction as its stem.
+ *
  * Pictorial-option questions (four shapes/graphs instead of text) are kept
  * with `optionsAreImages` + per-option `optionImageBoxes` so the client can
  * crop each option's picture out of the page; their option strings may be
@@ -738,7 +742,9 @@ function sanitiseDiagrams(rawList, max = MAX_DIAGRAMS_PER_QUESTION) {
  */
 function normaliseScannedQuestion(raw, pageNumbers = []) {
   const prompt = clampString(raw?.prompt || raw?.text, 4000).trim();
-  if (!prompt) return null;
+  const num = Number.parseInt(raw?.sourceQuestionNumber, 10);
+  const stemless = !prompt;
+  if (stemless && !(num > 0)) return null;
 
   const rawOptions = (Array.isArray(raw?.options) ? raw.options : [])
     .map((o) => clampString(o, 1000).trim());
@@ -770,6 +776,7 @@ function normaliseScannedQuestion(raw, pageNumbers = []) {
   if (!optionsAreImages) {
     options = rawOptions.filter(Boolean).slice(0, 6);
     if (options.length < 2) {
+      if (stemless) return null;
       if (OPTIONLESS_TYPES.has(explicitType)) {
         options = []; // typed non-option question — keep it
       } else if (explicitType === "true_false") {
@@ -785,7 +792,7 @@ function normaliseScannedQuestion(raw, pageNumbers = []) {
   // Final type: an explicit recognised type wins; otherwise classify from the
   // content (so a two-option True/False set is typed tf, not mcq, and a
   // "label the diagram" with a figure is typed diagram_label).
-  const type = explicitType ||
+  const type = stemless ? "mcq" : explicitType ||
     classifyQuestionType({prompt, options, optionsAreImages, hasDiagram: Boolean(raw?.hasDiagram)});
   // Marks: an explicit model value wins; else a trailing "[3 marks]" on the
   // stem; else default 1. Bounded to a sane 1..50.
@@ -794,7 +801,6 @@ function normaliseScannedQuestion(raw, pageNumbers = []) {
   const marks = Math.min(50, Math.max(1,
     Number.isFinite(rawMarks) && rawMarks > 0 ? rawMarks : (parsedMarks || 1)));
 
-  const num = Number.parseInt(raw?.sourceQuestionNumber, 10);
   const diagrams = sanitiseDiagrams(raw?.diagrams);
 
   // Structured extras printed on the paper, carried so the editor opens the

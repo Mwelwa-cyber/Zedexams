@@ -103,7 +103,11 @@ const nowMs = () => Date.now();
 /**
  * The learner's open request, if there is one.
  *
- * Ordered newest-first and taking the first non-terminal document rather than
+ * Sorted here rather than in the query: `learnerId ==` plus an orderBy needs a
+ * composite index, and a missing one fails the whole request flow. One learner
+ * only ever has a handful of these documents.
+ *
+ * Newest first and taking the first non-terminal document rather than
  * filtering `state` in the query: the terminal states are three of six, so an
  * `in` filter would need updating every time a state is added, and the failure
  * mode of forgetting is a child who can open a second request while the first
@@ -112,11 +116,11 @@ const nowMs = () => Date.now();
 async function findOpenRequest(learnerId) {
   const snap = await db().collection(REQUESTS)
     .where("learnerId", "==", learnerId)
-    .orderBy("requestedAt", "desc")
-    .limit(5)
     .get();
-  for (const doc of snap.docs) {
-    const data = {id: doc.id, ...(doc.data() || {})};
+  const newestFirst = snap.docs
+    .map((doc) => ({id: doc.id, ...(doc.data() || {})}))
+    .sort((a, b) => core.toMillis(b.requestedAt) - core.toMillis(a.requestedAt));
+  for (const data of newestFirst) {
     if (!core.TERMINAL_STATES.includes(data.state)) return data;
   }
   return null;
@@ -644,6 +648,7 @@ async function runDeletionRequestSweep() {
 async function runDeletionExecutionSweep() {
   const {runAccountDeletion} = require("../account/accountDeletionFlow");
   const {purgeUserData} = require("../accountDeletion");
+  const {runPostPurgeCleanup} = require("../account/accountPostPurgeCleanup");
   return sweeps.runDeletionExecutionSweep({
     db: db(),
     now: nowMs(),
@@ -651,14 +656,20 @@ async function runDeletionExecutionSweep() {
     serverTimestamp: FieldValue.serverTimestamp(),
     purge: async (learnerId) => {
       const profile = await readProfile(learnerId);
-      return runAccountDeletion({
+      const email = profile?.email || null;
+      const result = await runAccountDeletion({
         uid: learnerId,
-        email: profile?.email || null,
+        email,
         db: db(),
         auth: getAuth(),
         FieldValue: FieldValue,
         purge: purgeUserData,
+        alert: require("../opsAlert").sendOpsAlert,
       });
+      // The same non-Firestore cleanup the other two deletion paths run
+      // (web request rows, analytics). It never throws.
+      await runPostPurgeCleanup({uid: learnerId, db: db(), email});
+      return result;
     },
   });
 }

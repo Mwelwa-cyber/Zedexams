@@ -7,7 +7,7 @@
 
 const assert = require("node:assert/strict");
 const core = require("./papersLeaderboardCore");
-const {boardPaperAttempt, weekIdForAttempt} = require("./rollup");
+const {boardPaperAttempt, otherSubmittedIds, weekIdForAttempt} = require("./rollup");
 
 let failures = 0;
 const pending = [];
@@ -128,6 +128,33 @@ test("a failed first-try lookup earns nothing rather than guessing", async () =>
     findOthers: async () => { throw new Error("offline"); },
   });
   assert.equal(res.reason, "lookup-failed");
+});
+
+test("the first-try lookup is a query firestore.indexes.json can serve", async () => {
+  // Firestore needs the exact fields AND direction; a mismatch fails every call
+  // and leaves the board empty.
+  const shape = {eq: [], order: null};
+  const q = {
+    where: (f, op) => { assert.equal(op, "=="); shape.eq.push(f); return q; },
+    orderBy: (f, dir) => { shape.order = [f, dir === "desc" ? "DESCENDING" : "ASCENDING"]; return q; },
+    limit: () => q,
+    get: async () => ({docs: [
+      {id: "a1", data: () => ({mode: "exam"})},
+      {id: "a0", data: () => ({mode: "exam"})},
+      {id: "p0", data: () => ({mode: "practice"})},
+    ]}),
+  };
+  const ids = await otherSubmittedIds({collection: () => q}, {uid: "u1", paperId: "p1", attemptId: "a1"});
+  assert.deepEqual(ids, ["a0"]);
+  const {indexes} = require("../../firestore.indexes.json");
+  const served = indexes.some((i) => {
+    if (i.collectionGroup !== "paperQuizAttempts" || i.fields.length !== shape.eq.length + 1) return false;
+    const last = i.fields[i.fields.length - 1];
+    const eq = i.fields.slice(0, -1).map((f) => f.fieldPath).sort();
+    return last.fieldPath === shape.order[0] && last.order === shape.order[1] &&
+      JSON.stringify(eq) === JSON.stringify([...shape.eq].sort());
+  });
+  assert.ok(served, `no index for ${JSON.stringify(shape)}`);
 });
 
 Promise.all(pending).then(() => {

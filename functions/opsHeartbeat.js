@@ -111,12 +111,17 @@ async function runOpsHeartbeatCheck({
   const statusRef = db.collection("opsHeartbeat").doc(STATUS_DOC);
 
   let previousVerdict = null;
+  let previousUnhealthy = null;
   try {
     const snap = await statusRef.get();
-    previousVerdict = snap.exists ? (snap.data() || {}).verdict || null : null;
+    const previous = snap.exists ? snap.data() || {} : {};
+    previousVerdict = previous.verdict || null;
+    previousUnhealthy = Array.isArray(previous.unhealthy) ? previous.unhealthy : null;
   } catch (_e) { /* best-effort */ }
 
-  const alerted = shouldAlertHeartbeat(summary.verdict, previousVerdict);
+  const alerted = shouldAlertHeartbeat(
+    summary.verdict, previousVerdict, summary.unhealthy, previousUnhealthy,
+  );
   logEvent({event: "ops_heartbeat", verdict: summary.verdict, unhealthy: summary.unhealthy, previousVerdict, alerted, correlationId, checkedAt});
 
   const statusDoc = {

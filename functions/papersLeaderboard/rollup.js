@@ -46,15 +46,16 @@ async function defaultConsent(uid, db) {
 /**
  * The learner's OTHER submitted exam attempts on this paper. Uses the index
  * the server's live-attempt lookup already has (learnerId, paperId, status,
- * startedAtMs).
+ * startedAtMs DESC). The direction matters: Firestore cannot read a composite
+ * index backwards, so ordering this ascending fails on every call.
  */
 async function otherSubmittedIds(db, {uid, paperId, attemptId}) {
   const snap = await db.collection(ATTEMPTS)
       .where("learnerId", "==", uid)
       .where("paperId", "==", paperId)
       .where("status", "==", "submitted")
-      .orderBy("startedAtMs", "asc")
-      .limit(5)
+      .orderBy("startedAtMs", "desc")
+      .limit(20)
       .get();
   return snap.docs
       .filter((d) => d.id !== attemptId && (d.data() || {}).mode === "exam")

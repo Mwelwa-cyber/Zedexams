@@ -99,14 +99,21 @@ function summarizeHeartbeats(results) {
 }
 
 /**
- * Edge-triggered alert decision: alert only when the fleet has JUST become
- * unhealthy (onset), not on every run of an ongoing outage.
+ * Edge-triggered alert decision: alert when the fleet has JUST become
+ * unhealthy, or when a job that was not already failing has stopped. An ongoing
+ * outage is not repeated on every run. A status doc with no stored list says
+ * nothing about which job was failing, so only the verdict is compared.
  * @param {'healthy'|'unhealthy'} current
  * @param {'healthy'|'unhealthy'|undefined|null} previous
+ * @param {string[]} [unhealthy] names failing now
+ * @param {string[]|null} [previousUnhealthy] names failing at the last run
  * @returns {boolean}
  */
-function shouldAlertHeartbeat(current, previous) {
-  return current === "unhealthy" && previous !== "unhealthy";
+function shouldAlertHeartbeat(current, previous, unhealthy = [], previousUnhealthy = null) {
+  if (current !== "unhealthy") return false;
+  if (previous !== "unhealthy") return true;
+  return Array.isArray(previousUnhealthy) &&
+    unhealthy.some((name) => !previousUnhealthy.includes(name));
 }
 
 /** Recent UTC date-keys (today + N-1 previous days), newest first. */

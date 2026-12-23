@@ -192,6 +192,31 @@ ok("client-supplied counts/metadata are ignored; totals recomputed server-side",
   assert.deepEqual(v.auditEntries, [{ learnerId: "a", prevStatus: "absent", newStatus: "present", prevNote: "", newNote: "" }]);
 });
 
+ok("a null status takes the mark away, recounts and audits it", () => {
+  const existingDay = { version: 1, records: { a: { status: "absent", note: "flu" } } };
+  const v = mutate({ existingDay, payload: { baseVersion: 1, records: { a: { status: null, note: "" } } } });
+  assert.equal(v.ok, true);
+  assert.deepEqual(v.mergedRecords, {});
+  assert.deepEqual(v.sanitizedRecords, {});
+  assert.equal(v.counts.absent, 0);
+  assert.equal(v.counts.marked, 0);
+  assert.equal(v.counts.unmarked, 1);
+  assert.deepEqual(v.auditEntries, [{ learnerId: "a", prevStatus: "absent", newStatus: null, prevNote: "flu", newNote: "" }]);
+  // Nothing there to clear: accepted, and nothing goes in the trail.
+  assert.deepEqual(mutate({ payload: { records: { a: { status: null } } } }).auditEntries, []);
+  // Only an explicit null clears; a missing status is still refused.
+  assert.equal(mutate({ payload: { records: { a: { note: "" } } } }).code, ERROR_CODES.INVALID_ATTENDANCE_STATUS);
+  // A learner who is not in the class is still refused.
+  assert.equal(mutate({ payload: { records: { intruder: { status: null } } } }).code, ERROR_CODES.LEARNER_NOT_IN_CLASS);
+});
+
+ok("marks can be taken off a closed day, but never added to one", () => {
+  const docs = [{ id: "2026-T2", termId: "2026-T2", state: "draft", dayOverrides: { "2026-06-15": "school_closure" } }];
+  const existingDay = { version: 1, records: { a: { status: "present", note: "" } } };
+  assert.equal(mutate({ top: { termDocs: docs }, existingDay, payload: { baseVersion: 1, records: { a: { status: null } } } }).ok, true);
+  assert.equal(mutate({ top: { termDocs: docs }, existingDay, payload: { baseVersion: 1, records: { a: { status: "late" } } } }).code, ERROR_CODES.NON_TEACHING_DAY);
+});
+
 ok("notes are length-capped and non-string notes rejected", () => {
   const long = mutate({ payload: { records: { a: { status: "sick", note: "x".repeat(999) } } } });
   assert.equal(long.ok, true);
@@ -224,6 +249,12 @@ ok("an ECE-class write inside an enabled ECE break is rejected", () => {
     payload: { classId: "c1", date: "2026-06-23", termId: "2026-T2", baseVersion: 0, records: { a: { status: "present" } } },
   });
   assert.equal(v.code, ERROR_CODES.NON_TEACHING_DAY);
+  // "nursery" is what the class picker stores for the youngest classes.
+  const nursery = validateAttendanceMutation({
+    uid, register: { teacherUid: uid, grade: "nursery" }, roster, termDocs: docs, existingDay: null, nowMs: nowInBreak,
+    payload: { classId: "c1", date: "2026-06-23", termId: "2026-T2", baseVersion: 0, records: { a: { status: "present" } } },
+  });
+  assert.equal(nursery.code, ERROR_CODES.NON_TEACHING_DAY);
   // Same date, non-ECE class → allowed.
   const v2 = validateAttendanceMutation({
     uid, register, roster, termDocs: docs, existingDay: null, nowMs: nowInBreak,

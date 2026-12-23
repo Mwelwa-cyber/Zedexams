@@ -34,7 +34,8 @@
  *   - "Write email" → Newsletter subscribers writes to everyone who has
  *     not unsubscribed, sent on an admin's Approve.
  *   - Every email has its own unsubscribe link; using it sets
- *     `unsubscribedAt` here, and nothing more is sent to that address.
+ *     `unsubscribedAt` here, and nothing more is sent to that address
+ *     unless it is entered in the signup form again.
  *   - Still no double opt-in: `confirmed` stays false.
  *
  * Reading / exporting:
@@ -140,6 +141,19 @@ const subscribeToNewsletter = onCall({
   // Dedupe: doc id is the email, so set+merge does the right thing.
   const ref = db.collection(COLLECTION).doc(email);
   const existing = await ref.get();
+  if (existing.exists && existing.data()?.unsubscribedAt) {
+    // They left and are signing up again: a fresh request, so it is honoured.
+    // createdAt stays, so no second welcome is drafted, and every email still
+    // waits for an admin and carries its own unsubscribe link.
+    await ref.update({
+      unsubscribedAt: null,
+      unsubscribedVia: FieldValue.delete(),
+      resubscribedAt: FieldValue.serverTimestamp(),
+      lastSeenAt: FieldValue.serverTimestamp(),
+      lastSeenSource: source,
+    });
+    return {ok: true, alreadySubscribed: false};
+  }
   if (existing.exists) {
     // Touch lastSeenAt so we know the email is still in active use.
     ref.update({

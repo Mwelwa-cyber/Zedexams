@@ -1,4 +1,5 @@
-import admin from "firebase-admin";
+import {initializeApp} from "firebase-admin/app";
+import {getFirestore} from "firebase-admin/firestore";
 
 const projectId =
   process.env.FIREBASE_PROJECT_ID ||
@@ -12,8 +13,8 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   process.exit(1);
 }
 
-admin.initializeApp({projectId});
-const db = admin.firestore();
+initializeApp({projectId});
+const db = getFirestore();
 
 function pct(n, total) {
   if (!total) return "0%";

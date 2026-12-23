@@ -224,6 +224,9 @@ exports.startAttemptHandler = async (request) => {
       unverifiedTiming: request.data?.unverifiedTiming === true,
       clientVersion,
     });
+    if (mode === "practice") {
+      attempt.answers = await unfinishedPracticeAnswers(uid, paperId, questions);
+    }
     await store.collection(ATTEMPTS).doc(attemptId).set({
       ...attempt,
       startedAt: FieldValue.serverTimestamp(),
@@ -240,7 +243,7 @@ exports.startAttemptHandler = async (request) => {
 
   return {
     attempt: core.attemptSummary({...attempt, attemptId}, {serverNowMs: nowMs}),
-    resumed: decision.action === "resume",
+    resumed: decision.action === "resume" || Object.keys(attempt.answers || {}).length > 0,
     paper: {
       id: paper.id,
       title: paper.title || "",
@@ -260,6 +263,24 @@ exports.startAttemptHandler = async (request) => {
 };
 
 /**
+ * The answers of the practice run this learner left unfinished on this paper
+ * (core.practiceSeedAnswers says which count). A failed read gives a blank run
+ * rather than stopping the learner from practising.
+ */
+async function unfinishedPracticeAnswers(uid, paperId, questions) {
+  try {
+    const snap = await db().collection(PROGRESS).doc(core.practiceProgressId(uid, paperId)).get();
+    return core.practiceSeedAnswers({
+      progress: snap.exists ? snap.data() : null,
+      questionIds: questions.map((q) => q.id),
+    });
+  } catch (err) {
+    console.warn("[paperQuiz] could not read practice progress", paperId, err?.message || err);
+    return {};
+  }
+}
+
+/**
  * Finalise an attempt the learner never came back to.
  *
  * An exam whose clock ran out is marked on the answers it holds
@@ -271,14 +292,25 @@ exports.startAttemptHandler = async (request) => {
 async function finalizeStale(attempt, nowMs, action, {questions, marking, paper} = {}) {
   if (!attempt?.attemptId) return;
   let marked = null;
-  if (action === "expire" && attempt.mode === "exam" && marking && Array.isArray(questions)) {
-    const answers = marking.pruneAnswers(attempt.answers || {}, questions);
-    marked = marking.markSubmission({questions, answers});
-  }
   try {
-    await db().collection(ATTEMPTS).doc(attempt.attemptId).update({
-      ...core.staleFinalizeUpdate({attempt, action, nowMs, marked}),
-      submittedAt: FieldValue.serverTimestamp(),
+    const ref = db().collection(ATTEMPTS).doc(attempt.attemptId);
+    // Read again inside the transaction: a late hand-in or a second start may
+    // have closed this attempt since the lookup, and only the call that closes
+    // it may count its topics.
+    marked = await db().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const live = snap.exists ? snap.data() : null;
+      if (live?.status !== core.ATTEMPT_STATUS.IN_PROGRESS) return null;
+      let result = null;
+      if (action === "expire" && live.mode === "exam" && marking && Array.isArray(questions)) {
+        const answers = marking.pruneAnswers(live.answers || {}, questions);
+        result = marking.markSubmission({questions, answers});
+      }
+      tx.update(ref, {
+        ...core.staleFinalizeUpdate({attempt: live, action, nowMs, marked: result}),
+        submittedAt: FieldValue.serverTimestamp(),
+      });
+      return result;
     });
   } catch (err) {
     // A failure here must not stop the learner starting. The stale attempt
@@ -385,31 +417,43 @@ exports.submitAttemptHandler = async (request) => {
   }
 
   const nowMs = Date.now();
-  // The stored answers are the authority; a `answers` payload is merged over
-  // them so a final tap that never made it through `patchAttempt` still
-  // counts. Both are pruned to this paper's questions.
-  const merged = {
-    ...(attempt.answers || {}),
-    ...core.sanitizeAnswerPatch(request.data?.answers, {questionIds: questions.map((q) => q.id)}),
-  };
-  const answers = marking.pruneAnswers(merged, questions);
-  const marked = marking.markSubmission({questions, answers});
-  const status = marking.submissionStatus({
-    expiresAtMs: attempt.expiresAtMs,
-    receivedAtMs: nowMs,
-  });
+  const lastAnswers = core.sanitizeAnswerPatch(
+      request.data?.answers, {questionIds: questions.map((q) => q.id)});
+  // The status is checked again and the result written in ONE transaction. Two
+  // hand-ins at the same moment both pass the check above; only the one that
+  // closes the attempt here goes on to count topics and board points.
+  const closed = await store.runTransaction(async (tx) => {
+    const freshSnap = await tx.get(ref);
+    if (!freshSnap.exists) throw new HttpsError("not-found", "That attempt is not there.");
+    const live = freshSnap.data();
+    if (live.status !== core.ATTEMPT_STATUS.IN_PROGRESS) return {live, update: null, marked: null};
 
-  const update = {
-    status: attempt.mode === "exam" ? status : core.ATTEMPT_STATUS.SUBMITTED,
-    answers,
-    submittedAtMs: nowMs,
-    submittedAt: FieldValue.serverTimestamp(),
-    timeUsedSec: core.timeUsedSeconds(attempt, nowMs),
-    score: {right: marked.right, total: marked.total, percent: marked.percent},
-    bySection: marked.bySection,
-    weakTopics: marked.weakTopics,
-  };
-  await ref.update(update);
+    // The stored answers are the authority; a `answers` payload is merged over
+    // them so a final tap that never made it through `patchAttempt` still
+    // counts. Both are pruned to this paper's questions.
+    const answers = marking.pruneAnswers({...(live.answers || {}), ...lastAnswers}, questions);
+    const marked = marking.markSubmission({questions, answers});
+    const status = marking.submissionStatus({
+      expiresAtMs: live.expiresAtMs,
+      receivedAtMs: nowMs,
+    });
+    const update = {
+      status: live.mode === "exam" ? status : core.ATTEMPT_STATUS.SUBMITTED,
+      answers,
+      submittedAtMs: nowMs,
+      submittedAt: FieldValue.serverTimestamp(),
+      timeUsedSec: core.timeUsedSeconds(live, nowMs),
+      score: {right: marked.right, total: marked.total, percent: marked.percent},
+      bySection: marked.bySection,
+      weakTopics: marked.weakTopics,
+    };
+    tx.update(ref, update);
+    return {live, update, marked};
+  });
+  if (!closed.update) {
+    return buildResult({attempt: closed.live, questions, gate, marking, attemptId, stimulus, passages});
+  }
+  const {live, update, marked} = closed;
 
   // §4.3 — topic mastery, incremented by BOTH modes. This is what makes the
   // app intelligent across papers rather than clever inside one.
@@ -427,7 +471,7 @@ exports.submitAttemptHandler = async (request) => {
   let boardNote = null;
   try {
     const {boardPaperAttempt} = require("../papersLeaderboard/rollup");
-    const board = await boardPaperAttempt({db: store, attempt: {...attempt, ...update}, attemptId});
+    const board = await boardPaperAttempt({db: store, attempt: {...live, ...update}, attemptId});
     boardNote = core.boardNoteFor(board);
   } catch (err) {
     console.error("[paperQuiz] papers board update failed:", err?.message || err);
@@ -435,7 +479,7 @@ exports.submitAttemptHandler = async (request) => {
 
   return {
     ...buildResult({
-      attempt: {...attempt, ...update},
+      attempt: {...live, ...update},
       questions,
       gate,
       marking,
@@ -537,12 +581,21 @@ exports.abandonAttemptHandler = async (request) => {
   // is never recorded, so it is closed exactly like a walk-out (no score) and
   // only labelled so the two can be told apart.
   const completedPractice = request.data?.completed === true && attempt.mode === "practice";
-  await ref.update({
-    ...core.buildAbandon(attempt, nowMs),
-    ...(completedPractice ? {practiceCompleted: true} : {}),
-    submittedAt: FieldValue.serverTimestamp(),
+  // Checked again in the transaction: a paper handed in at the same moment
+  // must keep its result.
+  const status = await db().runTransaction(async (tx) => {
+    const freshSnap = await tx.get(ref);
+    if (!freshSnap.exists) throw new HttpsError("not-found", "That attempt is not there.");
+    const live = freshSnap.data();
+    if (live.status !== core.ATTEMPT_STATUS.IN_PROGRESS) return live.status;
+    tx.update(ref, {
+      ...core.buildAbandon(live, nowMs),
+      ...(completedPractice ? {practiceCompleted: true} : {}),
+      submittedAt: FieldValue.serverTimestamp(),
+    });
+    return core.ATTEMPT_STATUS.ABANDONED;
   });
-  return {status: core.ATTEMPT_STATUS.ABANDONED};
+  return {status};
 };
 
 // ── practice progress ────────────────────────────────────────────────────

@@ -33,6 +33,7 @@ const {getUserRole, isAdminRole, getAnthropicApiKey} = require("../aiService");
 const {callClaude} = require("../teacherTools/anthropicClient");
 const {resolveCbcContext} = require("../teacherTools/cbcKnowledge");
 const {assertGeneratorRateLimit} = require("../teacherTools/generatorRateLimit");
+const {claimImportLease, releaseImportLease} = require("../teacherTools/pastPaperImportLock");
 const core = require("./explanationCore");
 const {projectQuestion, markingSchemeFor} = core;
 const {
@@ -88,11 +89,15 @@ async function loadPaperQuiz(paperId) {
   const snap = await db().collection("pastPapers").doc(String(paperId || "")).get();
   if (!snap.exists) throw new HttpsError("not-found", "We could not find that paper.");
   const paper = {id: snap.id, ...snap.data()};
-  if (!paper.quizId) throw new HttpsError("failed-precondition", "This paper has no quiz attached yet.");
+  // `pendingQuizId` is the quiz the Studio is still building: explanations are
+  // written before the paper is published, which is when it becomes `quizId`.
+  // Admin-only callers, so nothing unpublished reaches a learner from here.
+  const quizId = paper.quizId || paper.pendingQuizId;
+  if (!quizId) throw new HttpsError("failed-precondition", "This paper has no quiz attached yet.");
   const qs = await db()
-      .collection("quizzes").doc(paper.quizId)
+      .collection("quizzes").doc(quizId)
       .collection("questions").orderBy("order", "asc").get();
-  return {paper, quizId: paper.quizId, questions: qs.docs.map((d) => ({id: d.id, ...d.data()}))};
+  return {paper, quizId, questions: qs.docs.map((d) => ({id: d.id, ...d.data()}))};
 }
 
 // ── draftPaperExplanations ───────────────────────────────────────────────
@@ -108,6 +113,25 @@ exports.draftPaperExplanationsHandler = async (request) => {
   // caught rather than discovered on a bill.
   await assertGeneratorRateLimit(request, "paper_explanations");
   const paperId = String(request.data?.paperId || "");
+  if (!paperId || paperId.includes("/")) throw new HttpsError("invalid-argument", "Which paper?");
+  // One run per paper at a time, on the importer's own lease. A second press
+  // while a run is going (a refresh, another tab, an older app whose request
+  // timed out) would draft and pay for the same questions twice. The key is
+  // prefixed so it never blocks an import of the same paper.
+  const leaseKey = `explanations_${paperId}`;
+  const lease = await claimImportLease({paperId: leaseKey, db: db()});
+  if (!lease.ok) {
+    throw new HttpsError("failed-precondition",
+        "Explanations are already being written for this paper. Wait for that to finish, then refresh the page.");
+  }
+  try {
+    return await draftForPaper({request, uid, paperId});
+  } finally {
+    await releaseImportLease({paperId: leaseKey, leaseId: lease.leaseId, db: db()});
+  }
+};
+
+async function draftForPaper({request, uid, paperId}) {
   const only = Array.isArray(request.data?.questionIds)
     ? new Set(request.data.questionIds.map(String))
     : null;
@@ -132,11 +156,13 @@ exports.draftPaperExplanationsHandler = async (request) => {
 
   const {answerKey, toPlainText} = await sharedModules();
   const apiKey = getAnthropicApiKey();
-  const cbcContext = await resolveCbcContext({
+  const cbc = await resolveCbcContext({
     grade: paper.grade ? `G${paper.grade}` : "",
     subject: paper.subject || "",
     topic: "",
-  }).catch(() => "");
+  }).catch(() => null);
+  // The resolver returns an object; the prompt takes only its text block.
+  const cbcContextBlock = cbc?.contextBlock || null;
 
   const results = [];
   let drafted = 0;
@@ -154,10 +180,10 @@ exports.draftPaperExplanationsHandler = async (request) => {
       continue;
     }
     try {
-      const raw = await callClaude(apiKey, {
+      const {parsed} = await callClaude(apiKey, {
         model: EXPLANATION_MODEL,
         systemPrompt: SYSTEM_PROMPT,
-        cbcContextBlock: cbcContext || null,
+        cbcContextBlock,
         messages: [{
           role: "user",
           content: buildUserPrompt({
@@ -177,7 +203,7 @@ exports.draftPaperExplanationsHandler = async (request) => {
         // and under the monthly ceiling like every other generator's.
         track: {uid, tool: "paper_explanations"},
       });
-      const verdict = core.validateDraft({draft: raw, question: {...question, correctIndex}});
+      const verdict = core.validateDraft({draft: parsed, question: {...question, correctIndex}});
       if (!verdict.ok) {
         if (verdict.refused) refused += 1; else failed += 1;
         results.push({
@@ -204,7 +230,7 @@ exports.draftPaperExplanationsHandler = async (request) => {
 
   const after = await reloadQuestions(quizId);
   return {drafted, refused, failed, results, coverage: coverageOf(after)};
-};
+}
 
 async function reloadQuestions(quizId) {
   const qs = await db().collection("quizzes").doc(quizId).collection("questions").get();

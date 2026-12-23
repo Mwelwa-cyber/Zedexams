@@ -123,6 +123,10 @@ const MOE_TERM_DATA = {
           "date": "2027-03-08"
         },
         {
+          "name": "Youth Day",
+          "date": "2027-03-12"
+        },
+        {
           "name": "Good Friday",
           "date": "2027-03-26"
         },
@@ -191,6 +195,10 @@ const MOE_TERM_DATA = {
           "date": "2027-10-24"
         },
         {
+          "name": "Independence Day (observed)",
+          "date": "2027-10-25"
+        },
+        {
           "name": "Christmas Day",
           "date": "2027-12-25"
         }
@@ -213,6 +221,14 @@ const MOE_TERM_DATA = {
         {
           "name": "Women's Day",
           "date": "2028-03-08"
+        },
+        {
+          "name": "Youth Day",
+          "date": "2028-03-12"
+        },
+        {
+          "name": "Youth Day (observed)",
+          "date": "2028-03-13"
         },
         {
           "name": "Good Friday",
@@ -307,6 +323,10 @@ const MOE_TERM_DATA = {
           "date": "2029-03-08"
         },
         {
+          "name": "Youth Day",
+          "date": "2029-03-12"
+        },
+        {
           "name": "Good Friday",
           "date": "2029-03-30"
         },
@@ -397,6 +417,10 @@ const MOE_TERM_DATA = {
         {
           "name": "Women's Day",
           "date": "2030-03-08"
+        },
+        {
+          "name": "Youth Day",
+          "date": "2030-03-12"
         },
         {
           "name": "Good Friday",

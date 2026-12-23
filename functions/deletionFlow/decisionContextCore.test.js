@@ -49,7 +49,7 @@ const activeInput = (over = {}) => ({
 
 test("real numbers come through", () => {
   const t = buildStatTiles({
-    stats: {currentStreak: 12},
+    stats: {currentStreak: 12, lastActivityDate: "2026-08-18"},
     summary: {examReadiness: 68},
     nextExamAt: NOW + days(12),
     now: NOW,
@@ -64,6 +64,15 @@ test("an unknown number is null, never zero", () => {
   assert.equal(t.streakDays, null, "'0 day streak' reads as a fact; null reads as absent");
   assert.equal(t.examReadiness, null);
   assert.equal(t.daysToExam, null);
+});
+
+test("a streak that has lapsed is not shown", () => {
+  const tile = (over) => buildStatTiles({stats: {currentStreak: 12, ...over}, now: NOW}).streakDays;
+  assert.equal(tile({lastActivityDate: "2026-03-02"}), null, "stopped months ago");
+  assert.equal(tile({}), null, "no date: we cannot say it is still running");
+  assert.equal(tile({lastActivityDate: "2026-08-17"}), 12, "one missed day can be forgiven");
+  assert.equal(tile({lastActivityDate: "2026-08-17", streakForgivenOn: "2026-08-14"}), null,
+    "one was already forgiven this week");
 });
 
 test("a zero streak is reported as absent rather than as zero", () => {
@@ -224,7 +233,7 @@ test("three children reads correctly", () => {
 test("the whole context assembles, and suppresses independently", () => {
   const ctx = buildDecisionContext({
     childName: "Lydia",
-    stats: {currentStreak: 12},
+    stats: {currentStreak: 12, lastActivityDate: "2026-08-19"},
     summary: {examReadiness: 68},
     nextExamAt: NOW + days(12),
     activeDaysLast7: 5,

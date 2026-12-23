@@ -15,6 +15,7 @@
  *     papers:    [{ id, title, grade, subject, year, quizId, quizStatus,
  *                   specimen, examBoard, paperNumber, durationMinutes, … }],
  *     count:     <number>,
+ *     builtFrom: <when the papers were read>,
  *     updatedAt: serverTimestamp,
  *   }
  *
@@ -72,10 +73,20 @@ async function rebuildPastPapersIndex(db) {
   const papers = snap.docs.map((d) => lightEntry(d.id, d.data(), {
     quizOpen: quizOpen.get(d.id),
   }));
-  await db.doc(INDEX_DOC).set({
-    papers,
-    count: papers.length,
-    updatedAt: FieldValue.serverTimestamp(),
+  // Two papers saved close together rebuild at the same time. The slower run
+  // must not put its older reading back, or a paper goes missing (or a removed
+  // one returns) until the hourly run.
+  const ref = db.doc(INDEX_DOC);
+  await db.runTransaction(async (tx) => {
+    const current = await tx.get(ref);
+    const last = current.exists ? current.data().builtFrom : null;
+    if (last && last.toMillis() > snap.readTime.toMillis()) return;
+    tx.set(ref, {
+      papers,
+      count: papers.length,
+      builtFrom: snap.readTime,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   });
   return papers.length;
 }

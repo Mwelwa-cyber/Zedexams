@@ -118,7 +118,6 @@ exports.getExamQuestions = onCall(
     if (!quizSnap.exists) {
       throw new HttpsError("not-found", "Exam not found.");
     }
-    await assertExamAccess(uid, quizSnap.data());
 
     // Full (with answer keys) only when the caller already submitted THIS
     // exam attempt — the corrections screen. Otherwise strip the keys.
@@ -132,6 +131,11 @@ exports.getExamQuestions = onCall(
         }
       }
     }
+    // The caller's own submitted attempt is itself the access: only
+    // submitDailyExam can write one, and it checks access first. The exam's
+    // quizType cannot decide it, because every past daily exam has since been
+    // demoted from "daily_exam" and the corrections screen would be refused.
+    if (!includeAnswerKey) await assertExamAccess(uid, quizSnap.data());
 
     const questions = await loadQuestions(db, examId);
     return {

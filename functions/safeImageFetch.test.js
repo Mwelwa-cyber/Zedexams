@@ -53,6 +53,21 @@ test("a declared or actual oversize body is refused", async () => {
   assert.equal(await fetchTrustedImage(OK_URL, {maxBytes: 2, fetchImpl: fakeFetch()}), null);
 });
 
+test("a body with no declared length stops being read at the cap", async () => {
+  let pulled = 0;
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(c) { pulled += 1; c.enqueue(new Uint8Array(1024)); },
+    cancel() { cancelled = true; },
+  });
+  const f = async () => ({ok: true, headers: {get: () => null}, body});
+  assert.equal(await fetchTrustedImage(OK_URL, {maxBytes: 4096, fetchImpl: f}), null);
+  assert.ok(cancelled, "the stream was left open");
+  assert.ok(pulled < 10, `read ${pulled} chunks of an endless body`);
+  const small = new Response(Buffer.from("png"));
+  assert.equal((await fetchTrustedImage(OK_URL, {fetchImpl: async () => small})).buffer.toString(), "png");
+});
+
 test("a failed or throwing fetch is null, never a throw", async () => {
   assert.equal(await fetchTrustedImage(OK_URL, {fetchImpl: fakeFetch({status: 404})}), null);
   assert.equal(await fetchTrustedImage(OK_URL, {fetchImpl: async () => { throw new Error("x"); }}), null);

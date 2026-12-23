@@ -52,9 +52,21 @@ const UNCLEAR_TOKEN = "[UNCLEAR]";
 // word-bank items rebuilt as MCQ can run longer, hence the headroom.
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
-// A block is an answer key / marking scheme when its heading says so …
-const ANSWER_KEY_HEADING_RE =
-  /\b(answers?|answer\s*key|marking\s*(?:scheme|key|guide)|mark\s*scheme|memorandum|\bmemo\b)\b/i;
+// A block is an answer key / marking scheme when its first line IS such a
+// heading ("ANSWERS", "Marking Scheme – Paper 1", "Grade 7 Maths Answer Key") …
+// Never because the word merely appears in it: "Choose the correct answer" is
+// the commonest question stem there is.
+const KEY_NOUN =
+  "(?:answers?\\s*key|marking\\s*(?:scheme|key|guide)|mark\\s*scheme)";
+const KEY_TAIL =
+  "\\s*[-–—:.]*\\s*(?:$|\\d|(?:(?:for|to|of)\\s+)?(?:the\\s+)?" +
+  "(?:section|part|paper|grade|form|questions?|exam|test)\\b[^?]*$)";
+const ANSWER_KEY_HEADING_RES = [
+  new RegExp(`^\\W*(?:${KEY_NOUN}|(?:suggested\\s+|model\\s+|correct\\s+)?answers|memorandum|memo)${KEY_TAIL}`, "i"),
+  new RegExp(`^\\W*${KEY_NOUN}\\b[^?_]*$`, "i"),
+  new RegExp(`^[^?.]{0,60}\\b${KEY_NOUN}\\s*[-–—:.]*\\s*$`, "i"),
+  /^\W*(?:section|part|paper)\s+\w{1,3}\s*[-–—:]?\s*answers\W*$/i,
+];
 // … or its body is a dense run of "N A", "12) B", "3. true" answer pairs.
 const ANSWER_KEY_PAIR_RE =
   /(?:^|\s)(\d{1,3})\s*[).:-]?\s*(?:answer\s*[:-]?\s*)?([A-E]|true|false)\b/gi;
@@ -321,8 +333,14 @@ function detectAnswerKeyBlock(block) {
     typeof block === "string" ? block : str(block && block.prompt);
   const t = text.trim();
   if (!t) return false;
+  // A printed number and real choices make it a question, whatever it says.
+  if (
+    block && typeof block === "object" &&
+    Array.isArray(block.options) && block.options.length >= 2 &&
+    parseSourceNumber(block.sourceNumber) != null
+  ) return false;
   const firstLine = (t.split(/\r?\n/)[0] || t).slice(0, 80);
-  if (ANSWER_KEY_HEADING_RE.test(firstLine)) return true;
+  if (ANSWER_KEY_HEADING_RES.some((re) => re.test(firstLine))) return true;
   // A dense run of "N X" answer pairs (and little else) is a key even without
   // a heading. Reset lastIndex — the regex is /g and is reused.
   ANSWER_KEY_PAIR_RE.lastIndex = 0;
