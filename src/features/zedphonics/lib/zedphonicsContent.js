@@ -881,7 +881,7 @@ const OTHERS = [
   { sound: 'ch-school', slot: soundSlot('k'), spellings: 'ch:school', list: 'e-ch-o s-ch-oo-l ch-e-m-i-st', make: 'school' },
   { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f ch-u-te m-a-ch-i-ne', make: 'chute' },
   // One part that says two sounds, as qu does.
-  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'p-e-n-gu-i-n l-a-n-gu-a-ge', make: 'penguin' },
+  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'gu-a-v-a p-e-n-gu-i-n', make: 'penguin' },
   { sound: 'al-walk', slot: soundSlot('aw'), spellings: 'al:walk augh:caught ough:bought', list: 'w-al-k t-al-k c-augh-t b-ough-t th-ough-t', make: 'talk' },
   { sound: 'ou-young', slot: soundSlot('u', 'short'), spellings: 'ou:young', list: 't-ou-ch y-ou-ng d-ou-b-le c-ou-s-i-n', make: 'young' },
   { sound: 'y-gym', slot: soundSlot('i', 'short'), spellings: 'y:gym', list: 'g-y-m m-y-th cr-y-st-al', make: 'gym' },
@@ -1006,7 +1006,7 @@ const SAID = {
   face: LONG_A, page: LONG_A, cage: LONG_A, station: LONG_A, nation: LONG_A,
   ghost: LONG_O, phone: LONG_O, lotion: LONG_O, potion: LONG_O,
   baby: { y: 'y-end' }, lady: { y: 'y-end' }, paper: { er: 'er-end' }, music: { s: 'z' }, pupil: { il: 'le' },
-  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, parachute: { u: 'oo' }, language: { ge: 'g-soft' },
+  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, parachute: { u: 'oo' }, guava: { a: 'ar' },
   they: VOICED, there: VOICED, their: VOICED, double: { le: 'le' }, cousin: { s: 'z' }, gym: { g: 'g-soft' }, crystal: { al: 'le' },
   cough: { ou: 'a-want' }, rough: { ou: 'o-mother' }, enough: { ou: 'o-mother' }, laugh: { au: 'ar' },
   who: { o: 'oo' }, whose: { o: 'oo', se: 'z' }, whole: { o: 'oa', le: 'l' }, scissors: { ss: 'z', s: 'z', or: 'er-end' },
