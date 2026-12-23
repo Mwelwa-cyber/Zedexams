@@ -116,6 +116,29 @@ test('a run to carry on wins, with where they stopped and how far along it is', 
   assert.equal(cardState({ ...M25, questionCount: null }, { run: { href: '/p', question: 4 } }).text, 'Question 4')
 })
 
+test('an exam under way says how many are answered, because order is free', () => {
+  const s = cardState(M25, { run: { href: '/p', mode: 'exam', question: 6, answered: 5, total: 50 } })
+  assert.equal(s.text, '5 of 50 answered')
+  assert.equal(s.percent, 10)
+})
+
+test('a finished practice run reads Practised, below a best score and above Not started', () => {
+  const whole = cardState(M25, { practised: { answered: 50 } })
+  assert.equal(whole.kind, CARD_KIND.PRACTISED)
+  assert.equal(whole.text, 'Practised')
+  assert.deepEqual(whole.action, { label: 'Practise again', href: '/papers/m25/quiz?mode=practice', primary: false })
+  // A learner without premium practised only the free questions.
+  assert.equal(cardState(M25, { practised: { answered: 30 } }).text, 'Free part practised')
+  assert.equal(cardState(M25, { practised: { answered: 30 }, unlocked: true }).text, 'Practised')
+  // A short paper is free in full.
+  assert.equal(cardState({ ...M25, questionCount: 20 }, { practised: { answered: 19 } }).text, 'Practised')
+  assert.equal(cardState(M25, { best: 40, practised: { answered: 50 } }).kind, CARD_KIND.BEST)
+  const run = { href: '/p', mode: 'practice', question: 4, total: 50 }
+  assert.equal(cardState(M25, { run, practised: { answered: 50 } }).kind, CARD_KIND.RUN)
+  const card = paperCard({ paper: M25, label: 'Mathematics' }, { practised: { m25: { answered: 50 } } })
+  assert.equal(card.text, 'Practised')
+})
+
 test('a card carries the cover picture only when it is a Storage URL', () => {
   const url = 'https://firebasestorage.googleapis.com/v0/b/x/o/c.jpg?alt=media'
   assert.equal(cardCoverUrl({ coverUrl: url }), url)
@@ -144,7 +167,7 @@ test('paperCard joins the record: best from the summary, Carry on only from a re
   assert.equal(cards.m25.action.label, 'Carry on')
   // Carry on opens the paper first, carrying the run's mode (owner, 2026-12-20).
   assert.equal(cards.m25.action.href, '/papers/m25?carryOn=exam')
-  assert.equal(cards.m25.text, 'Question 3 of 50')
+  assert.equal(cards.m25.text, '2 of 50 answered')
   assert.equal(cards.m25b.action.label, 'Open')
   assert.equal(cards.m25b.action.href, cards.m25b.readHref)
   assert.equal(cards.m25p.kind, CARD_KIND.READ)

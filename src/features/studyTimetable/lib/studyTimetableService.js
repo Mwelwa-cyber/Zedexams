@@ -17,7 +17,10 @@ export async function loadStudyTimetable(uid) {
 
 export async function saveStudyTimetable(uid, timetable) {
   if (!uid) throw new Error('Not signed in')
-  await setDoc(doc(db, 'studyTimetables', uid), { ...toStoredTimetable(uid, timetable), updatedAt: serverTimestamp() })
-  // Home's Today's plan and the reminder watcher re-read on this.
+  const write = setDoc(doc(db, 'studyTimetables', uid), { ...toStoredTimetable(uid, timetable), updatedAt: serverTimestamp() })
+  // Home's Today's plan and the reminder watcher re-read on this. Said at once
+  // as well as when the server has it: with no internet the write waits on the
+  // phone, and the reminders must follow the change without it.
   announceTimetableChange()
+  try { await write } finally { announceTimetableChange() }
 }

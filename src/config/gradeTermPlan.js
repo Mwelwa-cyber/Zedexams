@@ -144,6 +144,50 @@ export const GRADE_TERM_PLAN = Object.freeze({
   }),
 })
 
+/**
+ * grade → subjectId → sub-topic → the notes that teach it, for a sub-topic the
+ * notes teach in several parts or under another name.
+ *
+ * Social Studies has no term plan above, so its rows are the catalogue's
+ * sub-topics divided across the year (`config/termDivision`). Five of those
+ * headings share no words with their notes ("World Farming Regions" is taught
+ * in five notes, "5.1 The Prairies" to "5.5 The Veld"), so twelve notes were
+ * shown as "Note coming soon". This says only which note belongs to which
+ * heading. It places nothing in a term: each note's row stays in the term the
+ * divided catalogue already gave its heading, and the screen still calls that
+ * a suggested split.
+ *
+ * One note: the row keeps the syllabus's name. Several: one row for each note,
+ * named after it. Values are published note titles, exactly.
+ */
+export const SUBTOPIC_PARTS = Object.freeze({
+  7: Object.freeze({
+    'social-studies': Object.freeze({
+      'Democratic Governance': ['1.1 What is Democracy?'],
+      'Organs of Government': ['1.2 How Government Works', '1.3 What Government Does'],
+      'The Family': ['4.1 Family Ties', '4.2 Parents and Children'],
+      'World Farming Regions': [
+        '5.1 The Prairies', '5.2 The Pampas', '5.3 The Downs', '5.4 The Steppes', '5.5 The Veld',
+      ],
+      'Transport and Communication Services Among SADC and COMESA': [
+        '6.1 Building Africa Together', '6.2 Transport Systems', '6.3 Communication Systems',
+      ],
+    }),
+  }),
+})
+
+/** A plan's rows with each sub-topic in {@link SUBTOPIC_PARTS} opened into its notes. */
+export function withSubtopicParts(plan, subjectId, grade) {
+  const parts = SUBTOPIC_PARTS[Number(grade)]?.[subjectId]
+  if (!parts || !Array.isArray(plan)) return plan
+  return plan.flatMap((row) => {
+    const notes = parts[row.title]
+    if (!notes) return [row]
+    if (notes.length === 1) return [{ ...row, note: notes[0] }]
+    return notes.map((note) => ({ ...row, title: stripLeadingNumber(note), note }))
+  })
+}
+
 /** The plan for this subject+grade, or null when none is published. */
 export function getTermPlan(subjectId, grade) {
   const n = Number(grade)

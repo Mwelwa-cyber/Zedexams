@@ -61,10 +61,10 @@
 import { getTopics, getSubtopics, getSubtopicNote, SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
 import {
   getTermPlan, planTopicsForTerm, strandLabel, strandTone, unplacedCatalogueTopics,
-  bestTitleMatch, titlesMatch,
+  bestTitleMatch, titlesMatch, withSubtopicParts,
 } from '../../../config/gradeTermPlan.js'
 import { deriveTermPlan } from '../../../config/termDivision.js'
-import { deriveTopicTerms, topicsForTerm, normalizeTerm } from './learnerHomeCore.js'
+import { deriveTopicTerms, topicsForTerm, normalizeTerm, topicOpenTarget } from './learnerHomeCore.js'
 
 /**
  * The score at which a quiz result finishes its topic.
@@ -120,10 +120,14 @@ export function buildSubjectTermRows({ subjectId, grade, term, quizzes = [] } = 
   const subtopicsOf = (topic) => getSubtopics(subjectId, gradeNum, topic) || []
 
   const authored = getTermPlan(subjectId, gradeNum)
-  const plan = authored || deriveTermPlan(
-    catalogueTopics,
-    subtopicsOf,
-    (topic, subtopic) => getSubtopicNote(subjectId, gradeNum, topic, subtopic),
+  const plan = authored || withSubtopicParts(
+    deriveTermPlan(
+      catalogueTopics,
+      subtopicsOf,
+      (topic, subtopic) => getSubtopicNote(subjectId, gradeNum, topic, subtopic),
+    ),
+    subjectId,
+    gradeNum,
   )
   const planRows = plan ? planTopicsForTerm(plan, termNum) : []
   const unplaced = authored
@@ -478,6 +482,71 @@ export function orderSubjectNotes({ subjectId, grade, notes = [] } = {}) {
     }
   }
   return out
+}
+
+/**
+ * Notes no topic row opens, on any term's tab: a study-tips note, or one
+ * published under a title no row matches. The subject screen lists them, so a
+ * published note is never missing from its own subject.
+ */
+export function notesWithoutRow({ subjectId, grade, notes = [] } = {}) {
+  const list = (Array.isArray(notes) ? notes : []).filter((n) => n?.id && n.noteFormat)
+  const placed = new Set(orderSubjectNotes({ subjectId, grade, notes: list }).map((n) => n.id))
+  return list.filter((n) => !placed.has(n.id))
+}
+
+/**
+ * A term's rows in the order the subject screen shows them.
+ *
+ * `rows`: the topics whose note can be opened, in plan order, then any other
+ * topic the learner already has a mark in, so work they did is never folded
+ * away. `soon`: the rest, for one closed "Coming soon" row. `current` marks
+ * the first unfinished topic that opens; it is for display only and changes no
+ * status. Neither the order nor the fold touches the percentage, which still
+ * divides by every row of the term.
+ */
+export function arrangeTopicRows(topics = []) {
+  const list = Array.isArray(topics) ? topics : []
+  const ready = list.filter((t) => topicOpenTarget(t))
+  const rest = list.filter((t) => !topicOpenTarget(t))
+  const touched = (t) => t.status === 'completed' || t.status === 'in-progress'
+  const currentIdx = ready.findIndex((t) => t.status !== 'completed')
+  return {
+    rows: [
+      ...ready.map((t, i) => ({ ...t, current: i === currentIdx })),
+      ...rest.filter(touched),
+    ],
+    soon: rest.filter((t) => !touched(t)),
+    readyCount: ready.length,
+  }
+}
+
+/**
+ * Which term should a subject open on?
+ *
+ * The term the learner is on when something there can be opened; otherwise the
+ * nearest term where something can (the earlier one when two are as near,
+ * because it is already taught). When nothing opens in any term, the preferred
+ * term. The subject screen and the Notes hub both ask this, so a subject opens
+ * on the same tab from either. A term the learner picked themselves, or one
+ * named in the address, is the caller's to obey: do not ask.
+ *
+ * @param {object} args
+ * @param {Object<string, Array>} args.rowsByTerm  `{ 1: rows, 2: rows, 3: rows }`,
+ *   each list whatever the caller shows under that term. Keys may be numbers
+ *   or strings; a missing term counts as empty.
+ * @param {string|number} args.preferredTerm  1, 2 or 3 ('Term 2' also reads)
+ * @param {(row: any) => boolean} [args.canOpen]  does this row open something?
+ *   Defaults to the subject screen's rule: the row has a note.
+ * @returns {string} '1', '2' or '3'
+ */
+export function bestOpenTerm({ rowsByTerm = {}, preferredTerm, canOpen } = {}) {
+  const wanted = normalizeTerm(preferredTerm) || 1
+  const opens = typeof canOpen === 'function' ? canOpen : (row) => Boolean(topicOpenTarget(row))
+  const best = [1, 2, 3]
+    .filter((t) => (rowsByTerm?.[t] || []).some((row) => opens(row)))
+    .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || a - b)[0]
+  return String(best || wanted)
 }
 
 /**

@@ -107,11 +107,25 @@ export const MODE_FEATURES = Object.freeze({
   ]),
   [QUIZ_MODE.PRACTICE]: Object.freeze([
     { icon: 'check', label: 'See if you are right straight away' },
-    { icon: 'book', label: 'Every answer is explained' },
+    { icon: 'book', label: 'The right answer is shown every time' },
     { icon: 'eye', label: 'No clock, no pressure' },
     { icon: 'play', label: 'Your place is saved as you go' },
   ]),
 })
+
+/**
+ * What a mode's card lists for ONE paper. Practice says every answer is
+ * explained only when every question in this paper has an approved
+ * explanation, and names the free questions for a learner they limit.
+ */
+export function modeFeatures(mode, { fullyExplained = false, freeLine = '' } = {}) {
+  const base = MODE_FEATURES[normalizeMode(mode)]
+  if (normalizeMode(mode) !== QUIZ_MODE.PRACTICE) return base
+  const list = fullyExplained
+    ? base.map((f) => (f.icon === 'book' ? { ...f, label: 'Every answer is explained' } : f))
+    : [...base]
+  return freeLine ? [{ icon: 'check', label: freeLine }, ...list] : list
+}
 
 /** True for a value that names a mode. */
 export function isQuizMode(value) {

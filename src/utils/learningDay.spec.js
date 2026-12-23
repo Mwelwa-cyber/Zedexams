@@ -45,6 +45,7 @@ describe('learningKey', () => {
     expect(learningKey('game', 'g1', '2026-12-13')).toBe('game:g1:2026-12-13')
     expect(learningKey('note', 'n1', '2026-12-13')).toBe('note:n1')
     expect(learningKey('daily_quiz', null, '2026-12-13')).toBe('daily_quiz:2026-12-13')
+    expect(learningKey('paper', 'a1', '2026-12-13')).toBe('paper:a1')
     expect(learningKey('quiz', null, '2026-12-13')).toBeNull()
   })
 })
@@ -100,6 +101,13 @@ describe('recordLearning', () => {
     await recordLearning({ kind: 'quiz', id: 'q2', percentage: 50, now: at('2026-12-13') })
     expect(wins.map((w) => w.event)).toEqual(['streak_extended', 'quiz_completed'])
     expect(wins[0].streak).toBe(3)
+  })
+
+  it('records nothing for work that belongs to another account', async () => {
+    const res = await recordLearning({ kind: 'paper', id: 'a1', percentage: 50, uid: 'u2' })
+    expect(res).toMatchObject({ ok: false, skipped: 'other_account' })
+    expect(h.sets).toHaveLength(0)
+    expect((await recordLearning({ kind: 'paper', id: 'a1', percentage: 50, uid: 'u1' })).ok).toBe(true)
   })
 
   it('does nothing when signed out or for an unknown kind', async () => {

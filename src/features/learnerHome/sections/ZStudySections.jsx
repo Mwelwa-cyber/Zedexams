@@ -9,7 +9,9 @@
  * A row shows Done only when
  * something of its kind was finished today; the learner cannot tick one by
  * hand. On a phone the card shows the next row not yet done, with "See all 3"
- * to open the rest, so the plan never pushes Home past two screens.
+ * to open the rest, so the plan never pushes Home past two screens. Until the
+ * learner's work has loaded (`loading`) the rows are grey bars: "0 of 3 done"
+ * over a generic plan would be untrue, and then change under their finger.
  *
  * Under the three rows, "From your timetable" lists today's study slots from
  * the learner's own My timetable (`slots`, from useTimetableToday). They carry
@@ -26,6 +28,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { capture } from '../../../utils/analytics'
 import { formatTime } from '../../studyTimetable'
+import { SectionSkeleton } from '../components/LearnerPrimitives'
 
 const ArrowIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -87,7 +90,7 @@ function TimetableSlots({ slots, subjectLabel }) {
   )
 }
 
-export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null }) {
+export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null, loading = false }) {
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
   const list = Array.isArray(rows) ? rows : []
@@ -95,6 +98,18 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
   const allDone = list.length > 0 && done === list.length
   const nextKey = list.find((r) => !r.done)?.key ?? null
   const mins = list.reduce((sum, r) => sum + (Number(r?.mins) || 0), 0)
+
+  if (loading) {
+    return (
+      <section className="zs-card zs-plan" aria-labelledby="zs-plan-title" aria-busy="true">
+        <div className="zs-card-head">
+          <h2 id="zs-plan-title" className="zs-card-title">Today’s plan</h2>
+        </div>
+        <div style={{ marginTop: 10 }}><SectionSkeleton lines={2} height={34} /></div>
+        <TimetableSlots slots={slots} subjectLabel={subjectLabel} />
+      </section>
+    )
+  }
 
   const start = (row) => {
     capture('today_plan_started', { row: row.key })

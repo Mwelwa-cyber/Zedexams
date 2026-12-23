@@ -12,8 +12,11 @@
  *
  * ── Two exports, because two things are consumed ────────────────────────
  *
- * `fetchLearnerNotes` — read by `hooks/useLearnerSearch`, which searches
- * across notes, papers, lessons, quizzes and games at once.
+ * `fetchLearnerNotes` — a grade's notes by name (id, title, subject, topic,
+ * term), for the pages that list topics: `hooks/useLearnerSearch`, Take a quiz
+ * (`features/papers`) and Study a topic (`features/learnerProgress`). It is the
+ * small-list read, `fetchLearnerNotesList` inside; do not expect a note's
+ * words from it.
  *
  * `fetchLearnerNotesForSubject` — read by the quiz result page
  * (`features/quiz`), which links a weak topic to the note on it.
@@ -39,4 +42,4 @@
  * eager reaches this front door.
  */
 
-export { fetchLearnerNotes, fetchLearnerNotesForSubject } from './lib/firestore'
+export { fetchLearnerNotesList as fetchLearnerNotes, fetchLearnerNotesForSubject } from './lib/firestore'

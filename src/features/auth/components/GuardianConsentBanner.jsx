@@ -22,8 +22,10 @@ import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
  * ── Three states, three different asks ──────────────────────────────────
  *
  *   pending / expired — a guardian was named and has not answered. The action
- *     is Resend, rate-limited to once a day by the server (the recipient did
- *     not ask for any of this).
+ *     is Resend, paced by the server (the recipient did not ask for any of
+ *     this), or a different address. A child who skipped the question at
+ *     sign-up is also `pending`, with no contact on file: there is nobody to
+ *     resend to, so they get the add form instead.
  *
  *   unknown — an account created before this flow existed. The action is to
  *     ADD a guardian, because we have never asked. This is the migration
@@ -35,25 +37,44 @@ import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
  *     banner offers none; it points at support, which is the only real route.
  *
  * A granted or adult account renders nothing at all.
+ *
+ * Mounted on Settings › Guardian and in the Guardian Zone. `initialContact`
+ * fills the box with an address the learner already typed on that page; it is
+ * never sent without a tap.
  */
 
-const WRAP = 'rounded-radius-md border px-3 py-2.5 text-[13px] leading-relaxed mb-3'
+// The learner shell's amber tokens, which have a Night value of their own.
+const AMBER = 'border-[color:var(--lhx-amber-line,#ffd488)] bg-[color:var(--lhx-amber-wash,#fff2d6)] text-[color:var(--lhx-amber-ink,#8a5610)]'
+const WRAP = 'rounded-[16px] border px-4 py-3 text-[14px] leading-relaxed mb-3'
+const ACTION = 'inline-flex items-center justify-center min-h-[44px] rounded-[12px] px-4 font-black disabled:opacity-60'
+const MAIN = `${ACTION} bg-amber-800 text-white`
+const QUIET = `${ACTION} underline bg-transparent shadow-none`
+
+const SENDING_FAILED = 'We could not send that just now. Please try again in a moment.'
+
+/** The server's own words when it sent some ("in 15 minutes"), else ours. */
+function sendError(err) {
+  const spoke = ['functions/resource-exhausted', 'functions/invalid-argument', 'functions/failed-precondition'].includes(err?.code)
+  return (spoke && err?.message) || SENDING_FAILED
+}
 
 const BANNER_CHANNEL_LABELS = {
   [CONTACT_CHANNEL.WHATSAPP]: 'WhatsApp',
   [CONTACT_CHANNEL.EMAIL]: 'Email',
 }
 
-export default function GuardianConsentBanner() {
+export default function GuardianConsentBanner({ initialContact = '' }) {
   const { currentUser, userProfile } = useAuth()
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
-  const [contact, setContact] = useState('')
+  // null until the learner types here, so the prefill can arrive later.
+  const [typed, setTyped] = useState(null)
   // Same default and same offer as the sign-up step (email only since
   // 2026-12-19) — the two must not disagree about one decision. See
   // guardianContactCore.
   const [method, setMethod] = useState(DEFAULT_CONTACT_CHANNEL)
   const [adding, setAdding] = useState(false)
+  const contact = typed ?? (method === CONTACT_CHANNEL.EMAIL ? String(initialContact || '') : '')
 
   const access = useMemo(
     // enforceMigration is deliberately NOT passed: this banner should appear
@@ -63,34 +84,29 @@ export default function GuardianConsentBanner() {
     [userProfile],
   )
 
-  const resend = useCallback(async () => {
+  const send = useCallback(async (payload) => {
     setBusy(true)
     setNote('')
     try {
-      const res = await sendGuardianConsentRequest()
+      const res = await sendGuardianConsentRequest(payload)
       if (res?.waLink) {
         // WhatsApp: we cannot message a guardian who has never contacted us
         // (Meta's 24-hour window), so the composer opens on this device with
         // the message pre-filled.
         window.open(res.waLink, '_blank', 'noopener')
-        setNote('WhatsApp is open — send the message to your parent or guardian.')
+        setNote('WhatsApp is open. Send the message to your parent or guardian.')
       } else {
-        setNote('Sent. Ask them to check their email.')
+        setNote('Sent. Ask them to check their email, and the spam folder too.')
       }
+      setAdding(false)
     } catch (err) {
-      // The server's message names the wait ("in 15 minutes") or the reason;
-      // only a transport failure has nothing better to say than "try again".
-      setNote(
-        err?.code === 'functions/resource-exhausted' || err?.code === 'functions/invalid-argument'
-          ? err?.message || 'We could not send that just now. Please try again in a moment.'
-          : 'We could not send that just now. Please try again in a moment.',
-      )
+      setNote(sendError(err))
     } finally {
       setBusy(false)
     }
   }, [])
 
-  const addGuardian = useCallback(async (event) => {
+  const addGuardian = useCallback((event) => {
     event.preventDefault()
     // The shared normaliser, not a second regex: the one this replaced
     // accepted any nine-to-fifteen digits as a WhatsApp number, so a landline
@@ -100,32 +116,12 @@ export default function GuardianConsentBanner() {
       setNote(checked.message)
       return
     }
-    const value = checked.value
-    setBusy(true)
-    setNote('')
-    try {
-      // The contact is handed to the SERVER, not written from here.
-      // firestore.rules blocks the client from touching `guardian` at all,
-      // because a client that could edit the contact could edit
-      // consentStatus alongside it and approve its own account.
-      const res = await sendGuardianConsentRequest({ contact: value, channel: method })
-      if (res?.waLink) {
-        window.open(res.waLink, '_blank', 'noopener')
-        setNote('WhatsApp is open — send the message to your parent or guardian.')
-      } else {
-        setNote('Sent. Ask them to check their messages.')
-      }
-      setAdding(false)
-    } catch (err) {
-      setNote(
-        err?.message && err?.code === 'functions/invalid-argument'
-          ? err.message
-          : 'We could not save that just now. Please try again in a moment.',
-      )
-    } finally {
-      setBusy(false)
-    }
-  }, [contact, method])
+    // The contact is handed to the SERVER, not written from here.
+    // firestore.rules blocks the client from touching `guardian` at all,
+    // because a client that could edit the contact could edit
+    // consentStatus alongside it and approve its own account.
+    send({ contact: checked.value, channel: method })
+  }, [contact, method, send])
 
   if (!currentUser || !userProfile) return null
   if (access.reason === 'not-a-learner' || access.reason === 'adult-learner') return null
@@ -141,10 +137,13 @@ export default function GuardianConsentBanner() {
     )
   }
 
-  const needsGuardian = access.status === CONSENT_STATUS.UNKNOWN
+  const asked = String(userProfile.guardian?.contact || '').trim()
+  // Nobody has been asked yet: an older account, or a learner who chose
+  // "I'll do this later" at sign-up.
+  const needsGuardian = access.status === CONSENT_STATUS.UNKNOWN || !asked
 
   return (
-    <div className={`${WRAP} border-amber-200 bg-amber-50 text-amber-900`} role="status">
+    <div className={`${WRAP} ${AMBER}`} role="status">
       <p>
         <strong className="font-black">
           {needsGuardian
@@ -157,31 +156,22 @@ export default function GuardianConsentBanner() {
           ? (OFFERED_CONTACT_CHANNELS.includes(CONTACT_CHANNEL.WHATSAPP)
             ? 'Add their email or WhatsApp number and we will send them a link.'
             : 'Add their email address and we will send them a link.')
-          : 'You can keep reading lessons and past papers. The leaderboard unlocks once they approve.'}
+          : <>We asked <span className="font-bold break-words">{asked}</span>.</>}{' '}
+        You can keep reading lessons and past papers. The leaderboard unlocks once they approve.
       </p>
 
-      {needsGuardian && !adding && (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mt-2 font-black underline"
-        >
-          Add a parent or guardian
-        </button>
-      )}
-
-      {needsGuardian && adding && (
-        <form onSubmit={addGuardian} className="mt-2 space-y-2">
+      {adding ? (
+        <form onSubmit={addGuardian} noValidate className="mt-2 space-y-2">
           {OFFERED_CONTACT_CHANNELS.length > 1 && (
             <div className="flex gap-2">
               {OFFERED_CONTACT_CHANNELS.map((value) => [value, BANNER_CHANNEL_LABELS[value]]).map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
-                  onClick={() => { setMethod(value); setContact('') }}
+                  onClick={() => { setMethod(value); setTyped(null) }}
                   aria-pressed={method === value}
-                  className={`px-2.5 py-1 rounded-radius-md border text-[12px] font-bold ${
-                    method === value ? 'border-amber-700 bg-amber-100' : 'border-amber-300'
+                  className={`min-h-[44px] px-3 rounded-[12px] border text-[13px] font-bold ${
+                    method === value ? 'border-current underline' : 'border-[color:var(--lhx-amber-line,#ffd488)]'
                   }`}
                 >
                   {label}
@@ -191,34 +181,45 @@ export default function GuardianConsentBanner() {
           )}
           <input
             type={method === 'email' ? 'email' : 'tel'}
+            inputMode={method === 'email' ? 'email' : 'tel'}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
             value={contact}
-            onChange={(e) => setContact(e.target.value)}
+            onChange={(e) => setTyped(e.target.value)}
             aria-label={method === 'email' ? "Parent or guardian's email" : "Parent or guardian's WhatsApp number"}
             placeholder={method === 'email' ? 'parent@example.com' : '+260 97 1234567'}
-            className="w-full rounded-radius-md border border-amber-300 bg-white px-2.5 py-1.5 text-[13px]"
+            className="w-full min-h-[44px] rounded-[12px] border border-[color:var(--lhx-amber-line,#ffd488)] bg-[color:var(--lhx-card,#fff)] text-[color:var(--lhx-ink,#23264d)] px-3 text-[16px]"
           />
-          <button
-            type="submit"
-            disabled={busy}
-            className="font-black underline disabled:opacity-60"
-          >
-            {busy ? 'Sending…' : 'Send them a link'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={busy} className={MAIN}>
+              {busy ? 'Sending…' : 'Send them a link'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => { setAdding(false); setNote('') }} className={QUIET}>
+              Cancel
+            </button>
+          </div>
         </form>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {needsGuardian ? (
+            <button type="button" onClick={() => { setNote(''); setAdding(true) }} className={MAIN}>
+              Add a parent or guardian
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => send()} disabled={busy} className={MAIN}>
+                {busy ? 'Sending…' : 'Resend the link'}
+              </button>
+              <button type="button" onClick={() => { setNote(''); setAdding(true) }} disabled={busy} className={QUIET}>
+                Use a different email
+              </button>
+            </>
+          )}
+        </div>
       )}
 
-      {!needsGuardian && (
-        <button
-          type="button"
-          onClick={resend}
-          disabled={busy}
-          className="mt-2 font-black underline disabled:opacity-60"
-        >
-          {busy ? 'Sending…' : 'Resend the link'}
-        </button>
-      )}
-
-      {note && <p className="mt-1.5 text-[12px]">{note}</p>}
+      {note && <p className="mt-2 text-[13px] font-bold">{note}</p>}
     </div>
   )
 }

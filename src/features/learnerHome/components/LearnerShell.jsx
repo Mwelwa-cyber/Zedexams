@@ -109,7 +109,8 @@ export default function LearnerShell({ children }) {
             the root strip was painted over by this shell's sidebar. It also
             claims the slot so the root strips stand down. */}
         <PlanReminder />
-        {/* The opt-in free trial: offered, running or just ended. */}
+        {/* The opt-in free trial: offered on Home, and one line on every page
+            while it runs or has just ended. */}
         <LearnerTrialCard className="mb-3" />
         {backOnline && (
           <div className="lhx-online-toast" role="status">

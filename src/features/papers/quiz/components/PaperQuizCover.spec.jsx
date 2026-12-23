@@ -27,7 +27,7 @@ vi.mock('../../../../contexts/ThemeContext', () => ({ useTheme: vi.fn() }))
 import PaperQuizCover from './PaperQuizCover'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import { EXAM_ACCESS } from '../lib/examAccess'
-import { QUIZ_MODE } from '../lib/quizModes'
+import { QUIZ_MODE, modeFeatures } from '../lib/quizModes'
 
 const PAPER = { id: 'p1', title: 'Grade 7 English', subject: 'english', grade: 7, year: 2026, sourceLabel: 'PRISCA mock' }
 
@@ -48,7 +48,7 @@ function renderCover(overrides = {}) {
     startError: '',
     bookmarked: false,
     onToggleBookmark: vi.fn(),
-    onOpenHistory: vi.fn(),
+    onOpenAnswers: vi.fn(),
     onBack: vi.fn(),
     ...overrides,
   }
@@ -107,6 +107,41 @@ describe('PaperQuizCover', () => {
     expect(screen.getByText(/Spelling is your weakest part/)).toBeInTheDocument()
   })
 
+  it('opens the learner\'s marked answers from the best-score card', async () => {
+    const onOpenAnswers = vi.fn()
+    renderCover({
+      onOpenAnswers,
+      history: { attempts: 1, best: { right: 38, total: 60, percent: 63 }, weakestPart: null },
+    })
+    expect(screen.queryByText(/weakest part/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /See my answers/ }))
+    expect(onOpenAnswers).toHaveBeenCalled()
+  })
+
+  it('says an exam is still running and offers to carry it on, without starting it', () => {
+    const props = renderCover({ running: { minutesLeft: 12, answered: 7 } })
+    expect(screen.getByRole('status')).toHaveTextContent('Your exam is still running. 12 minutes left. 7 of 60 answered.')
+    expect(screen.getByRole('button', { name: 'Carry on the exam' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start the exam' })).not.toBeInTheDocument()
+    // Strict order belongs to the exam already under way.
+    expect(screen.queryByText('Strict order')).not.toBeInTheDocument()
+    expect(props.onStart).not.toHaveBeenCalled()
+    props.rerender({ running: { minutesLeft: 1, answered: 0 } })
+    expect(screen.getByRole('status')).toHaveTextContent('1 minute left. No answers yet.')
+  })
+
+  it('promises explanations only when the paper has them all', () => {
+    const props = renderCover({ mode: QUIZ_MODE.PRACTICE })
+    expect(screen.getByText('The right answer is shown every time')).toBeInTheDocument()
+    expect(screen.queryByText(/Every answer is explained/)).not.toBeInTheDocument()
+    props.rerender({
+      mode: QUIZ_MODE.PRACTICE,
+      practiceFeatures: modeFeatures(QUIZ_MODE.PRACTICE, { fullyExplained: true, freeLine: 'The first 30 questions are free' }),
+    })
+    expect(screen.getByText('Every answer is explained')).toBeInTheDocument()
+    expect(screen.getByText('The first 30 questions are free')).toBeInTheDocument()
+  })
+
   it('expands only the SELECTED mode card', () => {
     // A screen offering two choices should not be a wall of sixteen bullets.
     renderCover({ mode: QUIZ_MODE.EXAM })
@@ -127,7 +162,7 @@ describe('PaperQuizCover', () => {
     expect(screen.getByText('Strict order')).toBeInTheDocument()
     // The reload promise survives as a footnote — a child about to give up an
     // hour is told BEFORE they start that a refresh will not take it away.
-    expect(screen.getByText(/come straight back with the time you had left/)).toBeInTheDocument()
+    expect(screen.getByText(/open the paper again and tap Carry on the exam\. The clock keeps running/)).toBeInTheDocument()
   })
 
   it('does not offer exam settings in practice mode', () => {

@@ -23,6 +23,7 @@ import { daysUntilExpiry }     from '../../../engines/payment-engine/subscriptio
 import { isSuperAdmin, isLearnerRole } from '../../../utils/permissions'
 import { UpgradeModal } from '../../subscription'
 import LanguageToggle          from '../../../shared/components/LanguageToggle'
+import { CAN_CHOOSE_LANGUAGE } from '../../../i18n'
 import InvoicesCard            from '../components/InvoicesCard'
 import PaymentHistoryCard      from '../components/PaymentHistoryCard'
 import ReplayTourCard          from '../../../components/ui/ReplayTourCard'
@@ -398,18 +399,19 @@ export default function ProfilePage() {
             will repair those accounts. */}
         <ReferralCard />
 
-        {/* Audit A7 — language toggle. Visible to every signed-in user.
-            Nyanja is shipped as a placeholder until a native speaker
-            fills the ny/* JSON files; English keys fall through. */}
-        <div className="theme-card rounded-2xl border theme-border p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="theme-text font-black text-sm">Language</p>
-            <p className="theme-text-muted text-xs mt-0.5">
-              Pick the language for menus and buttons.
-            </p>
+        {/* Audit A7 — language toggle, drawn only while there is more than
+            one finished language to pick (see src/i18n). */}
+        {CAN_CHOOSE_LANGUAGE && (
+          <div className="theme-card rounded-2xl border theme-border p-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="theme-text font-black text-sm">Language</p>
+              <p className="theme-text-muted text-xs mt-0.5">
+                Pick the language for menus and buttons.
+              </p>
+            </div>
+            <LanguageToggle compact />
           </div>
-          <LanguageToggle compact />
-        </div>
+        )}
 
         {/* Audit A8 PR 4 — replay any first-session tour. Role-aware
             inside the component so learners and teachers see only

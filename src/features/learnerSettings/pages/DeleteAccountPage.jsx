@@ -198,7 +198,7 @@ export default function DeleteAccountPage() {
         <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
         <div className="lhx-back-row">
           <LearnerBackButton label="Back to Settings" onClick={goUp} />
-          <div className="lhx-back-title">Your request</div>
+          <h1 className="lhx-back-title">Your request</h1>
         </div>
         <OpenRequest
           request={existing}
@@ -220,7 +220,7 @@ export default function DeleteAccountPage() {
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back" onClick={back} />
-        <div className="lhx-back-title">{step === 1 ? 'Before you go' : 'What happens'}</div>
+        <h1 className="lhx-back-title">{step === 1 ? 'Before you go' : 'What happens'}</h1>
       </div>
 
       {step === 1 && (
@@ -246,8 +246,8 @@ export default function DeleteAccountPage() {
             >
               <span className="lhx-set-ic" aria-hidden="true">⬇️</span>
               <span className="lhx-set-txt">
-                <span className="lhx-set-title">Download my work first</span>
-                <span className="lhx-set-desc">A copy of everything, saved to this device</span>
+                <span className="lhx-set-title">Download my account details</span>
+                <span className="lhx-set-desc">Your name, grade and settings, saved to this device</span>
               </span>
               <span className="lhx-set-chev" aria-hidden="true">›</span>
             </button>

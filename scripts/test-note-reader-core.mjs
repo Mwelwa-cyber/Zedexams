@@ -28,6 +28,7 @@ import {
   scrollProgress,
   splitFractions,
   fractionSpeech,
+  joinWordEndings, stripCalloutLabel, firstTryScore, nearestEmptySlot, noteSearchWords,
 } from '../src/features/notes/reader/readerCore.js'
 
 let passed = 0
@@ -404,6 +405,45 @@ test('splitFractions leaves dates and plain text alone', () => {
 test('fractionSpeech reads fractions aloud for screen readers', () => {
   assert.equal(fractionSpeech({ whole: '', num: '3', den: '4' }), '3 over 4')
   assert.equal(fractionSpeech({ whole: '2', num: '1', den: '2' }), '2 and 1 over 2')
+})
+
+// ── Words, labels and first tries ────────────────────────────────────
+test('letters written after a keyword join it, and the meaning is looked up by the word', () => {
+  assert.deepEqual(joinWordEndings(tokenizeInline('Some [[disease]]s spread.')).map((t) => [t.t, t.v, t.tail || '']),
+    [['text', 'Some ', ''], ['kw', 'disease', 's'], ['text', ' spread.', '']])
+  assert.equal(joinWordEndings(tokenizeInline('A [[cell]], then'))[1].tail || '', '')
+  assert.deepEqual(joinWordEndings(tokenizeInline('[[cell]]s')).length, 1)
+})
+
+test('stripCalloutLabel takes off only the box label it is given', () => {
+  assert.equal(stripCalloutLabel('Exam alert: do not mix them up.', ['Exam alert']), 'Do not mix them up.')
+  assert.equal(stripCalloutLabel('**Note:** water is wet', ['Note', 'Remember']), 'Water is wet')
+  assert.equal(stripCalloutLabel('Notes are short.', ['Note']), 'Notes are short.')
+  assert.equal(stripCalloutLabel('Exam alert:', ['Exam alert']), 'Exam alert:')
+  assert.equal(stripCalloutLabel(undefined, ['Note']), '')
+})
+
+test('firstTryScore counts only what was answered, and lists the missed sections once', () => {
+  assert.equal(firstTryScore({}), null)
+  assert.deepEqual(firstTryScore({ 3: { ok: true, step: 1 }, 9: { ok: false, step: 4 }, 7: { ok: false, step: 2 }, 8: { ok: false, step: 2 } }),
+    { total: 4, right: 1, missed: [2, 4] })
+})
+
+test('a tap near an empty label box finds it; a far one or a filled box does not', () => {
+  const items = [{ key: 'a', x: 0.1, y: 0.1 }, { key: 'b', x: 0.3, y: 0.1 }]
+  const at = (x, y) => ({ x, y, width: 300, height: 200 })
+  assert.equal(nearestEmptySlot(items, {}, at(50, 25)), 'a')
+  assert.equal(nearestEmptySlot(items, { a: 'x' }, at(65, 25)), 'b')
+  assert.equal(nearestEmptySlot(items, {}, at(250, 180)), null)
+  assert.equal(nearestEmptySlot(items, {}, { x: 1, y: 1, width: 0, height: 0 }), null)
+})
+
+test('noteSearchWords is the different words of headings and key points, once each', () => {
+  const words = noteSearchWords([
+    { type: 'heading', text: 'The [[heart]] and the blood' }, { type: 'paragraph', text: 'hidden' },
+    { type: 'keypoints', items: ['The heart pumps **blood**.'] },
+  ])
+  assert.equal(words, 'the heart and blood pumps')
 })
 
 console.log(`\n✓ note-reader-core — ${passed} tests passed`)

@@ -43,6 +43,9 @@ import { SOUND_KEY, SESSIONS_EVENT, playNow, readSessions, readSound } from '../
 import { playCue, unlockSound } from '../lib/focusSounds'
 import useFocusTimer from '../hooks/useFocusTimer'
 import useTodaySlots from '../hooks/useTodaySlots'
+import { loadSlotTopics, slotPath } from '../../studyTimetable'
+import { topicsOfSubject } from '../../../shared/utils/notesTopics.js'
+import { topicKey } from '../../../shared/utils/topicQuizLinks.js'
 import { loadStudyHistory } from '../services/studyHistoryService'
 
 const RING_R = 102
@@ -94,19 +97,38 @@ export default function FocusRoomPage() {
   const breakMin = breakMinutesFor(timer.minutes)
 
   // What the learner can study: the short list first, then (for the search
-  // box only) every curriculum topic of their grade's subjects.
+  // box only) every topic of their grade's subjects.
   const todaySlots = useTodaySlots(uid)
+  const grade = Number(String(userProfile?.grade ?? '').replace(/\D/g, '')) || null
+  // The topics with a note or a quiz, so a chosen topic opens its own page.
+  const [topicSubjects, setTopicSubjects] = useState([])
+  useEffect(() => {
+    let live = true
+    loadSlotTopics(grade).then((t) => { if (live) setTopicSubjects(t) }).catch(() => {})
+    return () => { live = false }
+  }, [grade])
+  const labelOf = useCallback((id) => (data?.subjects || []).find((s) => s.id === id)?.label || '', [data?.subjects])
+  const pathFor = useCallback(
+    (slot) => slotPath(slot, { topicSubjects, subjectLabel: labelOf(slot.subject) }),
+    [topicSubjects, labelOf],
+  )
+  const topicsFor = useCallback((id) => {
+    if (!grade) return []
+    const ready = topicsOfSubject(topicSubjects, [id, labelOf(id)]).map((t) => t.label)
+    const keys = new Set(ready.map(topicKey))
+    return [...ready, ...getTopics(id, grade).filter((t) => !keys.has(topicKey(t)))]
+  }, [grade, topicSubjects, labelOf])
   const choices = useMemo(() => focusChoices({
     resume: data?.learningResume,
     weakTopic: data?.planWeakTopic,
     subjects: data?.subjects,
     slots: todaySlots,
-  }), [data?.learningResume, data?.planWeakTopic, data?.subjects, todaySlots])
-  const grade = Number(String(userProfile?.grade ?? '').replace(/\D/g, '')) || null
+    pathFor,
+  }), [data?.learningResume, data?.planWeakTopic, data?.subjects, todaySlots, pathFor])
   const searchable = useMemo(() => [
     ...choices,
-    ...topicChoices(data?.subjects, (id) => (grade ? getTopics(id, grade) : [])),
-  ], [choices, data?.subjects, grade])
+    ...topicChoices(data?.subjects, topicsFor, pathFor),
+  ], [choices, data?.subjects, topicsFor, pathFor])
   const [query, setQuery] = useState('')
   const matches = useMemo(() => searchChoices(searchable, query), [searchable, query])
 

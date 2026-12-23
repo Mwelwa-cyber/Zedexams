@@ -115,7 +115,7 @@ export default function MySubscriptionPage({ inShell = false }) {
           <p className="text-sm font-bold theme-text-muted">
             {audience === 'teacher'
               ? 'Your ZedExams Pro plan for teacher tools.'
-              : 'Your ZedExams Pro plan for learning.'}
+              : 'Your plan and what it opens.'}
           </p>
         </header>
 
@@ -207,7 +207,7 @@ export default function MySubscriptionPage({ inShell = false }) {
               ? "What's included in your plan"
               : audience === 'teacher'
                 ? 'What ZedExams Pro unlocks for teachers'
-                : 'What ZedExams Pro unlocks for learners'}
+                : 'What Premium adds'}
           </h2>
           <ul className="mt-3 space-y-2">
             {benefits.map((b) => (

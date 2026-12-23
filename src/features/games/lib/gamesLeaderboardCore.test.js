@@ -273,11 +273,13 @@ test('a tied previous week is broken the same way the live board broke it', () =
 
 /* ── header stats and the pinned card ────────────────────────────────── */
 
-test('the header shows the learner\'s real rank, points and streak', () => {
+test('the header shows the learner\'s real rank, points and challenge days', () => {
   const stats = core.buildHeaderStats({
     viewerEntry: { uid: 'me', points: 96 }, viewerRank: 10, streak: 3,
   })
   assert.deepEqual(stats.map((s) => s.value), ['#10', '96', '3'])
+  // Not "Streak": that is Home's word, for a different count.
+  assert.deepEqual(stats.map((s) => s.label), ['Your rank', 'Your points', 'Challenge days'])
 })
 
 test('a learner with no entry has NO rank — not zero, not last', () => {
@@ -293,10 +295,12 @@ test('a failed rank count shows an em dash rather than a guess', () => {
   assert.equal(stats[1].value, '40')
 })
 
-test('the pinned card exists whenever the learner is on the board', () => {
+test('the pinned card is for a learner below the visible list', () => {
   const card = core.buildPinnedCard({ viewerEntry: { uid: 'me', points: 24 }, viewerRank: 47 })
   assert.equal(card.rankLabel, '#47')
   assert.equal(card.pointsLabel, '24 pts')
+  // Already in the list: the same row twice read as two people.
+  assert.equal(core.buildPinnedCard({ viewerEntry: { uid: 'me', points: 24 }, viewerRank: 4, inList: true }), null)
 })
 
 test('a learner who has not played this week gets no pinned card', () => {

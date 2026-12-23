@@ -127,7 +127,9 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
     navigate(target)
   }
 
-  const resumeTerm = resume.term ?? activeTerm
+  // Only the note's own term, never the running one: a note whose term is not
+  // known (`resume.term` null) names none.
+  const resumeTerm = resume.term ?? null
   const subLine = [resumeTerm ? `Term ${resumeTerm}` : null, resume.detail].filter(Boolean).join(' · ')
   const percent = Math.max(0, Math.min(100, Math.round(Number(resume.percent) || 0)))
 

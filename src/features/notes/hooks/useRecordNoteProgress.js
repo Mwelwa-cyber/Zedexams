@@ -18,6 +18,10 @@
 // bottom, and its progress percentage is the sections reached
 // (recordNoteStep, written by the page), not a scroll position.
 //
+// A LOCKED note (a free preview) passes `{ canFinish: false }`: opening it and
+// how far the learner got are saved, but it is never recorded as completed,
+// however far they scroll or however long they stay.
+//
 // Safe to call before the note has loaded — it no-ops until `note?.id` exists.
 
 import { useEffect, useRef } from 'react'
@@ -41,7 +45,7 @@ function scrollPercent() {
   return Math.round(Math.min(1, y / max) * 100)
 }
 
-export function useRecordNoteProgress(note, { paced = null } = {}) {
+export function useRecordNoteProgress(note, { paced = null, canFinish = true } = {}) {
   const { currentUser } = useAuth()
   const uid = currentUser?.uid
   const noteId = note?.id
@@ -51,7 +55,7 @@ export function useRecordNoteProgress(note, { paced = null } = {}) {
   // Read through a ref inside the listeners, which are bound once per note.
   const pacedRef = useRef(paced)
   pacedRef.current = paced
-  const canComplete = !paced || paced.reached >= paced.maxStep
+  const canComplete = canFinish && (!paced || paced.reached >= paced.maxStep)
   const canCompleteRef = useRef(canComplete)
   canCompleteRef.current = canComplete
   const checkRef = useRef(null)

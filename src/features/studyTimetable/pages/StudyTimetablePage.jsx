@@ -10,6 +10,12 @@
  * Family time …), a start, an end and its days.
  *
  * Saved to `studyTimetables/{uid}` (owner-only; lib/studyTimetableService.js).
+ * What became of a change shows in a strip above the bottom menu, with Undo
+ * after a delete; deleting a slot that repeats asks which days.
+ *
+ * A new slot starts on the first free time that day and a subject the week
+ * does not have yet. "Study" opens the slot's topic when it has a note or a
+ * quiz, else its subject (lib/slotTopics).
  *
  * Reminders (2026-12): while a ZedExams page is open, a slot is announced at
  * its start time with a short sound and a card (components/SlotReminders,
@@ -39,10 +45,14 @@ import { getGradeSubjects, getTopics } from '../../../config/curriculum'
 import {
   BUSY_KINDS, DAY_LONG, DAY_SHORT, DAY_TWO, LENGTHS, MAX_BUSY, MAX_SLOTS,
   busyName, clashesFor, clashText, dayRows, daysLabel, formatTime, newId,
-  weekRangeLabel, withBusy, withSlot, withoutBusy, withoutSlot,
+  firstFreeStart, nextSubjectFor,
+  weekRangeLabel, withBusy, withSlot, withoutBusy, withoutSlot, withoutSlotDay,
   hourChoices, minuteChoices, withHour,
 } from '../lib/studyTimetableCore'
 import { loadStudyTimetable, saveStudyTimetable } from '../lib/studyTimetableService'
+import { loadSlotTopics, slotPath } from '../lib/slotTopics'
+import { topicsOfSubject } from '../../../shared/utils/notesTopics.js'
+import { topicKey } from '../../../shared/utils/topicQuizLinks.js'
 import { readReminderPrefs, writeReminderPrefs } from '../lib/reminderPrefs'
 import {
   askPhoneNotifications, openOnTimeSettings, openPhoneNotificationSettings, phoneRingAvailable, phoneRingStatus,
@@ -50,6 +60,11 @@ import {
 import { isNativePlatform } from '../../../utils/runtime.js'
 
 const STEP = 15
+const LENGTH = 45
+// A save that has not reached the server by now is waiting for the internet.
+const SLOW_MS = 5000
+const NOTE_MS = 5000
+const UNDO_MS = 10000
 const EARLIEST = 5 * 60
 const LATEST = 22 * 60 + 45
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -110,10 +125,46 @@ function DayPicker({ days, onChange, label }) {
   )
 }
 
-function SlotEditor({ draft, isNew, subjects, grade, timetable, onSave, onDelete, onCancel }) {
+/**
+ * What happened to the last change, in a small strip above the bottom menu:
+ * the page opens part-way down, so a line at the top was never seen. An error
+ * stays until it is tried again or closed; the rest go by themselves.
+ */
+function SaveStrip({ note, onUndo, onRetry, onClose }) {
+  const text = !note ? '' : {
+    saving: note.done || 'Saving…',
+    saved: note.done || 'Saved',
+    phone: `${note.done || 'Saved'} on this phone. It will sync when you are online.`,
+    error: 'That change could not be saved. Check your internet and try again.',
+  }[note.state]
+  return (
+    <div className={`zs-tt-status is-${note?.state || 'idle'}`}>
+      <span role="status" aria-live="polite">{text}</span>
+      {note?.undo && note.state !== 'error' && <button type="button" onClick={onUndo}>Undo</button>}
+      {note?.state === 'error' && (
+        <>
+          <button type="button" onClick={onRetry}>Try again</button>
+          <button type="button" onClick={onClose}>Close</button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function SlotEditor({ draft, day, isNew, subjects, grade, topicSubjects, timetable, onSave, onDelete, onCancel }) {
   const [slot, setSlot] = useState(draft)
+  const [askDays, setAskDays] = useState(false)
   const set = (patch) => setSlot((s) => ({ ...s, ...patch }))
-  const topics = useMemo(() => (slot.subject ? getTopics(slot.subject, grade) : []), [slot.subject, grade])
+  // Topics that open a note or a quiz first, then the syllabus headings.
+  const topics = useMemo(() => {
+    if (!slot.subject) return { ready: [], syllabus: [] }
+    const label = subjects.find((s) => s.id === slot.subject)?.label
+    const ready = topicsOfSubject(topicSubjects, [slot.subject, label]).map((t) => t.label)
+    const keys = new Set(ready.map(topicKey))
+    return { ready, syllabus: getTopics(slot.subject, grade).filter((t) => !keys.has(topicKey(t))) }
+  }, [slot.subject, grade, subjects, topicSubjects])
+  // A saved topic that is in neither list any more still shows as chosen.
+  const kept = slot.topic && ![...topics.ready, ...topics.syllabus].includes(slot.topic) ? slot.topic : ''
   const clash = clashText(clashesFor(slot, timetable, { ignoreId: slot.id }))
   const ready = slot.subject && slot.days.length > 0
   const ref = useRef(null)
@@ -148,12 +199,22 @@ function SlotEditor({ draft, isNew, subjects, grade, timetable, onSave, onDelete
         </div>
       </div>
 
-      {topics.length > 0 && (
+      {(kept || topics.ready.length > 0 || topics.syllabus.length > 0) && (
         <label className="zs-tt-field">
           <span className="zs-tt-label">Topic</span>
           <select className="zs-tt-select" value={slot.topic} onChange={(e) => set({ topic: e.target.value })}>
             <option value="">Any topic</option>
-            {topics.map((t) => <option key={t} value={t}>{t}</option>)}
+            {kept && <option value={kept}>{kept}</option>}
+            {topics.ready.length > 0 && (
+              <optgroup label="Notes ready to study">
+                {topics.ready.map((t) => <option key={t} value={t}>{t}</option>)}
+              </optgroup>
+            )}
+            {topics.syllabus.length > 0 && (
+              <optgroup label="Syllabus topics">
+                {topics.syllabus.map((t) => <option key={t} value={t}>{t}</option>)}
+              </optgroup>
+            )}
           </select>
         </label>
       )}
@@ -184,11 +245,25 @@ function SlotEditor({ draft, isNew, subjects, grade, timetable, onSave, onDelete
       </p>
       {clash && <p className="zs-tt-clash" role="alert">{clash}</p>}
 
-      <div className="zs-tt-actions">
-        <button type="button" className="zs-tt-primary" disabled={!ready} onClick={() => onSave(slot)}>Save slot</button>
-        <button type="button" className="zs-tt-plain" onClick={onCancel}>Cancel</button>
-        {!isNew && <button type="button" className="zs-tt-danger" onClick={() => onDelete(slot.id)}>Delete slot</button>}
-      </div>
+      {askDays ? (
+        <div className="zs-tt-ask" role="group" aria-labelledby="zs-tt-ask-q">
+          <p id="zs-tt-ask-q" className="zs-tt-ask-q">Delete this slot from which days?</p>
+          <div className="zs-tt-actions">
+            <button type="button" className="zs-tt-danger" autoFocus onClick={() => onDelete({ day })}>Only {DAY_LONG[day]}</button>
+            <button type="button" className="zs-tt-danger" onClick={() => onDelete({})}>Every day it repeats ({daysLabel(draft.days)})</button>
+            <button type="button" className="zs-tt-plain" onClick={() => setAskDays(false)}>Keep it</button>
+          </div>
+        </div>
+      ) : (
+        <div className="zs-tt-actions">
+          <button type="button" className="zs-tt-primary" disabled={!ready} onClick={() => onSave(slot)}>Save slot</button>
+          <button type="button" className="zs-tt-plain" onClick={onCancel}>Cancel</button>
+          {!isNew && (
+            // One record holds every day a slot repeats on, so ask which.
+            <button type="button" className="zs-tt-danger" onClick={() => (draft.days.length > 1 ? setAskDays(true) : onDelete({}))}>Delete slot</button>
+          )}
+        </div>
+      )}
     </section>
   )
 }
@@ -398,7 +473,9 @@ export default function StudyTimetablePage() {
   const [timetable, setTimetable] = useState({ slots: [], busy: [] })
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
-  const [saveState, setSaveState] = useState(null) // null | 'saving' | 'saved' | 'error'
+  const [topicSubjects, setTopicSubjects] = useState([])
+  // null | { state: 'saving'|'saved'|'phone'|'error', done, undo, retry }
+  const [note, setNote] = useState(null)
   const [editing, setEditing] = useState(null) // { draft, isNew, day }
 
   useEffect(() => {
@@ -411,14 +488,48 @@ export default function StudyTimetablePage() {
     return () => { live = false }
   }, [uid])
 
-  const persist = (next) => {
+  // Which topics can be opened. Late or missing, a slot opens its subject.
+  useEffect(() => {
+    let live = true
+    loadSlotTopics(grade).then((t) => { if (live) setTopicSubjects(t) }).catch(() => {})
+    return () => { live = false }
+  }, [grade])
+
+  const lastSave = useRef(0)
+  const slowTimer = useRef(null)
+  const hideTimer = useRef(null)
+  useEffect(() => () => { clearTimeout(slowTimer.current); clearTimeout(hideTimer.current); lastSave.current = -1 }, [])
+
+  // `done`: what to call the change once made ("Slot deleted"); a change with
+  // one can be undone.
+  const persist = (next, { done = '' } = {}) => {
     const before = timetable
+    const turn = lastSave.current + 1
+    lastSave.current = turn
+    const show = (state, extra) => {
+      if (lastSave.current !== turn) return // a newer change has the strip now
+      setNote({ state, done, undo: done ? before : null, ...extra })
+      clearTimeout(hideTimer.current)
+      if (state === 'saved' || state === 'phone') hideTimer.current = setTimeout(() => setNote(null), done ? UNDO_MS : NOTE_MS)
+    }
+    clearTimeout(slowTimer.current)
     setTimetable(next)
-    setSaveState('saving')
+    // With no internet the write waits on the phone and goes up by itself, so
+    // it is saved here: "Saving…" would never end.
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+    show(offline ? 'phone' : 'saving')
+    if (!offline) slowTimer.current = setTimeout(() => show('phone'), SLOW_MS)
     saveStudyTimetable(uid, next)
-      .then(() => setSaveState('saved'))
-      .catch(() => { setTimetable(before); setSaveState('error') })
+      .then(() => { if (lastSave.current === turn) clearTimeout(slowTimer.current); show('saved') })
+      .catch(() => {
+        if (lastSave.current !== turn) return
+        clearTimeout(slowTimer.current)
+        setTimetable(before)
+        show('error', { undo: null, retry: () => persistRef.current(next, { done }) })
+      })
   }
+  const persistRef = useRef(persist)
+  useEffect(() => { persistRef.current = persist })
 
   // The week shown: Monday to Sunday of today, Lusaka time.
   const today = lusakaDayString()
@@ -430,7 +541,14 @@ export default function StudyTimetablePage() {
   const addSlot = (day) => setEditing({
     isNew: true,
     day,
-    draft: { id: newId('s'), subject: subjects[0]?.id || '', topic: '', start: 16 * 60, len: 45, days: [day] },
+    draft: {
+      id: newId('s'),
+      subject: nextSubjectFor(timetable, subjects.map((s) => s.id)),
+      topic: '',
+      start: firstFreeStart(timetable, day, LENGTH),
+      len: LENGTH,
+      days: [day],
+    },
   })
 
   // Open on today's card, once, after the timetable has loaded. Scrolling
@@ -442,17 +560,31 @@ export default function StudyTimetablePage() {
     if (todayIndex > 0) dayRefs.current[todayIndex]?.scrollIntoView?.({ block: 'start' })
   }, [loading, loadError, todayIndex])
 
+  // The form is taller than the row it leaves behind: when it closes, keep the
+  // day that was being changed on screen.
+  const closeEditor = () => {
+    const card = dayRefs.current[editing.day]
+    setEditing(null)
+    setTimeout(() => card?.scrollIntoView?.({ block: 'nearest' }), 0)
+  }
+
   const renderEditor = () => (
     <SlotEditor
       key={editing.draft.id}
       draft={editing.draft}
+      day={editing.day}
+      topicSubjects={topicSubjects}
       isNew={editing.isNew}
       subjects={subjects}
       grade={grade}
       timetable={timetable}
-      onCancel={() => setEditing(null)}
-      onSave={(slot) => { persist(withSlot(timetable, slot)); setEditing(null) }}
-      onDelete={(id) => { persist(withoutSlot(timetable, id)); setEditing(null) }}
+      onCancel={closeEditor}
+      onSave={(slot) => { persist(withSlot(timetable, slot)); closeEditor() }}
+      onDelete={({ day }) => {
+        const { id } = editing.draft
+        persist(day === undefined ? withoutSlot(timetable, id) : withoutSlotDay(timetable, id, day), { done: 'Slot deleted' })
+        closeEditor()
+      }}
     />
   )
 
@@ -467,11 +599,12 @@ export default function StudyTimetablePage() {
         </div>
       </div>
 
-      <div className="zs-tt-status" role="status" aria-live="polite">
-        {saveState === 'saving' && 'Saving…'}
-        {saveState === 'saved' && 'Saved'}
-        {saveState === 'error' && 'That change could not be saved. Check your connection and try again.'}
-      </div>
+      <SaveStrip
+        note={note}
+        onUndo={() => persist(note.undo)}
+        onRetry={() => note.retry()}
+        onClose={() => setNote(null)}
+      />
 
       {loadError ? (
         <div className="zs-tt-card"><p className="zs-tt-cap">We couldn’t load your timetable. Check your connection and open this page again.</p></div>
@@ -527,7 +660,7 @@ export default function StudyTimetablePage() {
                             <>
                               <span className="zs-tt-what-t">{r.slot.topic || subjectLabel(r.slot.subject)}</span>
                               <span className="zs-tt-what-s">
-                                {subjectLabel(r.slot.subject)} · <Link to={`/subjects/${r.slot.subject}`}>Study ›</Link>
+                                {subjectLabel(r.slot.subject)} · <Link to={slotPath(r.slot, { topicSubjects, subjectLabel: subjectLabel(r.slot.subject) })}>Study ›</Link>
                               </span>
                             </>
                           )}
@@ -575,7 +708,7 @@ export default function StudyTimetablePage() {
           <BusyCard
             timetable={timetable}
             onAdd={(b) => persist(withBusy(timetable, b))}
-            onRemove={(id) => persist(withoutBusy(timetable, id))}
+            onRemove={(id) => persist(withoutBusy(timetable, id), { done: 'Busy time removed' })}
           />
 
           <RemindersCard />

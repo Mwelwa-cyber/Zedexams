@@ -107,6 +107,51 @@ describe('resume', () => {
   })
 })
 
+describe('a marked exam', () => {
+  it('hands back what the server recorded, and the board points when it sends them', async () => {
+    const { result } = await startHook('exam', served())
+    act(() => { result.current.choose({ question: QUESTIONS[0], index: 0 }) })
+    const marked = {
+      attemptId: 'a1', status: 'submitted', submittedAtMs: 77, timeUsedSec: 9,
+      score: { right: 1, total: 3, percent: 33 }, bySection: [{ name: 'The paper', right: 1, total: 3 }],
+      rows: [{ questionId: 'q1', selectedIndex: 0, correctIndex: 0, correct: true }], boardPoints: 53,
+    }
+    svc.submitAttempt.mockResolvedValueOnce({ ok: true, data: marked })
+    let out
+    await act(async () => { out = await result.current.submit({ questions: QUESTIONS }) })
+    expect(out.result).toMatchObject({ id: 'a1', mode: 'exam', status: 'submitted', submittedAtMs: 77, score: { percent: 33 } })
+    expect(result.current.boardPoints).toBe(53)
+    // A server that does not send points yet.
+    const again = await startHook('exam', served())
+    svc.submitAttempt.mockResolvedValueOnce({ ok: true, data: { ...marked, boardPoints: undefined } })
+    await act(async () => { await again.result.current.submit({ questions: QUESTIONS }) })
+    expect(again.result.current.boardPoints).toBeNull()
+  })
+})
+
+describe('a finished paper opened again', () => {
+  it('sends nothing and leaves the device copy of a run alone', async () => {
+    window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ attemptId: 'a9', mode: 'exam', answers: { q1: 1 } }))
+    const { result } = renderHook(() => usePaperQuizAttempt({ paperId: 'p1', uid: 'u1' }))
+    act(() => {
+      result.current.review({
+        mode: 'exam', questions: QUESTIONS, answers: { q1: 0 }, marked: { rows: [], percent: 60 }, timeUsedSec: 5,
+      })
+    })
+    expect(result.current.marked.percent).toBe(60)
+    expect(result.current.finishReason).toBe('review')
+    act(() => { result.current.startFixup(['q2']) })
+    expect(result.current.isFixup).toBe(true)
+    expect(result.current.questions.map((q) => q.id)).toEqual(['q2'])
+    act(() => { result.current.reset() })
+    expect(result.current.isFixup).toBe(false)
+    expect(window.localStorage.getItem(LOCAL_KEY)).not.toBeNull()
+    expect(svc.submitAttempt).not.toHaveBeenCalled()
+    expect(svc.patchAttempt).not.toHaveBeenCalled()
+    expect(svc.savePracticeProgress).not.toHaveBeenCalled()
+  })
+})
+
 describe('a hand-in that could not be marked', () => {
   it('is reported to the exam screen, with the answers kept', async () => {
     const { result } = await startHook('exam', served())

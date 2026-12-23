@@ -29,7 +29,7 @@ const TOPUP_SECONDARY = { action: 'topup', label: 'Pay K25 — one extra now' }
 const PRO_BENEFITS = [
   'More AI generations every day',
   'Unbranded Word & PDF downloads',
-  'Unlocks worksheets, schemes, notes and more',
+  'More schemes of work and tests, plus SBA tasks',
 ]
 
 const MAX_BENEFITS = [
@@ -75,7 +75,7 @@ const PLAN_TARGETS = {
 // template built from ctx.feature — new studios degrade gracefully.
 const TOOL_DESCRIPTIONS = {
   lesson_plan:
-    'Your saved work is safe. Upgrade to continue creating lesson plans, worksheets, tests and other teaching materials.',
+    'Your saved work is safe. Upgrade to continue creating lesson plans, tests and other teaching materials.',
   worksheet:
     'Your saved work is safe. Upgrade to continue creating worksheets, lesson plans and other teaching materials.',
   scheme_of_work:

@@ -28,11 +28,12 @@
  * shared with every other game and spelling has no reason to have its own.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import './spelling.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playWin, primeSounds } from '../lib/gameSounds'
@@ -90,7 +91,7 @@ const MAP_EXTRAS = Object.freeze({
 })
 
 export default function WordBuilderGame({ game }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser, userProfile } = useAuth()
   const grade = Number(game?.grade) || resolveLearnerGrade(userProfile)
 
@@ -353,7 +354,7 @@ export default function WordBuilderGame({ game }) {
     })
 
     setResults({ stage: active.stage, chapter: active.chapter, summary, previousStars, bestStreak: outcome.bestStreak })
-    playWin()
+    if (summary.firstTryCorrect > 0) playWin()
     setScreen('results')
 
     emit(active.stage === TRICKY_STAGE ? 'tricky_stage_completed' : 'stage_completed', {
@@ -434,7 +435,7 @@ export default function WordBuilderGame({ game }) {
             grade={grade}
             synced={synced}
             {...MAP_EXTRAS}
-            onExit={() => navigate('/games')}
+            onExit={goUp}
             onPickStage={(stage) => openStage(stage)}
             onPickTricky={() => setScreen('tricky')}
           />
@@ -455,7 +456,7 @@ export default function WordBuilderGame({ game }) {
               grade={grade}
               synced={synced}
               {...MAP_EXTRAS}
-              onExit={() => navigate('/games')}
+              onExit={goUp}
               onPickStage={() => {}}
               onPickTricky={() => {}}
             />
@@ -509,6 +510,7 @@ export default function WordBuilderGame({ game }) {
             bestStreak={results.bestStreak}
             previousStars={results.previousStars}
             hasNextStage={Number(results.stage) < map.lastStage}
+            study={currentUser ? gameStudyLink(game) : null}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onMap={() => { setResults(null); setActive(null); setScreen('map') }}
             onNext={() => { setResults(null); setActive(null); openStage(Number(results.stage) + 1) }}

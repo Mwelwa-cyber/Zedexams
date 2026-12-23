@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fractionSpeech, splitFractions, tokenizeInline } from './readerCore'
+import { fractionSpeech, joinWordEndings, splitFractions, stripCalloutLabel, tokenizeInline } from './readerCore'
 import LabelDiagram from './LabelDiagram'
 import TapExplore from './TapExplore'
 import { FractionBars, GuessSteps, TryIt } from './MathBlocks'
@@ -47,7 +47,7 @@ export function MathText({ text }) {
  * engine resolves the tapped word against the glossary, so this only
  * needs the tap callback. */
 export function InlineText({ text, onWord }) {
-  const tokens = useMemo(() => tokenizeInline(text), [text])
+  const tokens = useMemo(() => joinWordEndings(tokenizeInline(text)), [text])
   return tokens.map((tk, i) => {
     // A glossary word can sit inside bold (`**the [[ovary]]**`), so bold
     // text is read again for marks instead of being printed as it is.
@@ -55,10 +55,10 @@ export function InlineText({ text, onWord }) {
     if (tk.t === 'kw') {
       // Nowhere to open the meaning (a pop-up box, a feedback line): show
       // the plain word, never the square brackets.
-      if (!onWord) return <span key={i}><MathText text={tk.v} /></span>
+      if (!onWord) return <span key={i}><MathText text={tk.v + (tk.tail || '')} /></span>
       return (
         <button key={i} type="button" className="lhx-kw" onClick={(e) => onWord?.(tk.v, e.currentTarget)}>
-          {tk.v}
+          {tk.v + (tk.tail || '')}
         </button>
       )
     }
@@ -73,7 +73,7 @@ function Tipbox({ icon = null, lead, lines, onWord }) {
         ? <img className="lhx-tip-zed" src={ZED_ART} alt="" aria-hidden="true" />
         : <span aria-hidden="true" style={{ fontSize: 22, flexShrink: 0 }}>{icon}</span>}
       <div>
-        {lead && <b>{lead} </b>}
+        {lead && <b className="lhx-tip-lead">{lead} </b>}
         {lines.map((l, i) => (
           <span key={i}>
             <InlineText text={l} onWord={onWord} />
@@ -130,7 +130,7 @@ function OptionChips({ options, onPick, locked, verdicts }) {
  * "YOUR TURN" practice card: wrong picks shake and clear (stay
  * tappable); the correct pick locks the card with its feedback line.
  */
-function PracticeCard({ block, onWord }) {
+function PracticeCard({ block, onWord, onAnswer }) {
   const [verdicts, setVerdicts] = useState({})
   const [state, setState] = useState('idle') // idle | correct | wrong
   const clearTimer = useRef(null)
@@ -146,6 +146,7 @@ function PracticeCard({ block, onWord }) {
 
   const pick = (i) => {
     if (state === 'correct') return
+    onAnswer?.(Boolean(block.options[i]?.correct))
     if (block.options[i]?.correct) {
       setVerdicts({ [i]: true })
       setState('correct')
@@ -182,7 +183,7 @@ function PracticeCard({ block, onWord }) {
  * just marking red. A wrong retry shows the hint; the right retry
  * celebrates the recovery.
  */
-function SectionCheck({ block, onWord }) {
+function SectionCheck({ block, onWord, onAnswer }) {
   const [verdicts, setVerdicts] = useState({})
   const [state, setState] = useState('idle') // idle | correct | remediate
   const [retryVerdicts, setRetryVerdicts] = useState({})
@@ -190,6 +191,7 @@ function SectionCheck({ block, onWord }) {
 
   const pick = (i) => {
     if (state !== 'idle') return
+    onAnswer?.(Boolean(block.options[i]?.correct))
     if (block.options[i]?.correct) {
       setVerdicts({ [i]: true })
       setState('correct')
@@ -259,8 +261,35 @@ function SectionCheck({ block, onWord }) {
   )
 }
 
-/** One block → its reader rendering. Unknown types render nothing. */
-export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, revealed = false }) {
+/** A table, with a line under it when part of it is off the page. */
+function NoteTable({ children }) {
+  const wrapRef = useRef(null)
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return undefined
+    const measure = () => setWide(el.scrollWidth > el.clientWidth + 2)
+    measure()
+    if (typeof ResizeObserver !== 'function') return undefined
+    const obs = new ResizeObserver(measure)
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return (
+    <div className="lhx-note-table-box">
+      <div className="lhx-note-table-wrap" ref={wrapRef} tabIndex={wide ? 0 : undefined}>{children}</div>
+      {wide && <p className="lhx-note-table-hint">Slide the table sideways to see more →</p>}
+    </div>
+  )
+}
+
+/**
+ * One block → its reader rendering. Unknown types render nothing.
+ *
+ * `hasWord(term)` says whether a term has a meaning card to open. `onAnswer(ok)`
+ * is told about each answer to a question; the reader keeps the first.
+ */
+export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, hasWord = null, onAnswer = null, revealed = false }) {
   const t = block?.type
   const inline = (text) => <InlineText text={text} onWord={onWord} />
 
@@ -297,7 +326,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
     case 'tip':
       return <Tipbox icon="zed" lead="Zed’s tip:" lines={block.lines || []} onWord={onWord} />
     case 'note':
-      return <Tipbox icon="🧠" lead="Remember:" lines={block.lines || []} onWord={onWord} />
+      return <Tipbox icon="🧠" lead="Remember:" lines={(block.lines || []).map((l, i) => (i === 0 ? stripCalloutLabel(l, ['Note', 'Remember']) : l))} onWord={onWord} />
     case 'think':
       return <Tipbox icon="💭" lead="Think first:" lines={block.lines || []} onWord={onWord} />
     case 'exam':
@@ -305,7 +334,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
         <Tipbox
           icon="zed"
           lead="Exam alert!"
-          lines={[block.q, block.a].filter(Boolean)}
+          lines={[stripCalloutLabel(block.q, ['Exam alert']), block.a].filter(Boolean)}
           onWord={onWord}
         />
       )
@@ -336,7 +365,9 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
         <div style={{ marginBottom: 16 }}>
           {(block.rows || []).map((r, i) => (
             <div key={i} className="lhx-mean-row">
-              <span className="lhx-mean-term">{r.term}</span>
+              {onWord && hasWord?.(r.term)
+                ? <button type="button" className="lhx-mean-term is-word" onClick={(e) => onWord(r.term, e.currentTarget)}>{r.term}</button>
+                : <span className="lhx-mean-term">{r.term}</span>}
               <span className="lhx-mean-def">{inline(r.def || '')}</span>
             </div>
           ))}
@@ -344,7 +375,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
       )
     case 'table':
       return (
-        <div className="lhx-note-table-wrap">
+        <NoteTable>
           <table className="lhx-note-table">
             <thead><tr>{(block.headers || []).map((h, i) => <th key={i}>{inline(h)}</th>)}</tr></thead>
             <tbody>
@@ -353,7 +384,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
               ))}
             </tbody>
           </table>
-        </div>
+        </NoteTable>
       )
     case 'picture':
       // The picture, once made, goes above the words and never replaces them:
@@ -375,9 +406,9 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
     case 'quickcheck':
       return <RevealCard block={block} onWord={onWord} revealed={revealed} />
     case 'practice':
-      return <PracticeCard block={block} onWord={onWord} />
+      return <PracticeCard block={block} onWord={onWord} onAnswer={onAnswer} />
     case 'sectioncheck':
-      return <SectionCheck block={block} onWord={onWord} />
+      return <SectionCheck block={block} onWord={onWord} onAnswer={onAnswer} />
     case 'labeldiagram':
       return <LabelDiagram block={block} />
     case 'tapexplore':
@@ -387,7 +418,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
     case 'guesssteps':
       return <GuessSteps block={block} onWord={onWord} revealed={revealed} />
     case 'tryit':
-      return <TryIt block={block} onWord={onWord} />
+      return <TryIt block={block} onWord={onWord} onAnswer={onAnswer} />
     case 'proportionlab':
       return <ProportionLab block={block} onWord={onWord} />
     case 'viewslab':

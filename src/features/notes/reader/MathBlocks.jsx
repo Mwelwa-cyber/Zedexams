@@ -315,7 +315,7 @@ export function GuessSteps({ block, onWord, revealed = false }) {
 
 /* ───────────────────────── try it ───────────────────────── */
 
-function TryChips({ block, onWord }) {
+function TryChips({ block, onWord, onAnswer }) {
   const [verdicts, setVerdicts] = useState({})
   const [fb, setFb] = useState(null)
   const [done, setDone] = useState(false)
@@ -325,6 +325,7 @@ function TryChips({ block, onWord }) {
   const pick = (i) => {
     if (done) return
     const o = block.options[i]
+    onAnswer?.(Boolean(o.correct))
     if (o.correct) {
       setVerdicts({ [i]: true })
       setDone(true)
@@ -360,7 +361,7 @@ function TryChips({ block, onWord }) {
   )
 }
 
-function TryTyped({ block, onWord }) {
+function TryTyped({ block, onWord, onAnswer }) {
   const mixed = block.answer?.whole != null
   const [vals, setVals] = useState({ w: '', n: '', d: '' })
   const [fb, setFb] = useState(null)
@@ -372,6 +373,7 @@ function TryTyped({ block, onWord }) {
       den: vals.d === '' ? NaN : parseInt(vals.d, 10),
     }
     const r = checkTypedFraction(block.answer, typed, { simplest: block.simplest })
+    if (r.result !== 'empty') onAnswer?.(r.result === 'exact' || r.result === 'equivalent')
     if (r.result === 'empty') setFb({ ok: false, text: mixed ? 'Fill in the whole number, the top and the bottom.' : 'Type a number on top and one on the bottom.' })
     else if (r.result === 'exact') setFb({ ok: true, text: block.correctNote || '✓ Correct!' })
     else if (r.result === 'equivalent') setFb({ ok: true, text: `✓ Right amount! The simplest way to write it is ${fractionText(block.answer)}.` })
@@ -403,12 +405,13 @@ function TryTyped({ block, onWord }) {
  * learner would write them; a wrong value gets the hint authored for that
  * exact mistake (`numberHints: [{ value, text }]`), else the general hint.
  */
-function TryNumber({ block, onWord }) {
+function TryNumber({ block, onWord, onAnswer }) {
   const ans = block.number || {}
   const [val, setVal] = useState('')
   const [fb, setFb] = useState(null)
   const run = () => {
     const r = checkTypedNumber(ans, val)
+    if (r.result !== 'empty') onAnswer?.(r.result === 'exact')
     if (r.result === 'empty') setFb({ ok: false, text: 'Type your answer as a number first.' })
     else if (r.result === 'exact') setFb({ ok: true, text: block.correctNote || `✓ Correct! ${withUnit(ans.value, ans)}.` })
     else setFb({ ok: false, text: matchNumberHint(block.numberHints, r.typed) || block.hint || 'Not quite. Check each step and try again.' })
@@ -434,13 +437,17 @@ function TryNumber({ block, onWord }) {
   )
 }
 
-export function TryIt({ block, onWord }) {
+export function TryIt({ block, onWord, onAnswer }) {
   const chips = Array.isArray(block.options) && block.options.length >= 2
   return (
     <div className="lhx-try-card lhx-ty-card">
       <div className="lhx-try-label">✏️ TRY IT</div>
       <div className="lhx-try-q"><InlineText text={block.q} onWord={onWord} /></div>
-      {chips ? <TryChips block={block} onWord={onWord} /> : block.number ? <TryNumber block={block} onWord={onWord} /> : block.answer ? <TryTyped block={block} onWord={onWord} /> : null}
+      {chips
+        ? <TryChips block={block} onWord={onWord} onAnswer={onAnswer} />
+        : block.number
+          ? <TryNumber block={block} onWord={onWord} onAnswer={onAnswer} />
+          : block.answer ? <TryTyped block={block} onWord={onWord} onAnswer={onAnswer} /> : null}
     </div>
   )
 }

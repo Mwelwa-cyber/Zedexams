@@ -319,6 +319,16 @@ function boardNoteFor(boardResult) {
 }
 
 /**
+ * The weekly-board points this hand-in really earned, or null. Only what the
+ * board reports as written: a learner who is not on the board (consent,
+ * privacy, a later try, a failed write) is never told about points.
+ */
+function boardPointsFor(boardResult) {
+  const points = Number(boardResult?.points);
+  return boardResult?.written === true && Number.isInteger(points) && points > 0 ? points : null;
+}
+
+/**
  * What `savePracticeProgress` writes, and whether it overwrites or merges.
  *
  * A current client sends the WHOLE answered map of the run on screen with
@@ -416,6 +426,7 @@ module.exports = {
   attemptClockHasRunOut,
   staleFinalizeUpdate,
   boardNoteFor,
+  boardPointsFor,
   practiceProgressWrite,
   practiceSeedAnswers,
   buildAttempt,

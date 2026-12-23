@@ -21,8 +21,12 @@
 // subject screen's term order, then its numbered topic). Notes no rule can
 // place show under every term as "Other notes" rather than disappearing.
 // The subject opens on the term the subject screen would open on (the
-// school calendar), and the URL carries both choices so back, the Android
-// back button and a returning note all land on the same list.
+// term Home counts, or the nearest one with a note when that has none), and
+// the URL carries both choices so back, the Android back button and a
+// returning note all land on the same list.
+//
+// The page lists notes and never shows their words, so it works from the
+// small list the server keeps (hooks/useLearnerNotes.js, lib/hubNote.js).
 //
 // The hub lists ONLY reader-format notes — `noteFormat: 'study'` whose
 // blocks pass `isReaderNote` — because the redesign retired the old note
@@ -32,7 +36,8 @@
 // them together reads as a duplicate note).
 //
 // Search still runs across every subject and term at once — it is the
-// quick way to a topic whose term the learner does not know.
+// quick way to a topic whose term the learner does not know. The words
+// typed are kept in the address (?q=), so back from a note finds them.
 //
 // The term's list is design A (chosen by the owner, 2026-12-14): topics
 // in textbook order (1.1 first — Firestore hands them over newest
@@ -53,28 +58,31 @@
 // (lib/topicDrawings.js, components/TopicDrawings.jsx). The other subjects
 // are unchanged. The Maths titles carry no topic number, so the list takes
 // their syllabus place from each note's seed key (lib/topicList.js).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../notesHub.css'
+import { useAuth } from '../../../contexts/AuthContext'
 import { useLearnerProfile } from '../hooks/useLearnerProfile'
 import { useLearnerNotes } from '../hooks/useLearnerNotes'
 import { useNoteProgressMap } from '../hooks/useNoteProgressMap'
 import { useDownloadedNotes } from '../hooks/useDownloadedNotes'
 import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import {
-  quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
+  quizScoreLabel, searchTopicSections, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
 } from '../lib/topicList'
-import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf } from '../lib/subjectCards'
+import {
+  comingSoonSubjects, offlineMegabytes, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf,
+} from '../lib/subjectCards'
 import { hasSubjectCardArt, topicDrawingKind } from '../lib/topicDrawings'
 import { SubjectCardArt, TopicDrawing } from '../components/TopicDrawings'
-import { fetchNoteForCache } from '../hooks/useOfflineNote'
-import { downloadForOffline } from '../../../offline/contentCache.js'
-import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
-import { coerceStudyBlocks } from '../lib/studySchema'
+import { hubNote } from '../lib/hubNote'
+import { saveNoteOffline } from '../lib/saveNoteOffline'
+import { FREE_NOTE_SECTIONS } from '../lib/notePreview'
+import { matchesNoteSearch } from '../reader/readerCore'
 import { HUB_TERMS, assignNoteTerms } from '../lib/hubTerms'
 import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
-import { NOTE_FORMAT, getGradeSubjects } from '../../../config/curriculum'
+import { getGradeSubjects } from '../../../config/curriculum'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
@@ -113,10 +121,49 @@ const DEMO_ROW = {
   icon: '🔗',
   title: 'Conjunctions — Joining Words',
   minutes: 2,
+  reviseMinutes: 2,
   to: '/notes/reader-preview?mode=revise',
   searchText: 'conjunctions joining words and but so because english',
   downloadable: false,
   term: 2,
+}
+
+/** Notes that failed one after another before Download all gives up. */
+const GIVE_UP_AFTER = 3
+
+/**
+ * The search box's words, kept in the address as `?q=` (replacing the entry, so
+ * typing adds nothing to go back through). Written a moment after the typing
+ * stops: a browser refuses a page that rewrites its address on every key.
+ */
+function useSearchWords(params, setParams) {
+  const inUrl = params.get('q') || ''
+  const [text, setText] = useState(inUrl)
+  const written = useRef(inUrl)
+  const save = () => {
+    const q = text.trim()
+    if (q === written.current) return
+    written.current = q
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (q) next.set('q', q)
+      else next.delete('q')
+      return next
+    }, { replace: true })
+  }
+  const saveRef = useRef(save)
+  useEffect(() => { saveRef.current = save })
+  useEffect(() => {
+    const t = setTimeout(() => saveRef.current(), 300)
+    return () => clearTimeout(t)
+  }, [text])
+  // The address changed from outside (the Notes tab tapped again, back).
+  useEffect(() => {
+    if (inUrl === written.current) return
+    written.current = inUrl
+    setText(inUrl)
+  }, [inUrl])
+  return [text, setText, () => saveRef.current()]
 }
 
 /**
@@ -147,9 +194,14 @@ export function LearnerNotesList() {
   const { profile } = useLearnerProfile()
   const grade = profile?.grade
 
-  const [search, setSearch] = useState('')
-  const [saving, setSaving] = useState(null) // null | {done, total} | 'done'
+  const { canAccessFullContent } = useAuth()
+
+  const [search, setSearch, keepSearch] = useSearchWords(params, setParams)
+  const [saving, setSaving] = useState(null) // null | {done, total}
+  const [saveFailed, setSaveFailed] = useState(0) // notes the last Download all could not save
+  const stopSaving = useRef(false)
   const [downloadingId, setDownloadingId] = useState(null)
+  const [failedId, setFailedId] = useState(null) // the last row whose Save failed
 
   const { allNotes, loading, error, reload } = useLearnerNotes({ grade })
   const { progressById } = useNoteProgressMap()
@@ -157,7 +209,7 @@ export function LearnerNotesList() {
   const { downloadedIds, refresh: refreshDownloads } = useDownloadedNotes()
   const { order, settled: orderSettled } = useSubjectOrder()
 
-  // Reader-format notes only, with their honest revise time.
+  // Reader-format notes only, with their honest reading times.
   //
   // The hub holds NO content — it is an index over the same `notes/*`
   // the Subjects doorway opens. Each row is a reference (the note id)
@@ -166,26 +218,9 @@ export function LearnerNotesList() {
   const baseRows = useMemo(
     () =>
       allNotes
-        .filter((n) => n.noteFormat === NOTE_FORMAT.STUDY)
-        .map((n) => ({ note: n, blocks: coerceStudyBlocks(n.blocks) }))
-        .filter(({ blocks }) => isReaderNote(blocks))
-        .map(({ note, blocks }) => ({
-          id: note.id,
-          subject: note.subject,
-          topic: note.topic,
-          rawTerm: note.term,
-          // Where a title carries no topic number (the Grade 7 Maths set),
-          // the seed key's number keeps the list in syllabus order.
-          seedKey: note.seedKey || null,
-          icon: subjectIcon(note.subject),
-          title: note.title,
-          minutes: reviseMinutes(blocks),
-          quizIds: quizIdsOfBlocks(blocks),
-          // Stamped on write; recomputed here for notes authored before
-          // the field existed, by the same function that stamps it.
-          searchText: note.searchText || buildNoteSearchText(note, blocks),
-          downloadable: true,
-        })),
+        .map(hubNote)
+        .filter(Boolean)
+        .map((row) => ({ ...row, icon: subjectIcon(row.subject), downloadable: true })),
     [allNotes],
   )
 
@@ -240,20 +275,21 @@ export function LearnerNotesList() {
     [grade, sections],
   )
 
-  // The term a subject opens on: the subject screen's own default (the
-  // school calendar; in the holidays, the term that just closed).
+  // The term a subject opens on, as Home counts it: the running term, or in
+  // the holidays the one about to open. A subject with nothing in that term
+  // opens on the nearest term that has a note, as the subject screen does.
   const dayKey = useDayKey()
-  const defaultTerm = useMemo(() => {
-    if (!order?.resolveActiveTerm || !order?.calendarTermInputs) return 1
+  const homeTerm = useMemo(() => {
+    if (!order) return 1
     const calendar = resolveLearnerCalendar(dayKeyDate(dayKey))
-    return order.resolveActiveTerm(order.calendarTermInputs(calendar.recent)).term
+    return order.subjectsTermFor(order.resolveActiveTerm(order.calendarTermInputs(calendar.recent)), calendar)
   }, [order, dayKey])
 
   const q = search.trim()
   const subjectKey = params.get('subject')
   // A link saved before the hub keyed subjects by id (?subject=social%20studies)
   // still opens its subject.
-  const openSection = !q && subjectKey
+  const openSection = subjectKey
     ? sections.find((s) => s.key === subjectKey) || sections.find((s) => s.key === subjectKeyOf(subjectKey))
     : null
 
@@ -262,6 +298,8 @@ export function LearnerNotesList() {
     saved: downloadableIds.filter((id) => downloadedIds.has(id)).length,
     total: downloadableIds.length,
     saving,
+    failed: saveFailed,
+    megabytes: offlineMegabytes(readerNotes.filter((r) => !downloadedIds.has(r.id))),
   })
 
   // Per-note download. The hub is where revision is planned, so a
@@ -270,10 +308,12 @@ export function LearnerNotesList() {
   async function downloadOne(id) {
     if (!id || downloadingId) return
     setDownloadingId(id)
+    setFailedId(null)
     try {
-      await downloadForOffline({ type: 'note', id, fetcher: () => fetchNoteForCache(id) })
+      await saveNoteOffline(id)
       await refreshDownloads()
     } catch (err) {
+      setFailedId(id)
       reportClientError(err, 'notes.downloadOne')
     } finally {
       setDownloadingId(null)
@@ -282,23 +322,38 @@ export function LearnerNotesList() {
 
   async function downloadAll() {
     if (saving || downloadableIds.length === 0) return
-    setSaving({ done: 0, total: downloadableIds.length })
+    // Notes already on the device are left alone, unless every one is: then
+    // the learner tapped a finished card, and this checks them all again.
+    const missing = downloadableIds.filter((id) => !downloadedIds.has(id))
+    const ids = missing.length > 0 ? missing : downloadableIds
+    stopSaving.current = false
+    setSaveFailed(0)
+    setSaving({ done: 0, total: ids.length })
     let done = 0
-    for (const id of downloadableIds) {
+    let failed = 0
+    let inARow = 0
+    for (const id of ids) {
+      if (stopSaving.current) break
       try {
-        await downloadForOffline({ type: 'note', id, fetcher: () => fetchNoteForCache(id) })
+        await saveNoteOffline(id)
+        done += 1
+        inARow = 0
       } catch (err) {
         reportClientError(err, 'notes.downloadAll')
+        failed += 1
+        inARow += 1
       }
-      done += 1
-      setSaving({ done, total: downloadableIds.length })
+      setSaving({ done, total: ids.length })
+      // The connection has gone: the rest would only fail one by one.
+      if (inARow >= GIVE_UP_AFTER) { failed = ids.length - done; break }
     }
-    setSaving('done')
     await refreshDownloads()
+    setSaveFailed(failed)
+    setSaving(null)
   }
 
   const renderRow = (row) => {
-    const state = topicState(progressById[row.id])
+    const state = topicState(progressById[row.id], { freeSections: canAccessFullContent ? null : FREE_NOTE_SECTIONS })
     const downloaded = downloadedIds.has(row.id)
     const { number, name } = splitTopicTitle(row.title)
     // The owner's 2026-12-21 picture: a small drawing of the topic (a
@@ -307,12 +362,15 @@ export function LearnerNotesList() {
     const best = (row.quizIds || []).map((qid) => quizScores.get(qid)).find(Boolean)
     // The demo row keeps its fixed link; every real note opens by its state.
     const to = row.to || topicHref(row.id, state)
+    // Reading a new topic and going over a learned one take different times.
+    const time = state.kind === 'learned' ? `${row.reviseMinutes} min to revise` : `${row.minutes} min`
+    const saveFailedHere = failedId === row.id && downloadingId !== row.id && !downloaded
     // One sentence for a screen reader: the badge and the pills are
     // separate boxes on screen, and would otherwise run together.
     const spoken = [
       number ? `${number} ${name}` : name,
       state.label,
-      `${row.minutes} min`,
+      time,
       best ? `quiz ${quizScoreLabel(best)}` : null,
       downloaded ? 'saved offline' : null,
     ].filter(Boolean).join(', ')
@@ -322,7 +380,7 @@ export function LearnerNotesList() {
           type="button"
           className="lhx-topic-row"
           aria-label={spoken}
-          onClick={() => navigate(to)}
+          onClick={() => { keepSearch(); navigate(to) }}
         >
           {drawing ? (
             <span className="lhx-topic-num lhx-topic-drawing" aria-hidden="true"><TopicDrawing kind={drawing} /></span>
@@ -337,9 +395,12 @@ export function LearnerNotesList() {
               <span className={`lhx-topic-state is-${state.kind}`}>
                 {state.kind === 'learned' && <CheckIcon />}{state.label}
               </span>
-              <span>{row.minutes} min</span>
+              <span>{time}</span>
               {best && <span className="lhx-topic-quiz">Quiz {quizScoreLabel(best)}</span>}
               {downloaded && <span className="lhx-note-offline-badge">Saved offline</span>}
+              {saveFailedHere && (
+                <span className="lhx-note-save-failed" role="status">Not saved. Check your internet and tap Save again.</span>
+              )}
             </span>
           </span>
           <span className="lhx-gc-chev" aria-hidden="true">›</span>
@@ -362,7 +423,11 @@ export function LearnerNotesList() {
 
   if (openSection) {
     const urlTerm = Number(params.get('term'))
-    const term = HUB_TERMS.includes(urlTerm) ? urlTerm : defaultTerm
+    const term = HUB_TERMS.includes(urlTerm) ? urlTerm : Number(order?.bestOpenTerm({
+      rowsByTerm: Object.fromEntries(HUB_TERMS.map((t) => [t, openSection.rows.filter((r) => r.term === t)])),
+      preferredTerm: homeTerm,
+      canOpen: () => true,
+    }) || homeTerm)
     return (
       <SubjectTerms
         section={openSection}
@@ -385,11 +450,7 @@ export function LearnerNotesList() {
 
   // Search reaches into the note (title, headings, key points) and runs
   // across every subject and term at once.
-  const searchSections = q
-    ? sections
-        .map((s) => ({ ...s, rows: s.rows.filter((r) => matchesNoteSearch(r.searchText || r.title.toLowerCase(), q)) }))
-        .filter((s) => s.rows.length > 0)
-    : []
+  const searchSections = q ? searchTopicSections(sections, q, matchesNoteSearch) : []
 
   // PUSH, so the back arrow and the Android back button return here.
   const openSubject = (key) => navigate(`/notes?subject=${encodeURIComponent(key)}`)
@@ -433,9 +494,9 @@ export function LearnerNotesList() {
                   </div>
                 </section>
               ))}
-              {searchSections.length === 0 && (
+              {searchSections.length === 0 && !(error && allNotes.length === 0) && (
                 <p className="lhx-topic-sub" style={{ textAlign: 'center', marginTop: 8 }}>
-                  Nothing matches “{q}” yet.
+                  {loading ? 'Looking through your notes…' : `Nothing matches “${q}” yet.`}
                 </p>
               )}
             </>
@@ -549,6 +610,15 @@ export function LearnerNotesList() {
               </span>
             </button>
           )}
+          {saving && (
+            <button
+              type="button"
+              className="lhx-btn lhx-btn-soft lhx-pick-stop"
+              onClick={() => { stopSaving.current = true }}
+            >
+              Stop
+            </button>
+          )}
         </>
       )}
     </SubjectListShell>
@@ -581,12 +651,16 @@ function SubjectListShell({ grade, children }) {
   )
 }
 
+const notesLabel = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
+
 /** Step two: one subject, the Term 1/2/3 tabs, and the chosen term's notes. */
 function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading }) {
   const goUp = useGoUp('/notes')
   // Textbook order: 1.1 first. The rows arrive newest-published first.
   const termRows = sortTopicRows(section.rows.filter((r) => r.term === term))
   const otherRows = sortTopicRows(section.rows.filter((r) => r.term == null))
+  const inTerm = (t) => section.rows.filter((r) => r.term === t).length
+  const elsewhere = HUB_TERMS.filter((t) => t !== term && inTerm(t) > 0)
   const realRows = termRows.filter((r) => r.downloadable)
   const bar = termProgress(realRows, progressById)
   // Faint subject drawings behind the card (Maths only for now).
@@ -641,9 +715,11 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
             role="tab"
             aria-selected={term === t}
             className="lhx-term-tab"
+            aria-label={loading ? undefined : `Term ${t}, ${notesLabel(inTerm(t))}`}
             onClick={() => onTerm(t)}
           >
             Term {t}
+            {!loading && <span className="lhx-term-count">{inTerm(t)}</span>}
           </button>
         ))}
       </div>
@@ -661,7 +737,20 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
             {termRows.map(renderRow)}
           </div>
         ) : (
-          <p className="lhx-topic-sub">No {section.label} notes for Term {term} yet. Try another term.</p>
+          <>
+            <p className="lhx-topic-sub">No {section.label} notes for Term {term} yet.</p>
+            {elsewhere.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className="lhx-btn lhx-btn-white lhx-btn-block"
+                style={{ marginTop: 10 }}
+                onClick={() => onTerm(t)}
+              >
+                See {notesLabel(inTerm(t))} in Term {t}
+              </button>
+            ))}
+          </>
         )}
       </section>
       )}

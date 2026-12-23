@@ -170,7 +170,9 @@ describe('a paper whose questions name no topic (a picture paper)', () => {
     renderTopicless({ t1: 0, t2: 1, t3: 2, t4: 0 })
     expect(screen.queryByText(/got every question right/i)).toBeNull()
     expect(screen.queryByText(/All correct/i)).toBeNull()
-    expect(screen.getByText('2 missed in this part.')).toBeTruthy()
+    // One nameless part is the whole paper over again, so no list of parts.
+    expect(screen.queryByText('How each part went')).toBeNull()
+    expect(screen.queryByText(/The paper/)).toBeNull()
     expect(screen.getByText('Questions to fix')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Fix these 2 questions/i })).toBeTruthy()
   })
@@ -178,7 +180,7 @@ describe('a paper whose questions name no topic (a picture paper)', () => {
   it('still congratulates a genuinely perfect paper', () => {
     renderTopicless({ t1: 0, t2: 0, t3: 0, t4: 0 })
     expect(screen.getByText(/got every question right/i)).toBeTruthy()
-    expect(screen.getByText(/All correct/i)).toBeTruthy()
+    expect(screen.getByText('Great work!')).toBeTruthy()
   })
 })
 
@@ -257,5 +259,84 @@ describe('the weekly board note', () => {
   it('never shows on practice', () => {
     renderResults({ boardNote: 'not-first-try', freeSet: FREE_SET, unlocked: true })
     expect(screen.queryByText(/first full try/)).toBeNull()
+  })
+})
+
+describe('what the run was called', () => {
+  const HALF = { q1: 0, q2: 1 }
+  const half = () => markPaper({ questions: QUESTIONS, answers: HALF })
+
+  it('says a free run finished the free questions, not the paper', () => {
+    renderResults({ marked: half(), freeSet: FREE_SET, unlocked: false })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Free questions finished')
+    expect(screen.queryByText('Paper finished')).toBeNull()
+  })
+
+  it('shows no lock after practising mistakes', () => {
+    renderResults({ marked: half(), freeSet: FREE_SET, unlocked: false, fixup: true })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mistakes practised')
+    expect(screen.queryByText(/more questions in this paper/i)).toBeNull()
+  })
+
+  it('opens an old result as the learner\'s answers, dated, and says when the paper has changed', () => {
+    renderResults({
+      mode: QUIZ_MODE.EXAM, reason: 'review', marked: half(), unlocked: true, timeUsedSec: null,
+      review: { whenMs: Date.UTC(2026, 11, 3, 12), changed: true },
+    })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your answers')
+    expect(screen.getByText(/Exam · 3 December 2026/)).toBeTruthy()
+    expect(screen.getByText(/This paper has changed since you did it/)).toBeTruthy()
+    expect(screen.queryByText(/Time used/)).toBeNull()
+  })
+})
+
+describe('the parts of the paper', () => {
+  const QS = [
+    { id: 'a', n: 1, section: 'Grammar', text: 'One', options: ['x', 'y'], correctAnswer: 0 },
+    { id: 'b', n: 2, section: 'Spelling', text: 'Two', options: ['x', 'y'], correctAnswer: 0 },
+  ]
+  it('lists them when the paper names more than one', () => {
+    renderResults({ questions: QS, marked: markPaper({ questions: QS, answers: { a: 0, b: 1 } }), unlocked: true })
+    expect(screen.getByText('How each part went')).toBeTruthy()
+    expect(screen.getByText('1 missed in this part.')).toBeTruthy()
+  })
+})
+
+describe('what to do about a weak topic', () => {
+  const QS = [
+    { id: 'a', n: 1, topic: 'Tenses', text: 'One', options: ['x', 'y'], correctAnswer: 0 },
+    { id: 'b', n: 2, topic: 'Plurals', text: 'Two', options: ['x', 'y'], correctAnswer: 0 },
+  ]
+  it('links the topics that have somewhere to go and leaves the rest plain', () => {
+    renderResults({
+      questions: QS, marked: markPaper({ questions: QS, answers: { a: 1, b: 1 } }), unlocked: true,
+      topicLinks: { Tenses: { note: '/notes/n1', practise: '/take-quiz?subject=english&topic=tenses' }, Plurals: { note: null, practise: null } },
+    })
+    expect(screen.getByRole('link', { name: 'Read the note on Tenses' })).toHaveAttribute('href', '/notes/n1')
+    expect(screen.getByRole('link', { name: 'Practise Tenses' })).toHaveAttribute('href', '/take-quiz?subject=english&topic=tenses')
+    expect(screen.queryByRole('link', { name: /Plurals/ })).toBeNull()
+  })
+
+  it('promises explanations for the missed questions only when each has one', () => {
+    const marked = markPaper({ questions: QS, answers: { a: 1, b: 0 } })
+    const { unmount } = renderResults({ questions: QS, marked, unlocked: true })
+    expect(screen.queryByText(/explained one by one/)).toBeNull()
+    expect(screen.getByText(/You see the right answer to each one/)).toBeTruthy()
+    unmount()
+    const explained = [{ ...QS[0], explanation: 'Because.', explanationStatus: 'approved' }, QS[1]]
+    renderResults({ questions: explained, marked, unlocked: true })
+    expect(screen.getByText(/explained one by one/)).toBeTruthy()
+  })
+})
+
+describe('weekly board points', () => {
+  it('says the points an exam earned, with the way to the board', () => {
+    const { unmount } = renderResults({ mode: QUIZ_MODE.EXAM, reason: 'submitted', boardPoints: 66, unlocked: true })
+    expect(screen.getByText('+66 points.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'See your place this week' })).toHaveAttribute('href', '/papers/leaderboard')
+    unmount()
+    // A server that does not send points yet, or a hand-in that earned none.
+    renderResults({ mode: QUIZ_MODE.EXAM, reason: 'submitted', unlocked: true })
+    expect(screen.queryByRole('link', { name: 'See your place this week' })).toBeNull()
   })
 })

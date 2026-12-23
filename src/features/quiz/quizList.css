@@ -88,6 +88,10 @@
   font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 6px 16px rgba(240, 97, 34, 0.28);
 }
 .lhx .zs-ql-upgrade:hover { background: #e2531a; }
+.lhx .zs-ql-free {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px;
+  color: var(--lhx-link); font-size: 14.5px; font-weight: 900; text-decoration: underline;
+}
 
 /* ── Grade and term chips ──────────────────────────────────────── */
 .lhx .zs-ql-filters { display: flex; flex-direction: column; gap: 14px; }
@@ -115,7 +119,6 @@
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; cursor: pointer;
   border: 0; background: none; color: var(--lhx-ink); font: inherit; text-align: left;
 }
-.lhx .zs-ql-subject.is-empty .zs-ql-subject-head { cursor: default; opacity: 0.65; }
 .lhx .zs-ql-mascot {
   display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 16px;
   font-size: 30px; line-height: 1;
@@ -135,6 +138,8 @@
 .lhx .zs-ql-chev.is-open { transform: rotate(180deg); }
 .lhx .zs-ql-skel { display: flex; flex-direction: column; gap: 8px; flex: 1; }
 
+.lhx .zs-ql-soon { margin: 0; padding: 0 4px; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }
+
 /* ── One quiz, inside an open subject ──────────────────────────── */
 .lhx .zs-ql-quizzes { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
 .lhx .zs-ql-quiz {
@@ -149,7 +154,10 @@
 }
 .lhx .zs-ql-quiz-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .lhx .zs-ql-quiz-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.lhx .zs-ql-quiz-name { font-size: 14.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lhx .zs-ql-quiz-name {
+  font-size: 14.5px; font-weight: 900; line-height: 1.3; min-width: 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
 .lhx .zs-ql-quiz-topic { font-size: 12px; font-weight: 700; color: var(--lhx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lhx .zs-ql-quiz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-ql-meta { display: inline-flex; align-items: center; gap: 4px; }
@@ -162,7 +170,6 @@
   background: var(--zs-chip); color: var(--zs-chip-ink);
 }
 .lhx .zs-ql-tag.is-demo { background: var(--zs-green-wash); color: var(--zs-green-ink); }
-.lhx .zs-ql-tag.is-locked { background: var(--lhx-ink); color: var(--lhx-card); }
 .lhx .zs-ql-go {
   display: inline-flex; align-items: center; gap: 4px; flex: none;
   border-radius: 99px; padding: 8px 14px; background: var(--zs-orange); color: #fff;

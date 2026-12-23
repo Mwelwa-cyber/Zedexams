@@ -69,7 +69,8 @@ const LEARN_HIDDEN = new Set(['keypoints'])
 const REVISE_TOP = new Set(['keypoints'])
 // The end-of-topic quiz is assessment and revision mode is not an
 // assessment pass — and it LEAVES the note (`/quiz/:id`), which is the
-// real reason it has no place in a revision read.
+// real reason it has no place in the middle of a revision read. The reader
+// offers it on a card at the end of the page instead.
 //
 // `labeldiagram` used to be hidden here on the same "not assessment"
 // reasoning, and that was wrong twice over. It is a PICTURE as much as a
@@ -280,6 +281,52 @@ export function fractionSpeech({ whole, num, den }) {
   return whole ? `${whole} and ${frac}` : frac
 }
 
+/**
+ * Give each keyword the letters written straight after it: `[[disease]]s`
+ * is one word on the page. Adds `tail` to the keyword token and takes the
+ * letters off the text that follows. The meaning is still looked up by `v`.
+ */
+export function joinWordEndings(tokens) {
+  const out = []
+  for (const tk of tokens || []) {
+    const prev = out[out.length - 1]
+    const tail = prev?.t === 'kw' && tk.t === 'text' ? /^\p{L}+/u.exec(tk.v)?.[0] : ''
+    if (!tail) { out.push({ ...tk }); continue }
+    prev.tail = tail
+    if (tk.v.length > tail.length) out.push({ t: 'text', v: tk.v.slice(tail.length) })
+  }
+  return out
+}
+
+/**
+ * Take a callout's own label off the front of its text, so a box headed
+ * "Exam alert!" does not begin "Exam alert:" again. `labels` are plain
+ * words; a colon or exclamation mark must follow.
+ */
+export function stripCalloutLabel(text, labels = []) {
+  const s = String(text ?? '')
+  const any = labels.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  if (!any) return s
+  const cut = s.replace(new RegExp(`^\\s*(?:\\*\\*(?:${any})\\s*[:!]\\s*\\*\\*|(?:${any})\\s*[:!])\\s*`, 'i'), '')
+  if (cut === s || !cut) return s
+  return cut.charAt(0).toUpperCase() + cut.slice(1)
+}
+
+/**
+ * How the learner did on the questions they answered in this reading, from
+ * `{ ok, step }` per question (first try only). Null when none was answered.
+ * `missed` lists the sections with a question missed at first, in order.
+ */
+export function firstTryScore(answers) {
+  const list = Object.values(answers || {}).filter(Boolean)
+  if (list.length === 0) return null
+  return {
+    total: list.length,
+    right: list.filter((a) => a.ok).length,
+    missed: [...new Set(list.filter((a) => !a.ok && a.step > 0).map((a) => a.step))].sort((a, b) => a - b),
+  }
+}
+
 /** Inline text with all marks stripped (for meta lines, aria labels). */
 export function plainInline(text) {
   // A mark inside another mark (`**the [[ovary]]**`) is still a mark.
@@ -374,6 +421,27 @@ export function labelSlotKey(item) {
   return (item && item.key) || (item && item.label) || ''
 }
 
+/** How far from a box's centre a tap still counts, in pixels. */
+export const LABEL_TAP_REACH = 44
+
+/**
+ * The empty box nearest to a tap, or null when none is within reach.
+ * `at` is the tap inside the picture ({ x, y } in pixels) with the picture's
+ * drawn `width` and `height`; boxes are stored as 0 to 1 fractions of it.
+ */
+export function nearestEmptySlot(items, placed, { x, y, width, height } = {}, reach = LABEL_TAP_REACH) {
+  if (!(width > 0) || !(height > 0)) return null
+  let best = null
+  let bestDistance = reach
+  for (const it of items || []) {
+    const key = labelSlotKey(it)
+    if (!key || placed?.[key]) continue
+    const d = Math.hypot(it.x * width - x, it.y * height - y)
+    if (d <= bestDistance) { best = key; bestDistance = d }
+  }
+  return best
+}
+
 /**
  * The word bank order: alphabetical, NOT slot order — reading-order
  * chips would leak the answers (the same rule diagramProjections applies
@@ -424,6 +492,18 @@ export function buildNoteSearchText(note = {}, blocks = []) {
     .replace(/[[\]*]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/**
+ * The words the Notes hub finds a note by, beyond its title: every different
+ * word in its headings, key points and key ideas, once each. A list of words,
+ * not the sentences, so the server's notes list can carry it for a whole
+ * grade. The server's copy is in functions/notesIndexHelpers.js, held to this
+ * one by functions/notesIndex.test.js.
+ */
+export function noteSearchWords(blocks = []) {
+  const words = buildNoteSearchText({}, blocks).split(/[^\p{L}\p{N}'’-]+/u)
+  return [...new Set(words)].filter((w) => w.length > 2).join(' ')
 }
 
 /**

@@ -134,6 +134,9 @@ export default function PlanEndingPopup() {
           type="button"
           onClick={handleLater}
           aria-label="Close"
+          // The focus rule in index.css sets position: relative on a focused
+          // button, which moved this one onto the clock as the pop-up opened.
+          style={{ position: 'absolute' }}
           className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
         >
           <Icon as={X} size="sm" />

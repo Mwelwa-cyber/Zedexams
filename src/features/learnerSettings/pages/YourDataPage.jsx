@@ -12,7 +12,7 @@
 // The download is built entirely on the client from the profile already in
 // memory — no callable, no export job, nothing queued. That is why it works
 // offline and returns instantly, and it is the same mechanism the delete
-// screen's "Download my work first" off-ramp uses.
+// screen's "Download my account details" off-ramp uses.
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -22,6 +22,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { downloadMyData } from '../panels/AccountPanel'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import SettingsGroup from '../components/SettingsGroup'
 
 export default function YourDataPage() {
   const navigate = useNavigate()
@@ -45,7 +46,7 @@ export default function YourDataPage() {
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Settings" onClick={goUp} />
-        <div className="lhx-back-title">Your data</div>
+        <h1 className="lhx-back-title">Your data</h1>
       </div>
 
       <div className="lhx-av-card">
@@ -63,8 +64,7 @@ export default function YourDataPage() {
         {error && <p className="lhx-av-error" role="alert">{error}</p>}
       </div>
 
-      <div className="lhx-set-head">Your choices</div>
-      <div className="lhx-set-group">
+      <SettingsGroup title="Your choices">
         <button type="button" className="lhx-set-row" onClick={() => navigate('/settings/guardian')}>
           <span className="lhx-set-ic" aria-hidden="true">🛡️</span>
           <span className="lhx-set-txt">
@@ -89,7 +89,7 @@ export default function YourDataPage() {
           </span>
           <span className="lhx-set-chev" aria-hidden="true">›</span>
         </button>
-      </div>
+      </SettingsGroup>
     </>
   )
 }

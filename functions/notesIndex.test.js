@@ -2,8 +2,8 @@
  * Node test for the notes list. Run: node functions/notesIndex.test.js
  *
  * Three things matter: a body never gets into the list, the trigger rebuilds
- * exactly when a list changes, and Home reaches the same answers from the list
- * as it did from the full notes. The last is run over the real Grade 7 set.
+ * exactly when a list changes, and Home and the Notes hub reach the same answers
+ * from the list as from the full notes. The last is run over the real Grade 7 set.
  */
 const assert = require("node:assert/strict");
 const zlib = require("node:zlib");
@@ -27,11 +27,28 @@ const NOTE = {
 ok("an entry holds where a note belongs and never what it says", () => {
   assert.deepEqual(lightNote("n1", NOTE), {
     id: "n1", title: "1.1 Fractions", subject: "Mathematics", topic: "Fractions", term: "1",
-    grade: "7", noteFormat: "study", hasContent: true, slideCount: 0,
+    grade: "7", noteFormat: "study", hasContent: true, slideCount: 0, reader: false,
   });
   // Firestore refuses undefined, so a bare document must still give an entry.
   assert.ok(Object.values(lightNote("n2", {})).every((v) => v !== undefined));
   assert.equal(lightNote("n3", {slides: [{}, {}]}).slideCount, 2);
+});
+
+ok("a reader note also carries what the Notes hub shows, as words and never sentences", () => {
+  const entry = lightNote("n1", {...NOTE, seedKey: "g7math_n_1_1", blocks: [
+    {type: "heading", text: "What a fraction is"},
+    {type: "paragraph", text: "SECRET BODY " + "word ".repeat(400)},
+    {type: "keypoints", items: ["A **fraction** is part of a [[whole]].", "Halves are fractions."]},
+    {type: "image", url: "https://zedexams.com/notes/a.png"}, {type: "image", url: "/notes/a.png"},
+    {type: "practice", q: "q"}, {type: "quiz", quizId: "quiz-1"}, {type: "quiz", quizId: "quiz-1"},
+  ]});
+  assert.equal(entry.reader, true);
+  assert.deepEqual(entry.quizIds, ["quiz-1"]);
+  assert.equal(entry.minutes, 3);
+  assert.equal(entry.pictures, 2);
+  assert.equal(entry.seedKey, "g7math_n_1_1");
+  assert.equal(entry.words, "what fraction part whole halves are fractions");
+  assert.ok(!/secret/i.test(JSON.stringify(entry)));
 });
 
 ok("only published notes with a usable grade are listed", () => {
@@ -169,6 +186,30 @@ async function main() {
     assert.deepEqual(view(inIdOrder), view(full));
   });
 
+  // ── The Notes hub, from the list and from the notes ─────────────────────
+  const {hubNote, hasHubFields} = await import("../src/features/notes/lib/hubNote.js");
+  const {READER_BLOCK_TYPES} = await import("../src/features/notes/reader/readerCore.js");
+  ok("the Notes hub shows the same row from the list as from the note", () => {
+    assert.ok(hasHubFields(light) && !hasHubFields([...light, {id: "old"}]) && !hasHubFields(full));
+    assert.deepEqual(inIdOrder.map(hubNote), full.map(hubNote));
+    assert.ok(full.filter(hubNote).length >= 60, "most of the set is reader notes");
+  });
+  ok("and for a note holding any one block type", () => {
+    const types = [...READER_BLOCK_TYPES, "heading", "paragraph", "quiz", "quickcheck", "keyidea", "table"];
+    for (const type of types) {
+      const block = {type, text: "Some words here", q: "one two", caption: "c",
+        items: ["alpha beta"], url: "/notes/p.png", lines: ["l"], quizId: "z"};
+      for (const blocks of [[block], [block, {type: "glossary", entries: []}, null]]) {
+        const note = {...NOTE, id: "x", blocks};
+        assert.deepEqual(hubNote(lightNote("x", note)), hubNote(note), type);
+      }
+    }
+    for (const note of [{...NOTE, id: "x", noteFormat: null}, {id: "x"}]) {
+      assert.equal(hubNote(note), null);
+      assert.equal(hubNote(lightNote("x", note)), null);
+    }
+  });
+
   const size = (v) => {
     const json = Buffer.from(JSON.stringify(v));
     return {raw: json.length, gz: zlib.gzipSync(json).length};
@@ -176,7 +217,12 @@ async function main() {
   const [was, is] = [size(full), size(light)];
   console.log(`  Grade 7, ${full.length} notes: ${was.raw} bytes (${was.gz} compressed) in full, ` +
     `${is.raw} (${is.gz}) as the list`);
-  ok("the list stays small", () => assert.ok(is.raw < 300 * full.length));
+  // Raised from 300 bytes a note when the hub's fields joined (2026-12-23): the
+  // whole grade is still about a fortieth of the notes the hub used to download.
+  ok("the list stays small", () => {
+    assert.ok(is.raw < 750 * full.length, `${is.raw} bytes`);
+    assert.ok(is.gz < 25000, `${is.gz} bytes compressed`);
+  });
 
   console.log(`\nnotesIndex: ${passed} passed`);
 }

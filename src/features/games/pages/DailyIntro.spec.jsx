@@ -16,14 +16,16 @@ vi.mock('../../learnerHome', async () => {
   return { SectionSkeleton: actual.SectionSkeleton }
 })
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'u1' } }),
+  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: mockProfile }),
 }))
 
 let mockChallenge
+let mockProfile
 let mockStreak
 vi.mock('../../../utils/dailyChallengeService', () => ({
   getTodaysChallenge: () => Promise.resolve(mockChallenge),
   getMyStreak: () => Promise.resolve(mockStreak),
+  todaysDateId: () => '2026-08-17',
 }))
 
 import DailyIntro from './DailyIntro'
@@ -42,6 +44,7 @@ function mount() {
 beforeEach(() => {
   mockChallenge = { game: { id: 'g1', title: 'Number Target', subject: 'mathematics' }, dateId: '2026-08-17' }
   mockStreak = { streak: 4, longestStreak: 6, signedIn: true }
+  mockProfile = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: true } } }
 })
 
 describe('DailyIntro', () => {
@@ -53,19 +56,36 @@ describe('DailyIntro', () => {
     expect(screen.queryByText(/\d+\s+(quick\s+)?questions/i)).toBeNull()
   })
 
-  it('shows the recorded streak and frames once-a-day as streak counting', async () => {
+  it('says it is free, and counts challenge days, never a second "streak"', async () => {
     mount()
-    expect(await screen.findByText(/now/)).toBeInTheDocument()
-    expect(screen.getByText('4 days')).toBeInTheDocument()
+    expect(await screen.findByText('free to play')).toBeInTheDocument()
+    const days = screen.getByText(/Challenge days in a row/)
+    expect(days).toHaveTextContent('Challenge days in a row: 4. Play today to add one.')
     // Replays are allowed — the fact is about counting, not a play limit.
     expect(screen.getByText(/counts/)).toBeInTheDocument()
-    expect(screen.queryByText(/only.*once/i)).toBeNull()
+    expect(document.body.textContent).not.toMatch(/streak/i)
   })
 
-  it('invites a first play when there is no streak yet', async () => {
+  it('invites a first play when no day has been counted yet', async () => {
     mockStreak = { streak: 0, longestStreak: 0, signedIn: true }
     mount()
-    expect(await screen.findByText('Play today to start a streak.')).toBeInTheDocument()
+    expect(await screen.findByText(/Play today to start counting/)).toBeInTheDocument()
+  })
+
+  it('says so when today is already done, and offers another go', async () => {
+    mockStreak = { streak: 5, longestStreak: 6, signedIn: true, lastPlayedDate: '2026-08-17' }
+    mount()
+    expect(await screen.findByText(/Done today/)).toBeInTheDocument()
+    expect(screen.getByText(/Today is counted/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Play today’s challenge/ })).toBeNull()
+  })
+
+  it('makes no leaderboard promise to a child waiting for approval', async () => {
+    mockProfile = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: false } } }
+    mount()
+    await screen.findByText('Number Target')
+    expect(screen.queryByText(/this week’s leaderboard/)).toBeNull()
   })
 
   it('Play opens the actual challenge; the leaderboard door is a link', async () => {
@@ -78,6 +98,6 @@ describe('DailyIntro', () => {
     mockChallenge = { game: null }
     mount()
     expect(await screen.findByText(/couldn’t load today’s challenge/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Games' })).toHaveAttribute('href', '/games')
+    expect(screen.getAllByRole('button', { name: 'Back to Games' })).toHaveLength(2)
   })
 })

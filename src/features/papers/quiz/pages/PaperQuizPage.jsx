@@ -41,20 +41,27 @@ import { getPaperById } from '../../../../utils/pastPaperLookup'
 import { LEARNER_QUIZ_PENDING_TEXT, paperQuizIsAttached, resolveStudioQuizId } from '../../../../utils/pastPaperQuizStatus'
 import { QUIZ_LOAD, QUIZ_LOAD_TEXT, loadPublicQuiz } from '../../../../utils/pastPaperQuiz'
 import { attachStimuli } from '../lib/stimulus'
-import { resolveFreeSet } from '../../../../services/entitlements/freeSet'
+import { freeSetDisclosure, resolveFreeSet } from '../../../../services/entitlements/freeSet'
 import { useActivity } from '../../../../services/entitlements/activity'
 import { validateQuizSubjectIntegrity } from '../../../../utils/quizSubjectIntegrity'
 import { reportClientError } from '../../../../utils/clientErrorReporting'
 import { capture } from '../../../../utils/analytics'
 import { PAPER_SUBJECTS } from '../../../../config/curriculum'
 import { WIN, publishLearnerWin } from '../../../../shared/utils/learnerWins'
+import { publishPaperExamMarked } from '../../../../shared/utils/paperExamMarked'
+import { gradeKey } from '../../../../shared/utils/topicQuizLinks'
+import { getGradeNoteTitles, getTopicCatalog } from '../../../../utils/topicQuizCatalog'
 import SeoHelmet from '../../../../shared/components/SeoHelmet'
 import Skeleton from '../../../../shared/components/Skeleton'
 import { useQuizDisplayPrefs } from '../../../../hooks/useQuizDisplayPrefs'
 import { useQuizReadAloud } from '../../../../hooks/useQuizReadAloud'
 import { PAPER_BOOKMARKS_KEY } from '../../lib/paperStorageKeys'
 
-import { QUIZ_MODE, isExam } from '../lib/quizModes'
+import { QUIZ_MODE, isExam, modeFeatures } from '../lib/quizModes'
+import { explanationCoverage } from '../lib/coaching'
+import { countsForHistory } from '../lib/attemptHistory'
+import { answersModeFromSearch, answersPath, newestResult, reviewFromAttempt, reviewFromPractice } from '../lib/pastAnswers'
+import { weakTopicLinks } from '../lib/weakTopicLinks'
 import { resolveExamSpec } from '../../../../utils/paperExamSpec'
 import { QUIZ_EVENT, buildEventProps } from '../lib/quizAnalytics'
 import { resolveExamAccess, unlockGateFor } from '../lib/examAccess'
@@ -65,7 +72,7 @@ import { correctIndexOf } from '../lib/answerKey'
 import { resumeIndex } from '../lib/practiceSession'
 import { usePaperQuizAttempt } from '../hooks/usePaperQuizAttempt'
 import { modeFromSearch } from '../../lib/carryOnCore'
-import { listPaperAttempts, summarizeAttempts } from '../services/paperQuizHistory'
+import { getPracticeCursor, getRunningExam, listPaperAttempts, summarizeAttempts } from '../services/paperQuizHistory'
 import PaperQuizCover from '../components/PaperQuizCover'
 import QuizRunner from '../components/QuizRunner'
 import QuizResults from '../components/QuizResults'
@@ -83,7 +90,7 @@ function readBookmarks() {
 export default function PaperQuizPage() {
   const { paperId } = useParams()
   const navigate = useNavigate()
-  const { currentUser, userProfile, isAdmin } = useAuth()
+  const { currentUser, userProfile, isAdmin, isLearner } = useAuth()
   const uid = currentUser?.uid || null
   const unlocked = useMemo(() => hasPremiumAccess(userProfile), [userProfile])
 
@@ -94,14 +101,24 @@ export default function PaperQuizPage() {
   const [error, setError] = useState('')
   const [paper, setPaper] = useState(null)
   const [catalogueQuestions, setCatalogueQuestions] = useState([])
-  const [history, setHistory] = useState(null)
+  // This learner's handed-in exams on the paper, newest first; null until read.
+  const [attempts, setAttempts] = useState(null)
+  const history = useMemo(() => summarizeAttempts(attempts || []), [attempts])
+  // Their exam still on the clock, if there is one.
+  const [runningExam, setRunningExam] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
+  // A finished paper opened again (`?answers=`): { whenMs, changed }.
+  const [review, setReview] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [topicData, setTopicData] = useState(null)
   // Bumped when an exam is handed in, so the best-score card is read again
   // and "Try the whole paper again" shows the score just earned.
   const [historyVersion, setHistoryVersion] = useState(0)
   const [screen, setScreen] = useState(SCREEN.COVER)
   // `?mode=practice` (the Papers list's Carry on card) opens the cover on the
   // run the learner is continuing; Start then resumes it. Exam otherwise.
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const answersMode = answersModeFromSearch(searchParams)
   const [mode, setMode] = useState(() => modeFromSearch(searchParams))
   const [strictForward, setStrictForward] = useState(false)
   const [bookmarked, setBookmarked] = useState(false)
@@ -112,6 +129,7 @@ export default function PaperQuizPage() {
   useActivity('quiz_active')
 
   const attempt = usePaperQuizAttempt({ paperId, uid })
+  const { abandonWaiting, review: openReview, reset: resetAttempt } = attempt
 
   // ── Load the paper and its quiz ────────────────────────────────────────
   useEffect(() => {
@@ -119,7 +137,8 @@ export default function PaperQuizPage() {
     setLoading(true)
     setError('')
     setScreen(SCREEN.COVER)
-    setHistory(null)
+    setReview(null)
+    setNotice('')
 
     ;(async () => {
       try {
@@ -185,16 +204,32 @@ export default function PaperQuizPage() {
   // The learner's own history for this paper — the best-score card.
   useEffect(() => {
     let cancelled = false
+    setAttempts(null)
+    setRunningExam(null)
     if (!uid || !paperId) return undefined
+    if (!abandonWaiting()) {
+      getRunningExam(uid, paperId)
+        .then((run) => { if (!cancelled) { setNow(Date.now()); setRunningExam(run) } })
+        .catch(() => {})
+    }
     // `listPaperAttempts` already swallows its own failures and resolves to
     // [], so the catch here is the lint rule's belt to that braces — a
     // rejection would leave the cover with no best-score card, which is the
     // same as a learner's first attempt and is a fine thing to render.
     listPaperAttempts(uid, paperId)
-      .then((rows) => { if (!cancelled) setHistory(summarizeAttempts(rows)) })
-      .catch(() => { if (!cancelled) setHistory(null) })
+      .then((rows) => { if (!cancelled) setAttempts(rows) })
+      .catch(() => { if (!cancelled) setAttempts([]) })
     return () => { cancelled = true }
-  }, [uid, paperId, historyVersion])
+  }, [uid, paperId, historyVersion, abandonWaiting])
+
+  // Keep the cover's "minutes left" true while the learner looks at it.
+  const onCover = screen === SCREEN.COVER
+  useEffect(() => {
+    if (!runningExam || !onCover) return undefined
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(t)
+  }, [runningExam, onCover])
 
   useEffect(() => { setBookmarked(readBookmarks().has(paperId)) }, [paperId])
 
@@ -204,6 +239,19 @@ export default function PaperQuizPage() {
     () => resolveExamAccess({ signedIn: Boolean(uid), unlocked, freeSet, totalQuestions: total }),
     [uid, unlocked, freeSet, total],
   )
+  const minutesLeft = runningExam ? Math.ceil((runningExam.expiresAtMs - now) / 60_000) : 0
+  const running = examAccess.allowed && minutesLeft > 0
+    ? { minutesLeft, answered: runningExam.answered }
+    : null
+  const practiceFeatures = useMemo(() => {
+    const seen = unlocked || freeSet?.coversWholePaper
+      ? catalogueQuestions
+      : catalogueQuestions.slice(0, Number(freeSet?.toQuestion) || catalogueQuestions.length)
+    return modeFeatures(QUIZ_MODE.PRACTICE, {
+      fullyExplained: explanationCoverage(seen).coverage === 1,
+      freeLine: freeSetDisclosure(freeSet, { unlocked }),
+    })
+  }, [catalogueQuestions, freeSet, unlocked])
   const subjectMeta = paper && PAPER_SUBJECTS.find((s) => s.id === paper.subject)
 
   // What the paper itself says it is — the length and the count — resolved by
@@ -215,6 +263,74 @@ export default function PaperQuizPage() {
     [paper, catalogueQuestions],
   )
   const durationMin = examSpec.durationMinutes
+
+  /** Take `?answers=` off the address, keeping the place in history. */
+  const leaveAnswers = useCallback(() => {
+    if (answersMode) setSearchParams({}, { replace: true })
+  }, [answersMode, setSearchParams])
+
+  // "See my answers": `?answers=exam` or `?answers=practice` opens the last
+  // finished one, marked, from what is already saved.
+  const reviewing = Boolean(review)
+  useEffect(() => {
+    let cancelled = false
+    if (!answersMode) {
+      // The Back button took the learner from their answers to the cover.
+      if (reviewing) { resetAttempt(); setReview(null); setScreen(SCREEN.COVER) }
+      return undefined
+    }
+    if (loading || catalogueQuestions.length === 0 || reviewing) return undefined
+    const show = (run) => {
+      if (cancelled) return
+      if (!run) {
+        setNotice('We could not find your answers for this paper.')
+        setSearchParams({}, { replace: true })
+        return
+      }
+      setNotice('')
+      setMode(run.mode)
+      openReview(run)
+      setReview({ whenMs: run.whenMs, changed: run.changed })
+      setScreen(SCREEN.RESULTS)
+    }
+    if (!uid) { show(null); return undefined }
+    if (answersMode === QUIZ_MODE.EXAM) {
+      if (attempts) show(reviewFromAttempt(newestResult(attempts), catalogueQuestions))
+    } else {
+      const limit = unlocked ? Infinity : Number(freeSet?.toQuestion) || Infinity
+      getPracticeCursor(uid, paperId)
+        .then((cursor) => show(reviewFromPractice(cursor, catalogueQuestions, { limit })))
+        .catch(() => show(null))
+    }
+    return () => { cancelled = true }
+  }, [answersMode, reviewing, loading, catalogueQuestions, attempts, uid, paperId, unlocked, freeSet, openReview, resetAttempt, setSearchParams])
+
+  // Links for the weak topics, read only when there are some to link.
+  const hasWeakTopics = screen === SCREEN.RESULTS && (attempt.marked?.weakTopics.length || 0) > 0
+  const learnerHere = Boolean(uid) && Boolean(isLearner)
+    && gradeKey(userProfile?.grade) === gradeKey(paper?.grade)
+  useEffect(() => {
+    if (!hasWeakTopics || !paper?.grade) return undefined
+    let cancelled = false
+    Promise.all([
+      getTopicCatalog().catch(() => null),
+      learnerHere ? getGradeNoteTitles(gradeKey(paper.grade)).catch(() => []) : [],
+    ]).then(([catalog, notes]) => { if (!cancelled) setTopicData({ catalog, notes }) })
+      .catch(() => { /* the topics stay plain boxes */ })
+    return () => { cancelled = true }
+  }, [hasWeakTopics, learnerHere, paper?.grade])
+  const topicLinks = useMemo(() => {
+    if (!topicData || !attempt.marked) return {}
+    return Object.fromEntries(attempt.marked.weakTopics.slice(0, 3).map((t) => [t.topicId, weakTopicLinks({
+      topic: t.topic,
+      subjects: [subjectMeta?.label, paper?.subject].filter(Boolean),
+      grade: paper?.grade,
+      learner: learnerHere,
+      notes: topicData.notes,
+      catalog: topicData.catalog,
+      unlocked,
+    })]))
+  }, [topicData, attempt.marked, subjectMeta, paper, learnerHere, unlocked])
 
   // The mode choice is announced once per selection, not once per render.
   useEffect(() => {
@@ -249,6 +365,9 @@ export default function PaperQuizPage() {
   const handleStart = useCallback(async () => {
     const started = await attempt.start({ mode, strictForward, questions: catalogueQuestions, freeSet, unlocked })
     if (!started.ok) return
+    setNotice('')
+    // The run in hand is the exam that was still going, strict order included.
+    if (isExam(mode)) { setRunningExam(null); setStrictForward(started.strictForward) }
     setScreen(SCREEN.RUNNER)
     capture(
       isExam(mode) ? QUIZ_EVENT.EXAM_STARTED : QUIZ_EVENT.PRACTICE_STARTED,
@@ -283,10 +402,21 @@ export default function PaperQuizPage() {
     const out = await attempt.submit({ questions: attempt.questions })
     if (!out.ok) return
     setScreen(SCREEN.RESULTS)
-    // A paper quiz earns no XP (nothing calls recordLearning), so it says it
-    // was finished here. Handed in blank is not a win.
-    if (Object.keys(attempt.answers).length) publishLearnerWin({ event: WIN.QUIZ })
+    // Handed in blank is not a win, and is not a study day either.
+    const worked = Object.keys(attempt.answers).length > 0
+    if (worked) publishLearnerWin({ event: WIN.QUIZ })
     if (isExam(mode)) {
+      // The streak and the XP are recorded by this channel's listener: the
+      // attempt itself is written by the server, and this route writes nothing.
+      // Practice is not recorded.
+      if (worked && uid && countsForHistory(out.result)) {
+        publishPaperExamMarked({
+          uid,
+          attemptId: out.result.id,
+          percentage: Number(out.result.score.percent),
+          at: Number(out.result.submittedAtMs) || Date.now(),
+        })
+      }
       setHistoryVersion((v) => v + 1)
       capture(
         reason === 'timeup' ? QUIZ_EVENT.EXAM_TIMEUP : QUIZ_EVENT.EXAM_SUBMITTED,
@@ -299,7 +429,7 @@ export default function PaperQuizPage() {
         }),
       )
     }
-  }, [attempt, mode, paperId])
+  }, [attempt, mode, paperId, uid])
 
   const handleAbandon = useCallback(async () => {
     capture(QUIZ_EVENT.EXAM_ABANDONED, buildEventProps(QUIZ_EVENT.EXAM_ABANDONED, {
@@ -308,6 +438,7 @@ export default function PaperQuizPage() {
       secondsIn: attempt.secondsIn(),
     }))
     await attempt.abandon()
+    setRunningExam(null)
     setScreen(SCREEN.COVER)
   }, [attempt, paperId])
 
@@ -325,12 +456,24 @@ export default function PaperQuizPage() {
     capture(QUIZ_EVENT.FIXUP_STARTED, buildEventProps(QUIZ_EVENT.FIXUP_STARTED, { paperId, count: ids.length }))
     setMode(QUIZ_MODE.PRACTICE)
     attempt.startFixup(ids)
+    setReview(null)
+    leaveAnswers()
     setScreen(SCREEN.RUNNER)
-  }, [attempt, paperId])
+  }, [attempt, paperId, leaveAnswers])
+
+  const handleRetry = useCallback(() => {
+    attempt.reset()
+    setReview(null)
+    leaveAnswers()
+    setScreen(SCREEN.COVER)
+  }, [attempt, leaveAnswers])
 
   // ── Render ─────────────────────────────────────────────────────────────
 
-  if (loading) {
+  // Opening their answers: the cover would only flash past.
+  const openingAnswers = Boolean(answersMode && uid && !error && onCover && !reviewing)
+
+  if (loading || openingAnswers) {
     return (
       <div className="pq">
         <div className="pq-cover">
@@ -424,10 +567,14 @@ export default function PaperQuizPage() {
           reason={attempt.finishReason}
           unverifiedTiming={attempt.record?.unverifiedTiming}
           boardNote={attempt.boardNote}
+          boardPoints={attempt.boardPoints}
+          fixup={attempt.isFixup}
+          review={review}
+          topicLinks={topicLinks}
           freeSet={freeSet}
           unlocked={unlocked}
           onFixup={handleFixup}
-          onRetry={() => { attempt.reset(); setScreen(SCREEN.COVER) }}
+          onRetry={handleRetry}
           onDone={() => navigate('/papers')}
           onOpenNote={(topicId) => capture(QUIZ_EVENT.NOTE_OPENED, buildEventProps(QUIZ_EVENT.NOTE_OPENED, { paperId, topicId }))}
           onOpenGame={(slug) => capture(QUIZ_EVENT.GAME_OPENED, buildEventProps(QUIZ_EVENT.GAME_OPENED, { paperId, slug }))}
@@ -450,6 +597,9 @@ export default function PaperQuizPage() {
         durationExact={examSpec.exact}
         subjectLabel={subjectMeta?.label}
         history={history}
+        running={running}
+        notice={notice}
+        practiceFeatures={practiceFeatures}
         examAccess={examAccess}
         mode={mode}
         onModeChange={setMode}
@@ -461,7 +611,7 @@ export default function PaperQuizPage() {
         startError={attempt.startError}
         bookmarked={bookmarked}
         onToggleBookmark={toggleBookmark}
-        onOpenHistory={() => navigate('/my-papers')}
+        onOpenAnswers={() => navigate(answersPath(paperId, QUIZ_MODE.EXAM))}
         onBack={() => navigate(`/papers/${paperId}`)}
       />
     </div>

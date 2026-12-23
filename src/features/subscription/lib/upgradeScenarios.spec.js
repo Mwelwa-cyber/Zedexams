@@ -66,7 +66,7 @@ describe('resolveUpgradeScenario — contextual copy', () => {
 
   it('uses studio-specific description when the tool is known', () => {
     const s = resolveUpgradeScenario('monthly-limit', { feature: 'lesson plans', tool: 'lesson_plan' })
-    expect(s.description).toMatch(/lesson plans, worksheets, tests/)
+    expect(s.description).toMatch(/lesson plans, tests/)
     expect(s.description).toMatch(/saved work is safe/i)
   })
 

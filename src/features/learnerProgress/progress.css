@@ -65,6 +65,10 @@
 }
 
 /* ── Study plan ───────────────────────────────────────────────────── */
+/* The page is one box, so the shell's 20px between blocks never reached the
+   parts inside it and the title, cards and headings touched. */
+.lhx-sp { display: flex; flex-direction: column; gap: 20px; }
+.lhx-sp > * { margin-bottom: 0; }
 .lhx-sp-hero {
   background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
   border-radius: var(--lhx-radius-lg); padding: 18px; color: #fff;
@@ -91,7 +95,6 @@
   color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
   white-space: nowrap;
 }
-.lhx-sp-practise:disabled { opacity: 0.55; cursor: default; }
 
 .lhx-sp-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .lhx-sp-check {

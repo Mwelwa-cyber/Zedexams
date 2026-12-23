@@ -469,10 +469,12 @@ exports.submitAttemptHandler = async (request) => {
   // the board is a view of it. Required lazily so the plain-node tests of
   // this file need nothing new.
   let boardNote = null;
+  let boardPoints = null;
   try {
     const {boardPaperAttempt} = require("../papersLeaderboard/rollup");
     const board = await boardPaperAttempt({db: store, attempt: {...live, ...update}, attemptId});
     boardNote = core.boardNoteFor(board);
+    boardPoints = core.boardPointsFor(board);
   } catch (err) {
     console.error("[paperQuiz] papers board update failed:", err?.message || err);
   }
@@ -490,6 +492,8 @@ exports.submitAttemptHandler = async (request) => {
     // Why this hand-in earned no board points, when the learner could not
     // otherwise tell (only an earlier full try of the paper). Null otherwise.
     boardNote,
+    // The points written to this week's board for this hand-in, or null.
+    boardPoints,
   };
 };
 

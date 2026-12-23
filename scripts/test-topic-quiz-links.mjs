@@ -7,13 +7,18 @@
  *      the keys the client looks up — a drift here means a Practise button
  *      that never finds its quiz, with no error anywhere;
  *   2. `findTopicQuiz` offers a quiz only for an exact topic in the
- *      learner's own grade and subject, and never a locked one.
+ *      learner's own grade and subject, and never a locked one;
+ *   3. a topic is the same topic with or without a note's section number, and
+ *      `practiceQuizPath` opens Take a quiz on it.
  */
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import {
   topicKey, subjectSlug, gradeKey, topicQuizPath, findTopicQuiz,
+  bareTopic, sameTopic, practiceQuizPath, topicScore,
 } from '../src/shared/utils/topicQuizLinks.js'
+import { takeQuizPath, readPreselect } from '../src/features/papers/takeQuiz/takeQuizCore.js'
+import { subjectsFromNotes } from '../src/shared/utils/notesTopics.js'
 
 const require = createRequire(import.meta.url)
 const server = require('../functions/topicQuiz/topicQuizIndexCore.js')
@@ -74,7 +79,7 @@ const catalog = {
 
 test('finds the quiz for an exact topic, whatever its capitals and spaces', () => {
   const hit = findTopicQuiz(catalog, { grade: 7, subjects: ['Mathematics'], topic: '  FRACTIONS ' })
-  assert.deepEqual(hit, { path: '/topics/7/mathematics/fractions', label: 'Fractions', usable: 12 })
+  assert.deepEqual(hit, { path: '/topics/7/mathematics/fractions', slug: 'mathematics', key: 'fractions', label: 'Fractions', usable: 12 })
 })
 test('any spelling of the subject the caller holds may match', () => {
   const hit = findTopicQuiz(catalog, { grade: '7', subjects: ['science', 'Integrated Science'], topic: 'Plants' })
@@ -103,6 +108,43 @@ test('nothing to go on returns null rather than throwing', () => {
 })
 test('the path encodes its parts', () => {
   assert.equal(topicQuizPath({ grade: '7', slug: 'a b', key: "newton's-laws" }), "/topics/7/a%20b/newton's-laws")
+})
+
+test('a section number is not part of a topic’s name; a plain number is', () => {
+  assert.equal(bareTopic(' 3.2  The Digestive System '), 'The Digestive System')
+  assert.equal(bareTopic('4.10.1 Soil'), 'Soil')
+  assert.equal(bareTopic('4.3. Ratio'), 'Ratio')
+  assert.equal(bareTopic('3 Digit Numbers'), '3 Digit Numbers')
+  assert.equal(bareTopic('2.5'), '2.5')
+  assert.equal(bareTopic(null), '')
+  assert.equal(sameTopic('3.2 The Digestive System', 'the digestive  system'), true)
+  assert.equal(sameTopic('Fraction', 'Fractions'), false)
+  assert.equal(sameTopic('', ''), false)
+})
+test('a numbered topic finds its quiz, from either side', () => {
+  assert.equal(findTopicQuiz(catalog, { grade: 7, subjects: ['Mathematics'], topic: '1.4 Fractions' }).key, 'fractions')
+  const numbered = { grades: [{ grade: '7', subjects: [{ subject: 'Mathematics', slug: 'mathematics', topics: [{ key: topicKey('1.4 Fractions'), label: '1.4 Fractions', count: 9, freeCount: 9 }] }] }] }
+  assert.equal(findTopicQuiz(numbered, { grade: 7, subjects: ['Mathematics'], topic: 'Fractions' }).usable, 9)
+})
+test('a topic’s score counts the quizzes that named it with its number', () => {
+  const scores = [
+    { subject: 'science', subjectLabel: 'Integrated Science', topic: '3.2 The Digestive System', correct: 8, total: 10 },
+    { subject: 'Integrated Science', topic: 'The Digestive System', correct: 2, total: 10 },
+    { subject: 'Integrated Science', topic: 'Digestion', correct: 0, total: 10 },
+  ]
+  assert.equal(topicScore(scores, { slug: 'integrated-science', key: 'the-digestive-system' }), 50)
+  assert.equal(topicScore(scores, { slug: 'integrated-science', key: 'soil' }), null)
+})
+test('Practise opens Take a quiz on the topic, in the form that page reads', () => {
+  const path = practiceQuizPath({ subject: 'Integrated Science', topic: '3.2 The Digestive System' })
+  assert.equal(path, '/take-quiz?subject=integrated-science&topic=the-digestive-system')
+  assert.equal(path, takeQuizPath({ slug: 'integrated-science', key: 'the-digestive-system' }))
+  // The key is the one Take a quiz gives the note's topic.
+  const [subject] = subjectsFromNotes([{ id: 'n1', title: '3.2 The Digestive System', subject: 'Integrated Science' }])
+  assert.deepEqual(readPreselect(path.slice('/take-quiz'.length)), { slug: subject.slug, key: subject.topics[0].key })
+  // No topic (untagged questions): the subject. No subject: the page itself.
+  assert.equal(practiceQuizPath({ subject: 'Mathematics' }), '/take-quiz?subject=mathematics')
+  assert.equal(practiceQuizPath({}), '/take-quiz')
 })
 
 if (failures) {

@@ -29,7 +29,7 @@
  *    result to show — and the Android back button asks before it leaves.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getTodaysQuiz, answerDailyQuizQuestion, warmDailyQuizMarker } from '../services/dailyQuizService'
 import { buildPips, buildResultSummary, canPlay, resumePoint } from '../lib/dailyQuizCore'
 import { optionLabel } from '../../../utils/mcqChoices'
@@ -52,15 +52,42 @@ import SoundToggle from '../../../shared/components/SoundToggle'
 import useSoundEffects from '../../../hooks/useSoundEffects'
 import { streakCue } from '../../../utils/soundEffects'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
-import { useGoBack } from '../../../shared/hooks/useGoBack'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { normalizeSubject } from '../../../config/curriculum'
+import { isTopicNote } from '../../../shared/utils/notesTopics.js'
+import { bareTopic, practiceQuizPath } from '../../../shared/utils/topicQuizLinks'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ReportMistakeButton } from '../../questionReports'
+import '../../../shared/styles/learnerTheme.css'
 import '../dailyQuiz.css'
 
 // How old a copy of today's quiz (from Home's card) may be and still open
 // this page without asking the server again. Any answer clears the copy.
 const TODAYS_QUIZ_REUSE_MS = 2 * 60 * 1000
+
+/**
+ * The page around every state: the learner colours (light and Night), the
+ * learner page's side space and a way back. The route sits outside the learner
+ * shell on purpose, so there is no bottom menu under a question.
+ */
+function Frame({ onBack, children }) {
+  return (
+    <div className="lhx lhx-bare">
+      <SeoHelmet title="Today’s Quiz" path="/daily" noIndex />
+      <main className="lhx-page dq-page">
+        <div className="dq">
+          <div className="lhx-back-row dq-back">
+            <LearnerBackButton label="Back to Home" onClick={onBack} />
+          </div>
+          {children}
+        </div>
+      </main>
+    </div>
+  )
+}
 
 export default function DailyQuizPage() {
   const { currentUser } = useAuth()
@@ -132,7 +159,7 @@ export default function DailyQuizPage() {
   // leaving a ranked quiz — the answers given are already on the server —
   // so the question is only whether the learner meant to go.
   const [showLeave, setShowLeave] = useState(false)
-  const leave = useGoBack('/dashboard')
+  const goHome = useGoUp('/dashboard')
   useBackHandler(started && !result, () => { setShowLeave(true) })
 
   const begin = () => {
@@ -255,33 +282,30 @@ export default function DailyQuizPage() {
   }
 
   if (loading) {
-    return <div className="dq"><div className="dq-card">Loading today’s quiz…</div></div>
+    return <Frame onBack={goHome}><div className="dq-card" role="status">Loading today’s quiz…</div></Frame>
   }
 
   if (result && summary) {
-    return <ResultView summary={summary} result={result} questions={questions} navigate={navigate} />
+    return <ResultView summary={summary} result={result} questions={questions} goHome={goHome} navigate={navigate} />
   }
 
   // An honest failure, with a way out. Never "no quiz today".
   if (error && !started) {
     return (
-      <div className="dq">
+      <Frame onBack={goHome}>
         <div className="dq-card">
-          <div className="dq-kicker">Today’s Quiz</div>
+          <h1 className="dq-kicker">Today’s Quiz</h1>
           <p style={{ margin: '0 0 4px', fontWeight: 800 }}>We couldn’t load it just now.</p>
           <p style={{ margin: 0, fontSize: 13.5, color: 'var(--lhx-muted)' }}>
             Check your connection and try again.
           </p>
           <button type="button" className="dq-btn dq-btn-indigo" onClick={load}>Try again</button>
-          <button type="button" className="dq-btn dq-btn-ghost" onClick={() => navigate('/dashboard')}>
-            Back to Home
-          </button>
         </div>
-      </div>
+      </Frame>
     )
   }
 
-  if (!started) return <IntroView payload={payload} resume={resume} newDay={newDay} onStart={begin} navigate={navigate} />
+  if (!started) return <IntroView payload={payload} resume={resume} newDay={newDay} onStart={begin} goHome={goHome} navigate={navigate} />
 
   const q = questions[index]
   const picked = chosen[q.id]
@@ -289,7 +313,8 @@ export default function DailyQuizPage() {
   const isLast = index === questions.length - 1
 
   return (
-    <div className="dq">
+    <Frame onBack={() => setShowLeave(true)}>
+      <h1 className="sr-only">Today’s Quiz</h1>
       <div className="dq-pips" aria-hidden="true">
         {buildPips(questions.length, marks, index).map((state, i) => (
           <span key={i} className={`dq-pip is-${state}`} />
@@ -411,10 +436,10 @@ export default function DailyQuizPage() {
           : 'Practice answers are not saved, so you would start again.'}
         confirmLabel="Leave"
         cancelLabel="Keep going"
-        onConfirm={() => { setShowLeave(false); leave() }}
+        onConfirm={() => { setShowLeave(false); goHome() }}
         onCancel={() => setShowLeave(false)}
       />
-    </div>
+    </Frame>
   )
 }
 
@@ -442,12 +467,12 @@ function optionClass(feedback, picked, i) {
 }
 
 /** The intro card — the mockup's hero. */
-function IntroView({ payload, resume, newDay, onStart, navigate }) {
+function IntroView({ payload, resume, newDay, onStart, goHome, navigate }) {
   const total = payload?.questions?.length || 0
   const playable = canPlay(payload)
 
   return (
-    <div className="dq">
+    <Frame onBack={goHome}>
       {newDay && (
         <div className="dq-practice-note" role="status">
           It’s past midnight, so yesterday’s quiz has closed. Here is today’s.
@@ -506,20 +531,20 @@ function IntroView({ payload, resume, newDay, onStart, navigate }) {
           This week’s leaderboard
         </button>
       )}
-    </div>
+    </Frame>
   )
 }
 
 /** The result + review screen. Every number comes from the server. */
-function ResultView({ summary, result, questions, navigate }) {
+function ResultView({ summary, result, questions, goHome, navigate }) {
   const byId = new Map(questions.map((q) => [q.id, q]))
 
   return (
-    <div className="dq">
+    <Frame onBack={goHome}>
       <div className="dq-card">
         <div className="dq-result">
           <div className="dq-result-emoji" aria-hidden="true">{summary.emoji}</div>
-          <h2>{summary.headline}</h2>
+          <h1>{summary.headline}</h1>
           <p>{summary.pointsLine}</p>
           {summary.bonus && <div className="dq-badge">✨ All five · +10 bonus</div>}
           {result.rankHidden && (
@@ -579,6 +604,12 @@ function ResultView({ summary, result, questions, navigate }) {
                         <RichContent value={row.explanation} fallback={<span />} />
                       </div>
                     )}
+                    {/* The topic is an admin's tag, so many questions have none. */}
+                    {result.ranked && !row.correct && isTopicNote({ title: q?.topic }) && (
+                      <Link className="dq-practise" to={practiceQuizPath({ subject: normalizeSubject(row.subject || q.subject), topic: q.topic })}>
+                        Practise {bareTopic(q.topic)}
+                      </Link>
+                    )}
                   </>
                 )}
               </div>
@@ -592,7 +623,7 @@ function ResultView({ summary, result, questions, navigate }) {
         <ShareWithParent
           message={buildResultMessage({ correct: result.credited, total: result.total })}
           className="dq-btn"
-          style={{ background: '#16a34a', color: '#fff', textAlign: 'center', textDecoration: 'none' }}
+          style={{ background: '#15803d', color: '#fff', textDecoration: 'none' }}
         />
       )}
 
@@ -605,13 +636,13 @@ function ResultView({ summary, result, questions, navigate }) {
           See the leaderboard
         </button>
       )}
-      <button type="button" className="dq-btn dq-btn-ghost" onClick={() => navigate('/dashboard')}>
+      <button type="button" className="dq-btn dq-btn-ghost" onClick={goHome}>
         Back to Home
       </button>
-      <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--lhx-muted)', fontWeight: 800 }}>
+      <p style={{ textAlign: 'center', margin: '14px 0 0', fontSize: 13, color: 'var(--lhx-muted)', fontWeight: 800 }}>
         Next quiz unlocks at midnight 🌙
       </p>
-    </div>
+    </Frame>
   )
 }
 

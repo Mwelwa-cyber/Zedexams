@@ -28,10 +28,13 @@ import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { useLeaveSheet } from '../components/LeaveSheet'
+import { beeOpenForGrade } from '../lib/spellingBeeCore'
 import { duelAllowed, liveRaceAgreed, LIVE_RACE_AGREEMENT_VERSION } from '../lib/duelAccess'
 import { correctIndexFor } from '../lib/timedQuizCore'
 import { joinQueue, watchMatch, submitAnswers } from '../services/duelService'
-import { QUEUE_RENEW_MS, searchScreenLine } from '../lib/duelLobbyCore'
+import { LONG_WAIT_MS, QUEUE_RENEW_MS, searchScreenLine } from '../lib/duelLobbyCore'
 import { useDuelLobby } from '../hooks/useDuelLobby'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { MATCH_TTL_MS, handInRefusal } from '../lib/duelHandIn'
@@ -39,6 +42,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 
 export default function DuelLive() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser, userProfile, updateProfileFields } = useAuth()
   const uid = currentUser?.uid || null
   const grade = Number(userProfile?.grade) || null
@@ -82,6 +86,16 @@ export default function DuelLive() {
     const t = setInterval(() => setSearchRound((r) => r + 1), QUEUE_RENEW_MS)
     return () => clearInterval(t)
   }, [screen])
+
+  // After a while with nobody, offer something else to play. The search goes
+  // on until the learner picks.
+  const [longWait, setLongWait] = useState(false)
+  useEffect(() => {
+    setLongWait(false)
+    if (screen !== 'search' || !agreed) return undefined
+    const t = setTimeout(() => setLongWait(true), LONG_WAIT_MS)
+    return () => clearTimeout(t)
+  }, [screen, agreed])
 
   // Queue on mount; the cancel function doubles as leave-queue on unmount
   // so a closed page never strands a ghost entry. Each renewal (searchRound)
@@ -202,7 +216,19 @@ export default function DuelLive() {
     setScreen('search')
   }
 
-  const exit = () => { cancelRef.current(); matchUnsubRef.current(); navigate('/games') }
+  const exit = () => { cancelRef.current(); matchUnsubRef.current(); goUp() }
+  // Something else to play. It takes this page's place, so leaving that game
+  // goes to Games and not back into the queue.
+  const playInstead = (to) => { cancelRef.current(); matchUnsubRef.current(); navigate(to, { replace: true }) }
+  // A live race always asks: another learner is on the other side of it.
+  const { requestLeave, sheet: leaveSheet } = useLeaveSheet({
+    ask: screen === 'race',
+    onLeave: exit,
+    title: 'Leave this race?',
+    text: 'You can’t come back to it.',
+    stayLabel: 'Keep racing',
+    leaveLabel: 'Leave the race',
+  })
 
   if (!challengesAllowed || !uid) {
     return (
@@ -213,7 +239,7 @@ export default function DuelLive() {
             ? 'Challenges are switched off for this account. A parent or guardian controls this in the Guardian Zone.'
             : 'Sign in to race another learner.'}
         </div>
-        <button type="button" className="lhx-btn lhx-btn-primary" onClick={() => navigate('/games')}>Back to games</button>
+        <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
       </div></div></div>
     )
   }
@@ -246,7 +272,7 @@ export default function DuelLive() {
           {agreeing ? 'Saving…' : 'I agree, let’s race'}
         </button>
         <div style={{ height: 10 }} />
-        <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={() => navigate('/games')}>
+        <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={goUp}>
           Not now
         </button>
       </div></div></div>
@@ -274,6 +300,20 @@ export default function DuelLive() {
               </div>
             )}
             <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
+            {longWait && (
+              <div role="status">
+                <div className="lhx-vs-sub">No one is free to race yet. We are still looking. You can wait, or play something else.</div>
+                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" style={{ marginTop: 14 }} onClick={() => playInstead('/games/duel')}>
+                  Race Zed instead
+                </button>
+                {beeOpenForGrade(grade) && (
+                  <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 10 }} onClick={() => playInstead('/games/bee')}>
+                    Challenge a friend to Spelling Bee
+                  </button>
+                )}
+                <div style={{ height: 10 }} />
+              </div>
+            )}
             <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
               Cancel
             </button>
@@ -306,8 +346,9 @@ export default function DuelLive() {
 
         {screen === 'race' && question && (
           <>
+            {leaveSheet}
             <div className="lhx-quiz-top">
-              <button type="button" className="lhx-quiz-x" aria-label="Leave the race" onClick={exit}>✕</button>
+              <button type="button" className="lhx-quiz-x" aria-label="Leave the race" onClick={requestLeave}>✕</button>
               <div className="lhx-quiz-bar" aria-hidden="true">
                 <i style={{ width: `${((index + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} />
               </div>

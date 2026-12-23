@@ -17,6 +17,7 @@ import {
   buildWeekSummary,
   rankEntries,
   rankWithViewer,
+  weekDates,
 } from './dailyQuizCore.js'
 
 let failures = 0
@@ -290,6 +291,13 @@ test('an empty board is empty rather than throwing', () => {
   const { rows, viewer } = rankEntries([], 'me')
   assert.deepEqual(rows, [])
   assert.equal(viewer, null)
+})
+
+test('the board names its week by dates, on the Lusaka clock', () => {
+  assert.equal(weekDates(new Date('2026-12-23T09:00:00Z')), '21 to 27 December')
+  assert.equal(weekDates(new Date('2026-12-21T09:00:00Z')), '21 to 27 December')
+  // 22:30 UTC on Sunday is already Monday in Lusaka.
+  assert.equal(weekDates(new Date('2026-12-27T22:30:00Z')), '28 December to 3 January')
 })
 
 if (failures) {

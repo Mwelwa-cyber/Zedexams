@@ -10,7 +10,7 @@
  * opens to its quizzes, demo locks and the upgrade sheet.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ChevronDown,
   ChevronRight,
@@ -90,7 +90,7 @@ function QuizRow({ quiz, locked, onStart }) {
     <button
       type="button"
       onClick={() => onStart(quiz.id, locked)}
-      aria-label={locked ? 'Locked — upgrade to access' : `Start ${quiz.title}`}
+      aria-label={locked ? `Unlock ${quiz.title}` : `Start ${quiz.title}`}
       className={`zs-ql-quiz${locked ? ' is-locked' : ''}`}
     >
       <span className="zs-ql-quiz-icon" aria-hidden="true">
@@ -100,22 +100,24 @@ function QuizRow({ quiz, locked, onStart }) {
         <span className="zs-ql-quiz-title">
           <span className="zs-ql-quiz-name">{quiz.title}</span>
           {quiz.isDemo && <span className="zs-ql-tag is-demo">Demo</span>}
-          {locked && !quiz.isDemo && (
-            <span className="zs-ql-tag is-locked"><Icon as={Lock} size="xs" /> Locked</span>
-          )}
         </span>
         {quiz.topic && <span className="zs-ql-quiz-topic">{quiz.topic}</span>}
         <span className="zs-ql-quiz-meta">
-          <span className={`zs-ql-meta ${difficultyClass(quiz.questionCount)}`}>
-            <Icon as={ClipboardList} size="xs" /> {quiz.questionCount ?? '?'} qs
-          </span>
-          <span className="zs-ql-meta">
-            <Icon as={Clock} size="xs" /> {quiz.duration} min
-          </span>
-          {quiz.term && <span className="zs-ql-tag">Term {quiz.term}</span>}
-          {quiz.totalMarks && (
+          {/* Only what the quiz really has: many carry no length or term. */}
+          {quiz.questionCount > 0 && (
+            <span className={`zs-ql-meta ${difficultyClass(quiz.questionCount)}`}>
+              <Icon as={ClipboardList} size="xs" /> {quiz.questionCount} {quiz.questionCount === 1 ? 'question' : 'questions'}
+            </span>
+          )}
+          {quiz.duration > 0 && (
             <span className="zs-ql-meta">
-              <Icon as={StarIcon} size="xs" /> {quiz.totalMarks}
+              <Icon as={Clock} size="xs" /> {quiz.duration} min
+            </span>
+          )}
+          {quiz.term && <span className="zs-ql-tag">Term {quiz.term}</span>}
+          {quiz.totalMarks > 0 && (
+            <span className="zs-ql-meta">
+              <Icon as={StarIcon} size="xs" /> {quiz.totalMarks} {quiz.totalMarks === 1 ? 'mark' : 'marks'}
             </span>
           )}
         </span>
@@ -131,15 +133,13 @@ function QuizRow({ quiz, locked, onStart }) {
 // ── Subject card (mascot tile that expands inline to reveal its quizzes) ───
 function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }) {
   const total = quizzes.length
-  const empty = total === 0
   const demoCount = quizzes.filter(q => q.isDemo).length
 
   return (
-    <div className={`zs-ql-subject${expanded ? ' is-open' : ''}${empty ? ' is-empty' : ''}`}>
+    <div className={`zs-ql-subject${expanded ? ' is-open' : ''}`}>
       <button
         type="button"
-        disabled={empty}
-        onClick={() => !empty && onToggle(subject.id)}
+        onClick={() => onToggle(subject.id)}
         aria-expanded={expanded}
         aria-controls={`quizzes-${subject.slug}`}
         className="zs-ql-subject-head"
@@ -149,22 +149,18 @@ function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }
           <span className="zs-ql-subject-name">{subject.id}</span>
           <span className="zs-ql-subject-sub">{subject.mascotName}</span>
           <span className="zs-ql-subject-tags">
-            <span className="zs-ql-count">
-              {empty ? 'Coming soon' : `${total} ${total === 1 ? 'quiz' : 'quizzes'}`}
-            </span>
+            <span className="zs-ql-count">{total} {total === 1 ? 'quiz' : 'quizzes'}</span>
             {demoCount > 0 && (
               <span className="zs-ql-tag is-demo"><Icon as={Sparkles} size="xs" /> {demoCount} demo</span>
             )}
           </span>
         </span>
-        {!empty && (
-          <span className={`zs-ql-chev${expanded ? ' is-open' : ''}`} aria-hidden="true">
-            <Icon as={ChevronDown} size="sm" />
-          </span>
-        )}
+        <span className={`zs-ql-chev${expanded ? ' is-open' : ''}`} aria-hidden="true">
+          <Icon as={ChevronDown} size="sm" />
+        </span>
       </button>
 
-      {expanded && !empty && (
+      {expanded && (
         <div id={`quizzes-${subject.slug}`} className="zs-ql-quizzes">
           {quizzes.map(quiz => (
             <QuizRow
@@ -210,6 +206,7 @@ function LockedBanner({ onUpgrade, hasDemos }) {
       <button type="button" className="zs-ql-upgrade" onClick={onUpgrade}>
         <Icon as={Sparkles} size="sm" /> Upgrade now <Icon as={ChevronRight} size="sm" />
       </button>
+      <Link to="/take-quiz" className="zs-ql-free">Take a quiz has free questions</Link>
     </section>
   )
 }
@@ -325,8 +322,8 @@ export default function QuizList() {
     )
   }, [quizzes, debouncedSearch])
 
-  // Group filtered quizzes by subject. Subjects without any matching quizzes
-  // still appear in the grid as "Coming soon" so the layout stays predictable.
+  // Group filtered quizzes by subject. A subject with nothing to open gets no
+  // tile: with no filter on, the empty ones are named in one line at the foot.
   // A quiz with a subject string that doesn't match any SUBJECTS.id would be
   // silently dropped (e.g. legacy "Maths" vs "Mathematics"); log it so the
   // mismatch surfaces in the console instead of vanishing from the library.
@@ -375,14 +372,17 @@ export default function QuizList() {
     setTermF('')
   }
 
+  const withQuizzes = grouped.filter(g => g.items.length > 0)
+  const emptySubjects = grouped.filter(g => g.items.length === 0).map(g => g.subject.id)
+  const filtering = Boolean(termF || debouncedSearch.trim())
+  const noMatch = !loading && !loadError && filtering && filteredQuizzes.length === 0
+
   const totalForGrade = filteredQuizzes.length
   const demoForGrade  = filteredQuizzes.filter(q => q.isDemo).length
 
   return (
     <div className="zs-ql">
       <SeoHelmet title="Quizzes" path="/quizzes/all" noIndex />
-      {/* Audit A8 PR 3 — first-session tour. Self-suppresses via
-          localStorage; safe to render unconditionally. */}
       <QuizzesHubTour />
       {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
 
@@ -522,7 +522,7 @@ export default function QuizList() {
           <div className="zs-ql-subjects">
             {Array.from({ length: 4 }).map((_, i) => <SubjectSkeleton key={i} />)}
           </div>
-        ) : quizzes.length === 0 ? (
+        ) : noMatch ? null : quizzes.length === 0 ? (
           <ComingSoon
             title="Quizzes Coming Soon"
             message={`No quizzes have been published for Grade ${gradeF} yet. Try a different grade or check back soon.`}
@@ -531,7 +531,7 @@ export default function QuizList() {
           />
         ) : (
           <div className="zs-ql-subjects">
-            {grouped.map(({ subject, items }) => (
+            {withQuizzes.map(({ subject, items }) => (
               <SubjectCard
                 key={subject.id}
                 subject={subject}
@@ -545,13 +545,21 @@ export default function QuizList() {
           </div>
         )}
 
-        {!loading && quizzes.length > 0 && filteredQuizzes.length === 0 && (
-          <div className="zs-ql-card zs-ql-nomatch">
+        {!loading && !filtering && quizzes.length > 0 && emptySubjects.length > 0 && (
+          <p className="zs-ql-soon">No quizzes yet for Grade {gradeF}: {emptySubjects.join(', ')}.</p>
+        )}
+
+        {noMatch && (
+          <div className="zs-ql-card zs-ql-nomatch" role="status">
             <Icon as={Search} size="xl" className="zs-ql-nomatch-icon" />
-            <p className="zs-ql-nomatch-title">No quizzes match your search</p>
-            <p className="zs-ql-nomatch-text">Try clearing the term filter or your search query.</p>
+            <p className="zs-ql-nomatch-title">
+              {debouncedSearch.trim() ? 'No quiz matches your search' : `No quiz is marked for Term ${termF} yet`}
+            </p>
+            <p className="zs-ql-nomatch-text">
+              {debouncedSearch.trim() ? 'Check the spelling, or try a shorter word.' : 'Show all quizzes to see the ones for every term.'}
+            </p>
             <button type="button" onClick={handleClearSearch} className="zs-ql-clear-all">
-              Clear filters →
+              Show all quizzes
             </button>
           </div>
         )}

@@ -6,6 +6,7 @@ import { markPremiumActionPaid } from '../lib/pendingPremiumAction'
 import { resolveInvoicePdfUrl } from '../../../utils/invoices'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useDataSaver } from '../../../contexts/DataSaverContext'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { getUpgradeQuoteForProfile } from '../../../engines/payment-engine/subscriptionUpgrade'
 import { capture } from '../../../utils/analytics'
@@ -28,12 +29,16 @@ import Icon from '../../../shared/components/Icon'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
 import NetworkField from './NetworkField'
 import PaymentStatusTracker from './PaymentStatusTracker'
+import { BenefitChecklist } from './PremiumUpgradeUI'
 
 const DEFAULT_PLAN_ORDER_BY_PORTAL = {
   learner: ['weekly', 'monthly'],
   teacher: ['pro_monthly', 'pro_yearly'],
   generic: ['weekly', 'monthly'],
 }
+
+// Teacher plans list their own features; learner plans all open the same things.
+const isTeacherPortal = (portal) => portal === 'teacher' || portal === 'maxUpgrade'
 
 // Per-portal presentation. `emblem` is the badge glyph in the header circle,
 // `chips` is the optional feature-strip under the subtitle, and `popularPlanId`
@@ -43,7 +48,7 @@ const PORTAL_COPY = {
   learner: {
     emblem: '✨',
     title: 'Unlock Premium Learning',
-    subtitle: 'Unlimited quizzes · exam mode · weakness analysis',
+    subtitle: 'Open everything for your grade',
     popularPlanId: 'monthly',
   },
   teacher: {
@@ -66,7 +71,7 @@ const PORTAL_COPY = {
   generic: {
     emblem: '✨',
     title: 'Upgrade to Premium',
-    subtitle: 'Unlock unlimited learning',
+    subtitle: 'Open everything for your grade',
   },
 }
 
@@ -482,6 +487,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close upgrade dialog"
+                style={{ position: 'absolute' }}
                 className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 min-h-0 p-1 bg-transparent shadow-none"
               >
                 <Icon as={X} size="md" />
@@ -521,6 +527,13 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     when your payment completes.
                   </p>
                 </div>
+              )}
+
+              {!isTeacherPortal(portal) && (
+                <section className="mb-5" aria-label="What Premium adds">
+                  <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
+                  <BenefitChecklist items={LEARNER_BENEFITS} />
+                </section>
               )}
 
               <div className="grid gap-3 mb-4">
@@ -650,6 +663,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
               <button
                 type="button"
                 onClick={() => setStep('plans')}
+                style={{ position: 'absolute' }}
                 className="absolute top-4 left-4 inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-700 min-h-0 p-1 bg-transparent shadow-none"
               >
                 <Icon as={ArrowLeft} size="xs" /> Back
@@ -658,6 +672,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close upgrade dialog"
+                style={{ position: 'absolute' }}
                 className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 min-h-0 p-1 bg-transparent shadow-none"
               >
                 <Icon as={X} size="md" />
@@ -720,6 +735,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 type="button"
                 onClick={() => { if (!busy) { resetCheckout(); setStep(guardianPays ? 'confirm' : 'plans') } }}
                 disabled={busy}
+                style={{ position: 'absolute' }}
                 className="absolute top-4 left-4 inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-700 disabled:opacity-40 min-h-0 p-1 bg-transparent shadow-none"
               >
                 <Icon as={ArrowLeft} size="xs" /> Back
@@ -728,6 +744,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close upgrade dialog"
+                style={{ position: 'absolute' }}
                 className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 min-h-0 p-1 bg-transparent shadow-none"
               >
                 <Icon as={X} size="md" />

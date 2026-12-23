@@ -12,6 +12,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
+vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 // Signed out: the page's "Report a mistake" button renders nothing, so these
 // tests see the screen as it was.
@@ -320,6 +321,35 @@ describe('DailyQuizPage', () => {
     expect(screen.queryByText(/No quiz today/)).toBeNull()
     fireEvent.click(screen.getByText('Back to Home'))
     expect(screen.getByText('HOME ROUTE')).toBeInTheDocument()
+  })
+
+  it('wears the learner look in every state, with a way back', async () => {
+    const { container } = renderPage()
+    // Loading, intro, question: `.lhx` is what carries the colours and Night.
+    expect(container.querySelector('.lhx.lhx-bare .dq')).not.toBeNull()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    await screen.findByText('What is ¾ of 48?')
+    expect(container.querySelector('.lhx.lhx-bare .dq .dq-opt')).not.toBeNull()
+    // Part-way through, the button asks before it leaves.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
+    expect(screen.getByText('Leave today’s quiz?')).toBeInTheDocument()
+  })
+
+  it('offers to practise the topic of a missed question, and only of a missed one', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      questions: [{ ...QUESTIONS[0], topic: '4.2 Fractions' }, { ...QUESTIONS[1], topic: 'Conjunctions' }],
+      alreadyPlayed: true,
+      result: { correct: 1, credited: 1, total: 2, points: 10, allCorrect: false, ranked: true,
+        submittedAt: 1,
+        perQuestion: [
+          { questionId: 'q1', subject: 'Mathematics', correct: false, chosen: 0, correctAnswer: 1 },
+          { questionId: 'q2', subject: 'English', correct: true, chosen: 0, correctAnswer: 0 },
+        ] },
+    }))
+    renderPage()
+    const link = await screen.findByRole('link', { name: 'Practise Fractions' })
+    expect(link).toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=fractions')
+    expect(screen.queryByRole('link', { name: /Conjunctions/ })).toBeNull()
   })
 
   it('an empty pool sends the learner somewhere real rather than dead-ending', async () => {

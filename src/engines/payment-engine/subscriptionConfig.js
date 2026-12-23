@@ -2,6 +2,7 @@
 // To change a limit, edit ONLY this file.
 
 import { isSuperAdmin } from '../../utils/permissions.js'
+import { LEARNER_BENEFITS, LEARNER_FREE } from './learnerBenefits.js'
 
 export const ROLES = {
   LEARNER:     'learner',
@@ -29,14 +30,15 @@ export const PLANS = {
     weaknessAnalysis: false,
     examMode: false,
     badge: null,
-    features: ['Demo quizzes (one per subject)', 'Basic results', 'Practice mode only'],
-    locked:   ['All quizzes', 'Exam mode (timed)', 'Weakness analysis'],
+    features: [...LEARNER_FREE],
+    locked: [...LEARNER_BENEFITS],
   },
   // ── The learner unlock ladder ─────────────────────────────────────────
   // `src/config/plans.js` is the ladder (which rungs are offered, in what
   // order, with which one highlighted); these are the CHECKOUT products those
   // rungs name. Mirrored in functions/plans.js, which is what Lenco is
-  // actually charged against.
+  // actually charged against. What they open is the same for all of them
+  // (LEARNER_BENEFITS), so `features` says only how long.
   day_pass: {
     id: 'day_pass',
     name: 'Day pass',
@@ -47,7 +49,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '⚡',
-    features: ['Everything unlocked for 24 hours', 'Full past papers', 'Auto-marking'],
+    features: ['Everything open for 24 hours'],
     locked: [],
   },
   weekly: {
@@ -60,7 +62,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '⚡',
-    features: ['Unlimited quizzes', 'Exam mode (timed)', 'Weakness analysis'],
+    features: ['Everything open for 7 days'],
     locked: [],
   },
   monthly: {
@@ -73,7 +75,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '⭐',
-    features: ['Unlimited quizzes', 'Exam mode (timed)', 'Weakness analysis', 'Priority support'],
+    features: ['Everything open for 30 days'],
     locked: [],
   },
   term_pass: {
@@ -86,12 +88,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '🎯',
-    features: [
-      'Every past paper for your grade',
-      'Auto-marking with topic breakdowns',
-      'Offline downloads',
-      'Covers the full exam run-up',
-    ],
+    features: ['Everything open for 120 days'],
     locked: [],
   },
   exam_pass: {
@@ -104,11 +101,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '📘',
-    features: [
-      'Everything unlocked through the exam run-up',
-      'Every past paper with solutions',
-      'Auto-marking and weak-topic tracking',
-    ],
+    features: ['Everything open for 90 days'],
     locked: [],
   },
 
@@ -126,13 +119,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '📘',
-    features: [
-      'All Grade 7 ECZ subjects',
-      'Revision notes per topic',
-      'Past papers 2020–2025 with solutions',
-      'Auto-marked practice quizzes',
-      'Exam strategy guide',
-    ],
+    features: ['Everything open for 30 days'],
     locked: [],
   },
   grade7_termly: {
@@ -147,9 +134,8 @@ export const PLANS = {
     badge: '🎯',
     features: [
       'Everything in Monthly',
-      'Locks in the full 90-day exam run-up',
+      '90 days for one payment',
       'Save K25 vs paying every month',
-      'Priority WhatsApp support',
     ],
     locked: [],
   },
@@ -166,9 +152,8 @@ export const PLANS = {
     badge: '📕',
     features: [
       'All Grade 12 ECZ subjects',
-      'Past papers with full solutions',
+      'Past papers',
       'Topic-by-topic revision notes',
-      'Exam strategy + mark-scheme tips',
     ],
     locked: [],
   },
@@ -184,7 +169,7 @@ export const PLANS = {
     badge: '🌟',
     features: [
       'Every grade, every subject',
-      'All past papers + solutions',
+      'All past papers',
       'All practice quizzes',
       'Best for families & tutors',
     ],

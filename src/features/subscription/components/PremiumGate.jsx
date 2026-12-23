@@ -8,7 +8,7 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 
 // Friendly names for the locked-feature modal so the heading reads
-// "Exam mode is part of ZedExams Pro" rather than "This feature is…".
+// "Exam mode is part of Premium" rather than "This feature is…".
 const FEATURE_LABELS = {
   examMode: 'Exam mode',
   weaknessAnalysis: 'Weakness analysis',
@@ -25,7 +25,7 @@ export default function PremiumGate({ feature, children }) {
   if (allowed) return children
 
   // Open the shared, audience-aware locked-feature modal ("This feature is
-  // part of ZedExams Pro. Upgrade to continue.") instead of a bare checkout.
+  // part of Premium.") instead of a bare checkout.
   function openLock() {
     lockedFeature.show({ feature: FEATURE_LABELS[feature] })
   }
@@ -36,7 +36,7 @@ export default function PremiumGate({ feature, children }) {
       <div className="absolute inset-0 flex items-center justify-center theme-card/80 backdrop-blur-[1px] rounded-2xl">
         <div className="text-center px-4">
           <Icon as={Lock} size="lg" className="mx-auto mb-1 theme-text-muted" />
-          <p className="font-black theme-text text-sm">ZedExams Pro</p>
+          <p className="font-black theme-text text-sm">Premium</p>
           <p className="theme-accent-text font-bold text-xs underline mt-0.5">Upgrade to unlock</p>
         </div>
       </div>
@@ -99,7 +99,7 @@ export function UpgradeBanner({ onUpgradeClick }) {
     <div className="theme-card border-2 theme-border rounded-2xl p-4 flex items-center justify-between gap-3 shadow-elev-sm">
       <div>
         <p className="font-black theme-text text-base">Unlock Full Access</p>
-        <p className="theme-text-muted text-xs mt-0.5">All quizzes · Exam mode · Weakness analysis</p>
+        <p className="theme-text-muted text-xs mt-0.5">Whole notes · All past paper questions · Exam mode</p>
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         <Button variant="primary" size="sm" onClick={onUpgradeClick}>

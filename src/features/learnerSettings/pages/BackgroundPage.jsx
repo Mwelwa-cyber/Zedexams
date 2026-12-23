@@ -27,7 +27,7 @@ export default function BackgroundPage() {
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Settings" onClick={goUp} />
-        <div className="lhx-back-title zs-bg-safe">Background</div>
+        <h1 className="lhx-back-title zs-bg-safe">Background</h1>
       </div>
 
       <div className="lhx-av-card zs-bgp">

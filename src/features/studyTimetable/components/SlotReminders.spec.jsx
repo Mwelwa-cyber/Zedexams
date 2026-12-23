@@ -14,11 +14,17 @@ const auth = { value: LEARNER_AUTH }
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => auth.value,
 }))
+let slotTopic = ''
 vi.mock('../lib/studyTimetableService', () => ({
   loadStudyTimetable: () => Promise.resolve({
-    slots: [{ id: 's1', subject: 'mathematics', topic: '', start: 960, len: 45, days: [0, 3] }],
+    slots: [{ id: 's1', subject: 'mathematics', topic: slotTopic, start: 960, len: 45, days: [0, 3] }],
     busy: [],
   }),
+}))
+const readNotes = vi.fn(() => Promise.resolve([{ id: 'n1', title: '2.1 Decimals', subject: 'Mathematics' }]))
+vi.mock('../../../utils/topicQuizCatalog.js', () => ({
+  getTopicCatalog: () => Promise.resolve({ grades: [] }),
+  getGradeNoteTitles: () => readNotes(),
 }))
 
 const runtime = { native: true, plugin: null }
@@ -145,5 +151,28 @@ describe('SlotReminders › app start-up', () => {
     auth.value = { currentUser: { uid: 't1' }, userProfile: { role: 'teacher' }, isLearner: false, authReady: true, loading: false }
     mount()
     await waitFor(() => expect(runtime.plugin.clearReminders).toHaveBeenCalled())
+  })
+})
+
+describe('SlotReminders › the card', () => {
+  const atFour = async (topic) => {
+    slotTopic = topic
+    runtime.native = false
+    vi.setSystemTime(new Date('2026-12-17T16:01:00+02:00'))
+    try {
+      mount()
+      return await screen.findByRole('link', { name: 'Open' })
+    } finally { vi.setSystemTime(new Date('2026-12-17T10:00:00+02:00')); slotTopic = '' }
+  }
+
+  it('opens the subject for a slot with no topic, and reads no topics for it', async () => {
+    readNotes.mockClear()
+    expect(await atFour('')).toHaveAttribute('href', '/subjects/mathematics')
+    expect(readNotes).not.toHaveBeenCalled()
+  })
+
+  it('opens the topic when it has a note', async () => {
+    await atFour('Unit 2: Decimals')
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/study-topic?subject=mathematics&topic=decimals'))
   })
 })

@@ -7,9 +7,10 @@
 // reads its truth from here so the wording and the gating never drift.
 //
 // Dependency-light on purpose (inlines the super-admin role check, imports
-// only the dependency-free teacherPlans mirror) so the repo-root node test
+// only dependency-free siblings) so the repo-root node test
 // suite can `import` it directly — same pattern as src/engines/payment-engine/teacherPlans.js.
 
+import { LEARNER_BENEFITS } from './learnerBenefits.js'
 import { resolveTeacherPlan, normalizeTeacherPlan, PLAN_LABELS } from './teacherPlans.js'
 
 export const SUB_STATUS = {
@@ -27,13 +28,7 @@ export const AUDIENCE = {
 // What each audience unlocks on Pro. Phrased as benefits, never as "you must
 // pay". Surfaces read these so learner vs teacher copy stays distinct.
 export const PRO_BENEFITS = {
-  learner: [
-    'Full quizzes and timed tests',
-    'Every past paper with worked solutions',
-    'Results history and progress tracking',
-    'All notes and interactive lessons',
-    'Weakness analysis and exam mode',
-  ],
+  learner: LEARNER_BENEFITS,
   teacher: [
     'AI lesson plans and schemes of work',
     'Assessment and exam paper creation',
@@ -45,7 +40,7 @@ export const PRO_BENEFITS = {
 
 // One-line summary of what's locked, used in compact banners / modals.
 export const LOCKED_TAGLINE = {
-  learner: 'Full quizzes, past papers, results, notes and lessons',
+  learner: 'Whole notes, every past paper question, exam mode and all the games',
   teacher: 'AI lesson plans, schemes, assessments, downloads and more',
 }
 
@@ -190,7 +185,7 @@ export function resolveSubscriptionStatus(profile, opts = {}) {
   const shouldRemind = isFree || isExpired
 
   const planLabel = isPro
-    ? (audience === AUDIENCE.TEACHER ? (PLAN_LABELS[planType] || 'Pro') : 'Pro')
+    ? (audience === AUDIENCE.TEACHER ? (PLAN_LABELS[planType] || 'Pro') : 'Premium')
     : isTrial ? 'Trial'
     : isExpired ? 'Expired'
     : 'Free'
@@ -221,22 +216,22 @@ export function reminderCopy(status, audience) {
       tone: 'expired',
       badge: 'Expired Subscription',
       emoji: '⏳',
-      title: 'Your ZedExams Pro has ended',
+      title: isTeacher ? 'Your ZedExams Pro has ended' : 'Your Premium has ended',
       body: isTeacher
         ? 'Renew to keep your AI lesson plans, schemes of work, assessments and downloads.'
-        : 'Renew to keep full quizzes, past papers, results tracking, notes and lessons.',
-      cta: 'Renew Pro',
+        : 'Renew to open whole notes, every past paper question and exam mode again.',
+      cta: isTeacher ? 'Renew Pro' : 'Renew Premium',
     }
   }
   return {
     tone: 'free',
     badge: 'Free Plan',
     emoji: '✨',
-    title: isTeacher ? 'Unlock the full teacher toolkit' : 'Unlock everything with Pro',
+    title: isTeacher ? 'Unlock the full teacher toolkit' : 'Open everything with Premium',
     body: isTeacher
       ? 'This is part of ZedExams Pro — AI lesson plans, schemes, assessments, downloads and premium library content.'
-      : 'This is part of ZedExams Pro — full quizzes, past papers, results, progress tracking, notes and lessons.',
-    cta: 'Upgrade to Pro',
+      : 'This is part of Premium: whole notes, every past paper question, exam mode and all the games.',
+    cta: isTeacher ? 'Upgrade to Pro' : 'Upgrade to Premium',
   }
 }
 

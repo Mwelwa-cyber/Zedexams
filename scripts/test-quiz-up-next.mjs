@@ -85,7 +85,8 @@ test('note and topic quiz are both offered when both exist', () => {
   const up = buildUpNext({ ...base, notes, catalog })
   assert.equal(up.topic, 'Fractions')
   assert.equal(up.note.id, 'n1')
-  assert.equal(up.quiz.path, '/topics/7/mathematics/fractions')
+  // Take a quiz, not /topics: it saves the score, so the topic can improve.
+  assert.equal(up.quiz.path, '/take-quiz?subject=mathematics&topic=fractions')
 })
 
 test('either one alone is enough', () => {
@@ -102,7 +103,19 @@ test('nothing specific to offer means no card at all', () => {
 test('a topic quiz locked for a free learner is not offered', () => {
   const only = { topicScores: { Angles: { correct: 0, total: 3 } }, grade: 7, subjects: ['Mathematics'] }
   assert.equal(buildUpNext({ ...only, notes: [], catalog }), null)
-  assert.equal(buildUpNext({ ...only, notes: [], catalog, unlocked: true }).quiz.path, '/topics/7/mathematics/angles')
+  assert.equal(buildUpNext({ ...only, notes: [], catalog, unlocked: true }).quiz.path, '/take-quiz?subject=mathematics&topic=angles')
+})
+
+test('a topic named with its section number finds the note and the quiz', () => {
+  const up = buildUpNext({
+    ...base,
+    topicScores: { '1.4 Fractions': { correct: 1, total: 4 } },
+    notes: [{ id: 'n9', title: 'Fractions', noteFormat: 'study' }],
+    catalog,
+  })
+  assert.equal(up.note.id, 'n9')
+  assert.equal(up.quiz.path, '/take-quiz?subject=mathematics&topic=fractions')
+  assert.equal(findTopicNote([{ id: 'n8', title: '1.4 Fractions', noteFormat: 'study' }], 'fractions').id, 'n8')
 })
 
 test('another grade or subject in the catalog is not offered', () => {

@@ -164,6 +164,12 @@ export function carryOnPaper(recentIds, papers) {
   return null
 }
 
+/** Milliseconds from a Firestore Timestamp or a number; 0 when unknown. */
+function toMs(v) {
+  if (typeof v?.toMillis === 'function') return Number(v.toMillis()) || 0
+  return Number.isFinite(v) ? v : 0
+}
+
 /**
  * The learner's own record on each paper, from three reads the Papers list
  * makes once (2026-12, the Z-Study mockup's pills):
@@ -175,8 +181,9 @@ export function carryOnPaper(recentIds, papers) {
  *              in_progress); one past its `expiresAtMs` is over, not live,
  *              and a practice attempt is counted through its cursor instead
  *
- * Returns plain maps keyed by paper id: `best` (highest percent) and `progress`
- * (the question to carry on from). Both paths read "carry on from" the same
+ * Returns plain maps keyed by paper id: `best` (highest percent), `progress`
+ * (the question to carry on from) and `practised` (a practice run finished to
+ * its end, as `{ answered, at }`). Both paths read "carry on from" the same
  * way: the question after the ones already answered. Bad rows are skipped
  * rather than thrown on, because a pill is a hint, never a reason to break the
  * list.
@@ -195,8 +202,13 @@ export function summarizeMyPapers({ submitted = [], practice = [], live = [] } =
     if (!id || !Number.isFinite(n) || n < 1) return
     if (progress[id] === undefined || n > progress[id]) progress[id] = Math.floor(n)
   }
+  const practised = {}
   for (const p of Array.isArray(practice) ? practice : []) {
-    if (p?.finished === true) continue
+    if (p?.finished === true) {
+      const n = p?.answered && typeof p.answered === 'object' ? Object.keys(p.answered).length : 0
+      if (p.paperId && n > 0) practised[p.paperId] = { answered: n, at: toMs(p.updatedAt) }
+      continue
+    }
     const answered = p?.answered && typeof p.answered === 'object' ? Object.keys(p.answered).length : 0
     if (answered === 0) continue
     note(p?.paperId, answered + 1)
@@ -209,7 +221,7 @@ export function summarizeMyPapers({ submitted = [], practice = [], live = [] } =
     const answered = a?.answers && typeof a.answers === 'object' ? Object.keys(a.answers).length : 0
     note(a?.paperId, answered + 1)
   }
-  return { best, progress }
+  return { best, progress, practised }
 }
 
 /**

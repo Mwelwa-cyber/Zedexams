@@ -15,8 +15,8 @@ import { useOfflineContent } from '../../../offline/useOfflineContent.js'
 import { getNote } from '../lib/firestore'
 import { serializeNoteForCache } from '../lib/noteCache'
 
-// Exported so the Save-for-offline pin action caches the exact same normalised
-// shape the reader consumes.
+// Exported so the Save-for-offline pin action (lib/saveNoteOffline) caches the
+// exact same normalised shape the reader consumes.
 export async function fetchNoteForCache(id) {
   try {
     return serializeNoteForCache(await getNote(id))

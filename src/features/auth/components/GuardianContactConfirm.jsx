@@ -30,6 +30,7 @@ export default function GuardianContactConfirm({
   onSend,
   onChange,
   onNoContact,
+  onLater,
 }) {
   const isWhatsApp = channel === 'whatsapp'
 
@@ -40,8 +41,8 @@ export default function GuardianContactConfirm({
           Check this is right
         </h2>
         <p className="text-[13px] text-[#6B6560] mt-1 leading-[1.55]">
-          If one number is wrong, your grown-up won&apos;t get the message and your
-          account stays locked.
+          If one {isWhatsApp ? 'number' : 'letter'} is wrong, your grown-up won&apos;t get
+          the message. You can still learn while you wait.
         </p>
       </div>
 
@@ -76,11 +77,11 @@ export default function GuardianContactConfirm({
       </div>
 
       {error && (
-        <p role="alert" className="text-red-600 text-[11.5px]">{error}</p>
+        <p role="alert" className="text-red-600 text-[13px] leading-[1.5]">{error}</p>
       )}
 
       <Button type="button" variant="primary" size="lg" fullWidth disabled={busy} onClick={onSend}>
-        {busy ? 'Sending…' : isWhatsApp ? 'Yes, send it' : 'Yes, send it'}
+        {busy ? 'Sending…' : error ? 'Try again' : 'Yes, send it'}
       </Button>
 
       <button
@@ -91,6 +92,19 @@ export default function GuardianContactConfirm({
       >
         ← Change the {isWhatsApp ? 'number' : 'address'}
       </button>
+
+      {/* A failed send must not hold the child here: the account exists and
+          the message can be sent later from Settings › Guardian. */}
+      {error && onLater && (
+        <button
+          type="button"
+          onClick={onLater}
+          disabled={busy}
+          className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#1A1F2E] font-bold py-2.5 text-[13.5px] disabled:opacity-60"
+        >
+          Carry on, I&apos;ll send it later
+        </button>
+      )}
 
       {/* Never a dead end: a child with no grown-up to name reaches a person,
           not a locked screen. */}

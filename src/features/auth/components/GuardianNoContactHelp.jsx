@@ -32,7 +32,9 @@ const ContactDialog = lazy(() => import('../../marketing').then((m) => ({ defaul
 const SUPPORT_EMAIL = 'support@zedexams.com'
 const SUPPORT_WHATSAPP_HREF = 'https://wa.me/260977740465'
 
-export default function GuardianNoContactHelp({ onBack, onKeepLearning }) {
+export default function GuardianNoContactHelp({
+  onBack, onKeepLearning, keepLearningLabel = 'Keep learning for now',
+}) {
   const [contactOpen, setContactOpen] = useState(false)
 
   return (
@@ -77,7 +79,7 @@ export default function GuardianNoContactHelp({ onBack, onKeepLearning }) {
       </a>
 
       <Button type="button" variant="primary" size="lg" fullWidth onClick={onKeepLearning}>
-        Keep learning for now
+        {keepLearningLabel}
       </Button>
 
       <button

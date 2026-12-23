@@ -162,21 +162,14 @@
    near-black smear under a dark card. */
 .quiz-proto .quiz-card-shadow { box-shadow: var(--shadow-sm); }
 
-/* ── The two celebration toasts ───────────────────────────────────
- * "Correct! 🎉" and "Keep going!" — the banner that flashes over the
- * page after an answer. They were `bg-green-500` and `bg-orange-400`
- * under white text, which measure 2.28:1 and 2.26:1: the one moment the
- * app speaks directly to the child, printed in the least readable ink on
- * the screen.
- *
- * Fixed values rather than `--success-fg` / `--danger-fg`, and that is
- * the point of them existing at all: those tokens are INKS and go LIGHT
- * in Night (`#7bd9a3`), which is right for words on a dark card and
- * wrong for a ground carrying white text. A filled banner needs a dark
- * ground in both looks — the same reason `--lhx-green-btn` is separate
- * from `--lhx-green-dark` in learnerTheme.css. */
-.quiz-proto .quiz-toast-correct { background: #0e7a3e; color: #fff; }
-.quiz-proto .quiz-toast-wrong   { background: #b8441f; color: #fff; }
+/* ── What the quiz says after a checked answer (AnswerFeedback) ────
+ * The character sits beside the words, never over the choices. The scroll
+ * margins keep the box clear of the fixed bars when it is brought into view. */
+.quiz-proto .quiz-feedback { scroll-margin-top: 84px; scroll-margin-bottom: 170px; }
+.quiz-proto .quiz-feedback-char { float: left; width: 72px; height: 72px; margin: -4px 10px 2px -4px; }
+.quiz-proto .quiz-feedback::after { content: ''; display: block; clear: both; }
+.quiz-proto .quiz-feedback .rich-option { display: inline; }
+.quiz-proto .quiz-feedback .rich-option p { display: inline; margin: 0; }
 
 /* A question the learner flagged to come back to. Its own class because
    "flagged" is neither the accent nor a verdict — it is a bookmark, and

@@ -3,8 +3,10 @@
  * what needs a DOM: the week is drawn from what was saved, a new slot is
  * saved as the four stored fields and nothing else, the form opens inside the
  * day that was tapped, the time picker jumps straight to an hour, the page
- * opens on today, a clash is named before saving, a failed save puts the
- * timetable back and says so, and the Reminders switches say only what they
+ * opens on today, a new slot starts on a free time, a clash is named before
+ * saving, a repeating slot asks which days to delete and can be undone, the
+ * save strip is true with no internet, a failed save puts the timetable back
+ * and can be tried again, "Study" opens the topic when it has a note, and the Reminders switches say only what they
  * can do and ask for notification permission only when turned on.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -24,6 +26,12 @@ vi.mock('../lib/studyTimetableService', () => ({
   saveStudyTimetable: (...a) => save(...a),
 }))
 
+const topics = vi.fn()
+vi.mock('../../../utils/topicQuizCatalog.js', () => ({
+  getTopicCatalog: () => Promise.resolve({ grades: [] }),
+  getGradeNoteTitles: () => topics(),
+}))
+
 import StudyTimetablePage from './StudyTimetablePage'
 
 // Thursday 17 December 2026, 15:00 in Lusaka.
@@ -40,6 +48,8 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   save.mockReset()
   save.mockResolvedValue(undefined)
+  topics.mockReset()
+  topics.mockResolvedValue([])
   stored = {
     slots: [{ id: 's1', subject: 'mathematics', topic: 'Unit 1: Fractions', start: 960, len: 45, days: [0, 3] }],
     busy: [{ id: 'b1', kind: 'chores', start: 1140, end: 1200, days: [3] }],
@@ -88,7 +98,77 @@ describe('StudyTimetablePage', () => {
     mount()
     const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
     fireEvent.click(within(today).getByRole('button', { name: '+ Add slot' }))
+    // Starts after the Maths slot and its break, on a subject not used yet.
+    expect(screen.getByRole('combobox', { name: 'Start time hour' })).toHaveValue('17')
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Start time hour' }), { target: { value: '16' } })
     expect(screen.getByRole('alert')).toHaveTextContent('This runs into another study slot on Thursday (16:00 to 16:45).')
+  })
+
+  const deleteToday = async () => {
+    const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
+    fireEvent.click(within(today).getByRole('button', { name: /^Edit Unit 1: Fractions/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete slot' }))
+  }
+  const inDay = (name) => within(screen.getByRole('region', { name })).queryByText('Unit 1: Fractions')
+
+  it('asks which days before deleting a slot that repeats, and can undo', async () => {
+    mount()
+    await deleteToday()
+    expect(save).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Only Thursday' }))
+    expect(save.mock.calls[0][1].slots).toMatchObject([{ id: 's1', days: [0] }])
+    expect(inDay('Today, Thursday 17 Dec')).toBeNull()
+    expect(inDay('Monday 14 Dec')).toBeInTheDocument()
+    expect(await screen.findByText('Slot deleted')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(save.mock.calls[1][1].slots).toMatchObject([{ id: 's1', days: [0, 3] }])
+    expect(inDay('Today, Thursday 17 Dec')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('deletes a repeating slot from every day only when told to, and keeps it on Keep it', async () => {
+    mount()
+    await deleteToday()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(save).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete slot' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Every day it repeats (Mon, Thu)' }))
+    expect(save.mock.calls[0][1].slots).toEqual([])
+  })
+
+  it('a slot on one day goes at once, with Undo', async () => {
+    stored.slots[0].days = [3]
+    mount()
+    await deleteToday()
+    expect(save.mock.calls[0][1].slots).toEqual([])
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  })
+
+  it('with no internet says the change is on this phone, not "Saving…" for ever', async () => {
+    const onLine = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+    save.mockReturnValue(new Promise(() => {})) // Firestore waits for the server
+    try {
+      mount()
+      fireEvent.click(await screen.findByRole('button', { name: '+ Add busy time' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add busy time' }))
+      expect(screen.getByText('Saved on this phone. It will sync when you are online.')).toBeInTheDocument()
+    } finally { onLine.mockRestore() }
+  })
+
+  it('opens the slot\u2019s topic when it has a note, else its subject', async () => {
+    stored.slots.push({ id: 's2', subject: 'mathematics', topic: 'Unit 2: Decimals', start: 1050, len: 45, days: [3] })
+    topics.mockResolvedValue([{ id: 'n1', title: '2.1 Decimals', subject: 'Mathematics' }])
+    mount()
+    const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
+    const links = () => within(today).getAllByRole('link', { name: 'Study ›' }).map((a) => a.getAttribute('href'))
+    await waitFor(() => expect(links()).toEqual(['/subjects/mathematics', '/study-topic?subject=mathematics&topic=decimals']))
+    // And the form offers the topics that open, by the name Study a topic uses.
+    fireEvent.click(within(today).getByRole('button', { name: /^Edit Unit 2: Decimals/ }))
+    const ready = screen.getByRole('group', { name: 'Notes ready to study' })
+    expect(within(ready).getByRole('option', { name: 'Decimals' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Topic' })).toHaveValue('Unit 2: Decimals')
   })
 
   it('puts the timetable back and says so when a save fails', async () => {
@@ -97,8 +177,14 @@ describe('StudyTimetablePage', () => {
     const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
     fireEvent.click(within(today).getByRole('button', { name: /^Edit Unit 1: Fractions/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete slot' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Only Thursday' }))
     expect(await screen.findByText(/could not be saved/)).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Today, Thursday 17 Dec' })).getByText('Unit 1: Fractions')).toBeInTheDocument()
+    // It stays until tried again (or closed), and trying again saves the same change.
+    save.mockResolvedValue(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(save.mock.calls[1][1]).toEqual(save.mock.calls[0][1])
+    expect(await screen.findByText('Slot deleted')).toBeInTheDocument()
   })
 
   it('adds a busy time from the fixed list', async () => {

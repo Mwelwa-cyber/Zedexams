@@ -217,7 +217,8 @@ function LearnerSettingsInner({ bare = false, forceSection = null }) {
           {/* Route-mounted panels have no `?section=` to strip, so closeDetail
               would leave the child exactly where they are. Navigate instead. */}
           <LearnerBackButton label="Back to Settings" onClick={() => (forceSection ? navigate('/settings') : closeDetail())} />
-          <div className="lhx-back-title">{activeSection?.label || 'Settings'}</div>
+          {/* The page's one heading; learnerSettings.css hides the panel's own. */}
+          <h1 className="lhx-back-title">{activeSection?.label || 'Settings'}</h1>
         </div>
         <Suspense fallback={<PageLoader />}>
           {ActivePanel && (

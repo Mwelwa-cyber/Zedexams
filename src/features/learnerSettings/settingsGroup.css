@@ -1,0 +1,5 @@
+/* SettingsGroup: see components/SettingsGroup.jsx. The label, card and row
+   styles are the shared .lhx-set-* ones in learnerTheme.css; only the space
+   around them is set here. */
+.lhx .lhx-set-sec > .lhx-set-head { margin: 0 4px 8px; }
+.lhx .lhx-set-sec > .lhx-set-group { margin-bottom: 0; }

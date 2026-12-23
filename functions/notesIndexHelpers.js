@@ -35,6 +35,87 @@ function hasReadableContent(doc) {
   }
 }
 
+// ── What the Notes hub shows about a reader note ─────────────────────────
+//
+// The hub used to download every note in full to work these out. They mirror
+// src/features/notes/reader/readerCore.js (isReaderNote, readerMeta,
+// reviseMinutes, noteSearchWords) and src/features/notes/lib/hubNote.js, which
+// this package cannot import. notesIndex.test.js runs both over the Grade 7
+// notes and over one block of every type.
+
+const READER_BLOCK_TYPES = new Set([
+  "keypoints", "glossary", "practice", "sectioncheck", "labeldiagram",
+  "tapexplore", "flow", "startend", "fractionbars", "guesssteps", "tryit",
+  "proportionlab", "viewslab", "calclab", "handson", "circuitlab",
+]);
+const TASK_BLOCK_TYPES = new Set([
+  "practice", "sectioncheck", "labeldiagram", "quickcheck", "fractionbars", "guesssteps",
+  "tryit", "proportionlab", "viewslab", "calclab", "handson", "circuitlab",
+]);
+const NOT_IN_REVISE = new Set(["quiz", "practice", "sectioncheck", "tryit"]);
+const NOTE_PICTURE = /\/notes\/[^/]+\.(?:png|jpe?g|webp|gif)$/i;
+
+const list = (v) => (Array.isArray(v) ? v : []);
+
+function wordCount(block) {
+  let n = 0;
+  for (const t of [block.text, block.q, block.caption, ...list(block.items), ...list(block.lines)]) {
+    if (typeof t === "string") n += t.split(/\s+/).filter(Boolean).length;
+  }
+  return n;
+}
+
+/** The different words in the headings, key points and key ideas. */
+function searchWords(blocks) {
+  const parts = [];
+  for (const b of blocks) {
+    if (b.type === "heading" || b.type === "keyidea") parts.push(b.text);
+    else if (b.type === "keypoints") parts.push(...list(b.items));
+  }
+  const words = parts.filter((p) => typeof p === "string").join(" ").toLowerCase()
+      .replace(/[[\]*]/g, "").split(/[^\p{L}\p{N}'’-]+/u);
+  return [...new Set(words)].filter((w) => w.length > 2).join(" ");
+}
+
+function pictureCount(blocks) {
+  const seen = new Set();
+  const walk = (v) => {
+    if (typeof v === "string") {
+      if (NOTE_PICTURE.test(v)) seen.add(v);
+    } else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(blocks);
+  return seen.size;
+}
+
+/** `{reader: false}`, or the hub's facts about a reader-format study note. */
+function hubFields(data) {
+  const blocks = list(data.blocks).filter(Boolean);
+  if (data.noteFormat !== "study" || !blocks.some((b) => READER_BLOCK_TYPES.has(b.type))) {
+    return {reader: false};
+  }
+  let words = 0;
+  let reviseWords = 0;
+  let tasks = 0;
+  const quizIds = new Set();
+  for (const b of blocks) {
+    const n = wordCount(b);
+    words += n;
+    if (!NOT_IN_REVISE.has(b.type)) reviseWords += n;
+    if (TASK_BLOCK_TYPES.has(b.type)) tasks += 1;
+    if (b.type === "quiz" && typeof b.quizId === "string" && b.quizId) quizIds.add(b.quizId);
+  }
+  return {
+    reader: true,
+    minutes: Math.max(1, Math.round(words / 180 + tasks * 0.5)),
+    reviseMinutes: Math.max(1, Math.round(reviseWords / 180)),
+    quizIds: [...quizIds],
+    pictures: pictureCount(blocks),
+    seedKey: text(data.seedKey),
+    words: searchWords(blocks),
+  };
+}
+
 /** One note (or slide lesson) as the list holds it: never its content. */
 function lightNote(id, data) {
   return {
@@ -47,6 +128,7 @@ function lightNote(id, data) {
     noteFormat: text(data.noteFormat),
     hasContent: hasReadableContent(data),
     slideCount: Array.isArray(data.slides) ? data.slides.length : 0,
+    ...hubFields(data),
   };
 }
 
@@ -60,8 +142,8 @@ function listedGrade(data) {
 
 /**
  * Which grades' lists a write changes. Empty for the common writes that change
- * none: a draft being typed, or a published note's body edited while its title
- * and place stay the same.
+ * none: a draft being typed, or a published note's body edited while everything
+ * the list says about it stays the same.
  */
 function gradesToRebuild(before, after) {
   const was = listedGrade(before);

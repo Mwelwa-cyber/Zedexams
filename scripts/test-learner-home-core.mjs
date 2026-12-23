@@ -32,6 +32,10 @@ import {
 } from '../src/features/learnerHome/lib/learnerHomeCore.js'
 // Namespace import so a retired export can be asserted absent by name.
 import * as core from '../src/features/learnerHome/lib/learnerHomeCore.js'
+import { isMarkedExam, paperAttemptResults } from '../src/features/learnerHome/lib/paperResultsCore.js'
+// The originals two small copies are held to.
+import { FREE_NOTE_SECTIONS } from '../src/features/notes/lib/notePreview.js'
+import { countsForHistory } from '../src/features/papers/quiz/lib/attemptHistory.js'
 
 let passed = 0
 function test(name, fn) {
@@ -641,10 +645,28 @@ test('countThisWeek counts only rows dated within the last 7 days', () => {
     assert.equal(plan.done, 1)
     assert.equal(plan.allDone, false)
     assert.deepEqual(plan.items, [
-      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, to: '/study-plan' },
-      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', to: '/notes/n-Ratio' },
-      { kind: 'read', title: 'Forces', subjectLabel: 'Integrated Science', to: '/notes/n-Forces' },
+      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, term: null, to: '/take-quiz?subject=english&topic=tenses' },
+      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', term: 3, to: '/notes/n-Ratio' },
+      { kind: 'read', title: 'Forces', subjectLabel: 'Integrated Science', term: 3, to: '/notes/n-Forces' },
     ])
+  })
+
+  test('a weak topic carries its own term and its own quiz link, not the card’s', () => {
+    const plan = buildHolidayRevision({
+      calendar: holiday, term: 3, subjects: [],
+      weakTopics: [{ ...weak[0], term: 1, practice: { path: '/take-quiz?subject=english&topic=tenses-1' } }],
+    })
+    assert.equal(plan.items[0].term, 1)
+    assert.equal(plan.items[0].to, '/take-quiz?subject=english&topic=tenses-1')
+  })
+
+  test('a learner who has not started gets no revision list', () => {
+    assert.equal(buildHolidayRevision({ calendar: holiday, term: 3, subjects, weakTopics: [], hasHistory: false }), null)
+  })
+
+  test('a note read as far as a free plan opens is not offered again', () => {
+    const plan = buildHolidayRevision({ calendar: holiday, term: 3, subjects, weakTopics: [], skipNoteIds: new Set(['n-Ratio']) })
+    assert.ok(!plan.items.some((i) => i.to === '/notes/n-Ratio'))
   })
 
   test('one subject only: the list still fills to three, in order', () => {
@@ -703,6 +725,72 @@ test('a topic answered in quizzes that store the subject differently is one topi
   assert.equal(all[0].subject, 'Social Studies')
   assert.equal(all[0].total, 8)
   assert.equal(core.extractWeakTopics(results).length, 1)
+})
+
+// ── Free part of a note ─────────────────────────────────────────────
+test('freePartDone: a free learner who reached the last open section', () => {
+  assert.equal(core.FREE_NOTE_SECTIONS, FREE_NOTE_SECTIONS)
+  assert.equal(core.freePartDone({ step: 2, maxStep: 7 }), true)
+  assert.equal(core.freePartDone({ previewDone: true }), true)
+  assert.equal(core.freePartDone({ step: 1, maxStep: 7 }), false)
+  // A note the free plan opens whole is finished by finishing it.
+  assert.equal(core.freePartDone({ step: 2, maxStep: 2 }), false)
+  assert.equal(core.freePartDone({ step: 7, maxStep: 7, status: 'completed' }), false)
+  assert.equal(core.freePartDone(null), false)
+})
+
+test('a note whose free part is done is not the one to continue or start', () => {
+  const candidates = [
+    { kind: 'note', id: 'a', status: 'active', title: 'A', grade: '7', percent: 30, openedAt: 2, freePartDone: true },
+    { kind: 'note', id: 'b', status: 'active', title: 'B', grade: '7', percent: 10, openedAt: 1 },
+  ]
+  assert.equal(pickLearningResume(candidates, { grade: '7', now: 10 })?.id, 'b')
+  const topic = (id) => ({ title: id, state: 'available', noteTarget: { id, title: id, noteFormat: 'rich' } })
+  const subjects = [{ id: 'english', label: 'English', topics: [topic('n1'), topic('n2')] }]
+  assert.equal(core.pickStartHere(subjects)?.id, 'n1')
+  assert.equal(core.pickStartHere(subjects, { skipNoteIds: new Set(['n1']) })?.id, 'n2')
+})
+
+// ── Topic scores ────────────────────────────────────────────────────
+test('one topic is one row, with or without its section number', () => {
+  const weak = extractWeakTopics([
+    { subject: 'Integrated Science', topicScores: { '3.2 The Digestive System': { correct: 2, total: 8 } }, completedAt: 2 },
+    { subject: 'science', topicScores: { 'The Digestive System': { correct: 1, total: 4 } }, completedAt: 1 },
+  ])
+  assert.equal(weak.length, 1)
+  assert.equal(weak[0].topic, 'The Digestive System')
+  assert.equal(weak[0].total, 12)
+})
+
+test('a topic is judged on its newest questions, so getting better shows', () => {
+  const old = { subject: 'English', topicScores: { Tenses: { correct: 1, total: 20 } }, completedAt: Date.parse('2026-05-01') }
+  const recent = { subject: 'English', topicScores: { Tenses: { correct: 18, total: 20 } }, completedAt: Date.parse('2026-12-01') }
+  assert.deepEqual(extractWeakTopics([old, recent]), [])
+  assert.equal(core.topicScoreTotals([old, recent])[0].total, core.RECENT_TOPIC_QUESTIONS)
+  // Until there are enough newer questions the older ones still count.
+  const few = { ...recent, topicScores: { Tenses: { correct: 5, total: 5 } } }
+  assert.equal(core.topicScoreTotals([few, old])[0].total, 25)
+})
+
+// ── Marked past-paper exams ─────────────────────────────────────────
+test('a marked exam counts as a paper result, by the Papers list’s own rule', () => {
+  const real = [{ right: 3 }]
+  const attempts = [
+    { id: 'ok', status: 'submitted', score: { percent: 64 }, submittedAtMs: 20, paperTitle: 'Maths 2025', subject: 'Mathematics' },
+    { id: 'ok', status: 'submitted', score: { percent: 64 }, submittedAtMs: 20 }, // same attempt twice
+    { id: 'late', status: 'expired', score: { percent: 30 }, bySection: real, startedAtMs: 30 },
+    { id: 'closed', status: 'expired', score: { percent: 0 }, bySection: [] },
+    { id: 'practice', mode: 'practice', status: 'submitted', score: { percent: 90 } },
+    { id: 'live', status: 'in_progress', score: { percent: 0 } },
+    { id: 'unmarked', status: 'submitted' },
+  ]
+  for (const a of attempts) assert.equal(isMarkedExam(a), countsForHistory(a), a.id)
+  const rows = paperAttemptResults(attempts)
+  assert.deepEqual(rows.map((r) => [r.id, r.quizType, r.percentage, r.completedAt]),
+    [['late', 'past_paper', 30, 30], ['ok', 'past_paper', 64, 20]])
+  // Never offered as a quiz to open again.
+  assert.ok(rows.every((r) => r.quizId === null))
+  assert.deepEqual(paperAttemptResults(null), [])
 })
 
 console.log(`\nlearner-home-core: ${passed} tests passed`)

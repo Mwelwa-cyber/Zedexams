@@ -210,6 +210,12 @@
   --lhx-sidebar-w: 250px;
   --lhx-ease: cubic-bezier(0.22, 0.8, 0.32, 1);
 
+  /* The shared <Skeleton> and .lhx-skel both paint from these two. On <body>
+     they are mixed from the reading theme, which put brown blocks on this
+     lavender page. */
+  --skeleton-base: #dfe3f8;
+  --skeleton-hi: rgba(255, 255, 255, 0.85);
+
   background-color: var(--lhx-bg);
   color: var(--lhx-ink);
   font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -224,6 +230,8 @@
  * One token flip; component-level cases that don't invert on their own
  * are collected at the foot of the file. */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) {
+  --skeleton-base: #3a3a3d;
+  --skeleton-hi: rgba(255, 255, 255, 0.08);
   --lhx-bg: #1C1C1E;
   --lhx-card: #2A2A2C;
   --lhx-ink: #f2f2f4;
@@ -776,7 +784,7 @@
   background: rgba(255, 255, 255, 0.2);
 }
 .lhx-exam-body { flex: 1; min-width: 0; }
-.lhx-exam-label { display: block; font-size: 10.5px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
+.lhx-exam-label { display: block; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
 .lhx-exam-title { display: block; font-size: 15px; font-weight: 900; margin-top: 1px; }
 .lhx-exam-sub { display: block; font-size: 11.5px; font-weight: 800; opacity: 0.92; margin-top: 2px; }
 .lhx-exam-days {
@@ -784,7 +792,7 @@
   background: rgba(255, 255, 255, 0.22); border-radius: 15px; padding: 7px 12px;
 }
 .lhx-exam-days b { display: block; font-size: 21px; font-weight: 900; line-height: 1; }
-.lhx-exam-days span { font-size: 9.5px; font-weight: 900; letter-spacing: 0.05em; opacity: 0.92; }
+.lhx-exam-days span { font-size: 11px; font-weight: 900; letter-spacing: 0.05em; opacity: 0.92; }
 
 /* Tint chips — prototype subject-icon radial gradients. */
 .lhx-tint-purple { background: radial-gradient(circle at 30% 30%, #ded2ff, #a68bf5); color: #fff; box-shadow: 0 6px 14px rgba(166, 139, 245, 0.35); }
@@ -910,7 +918,7 @@
   border-radius: 16px; padding: 11px 4px;
 }
 .lhx-count-num { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.lhx-count-unit { font-size: 9.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.85); margin-top: 5px; }
+.lhx-count-unit { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.85); margin-top: 5px; }
 .lhx-countdown-status { font-size: 13.5px; font-weight: 800; margin-top: 10px; }
 .lhx-countdown .lhx-view-all { color: #fff; }
 .lhx-countdown .lhx-empty { color: rgba(255, 255, 255, 0.85); }
@@ -934,10 +942,10 @@
 .lhx-error { text-align: center; padding: 18px 14px; }
 .lhx-error-text { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); margin-bottom: 10px; }
 
-.lhx-skel { position: relative; overflow: hidden; background: #dfe3f8; border-radius: var(--lhx-radius-sm); }
+.lhx-skel { position: relative; overflow: hidden; background: var(--skeleton-base); border-radius: var(--lhx-radius-sm); }
 .lhx-skel::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  background: linear-gradient(90deg, transparent, var(--skeleton-hi), transparent);
   /* The learner shell keeps its own sweep COLOUR (tuned to this palette) but
    * not its own tempo. These blocks render through the shared <Skeleton>, so
    * `.zx-sk` and `.lhx-skel` both style the same ::after at equal specificity
@@ -1216,7 +1224,7 @@
 }
 .lhx-menu-title {
   padding: 6px 10px 4px;
-  font-size: 10.5px; font-weight: 900; text-transform: uppercase;
+  font-size: 11px; font-weight: 900; text-transform: uppercase;
   letter-spacing: 0.07em; color: var(--lhx-muted);
 }
 .lhx-menu-item {
@@ -1307,7 +1315,7 @@
 .lhx-topic-action.tone-green { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
 .lhx-topic-action.tone-blue { background: var(--lhx-blue-soft); color: var(--lhx-blue-deep); }
 .lhx-topic-action.tone-orange { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
-.lhx-soon-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: #eef0fc; color: var(--lhx-muted); font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+.lhx-soon-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: #eef0fc; color: var(--lhx-muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
 
 .lhx-resources { display: flex; flex-direction: column; }
 .lhx-resource-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; width: 100%; text-align: left; }
@@ -1346,6 +1354,11 @@
   background: #fff; border-radius: 50%; padding: 1px; flex-shrink: 0;
 }
 
+/* A page that returns one wrapper puts this on it: the page column's own
+   20px gap does not reach inside a plain box. */
+.lhx-stack { display: flex; flex-direction: column; gap: 20px; }
+.lhx .lhx-stack > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+
 .lhx-back-row { display: flex; align-items: center; gap: 10px; }
 .lhx-back-btn {
   width: 40px; height: 40px; border-radius: 14px; flex-shrink: 0;
@@ -1356,6 +1369,8 @@
 }
 .lhx-back-btn:active { transform: scale(0.94); }
 .lhx-back-title { font-size: 18px; font-weight: 900; }
+/* As the page's own heading it is the same size as every other page title. */
+h1.lhx-back-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
 .lhx-back-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; }
 
 /* Back button (2026-12): LearnerBackButton renders `.lhx-back-pill` — a
@@ -1397,13 +1412,13 @@
   right: -46px; top: -52px; width: 186px; height: 186px;
   border-radius: 50%; background: rgba(255, 255, 255, 0.13);
 }
-.lhx-tt-lab { font-size: 10.5px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.lhx-tt-lab { font-size: 11px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
 .lhx-tt-next { font-size: 22px; font-weight: 900; margin-top: 6px; line-height: 1.2; }
 .lhx-tt-when { font-size: 13px; font-weight: 800; opacity: 0.9; margin-top: 4px; }
 .lhx-tt-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 17px; }
 .lhx-tt-cell { background: rgba(255, 255, 255, 0.17); border-radius: 16px; padding: 11px 4px; text-align: center; }
 .lhx-tt-num { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.lhx-tt-unit { font-size: 9.5px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; margin-top: 5px; }
+.lhx-tt-unit { font-size: 11px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; opacity: 0.85; margin-top: 5px; }
 .lhx-tt-remaining { font-size: 32px; font-weight: 900; margin-top: 8px; font-variant-numeric: tabular-nums; }
 
 .lhx-tt-span {
@@ -1419,36 +1434,37 @@
 .lhx-tt-dnum {
   width: 44px; height: 44px; border-radius: 14px; flex: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx-tt-dnum .d { font-size: 17px; font-weight: 900; }
-.lhx-tt-dnum .m { font-size: 8.5px; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; margin-top: 2px; opacity: 0.75; }
+.lhx-tt-dnum .m { font-size: 11px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; margin-top: 2px; }
 .lhx-tt-dnum.is-next { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff; }
 .lhx-tt-dname { font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-tt-dmeta { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-tt-dmeta { font-size: 12px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-tt-badge {
-  margin-left: auto; font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  margin-left: auto; font-size: 11px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
   padding: 5px 10px; border-radius: 999px; background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
 }
 .lhx-tt-badge.is-done { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
 .lhx-tt-sess { display: flex; gap: 11px; padding: 13px 16px; }
 .lhx-tt-sess + .lhx-tt-sess { border-top: 1px solid var(--lhx-line); }
 .lhx-tt-time {
-  width: 60px; flex: none; font-size: 11.5px; font-weight: 900; color: var(--lhx-indigo2);
+  width: 62px; flex: none; font-size: 12px; font-weight: 900; color: var(--lhx-indigo-text);
   background: var(--lhx-indigo-soft); border-radius: 11px; padding: 8px 4px; text-align: center; line-height: 1.35;
   align-self: flex-start;
 }
 .lhx-tt-paper { font-size: 14px; font-weight: 900; line-height: 1.35; color: var(--lhx-ink); }
-.lhx-tt-pmeta { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); margin-top: 3px; }
+.lhx-tt-pmeta { font-size: 12px; font-weight: 800; color: var(--lhx-muted); margin-top: 3px; }
 .lhx-tt-alt {
   margin-top: 8px; border-left: 3px solid var(--lhx-yellow); background: #fff8e6; border-radius: 0 12px 12px 0;
-  padding: 9px 11px; font-size: 11.5px; font-weight: 800; color: #8a6a1e; line-height: 1.5;
+  padding: 9px 11px; font-size: 12px; font-weight: 800; color: #8a6a1e; line-height: 1.5;
 }
 .lhx-tt-altlist { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx-tt-altpill {
-  font-size: 10.5px; font-weight: 900; background: #fff; border-radius: 999px; padding: 5px 10px; color: #8a6a1e;
+  font-size: 12px; font-weight: 900; background: #fff; border-radius: 999px; padding: 5px 10px; color: #8a6a1e;
 }
-button.lhx-tt-altpill { cursor: pointer; }
+/* The pills that can be tapped are full tap targets; the others are labels. */
+button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-tt-altpill[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
 .lhx-tt-brief { opacity: 0.72; }
 .lhx-tt-done { opacity: 0.62; }
@@ -1469,12 +1485,13 @@ button.lhx-tt-altpill { cursor: pointer; }
 .lhx-gz-gate p { font-size: 13px; color: var(--lhx-muted); font-weight: 700; line-height: 1.5; }
 .lhx-gz-q { font-size: 23px; font-weight: 900; margin: 18px 0 14px; color: var(--lhx-ink) !important; }
 .lhx-gz-input {
+  display: block; margin: 0 auto;
   width: 130px; text-align: center; font-size: 22px; font-weight: 900; font-family: inherit;
   padding: 12px; border-radius: 16px; border: 2px solid #d7ddff;
   background: var(--lhx-purple-wash); color: var(--lhx-ink); outline: none;
 }
 .lhx-gz-wrong { color: var(--lhx-red) !important; font-size: 12.5px; font-weight: 800; margin-top: 10px; }
-.lhx-gz-go { max-width: 200px; margin: 16px auto 0; }
+.lhx-gz-go { display: flex; width: 100%; max-width: 200px; margin: 16px auto 0; }
 .lhx-gz-note { margin-top: 16px; font-size: 11.5px; }
 
 .lhx-gz-tag {
@@ -1504,7 +1521,7 @@ button.lhx-tt-altpill { cursor: pointer; }
 .lhx-gz-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .lhx-gz-mtile { background: rgba(255, 255, 255, 0.16); border-radius: 14px; padding: 9px 6px; text-align: center; }
 .lhx-gz-mtile b { display: block; font-size: 15.5px; font-weight: 900; }
-.lhx-gz-mtile span { display: block; font-size: 9px; font-weight: 800; opacity: 0.9; letter-spacing: 0.03em; }
+.lhx-gz-mtile span { display: block; font-size: 11px; font-weight: 800; line-height: 1.25; }
 
 .lhx-gz-pad { padding: 6px 15px; }
 .lhx-gz-empty { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; padding: 10px 0; }
@@ -1575,13 +1592,15 @@ button.lhx-tt-altpill { cursor: pointer; }
   content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
   background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); transition: transform 0.15s var(--lhx-ease);
 }
+/* Drawn 28px high, tapped 46px high. */
+.lhx-switch::before { content: ''; position: absolute; inset: -9px -4px; }
 .lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
 .lhx-switch[aria-checked='true']::after { transform: translateX(18px); }
 /* A guardian-locked switch reads as fixed, not as broken. */
 .lhx-switch:disabled { opacity: 0.55; cursor: not-allowed; }
 .lhx-pick {
-  display: inline-flex; align-items: center; border-radius: 999px; padding: 8px 14px;
-  font-size: 12px; font-weight: 900; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 8px 14px;
+  font-size: 12.5px; font-weight: 900; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx-pick[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
 
@@ -1674,11 +1693,16 @@ button.lhx-tt-altpill { cursor: pointer; }
   box-shadow: 0 6px 14px rgba(255, 194, 66, 0.4);
 }
 .lhx-badge-medal.is-locked { background: #e7eaf6; filter: grayscale(1); opacity: 0.55; box-shadow: none; }
-.lhx-badge-name { font-size: 10.5px; font-weight: 800; color: var(--lhx-muted); line-height: 1.2; }
+.lhx-badge-name { font-size: 11px; font-weight: 800; color: var(--lhx-muted); line-height: 1.2; }
 
 /* ── Notifications page (prototype-v6 .notif-*) ────────────────── */
 .lhx-notif-head-row { display: flex; align-items: center; justify-content: space-between; }
-.lhx-notif-mark { background: none; border: none; color: #5b63dd; font-family: inherit; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.lhx-notif-mark {
+  position: relative; background: none; border: none; color: var(--lhx-indigo-text);
+  font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer;
+}
+/* A 44px tap area around the small words. */
+.lhx-notif-mark::before { content: ''; position: absolute; inset: -13px -12px; }
 .lhx-notif-item {
   display: flex; gap: 12px; padding: 14px; cursor: pointer;
   background: var(--lhx-card); border-radius: var(--lhx-radius-lg);
@@ -1718,14 +1742,14 @@ button.lhx-tt-altpill { cursor: pointer; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gz-input { border-color: #48484b; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
 
+/* The logo's dark blue letters vanish on a dark bar: use the light copy. */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-logo, .lhx-nav-brand) img { content: url('/zedexams-logo-light.webp?v=1'); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-logo,
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-nav-brand { color: #b9c2ff; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-pill { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-terms, .lhx-seg) { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-term-tab[aria-selected='true'],
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-seg-btn[aria-selected='true'] { background: #414141; color: #f2f2f4; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-skel { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-offline { background: #33301f; color: #e6c473; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-soon-badge { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-save { background: #33301f; color: #ffce7a; }
@@ -1745,7 +1769,7 @@ button.lhx-tt-altpill { cursor: pointer; }
   margin-top: 3px;
   padding: 2px 8px;
   border-radius: 99px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -1807,7 +1831,7 @@ button.lhx-tt-altpill { cursor: pointer; }
   background: rgba(255, 255, 255, 0.18);
 }
 .lhx-lb-stat-num { font-size: 19px; font-weight: 900; line-height: 1.1; }
-.lhx-lb-stat-lab { margin-top: 2px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.5px; opacity: 0.9; }
+.lhx-lb-stat-lab { margin-top: 2px; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; opacity: 0.95; }
 
 /* The reset countdown + last week's champion. */
 .lhx-lb-strip { display: flex; gap: 10px; margin: 18px 0 16px; }
@@ -2025,7 +2049,7 @@ button.lhx-tt-altpill { cursor: pointer; }
 }
 .lhx-av-tile-img { width: 100%; max-width: 74px; aspect-ratio: 1; border-radius: 50%; display: block; }
 .lhx-av-tile span {
-  font-size: 10.5px; font-weight: 800; color: var(--lhx-muted);
+  font-size: 11px; font-weight: 800; color: var(--lhx-muted);
   line-height: 1.25; text-align: center;
 }
 .lhx-av-tile.is-on { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); }
@@ -2265,7 +2289,7 @@ button.lhx-tt-altpill { cursor: pointer; }
 
 .lhx-cal-badge {
   flex-shrink: 0; border-radius: 999px; padding: 4px 10px;
-  font-size: 10.5px; font-weight: 900; letter-spacing: 0.04em;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .lhx-cal-badge.is-now { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
@@ -2334,6 +2358,10 @@ button.lhx-tt-altpill { cursor: pointer; }
   max-width: 100%;
 }
 .lhx-term-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A small phone: two lines, not a cut date. */
+@media (max-width: 359px) {
+  .lhx-term-chip-text { white-space: normal; text-align: left; line-height: 1.25; }
+}
 .lhx-term-chip-caret { flex-shrink: 0; color: var(--lhx-faint); }
 .lhx-term-chip:active { transform: scale(0.97); }
 

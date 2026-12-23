@@ -38,7 +38,9 @@ import { useTheme } from '../../../contexts/ThemeContext'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
 import { requestPushPermission } from '../../../services/notifications/fcm'
 import useAllSounds from '../lib/useAllSounds'
-import { resolveLearnerAccess } from '../../../utils/guardianConsent'
+import { guardianRow, planRowValue } from '../lib/settingsRows'
+import SettingsGroup from '../components/SettingsGroup'
+import { CAN_CHOOSE_LANGUAGE } from '../../../i18n'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -142,10 +144,8 @@ export default function LearnerSettingsPage() {
   const notifRef = useRef(notif)
   useEffect(() => { notifRef.current = notif }, [notif])
   const [soundsOn, setSoundsOn] = useAllSounds()
-  const guardianGranted = useMemo(
-    () => resolveLearnerAccess(userProfile).reason === 'guardian-approved',
-    [userProfile],
-  )
+  const guardian = useMemo(() => guardianRow(userProfile), [userProfile])
+  const plan = useMemo(() => planRowValue(userProfile), [userProfile])
 
   const night = theme === 'midnight'
   const version = import.meta.env?.VITE_APP_VERSION || null
@@ -192,11 +192,10 @@ export default function LearnerSettingsPage() {
       <SeoHelmet title="Settings" path="/settings" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to My Profile" onClick={goUp} />
-        <div className="lhx-back-title">Settings</div>
+        <h1 className="lhx-back-title">Settings</h1>
       </div>
 
-      <div className="lhx-set-head" id="set-appearance">Appearance</div>
-      <div className="lhx-set-group">
+      <SettingsGroup id="set-appearance" title="Appearance">
         <ToggleRow
           icon="🌙" title="Night mode" desc="Easier on the eyes at night"
           checked={night} onChange={setNight}
@@ -213,10 +212,9 @@ export default function LearnerSettingsPage() {
           icon="🎨" title="Menu colour" value={menuColourName(menuColour)}
           onClick={() => navigate('/settings/menu-colour')}
         />
-      </div>
+      </SettingsGroup>
 
-      <div className="lhx-set-head" id="set-notifications">Notifications</div>
-      <div className="lhx-set-group">
+      <SettingsGroup id="set-notifications" title="Notifications">
         <ToggleRow
           icon="📲" title="Push notifications" desc="Alerts on your phone"
           checked={notif.channels.push}
@@ -243,22 +241,24 @@ export default function LearnerSettingsPage() {
           checked={notif.quietHours.enabled}
           onChange={(on) => setNotif({ quietHours: { ...notif.quietHours, enabled: on } })}
         />
-      </div>
+      </SettingsGroup>
 
-      <div className="lhx-set-head" id="set-learning">Learning</div>
-      <div className="lhx-set-group">
+      <SettingsGroup id="set-learning" title="Learning">
         <LinkRow
-          icon="📚" title="Grade, subjects & language"
+          icon="📚" title={CAN_CHOOSE_LANGUAGE ? 'Grade, subjects & language' : 'Grade & subjects'}
           onClick={() => navigate('/settings/learning')}
         />
-      </div>
+      </SettingsGroup>
 
-      <div className="lhx-set-head" id="set-account">Account</div>
-      <div className="lhx-set-group">
+      <SettingsGroup id="set-account" title="Account">
         <LinkRow
           icon="🙂" title="Name & avatar"
           value={userProfile?.displayName?.split(/\s+/)[0] || null}
           onClick={() => navigate('/settings/profile')}
+        />
+        <LinkRow
+          icon="⭐" title="My plan" value={plan}
+          onClick={() => navigate('/my-subscription')}
         />
         {/* A LinkRow, not an InfoRow. The parent app tells guardians "your
             child finds this in their app under Settings → Guardian", and
@@ -268,8 +268,8 @@ export default function LearnerSettingsPage() {
             when somebody redeems their code. */}
         <LinkRow
           icon="🛡️" title="Guardian"
-          desc={guardianGranted ? 'Verified · manages approvals' : 'Who is linked to your account'}
-          value={guardianGranted ? '✅' : null}
+          desc={guardian.desc}
+          value={guardian.value}
           onClick={() => navigate('/settings/guardian')}
         />
         <LinkRow
@@ -277,20 +277,19 @@ export default function LearnerSettingsPage() {
           onClick={() => navigate('/offline')}
         />
         <LinkRow
-          icon="📦" title="Your data" desc="Download a copy of everything"
+          icon="📦" title="Your data" desc="Download your account details"
           onClick={() => navigate('/settings/data')}
         />
-      </div>
+      </SettingsGroup>
 
-      <div className="lhx-set-head" id="set-security">Privacy &amp; safety</div>
-      <div className="lhx-set-group">
+      <SettingsGroup id="set-security" title="Privacy & safety">
         <LinkRow icon="🚩" title="Report a problem" onClick={() => navigate('/settings/help')} />
         <LinkRow icon="☎️" title="Get help" desc={CHILDLINE} onClick={() => navigate('/settings/help')} />
         <LinkRow
           icon="🗑️" title="Delete account" desc="Read what happens first" danger
           onClick={() => navigate('/settings/delete')}
         />
-      </div>
+      </SettingsGroup>
 
       <div className="lhx-set-footer">
         ZedExams{version ? ` · v${version}` : ''} · Made for Zambian learners 🇿🇲

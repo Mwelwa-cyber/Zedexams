@@ -7,12 +7,21 @@
  * shape, and hold the one thing the mock-up drew that the app must not have:
  * a clock (see scripts/test-no-game-countdown.mjs).
  */
-import { readFileSync } from 'node:fs'
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { readFileSync, readdirSync } from 'node:fs'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 
 import { MemoryRouter } from 'react-router-dom'
-import { GameTopBar, QLine, WinScreen, ZED_POSES, ZSays, gameTags } from './protoGameChrome'
+
+const learner = (guardian) => ({ role: 'learner', grade: 7, isMinor: true, guardian: { effective: guardian } })
+const mocks = vi.hoisted(() => ({ profile: null }))
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: null, userProfile: mocks.profile }),
+}))
+beforeEach(() => { mocks.profile = learner({ approved: true }) })
+
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
+import { GameTopBar, KeepInView, QLine, WinScreen, ZED_POSES, ZSays, buildSaveNote, gameTags } from './protoGameChrome'
 
 const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
 const rule = (selector) => {
@@ -66,6 +75,32 @@ describe('GameTopBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
     expect(onExit).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: /^(Mute|Unmute) game sounds$/ })).toBeInTheDocument()
+  })
+
+  it('asks before leaving once there is something to lose', () => {
+    const onExit = vi.fn()
+    render(<GameTopBar onExit={onExit} done={1} total={5} score={10} askLeave />)
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    expect(onExit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog', { name: 'Leave this game?' })).toHaveTextContent('This round will not be saved.')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
+  it('the phone\'s back button asks the same question', () => {
+    const { rerender } = render(<GameTopBar onExit={() => {}} done={0} total={5} score={0} />)
+    // Nothing answered yet: the press is left to history.
+    expect(handleBackPress()).toBe(false)
+    rerender(<GameTopBar onExit={() => {}} done={1} total={5} score={10} askLeave />)
+    let handled
+    act(() => { handled = handleBackPress() })
+    expect(handled).toBe(true)
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('has no clock: the solo games are not timed', () => {
@@ -130,6 +165,43 @@ describe('ZSays', () => {
     rerender(<ZSays tone="something-else"><p>Tap a name.</p></ZSays>)
     expect(container.querySelector('.lhx-zs')).toHaveClass('is-say')
     expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.say)
+  })
+})
+
+describe('keeping the feedback and the next question on the screen', () => {
+  // jsdom has no layout and no scrollIntoView, so the calls are recorded.
+  let calls
+  beforeEach(() => {
+    calls = []
+    Element.prototype.scrollIntoView = function scrollIntoView(how) { calls.push([this.className, how.block]) }
+  })
+  afterEach(() => { delete Element.prototype.scrollIntoView; vi.restoreAllMocks() })
+
+  it('a right or wrong bubble brings itself into view; a plain note does not', () => {
+    render(<ZSays tone="no"><p>Not quite.</p></ZSays>)
+    expect(calls).toEqual([['lhx-zs is-no', 'nearest']])
+    render(<ZSays tone="say"><p>Tap a name.</p></ZSays>)
+    render(<ZSays tone="ok" still><p>Right!</p></ZSays>)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('KeepInView moves only when its key changes', () => {
+    const { rerender } = render(<KeepInView when="" className="box">a</KeepInView>)
+    expect(calls).toEqual([])
+    rerender(<KeepInView when="q1" className="box">a</KeepInView>)
+    rerender(<KeepInView when="q1" className="box">b</KeepInView>)
+    expect(calls).toEqual([['box', 'nearest']])
+  })
+
+  it('a new question goes back to the top, and only when the top is off the screen', () => {
+    const top = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 20 })
+    const page = (n) => <div className="lhx-page"><QLine n={n}>Question</QLine></div>
+    const { rerender } = render(page(1))
+    rerender(page(2))
+    expect(calls).toEqual([])
+    top.mockReturnValue({ top: -300 })
+    rerender(page(3))
+    expect(calls).toEqual([['lhx-page', 'start']])
   })
 })
 
@@ -247,10 +319,66 @@ describe('WinScreen', () => {
     expect(screen.queryByRole('link', { name: 'See the leaderboard' })).toBeNull()
   })
 
+  it('a child waiting for approval is told how to join the leaderboard, not that they are on it', () => {
+    mocks.profile = learner({ approved: false })
+    win({ saved: true })
+    expect(points()).not.toHaveTextContent('Added to')
+    expect(points()).toHaveTextContent(/after your parent or guardian approves/)
+    expect(screen.getByRole('link', { name: 'See how' })).toHaveAttribute('href', '/settings/guardian')
+  })
+
+  it('a refused score never blames the connection of a child waiting for approval', () => {
+    const note = buildSaveNote({ signedIn: true, saveResult: { ok: false, reason: 'permission-denied', standing: 'pending' } })
+    expect(note).toMatch(/after your parent or guardian approves/)
+    expect(note).not.toMatch(/connection/)
+    expect(buildSaveNote({ signedIn: true, saveResult: { ok: false, reason: 'unavailable', standing: 'shown' } })).toMatch(/connection/)
+  })
+
+  it('a round with nothing right gets no confetti and no praise, and Play again comes first', () => {
+    const onPlayAgain = vi.fn()
+    win({ nothingRight: true, onPlayAgain, title: 'Amazing!', missed: [{ q: 'Capital of Zambia', a: 'Lusaka' }] })
+    expect(document.querySelector('.lhx-confetti')).toBeNull()
+    expect(screen.queryByText('Amazing!')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Good try. Let’s go again' })).toBeInTheDocument()
+    expect(screen.getByText('Lusaka')).toBeInTheDocument()
+    const again = screen.getByRole('button', { name: 'Play again' })
+    expect(again).toHaveClass('lhx-btn-primary')
+    fireEvent.click(again)
+    expect(onPlayAgain).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers another go, the missed answers and the notes', () => {
+    win({ onPlayAgain: () => {}, missed: [{ q: '2 + 2', a: '4' }], study: { to: '/study-topic?subject=mathematics', label: 'Study this topic' } })
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Look at these again' })).toHaveTextContent('4')
+    expect(screen.getByRole('link', { name: 'Study this topic' })).toHaveAttribute('href', '/study-topic?subject=mathematics')
+  })
+
+  it('does not send a signed-out visitor to notes they cannot open', () => {
+    mocks.profile = null
+    win({ study: { to: '/notes', label: 'Study this topic' } })
+    expect(screen.queryByRole('link', { name: 'Study this topic' })).toBeNull()
+  })
+
   it('every engine tells the end screen whether the score was saved', () => {
     for (const file of ['FractionLadderGame', 'KnowZambiaGame', 'LabelItGame', 'MeaningMatchGame', 'NumberTargetGame', 'PunctuationProGame', 'StoryTrailGame', 'WordPowerGame']) {
       const source = readFileSync(`src/features/games/components/${file}.jsx`, 'utf8')
       expect(source, file).toMatch(/<WinScreen\n\s+saved=\{/)
+      // …and where to study the topic.
+      expect(source, file).toMatch(/study=\{/)
+    }
+  })
+})
+
+describe('leaving a game', () => {
+  it('no games screen pushes /games: the way out steps back, or takes the page’s place', () => {
+    // A pushed "Back to games" is how the phone's back button walked a learner
+    // through every game they had finished (shared/utils/navHistoryCore.js).
+    const dirs = ['src/features/games/components', 'src/features/games/pages']
+    for (const dir of dirs) {
+      for (const file of readdirSync(dir).filter((f) => f.endsWith('.jsx') && !f.endsWith('.spec.jsx'))) {
+        expect(readFileSync(`${dir}/${file}`, 'utf8'), file).not.toMatch(/navigate\(['"]\/games['"]\)/)
+      }
     }
   })
 })

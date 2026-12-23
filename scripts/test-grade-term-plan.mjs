@@ -20,11 +20,45 @@ import { readFileSync } from 'node:fs'
 import {
   GRADE_TERM_PLAN, getTermPlan, planTopicsForTerm, strandLabel,
   unplacedCatalogueTopics, STRAND_LABELS, titlesMatch, bestTitleMatch,
+  SUBTOPIC_PARTS, withSubtopicParts,
 } from '../src/config/gradeTermPlan.js'
 import { TOPICS, getSubtopics, SUBJECTS } from '../src/config/curriculum.js'
 
 let passed = 0
 function test(name, fn) { fn(); passed += 1; console.log(`  ✓ ${name}`) }
+
+test('a sub-topic taught in several notes names real headings and real notes, in no term', () => {
+  const seed = JSON.parse(readFileSync(new URL('../src/features/notes/seed/grade7Seed.json', import.meta.url), 'utf8')).notes
+  for (const [grade, bySubject] of Object.entries(SUBTOPIC_PARTS)) {
+    for (const [subjectId, map] of Object.entries(bySubject)) {
+      const headings = new Set(TOPICS[subjectId][grade].flatMap((t) => getSubtopics(subjectId, grade, t)))
+      const label = SUBJECTS.find((s) => s.id === subjectId).label
+      const titles = new Set(seed.filter((n) => n.subject === label).map((n) => n.title))
+      const named = Object.values(map).flat()
+      assert.equal(new Set(named).size, named.length, 'a note is named once')
+      for (const [heading, notes] of Object.entries(map)) {
+        assert.ok(headings.has(heading), `no Grade ${grade} sub-topic "${heading}"`)
+        for (const note of notes) assert.ok(titles.has(note), `no Grade ${grade} note "${note}"`)
+      }
+    }
+  }
+})
+
+test('one note keeps the heading\u2019s own name; several become a row each, in the heading\u2019s term', () => {
+  const plan = [
+    { term: 1, title: 'Democratic Governance', strand: 's' },
+    { term: 1, title: 'Constitution', strand: 's' },
+    { term: 3, title: 'The Family', strand: 'r' },
+  ]
+  assert.deepEqual(withSubtopicParts(plan, 'social-studies', '7'), [
+    { term: 1, title: 'Democratic Governance', strand: 's', note: '1.1 What is Democracy?' },
+    { term: 1, title: 'Constitution', strand: 's' },
+    { term: 3, title: 'Family Ties', strand: 'r', note: '4.1 Family Ties' },
+    { term: 3, title: 'Parents and Children', strand: 'r', note: '4.2 Parents and Children' },
+  ])
+  assert.equal(withSubtopicParts(plan, 'mathematics', 7), plan)
+  assert.equal(withSubtopicParts(null, 'social-studies', 7), null)
+})
 
 test('only the two subjects the owner has actually planned', () => {
   assert.deepEqual(Object.keys(GRADE_TERM_PLAN), ['7'])

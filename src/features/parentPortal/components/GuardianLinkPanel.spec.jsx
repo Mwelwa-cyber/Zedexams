@@ -83,6 +83,8 @@ describe('GuardianLinkPanel', () => {
     expect(await screen.findByText(/What your grown-ups can see/i)).toBeInTheDocument()
     expect(screen.getByText(/What they cannot see/i)).toBeInTheDocument()
     expect(screen.getByText(/Your password/i)).toBeInTheDocument()
+    // The weekly report stopped in 2026-10, so it must not be promised.
+    expect(screen.queryByText(/weekly report/i)).toBeNull()
   })
 
   it('shows the permissions a guardian has actually set, in the child’s words', async () => {

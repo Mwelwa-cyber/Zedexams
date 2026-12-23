@@ -26,11 +26,15 @@ import { AVAILABLE_NOW, lockedUntilApproved } from '../lib/guardianWaitCapabilit
  *     no way to change the number can only send the same message to the same
  *     wrong place.
  *
+ * `emailCheckNext`: an email sign-up still has to open the link sent to the
+ * learner's own email before the app lets them in, so the button names that
+ * step instead of promising lessons. Google sign-ups go straight in.
+ *
  * Resend is the same server call as the dashboard banner's, with the same
  * backoff ladder, so tapping it here is not a way around the pacing — and
  * when it is refused, the refusal says when rather than just "no".
  */
-export default function GuardianConsentSent({ guardianContact, guardianEmail, channel, onContinue, onChangeContact }) {
+export default function GuardianConsentSent({ guardianContact, guardianEmail, channel, onContinue, onChangeContact, emailCheckNext = false }) {
   // `guardianEmail` is the pre-WhatsApp prop name. Kept so a session that was
   // mid-signup across the deploy still shows who was messaged rather than a
   // blank where the address should be.
@@ -51,7 +55,7 @@ export default function GuardianConsentSent({ guardianContact, guardianEmail, ch
         setNote('Sent again. Ask them to check their messages, including spam.')
       }
     } catch (err) {
-      setError(err?.message || "We couldn't send that just now. You can try again from your dashboard.")
+      setError(err?.message || "We couldn't send that just now. You can try again later in Settings, under Guardian.")
     } finally { setBusy(false) }
   }, [contact, channel])
 
@@ -67,7 +71,9 @@ export default function GuardianConsentSent({ guardianContact, guardianEmail, ch
         <h2 className="font-display font-black text-[19px] text-[#1A1F2E]">Message sent</h2>
         <p className="text-[13px] text-[#6B6560] mt-1 leading-[1.55]">
           We&apos;ve asked your grown-up{contact ? <> at <strong className="text-[#1A1F2E] break-all">{contact}</strong></> : null}.
-          Start learning now — we&apos;ll tell you the moment they say yes.
+          {emailCheckNext
+            ? "Now check your own email, then you can start learning. You don't have to wait for them."
+            : "Start learning now. We'll tell you the moment they say yes."}
         </p>
       </div>
 
@@ -76,7 +82,7 @@ export default function GuardianConsentSent({ guardianContact, guardianEmail, ch
           WAITING
         </span>
 
-        <p className="text-[13px] font-black text-[#1A1F2E] mb-1.5">You can use these now</p>
+        <p className="text-[13px] font-black text-[#1A1F2E] mb-1.5">{emailCheckNext ? 'You can use these after you check your email' : 'You can use these now'}</p>
         <ul className="list-none p-0 m-0 space-y-1">
           {AVAILABLE_NOW.map((item) => (
             <li key={item} className="flex gap-2 text-[12.5px] text-[#4B5270]">
@@ -103,7 +109,7 @@ export default function GuardianConsentSent({ guardianContact, guardianEmail, ch
       {error && <p role="alert" className="text-[11.5px] text-red-600 text-center">{error}</p>}
 
       <Button type="button" variant="primary" size="lg" fullWidth onClick={onContinue}>
-        Start learning →
+        {emailCheckNext ? 'Next: check your email' : 'Start learning →'}
       </Button>
 
       <p className="text-[12.5px] text-center text-[#6B6560]">

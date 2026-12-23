@@ -2,7 +2,7 @@
  * DailyIntro — the prototype's view-daily-intro: the Zed-hosted screen a
  * learner sees before playing today's challenge, with the facts that make
  * the daily loop legible (same challenge for everyone, points count on the
- * weekly board, the streak, once-a-day counting) and the two doors: Play
+ * weekly board, the challenge days in a row, once-a-day counting) and the two doors: Play
  * and See the leaderboard.
  *
  * Every fact is one the system enforces, with two corrections from the
@@ -11,15 +11,18 @@
  *   (Number Target, Word Builder, …), so the hero names the actual game
  *   instead of promising a question count it may not have.
  * - "Just once a day" is stated as what recordDailyPlay actually does:
- *   the STREAK counts once per day. Replays are allowed; they simply
- *   don't double-count.
+ *   a challenge day counts once. Replays are allowed; they simply don't
+ *   double-count. It is called "challenge days" and not a streak because
+ *   Home's streak is a different count (any learning), and the two numbers
+ *   side by side read as a mistake.
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
-import { getTodaysChallenge, getMyStreak } from '../../../utils/dailyChallengeService'
+import { getTodaysChallenge, getMyStreak, todaysDateId } from '../../../utils/dailyChallengeService'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
+import { boardStanding, whyNotOnBoard } from '../lib/boardStanding'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
@@ -37,7 +40,9 @@ export default function DailyIntro() {
   // disagreed, the card would open on a different quiz than the one it
   // advertised — see gamesHubCore.
   const grade = resolveLearnerGrade(userProfile)
-  const [state, setState] = useState({ loading: true, game: null, streak: 0 })
+  // The board leaves this learner out for now, so no promise about it here.
+  const boardOff = !!whyNotOnBoard(boardStanding(userProfile))
+  const [state, setState] = useState({ loading: true, game: null, streak: 0, done: false })
 
   useEffect(() => {
     let cancelled = false
@@ -47,20 +52,21 @@ export default function DailyIntro() {
         loading: false,
         game: c.status === 'fulfilled' ? c.value?.game || null : null,
         streak: s.status === 'fulfilled' ? Number(s.value?.streak) || 0 : 0,
+        done: s.status === 'fulfilled' && s.value?.lastPlayedDate === todaysDateId(),
       })
       return null
     }).catch(() => { /* allSettled never rejects; satisfies promise/catch-or-return */ })
     return () => { cancelled = true }
   }, [currentUser, grade])
 
-  const { loading, game, streak } = state
+  const { loading, game, streak, done } = state
 
   return (
-    <div>
+    <div className="lhx-stack">
       <SeoHelmet title="Today's Challenge" path="/games/daily" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Games" onClick={goUp} />
-        <div className="lhx-back-title">Today’s Challenge</div>
+        <h1 className="lhx-back-title">Today’s Challenge</h1>
       </div>
 
       {loading ? (
@@ -68,7 +74,7 @@ export default function DailyIntro() {
       ) : !game ? (
         <div className="lhx-card" style={{ textAlign: 'center', padding: 24 }}>
           <p style={{ fontWeight: 800 }}>We couldn’t load today’s challenge.</p>
-          <Link to="/games" className="lhx-btn lhx-btn-soft">Back to Games</Link>
+          <button type="button" className="lhx-btn lhx-btn-soft" onClick={goUp}>Back to Games</button>
         </div>
       ) : (
         <>
@@ -76,32 +82,32 @@ export default function DailyIntro() {
             <img src="/images/characters/poses/zed-waving.webp" alt="" aria-hidden="true" />
             <div className="lhx-dq-date">{todayLabel()}</div>
             <div className="lhx-dq-title">{game.title}</div>
-            <div className="lhx-dq-sub">Today’s challenge · hosted by Zed</div>
+            <div className="lhx-dq-sub">{done ? '✅ Done today. Come back tomorrow' : 'Today’s challenge with Zed'}</div>
           </div>
 
           <div className="lhx-dq-facts">
-            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🎯</span><div>Everyone gets the <b>same challenge</b> today — a new one is picked every day.</div></div>
-            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🏆</span><div>Points from your plays count on <b>this week’s leaderboard</b>.</div></div>
+            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🎯</span><div>Everyone in your grade gets the <b>same challenge</b> today, and it is <b>free to play</b>.</div></div>
+            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🏆</span><div>{boardOff ? 'Your best score is kept each time you play.' : <>Points from your plays count on <b>this week’s leaderboard</b>.</>}</div></div>
             <div className="lhx-dq-fact">
-              <span className="em" aria-hidden="true">🔥</span>
+              <span className="em" aria-hidden="true">📅</span>
               <div>
                 {streak > 0
-                  ? <>Play every day to keep your streak — now <b>{streak} {streak === 1 ? 'day' : 'days'}</b>.</>
-                  : 'Play today to start a streak.'}
+                  ? <>Challenge days in a row: <b>{streak}</b>. {done ? 'Today is counted.' : 'Play today to add one.'}</>
+                  : 'Play today to start counting your challenge days in a row.'}
               </div>
             </div>
-            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">⏱️</span><div>Your streak counts <b>once a day</b> — come back tomorrow to keep it going.</div></div>
+            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">⏱️</span><div>Each day counts <b>once</b>. There is a new challenge tomorrow.</div></div>
           </div>
 
           <button
             type="button"
-            className="lhx-btn lhx-btn-primary"
+            className={`lhx-btn ${done ? 'lhx-btn-soft' : 'lhx-btn-primary'}`}
             style={{ width: '100%' }}
-            onClick={() => navigate(`/games/play/${game.id}`)}
+            // Replaced, so leaving the game lands on Games and not back here.
+            onClick={() => navigate(`/games/play/${game.id}`, { replace: true })}
           >
-            ▶&nbsp; Play today’s challenge
+            {done ? 'Play again' : <>▶&nbsp; Play today’s challenge</>}
           </button>
-          <div style={{ height: 10 }} />
           <Link to="/games/leaderboard" className="lhx-btn lhx-btn-white" style={{ width: '100%' }}>
             🏆&nbsp; See the leaderboard
           </Link>

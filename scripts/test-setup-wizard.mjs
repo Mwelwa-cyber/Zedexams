@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 
 import assert from 'node:assert/strict'
 import {
-  SETUP_STEP, SETUP_STEPS, normalizeGrade, needsSetup, resolveSetupStep,
+  SETUP_STEP, SETUP_STEPS, normalizeGrade, initialSetupGrade, needsSetup, resolveSetupStep,
   stepIndex, nextStep, prevStep, canAdvance, buildSetupPatch, resolveSetupSubjects, cleanSchoolName, SCHOOL_NAME_MAX_LENGTH,
 } from '../src/features/learnerOnboarding/lib/setupWizardCore.js'
 import { normalizeNotificationPrefs } from '../src/engines/notification-engine/notificationPrefs.js'
@@ -42,6 +42,14 @@ test('a grade the catalogue does not serve is not a grade', () => {
   // them, so a profile carrying one still needs setting up.
   assert.equal(normalizeGrade(9, GRADES), null)
   assert.equal(needsSetup({ grade: 9 }, GRADES), true)
+})
+
+test('the only open grade is picked for a learner with none, never over a stored one', () => {
+  assert.equal(initialSetupGrade('', [7]), 7)
+  assert.equal(initialSetupGrade(undefined, [7]), 7)
+  assert.equal(initialSetupGrade('7', [7]), 7)
+  assert.equal(initialSetupGrade('5', [7]), null)
+  assert.equal(initialSetupGrade('', [6, 7]), null)
 })
 
 test('an existing learner is NOT sent back through onboarding', () => {

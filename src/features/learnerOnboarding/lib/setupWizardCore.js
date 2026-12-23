@@ -56,6 +56,21 @@ export function normalizeGrade(value, allowed) {
 }
 
 /**
+ * The grade the wizard opens on.
+ *
+ * With one grade open, a learner with NO grade starts on it: one tap less on a
+ * question with one answer. A learner whose stored grade has not opened starts
+ * on nothing, because a pre-picked grade plus one tap on Continue would change
+ * the grade on a child's account without them choosing it.
+ */
+export function initialSetupGrade(storedGrade, openGrades = []) {
+  const open = normalizeGrade(storedGrade, openGrades)
+  if (open !== null) return open
+  const blank = String(storedGrade ?? '').trim() === ''
+  return blank && openGrades.length === 1 ? openGrades[0] : null
+}
+
+/**
  * Does this learner still need to be set up?
  *
  * KEYED ON THE GRADE, NOT ON A "SETUP COMPLETED" FLAG, and that is the whole

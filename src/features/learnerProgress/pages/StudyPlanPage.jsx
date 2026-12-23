@@ -7,23 +7,21 @@
  * results → weak topics → practice. Every card is a real deep link into
  * the subject's practice surface; none of them is a placeholder.
  *
- * WHERE "PRACTISE" GOES. To the closest material for that exact topic, in
- * the order `practiceDestination` (lib/progressCore) sets: the past-paper
- * topic quiz when the nightly catalog has one, then a published quiz on the
- * topic, then its notes, then the quiz the learner missed these questions in,
- * then the subject's own page. Never the generic quiz library — while the
- * topic index was empty every button went there, and the learner who pressed
- * "Practise Needlework" was asked to pick a subject. The catalog is one public
- * read, made only when there is a plan to link; a failed read only skips step 1.
+ * WHERE "PRACTISE" GOES. To Take a quiz, opened on that subject and topic
+ * (`practiceDestination` in lib/progressCore), because that quiz saves its
+ * score and the topic can leave this list. Questions with no topic go back to
+ * the quiz they came from, unless that quiz needs premium and the learner has
+ * none. Never the generic "Pick a subject" screen: a learner who pressed
+ * "Practise Needlework" has already chosen.
  *
  * The checklist ticks from RECORDED ACTIVITY, not from a stored plan.
  * The prototype's is hard-coded with one item pre-ticked; a checklist
  * that ticks itself regardless of what the learner did would be worse
- * than none, so each row is checked only when something of that kind was
- * actually finished today (`finishedKindsToday`): a note only opened, or a
- * paper mistaken for a quiz, ticks nothing.
+ * than none. The three rows are Home's Today's plan, so they tick from the
+ * same reading (`data.studyToday`): the two screens cannot disagree about what
+ * is done today.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../progress.css'
@@ -34,11 +32,9 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { listSessions } from '../../../utils/examTimetableLogic'
-import { buildStudyPlan, focusReason, daysUntil, finishedKindsToday, practiceDestination } from '../lib/progressCore'
+import { buildStudyPlan, focusReason, daysUntil, practiceDestination } from '../lib/progressCore'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
-import { findTopicQuiz } from '../../../shared/utils/topicQuizLinks.js'
-import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 const TOPIC_ICON = '🎯'
@@ -53,40 +49,12 @@ const titleOf = (item) => (item.untagged && item.displayTopic === item.topic
 export default function StudyPlanPage() {
   const navigate = useNavigate()
   const goUp = useGoUp('/progress')
-  const { loading, error, data, grade, learner, timetables, refresh } = useLearnerDashboard({ extras: true })
+  const { loading, error, data, learner, timetables, refresh } = useLearnerDashboard({ extras: true })
 
   const plan = useMemo(() => buildStudyPlan(data?.weakTopics), [data?.weakTopics])
   const unlocked = useMemo(() => hasPremiumAccess(learner), [learner])
 
-  // The topic-quiz catalog, read once and only when there is a topic to link.
-  const [catalog, setCatalog] = useState(null)
-  const hasPlan = plan.length > 0
-  useEffect(() => {
-    if (!hasPlan) return undefined
-    let cancelled = false
-    getTopicCatalog()
-      .then((c) => { if (!cancelled) setCatalog(c) })
-      .catch((err) => { console.warn('study plan: topic catalog unreadable', err?.code || err) })
-    return () => { cancelled = true }
-  }, [hasPlan])
-
-  // topic row key → its topic quiz, for the rows that have one.
-  const topicQuizzes = useMemo(() => {
-    const out = new Map()
-    if (!catalog) return out
-    for (const item of plan) {
-      const hit = findTopicQuiz(catalog, {
-        grade,
-        subjects: [item.subjectLabel, item.subject],
-        topic: item.topic,
-        unlocked,
-      })
-      if (hit) out.set(`${item.subject}|${item.topic}`, hit)
-    }
-    return out
-  }, [catalog, plan, grade, unlocked])
-  const topicQuizFor = (item) => topicQuizzes.get(`${item.subject}|${item.topic}`) || null
-  const finished = finishedKindsToday(data?.progress?.finishedMarks)
+  const finished = data?.studyToday || {}
 
   // Days to the next paper of the published timetable, if there is one.
   // Read through the same `listSessions` the countdown card uses, so the
@@ -103,34 +71,33 @@ export default function StudyPlanPage() {
     return next ? daysUntil(next) : null
   }, [timetables])
 
-  const destinationFor = (item) => practiceDestination(item, topicQuizFor(item))
+  const destinationFor = (item) => practiceDestination(item, { unlocked })
   const practise = (item) => {
     const dest = destinationFor(item)
     capture('study_plan_practise', {
       topic: item.topic, subject: item.subject, destination: dest.kind,
     })
-    if (dest.path) navigate(dest.path)
+    navigate(dest.path)
   }
 
+  const reading = data?.learningResume || null
   const checklist = [
     {
       key: 'revise',
-      label: data?.learningResume?.title
-        ? `Revise: ${data.learningResume.title}`
-        : 'Read one note',
-      done: finished.note,
-      go: () => navigate(data?.learningResume?.id ? `/notes/${data.learningResume.id}` : '/notes'),
+      label: reading?.title ? `Revise: ${reading.title}` : 'Read one note',
+      done: Boolean(finished.note),
+      go: () => navigate(reading?.id ? `${reading.kind === 'lesson' ? '/lessons' : '/notes'}/${reading.id}` : '/notes'),
     },
     {
       key: 'practise',
       label: plan[0] ? `Practise: ${titleOf(plan[0])}` : 'Practise a weak topic',
-      done: finished.quiz,
-      go: () => (plan[0] ? practise(plan[0]) : navigate('/games')),
+      done: Boolean(finished.quiz),
+      go: () => (plan[0] ? practise(plan[0]) : navigate('/take-quiz')),
     },
     {
       key: 'paper',
       label: 'One past-paper section',
-      done: finished.paper,
+      done: Boolean(finished.paper),
       go: () => navigate('/papers'),
     },
   ]
@@ -189,7 +156,6 @@ export default function StudyPlanPage() {
                         type="button"
                         className="lhx-sp-practise"
                         onClick={() => practise(item)}
-                        disabled={!dest.path}
                       >
                         {dest.action}
                       </button>

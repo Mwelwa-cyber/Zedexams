@@ -1,0 +1,203 @@
+/**
+ * The page that holds the cover, the paper and the results together.
+ *
+ *   - A marked exam is announced for the streak and XP; practice, a visitor
+ *     and a blank paper are not.
+ *   - `?answers=exam` opens a finished paper's marked answers.
+ *   - An exam still running is offered, never started.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+
+const h = vi.hoisted(() => ({
+  auth: {},
+  attempts: [],
+  running: null,
+  cursor: null,
+  submit: vi.fn(),
+  start: vi.fn(),
+  abandon: vi.fn(() => Promise.resolve({ ok: true })),
+}))
+
+vi.mock('../../../../firebase/config', () => ({ default: {}, db: {}, auth: {}, whenAppCheckReady: () => Promise.resolve() }))
+vi.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => h.auth }))
+vi.mock('../../../../contexts/ThemeContext', () => ({ useTheme: () => { throw new Error('none') } }))
+vi.mock('../../../../hooks/useTeacherUsage', () => ({ useTeacherUsage: () => ({ data: null }), TOOL_TO_FEATURE: {} }))
+vi.mock('../../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../../../../utils/analytics', () => ({ capture: vi.fn() }))
+vi.mock('../../../../utils/visitorId', () => ({ resolveVisitorId: (uid) => uid || 'anon' }))
+vi.mock('../../../../utils/pastPaperLookup', () => ({
+  getPaperById: async () => ({
+    id: 'p1', status: 'published', title: 'English 2025', subject: 'english', grade: 7, year: 2025,
+    quizId: 'q', quizStatus: 'attached', durationMinutes: 60,
+  }),
+}))
+vi.mock('../../../../utils/quizSubjectIntegrity', () => ({ validateQuizSubjectIntegrity: () => ({ ok: true, violations: [] }) }))
+vi.mock('../../../../utils/pastPaperQuiz', () => ({
+  QUIZ_LOAD: { OK: 'ok', FAILED: 'failed' },
+  QUIZ_LOAD_TEXT: {},
+  loadPublicQuiz: async () => ({ outcome: 'ok', quiz: {}, questions: QUESTIONS }),
+}))
+vi.mock('../../../../utils/topicQuizCatalog', () => ({
+  getTopicCatalog: async () => null,
+  getGradeNoteTitles: async () => [{ id: 'n1', title: '1.2 Tenses', subject: 'English', noteFormat: 'reader' }],
+}))
+vi.mock('../services/paperQuizHistory', async () => ({
+  ...(await vi.importActual('../lib/attemptHistory')),
+  listPaperAttempts: async () => h.attempts,
+  getRunningExam: async () => h.running,
+  getPracticeCursor: async () => h.cursor,
+}))
+vi.mock('../services/paperQuizService', () => ({
+  QUIZ_CALL: { OK: 'ok', UNAUTHENTICATED: 'u', NEEDS_FULL_PAPER: 'n', UNAVAILABLE: 'x', OFFLINE: 'offline', FAILED: 'failed' },
+  startAttempt: h.start, submitAttempt: h.submit, abandonAttempt: h.abandon,
+  patchAttempt: vi.fn(() => Promise.resolve({ ok: true })), savePracticeProgress: vi.fn(() => Promise.resolve({ ok: true })),
+}))
+
+const QUESTIONS = [
+  { id: 'q1', n: 1, topic: 'Tenses', text: 'First one', options: ['cat', 'dog'], correctAnswer: 0 },
+  { id: 'q2', n: 2, topic: 'Tenses', text: 'Second one', options: ['cat', 'dog'], correctAnswer: 0 },
+]
+
+import PaperQuizPage from './PaperQuizPage'
+import { resetPaperExamMarked, subscribePaperExamMarked } from '../../../../shared/utils/paperExamMarked'
+
+const LEARNER = {
+  currentUser: { uid: 'u1' }, isLearner: true, isAdmin: false,
+  userProfile: { role: 'learner', grade: '7', premium: true, subscriptionStatus: 'active', isPremium: true, subscriptionExpiry: new Date(Date.now() + 9e9) },
+}
+
+function served(mode) {
+  return {
+    ok: true,
+    data: {
+      resumed: false,
+      attempt: { attemptId: 'a1', mode, status: 'in_progress', startedAtMs: Date.now(), expiresAtMs: mode === 'exam' ? Date.now() + 36e5 : null, answers: {}, flags: [], serverNowMs: Date.now(), strictForward: false },
+      questions: QUESTIONS,
+    },
+  }
+}
+
+const DONE = {
+  id: 'a0', paperId: 'p1', mode: 'exam', status: 'submitted', startedAtMs: 1, submittedAtMs: Date.UTC(2026, 11, 3, 12),
+  score: { right: 1, total: 2, percent: 50 }, bySection: [{ name: 'The paper', right: 1, total: 2 }], answers: { q1: 0, q2: 1 }, flags: [],
+}
+
+let marked
+beforeEach(() => {
+  vi.clearAllMocks()
+  window.localStorage.clear()
+  resetPaperExamMarked()
+  marked = []
+  subscribePaperExamMarked((e) => marked.push(e))
+  h.auth = LEARNER
+  h.attempts = []
+  h.running = null
+  h.cursor = null
+})
+
+function mount(url = '/papers/p1/quiz') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/papers/:paperId/quiz" element={<PaperQuizPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('?answers=', () => {
+  it('opens the marked answers of the last exam, and links its weak topic', async () => {
+    h.attempts = [DONE]
+    mount('/papers/p1/quiz?answers=exam')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your answers' })).toBeInTheDocument()
+    expect(screen.getByText(/3 December 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/50% ·/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Read the note on Tenses' })).toHaveAttribute('href', '/notes/n1')
+    expect(screen.getByRole('link', { name: 'Practise Tenses' })).toHaveAttribute('href', '/take-quiz?subject=english&topic=tenses')
+    // An old result is not a new one.
+    expect(marked).toEqual([])
+    // Another go returns to the cover, not to the answers again.
+    fireEvent.click(screen.getByRole('button', { name: 'Try the whole paper again' }))
+    expect(await screen.findByRole('button', { name: /See my answers/ })).toBeInTheDocument()
+  })
+
+  it('opens a finished practice run', async () => {
+    h.cursor = { finished: true, answered: { q1: 0, q2: 0 }, updatedAt: { toMillis: () => 5 } }
+    mount('/papers/p1/quiz?answers=practice')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your answers' })).toBeInTheDocument()
+    expect(screen.getByText(/· Practice/)).toBeInTheDocument()
+  })
+
+  it('says so and shows the cover when there is nothing to open', async () => {
+    mount('/papers/p1/quiz?answers=exam')
+    expect(await screen.findByText('We could not find your answers for this paper.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grade 7')
+  })
+})
+
+describe('an exam still running', () => {
+  it('is offered with its time left and not started', async () => {
+    h.running = { id: 'a1', expiresAtMs: Date.now() + 10 * 60_000, answered: 1 }
+    mount()
+    expect(await screen.findByText('Your exam is still running.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Carry on the exam' })).toBeInTheDocument()
+    expect(h.start).not.toHaveBeenCalled()
+  })
+})
+
+describe('which finished papers are announced for the streak', () => {
+  const RESULT = {
+    ok: true,
+    data: {
+      attemptId: 'a1', status: 'submitted', submittedAtMs: 99, timeUsedSec: 5, score: { right: 1, total: 2, percent: 50 },
+      bySection: [{ name: 'The paper', right: 1, total: 2 }], questions: QUESTIONS,
+      rows: [
+        { questionId: 'q1', selectedIndex: 0, correctIndex: 0, correct: true, n: 1 },
+        { questionId: 'q2', selectedIndex: null, correctIndex: 0, correct: false, n: 2, topic: 'Tenses' },
+      ],
+    },
+  }
+
+  async function sit(cta, { answer = true } = {}) {
+    fireEvent.click(await screen.findByRole('button', { name: cta }))
+    await screen.findByText('First one')
+    if (answer) fireEvent.click(screen.getAllByText('cat')[0])
+    fireEvent.click(screen.getByRole('button', { name: /Next|Continue/ }))
+    await screen.findByText('Second one')
+    if (answer) fireEvent.click(screen.getAllByText('cat')[0])
+  }
+
+  it('an exam a signed-in learner worked on is', async () => {
+    h.start.mockResolvedValue(served('exam'))
+    h.submit.mockResolvedValue(RESULT)
+    mount()
+    await sit('Start the exam')
+    fireEvent.click(screen.getByRole('button', { name: /Finish|See how you did/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /Submit my answers/ }))
+    await waitFor(() => expect(marked).toEqual([{ uid: 'u1', attemptId: 'a1', percentage: 50, at: 99 }]))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paper finished' })).toBeInTheDocument()
+  })
+
+  it('an exam handed in blank is not', async () => {
+    h.start.mockResolvedValue(served('exam'))
+    h.submit.mockResolvedValue(RESULT)
+    mount()
+    await sit('Start the exam', { answer: false })
+    fireEvent.click(screen.getByRole('button', { name: /Finish|See how you did/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /Submit my answers/ }))
+    await screen.findByRole('heading', { level: 1, name: 'Paper finished' })
+    expect(marked).toEqual([])
+  })
+
+  it('practice without an account is not', async () => {
+    h.auth = { currentUser: null, userProfile: null, isLearner: false, isAdmin: false }
+    h.start.mockResolvedValue({ ok: false, reason: 'u', data: {} })
+    mount()
+    await sit('Start practising')
+    fireEvent.click(await screen.findByRole('button', { name: /Finish|See how you did/i }))
+    await screen.findByText(/Practice is not added/)
+    expect(marked).toEqual([])
+  })
+})

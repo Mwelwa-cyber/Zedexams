@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   noteSection, noteTopicLabel, isTopicNote, subjectsFromNotes, mergeTopicSubjects,
+  studyTopicLink, topicsOfSubject,
 } from './notesTopics.js'
 
 let passed = 0
@@ -61,6 +62,27 @@ test('the catalog and the notes merge into one list', () => {
   assert.ok(merged.find((s) => s.slug === 'social-studies'))
   // Nothing at all: no subjects.
   assert.deepEqual(mergeTopicSubjects(null, null), [])
+})
+
+test('a topic chosen by name links to its page only when that page lists it', () => {
+  const list = mergeTopicSubjects([], subjectsFromNotes([
+    { id: 'n1', subject: 'Mathematics', title: '2.1 Decimals' },
+    { id: 'n2', subject: 'Integrated Science', title: '2.1 Diseases' },
+  ]))
+  const link = (subjects, topic) => studyTopicLink(list, { subjects, topic })
+  assert.equal(link(['mathematics', 'Mathematics'], 'Decimals'), '/study-topic?subject=mathematics&topic=decimals')
+  assert.equal(link(['mathematics'], 'Unit 2: Decimals'), '/study-topic?subject=mathematics&topic=decimals')
+  assert.equal(link(['mathematics'], '2.1 Decimals'), '/study-topic?subject=mathematics&topic=decimals')
+  // The curriculum id and the stored name differ; either finds the subject.
+  assert.equal(link(['science', 'Integrated Science'], 'Diseases'), '/study-topic?subject=integrated-science&topic=diseases')
+  // Not listed, a near match, another subject's topic, no topic, no list.
+  assert.equal(link(['mathematics'], 'Unit 1: Fractions'), null)
+  assert.equal(link(['mathematics'], 'Decimal'), null)
+  assert.equal(link(['mathematics'], 'Diseases'), null)
+  assert.equal(link(['mathematics'], ''), null)
+  assert.equal(studyTopicLink(null, { subjects: ['mathematics'], topic: 'Decimals' }), null)
+  assert.deepEqual(topicsOfSubject(list, ['science', 'Integrated Science']).map((t) => t.label), ['Diseases'])
+  assert.deepEqual(topicsOfSubject(list, ['english']), [])
 })
 
 console.log(`notes-topics: ${passed} tests passed`)

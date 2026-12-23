@@ -13,6 +13,7 @@ import { generateSW } from 'workbox-build'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { notePicturePaths } from '../src/features/notes/lib/hubNote.js'
 import {
   OLD_STORAGE_CACHE, STORAGE_CACHE, firebaseStorageCaching, readableImagePlugin,
 } from './lib/swStorageCache.mjs'
@@ -38,6 +39,14 @@ assert.ok(reload.includes(`caches.delete('${OLD_STORAGE_CACHE}')`), 'sw-reload-c
 
 const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')
 assert.match(vite, /^\s*firebaseStorageCaching,$/m, 'vite.config.js must use the rule')
+
+// Note pictures: a whole grade saved for offline must fit in their cache, or
+// the first notes saved lose their pictures to the later ones.
+const room = Number(/cacheName: 'note-diagrams',\s*expiration: \{ maxEntries: (\d+)/.exec(vite)?.[1])
+const savedTo = /NOTE_PICTURE_CACHE = '([^']+)'/.exec(readFileSync(new URL('../src/features/notes/lib/notePictures.js', import.meta.url), 'utf8'))?.[1]
+const pictures = notePicturePaths(JSON.parse(readFileSync(new URL('../src/features/notes/seed/grade7Seed.json', import.meta.url), 'utf8')).notes).length
+assert.equal(savedTo, 'note-diagrams', 'Save writes to the cache the worker reads')
+assert.ok(pictures > 100 && room >= pictures, `room for ${room} note pictures, the Grade 7 notes have ${pictures}`)
 
 const dir = mkdtempSync(join(tmpdir(), 'sw-storage-'))
 try {

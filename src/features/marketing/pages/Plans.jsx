@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import Logo from '../../../shared/components/Logo'
@@ -18,6 +18,7 @@ import { getPlan } from '../../../config/plans'
 // against, so the card and the comparison table cannot print two different
 // numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
 import { PLAN_LIMITS, DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import { isNativePlatform } from '../../../utils/runtime'
 import { clearSignupPlan, rememberSignupPlan } from '../../../utils/signupPlan'
@@ -31,7 +32,7 @@ const FAQ = [
   },
   {
     q: 'Can I pay with Mobile Money?',
-    a: "Yes — Airtel Money, MTN MoMo, Zamtel Money and cards all work on the ZedExams website. Choose your plan, pay securely through our checkout, and your account unlocks instantly — no sending money to a number, no waiting. There's no auto-renewal either: you only pay for the period you choose. In the Android app, payment goes through Google Play instead.",
+    a: "Yes — Airtel Money, MTN MoMo and Zamtel Money all work on the ZedExams website. Choose your plan, pay securely through our checkout, and your account unlocks instantly — no sending money to a number, no waiting. There's no auto-renewal either: you only pay for the period you choose. In the Android app, payment goes through Google Play instead.",
   },
   {
     q: 'Can I cancel anytime?',
@@ -55,7 +56,6 @@ const PAYMENT_METHODS = [
   { label: 'Airtel Money', swatch: '#E60012' },
   { label: 'MTN MoMo',     swatch: '#FFCC00' },
   { label: 'Zamtel Money', swatch: '#00A651' },
-  { label: 'Card',         swatch: '#6B7280' },
 ]
 
 // Android (Google Play) build: billing runs through Google Play only, so the
@@ -83,9 +83,43 @@ const FAQ_NATIVE = FAQ.map((item) => {
   return item
 })
 
-function Section({ children, className = '' }) {
+// What a signed-in learner reads instead of the teacher answers above. No
+// prices here: the cards carry them, and the Android build prints none.
+const LEARNER_TRIAL_WORDS = `${LEARNER_TRIAL_DAYS} free day${LEARNER_TRIAL_DAYS === 1 ? '' : 's'}`
+const LEARNER_FAQ_SHARED = [
+  {
+    q: 'What is free?',
+    a: 'Today’s Quiz every day, the start of every note, free questions in every past paper quiz, and your scores, weak topics and progress.',
+  },
+  {
+    q: 'Can I try Premium first?',
+    a: `If you have never had a paid plan or a trial, you get ${LEARNER_TRIAL_WORDS} with everything open. It starts only when you tap Start free trial. It costs nothing and ends by itself.`,
+  },
+  {
+    q: 'What happens when my plan ends?',
+    a: 'You go back to the free plan. Your scores and progress stay.',
+  },
+]
+const LEARNER_FAQ = [
+  {
+    q: 'How do I pay?',
+    a: 'Ask your parent or guardian. They type their Airtel Money, MTN MoMo or Zamtel number and approve the payment with their PIN on their own phone. Everything opens when the payment goes through.',
+  },
+  ...LEARNER_FAQ_SHARED,
+  { q: 'Will it take money again by itself?', a: 'No. You pay for the days you choose, and then it stops.' },
+]
+const LEARNER_FAQ_NATIVE = [
+  {
+    q: 'How do I pay in the app?',
+    a: 'Ask your parent or guardian. Pick a plan and Google Play shows the price and asks for the payment. Everything opens when it goes through.',
+  },
+  ...LEARNER_FAQ_SHARED,
+  { q: 'Will it take money again by itself?', a: 'Google Play renews the plan until someone cancels it in the Play Store.' },
+]
+
+function Section({ children, className = '', innerRef }) {
   return (
-    <section className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>
+    <section ref={innerRef} className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>
       {children}
     </section>
   )
@@ -241,40 +275,13 @@ const PLANS = [
 // Not the whole ladder: the Term and seasonal Exam passes stay contextual
 // offers. The day pass is web-only (see its rung in src/config/plans.js), so
 // the Android build drops it here the same way `availablePlans` does.
+//
+// Every rung opens the same things (LEARNER_BENEFITS), listed once above the
+// cards; a rung differs only in how long it lasts and what it costs.
 const LEARNER_RUNGS = [
-  {
-    ladderId: 'day',
-    mascot: '\u{1F319}',
-    meta: 'For tonight\u2019s revision',
-    feats: [
-      'Everything unlocked for 24 hours',
-      'Unlimited quizzes and exam mode',
-      'Every past paper for your grade',
-    ],
-  },
-  {
-    ladderId: 'week',
-    mascot: '⚡',
-    meta: 'For this week\u2019s test',
-    feats: [
-      'Unlimited quizzes',
-      'Exam mode (timed practice)',
-      'Weakness analysis after every attempt',
-      'Every past paper for your grade',
-    ],
-  },
-  {
-    ladderId: 'month',
-    mascot: '\u2b50',
-    meta: 'For keeping the habit',
-    popular: true,
-    feats: [
-      'Everything in Weekly',
-      'Auto-marking with topic breakdowns',
-      'Offline downloads',
-      'Priority support',
-    ],
-  },
+  { ladderId: 'day', mascot: '\u{1F319}', meta: 'For tonight\u2019s revision' },
+  { ladderId: 'week', mascot: '⚡', meta: 'For this week\u2019s test' },
+  { ladderId: 'month', mascot: '\u2b50', meta: 'For keeping the habit', popular: true },
 ]
 
 function LearnerPlanCard({ rung, onCta, native }) {
@@ -328,15 +335,6 @@ function LearnerPlanCard({ rung, onCta, native }) {
       >
         {`Get ${plan.label}`}
       </Button>
-      <div
-        className={`mt-6 pt-6 border-t border-dashed flex flex-col gap-3 ${
-          rung.popular ? 'border-white/20' : 'theme-border'
-        }`}
-      >
-        {rung.feats.map((f, i) => (
-          <Feat key={i} onDark={rung.popular}>{f}</Feat>
-        ))}
-      </div>
     </Card>
   )
 }
@@ -359,7 +357,6 @@ export default function Plans() {
   // price literals, no payment-method badges (Play policy).
   const native = isNativePlatform()
 
-  const faqItems = native ? FAQ_NATIVE : FAQ
   const learnerRungs = LEARNER_RUNGS.filter((rung) => !(native && getPlan(rung.ladderId)?.webOnly))
 
   function handleFreeCta() {
@@ -403,6 +400,14 @@ export default function Plans() {
   // applies a teacher plan to whoever buys it, so those cards are not offered
   // to them. Signed-out visitors, teachers and admins still see them.
   const showTeacherPlans = !currentUser || isTeacher
+  // A visitor may be either, so they get a switch to each half.
+  const learnerRef = useRef(null)
+  const teacherRef = useRef(null)
+  const jumpTo = (ref) => ref.current?.scrollIntoView?.({ block: 'start' })
+
+  const faqItems = showTeacherPlans
+    ? (native ? FAQ_NATIVE : FAQ)
+    : (native ? LEARNER_FAQ_NATIVE : LEARNER_FAQ)
 
   const upgradePlanIds = showUpgrade
     ? [`${showUpgrade}_monthly`, `${showUpgrade}_yearly`]
@@ -415,7 +420,7 @@ export default function Plans() {
     <>
       <SeoHelmet
         title="Pricing — Free, Pro and Max plans"
-        description="ZedExams plans for Zambian teachers (Pro and Max) and for learners and families. Pay with Airtel Money, MTN MoMo or card — your account unlocks instantly."
+        description="ZedExams plans for Zambian teachers (Pro and Max) and for learners and families. Pay with Airtel Money, MTN MoMo or Zamtel — your account unlocks instantly."
         path="/pricing"
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
@@ -428,16 +433,18 @@ export default function Plans() {
             <nav className="flex items-center gap-2 sm:gap-3">
               {currentUser ? (
                 <Button as={Link} to={isTeacher ? '/teacher' : '/'} variant="ghost" size="sm">
-                  Dashboard
+                  {isTeacher ? 'Dashboard' : 'Home'}
                 </Button>
               ) : (
                 <Button as={Link} to="/login" variant="ghost" size="sm">
                   Sign in
                 </Button>
               )}
-              <Button as={Link} to="/register" variant="primary" size="sm">
-                Get started
-              </Button>
+              {!currentUser && (
+                <Button as={Link} to="/register" variant="primary" size="sm">
+                  Get started
+                </Button>
+              )}
             </nav>
           </Section>
         </header>
@@ -449,18 +456,38 @@ export default function Plans() {
               ✦ Plans
             </span>
             <h1 className="font-display font-black tracking-tight text-4xl sm:text-5xl lg:text-6xl leading-[1.05] mt-5 mb-4 max-w-2xl">
-              Plans that grow with your classroom.
+              {!currentUser
+                ? 'Plans for learners and teachers.'
+                : showTeacherPlans ? 'Plans that grow with your classroom.' : 'Open everything for your grade.'}
             </h1>
             <p className="text-lg text-white/80 max-w-xl">
-              {native
-                ? 'Start free. Upgrade when your week gets busy — billed securely through Google Play, active in seconds.'
-                : 'Start free. Upgrade when your week gets busy. Pay with Airtel Money, MTN MoMo or card through our secure checkout — your account unlocks instantly.'}
+              {showTeacherPlans
+                ? (native
+                  ? 'Start free and upgrade when you need more. Paid through Google Play.'
+                  : 'Start free and upgrade when you need more. Pay with Airtel Money, MTN MoMo or Zamtel.')
+                : (native
+                  ? 'A lot of ZedExams is free. Premium opens the rest. Paid through Google Play.'
+                  : 'A lot of ZedExams is free. Premium opens the rest. Your parent or guardian pays with mobile money.')}
             </p>
+            {!currentUser && (
+              <div className="mt-7 flex flex-wrap gap-3" role="group" aria-label="Which plans do you want to see?">
+                {[['Learner plans', learnerRef], ['Teacher plans', teacherRef]].map(([label, ref]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => jumpTo(ref)}
+                    className="min-h-[44px] rounded-full bg-white px-5 py-2.5 text-sm font-black text-[#0B1A2C] shadow-elev-sm"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </Card>
         </Section>
 
-        {/* Billing toggle */}
-        <Section className="flex justify-center pb-8">
+        {/* Billing toggle: teacher tiers only, so only where they are shown */}
+        {showTeacherPlans && <Section innerRef={teacherRef} className="flex justify-center pb-8 scroll-mt-20">
           <div className="inline-flex gap-1 rounded-full theme-card border theme-border p-1.5 shadow-elev-sm" role="group" aria-label="Billing period">
             <button
               type="button"
@@ -486,7 +513,7 @@ export default function Plans() {
               >Save 17%</span>
             </button>
           </div>
-        </Section>
+        </Section>}
 
         {/* Plan cards */}
         {showTeacherPlans && (
@@ -509,16 +536,19 @@ export default function Plans() {
         {/* Learner plans. /pricing was teacher-only, so a learner (or the
             parent paying for one) who landed here found three teacher tiers
             and no way to buy what they actually came for. */}
-        <Section className="pb-16 sm:pb-20">
+        <Section innerRef={learnerRef} className="pb-16 sm:pb-20 scroll-mt-20">
           <SectionTag>For learners</SectionTag>
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-3 max-w-xl">
             Studying for an exam? Start here.
           </h2>
-          <p className="theme-text-muted mb-9 max-w-xl">
+          <p className="theme-text-muted mb-5 max-w-xl">
             {native
-              ? 'Unlimited quizzes, timed exam mode and every past paper for your grade. Pay by the week or by the month \u2014 whichever suits.'
-              : 'Unlimited quizzes, timed exam mode and every past paper for your grade. Pay for a day, a week or a month \u2014 no auto-renewal, so you only pay for the period you choose.'}
+              ? 'Every plan opens the same things. Pay by the week or by the month.'
+              : 'Every plan opens the same things. Pay for a day, a week or a month. It does not renew by itself.'}
           </p>
+          <div className="mb-9 grid max-w-3xl gap-3 sm:grid-cols-2">
+            {LEARNER_BENEFITS.map((line) => <Feat key={line}>{line}</Feat>)}
+          </div>
           <div className={`grid gap-5 items-start ${learnerRungs.length === 3 ? 'md:grid-cols-3 max-w-5xl' : 'md:grid-cols-2 max-w-3xl'}`}>
             {learnerRungs.map((rung) => (
               <LearnerPlanCard
@@ -531,16 +561,12 @@ export default function Plans() {
           </div>
         </Section>
 
-        {/* Comparison */}
-        <Section className="pb-16 sm:pb-20">
+        {/* Comparison: teacher tiers only */}
+        {showTeacherPlans && <Section className="pb-16 sm:pb-20">
           <SectionTag>Compare</SectionTag>
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-3 max-w-xl">
             Every feature, side by side.
           </h2>
-          {/* The table below is the TEACHER tiers only. Saying so matters now
-              that learner plans share the page: an unlabelled comparison read
-              as covering all five products, and none of these rows describe
-              the learner rungs. */}
           <p className="theme-text-muted mb-9 max-w-xl">
             The Free, Pro and Max teacher plans.
           </p>
@@ -576,7 +602,7 @@ export default function Plans() {
               </table>
             </div>
           </Card>
-        </Section>
+        </Section>}
 
         {/* Payment methods — web only; the Android app bills through Google
             Play and must not advertise other payment methods. */}
@@ -627,9 +653,13 @@ export default function Plans() {
         {/* Footer CTA */}
         <Section className="pb-14">
           <Card variant="hero" size="lg" className="relative overflow-hidden text-center px-7 py-12 sm:px-12">
-            <h3 className="font-display font-black text-3xl sm:text-4xl mb-3">Still on the fence?</h3>
+            <h3 className="font-display font-black text-3xl sm:text-4xl mb-3">{showTeacherPlans ? 'Still on the fence?' : 'Not ready yet?'}</h3>
             <p className="text-white/80 mb-7 max-w-md mx-auto">
-              Free forever, no card needed. You can plan your first lesson in under a minute.
+              {!currentUser
+                ? 'The Free plan stays free. You only need an account.'
+                : showTeacherPlans
+                  ? 'The Free plan stays free. You can plan your first lesson in under a minute.'
+                  : 'Today’s Quiz, the start of every note and your scores stay free.'}
             </p>
             <Button
               variant="primary"
@@ -637,7 +667,7 @@ export default function Plans() {
               onClick={handleFreeCta}
               className="!bg-[color:var(--hero-cta-bg)] !text-[color:var(--hero-cta-text)] hover:!bg-[color:var(--hero-cta-bg)]"
             >
-              ▶ Start with Free
+              {showTeacherPlans ? '▶ Start with Free' : 'Back to Home'}
             </Button>
           </Card>
         </Section>

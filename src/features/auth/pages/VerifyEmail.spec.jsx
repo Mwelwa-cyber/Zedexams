@@ -133,6 +133,17 @@ describe('VerifyEmail — actions', () => {
     expect(screen.getByText(/sent!/i)).toBeInTheDocument()
   })
 
+  it('says the link did not go when sign-up could not send it, until a resend works', async () => {
+    setAuth()
+    mockResend.mockResolvedValue('support')
+    renderPage({ state: { verificationSendFailed: true } })
+    expect(screen.getByText(/we could not send the link to/i)).toBeInTheDocument()
+    expect(screen.queryByText(/we sent a verification link/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /send the link/i }))
+    expect(await screen.findByText(/we sent a verification link/i)).toBeInTheDocument()
+    expect(screen.queryByText(/we could not send/i)).toBeNull()
+  })
+
   it('maps auth/too-many-requests to friendly copy', async () => {
     setAuth()
     mockResend.mockRejectedValue({ code: 'auth/too-many-requests' })

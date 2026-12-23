@@ -4,10 +4,13 @@ import { ArrowTrendingUpIcon, SparklesIcon, TrophyIcon } from '@heroicons/react/
 /**
  * Progression UI — the visible "goal to chase" built on src/utils/gameProgress.
  *
- *   - <RankBadge>      compact "Lv N · Rank" chip (hub + reuse)
+ *   - <RankBadge>      compact "Games level N · Rank" chip (hub + reuse)
  *   - <LevelMeter>     hub card: level, rank, XP bar, points-to-next
  *   - <LevelUpBanner>  celebratory done-screen banner when a round levels you up
- *   - <XpProgressBar>  done-screen "+N XP" plus a slim bar to the next level
+ *   - <XpProgressBar>  done-screen "+N points" plus a slim bar to the next level
+ *
+ * It is always called the GAMES level: the learner's own level on Home comes
+ * from all their learning, and two plain "Level N"s disagreed.
  *
  * All take a `levelInfo()` / `levelUpInfo()` result, so they stay pure-display.
  */
@@ -32,7 +35,7 @@ export function RankBadge({ progress, className = '' }) {
   return (
     <span className={`zx-chip ${t.soft} ${className}`}>
       <span aria-hidden="true">{progress.rank.emoji}</span>
-      Lv {progress.level} · {progress.rank.title}
+      Games level {progress.level} · {progress.rank.title}
     </span>
   )
 }
@@ -56,7 +59,7 @@ export function LevelMeter({ progress, signedIn = true }) {
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="font-display text-lg font-bold leading-none text-slate-900">
-                Level {progress.level}
+                Games level {progress.level}
               </div>
               <div className="mt-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
                 {progress.rank.title}
@@ -80,12 +83,12 @@ export function LevelMeter({ progress, signedIn = true }) {
                 Sign in to save your progress
               </Link>
             ) : atTop ? (
-              <>Top rank reached — keep your streak alive! <span aria-hidden="true">🏆</span></>
+              <>You reached the top! <span aria-hidden="true">🏆</span></>
             ) : (
               <>
-                <b className="text-slate-900">{progress.pointsToNext.toLocaleString()} pts</b> to Level {progress.level + 1}
+                <b className="text-slate-900">{progress.pointsToNext.toLocaleString()} pts</b> to level {progress.level + 1}
                 {progress.nextRank && (
-                  <> · next rank <b className="text-slate-900">{progress.nextRank.emoji} {progress.nextRank.title}</b> at Lv {progress.nextRank.min}</>
+                  <> · next rank <b className="text-slate-900">{progress.nextRank.emoji} {progress.nextRank.title}</b> at level {progress.nextRank.min}</>
                 )}
               </>
             )}
@@ -108,12 +111,12 @@ export function LevelUpBanner({ change }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black">
-            Level up! You reached Level {change.toLevel} {change.rank.emoji}
+            You reached Games level {change.toLevel} {change.rank.emoji}
           </p>
           <p className="mt-1 text-sm leading-6 opacity-90">
             {change.newRank
               ? <>New rank unlocked: <b>{change.newRank.title}</b>. Keep climbing!</>
-              : <>Nice work — {change.after?.pointsToNext?.toLocaleString?.() ?? change.after?.pointsToNext} pts to Level {change.toLevel + 1}.</>}
+              : <>{change.after?.pointsToNext?.toLocaleString?.() ?? change.after?.pointsToNext} points to level {change.toLevel + 1}.</>}
           </p>
         </div>
       </div>
@@ -137,7 +140,7 @@ export function PersonalBestBanner({ personalBest }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black">New personal best! 🎉</p>
           <p className="mt-1 text-sm leading-6 opacity-90">
-            You beat your previous best of {personalBest.prevBest.toLocaleString()} pts on this game.
+            You beat your previous best of {personalBest.prevBest.toLocaleString()} points in this game.
           </p>
         </div>
       </div>
@@ -145,7 +148,7 @@ export function PersonalBestBanner({ personalBest }) {
   )
 }
 
-/** Slim "+N XP" earned indicator + progress to the next level, for done screens. */
+/** Slim "+N points" indicator + progress to the next level, for done screens. */
 export function XpProgressBar({ progress, gained }) {
   if (!progress) return null
   const t = tone(progress.rank)
@@ -155,10 +158,10 @@ export function XpProgressBar({ progress, gained }) {
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-slate-900">
           <SparklesIcon className="h-4 w-4 text-amber-500" />
-          {pts > 0 ? `+${pts} XP` : 'XP earned'}
+          {pts > 0 ? `+${pts} points` : 'Your points'}
         </span>
         <span className="text-[11px] font-bold text-slate-500">
-          Level {progress.level} · {progress.rank.title}
+          Games level {progress.level} · {progress.rank.title}
         </span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full border-[1.5px] border-slate-900 bg-[#EFE9DB]">
@@ -169,7 +172,7 @@ export function XpProgressBar({ progress, gained }) {
       </div>
       <div className="mt-1.5 text-[11px] font-semibold text-slate-500">
         {progress.nextRank || progress.pointsToNext > 0
-          ? <><b className="text-slate-900">{progress.pointsToNext.toLocaleString()} pts</b> to Level {progress.level + 1}</>
+          ? <><b className="text-slate-900">{progress.pointsToNext.toLocaleString()} points</b> to level {progress.level + 1}</>
           : <>Top level reached <span aria-hidden="true">🏆</span></>}
       </div>
     </div>

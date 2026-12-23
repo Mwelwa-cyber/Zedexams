@@ -4,6 +4,7 @@ import {
   clashesFor, clashText, dayRows, studySlotsOn, weekRangeLabel, withSlot, withoutSlot,
   withBusy, withoutBusy, daysLabel, busyName, MAX_SLOTS,
   hourChoices, minuteChoices, withHour, dueReminders, reminderKey, reminderText, slotsForToday, REMINDER_WINDOW,
+  withoutSlotDay, firstFreeStart, nextSubjectFor,
 } from './studyTimetableCore.js'
 
 let passed = 0
@@ -145,6 +146,42 @@ test("today's slots say now, next, later or earlier, and never done", () => {
   assert.deepEqual(at(1200), ['s1:earlier', 's2:earlier'])
   assert.equal(slotsForToday(t, { day: 3, minutes: 900 })[0].end, 1005)
   assert.deepEqual(slotsForToday(t, { day: 6, minutes: 900 }), [])
+})
+
+test('one day comes off a repeating slot; the last day takes the slot with it', () => {
+  const t = { slots: [{ ...maths, days: [0, 3] }, english], busy: [] }
+  const monday = withoutSlotDay(t, 's1', 3)
+  assert.deepEqual(monday.slots.map((s) => [s.id, s.days]), [['s1', [0]], ['s2', english.days]])
+  assert.deepEqual(withoutSlotDay(monday, 's1', 0).slots.map((s) => s.id), ['s2'])
+  assert.deepEqual(withoutSlotDay(t, 'nope', 3).slots, t.slots)
+})
+
+test('a new slot starts at the first time that is really free', () => {
+  const slot = (id, start, len) => ({ id, subject: 'mathematics', topic: '', start, len, days: [3] })
+  const free = (slots, busy = [], day = 3) => formatTime(firstFreeStart({ slots, busy }, day, 45))
+  assert.equal(free([]), '16:00')
+  // 16:00 to 16:45, then its break.
+  assert.equal(free([slot('a', 960, 45)]), '17:00')
+  assert.equal(free([slot('a', 960, 45)], [], 4), '16:00')
+  // The new slot keeps its own break before the next one.
+  assert.equal(free([slot('a', 1015, 45)]), '18:00')
+  const chores = { id: 'b', kind: 'chores', start: 990, end: 1080, days: [3] }
+  assert.equal(free([], [chores]), '18:00')
+  // A full evening: the latest free time earlier in the day.
+  assert.equal(free([], [{ ...chores, start: 960, end: 1260 }]), '15:15')
+  // A full day: 16:00, and the form says what it runs into.
+  assert.equal(free([], [{ ...chores, start: 300, end: 1380 }]), '16:00')
+  // Whatever it offers does not clash.
+  const t = { slots: [slot('a', 960, 60), slot('c', 1050, 30)], busy: [] }
+  assert.deepEqual(clashesFor({ ...slot('n', firstFreeStart(t, 3, 45), 45) }, t), [])
+})
+
+test('a new slot takes a subject the week does not have, else the one it has least', () => {
+  const t = { slots: [{ ...maths, days: [0, 3] }, { ...english, days: [3] }], busy: [] }
+  assert.equal(nextSubjectFor(t, ['english', 'mathematics', 'science']), 'science')
+  assert.equal(nextSubjectFor(t, ['mathematics', 'english']), 'english')
+  assert.equal(nextSubjectFor(null, ['english', 'mathematics']), 'english')
+  assert.equal(nextSubjectFor(t, []), '')
 })
 
 console.log(`study-timetable-core: ${passed} tests passed`)

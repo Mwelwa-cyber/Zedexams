@@ -66,7 +66,6 @@ vi.mock('../lib/gameSounds', () => ({
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
-vi.mock('./Leaderboard', () => ({ default: () => null }))
 // Reaches the Firebase client at import time (via `gamesIntelligence`), which
 // refuses to initialise in jsdom without a config. It draws the end-of-round
 // coaching note and has nothing to do with the card or the verdict.

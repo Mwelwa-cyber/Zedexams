@@ -32,10 +32,19 @@ describe('when it appears', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('renders from question 18 with the count remaining', () => {
-    render(<FreeSetMeter questionNumber={18} freeSet={FREE_SET} />)
-    expect(screen.getByText('Question 18 of 20')).toBeTruthy()
-    expect(screen.getByText('3 left in your free set')).toBeTruthy()
+  it('renders from question 18 with the count remaining, and no second question number', () => {
+    const { container } = render(<FreeSetMeter questionNumber={18} freeSet={FREE_SET} />)
+    expect(screen.getByText('3 free questions left')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/Question 18/)
+  })
+
+  it('counts down as the question is answered', () => {
+    const { rerender } = render(<FreeSetMeter questionNumber={18} freeSet={FREE_SET} answered />)
+    expect(screen.getByText('2 free questions left')).toBeTruthy()
+    rerender(<FreeSetMeter questionNumber={20} freeSet={FREE_SET} />)
+    expect(screen.getByText('Last free question')).toBeTruthy()
+    rerender(<FreeSetMeter questionNumber={20} freeSet={FREE_SET} answered />)
+    expect(screen.getByText('That was the last free question')).toBeTruthy()
   })
 
   it('renders nothing for a learner whose plan has no free set to run out of', () => {

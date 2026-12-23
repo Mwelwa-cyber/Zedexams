@@ -106,6 +106,12 @@ describe('LearnerSettings shell', () => {
     expect(await screen.findByTestId('panel-progress')).toBeInTheDocument()
   })
 
+  it('one panel on its own route has one h1, named after the panel', async () => {
+    render(<MemoryRouter><LearnerSettings bare forceSection="help" /></MemoryRouter>)
+    await screen.findByTestId('panel-help')
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Help & Support'])
+  })
+
   it('shows a no-match message when a search finds nothing', () => {
     renderShell()
     fireEvent.change(screen.getByLabelText('Search settings'), { target: { value: 'ZZnope' } })

@@ -30,6 +30,7 @@ import TodaysQuizCard from '../sections/TodaysQuizCard'
 import HolidayRevisionCard from '../sections/HolidayRevisionCard'
 import WelcomeFirstWin from '../components/WelcomeFirstWin'
 import StreakSaveNote from '../components/StreakSaveNote'
+import GuardianPendingLine from '../components/GuardianPendingLine'
 import { MySubjectsSection } from '../sections/HomeSections'
 import ZStudyGreeting from '../sections/ZStudyGreeting'
 import { TodayPlanCard, StudyTools } from '../sections/ZStudySections'
@@ -85,7 +86,7 @@ export default function LearnerHomePage() {
   // The "Question of the day" widget's key, once the learner has placed it.
   useQuizWidgetKey(currentUser?.uid || null)
   useStudyWidgetSync({
-    ready: !loading && !error && Boolean(data) && !saved,
+    ready: !loading && !error && Boolean(data) && data.streak != null && !saved,
     streak: data?.streak ?? 0,
     weekDays: data?.studyDaysThisWeek ?? 0,
     plan,
@@ -102,11 +103,14 @@ export default function LearnerHomePage() {
           activeTerm={activeTerm}
           calendar={data?.calendar ?? null}
           timetables={timetables}
-          plan={planProgress(plan)}
-          streak={data?.streak ?? 0}
-          weekDays={data?.studyDaysThisWeek ?? 0}
+          plan={data ? planProgress(plan) : null}
+          streak={data?.streak ?? null}
+          weekDays={data?.studyDaysThisWeek ?? null}
+          loading={loading}
         />
       </LearnerHeader>
+      {/* Only while a guardian's approval is still being waited for. */}
+      <GuardianPendingLine />
       {error ? (
         <div className="lhx-card">
           <ErrorState onRetry={refresh}>
@@ -126,7 +130,7 @@ export default function LearnerHomePage() {
             loading={loading}
           />
           <div className="zs-row">
-            <TodayPlanCard rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} />
+            <TodayPlanCard rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} loading={loading} />
             <StudyTools />
           </div>
           {/* Fetches its own state from the one daily-quiz read path — it is

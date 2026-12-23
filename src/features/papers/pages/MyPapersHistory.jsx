@@ -2,16 +2,18 @@
  * /my-papers — My attempts on past papers, on the Z-Study look, inside the
  * learner shell (2026-12-20, the owner's pick from the "old look" mockup).
  *
- * Two lists, one card per paper:
+ * Three lists, one card per paper:
  *   - Quiz results: the paper quizzes this account has finished, best score
  *     in each card (paperQuizAttempts, through listMyPaperRecord).
+ *   - Practised: quiz practice they reached the end of. Not scored; the card
+ *     opens the answers they gave.
  *   - Timed practice: the timed runs over a paper's pages, best time in each
  *     card (paperAttempts). Timed practice stays on every paper (owner,
  *     2026-12-20), so its history stays here too.
  * The grouping and the wording of numbers live in lib/myAttemptsCore.js.
  *
  * Auth-gated by its route (ProtectedRoute). The quiz cover's "Best" button
- * opens this page, which is why the quiz results come first.
+ * opens the marked answers directly (`?answers=exam`), as each card here does.
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -26,8 +28,9 @@ import { quizPath, viewPath } from '../lib/paperNav'
 import { paperRowName } from '../lib/papersRowCore'
 import { subjectMeta } from '../lib/paperVisuals'
 import {
-  formatRunTime, formatWhen, groupPracticeRuns, groupQuizAttempts, triesLine,
+  finishedPractice, formatRunTime, formatWhen, groupPracticeRuns, groupQuizAttempts, triesLine,
 } from '../lib/myAttemptsCore'
+import { answersPath } from '../quiz/lib/pastAnswers'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -71,8 +74,32 @@ function QuizCard({ group, paper }) {
         </div>
       </div>
       <div className="zs-ma-actions">
+        <Link to={answersPath(group.paperId, 'exam')} className="lhx-btn lhx-btn-sm lhx-btn-white is-wide">See my answers</Link>
         <Link to={f.viewTo} className="lhx-btn lhx-btn-sm lhx-btn-white">Open paper</Link>
         <Link to={quizPath(group.paperId)} className="lhx-btn lhx-btn-sm lhx-btn-primary">Try again</Link>
+      </div>
+    </article>
+  )
+}
+
+function PractisedCard({ run, paper }) {
+  const f = paperFacts(paper, { paperId: run.paperId })
+  return (
+    <article className="lhx-card zs-ma-card">
+      <div className="zs-ma-row">
+        <PaperTile meta={f.meta} />
+        <div className="zs-ma-main">
+          <h3 className="zs-ma-title">{f.title}</h3>
+          <p className="zs-ma-sub">{f.sub}</p>
+          <p className="zs-ma-meta">
+            <strong>{`${run.answered} ${run.answered === 1 ? 'question' : 'questions'} practised`}</strong>
+            {run.lastMs ? ` · ${formatWhen(run.lastMs)}` : ''}
+          </p>
+        </div>
+      </div>
+      <div className="zs-ma-actions">
+        <Link to={answersPath(run.paperId, 'practice')} className="lhx-btn lhx-btn-sm lhx-btn-white">See my answers</Link>
+        <Link to={`${quizPath(run.paperId)}?mode=practice`} className="lhx-btn lhx-btn-sm lhx-btn-primary">Practise again</Link>
       </div>
     </article>
   )
@@ -104,9 +131,11 @@ export default function MyPapersHistory() {
   const { currentUser } = useAuth()
   const goUp = useGoUp('/papers')
   const [quizRows, setQuizRows] = useState([])
+  const [practiceRows, setPracticeRows] = useState([])
   const [runs, setRuns] = useState([])
   const [papers, setPapers] = useState(() => getCachedPublishedPapers() || [])
   const [loading, setLoading] = useState(true)
+  // A read failed, so an empty page may not be the truth.
   const [errored, setErrored] = useState(false)
 
   useEffect(() => {
@@ -119,10 +148,13 @@ export default function MyPapersHistory() {
       listMyPaperAttempts(uid, { limit: 60 }),
     ]).then(([record, practice]) => {
       if (cancelled) return
-      if (record.status === 'fulfilled') setQuizRows(record.value?.submitted || [])
+      if (record.status === 'fulfilled') {
+        setQuizRows(record.value?.submitted || [])
+        setPracticeRows(record.value?.practice || [])
+      }
       if (practice.status === 'fulfilled') setRuns(practice.value || [])
       else console.warn('[MyPapersHistory] practice runs failed', practice.reason)
-      if (record.status === 'rejected' && practice.status === 'rejected') setErrored(true)
+      setErrored(record.status === 'rejected' || practice.status === 'rejected' || record.value?.incomplete === true)
       setLoading(false)
     }).catch(() => {
       if (!cancelled) { setErrored(true); setLoading(false) }
@@ -137,7 +169,8 @@ export default function MyPapersHistory() {
   const byId = useMemo(() => new Map(papers.map((p) => [p.id, p])), [papers])
   const quizGroups = useMemo(() => groupQuizAttempts(quizRows), [quizRows])
   const practiceGroups = useMemo(() => groupPracticeRuns(runs), [runs])
-  const empty = quizGroups.length === 0 && practiceGroups.length === 0
+  const practised = useMemo(() => finishedPractice(practiceRows), [practiceRows])
+  const empty = quizGroups.length === 0 && practiceGroups.length === 0 && practised.length === 0
 
   return (
     <>
@@ -155,7 +188,7 @@ export default function MyPapersHistory() {
           <div className="zs-ma-list">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-3xl" />)}
           </div>
-        ) : errored ? (
+        ) : errored && empty ? (
           <div role="alert" className="lhx-card zs-ma-empty">
             <p>We could not load your attempts. Check your connection and open this page again.</p>
           </div>
@@ -171,6 +204,12 @@ export default function MyPapersHistory() {
               <section aria-labelledby="zs-ma-quiz" className="zs-ma-list">
                 <h2 id="zs-ma-quiz" className="zs-ma-section">Quiz results</h2>
                 {quizGroups.map((g) => <QuizCard key={g.paperId} group={g} paper={byId.get(g.paperId)} />)}
+              </section>
+            )}
+            {practised.length > 0 && (
+              <section aria-labelledby="zs-ma-practised" className="zs-ma-list">
+                <h2 id="zs-ma-practised" className="zs-ma-section">Practised</h2>
+                {practised.map((r) => <PractisedCard key={r.paperId} run={r} paper={byId.get(r.paperId)} />)}
               </section>
             )}
             {practiceGroups.length > 0 && (

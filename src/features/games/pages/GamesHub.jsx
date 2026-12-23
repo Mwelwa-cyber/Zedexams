@@ -77,19 +77,23 @@
  * + badges + streak, all through Promise.allSettled so one Firestore
  * failure never freezes the hub, with the seed catalogue as the fallback.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useNotifications } from '../../../contexts/NotificationContext'
+import { useSubscription } from '../../../hooks/useSubscription'
 import { duelAllowed } from '../lib/duelAccess'
 import { liveCardCopy } from '../lib/duelLobbyCore'
 import { useDuelLobby } from '../hooks/useDuelLobby'
 import { useMyBestScores } from '../hooks/useMyBestScores'
 import {
+  beeInvite,
   buildCatalogue,
   collectMapGames,
   dailyHeroCopy,
   gameIconKey,
+  gameLocked,
   gameMetaLine,
   groupIconKey,
   gameStatusPill,
@@ -109,11 +113,12 @@ import {
   PLAYABLE_GAME_TYPES,
   RETIRED_GAME_TYPES,
   getFallbackGames,
+  isDemoGame,
 } from '../../../data/gamesSeed'
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
-import { getTodaysChallenge, getMyStreak } from '../../../utils/dailyChallengeService'
+import { getTodaysChallenge, getMyStreak, todaysDateId } from '../../../utils/dailyChallengeService'
 import { getMyGameBadges } from '../../../utils/gameBadgesService'
-import { SUBJECTS, HISTORY_WINDOW, getMyHistory, getMyTotalPoints, listGames } from '../services/gamesService'
+import { HISTORY_WINDOW, getMyHistory, getMyTotalPoints, listGames } from '../services/gamesService'
 import { levelInfo } from '../../../utils/gameProgress'
 import { currentLevel, normalizeProgress } from '../lib/numberPathCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -123,6 +128,7 @@ import { beeOpenForGrade } from '../lib/spellingBeeCore'
 import { GamesHubTour } from '../../../shared/components/learnerTours'
 import Skeleton from '../../../shared/components/Skeleton'
 import GameIcon from '../components/GameIcon'
+import { gameSubjectMeta } from '../lib/gameSubjects'
 
 const SUBJECT_SKIN = {
   mathematics: { emoji: '🔢', cls: 'g-math' },
@@ -154,6 +160,8 @@ function readPathProgress(gameId, uid) {
 
 export default function GamesHub() {
   const { currentUser, userProfile } = useAuth()
+  const { canAccessFullContent } = useSubscription()
+  const { notifications, markRead } = useNotifications()
   const [state, setState] = useState({
     loading: true,
     games: [],
@@ -283,7 +291,17 @@ export default function GamesHub() {
 
   // The catalogue grouped by subject. Map Quest has no engine yet, so it
   // joins Social Studies as a teaser row at the end of that group.
-  const groups = useMemo(() => groupCatalogue(catalogue, { teasers: [MAP_QUEST_TEASER] }), [catalogue])
+  // The padlock is a label only: the lock itself stays at the tap (PlayGame).
+  const todayId = state.challenge?.game?.id || null
+  const profileLoading = !!currentUser && !userProfile
+  const isLocked = useCallback(
+    (game) => gameLocked(game, { canAccessFullContent, isDemo: isDemoGame, todayId, profileLoading }),
+    [canAccessFullContent, todayId, profileLoading],
+  )
+  const groups = useMemo(
+    () => groupCatalogue(catalogue, { teasers: [MAP_QUEST_TEASER], isLocked }),
+    [catalogue, isLocked],
+  )
   const [openGroups, setOpenGroups] = useState(() => new Set())
   const toggleGroup = (key) => setOpenGroups((prev) => {
     const next = new Set(prev)
@@ -301,7 +319,10 @@ export default function GamesHub() {
     hasChallenge: !!challengeGame,
     streakDays,
     gameTitle: challengeGame?.title,
+    doneToday: state.streak?.lastPlayedDate === todaysDateId(),
   })
+  // From the bell's own list, so the hub makes no extra call for it.
+  const invite = beeInvite(notifications)
   // The practice race, one rank below the live card rather than beside it.
   // `zedRaceRow` owns why it is a row, why it is not also gated on being
   // signed in, and why it does not try to predict a fieldable race.
@@ -320,9 +341,11 @@ export default function GamesHub() {
           destination a learner asked for. */}
       <div className="lhx-gh-bar">
         <h1 className="lhx-gh-title">Educational games</h1>
-        <span className="lhx-gh-streak" title={streakDays > 0 ? `${streakDays}-day streak` : 'No streak yet'}>
-          <span aria-hidden="true">🔥</span>
-          <span className="lhx-sr-only">Streak: </span>
+        {/* Its own mark, not Home's flame: Home's streak counts any learning,
+            this counts days the games challenge was played. */}
+        <span className="lhx-gh-streak" title={`Challenge days in a row: ${streakDays}`}>
+          <span aria-hidden="true">📅</span>
+          <span className="lhx-sr-only">Challenge days in a row: </span>
           {streakDays}
         </span>
         <Link to="/games/leaderboard" className="lhx-gh-icon-btn" aria-label="Leaderboard">
@@ -352,6 +375,7 @@ export default function GamesHub() {
           title={daily.title}
           sub={daily.sub}
           action={daily.action}
+          quietAction={daily.action === 'Play again'}
         />
       )}
 
@@ -400,13 +424,19 @@ export default function GamesHub() {
           bank serves (Grade 7) only — the server refuses anyone else — and
           behind the same guardian Challenges switch. */}
       {challengesAllowed && currentUser && userProfile?.role === 'learner' && beeOpenForGrade(grade) && (
-        <Link to="/games/bee" className="lhx-gh-practice">
+        <Link
+          to={invite ? invite.to : '/games/bee'}
+          className="lhx-gh-practice"
+          onClick={() => { if (invite) markRead(invite.id) }}
+        >
           <span className="lhx-gh-practice-ic" aria-hidden="true">🐝</span>
           <span className="lhx-gh-practice-body">
             <b>Spelling Bee</b>
-            <span>Challenge a friend to the same 10 words</span>
+            <span>{invite ? `${invite.who} has challenged you` : 'Challenge a friend to the same 10 words'}</span>
           </span>
-          <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
+          {invite
+            ? <span className="lhx-gh-practice-go">Play</span>
+            : <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>}
         </Link>
       )}
 
@@ -422,11 +452,11 @@ export default function GamesHub() {
           <div className="lhx-lvl-top">
             <div className="lhx-lvl-badge" aria-hidden="true">{progress.rank?.emoji || '🎓'}</div>
             <div className="lhx-lvl-name">
-              <b>Level {progress.level}</b>
+              <b>Games level {progress.level}</b>
               <span>{progress.rank?.title || 'Learner'}</span>
             </div>
             <div className="lhx-lvl-xp">
-              {currentUser ? `${progress.pointsToNext} XP to Level ${progress.level + 1}` : 'Sign in to earn XP'}
+              {currentUser ? `${progress.pointsToNext} points to level ${progress.level + 1}` : 'Sign in to earn points'}
             </div>
           </div>
           <div className="lhx-lvl-track"><i style={{ width: `${progress.progress}%` }} /></div>
@@ -481,11 +511,11 @@ export default function GamesHub() {
                 group={group}
                 grade={grade}
                 bestByGame={bestByGame}
+                isLocked={isLocked}
                 open={openGroups.has(group.key)}
                 onToggle={() => toggleGroup(group.key)}
               />
             ))}
-            <p className="lhx-gh-endcap">More games unlock as you level up 🎉</p>
           </>
         )}
       </section>
@@ -520,7 +550,7 @@ export default function GamesHub() {
  * column layout depending on which stylesheet the bundler emitted last —
  * a collision that looked like a CSS bug and was a naming one.
  */
-function HeroCard({ as: Tag, to, variant, avatar, eyebrow, grade, title, sub, action }) {
+function HeroCard({ as: Tag, to, variant, avatar, eyebrow, grade, title, sub, action, quietAction = false }) {
   const props = Tag === 'div' ? {} : { to }
   return (
     <Tag className={`lhx-gh-hero lhx-gh-hero-${variant}`} {...props}>
@@ -533,7 +563,7 @@ function HeroCard({ as: Tag, to, variant, avatar, eyebrow, grade, title, sub, ac
         <span className="lhx-gh-hero-title">{title}</span>
         <span className="lhx-gh-hero-sub">{sub}</span>
       </span>
-      {action && <span className="lhx-gh-hero-btn">{action}</span>}
+      {action && <span className={`lhx-gh-hero-btn${quietAction ? ' is-quiet' : ''}`}>{action}</span>}
     </Tag>
   )
 }
@@ -566,7 +596,7 @@ const MAP_QUEST_TEASER = {
  * `entry.name` rather than the doc's title: the catalogue decides when a
  * row speaks for its mechanic and when it must speak for its own pack.
  */
-function GameGroup({ group, grade, bestByGame, open, onToggle }) {
+function GameGroup({ group, grade, bestByGame, isLocked, open, onToggle }) {
   const extra = group.rows.length - GROUP_PREVIEW_ROWS
   const listId = `lhx-gh-group-${group.key}`
   return (
@@ -590,6 +620,7 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
                 name={entry.name}
                 game={entry.game}
                 best={bestByGame.get(entry.game.id) || 0}
+                locked={isLocked(entry.game)}
                 hidden={hidden}
               />
             )
@@ -629,7 +660,9 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
           aria-controls={listId}
           onClick={onToggle}
         >
-          {open ? 'Show fewer' : `Show all ${group.rows.length}`}
+          {/* No number: one row can be six games, so a row count here would
+              disagree with the group's own "8 games". */}
+          {open ? 'Show fewer' : 'Show all'}
           <ChevronDown open={open} />
         </button>
       )}
@@ -703,17 +736,17 @@ function UnavailableRow({ name, grade, icon, skin, meta, hidden = false }) {
  * packs a mechanic has, so only the catalogue can choose between the
  * mechanic's name and the pack's own title.
  */
-function GameCard({ name, game, best, hidden = false }) {
+function GameCard({ name, game, best, locked = false, hidden = false }) {
   const { currentUser } = useAuth()
-  const subjectKey = String(game.subject || '').toLowerCase()
-  const skin = TYPE_SKIN[game.type] || SUBJECT_SKIN[subjectKey] || { emoji: '🎮', cls: 'g-math' }
-  const subjectLabel = SUBJECTS.find((s) => s.slug === subjectKey)?.label || 'Game'
+  const subject = gameSubjectMeta(game.subject)
+  const skin = TYPE_SKIN[game.type] || SUBJECT_SKIN[subject?.slug] || { emoji: '🎮', cls: 'g-math' }
+  const subjectLabel = subject?.label || ''
   // Number Path has a level path, so its own progress is the honest second
   // half of the meta line; every other mechanic names its CBC topic.
   const topic = game.type === 'number_target'
     ? `Level ${currentLevel(readPathProgress(game.id, currentUser?.uid || null))}`
     : game.cbc_topic || ''
-  const status = gameStatusPill({ best, isNew: isRecentlyAdded(game.createdAt, Date.now()) })
+  const status = gameStatusPill({ best, isNew: isRecentlyAdded(game.createdAt, Date.now()), locked })
 
   return (
     <Link to={`/games/play/${game.id}`} className="lhx-game" hidden={hidden}>
@@ -747,6 +780,13 @@ function PillIcon({ kind }) {
     return (
       <svg className="lhx-game-pill-ic" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d="M6 4 20 12 6 20z" fill="currentColor" />
+      </svg>
+    )
+  }
+  if (kind === 'locked') {
+    return (
+      <svg className="lhx-game-pill-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
       </svg>
     )
   }

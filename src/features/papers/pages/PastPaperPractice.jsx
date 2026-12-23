@@ -17,8 +17,11 @@
  * attempt so the learner can see "your second attempt was 12
  * minutes faster" later.
  *
+ * The clock starts when the learner taps Start, and Finish asks "Finish
+ * now?" first, because the run ends for good.
+ *
  * Layout:
- *   - Top bar: paper title + the clock (hideable) + Submit button
+ *   - Top bar: paper title + the clock (hideable) + Finish button
  *   - Body: PDF.js viewer (re-uses #319) so the paper stays
  *     scrollable + zoomable
  *   - On submit / time-up: brief reflection prompt + "Save" → toast
@@ -44,6 +47,7 @@ import {
   submitPaperAttempt,
 } from '../../../utils/pastPapers'
 import { getPaperFileUrl } from '../lib/paperOfflineStore'
+import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { resolveExamSpec } from '../../../utils/paperExamSpec'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
@@ -67,6 +71,13 @@ function fmtClock(totalSeconds) {
   const mm = Math.floor(s / 60).toString().padStart(2, '0')
   const ss = (s % 60).toString().padStart(2, '0')
   return `${mm}:${ss}`
+}
+
+/** "12 minutes left", or "less than a minute left". */
+function timeLeftWords(seconds) {
+  const m = Math.floor(Math.max(0, seconds) / 60)
+  if (m < 1) return 'less than a minute left'
+  return `${m} ${m === 1 ? 'minute' : 'minutes'} left`
 }
 
 /**
@@ -105,6 +116,8 @@ export default function PastPaperPractice() {
   const [attemptId, setAttemptId] = useState(null)
   const [startedAtMs, setStartedAtMs] = useState(null)
   const [now, setNow] = useState(Date.now())
+  const [starting, setStarting] = useState(false)
+  const [askFinish, setAskFinish] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
   const [reflection, setReflection] = useState('')
@@ -117,7 +130,7 @@ export default function PastPaperPractice() {
   // cleanup doesn't flip a successful submit into 'abandoned'.
   const finalisedRef = useRef(false)
 
-  // Keep the timer + Submit bar pinned to the top. A plain `sticky`
+  // Keep the timer + Finish bar pinned to the top. A plain `sticky`
   // header was scrolling out of view on some devices (learners had to
   // scroll back up to see the clock or submit), so we pin it with
   // `position: fixed` — which is immune to the flex/overflow quirks
@@ -187,27 +200,39 @@ export default function PastPaperPractice() {
   // The clock must not run while there is nothing to read.
   const paperReady = Boolean(paper) && (!previewSource || Boolean(paperUrl) || imageAssetUrls.length > 0)
 
-  // ── Start the attempt as soon as we have the paper to read + user ─
+  // ── The learner starts the clock ───────────────────────────────
+  const mountedRef = useRef(true)
   useEffect(() => {
-    if (!paperReady || !currentUser || attemptId) return
-    let cancelled = false
-    ;(async () => {
-      try {
-        const id = await startPaperAttempt({
-          uid: currentUser.uid,
-          paper,
-          durationMinutes: resolveExamSpec({ paper }).durationMinutes,
-        })
-        if (cancelled) return
-        setAttemptId(id)
-        setStartedAtMs(Date.now())
-      } catch (err) {
-        console.warn('[PastPaperPractice] startAttempt failed', err)
-        if (!cancelled) setSubmitError('Could not start the practice run. Try again.')
-      }
-    })()
-    return () => { cancelled = true }
-  }, [paper, paperReady, currentUser, attemptId])
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+  const startRun = useCallback(async () => {
+    if (!paperReady || !currentUser || attemptId || starting) return
+    // The run is saved as it starts, and with no connection that never answers.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSubmitError('You need the internet to start timed practice. You can still read the paper without the timer.')
+      return
+    }
+    setSubmitError('')
+    setStarting(true)
+    try {
+      const id = await startPaperAttempt({
+        uid: currentUser.uid,
+        paper,
+        durationMinutes: resolveExamSpec({ paper }).durationMinutes,
+      })
+      // They left while it was starting: close it, or it stays open for ever.
+      if (!mountedRef.current) { abandonPaperAttempt(id).catch(() => {}); return }
+      setNow(Date.now())
+      setStartedAtMs(Date.now())
+      setAttemptId(id)
+    } catch (err) {
+      console.warn('[PastPaperPractice] startAttempt failed', err)
+      if (mountedRef.current) setSubmitError('Could not start the timer. Try again.')
+    } finally {
+      if (mountedRef.current) setStarting(false)
+    }
+  }, [paper, paperReady, currentUser, attemptId, starting])
 
   // ── Tick once a second while the timer is running ──────────────
   useEffect(() => {
@@ -264,6 +289,7 @@ export default function PastPaperPractice() {
 
   const handleSubmit = useCallback(async ({ auto = false } = {}) => {
     if (!attemptId || submitting || done) return
+    setAskFinish(false)
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -352,7 +378,20 @@ export default function PastPaperPractice() {
           <p className="theme-text-muted text-xs">
             {examSpec.exact ? '' : 'about '}{durationMinutes} min target · {Math.round((elapsedSeconds / 60) * 10) / 10} min taken
           </p>
+          {paperQuizIsAttached(paper) && (
+            <p className="theme-text text-sm font-bold mt-4">
+              Want your answers marked? Take the quiz for this paper.
+            </p>
+          )}
           <div className="mt-6 flex flex-col gap-2">
+            {paperQuizIsAttached(paper) && (
+              <Link
+                to={`/papers/${paperId}/quiz`}
+                className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center text-sm font-black hover:opacity-90"
+              >
+                Take the quiz
+              </Link>
+            )}
             {paper.markSchemePath && (
               <button
                 type="button"
@@ -360,9 +399,9 @@ export default function PastPaperPractice() {
                   const url = await resolvePaperUrl(paper.markSchemePath)
                   if (url) window.open(url, '_blank', 'noopener,noreferrer')
                 }}
-                className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-sm font-black hover:opacity-90"
+                className="theme-card border theme-border theme-text rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:theme-bg-subtle"
               >
-                📝 Open mark scheme
+                Open mark scheme
               </button>
             )}
             <Link
@@ -387,7 +426,7 @@ export default function PastPaperPractice() {
     <div className="papers-proto min-h-screen theme-bg flex flex-col">
       <SeoHelmet title={`${paper.title} — practice`} path={`/papers/${paperId}/practice`} noIndex />
 
-      {/* Top bar — fixed so the timer + Submit are always visible while
+      {/* Top bar — fixed so the timer + Finish are always visible while
           the learner scrolls through the paper. */}
       <header
         ref={headerRef}
@@ -403,7 +442,7 @@ export default function PastPaperPractice() {
         {/* Calm, and hideable. The low-time state is amber rather than a
             pulsing red: a learner who panics in the last five minutes loses
             the marks the clock was meant to protect. */}
-        {showClock ? (
+        {!startedAtMs ? null : showClock ? (
           <button
             type="button"
             onClick={() => setShowClock(false)}
@@ -426,14 +465,14 @@ export default function PastPaperPractice() {
             Show clock
           </button>
         )}
-        <button
+        {startedAtMs && <button
           type="button"
-          onClick={() => handleSubmit()}
+          onClick={() => setAskFinish(true)}
           disabled={submitting || !attemptId}
           className="theme-accent-fill theme-on-accent rounded-full px-3 py-1.5 text-xs font-black hover:opacity-90 disabled:opacity-50 flex-shrink-0"
         >
-          {submitting ? 'Saving…' : 'Submit'}
-        </button>
+          {submitting ? 'Saving…' : 'Finish'}
+        </button>}
       </header>
 
       {/* Spacer reserving the fixed header's height so the content below
@@ -446,10 +485,34 @@ export default function PastPaperPractice() {
         </p>
       )}
 
+      {!startedAtMs && paperReady ? (
+        <section className="w-full max-w-md mx-auto px-4 py-10">
+          <div className="theme-card border theme-border rounded-radius-md p-6 text-center">
+            <h1 className="theme-text font-black text-xl">Do this paper with a timer</h1>
+            <p className="theme-text text-sm font-bold mt-3">
+              {`You have ${examSpec.exact ? '' : 'about '}${durationMinutes} minutes. The clock starts when you tap Start.`}
+            </p>
+            <p className="theme-text-muted text-sm font-bold mt-2">
+              Write your answers in your book. We save your time, but this paper is not marked here.
+            </p>
+            <button
+              type="button"
+              onClick={startRun}
+              disabled={starting}
+              className="mt-5 w-full min-h-[48px] theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-base font-black hover:opacity-90 disabled:opacity-60"
+            >
+              {starting ? 'Starting…' : 'Start'}
+            </button>
+            <Link to={`/papers/${paperId}`} className="mt-3 min-h-[44px] inline-flex items-center justify-center text-sm font-black theme-accent-text">
+              Read it without the timer
+            </Link>
+          </div>
+        </section>
+      ) : (<>
       {/* Reflection input — short, optional, surfaces on the same screen
           so the learner can jot down "the trapezium question hurt"
           without leaving the runner. */}
-      <div className="px-4 pt-3">
+      {startedAtMs && <div className="px-4 pt-3">
         <label className="block text-[11px] font-black theme-text-muted uppercase tracking-widest mb-1.5">
           Anything to remember? <span className="font-normal opacity-70 normal-case">(optional)</span>
         </label>
@@ -461,7 +524,7 @@ export default function PastPaperPractice() {
           maxLength={1000}
           className="w-full rounded-xl border-2 theme-border theme-input px-3 py-2 text-sm"
         />
-      </div>
+      </div>}
 
       {/* Paper body — same picker as the viewer. PDF papers render
           through PdfPageStream and scanned (image) papers as a vertical
@@ -485,6 +548,18 @@ export default function PastPaperPractice() {
           }}
         />
       </div>
+      </>)}
+
+      <ConfirmDialog
+        open={askFinish && !done}
+        variant="primary"
+        title="Finish now?"
+        message={`You still have ${timeLeftWords(remainingSeconds)}. If you finish, the timer stops and we save your time.`}
+        confirmLabel="Finish"
+        cancelLabel="Keep going"
+        onConfirm={() => handleSubmit()}
+        onCancel={() => setAskFinish(false)}
+      />
 
       <ConfirmDialog
         open={showLeave}

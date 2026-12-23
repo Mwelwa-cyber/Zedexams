@@ -185,7 +185,7 @@ describe('DuelRace', () => {
       expect(screen.getByText(/YOU/)).toBeInTheDocument()
       const youCard = screen.getByText('YOU').closest('.lhx-win-stat')
       expect(within(youCard).getByText('300')).toBeInTheDocument()
-      expect(screen.getByText(/only your score counts on the leaderboard/)).toBeInTheDocument()
+      expect(screen.getByText(/This was a practice race with Zed\./)).toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
       const saved = saveScore.mock.calls[0][0]
       expect(saved).toMatchObject({ game: QUIZ, score: 300, correct: 5, wrong: 0, bestStreak: 5 })

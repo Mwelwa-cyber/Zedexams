@@ -52,7 +52,6 @@ vi.mock('../lib/gameSounds', () => ({
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
-vi.mock('./Leaderboard', () => ({ default: () => null }))
 vi.mock('./SmartFeedback', () => ({ default: () => null }))
 // Options are clicked by position; the deal has its own spec.
 vi.mock('../lib/timedQuizCore', async (importOriginal) => ({

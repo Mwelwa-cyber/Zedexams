@@ -41,7 +41,7 @@ describe('resolveSubscriptionStatus — learner audience', () => {
     expect(s.planLabel).toBe('Free')
   })
 
-  it('an active premium learner is Pro and is NOT reminded', () => {
+  it('an active premium learner has access and is NOT reminded', () => {
     const s = at(
       { role: 'learner', isPremium: true, subscriptionPlan: 'pro_monthly', subscriptionExpiry: future },
       AUDIENCE.LEARNER,
@@ -49,7 +49,7 @@ describe('resolveSubscriptionStatus — learner audience', () => {
     expect(s.status).toBe(SUB_STATUS.PRO)
     expect(s.isPro).toBe(true)
     expect(s.shouldRemind).toBe(false)
-    expect(s.planLabel).toBe('Pro')
+    expect(s.planLabel).toBe('Premium')
     expect(s.daysLeft).toBeGreaterThan(0)
   })
 
@@ -95,7 +95,7 @@ describe('resolveSubscriptionStatus — learner audience', () => {
   it('surfaces learner benefits + locked tagline', () => {
     const s = at({ role: 'learner' }, AUDIENCE.LEARNER)
     expect(s.benefits.length).toBeGreaterThan(0)
-    expect(s.lockedTagline).toMatch(/past papers/i)
+    expect(s.lockedTagline).toMatch(/past paper/i)
   })
 })
 

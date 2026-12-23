@@ -202,6 +202,17 @@ test('choices open the work: a note, a topic, a subject', () => {
   assert.equal(mixed[0].to, null)
 })
 
+test('a slot or a searched topic opens its own page when it has one', () => {
+  const pathFor = ({ subject, topic }) => (topic === 'Decimals' ? `/study-topic?subject=${subject}&topic=decimals` : null)
+  const subjects = [{ id: 'mathematics', label: 'Mathematics' }]
+  const slot = (id, topic) => ({ id, subject: 'mathematics', topic, start: 960, len: 45, end: 1005, when: 'next' })
+  const list = focusChoices({ subjects, slots: [slot('a', 'Decimals'), slot('b', '')], pathFor })
+  assert.equal(list[0].to, '/study-topic?subject=mathematics&topic=decimals')
+  assert.equal(list[1].to, '/subjects/mathematics')
+  const topics = topicChoices(subjects, () => ['Decimals', 'Fractions'], pathFor)
+  assert.deepEqual(topics.map((t) => t.to), ['/study-topic?subject=mathematics&topic=decimals', '/subjects/mathematics'])
+})
+
 test('a history row keeps the picked topic and the minutes, never typed words', () => {
   const row = historyEntry({ uid: 'u1', finished: { minutes: 25, pick: { title: 'Fractions', subject: 'mathematics' } }, day: '2026-12-20' })
   assert.deepEqual(row, { uid: 'u1', subject: 'mathematics', topic: 'Fractions', minutes: 25, day: '2026-12-20' })

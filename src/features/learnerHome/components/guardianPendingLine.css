@@ -1,0 +1,11 @@
+/* GuardianPendingLine. Every colour is a learner token, so Night needs nothing. */
+.lhx .lhx-gpl {
+  display: flex; align-items: center; gap: 9px;
+  min-height: 44px; padding: 8px 14px;
+  background: var(--lhx-amber-wash); border: 1.5px solid var(--lhx-amber-line);
+  border-radius: 14px;
+  color: var(--lhx-amber-ink); font-size: 13px; font-weight: 800; line-height: 1.3;
+  text-decoration: none;
+}
+.lhx .lhx-gpl-txt { flex: 1; min-width: 0; }
+.lhx .lhx-gpl-go { flex-shrink: 0; font-weight: 900; text-decoration: underline; white-space: nowrap; }

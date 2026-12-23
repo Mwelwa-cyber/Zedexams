@@ -17,6 +17,8 @@ import { db } from '../../../firebase/config'
 import { NOTE_STATUS, NOTE_FORMAT, normalizeSubject } from '../../../config/curriculum'
 import { buildNoteSearchText } from '../reader/readerCore'
 import { deleteLessonDoc } from '../../../utils/deleteLessonDoc'
+import { loadGradeMaterials, usableNotesList } from '../../../utils/notesList'
+import { hasHubFields } from './hubNote'
 
 const NOTES = 'lessons'
 
@@ -101,10 +103,51 @@ export function subscribeLearnerNotes({ grade, subject }, onChange, onError) {
   )
 }
 
+/** How long a copy on this device that cannot be used waits for the server's. */
+const NOTES_LIST_WAIT_MS = 4000
+
 /**
- * One-shot fetch of published reading notes for a grade — used by global
- * search, which needs a single read rather than a live subscription. Bounded
- * by `limit` (default 200) since it feeds a client-side substring match.
+ * Follow a grade's small notes list for the Notes hub. Calls `onChange` with
+ * its entries (the copy on this device first, then the server's), or
+ * `onUnusable` once, and nothing more, when the hub must read the notes
+ * themselves. Returns an unsubscribe function.
+ */
+export function subscribeNotesList({ grade }, onChange, onUnusable) {
+  let stop = () => {}
+  let timer = null
+  let ended = false
+  let shown = null
+  const end = () => { if (ended) return; ended = true; clearTimeout(timer); stop() }
+  const giveUp = () => { if (!ended) { end(); onUnusable() } }
+  stop = onSnapshot(
+    doc(db, 'notesIndex', String(grade)),
+    // The server's answer is news even when it changes nothing: it is what says
+    // the list is still being kept.
+    { includeMetadataChanges: true },
+    (snap) => {
+      if (ended) return
+      const fromCache = snap.metadata?.fromCache === true
+      const list = usableNotesList(snap, { checkAge: !fromCache })
+      if (list && hasHubFields(list)) {
+        clearTimeout(timer)
+        timer = null
+        const stamp = JSON.stringify(list)
+        if (stamp !== shown) { shown = stamp; onChange(list) }
+        return
+      }
+      if (!fromCache || !snap.exists()) { giveUp(); return }
+      if (timer == null) timer = setTimeout(giveUp, NOTES_LIST_WAIT_MS)
+    },
+    giveUp,
+  )
+  if (ended) stop()
+  return end
+}
+
+/**
+ * One-shot fetch of a grade's published notes, words included — used by the
+ * teacher Notes & Guides page, which shows the notes. A page that only names
+ * them wants `fetchLearnerNotesList`. Bounded by `limit` (default 200).
  */
 export async function fetchLearnerNotes({ grade, limit = 200, throwOnError = false } = {}) {
   if (!grade) return []
@@ -123,6 +166,22 @@ export async function fetchLearnerNotes({ grade, limit = 200, throwOnError = fal
   } catch (err) {
     console.error('[notes] fetchLearnerNotes error:', err)
     if (throwOnError) throw err
+    return []
+  }
+}
+
+/**
+ * A grade's published notes by NAME: id, title, subject, topic, term. For the
+ * pages that only list topics (Take a quiz, Study a topic, search), so they
+ * read the server's small list and not every note in full; the full notes are
+ * the fallback when that list cannot be used. Never throws: [] on any failure.
+ */
+export async function fetchLearnerNotesList({ grade } = {}) {
+  if (!grade) return []
+  try {
+    return (await loadGradeMaterials(String(grade))).materials
+  } catch (err) {
+    console.error('[notes] fetchLearnerNotesList error:', err)
     return []
   }
 }

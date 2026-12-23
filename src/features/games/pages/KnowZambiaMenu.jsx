@@ -28,11 +28,15 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LockClosedIcon } from '@heroicons/react/24/solid'
 import '../gamesProto.css'
 import './knowZambiaMenu.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useSubscription } from '../../../hooks/useSubscription'
+import { getTodaysChallenge } from '../../../utils/dailyChallengeService'
 import {
   buildCatalogue,
+  gameLocked,
   MAP_COLLECTION_NAME,
   MAP_MENU_PATH,
   mapGamesOf,
@@ -45,6 +49,7 @@ import {
   PLAYABLE_GAME_TYPES,
   RETIRED_GAME_TYPES,
   getFallbackGames,
+  isDemoGame,
 } from '../../../data/gamesSeed'
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { HISTORY_WINDOW, getMyHistory, listGames } from '../services/gamesService'
@@ -57,8 +62,9 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 export default function KnowZambiaMenu() {
   const goUp = useGoUp('/games')
   const { currentUser, userProfile } = useAuth()
+  const { canAccessFullContent } = useSubscription()
   const grade = resolveLearnerGrade(userProfile)
-  const [state, setState] = useState({ loading: true, games: [], history: [], deletedIds: null })
+  const [state, setState] = useState({ loading: true, games: [], history: [], deletedIds: null, todayId: null })
 
   useEffect(() => {
     let cancelled = false
@@ -72,6 +78,7 @@ export default function KnowZambiaMenu() {
         listGames({ grade }),
         getMyHistory(HISTORY_WINDOW),
         loadDeletedGameIds(),
+        getTodaysChallenge({ grade }),
       ])
       if (cancelled) return
       const value = (i, fallback) => (results[i].status === 'fulfilled' ? results[i].value : fallback)
@@ -80,6 +87,7 @@ export default function KnowZambiaMenu() {
         games: value(0, []).filter((g) => !RETIRED_GAME_TYPES.has(g?.type)),
         history: value(1, []),
         deletedIds: value(2, null),
+        todayId: value(3, null)?.game?.id || null,
       })
     }
 
@@ -101,8 +109,17 @@ export default function KnowZambiaMenu() {
     currentUser?.uid || null, state.history, mapGames.map((game) => game.id),
   )
   const items = useMemo(
-    () => mapMenuItems(mapGames, { bestByGame, now: Date.now() }),
-    [mapGames, bestByGame],
+    () => mapMenuItems(mapGames, {
+      bestByGame,
+      now: Date.now(),
+      isLocked: (game) => gameLocked(game, {
+        canAccessFullContent,
+        isDemo: isDemoGame,
+        todayId: state.todayId,
+        profileLoading: !!currentUser && !userProfile,
+      }),
+    }),
+    [mapGames, bestByGame, canAccessFullContent, state.todayId, currentUser, userProfile],
   )
 
   return (
@@ -127,7 +144,7 @@ export default function KnowZambiaMenu() {
         // it, so this is only reached by a typed or saved address.
         <div className="lhx-kz-empty">
           <p>{mapMenuLead(0)}.</p>
-          <Link to="/games" className="lhx-btn lhx-btn-primary">Back to Games</Link>
+          <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to Games</button>
         </div>
       ) : (
         <>
@@ -145,7 +162,7 @@ export default function KnowZambiaMenu() {
                 <Link to={item.to} className="lhx-kz-card">
                   <span className="lhx-kz-card-top">
                     <span className="lhx-game-icon g-map" aria-hidden="true">{item.emoji}</span>
-                    <span className={`lhx-game-pill is-${item.status.kind}`}>{item.status.label}</span>
+                    <span className={`lhx-game-pill is-${item.status.kind}`}>{item.status.kind === 'locked' && <LockClosedIcon width={13} height={13} aria-hidden="true" />}{item.status.label}</span>
                   </span>
                   <b>{item.name}</b>
                   <span className="lhx-kz-card-blurb">{item.blurb}</span>

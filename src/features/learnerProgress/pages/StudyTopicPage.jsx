@@ -59,7 +59,17 @@ function takeQuizLink(slug, key) {
   return `/take-quiz?${q.toString()}`
 }
 
-function Picker({ subjects, scores, slug, onSubject }) {
+/**
+ * "Not tried yet" is said only once the scores are in: while they load the
+ * space is blank, and when they could not be read it is a dash.
+ */
+function scoreText(score, state) {
+  if (score != null) return `${score}%`
+  if (state === 'loading') return ''
+  return state === 'failed' ? '—' : 'Not tried yet'
+}
+
+function Picker({ subjects, scores, scoresState, slug, onSubject }) {
   const subject = subjects.find((s) => s.slug === slug) || subjects[0] || null
   return (
     <>
@@ -90,7 +100,7 @@ function Picker({ subjects, scores, slug, onSubject }) {
                 <li key={t.key}>
                   <Link className="zs-st-topic" to={studyTopicPath({ subject: subject.slug, topic: t.key })}>
                     <span className="zs-st-topic-name">{t.label}</span>
-                    <span className="zs-st-topic-score">{score == null ? 'Not tried yet' : `${score}%`}</span>
+                    <span className="zs-st-topic-score">{scoreText(score, scoresState)}</span>
                   </Link>
                 </li>
               )
@@ -178,6 +188,7 @@ export default function StudyTopicPage() {
   const goUp = useGoUp('/dashboard')
   const dashboard = useLearnerDashboard({ extras: true })
   const scores = dashboard.data?.progress?.topicScores || []
+  const scoresState = dashboard.data ? 'ready' : dashboard.error ? 'failed' : dashboard.loading ? 'loading' : 'ready'
   const grade = userProfile?.grade ? String(userProfile.grade) : ''
 
   const [catalog, setCatalog] = useState(null)
@@ -298,6 +309,7 @@ export default function StudyTopicPage() {
         <Picker
           subjects={subjects}
           scores={scores}
+          scoresState={scoresState}
           slug={pickSlug || slug}
           onSubject={setPickSlug}
         />
@@ -310,7 +322,7 @@ export default function StudyTopicPage() {
             {where && <p className="zs-st-where">{where}</p>}
             <div className="zs-st-score">
               <span className="zs-st-score-k">Your quiz score on this topic</span>
-              <span className="zs-st-score-v">{now == null ? 'Not tried yet' : `${now}%`}</span>
+              <span className="zs-st-score-v">{scoreText(now, scoresState) || '…'}</span>
               {now != null && (
                 <span className="zs-st-score-bar" aria-hidden="true">
                   <i style={{ width: `${now}%` }} />

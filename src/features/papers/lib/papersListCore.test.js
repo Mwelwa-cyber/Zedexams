@@ -122,8 +122,9 @@ test('my record: where to carry on, from practice or a live exam', () => {
 
 test('my record: a finished practice run and a live PRACTICE attempt are not "carry on"', () => {
   const now = 1_000_000
-  const { progress } = summarizeMyPapers({
+  const { progress, practised } = summarizeMyPapers({
     practice: [
+      { paperId: 'blank', answered: {}, finished: true },
       { paperId: 'done', answered: { a: 0, b: 1 }, finished: true },
       { paperId: 'half', answered: { a: 0, b: 1 }, finished: false },
     ],
@@ -134,6 +135,8 @@ test('my record: a finished practice run and a live PRACTICE attempt are not "ca
     ],
   }, now)
   assert.deepEqual(progress, { half: 3, exam: 2 })
+  // The finished one is Practised; one finished with nothing answered is not.
+  assert.deepEqual(practised, { done: { answered: 2, at: 0 } })
 })
 
 test('the pill: a cursor past the paper\'s last question is a finished run, not "Question N"', () => {

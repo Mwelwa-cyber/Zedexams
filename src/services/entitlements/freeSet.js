@@ -123,18 +123,30 @@ export function shouldShowMeter(n, freeSet, { unlocked = false } = {}) {
   return Number(n) >= to - METER_LEAD_QUESTIONS && Number(n) <= to
 }
 
-/** "2 left in your free set" — the whole of the meter's text. */
-export function meterLabel(n, freeSet) {
-  const left = Math.max(0, Number(freeSet?.toQuestion || 0) - Number(n || 0) + 1)
-  if (left <= 0) return ''
-  return `${left} left in your free set`
+/**
+ * The whole of the meter's text: how many free questions are still to answer.
+ * The question on screen counts until it is answered, so the number goes down
+ * the moment the learner answers and never says "1 left" on a finished set.
+ */
+export function meterLabel(n, freeSet, { answered = false } = {}) {
+  const at = Number(n || 0)
+  const to = Number(freeSet?.toQuestion || 0)
+  if (to <= 0 || at > to) return ''
+  const left = to - at + (answered ? 0 : 1)
+  if (left <= 0) return 'That was the last free question'
+  if (left === 1) return answered ? '1 free question left' : 'Last free question'
+  return `${left} free questions left`
 }
 
-/** "Free practice — Section A, Part 1 (20 questions)" for the start screen. */
-export function freeSetDisclosure(freeSet) {
-  if (!freeSet || freeSet.coversWholePaper) return ''
-  const unit = freeSet.sectionLabel || 'the first section'
-  return `Free practice — ${unit} (${freeSet.toQuestion} question${freeSet.toQuestion === 1 ? '' : 's'})`
+/**
+ * "The first 30 questions are free" for the cover's Practice card, so a
+ * learner knows before starting. Empty when the whole paper is free to them.
+ */
+export function freeSetDisclosure(freeSet, { unlocked = false } = {}) {
+  if (unlocked || !freeSet || freeSet.coversWholePaper) return ''
+  const to = Number(freeSet.toQuestion)
+  if (!Number.isFinite(to) || to <= 0) return ''
+  return to === 1 ? 'The first question is free' : `The first ${to} questions are free`
 }
 
 /**

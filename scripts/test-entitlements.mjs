@@ -51,7 +51,7 @@ import {
   decideCanShow,
 } from '../src/services/entitlements/interruptionBudget.js'
 import {
-  meterLabel,
+  freeSetDisclosure, meterLabel,
   resolveFreeSet,
   shouldShowMeter,
   validateFreeSetConfig,
@@ -598,12 +598,24 @@ test('ACCEPTANCE 13 — the meter appears from two questions out, and not before
   assert.equal(shouldShowMeter(18, fs), true)
   assert.equal(shouldShowMeter(19, fs), true)
   assert.equal(shouldShowMeter(20, fs), true)
-  assert.equal(meterLabel(18, fs), '3 left in your free set')
-  assert.equal(meterLabel(19, fs), '2 left in your free set')
+  // The question on screen counts until it is answered.
+  assert.equal(meterLabel(18, fs), '3 free questions left')
+  assert.equal(meterLabel(18, fs, { answered: true }), '2 free questions left')
+  assert.equal(meterLabel(19, fs, { answered: true }), '1 free question left')
+  assert.equal(meterLabel(20, fs), 'Last free question')
+  assert.equal(meterLabel(20, fs, { answered: true }), 'That was the last free question')
+  assert.equal(meterLabel(21, fs), '')
   // A paid learner never sees it, and neither does anyone on a paper whose
   // free set covers the lot — warning about a limit nobody reaches is noise.
   assert.equal(shouldShowMeter(19, fs, { unlocked: true }), false)
   assert.equal(shouldShowMeter(11, resolveFreeSet(PAPER, 12)), false)
+})
+
+test('the cover says how many questions are free, only to a learner it limits', () => {
+  assert.equal(freeSetDisclosure(resolveFreeSet(PAPER, 60)), 'The first 20 questions are free')
+  assert.equal(freeSetDisclosure(resolveFreeSet(PAPER, 60), { unlocked: true }), '')
+  assert.equal(freeSetDisclosure(resolveFreeSet(PAPER, 12)), '')
+  assert.equal(freeSetDisclosure(null), '')
 })
 
 test('ACCEPTANCE 17 — a declared freeSet must land on a section boundary', () => {

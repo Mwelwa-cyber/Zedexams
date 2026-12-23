@@ -14,7 +14,7 @@ vi.mock('../lib/progress', () => ({
 }))
 vi.mock('../lib/learnStep', () => ({ writeLearnStep: vi.fn() }))
 
-import { getNoteProgress, recordNoteOpened, recordNotePercent, recordNoteStep } from '../lib/progress'
+import { getNoteProgress, recordNoteCompleted, recordNoteOpened, recordNotePercent, recordNoteStep } from '../lib/progress'
 import { useRecordNoteProgress } from './useRecordNoteProgress'
 import { useNoteResume } from './useNoteResume'
 
@@ -46,6 +46,35 @@ describe('useRecordNoteProgress', () => {
     await settle()
     await act(async () => { scrollTo(40) })
     expect(recordNotePercent).toHaveBeenCalledWith('u1', note, 40)
+  })
+})
+
+describe('useRecordNoteProgress on a locked note', () => {
+  const allRead = { paced: { reached: 3, maxStep: 3 } }
+
+  it('saves the open and the position but never finishes it, at the bottom of the page or after a long stay', async () => {
+    vi.useFakeTimers()
+    try {
+      getNoteProgress.mockResolvedValue({ status: 'in-progress', percent: 10 })
+      renderHook(() => useRecordNoteProgress(note, { ...allRead, canFinish: false }))
+      await settle()
+      expect(recordNoteOpened).toHaveBeenCalled()
+      await act(async () => { scrollTo(100) })
+      await act(async () => { vi.advanceTimersByTime(10 * 60 * 1000) })
+      expect(recordNoteCompleted).not.toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('and the same reading does finish it with a plan', async () => {
+    vi.useFakeTimers()
+    try {
+      getNoteProgress.mockResolvedValue({ status: 'in-progress', percent: 10 })
+      renderHook(() => useRecordNoteProgress(note, allRead))
+      await settle()
+      await act(async () => { scrollTo(100) })
+      await act(async () => { vi.advanceTimersByTime(10 * 60 * 1000) })
+      expect(recordNoteCompleted).toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
   })
 })
 

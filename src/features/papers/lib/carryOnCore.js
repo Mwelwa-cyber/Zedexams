@@ -98,7 +98,7 @@ function newestFirst(x, y) {
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
- * @returns {Map<string, {paper, mode, question, total, href, quizHref, at}>}
+ * @returns {Map<string, {paper, mode, question, answered, total, href, quizHref, at}>}
  *   `href` opens the paper page (where the learner carries on); `quizHref`
  *   is the quiz in the run's mode.
  */
@@ -139,7 +139,7 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
     livePapers.add(paper.id)
     const at = toMillis(a?.updatedAt) ?? toMillis(a?.startedAtMs) ?? 0
     const question = total != null ? Math.min(answered + 1, total) : answered + 1
-    candidates.push({ paper, mode, question, total, at })
+    candidates.push({ paper, mode, question, answered, total, at })
   }
 
   for (const p of practice) {
@@ -159,7 +159,7 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
     if (done != null && (at == null || done >= at)) continue
     const cursor = Number(p?.lastQuestionN)
     const question = Number.isFinite(cursor) && cursor > 0 ? Math.floor(cursor) : answered + 1
-    candidates.push({ paper, mode: RUN_MODE.PRACTICE, question, total: null, at: at ?? 0 })
+    candidates.push({ paper, mode: RUN_MODE.PRACTICE, question, answered, total: null, at: at ?? 0 })
   }
 
   candidates.sort(newestFirst)
@@ -177,7 +177,7 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
- * @returns {null | {paper, mode, question, total, href, quizHref, at}}
+ * @returns {null | {paper, mode, question, answered, total, href, quizHref, at}}
  */
 export function carryOnRun(record, papers, nowMs = Date.now()) {
   const runs = [...carryOnRuns(record, papers, nowMs).values()]
@@ -186,10 +186,19 @@ export function carryOnRun(record, papers, nowMs = Date.now()) {
   return runs[0]
 }
 
-/** "Exam · question 12 of 50", "Practice · question 4". */
+/**
+ * "5 of 50 answered", for an exam. An exam lets a learner answer in any order,
+ * so the number answered is known and "question 6" would be a guess.
+ */
+export function answeredText(run, total = run?.total) {
+  const answered = Math.max(0, Math.floor(Number(run?.answered) || 0))
+  return total ? `${Math.min(answered, total)} of ${total} answered` : `${answered} answered`
+}
+
+/** "Exam · 11 of 50 answered", "Practice · question 4". */
 export function carryOnLine(run) {
   if (!run) return ''
-  const mode = run.mode === RUN_MODE.PRACTICE ? 'Practice' : 'Exam'
+  if (run.mode !== RUN_MODE.PRACTICE) return `Exam · ${answeredText(run)}`
   const of = run.total ? ` of ${run.total}` : ''
-  return `${mode} · question ${run.question}${of}`
+  return `Practice · question ${run.question}${of}`
 }

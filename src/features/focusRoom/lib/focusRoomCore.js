@@ -231,9 +231,11 @@ function slotClock(minutes) {
  * today's timetable that are on now or still to come ("My timetable"), what
  * they were last reading, the topic their quizzes say to work on, then each
  * of their subjects. Each choice has a stable `id`, a curriculum `subject` id where it
- * is known, and `to`, the page that opens the work.
+ * is known, and `to`, the page that opens the work. `pathFor({subject, topic})`
+ * answers with the topic's own page when it has one; without an answer a slot
+ * opens its subject.
  */
-export function focusChoices({ resume = null, weakTopic = null, subjects = [], slots = [] } = {}) {
+export function focusChoices({ resume = null, weakTopic = null, subjects = [], slots = [], pathFor = null } = {}) {
   const out = []
   const labelOf = new Map((Array.isArray(subjects) ? subjects : []).filter((s) => s && s.id).map((s) => [s.id, s.label]))
   for (const slot of Array.isArray(slots) ? slots : []) {
@@ -245,7 +247,7 @@ export function focusChoices({ resume = null, weakTopic = null, subjects = [], s
       title: slot.topic ? String(slot.topic).trim() : subjectLabel,
       sub: `${slot.topic ? `${subjectLabel} · ` : ''}From today's timetable, ${slotClock(slot.start)} to ${slotClock(end)}`,
       subject: slot.subject,
-      to: `/subjects/${encodeURIComponent(slot.subject)}`,
+      to: pathFor?.({ subject: slot.subject, topic: slot.topic }) || `/subjects/${encodeURIComponent(slot.subject)}`,
     })
   }
   if (resume && resume.kind !== 'quiz' && resume.title) {
@@ -283,10 +285,11 @@ export function focusChoices({ resume = null, weakTopic = null, subjects = [], s
 }
 
 /**
- * The grade's curriculum topics, one choice each, for the search box. Each
- * opens its subject's page. `topicsFor(subjectId)` returns topic names.
+ * The grade's topics, one choice each, for the search box. Each opens its own
+ * page when `pathFor` has one (see focusChoices), else its subject's.
+ * `topicsFor(subjectId)` returns topic names.
  */
-export function topicChoices(subjects = [], topicsFor = () => []) {
+export function topicChoices(subjects = [], topicsFor = () => [], pathFor = null) {
   const out = []
   const seen = new Set()
   for (const s of Array.isArray(subjects) ? subjects : []) {
@@ -297,7 +300,7 @@ export function topicChoices(subjects = [], topicsFor = () => []) {
       const id = `curriculum:${s.id}|${title}`
       if (seen.has(id)) continue
       seen.add(id)
-      out.push({ id, title, sub: `${s.label} · topic`, subject: s.id, to: `/subjects/${encodeURIComponent(s.id)}` })
+      out.push({ id, title, sub: `${s.label} · topic`, subject: s.id, to: pathFor?.({ subject: s.id, topic: title }) || `/subjects/${encodeURIComponent(s.id)}` })
     }
   }
   return out

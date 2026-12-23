@@ -21,7 +21,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import LearnerShell from './LearnerShell'
 import LearnerErrorCard from './LearnerErrorCard'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
-import PageLoader from '../../../shared/components/PageLoader'
+import PageOutline from './PageOutline'
 
 export default function LearnerLayout() {
   const location = useLocation()
@@ -31,7 +31,7 @@ export default function LearnerLayout() {
         resetKey={location.pathname}
         fallback={({ retry }) => <LearnerErrorCard onRetry={retry} />}
       >
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<PageOutline />}>
           <Outlet />
         </Suspense>
       </ErrorBoundary>

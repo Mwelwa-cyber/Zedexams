@@ -24,6 +24,11 @@ describe('LearningPanel', () => {
     }
   })
 
+  it('draws no language section while English is the only finished language', () => {
+    render(<SettingsSaveProvider><LearningPanel section={section} /></SettingsSaveProvider>)
+    expect(screen.queryByText(/language/i)).toBeNull()
+  })
+
   it('changes the subjects picked at setup', async () => {
     render(<SettingsSaveProvider><LearningPanel section={section} /></SettingsSaveProvider>)
     expect(screen.getByRole('switch', { name: /^English/ })).toHaveAttribute('aria-checked', 'true')

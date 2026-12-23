@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BoltIcon,
@@ -16,7 +16,10 @@ import { evaluateAndAwardGameBadges } from '../../../utils/gameBadgesService'
 import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 import { playCorrect, playWrong, playWin, playStreak, primeSounds } from '../lib/gameSounds'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
-import Leaderboard from './Leaderboard'
+import { boardStanding, isHiddenFromBoards, savedScoreLine, whyNotOnBoard } from '../lib/boardStanding'
+import { gameStudyLink } from '../lib/gameStudyLinks'
+import { quizReason } from '../lib/questionReasons'
+import BackToGames from './BackToGames'
 import BadgeToast from './BadgeToast'
 import ShareButton from './ShareButton'
 import Confetti from '../../../shared/components/Confetti'
@@ -28,7 +31,7 @@ import ScorePops, { useScorePops } from './ScorePops'
 import { LevelUpBanner, XpProgressBar, PersonalBestBanner } from './Progress'
 import { comboHeat } from '../lib/gameFeel'
 import { DoneStat, SaveBanner, StreakBanner } from './DoneBanners'
-import { GameTopBar, ZED_POSES, ZSays } from './protoGameChrome'
+import { GameTopBar, MissedList, TRY_AGAIN, ZED_POSES, ZSays, showTop, useRoundTop } from './protoGameChrome'
 import GameTools from './GameTools'
 import {
   accuracyPct,
@@ -127,6 +130,11 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
   const [personalBest, setPersonalBest] = useState(null)
   const { pops, pushPop } = useScorePops()
   const startedAtRef = useRef(null)
+  // This round's misses with their right answers, for the end screen.
+  const missesRef = useRef([])
+  // Back to the top at the start of a round and at each new question.
+  const roundTopRef = useRoundTop(questionNo)
+  const roundRoot = useCallback((node) => { roundTopRef.current = node; showTop(node) }, [roundTopRef])
   // Mirrors `picked`, but synchronously — see the guard in `pick()`. It is the
   // authority for "has this question been answered"; `picked` remains the
   // authority for what the card DRAWS, which is a render concern.
@@ -393,6 +401,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     setLevelChange(null)
     setPersonalBest(null)
     startedAtRef.current = Date.now()
+    missesRef.current = []
   }
 
   function pick(i) {
@@ -431,6 +440,9 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
       playWrong()
       pushPop(-step.penalty)
       setShakeAt(questionNo)
+      const asked = currentQuestion()
+      const right = (asked.options || [])[rightIndexOf(asked)]
+      if (right != null) missesRef.current.push({ q: asked.question, a: String(right) })
     }
   }
 
@@ -470,7 +482,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     })
     const { accuracy } = outcome
     // Celebrate if they played well
-    if (shouldCelebrate(outcome.score, accuracy)) {
+    if (outcome.correct > 0 && shouldCelebrate(outcome.score, accuracy)) {
       playWin()
       setConfettiKey((k) => k + 1)
     }
@@ -479,8 +491,10 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     const baseline = await readRoundBaseline(game.id)
 
     // `endedBy` rides the analytics side-channel only — see saveScore.
-    const result = await saveScore({ game, ...outcome, endedBy })
-    setSaveResult(result)
+    const result = await saveScore({
+      game, ...outcome, hidden: isHiddenFromBoards(userProfile), endedBy,
+    })
+    setSaveResult(result ? { ...result, standing: boardStanding(userProfile) } : result)
 
     // Only evaluate/award badges if the score actually saved (i.e. signed in).
     if (result?.ok) {
@@ -548,6 +562,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
           levelChange={levelChange}
           personalBest={personalBest}
           roundLength={roundLength}
+          missed={missesRef.current}
           onRestart={start}
         />
       </>
@@ -583,13 +598,16 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     ? rightAnswerFor(q.options, engineQuestion ? engineQuestion.correctIndex : correctIdx, displayOrder)
     : null
 
+  const reason = rightAnswer ? quizReason(game.id, q.question, rightAnswer.text) : ''
+
   return (
-    <div className="space-y-5" ref={showRoundTop}>
+    <div className="space-y-5" ref={roundRoot}>
       {/* The same top bar as every other game: leave, where the round is,
           sound, score, and the game's tags. The score pops rise from it. */}
       <div className="lhx-tq-top relative">
         <GameTopBar
           onExit={leaveRound}
+          askLeave={correct + wrong > 0}
           done={questionNo}
           total={roundLength}
           score={score}
@@ -659,7 +677,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
           // in gamesProto.css already remaps, so Night follows the tokens.
           // Z says it, as in every other game.
           <div className="mt-5">
-            <ZSays tone="no">
+            <ZSays tone="no" still>
               <div ref={showMissNote} className="zx-card rounded-[14px] bg-rose-100 p-4 text-slate-900">
                 <div role="status">
                   <p className="font-display text-lg font-bold text-rose-900">Not quite</p>
@@ -668,6 +686,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
                       Right answer: {rightAnswer.letter ? `${rightAnswer.letter}. ` : ''}{rightAnswer.text}
                     </p>
                   )}
+                  {reason && <p className="mt-1 leading-snug">{reason}</p>}
                 </div>
                 <button
                   type="button"
@@ -698,6 +717,12 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     return questionAt(deck, pos)
   }
 
+  /** The right option, from the same key that marks the pick. */
+  function rightIndexOf(question) {
+    const engineQuestion = engineActive ? roundAssessment.questions[poolIndexOf(question)] : null
+    return engineQuestion ? engineQuestion.correctIndex : correctIndexFor(question)
+  }
+
   /**
    * Where the drawn question sits in the POOL — which is the canonical
    * question's identity (`fromGame` ids them `game-q{n}` by pool position).
@@ -720,8 +745,8 @@ function subjectLabel(subject) {
 
 /* ── Keeping the next tap on the screen ─────────────────────────────
  *
- * Both are ref callbacks with a stable identity, so React calls each ONCE,
- * when its node mounts — not on every render. That matters: a learner who
+ * A ref callback with a stable identity, so React calls it ONCE, when its
+ * node mounts — not on every render. That matters: a learner who
  * scrolls back up to re-read the question must not be dragged down again by
  * the next re-render.
  *
@@ -738,21 +763,11 @@ function showMissNote(node) {
   node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
 }
 
-/**
- * The top of the round. A learner who scrolled the ready card to reach
- * "Start round" kept that scroll position into the round, with the progress
- * bar and the score above the screen. Only when the top really is off the
- * screen — a round that already fits is left exactly where it is.
- */
-function showRoundTop(node) {
-  if (!node?.scrollIntoView || !node.getBoundingClientRect) return
-  if (node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: 'start' })
-}
-
 /* ── Sub-components ─────────────────────────────────────────────── */
 
 function ReadyCard({ game, roundLength, onStart }) {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
+  const offBoard = !!whyNotOnBoard(boardStanding(userProfile))
   return (
     <div className="zx-card rounded-[22px] bg-white p-8 sm:p-10 text-center">
       <MascotGreeting game={game} intro={`Ready for ${game.title}?`} />
@@ -779,30 +794,29 @@ function ReadyCard({ game, roundLength, onStart }) {
       </button>
       <ul className="text-sm text-slate-700 max-w-sm mx-auto text-left mt-6 space-y-1.5">
         <li><b>{roundLength} questions</b> — no clock, take your time</li>
-        <li><b>+{game.points}</b> per correct answer, plus streak bonus points</li>
-        <li>Small penalties apply for wrong answers</li>
+        <li><b>+{game.points}</b> for each right answer, and more when you get several right in a row</li>
+        <li>A wrong answer takes away a few points</li>
         {currentUser
-          ? <li>Your score saves automatically to the leaderboard</li>
-          : <li>Sign in to save your score and climb the leaderboard</li>}
+          ? <li>{offBoard ? 'Play again as often as you like' : 'Your points count on this week’s leaderboard'}</li>
+          : <li>Sign in to save your score and join the leaderboard</li>}
       </ul>
       <p className="mt-5 text-xs text-slate-500">Tip: tap the answer or use the A / B / C / D keys.</p>
     </div>
   )
 }
 
-function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResult, newBadges, streakResult, levelChange, personalBest, roundLength, onRestart }) {
+function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResult, newBadges, streakResult, levelChange, personalBest, roundLength, missed, onRestart }) {
+  const { userProfile } = useAuth()
+  const savedLine = savedScoreLine(boardStanding(userProfile))
+  const nothingRight = correct === 0
+  const study = userProfile ? gameStudyLink(game) : null
   // Stars out of 3, as on every other game's end screen.
   const stars = quizStars(correct, roundLength)
   const rule = quizStarRule(roundLength)
   return (
-    <div className="space-y-5">
-      {levelChange?.leveledUp && <LevelUpBanner change={levelChange} />}
-      {personalBest?.isBest && <PersonalBestBanner personalBest={personalBest} />}
-      {streakResult?.isDaily && <StreakBanner result={streakResult} />}
-      {newBadges?.length > 0 && <BadgeToast badges={newBadges} />}
-
+    <div className="space-y-5" ref={showTop}>
       <div className="zx-card rounded-[22px] bg-white p-8 text-center">
-        <MascotCelebration game={game} accuracy={accuracy} score={score} />
+        {!nothingRight && <MascotCelebration game={game} accuracy={accuracy} score={score} />}
         <img
           className="lhx-win-z mx-auto"
           src={stars >= 2 ? ZED_POSES.ok : ZED_POSES.go}
@@ -814,12 +828,17 @@ function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResul
         <div className="lhx-win-stars" role="img" aria-label={`${stars} of 3 stars`}>
           {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
         </div>
-        <h2 className="font-display text-3xl font-bold mb-1 text-slate-900">Round done!</h2>
-        <p className="text-slate-600 mb-4">{correct} of {roundLength} right</p>
+        <h2 className="font-display text-3xl font-bold mb-1 text-slate-900">{nothingRight ? TRY_AGAIN.title : 'Round done!'}</h2>
+        <p className="text-slate-600 mb-4">
+          {nothingRight ? (missed.length ? TRY_AGAIN.withAnswers : TRY_AGAIN.sub) : `${correct} of ${roundLength} right`}
+        </p>
         <div className="lhx-win-points max-w-md mx-auto">
           <div className="lhx-win-points-n"><b>{score >= 0 ? `+${score}` : score}</b> points</div>
           {score > 0 && saveResult?.ok && (
-            <div className="lhx-win-points-lab">Added to this week&apos;s leaderboard</div>
+            <div className="lhx-win-points-lab">
+              {savedLine.text}
+              {savedLine.link && <>{' '}<Link className="lhx-win-points-link" to={savedLine.link.to}>{savedLine.link.label}</Link></>}
+            </div>
           )}
         </div>
         {rule && stars < 3 && <p className="lhx-win-rule">{rule}</p>}
@@ -832,11 +851,6 @@ function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResul
         {levelChange?.after && (
           <div className="mt-4"><XpProgressBar progress={levelChange.after} gained={score} /></div>
         )}
-        <SmartFeedback
-          game={game}
-          result={{ score, accuracy, correct, wrong, bestStreak }}
-          saveResult={saveResult}
-        />
         <div className="mt-6 flex flex-wrap gap-3 justify-center">
           <button
             type="button"
@@ -847,19 +861,29 @@ function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResul
             Play again
           </button>
           <ShareButton game={game} score={score} accuracy={accuracy} bestStreak={bestStreak} />
-          <Link
-            to={`/games/g/${game.grade}/${game.subject}`}
-            className="zx-sticker-btn zx-sticker-btn-secondary rounded-[14px] px-4 py-2.5 text-sm"
-          >
-            More {game.subject} games
-          </Link>
+          <BackToGames className="zx-sticker-btn zx-sticker-btn-secondary rounded-[14px] px-4 py-2.5 text-sm">
+            More games
+          </BackToGames>
         </div>
-        <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-board" to="/games/leaderboard">
+        {study && (
+          <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-more" to={study.to}>{study.label}</Link>
+        )}
+        <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-more" to="/games/leaderboard">
           See the leaderboard
         </Link>
+        <MissedList missed={missed} />
+        <SmartFeedback
+          game={game}
+          result={{ score, accuracy, correct, wrong, bestStreak }}
+          saveResult={saveResult}
+        />
       </div>
 
-      <Leaderboard gameId={game.id} />
+      {/* Under the score card, so the score is the first thing on the screen. */}
+      {streakResult?.isDaily && <StreakBanner result={streakResult} />}
+      {personalBest?.isBest && <PersonalBestBanner personalBest={personalBest} />}
+      {levelChange?.leveledUp && <LevelUpBanner change={levelChange} />}
+      {newBadges?.length > 0 && <BadgeToast badges={newBadges} />}
     </div>
   )
 }

@@ -77,7 +77,7 @@ const TEACHER_FAQ = [
   },
   {
     q: 'What does it cost to start?',
-    a: 'Nothing — the Free plan needs no card and gives you real generations every day to try the studios. Paid plans are paid with Airtel Money, MTN MoMo, Zamtel Money or a card through our checkout, and your account unlocks straight away.',
+    a: 'Nothing — the Free plan needs no card and gives you real generations every day to try the studios. Paid plans are paid with Airtel Money, MTN MoMo or Zamtel Money through our checkout, and your account unlocks straight away.',
   },
 ]
 

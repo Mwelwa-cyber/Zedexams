@@ -13,6 +13,7 @@
  * same `lusakaWeek` helpers the weekly leaderboards use, so "this week" here
  * and on every board means the same seven days.
  */
+import { practiceQuizPath } from '../../../shared/utils/topicQuizLinks.js'
 import { lusakaParts, lusakaDayString, weekIdFor } from '../../../shared/utils/lusakaWeek.js'
 
 /** The three kinds of study Today's plan counts. */
@@ -44,6 +45,27 @@ export function doneToday(marks, now = new Date()) {
 }
 
 /**
+ * The Daily Quiz, game rounds and Focus room sessions a learner finished, from
+ * `learnerStats.processedAttempts` (already loaded: no extra read). They count
+ * as days studied and as things finished, and never tick Today's plan: none of
+ * them is a note read, a quiz taken or a past-paper section.
+ *
+ * Notes, quizzes and papers are on that list too and are left out here,
+ * because their own records already count them. The list holds only what earned
+ * XP, so work past the day's XP cap is not on it.
+ */
+const EXTRA_MARK_KINDS = ['daily_quiz', 'game', 'focus']
+export function otherStudyMarks(processedAttempts) {
+  const out = []
+  for (const p of Array.isArray(processedAttempts) ? processedAttempts : []) {
+    const kind = String(p?.attemptId ?? '').split(':')[0]
+    const at = Number(p?.recordedAt)
+    if (EXTRA_MARK_KINDS.includes(kind) && Number.isFinite(at) && at > 0) out.push({ kind, at })
+  }
+  return out
+}
+
+/**
  * How many different days of THIS week (Monday to Sunday, Lusaka) have any
  * study in them. A mark from the future (a skewed device clock) does not count.
  */
@@ -70,7 +92,7 @@ const cleanTitle = (value) => (typeof value === 'string' && value.trim() ? value
  *   startHere   the dashboard's startHere (the next unread topic), used when
  *               there is nothing to resume
  *   weakTopic   the learner's weakest topic from their quizzes, or null:
- *               `{ topic, displayTopic, subjectLabel, subjectId, percent, total, untagged }`
+ *               `{ topic, displayTopic, subjectLabel, subjectId, percent, total, untagged, path }`
  *   strongTopic their strongest topic, or null: `{ topic, subjectLabel, subjectId, percent }`
  *   slots       today's slots from My timetable, each `{ subject, when,
  *               startLabel }` (`when` from slotsForToday; `startLabel` is
@@ -86,6 +108,8 @@ const cleanTitle = (value) => (typeof value === 'string' && value.trim() ? value
  * Otherwise read, practise, paper. A row never names a topic it has no link
  * for: without a weak topic the practise row is a plain quiz. A `why` is only
  * written from something the learner did; with nothing known it is null.
+ * `picked` is true when the row came from the learner's own work (`first`: from
+ * nothing yet, a first topic to begin with), which is what `planNote` says.
  */
 /**
  * Suggested minutes for each row (the Z-Study mockup's "20 min" and the
@@ -183,6 +207,11 @@ export function buildTodayPlan({
     : null
 
   const mins = isPlanEvening(now) ? EVENING_PLAN_MINUTES : PLAN_MINUTES
+  const noteWhy = readWhy(resume, startHere, now)
+  const resuming = Boolean(resume && resume.kind !== 'quiz' && resume.id)
+  const firstTopic = !resuming && Boolean(startHere?.id) && startHere.reason !== 'next'
+  const quizWhy = weakTitle ? practiseWhy(weakTopic) : null
+  const strongWhy = paperWhy(strongTopic)
 
   const rows = [
     {
@@ -190,7 +219,9 @@ export function buildTodayPlan({
       mins: mins.note,
       title: readTarget?.subject || 'Read a note',
       detail: readTarget?.title ? `Read: ${readTarget.title}` : 'Any topic you are learning',
-      why: readWhy(resume, startHere, now),
+      why: noteWhy,
+      picked: Boolean(noteWhy) && !firstTopic,
+      first: firstTopic,
       subjectId: readTarget?.subjectId || null,
       done: Boolean(done.note),
       to: readTarget?.to || '/notes',
@@ -200,17 +231,22 @@ export function buildTodayPlan({
       mins: mins.quiz,
       title: weakTitle ? (cleanTitle(weakTopic.subjectLabel) || 'Practise') : 'Take a quiz',
       detail: weakTitle ? `Practise: ${weakTitle}` : 'Any subject, a few questions',
-      why: weakTitle ? practiseWhy(weakTopic) : null,
+      why: quizWhy,
+      picked: Boolean(quizWhy),
       subjectId: weakTitle ? (weakTopic.subjectId || null) : null,
       done: Boolean(done.quiz),
-      to: weakTitle ? '/study-plan' : '/quizzes',
+      // Take a quiz on that topic: it saves the score the row is quoting.
+      to: weakTitle
+        ? (weakTopic.path || practiceQuizPath({ subject: weakTopic.subjectLabel, topic: weakTitle }))
+        : '/take-quiz',
     },
     {
       key: 'paper',
       mins: mins.paper,
       title: 'Past papers',
       detail: 'One past-paper section',
-      why: paperWhy(strongTopic),
+      why: strongWhy,
+      picked: Boolean(strongWhy),
       subjectId: null,
       done: Boolean(done.paper),
       to: '/papers',
@@ -237,16 +273,17 @@ export function buildTodayPlan({
 
 /**
  * The line under the plan's heading: what the plan was picked from, and why
- * it is shorter in the evening. Null when neither applies.
+ * it is shorter in the evening. Null when neither applies. "From what you've
+ * studied" is said only when a row really was; a learner with nothing recorded
+ * yet is told this is a place to start.
  */
 export function planNote(rows, now = null) {
   const list = Array.isArray(rows) ? rows : []
-  const picked = list.some((r) => r && r.why)
-  const evening = isPlanEvening(now)
-  if (picked && evening) return 'Picked for you from what you’ve studied. It’s shorter tonight because it’s late.'
-  if (picked) return 'Picked for you from what you’ve studied.'
-  if (evening) return 'It’s shorter tonight because it’s late.'
-  return null
+  const lines = []
+  if (list.some((r) => r && r.picked)) lines.push('Picked for you from what you’ve studied.')
+  else if (list.some((r) => r && r.first)) lines.push('A good place to start.')
+  if (isPlanEvening(now)) lines.push('It’s shorter tonight because it’s late.')
+  return lines.length ? lines.join(' ') : null
 }
 
 /** The plan's total suggested minutes ("65 min"). */

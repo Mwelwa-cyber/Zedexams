@@ -10,7 +10,7 @@
  *   2. One question at a time. Tapping an answer locks it: the pick turns
  *      green if right or red if not, the right answer is always green, and Z
  *      pops up over the question with what was picked, the right answer, the
- *      approved explanation where the question has one, and Next. Only
+ *      explanation where the question has one, and Next. Only
  *      forward, never back. Aa sets the text size (Normal, Large, Largest)
  *      and "Report this question" is beside it.
  *   3. The score, how many to look at again, weak topics to practise, and the
@@ -19,9 +19,11 @@
  * The topic list is the grade's published NOTES (one topic per note, the
  * section number dropped) merged with the topic catalog. A topic with
  * past-paper questions an admin tagged (topicQuizIndex) draws those, read
- * from each paper's quiz as printed. A notes topic nobody has tagged yet
- * draws MIXED questions from that subject's past papers, and the screen says
- * so (`mixedLine`). Either way a learner without premium draws only on each
+ * from each paper's quiz as printed. A topic nobody has tagged yet draws the
+ * multiple-choice questions of its own practice quiz (the one its note links
+ * to) when this learner may open that quiz. Only when there is none does it
+ * draw MIXED questions from that subject's past papers, and the screen says so
+ * (`mixedLine`). Either way a learner without premium draws only on each
  * paper's free questions, and `markPaper` marks in the browser.
  *
  * A finished run is saved through `saveResult`, so it counts for the streak,
@@ -57,12 +59,13 @@ import { pickTopicQuestions } from '../topics/topicQuizCore'
 import { fetchLearnerNotes } from '../../notes'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/notesTopics.js'
-import { loadMixedQuestions } from './mixedQuestionsService'
+import { loadMixedQuestions, loadPracticeQuestions, paperSubjectSlug } from './mixedQuestionsService'
 import PaperOutline from '../components/viewer/PaperOutline'
 import {
   subjectsForGrade, topicRows, countChoices, pickCount, startLine, scoreLabel,
   zSays, resultHeading, resultCounts, readPreselect, weakTopicLinks,
-  mixedLine, resultPayload,
+  mixedLine, resultPayload, practiceQuizzesByTopic, splitTopicRows, resultLine, mixedResultNote,
+  MIN_PRACTICE_QUESTIONS,
 } from './takeQuizCore'
 
 const STEP = { SETUP: 'setup', LOADING: 'loading', QUESTION: 'question', RESULTS: 'results' }
@@ -100,12 +103,11 @@ function ZBubble({ question, chosen, correctIndex, index, last, onNext }) {
     correct: coaching.correct,
     chosenLetter: optionLetter(chosen),
     chosenText: optionText(options[chosen]).trim(),
-    answerLetter: optionLetter(correctIndex),
-    answerText: optionText(options[correctIndex]).trim(),
   })
   // Next takes the focus, so a keyboard or screen-reader user lands on it.
   useEffect(() => { nextRef.current?.focus?.() }, [])
   const rightText = optionText(options[correctIndex]).trim()
+  const why = coaching.why || question?.practiceWhy
   return (
     <div className={`zs-tq-z ${coaching.correct ? 'is-right' : 'is-again'}`} role="status" aria-live="polite">
       <div className="zs-tq-z-face">
@@ -114,18 +116,44 @@ function ZBubble({ question, chosen, correctIndex, index, last, onNext }) {
       <div className="zs-tq-z-bubble">
         <p className="zs-tq-z-title">{said.title}</p>
         <p className="zs-tq-z-msg">{said.message}</p>
-        {correctIndex != null && (
+        {correctIndex != null && !coaching.correct && (
           <p className="zs-tq-z-right">
             <span className="zs-tq-z-badge">Right answer</span>
             <span>{optionLetter(correctIndex)}{rightText ? `, ${rightText}` : ''}</span>
           </p>
         )}
-        {coaching.why && <p className="zs-tq-z-why">{coaching.why}</p>}
+        {why && <p className="zs-tq-z-why">{why}</p>}
         <button ref={nextRef} type="button" className="zs-tq-next" onClick={onNext}>
           {last ? 'See my score' : 'Next'}
         </button>
       </div>
     </div>
+  )
+}
+
+function TopicButton({ row, on, scoresState, onPick }) {
+  return (
+    <li>
+      <button
+        type="button"
+        className={`zs-tq-topic ${on ? 'is-on' : ''} ${row.locked ? 'is-locked' : ''}`}
+        aria-pressed={on}
+        disabled={row.locked}
+        onClick={onPick}
+      >
+        <span className="zs-tq-topic-name">{row.label}</span>
+        {row.locked ? (
+          <span className="zs-tq-topic-meta">With premium</span>
+        ) : (
+          <span className="zs-tq-topic-side">
+            {row.needsWork && <span className="zs-tq-needs">Needs work</span>}
+            <span className={`zs-tq-topic-score ${row.needsWork ? 'is-weak' : row.score >= 75 ? 'is-strong' : ''}`}>
+              {scoreLabel(row.score, scoresState)}
+            </span>
+          </span>
+        )}
+      </button>
+    </li>
   )
 }
 
@@ -136,14 +164,22 @@ export default function TakeQuizPage() {
   const goUp = useGoUp('/dashboard')
   const unlocked = useMemo(() => hasPremiumAccess(userProfile), [userProfile])
   const dashboard = useLearnerDashboard({ extras: true })
-  const scores = dashboard.data?.progress?.topicScores || []
-  const weakTopics = dashboard.data?.weakTopics || []
+  // Runs finished on this visit, so the list shows the new score at once.
+  const [mine, setMine] = useState([])
+  const loadedScores = dashboard.data?.progress?.topicScores
+  useEffect(() => { setMine([]) }, [loadedScores])
+  const scores = useMemo(() => [...(loadedScores || []), ...mine], [loadedScores, mine])
+  const scoresState = dashboard.data ? 'ready' : dashboard.error ? 'failed' : dashboard.loading ? 'loading' : 'ready'
   const grade = userProfile?.grade ? String(userProfile.grade) : ''
-  const { saveResult } = useLearnerFirestore()
+  const { saveResult, getQuizzes } = useLearnerFirestore()
 
   const [catalog, setCatalog] = useState(null)
   const [catalogFailed, setCatalogFailed] = useState(false)
   const [notes, setNotes] = useState(null)
+  // The grade's practice quizzes: null until they are read, [] on failure.
+  const [quizzes, setQuizzes] = useState(null)
+  const quizzesRead = useRef(Promise.resolve([]))
+  const [showAll, setShowAll] = useState(false)
   const [runMixed, setRunMixed] = useState(false)
   const [step, setStep] = useState(STEP.SETUP)
   const [slug, setSlug] = useState('')
@@ -179,6 +215,19 @@ export default function TakeQuizPage() {
     return () => { cancelled = true }
   }, [grade])
 
+  // The practice quizzes, read once a visit (the list /quizzes/all shows).
+  useEffect(() => {
+    let cancelled = false
+    quizzesRead.current = grade
+      ? Promise.resolve(getQuizzes({ grade }))
+        .then((list) => (Array.isArray(list) ? list : []))
+        .catch((err) => { console.warn('take a quiz: practice quizzes unreadable', err?.code || err); return [] })
+      : Promise.resolve([])
+    // Never rejects: a failed read is already [].
+    quizzesRead.current.then((list) => { if (!cancelled) setQuizzes(list) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [grade, getQuizzes])
+
   const subjects = useMemo(
     () => mergeTopicSubjects(subjectsForGrade(catalog, grade), subjectsFromNotes(notes || [])),
     [catalog, grade, notes],
@@ -211,19 +260,40 @@ export default function TakeQuizPage() {
   }, [subjects, preselect, location.key])
 
   const subject = subjects.find((s) => s.slug === slug) || null
-  const rows = useMemo(() => topicRows(subject, { unlocked, scores }), [subject, unlocked, scores])
+  const rows = useMemo(
+    () => topicRows(subject, {
+      unlocked,
+      scores,
+      practice: practiceQuizzesByTopic(quizzes, { slug: subject?.slug, unlocked, slugOf: paperSubjectSlug }),
+    }),
+    [subject, unlocked, scores, quizzes],
+  )
+  const shown = splitTopicRows(rows, { showAll, picked: topicKey })
   const topic = rows.find((r) => r.key === topicKey && !r.locked) || null
   const choices = countChoices(topic?.usable || 0)
   const chosenCount = topic ? pickCount(count, topic.usable) : 0
+  // Not said until the quizzes are in: the topic may have its own.
+  const willMix = Boolean(topic?.mixed) && quizzes !== null
 
   const start = useCallback(async () => {
     if (!subject || !topic) return
     setStep(STEP.LOADING)
     setLoadFailed(false)
     try {
-      let loaded
-      if (topic.mixed) {
-        loaded = await loadMixedQuestions({ grade, slug: subject.slug, count: chosenCount, unlocked })
+      let loaded = []
+      let mixed = false
+      if (topic.mixed || topic.practiceQuizId) {
+        // Start can be tapped before the quizzes have arrived, so wait for them.
+        const own = practiceQuizzesByTopic(await quizzesRead.current, { slug: subject.slug, unlocked, slugOf: paperSubjectSlug })
+          .get(topic.key)
+        if (own) {
+          loaded = await loadPracticeQuestions({ quizId: own.id, count: Math.min(chosenCount, own.count) })
+            .catch((err) => { console.warn('take a quiz: practice quiz unreadable', err?.code || err); return [] })
+        }
+        if (loaded.length < MIN_PRACTICE_QUESTIONS) {
+          mixed = true
+          loaded = await loadMixedQuestions({ grade, slug: subject.slug, count: chosenCount, unlocked })
+        }
       } else {
         const index = await getTopicIndex(grade, subject.slug)
         const entry = index?.topics?.find((t) => t.key === topic.key)
@@ -235,9 +305,9 @@ export default function TakeQuizPage() {
       setAnswers({})
       setCurrentIndex(0)
       setMarked(null)
-      setRunMixed(Boolean(topic.mixed))
+      setRunMixed(mixed)
       setStep(STEP.QUESTION)
-      capture('take_quiz_started', { grade, subject: subject.slug, topic: topic.key, count: loaded.length, unlocked, mixed: Boolean(topic.mixed) })
+      capture('take_quiz_started', { grade, subject: subject.slug, topic: topic.key, count: loaded.length, unlocked, mixed })
     } catch (err) {
       console.warn('take a quiz: questions unreadable', err)
       setLoadFailed(true)
@@ -277,6 +347,9 @@ export default function TakeQuizPage() {
       mixed: runMixed,
       marked: out,
     })
+    if (payload && Object.keys(payload.topicScores).length) {
+      setMine((prev) => [...prev, { subject: slug, topic: topic.label, correct: payload.score, total: payload.totalMarks }])
+    }
     if (payload) {
       Promise.resolve()
         .then(() => saveResult(payload))
@@ -299,8 +372,18 @@ export default function TakeQuizPage() {
   }, [marked, questions])
 
   const practise = useMemo(
-    () => weakTopicLinks(weakTopics, subjects, { exclude: { slug, key: topicKey }, unlocked }),
-    [weakTopics, subjects, slug, topicKey, unlocked],
+    () => weakTopicLinks(dashboard.data?.weakTopics, subjects, { exclude: { slug, key: topicKey }, unlocked }),
+    [dashboard.data?.weakTopics, subjects, slug, topicKey, unlocked],
+  )
+
+  const topicButton = (row) => (
+    <TopicButton
+      key={row.key}
+      row={row}
+      on={row.key === topicKey}
+      scoresState={scoresState}
+      onPick={() => { linkRef.current.open = false; setTopicKey(row.key) }}
+    />
   )
 
   const crumbTitle = 'Take a quiz'
@@ -335,7 +418,7 @@ export default function TakeQuizPage() {
                       key={s.slug}
                       subject={s}
                       on={s.slug === slug}
-                      onPick={() => { linkRef.current.open = false; setSlug(s.slug); setTopicKey('') }}
+                      onPick={() => { linkRef.current.open = false; setSlug(s.slug); setTopicKey(''); setShowAll(false) }}
                     />
                   ))}
                 </div>
@@ -343,64 +426,61 @@ export default function TakeQuizPage() {
 
               <section className="zs-tq-card" aria-labelledby="zs-tq-s2">
                 <h2 id="zs-tq-s2" className="zs-tq-step">2. Pick a topic</h2>
-                <ul className="zs-tq-topics">
-                  {rows.map((r) => (
-                    <li key={r.key}>
-                      <button
-                        type="button"
-                        className={`zs-tq-topic ${r.key === topicKey ? 'is-on' : ''} ${r.locked ? 'is-locked' : ''}`}
-                        aria-pressed={r.key === topicKey}
-                        disabled={r.locked}
-                        onClick={() => { linkRef.current.open = false; setTopicKey(r.key) }}
-                      >
-                        <span className="zs-tq-topic-name">{r.label}</span>
-                        {r.locked ? (
-                          <span className="zs-tq-topic-meta">With premium</span>
-                        ) : (
-                          <span className="zs-tq-topic-side">
-                            {r.needsWork && <span className="zs-tq-needs">Needs work</span>}
-                            <span className={`zs-tq-topic-score ${r.needsWork ? 'is-weak' : r.score >= 75 ? 'is-strong' : ''}`}>
-                              {scoreLabel(r.score)}
-                            </span>
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                {shown.weak.length > 0 && (
+                  <>
+                    <h3 className="zs-tq-sub">Work on these first</h3>
+                    <ul className="zs-tq-topics">{shown.weak.map(topicButton)}</ul>
+                    {shown.rest.length > 0 && <h3 className="zs-tq-sub">More topics</h3>}
+                  </>
+                )}
+                <ul className="zs-tq-topics">{shown.rest.map(topicButton)}</ul>
+                {shown.hidden > 0 && (
+                  <button type="button" className="zs-tq-showall" onClick={() => setShowAll(true)}>
+                    Show all {rows.length} topics
+                  </button>
+                )}
               </section>
 
-              <section className="zs-tq-card" aria-labelledby="zs-tq-s3">
-                <h2 id="zs-tq-s3" className="zs-tq-step">3. How many questions?</h2>
-                <div className="zs-tq-counts">
-                  {choices.map((c) => (
-                    <button
-                      key={c.count}
-                      type="button"
-                      className={`zs-tq-count ${topic && c.count === chosenCount ? 'is-on' : ''}`}
-                      aria-pressed={Boolean(topic) && c.count === chosenCount}
-                      disabled={!topic || !c.enabled}
-                      onClick={() => setCount(c.count)}
-                    >
-                      <span className="zs-tq-count-n">{c.count}</span>
-                      <span className="zs-tq-count-m">about {c.minutes} min</span>
-                    </button>
-                  ))}
+              <div className="zs-tq-side">
+                <section className="zs-tq-card" aria-labelledby="zs-tq-s3">
+                  <h2 id="zs-tq-s3" className="zs-tq-step">3. How many questions?</h2>
+                  <div className="zs-tq-counts">
+                    {choices.map((c) => (
+                      <button
+                        key={c.count}
+                        type="button"
+                        className={`zs-tq-count ${topic && c.count === chosenCount ? 'is-on' : ''}`}
+                        aria-pressed={Boolean(topic) && c.count === chosenCount}
+                        disabled={!topic || !c.enabled}
+                        onClick={() => setCount(c.count)}
+                      >
+                        <span className="zs-tq-count-n">{c.count}</span>
+                        <span className="zs-tq-count-m">about {c.minutes} min</span>
+                      </button>
+                    ))}
+                  </div>
+                  {willMix && <p className="zs-tq-mixed" role="note">{mixedLine(subject?.subject)}</p>}
+                </section>
+
+                {/* Its own box: once a topic is picked it stays above the phone's
+                    menu, so Start never waits at the end of the topic list. */}
+                <div className={`zs-tq-startbar ${topic ? 'is-on' : ''}`}>
+                  {loadFailed && <p className="zs-tq-note" role="status">We could not load this quiz just now. Please try again.</p>}
+                  <p className="zs-tq-start-line">
+                    {topic
+                      ? startLine({ count: chosenCount, topicLabel: topic.label, mixedSubject: willMix ? subject?.subject : '' })
+                      : 'Pick a topic to start.'}
+                  </p>
+                  <button
+                    type="button"
+                    className="zs-tq-start"
+                    disabled={!topic || step === STEP.LOADING}
+                    onClick={start}
+                  >
+                    {step === STEP.LOADING ? 'Getting your questions…' : 'Start quiz'}
+                  </button>
                 </div>
-                {loadFailed && <p className="zs-tq-note" role="status">We could not load this quiz just now. Please try again.</p>}
-                <button
-                  type="button"
-                  className="zs-tq-start"
-                  disabled={!topic || step === STEP.LOADING}
-                  onClick={start}
-                >
-                  {step === STEP.LOADING ? 'Getting your questions…' : 'Start quiz'}
-                </button>
-                <p className="zs-tq-start-line">
-                  {topic ? startLine({ count: chosenCount, topicLabel: topic.label }) : 'Pick a topic to start.'}
-                </p>
-                {topic?.mixed && <p className="zs-tq-mixed" role="note">{mixedLine(subject?.subject)}</p>}
-              </section>
+              </div>
             </>
           )}
 
@@ -505,13 +585,21 @@ export default function TakeQuizPage() {
             </div>
             <div>
               <h2 className="zs-tq-score-h">{resultHeading(marked.percent, firstName(userProfile))}</h2>
-              <p className="zs-tq-score-sub">{marked.right} of {marked.total} on {topic?.label}</p>
+              <p className="zs-tq-score-sub">
+                {resultLine({ marked, topicLabel: topic?.label, mixed: runMixed, subjectName: subject?.subject })}
+              </p>
               <div className="zs-tq-score-pills">
                 <span className="zs-tq-pill is-right">{resultCounts(marked).right} right</span>
                 {resultCounts(marked).again > 0 && (
                   <span className="zs-tq-pill is-again">{resultCounts(marked).again} to look at again</span>
                 )}
               </div>
+              {runMixed && <p className="zs-tq-score-note">{mixedResultNote(topic?.label)}</p>}
+              {topic?.noteId && (
+                <Link className="zs-tq-weak-go" to={`/notes/${encodeURIComponent(topic.noteId)}`}>
+                  Read the note on {topic.label} ›
+                </Link>
+              )}
             </div>
           </section>
 

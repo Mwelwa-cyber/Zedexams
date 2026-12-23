@@ -103,8 +103,8 @@ const VerifyEmail = lazy(() => import('../features/auth/pages/VerifyEmail'))
 // term-organised subject pages. The pre-redesign GradeHub it replaced was
 // kept at /dashboard/classic as a transition fallback until 2026-08-20,
 // when the transition finished and the fallback was retired.
-const LearnerLayout = lazy(() => import('../features/learnerHome/components/LearnerLayout'))
-const LearnerHomePage = lazy(() => import('../features/learnerHome/pages/LearnerHomePage'))
+const LearnerLayout = lazyWithPreload(() => import('../features/learnerHome/components/LearnerLayout'))
+const LearnerHomePage = lazyWithPreload(() => import('../features/learnerHome/pages/LearnerHomePage'))
 const LearnerSubjectPage = lazy(() => import('../features/learnerHome/pages/LearnerSubjectPage'))
 const LearnerNotificationsPage = lazy(() => import('../features/notifications/pages/LearnerNotificationsPage'))
 const LearnerProfilePage = lazy(() => import('../features/learnerHome/pages/LearnerProfilePage'))
@@ -224,6 +224,17 @@ const Marketing = lazyWithPreload(() => import('../features/marketing/pages/Mark
  */
 export function preloadHomePage() {
   return Marketing.preload()
+}
+
+/**
+ * Start downloading the learner's menu and Home while the session is still
+ * being restored. Neither depends on who the user is, and asking for them only
+ * afterwards put two more waits, one after the other, in front of Home.
+ * main.jsx calls this for a device that is signed in. Never rejects.
+ * @returns {Promise<void>}
+ */
+export function preloadLearnerHome() {
+  return Promise.all([LearnerLayout.preload(), LearnerHomePage.preload()]).then(() => {})
 }
 const Plans = lazy(() => import('../features/marketing/pages/Plans'))
 const TeachersLanding = lazy(() => import('../features/marketing/pages/TeachersLanding'))

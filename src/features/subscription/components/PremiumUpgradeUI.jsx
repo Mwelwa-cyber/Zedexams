@@ -1,6 +1,6 @@
 // Shared building blocks for the three learner premium popups (Feature Locked,
 // Quiz Limit Reached, Welcome Back). Each popup has a distinct hero + purpose,
-// but they share the benefit pills, the Weekly/Monthly pricing cards and the
+// but they share the benefit list, the Weekly/Monthly pricing cards and the
 // "Most Popular" ribbon so pricing can never drift between them — it all reads
 // from src/engines/payment-engine/subscriptionConfig.js (PLANS).
 //
@@ -13,49 +13,7 @@ import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import Icon from '../../../shared/components/Icon'
 import { Check, Lock, RefreshCw } from '../../../shared/components/icons'
 
-// Colour-coded benefit pills. The spec calls these out as "much easier to read
-// on phones" than a plain icon row.
-export const LEARNER_PILLS = [
-  { emoji: '📚', label: 'Unlimited Practice', tint: 'purple' },
-  { emoji: '📄', label: 'Full Past Papers', tint: 'green' },
-  { emoji: '🤖', label: 'AI Learning Tools', tint: 'indigo' },
-  { emoji: '📈', label: 'Track Your Progress', tint: 'blue' },
-  { emoji: '🏆', label: 'Compete on Leaderboards', tint: 'orange' },
-]
-
-export const TEACHER_PILLS = [
-  { emoji: '📝', label: 'AI Lesson Plans', tint: 'purple' },
-  { emoji: '📄', label: 'Assessments & Papers', tint: 'green' },
-  { emoji: '🤖', label: 'Every Studio Tool', tint: 'indigo' },
-  { emoji: '⬇️', label: 'DOCX & PDF Export', tint: 'blue' },
-]
-
-const TINT = {
-  purple: 'bg-purple-100 text-purple-700',
-  green: 'bg-green-100 text-green-700',
-  indigo: 'bg-indigo-100 text-indigo-700',
-  blue: 'bg-blue-100 text-blue-700',
-  orange: 'bg-orange-100 text-orange-700',
-}
-
-export function BenefitPills({ items }) {
-  return (
-    <div className="flex flex-wrap justify-center gap-1.5">
-      {items.map((it) => (
-        <span
-          key={it.label}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${TINT[it.tint] || TINT.purple}`}
-        >
-          <span aria-hidden="true">{it.emoji}</span>
-          {it.label}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-// Simple checkmark list (the "✓ AI-powered tools" style used on the Feature
-// Locked and Quiz Limit popups).
+// Simple checkmark list, used on the Feature Locked and Quiz Limit popups.
 export function BenefitChecklist({ items, className = '' }) {
   return (
     <ul className={`space-y-1.5 ${className}`}>

@@ -363,6 +363,19 @@
 
 .lhx-lb-pinned .lhx-lb-row { min-height: 60px; }
 
+.lhx-lb-why {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--lhx-card);
+  border: 1px solid var(--lhx-line);
+  color: var(--lhx-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.lhx-lb-why a { color: var(--lhx-indigo-text); font-weight: 900; text-decoration: underline; }
+
 .lhx-lb-note {
   margin: 6px 0 0;
   text-align: center;

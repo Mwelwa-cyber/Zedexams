@@ -100,6 +100,7 @@ class HttpsError extends Error {
 }
 
 const boarded = [];
+let boardResult = {written: true, points: 66};
 const claude = {calls: [], reply: null};
 const stubs = {
   ...modularAdminModules({firestore: firestoreFn}),
@@ -108,7 +109,7 @@ const stubs = {
   "../papersLeaderboard/rollup": {
     boardPaperAttempt: async (a) => {
       boarded.push(a.attemptId);
-      return {written: true};
+      return boardResult;
     },
   },
   "../aiService": {
@@ -168,6 +169,17 @@ async function test(name, fn) {
     assert.deepEqual(res.score, {right: 1, total: 2, percent: 50});
     assert.equal(topicRow().seen, 2);
     assert.equal(topicRow().wrong, 1);
+  });
+
+  await test("the hand-in says the board points it earned, only when the board wrote them", async () => {
+    seed();
+    assert.equal((await submit({q1: 1})).boardPoints, 66);
+    seed();
+    boardResult = {written: false, reason: "not-first-try"};
+    const again = await submit({q1: 1});
+    assert.equal(again.boardPoints, null);
+    assert.equal(again.boardNote, "not-first-try");
+    boardResult = {written: true, points: 66};
   });
 
   await test("two hand-ins at the same moment count the topic once", async () => {

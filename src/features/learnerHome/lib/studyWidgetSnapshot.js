@@ -91,7 +91,9 @@ export function buildWidgetSnapshot({
       detail: text(row?.detail, 90),
       mins: count(row?.mins),
       done: Boolean(row?.done),
-      to: safeWidgetRoute(row?.to),
+      // A plain path is all the widget may open (studyWidgetRoute), so a link
+      // that names a topic opens its page without the topic.
+      to: safeWidgetRoute(typeof row?.to === 'string' ? row.to.split('?')[0] : row?.to),
     })),
     exam: widgetExam({ timetables, grade, now: date.getTime() }),
     slots: widgetSlots(timetable, subjectLabel),

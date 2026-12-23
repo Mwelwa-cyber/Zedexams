@@ -30,6 +30,7 @@ vi.mock('../../../utils/runtime', () => ({ isNativePlatform: () => mockNative })
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 import Plans from './Plans'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 
 function renderPage() {
   return render(
@@ -84,8 +85,7 @@ describe('/pricing — inside the Android build every learner sees the same page
   it('still describes what Premium gives', () => {
     mockAuth = { currentUser: signedIn, isTeacher: false, userProfile: { role: 'learner', isMinor: true } }
     renderPage()
-    expect(screen.getAllByText(/Unlimited quizzes/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Exam mode/i).length).toBeGreaterThan(0)
+    for (const line of LEARNER_BENEFITS) expect(screen.getByText(line)).toBeInTheDocument()
   })
 })
 

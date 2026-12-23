@@ -105,7 +105,9 @@ export function useEntitlements(opts = {}) {
   /**
    * Record that a paper was opened, and report whether it was allowed.
    *
-   * Called by the paper route on entry. A paper already opened this week is
+   * No screen calls this today, so nothing limits how many papers a free
+   * learner opens. A screen that starts to must also bring back a lock that
+   * states its reset date. A paper already opened this week is
    * always allowed and costs no slot; a new paper is allowed while the quota
    * has room. An unlocked account is always allowed and nothing is written —
    * a paying learner's opens are not anybody's business.

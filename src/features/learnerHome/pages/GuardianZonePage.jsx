@@ -359,8 +359,8 @@ export default function GuardianZonePage() {
                 Guardian Zone to open.
               </p>
               <p>
-                Send your parent or guardian an approval message below — the zone
-                unlocks as soon as they accept it.
+                Ask your parent or guardian below. The zone opens as soon as they
+                say yes.
               </p>
             </div>
             <GuardianConsentBanner />

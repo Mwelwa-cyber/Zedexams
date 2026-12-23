@@ -1,0 +1,47 @@
+/*
+ * The first-visit card on learner pages (OnboardingOverlay tone="learner").
+ * Drawn from the learner tokens, so it follows the page into Night. The
+ * fallback after each token is for a page outside the learner shell.
+ */
+.lhx-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(16, 18, 40, 0.55);
+}
+.lhx-tour-card {
+  width: 100%;
+  max-width: 360px;
+  margin: auto;
+  padding: 24px 20px 20px;
+  border-radius: 24px;
+  background: var(--lhx-card, #fff);
+  color: var(--lhx-ink, #2b2d51);
+  box-shadow: 0 18px 44px rgba(16, 18, 40, 0.35);
+  text-align: center;
+}
+.lhx-tour-card:focus { outline: none; }
+.lhx-tour-icon { font-size: 40px; line-height: 1.1; }
+.lhx-tour-title { margin: 10px 0 0; font-size: 20px; font-weight: 900; }
+.lhx-tour-body { margin: 8px 0 0; font-size: 15px; font-weight: 600; line-height: 1.5; color: var(--lhx-ink, #2b2d51); }
+.lhx-tour-actions { display: flex; gap: 10px; margin-top: 18px; }
+.lhx-tour-btn {
+  flex: 1;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--lhx-line, #e4e7fb);
+  background: transparent;
+  color: var(--lhx-ink, #2b2d51);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.lhx-tour-btn.is-main { border-color: #c2410c; background: #c2410c; color: #fff; }
+.lhx-tour-btn:focus-visible { outline: 3px solid var(--lhx-indigo2, #5158d0); outline-offset: 2px; }

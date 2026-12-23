@@ -9,7 +9,7 @@
  * leak the answers. Scoring is pure (readerCore.scoreLabelPlacement).
  */
 import { useMemo, useRef, useState } from 'react'
-import { labelBankOrder, labelSlotKey, scoreLabelPlacement } from './readerCore'
+import { labelBankOrder, labelSlotKey, nearestEmptySlot, scoreLabelPlacement } from './readerCore'
 import NoteImage from '../components/NoteImage'
 
 export default function LabelDiagram({ block }) {
@@ -48,6 +48,19 @@ export default function LabelDiagram({ block }) {
   const tapSlot = (slotKey) => {
     if (selected) { place(slotKey, selected); return }
     if (placed[slotKey]) clearSlot(slotKey)
+  }
+
+  // The boxes are small on a phone, so with a word picked a tap close to a
+  // box counts as a tap on the nearest empty one. A drop does the same.
+  const slotNear = (clientX, clientY) => {
+    const box = diagramRef.current?.getBoundingClientRect?.()
+    if (!box) return null
+    return nearestEmptySlot(items, placed, { x: clientX - box.left, y: clientY - box.top, width: box.width, height: box.height })
+  }
+  const tapDiagram = (e) => {
+    if (!selected || e.target.closest?.('[data-slot]')) return
+    const key = slotNear(e.clientX, e.clientY)
+    if (key) place(key, selected)
   }
 
   // Pointer drag: >6px of travel turns the press into a drag with a
@@ -89,7 +102,8 @@ export default function LabelDiagram({ block }) {
       }
       const el = document.elementFromPoint(ev.clientX, ev.clientY)
       const slot = el && el.closest && el.closest('[data-slot]')
-      if (slot) place(slot.dataset.slot, label)
+      const key = slot ? slot.dataset.slot : slotNear(ev.clientX, ev.clientY)
+      if (key) place(key, label)
     }
     document.addEventListener('pointermove', onMove)
     document.addEventListener('pointerup', onUp)
@@ -103,7 +117,8 @@ export default function LabelDiagram({ block }) {
       {block.instructions && (
         <p className="lhx-note-p" style={{ fontSize: '14.5px' }}>{block.instructions}</p>
       )}
-      <div className="lhx-lbl-diagram" ref={diagramRef}>
+      {/* The boxes are the buttons; a tap beside one is a shortcut for a finger. */}
+      <div className="lhx-lbl-diagram" ref={diagramRef} onClick={tapDiagram}>
         <NoteImage className="lhx-lbl-img" src={block.url} alt={block.alt || 'Diagram to label'} draggable={false} />
         {items.map((it) => {
           const key = labelSlotKey(it)

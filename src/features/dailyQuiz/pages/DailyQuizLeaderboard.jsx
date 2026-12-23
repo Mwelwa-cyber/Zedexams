@@ -13,16 +13,18 @@
  *     learner who is not approved still plays and still keeps their score.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { getWeeklyBoard, getMyWeekEntry, countAheadOnBoard, weekIdFor } from '../services/dailyQuizService'
-import { rankWithViewer, buildWeekSummary } from '../lib/dailyQuizCore'
+import { rankWithViewer, buildWeekSummary, weekDates } from '../lib/dailyQuizCore'
 import { useAuth } from '../../../contexts/AuthContext'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
 import '../dailyQuiz.css'
 
 const TOP_N = 10
 
 export default function DailyQuizLeaderboard() {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/daily')
   const { currentUser, userProfile } = useAuth()
   const grade = userProfile?.grade
   const weekId = useMemo(() => weekIdFor(new Date()), [])
@@ -64,28 +66,37 @@ export default function DailyQuizLeaderboard() {
     [entries, currentUser?.uid, mine, ahead],
   )
   const week = buildWeekSummary(mine || viewer)
+  // A dash until the numbers are really known: 0 says "you did nothing".
+  const known = !loading && !error
 
   return (
     <div className="dq">
+      <SeoHelmet title="Today’s Quiz leaderboard" path="/daily/leaderboard" noIndex />
+      <div className="lhx-back-row dq-back">
+        <LearnerBackButton label="Back to Today’s Quiz" onClick={goUp} />
+      </div>
+      <h1 className="dq-title">Today’s Quiz leaderboard</h1>
+      <p className="dq-title-sub">{grade ? `Grade ${grade} · ` : ''}This week, {weekDates()}</p>
+
       <div className="dq-stats">
         <div className="dq-stat">
-          <div className="dq-stat-v">{week.label}</div>
+          <div className="dq-stat-v">{known ? week.label : '—'}</div>
           <div className="dq-stat-l">Days this week</div>
         </div>
         <div className="dq-stat">
-          <div className="dq-stat-v">{week.points}</div>
+          <div className="dq-stat-v">{known ? week.points : '—'}</div>
           <div className="dq-stat-l">Points this week</div>
         </div>
         <div className="dq-stat">
-          <div className="dq-stat-v">{viewer?.position ? `#${viewer.position}` : '—'}</div>
+          <div className="dq-stat-v">{known && viewer?.position ? `#${viewer.position}` : '—'}</div>
           <div className="dq-stat-l">Grade {grade || '—'} rank</div>
         </div>
       </div>
 
       <div className="dq-card">
-        <div className="dq-kicker">Grade {grade || '—'} · {weekId}</div>
+        <h2 className="dq-kicker">Top {TOP_N}</h2>
 
-        {loading && <p style={{ fontSize: 13.5 }}>Loading the board…</p>}
+        {loading && <p role="status" style={{ fontSize: 13.5 }}>Loading the board…</p>}
 
         {!loading && error && (
           // A failed read is never rendered as an empty board — an empty
@@ -125,19 +136,14 @@ export default function DailyQuizLeaderboard() {
       </div>
 
       <div className="dq-card">
-        <div className="dq-kicker">How points work</div>
+        <h2 className="dq-kicker">How points work</h2>
         <div style={{ fontSize: 13, lineHeight: 1.65 }}>
-          10 points a correct answer · 10 bonus for all five.<br />
-          Ties are broken by how quickly the quiz was finished — recorded quietly, never shown as a
-          countdown.<br />
-          The board resets <b>Sunday midnight</b>. Only learners whose parent or guardian has said
+          10 points for each right answer, and 10 more if you get all five right.<br />
+          If two learners have the same points, the one who finished faster is higher.<br />
+          A new board starts every <b>Monday</b>. Only learners whose parent or guardian has said
           it’s OK appear here.
         </div>
       </div>
-
-      <button type="button" className="dq-btn dq-btn-ghost" onClick={() => navigate('/daily')}>
-        Back to today’s quiz
-      </button>
     </div>
   )
 }

@@ -17,6 +17,7 @@ import CharacterAvatar, {
 } from '../../../shared/components/CharacterAvatar';
 import SeoHelmet from '../../../shared/components/SeoHelmet';
 import LanguageToggle from '../../../shared/components/LanguageToggle';
+import { CAN_CHOOSE_LANGUAGE } from '../../../i18n';
 import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm';
 import { GuardianLinkPanel } from '../../parentPortal';
 import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm';
@@ -1260,22 +1261,24 @@ function LearnerLearningPanel({ pushToast }) {
           onChange={(v) => set('autoplayLessons', v)}
         />
       </div>
-      <div style={{
-        marginTop: 16,
-        padding: 12,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-        background: T.surface,
-        border: `1px solid ${T.border}`,
-        borderRadius: 10,
-      }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 600, color: T.text, fontSize: 14 }}>App language</div>
-          <div style={{ color: T.muted, fontSize: 12, marginTop: 2 }}>
-            Switch between English and other supported languages.
+      {CAN_CHOOSE_LANGUAGE && (
+        <div style={{
+          marginTop: 16,
+          padding: 12,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+          background: T.surface,
+          border: `1px solid ${T.border}`,
+          borderRadius: 10,
+        }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, color: T.text, fontSize: 14 }}>App language</div>
+            <div style={{ color: T.muted, fontSize: 12, marginTop: 2 }}>
+              Switch between English and other supported languages.
+            </div>
           </div>
+          <LanguageToggle compact />
         </div>
-        <LanguageToggle compact />
-      </div>
+      )}
     </SectionCard>
   );
 }

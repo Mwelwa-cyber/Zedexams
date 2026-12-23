@@ -25,7 +25,7 @@ export default function MenuColourPage() {
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Settings" onClick={goUp} />
-        <div className="lhx-back-title">Menu colour</div>
+        <h1 className="lhx-back-title">Menu colour</h1>
       </div>
 
       <div className="lhx-av-card zs-menup">

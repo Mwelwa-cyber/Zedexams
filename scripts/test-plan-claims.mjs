@@ -5,10 +5,15 @@
  * export, a priority queue, a better AI model, early access and a 7-day library
  * limit. None had any code behind it (removed 2026-12-23, owner's decision).
  * If one of these is built, delete its line here in the same change.
+ *
+ * Covers the teacher plans first, then what learners are told Premium gives.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PLANS } from '../src/engines/payment-engine/subscriptionConfig.js'
+import { LEARNER_BENEFITS } from '../src/engines/payment-engine/learnerBenefits.js'
+import { PRO_BENEFITS } from '../src/engines/payment-engine/subscriptionStatus.js'
+import { getGradeSubjects } from '../src/config/curriculum.js'
 import { PLAN_LIMITS } from '../src/engines/payment-engine/teacherPlans.js'
 import { UNAVAILABLE_STUDIOS } from '../src/config/studioAvailability.js'
 
@@ -45,4 +50,52 @@ const pro = PLANS.pro_monthly.features.join('\n')
 for (const [tool, words] of [['lesson_plan', 'lesson plans'], ['scheme_of_work', 'schemes of work'], ['assessment', 'assessment papers']]) {
   assert.ok(pro.includes(`${PLAN_LIMITS.pro[tool]} ${words}`), `Pro should offer ${PLAN_LIMITS.pro[tool]} ${words}`)
 }
+// ── Learners ────────────────────────────────────────────────────────────
+// /grade-7 once sold worked solutions, an exam strategy guide, 20 questions per
+// topic at three levels, a WhatsApp reminder and Zambian Languages. None exist.
+const LEARNER_SURFACES = [
+  'src/features/marketing/pages/GradePackLanding.jsx',
+  'src/features/marketing/pages/Plans.jsx',
+  'src/features/marketing/pages/Marketing.jsx',
+  'src/engines/payment-engine/learnerBenefits.js',
+  'src/engines/payment-engine/subscriptionConfig.js',
+  'src/engines/payment-engine/subscriptionStatus.js',
+  'src/features/subscription/components/UpgradeModal.jsx',
+  'src/features/subscription/components/PlayUpgradePanel.jsx',
+  'src/features/subscription/components/LockedFeatureModal.jsx',
+  'src/features/subscription/components/QuizLimitPopup.jsx',
+  'src/features/subscription/components/PremiumUpgradeUI.jsx',
+  'src/features/subscription/components/PremiumGate.jsx',
+  'src/features/subscription/pages/LearnerSubscriptionPage.jsx',
+]
+const NOT_FOR_LEARNERS = [
+  /worked solutions?/i, /(papers|solutions?) with (full )?solutions/i, /\+ solutions/i,
+  /strategy guide/i, /exam strategy/i, /20 questions per topic/i, /difficulty levels/i, /last 5 years/i,
+  /AI[- ](powered )?(learning|tutor)/i, /priority (support|whatsapp)/i, /offline downloads?/i,
+  /whatsapp reminder/i, /early-bird/i, /family pack/i,
+  // The checkout takes mobile money only (UpgradeModal: method).
+  /(momo|zamtel( money)?|mobile money),? (or|and) (a )?cards?\b/i,
+]
+for (const file of LEARNER_SURFACES) {
+  const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+  for (const claim of NOT_FOR_LEARNERS) assert.doesNotMatch(text, claim, `${file} sells ${claim}, which learners do not get`)
+}
+assert.match(
+  readFileSync(new URL('../src/features/subscription/components/UpgradeModal.jsx', import.meta.url), 'utf8'),
+  /const method = 'mobile_money'/,
+  'The checkout changed how it takes money: check what the pricing pages say about cards',
+)
+
+// One list, and nothing on it that a free learner already has.
+assert.equal(PRO_BENEFITS.learner, LEARNER_BENEFITS, 'learner screens must share one list')
+assert.doesNotMatch(LEARNER_BENEFITS.join('\n'), /progress|results|weak|marking|leaderboard/i, 'free features are not a reason to pay')
+assert.deepEqual(PLANS.free.locked, [...LEARNER_BENEFITS])
+
+// The Grade 7 page names the subjects from the curriculum, never by hand.
+const gradePage = readFileSync(new URL('../src/features/marketing/pages/GradePackLanding.jsx', import.meta.url), 'utf8')
+assert.match(gradePage, /subjects: getGradeSubjects\(7\)/)
+assert.ok(getGradeSubjects(7).length > 0)
+// White-on-orange buttons: a text override under the variant's own fill was unreadable.
+assert.doesNotMatch(gradePage, /!text-\[#0B1A2C\]/)
+
 console.log('plan claims: ok')

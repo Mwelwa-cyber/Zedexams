@@ -1,15 +1,15 @@
 /**
- * LearnerTrialCard — the opt-in learner free trial, as one card in the
- * learner shell's page column (beside PlanReminder).
+ * LearnerTrialCard — the opt-in learner free trial, in the learner shell's page
+ * column (beside PlanReminder).
  *
- *   • OFFER  — a learner who has never had a trial or a plan. "Start free
- *     trial" opens the confirm step (LearnerTrialConfirm); nothing starts
- *     until they press "Start my free trial" there. "Not now" hides the offer
- *     for the rest of the day on this device, like PlanReminder.
- *   • ACTIVE — the time left and when it ends, with See plans.
- *   • ENDED  — for a week after it ends: the trial ended, nothing was
- *     charged, Upgrade or keep using free. "Keep using free" hides it for good
- *     on this device.
+ *   • OFFER  — a learner who has never had a trial or a plan, whose grade is
+ *     open. On HOME only, and not while the first-visit welcome is waiting to
+ *     be answered. "Start free trial" opens the confirm step
+ *     (LearnerTrialConfirm); nothing starts until "Start my free trial" is
+ *     pressed there. "Not now" hides it for the day; twice, for a week.
+ *   • ACTIVE — one line, on every page: the time left, with See plans.
+ *   • ENDED  — one line, on every page, for a week: the trial ended and nothing
+ *     was charged. Its × hides it for good on this device.
  *
  * Whether the trial is live is read off the profile (learnerTrialEndsAt) the
  * same way every entitlement reader does; this card never grants anything.
@@ -18,18 +18,22 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import Icon from '../../../shared/components/Icon'
-import { Clock, CreditCard, Sparkles, X } from '../../../shared/components/icons'
+import { Sparkles } from '../../../shared/components/icons'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
+import { WELCOME_STORAGE_KEYS, accountCreatedMs, shouldShowWelcome } from '../../../shared/utils/welcomeFirstWinCore'
 import LearnerTrialConfirm from '../../../shared/components/LearnerTrialConfirm'
-import { LEARNER_TRIAL_DAYS, activateLearnerTrial, formatTrialTime, learnerTrialState, trialTimeLeftLabel } from '../../../services/entitlements'
+import { LEARNER_TRIAL_DAYS, activateLearnerTrial, learnerTrialState, trialTimeLeftLabel } from '../../../services/entitlements'
+import { isOfferHidden, nextOfferHide } from '../../../services/entitlements/learnerTrial'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { capture } from '../../../utils/analytics'
 
-export const OFFER_HIDDEN_KEY = 'zedexams.learnerTrialOffer.hiddenOn'
+export const OFFER_HIDDEN_KEY = 'zedexams.learnerTrialOffer.hidden'
 export const ENDED_HIDDEN_KEY = 'zedexams.learnerTrialEnded.hidden'
 
-function todayKey(now = new Date()) {
-  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
-}
+// The offer's own page list. It must not go into reminderVisibility, which also
+// decides where the plan strips and the plan-ending pop-up may show.
+const OFFER_PATHS = new Set(['/dashboard', '/dashboard-preview'])
+
 function readKey(key) {
   try { return localStorage.getItem(key) } catch { return null }
 }
@@ -37,18 +41,27 @@ function writeKey(key, value) {
   try { localStorage.setItem(key, value) } catch { /* private mode: hides for this visit only */ }
 }
 
-const CARD = 'rounded-[20px] border border-[#F0D8C4] bg-[#FFF4ED] p-4 sm:p-5 dark:border-[#5A3A26] dark:bg-[#2A1E16]'
-const EYEBROW = 'text-[11px] font-black uppercase tracking-widest text-[#B14F1E] dark:text-[#F0915A]'
-const PRIMARY = 'inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-2.5 text-sm font-black text-white transition-colors hover:bg-[#B14F1E]'
-const SECONDARY = 'inline-flex min-h-[46px] items-center justify-center rounded-2xl border border-[#E7C3A6] bg-transparent px-4 py-2.5 text-sm font-black text-[#8A5A2B] shadow-none dark:border-[#5A3A26] dark:text-[#F3B48A]'
+function readOfferHide() {
+  try { return JSON.parse(readKey(OFFER_HIDDEN_KEY)) } catch { return null }
+}
+// The first-visit pop-up (WelcomeFirstWin) is up, or about to be: one ask at a time.
+function welcomeWaiting(profile, user, now) {
+  let stored = 'unavailable'
+  try { stored = localStorage.getItem(WELCOME_STORAGE_KEYS.learner) } catch { /* the pop-up stays quiet too */ }
+  return shouldShowWelcome({ stored, createdAtMs: accountCreatedMs({ profile, user }), nowMs: now })
+}
+
+const CARD = 'rounded-[20px] border border-[#F0D8C4] bg-[#FFF4ED] px-4 py-3.5 dark:border-[#5A3A26] dark:bg-[#2A1E16]'
+const PRIMARY = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-4 py-2 text-sm font-black text-white transition-colors hover:bg-[#B14F1E]'
+const SECONDARY = 'inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[#E7C3A6] bg-transparent px-4 py-2 text-sm font-black text-[#8A5A2B] shadow-none dark:border-[#5A3A26] dark:text-[#F3B48A]'
 
 export default function LearnerTrialCard({ className = '' }) {
-  const { userProfile } = useAuth()
+  const { userProfile, currentUser } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [started, setStarted] = useState(null)
-  const [offerHidden, setOfferHidden] = useState(() => readKey(OFFER_HIDDEN_KEY) === todayKey())
+  const [offerHide, setOfferHide] = useState(readOfferHide)
   const [endedHidden, setEndedHidden] = useState(() => readKey(ENDED_HIDDEN_KEY))
 
   if (!userProfile) return null
@@ -64,49 +77,46 @@ export default function LearnerTrialCard({ className = '' }) {
 
   if (trial.state === 'active') {
     return (
-      <section role="status" aria-label="Free trial" className={`${CARD} flex flex-wrap items-center gap-3 ${className}`}>
-        <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-2xl bg-[#C65A24] text-white">
-          <Icon as={Clock} size="sm" strokeWidth={2.1} />
+      <div role="status" aria-label="Free trial" className={`lhx-plan-reminder is-grace ${className}`}>
+        <span className="lhx-plan-reminder-ic" aria-hidden="true">⏳</span>
+        <span className="lhx-plan-reminder-txt">
+          <span className="lhx-plan-reminder-title">Free trial: {trialTimeLeftLabel(trial.endsAtMs, now)}</span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className={`block ${EYEBROW}`}>Free trial</span>
-          <span className="block text-base font-black theme-text">{trialTimeLeftLabel(trial.endsAtMs, now)}</span>
-          <span className="block text-xs font-bold theme-text-muted">Ends {formatTrialTime(trial.endsAtMs)}. Everything is open.</span>
-        </span>
-        <button type="button" onClick={() => navigate('/my-subscription')} className={SECONDARY}>See plans</button>
-      </section>
+        <button type="button" onClick={() => navigate('/my-subscription')} className="lhx-plan-reminder-btn">See plans</button>
+      </div>
     )
   }
 
   if (trial.state === 'ended') {
     if (endedHidden === String(trial.endsAtMs)) return null
     return (
-      <section role="status" aria-label="Free trial ended" className={`${CARD} ${className}`}>
-        <p className={EYEBROW}>Trial ended</p>
-        <h2 className="mt-1 text-lg font-black theme-text">Your free trial has ended</h2>
-        <p className="mt-1 text-sm font-semibold theme-text-muted">
-          It ended on {formatTrialTime(trial.endsAtMs)}. You are back on the free plan, and nothing was charged.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2.5">
-          <button type="button" onClick={() => navigate('/my-subscription')} className={PRIMARY}>Upgrade</button>
-          <button
-            type="button"
-            onClick={() => { writeKey(ENDED_HIDDEN_KEY, String(trial.endsAtMs)); setEndedHidden(String(trial.endsAtMs)) }}
-            className={SECONDARY}
-          >
-            Keep using free
-          </button>
-        </div>
-      </section>
+      <div role="status" aria-label="Free trial ended" className={`lhx-plan-reminder is-free ${className}`}>
+        <span className="lhx-plan-reminder-ic" aria-hidden="true">✨</span>
+        <span className="lhx-plan-reminder-txt">
+          <span className="lhx-plan-reminder-title">Your free trial has ended</span>
+          <span className="lhx-plan-reminder-sub">Nothing was charged.</span>
+        </span>
+        <button type="button" onClick={() => navigate('/my-subscription')} className="lhx-plan-reminder-btn">See plans</button>
+        <button
+          type="button"
+          aria-label="Keep using free"
+          className="lhx-plan-reminder-x"
+          onClick={() => { writeKey(ENDED_HIDDEN_KEY, String(trial.endsAtMs)); setEndedHidden(String(trial.endsAtMs)) }}
+        >
+          ×
+        </button>
+      </div>
     )
   }
 
   // OFFER
+  if (!OFFER_PATHS.has(pathname)) return null
   if (confirming) {
     return (
       <section aria-label="Start your free trial" className={`${CARD} ${className}`}>
         <LearnerTrialConfirm
           days={LEARNER_TRIAL_DAYS}
+          gives={LEARNER_BENEFITS}
           onStart={() => { capture('learner_trial_start_clicked', { surface: 'learner-home' }); return activateLearnerTrial() }}
           onStarted={(res) => { capture('learner_trial_activated', { surface: 'learner-home', alreadyActive: res?.alreadyActive === true }); setStarted(res); setConfirming(false) }}
           onError={(err) => capture('learner_trial_activation_failed', { surface: 'learner-home', code: err?.code })}
@@ -115,40 +125,32 @@ export default function LearnerTrialCard({ className = '' }) {
       </section>
     )
   }
-  if (offerHidden) return null
+  if (isOfferHidden(offerHide, now) || welcomeWaiting(userProfile, currentUser, now)) return null
+  function hideOffer() {
+    const next = nextOfferHide(offerHide)
+    writeKey(OFFER_HIDDEN_KEY, JSON.stringify(next))
+    setOfferHide(next)
+    capture('learner_trial_offer_hidden', { count: next.count })
+  }
   const length = LEARNER_TRIAL_DAYS === 1 ? '1 day' : `${LEARNER_TRIAL_DAYS} days`
   return (
-    <section aria-label="Free trial offer" className={`${CARD} relative ${className}`}>
-      <button
-        type="button"
-        aria-label="Hide until tomorrow"
-        onClick={() => { writeKey(OFFER_HIDDEN_KEY, todayKey()); setOfferHidden(true); capture('learner_trial_offer_hidden') }}
-        className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-transparent text-[#8A5A2B]/70 shadow-none dark:text-[#F3B48A]/70"
-      >
-        <Icon as={X} size="sm" />
-      </button>
-      <div className="flex items-center gap-3 pr-8">
-        <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl bg-[#C65A24] text-white">
-          <Icon as={Sparkles} size="md" strokeWidth={2.1} />
-        </span>
-        <div>
-          <p className={EYEBROW}>Free trial</p>
-          <h2 className="text-lg font-black leading-tight theme-text">Try everything free for {length}</h2>
-        </div>
-      </div>
-      <p className="mt-2 text-sm font-semibold theme-text-muted">
-        Every past paper, full marking and all terms&apos; notes. Your free {LEARNER_TRIAL_DAYS === 1 ? 'day starts' : 'days start'} only when you tap the button.
+    <section aria-label="Free trial offer" className={`${CARD} ${className}`}>
+      {/* Short on purpose: it sits above the learner's own work. What the trial
+          opens is on the confirm step. */}
+      <h2 className="text-base font-black leading-snug theme-text">
+        <Icon as={Sparkles} size="sm" strokeWidth={2.1} className="mr-1.5 inline-block align-[-3px] text-[#B14F1E] dark:text-[#F0915A]" />
+        Try everything free for {length}
+      </h2>
+      <p className="mt-1 text-[13px] font-semibold leading-snug theme-text-muted">
+        No payment. Your free {LEARNER_TRIAL_DAYS === 1 ? 'day starts' : 'days start'} only when you say yes.
       </p>
-      <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold theme-text-muted">
-        <Icon as={CreditCard} size="xs" /> No payment · No card · Nothing is charged
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2.5">
+      <div className="mt-2.5 flex flex-wrap gap-2.5">
         <button type="button" onClick={() => { setConfirming(true); capture('learner_trial_offer_opened', { surface: 'learner-home' }) }} className={PRIMARY}>
           Start free trial
         </button>
         <button
           type="button"
-          onClick={() => { writeKey(OFFER_HIDDEN_KEY, todayKey()); setOfferHidden(true); capture('learner_trial_offer_hidden') }}
+          onClick={hideOffer}
           className={SECONDARY}
         >
           Not now

@@ -7,9 +7,9 @@
  * Charging for feedback on work already done earns one refusal and costs the
  * habit — the review screen is why the learner opens the app tomorrow.
  *
- * ACCEPTANCE 15: `PaperContinueLock` always states its reset date. A missing
- * `resetsAt` renders NO LOCK rather than a bare one, which this asserts
- * directly, because a lock that will not say when it lifts reads as extortion.
+ * ACCEPTANCE 15 (changed 2026-12): `PaperContinueLock` says what stays free and
+ * promises no unlock date. The rest of a paper is not on a weekly allowance, so
+ * "your next free set unlocks on Monday" was never true.
  *
  * ACCEPTANCE 10: the lock stays tappable — no `pointer-events:none`, no
  * `disabled`, no conditional removal from the tree.
@@ -170,27 +170,21 @@ describe('ACCEPTANCE 12 — the free set’s own results are never gated', () =>
   })
 })
 
-describe('ACCEPTANCE 15 — the lock always states its reset date', () => {
-  it('renders the reset date derived from resetsAt', () => {
+describe('ACCEPTANCE 15 — the lock says what is free, and promises no date', () => {
+  it('says the free questions can be practised again and that every paper has some', () => {
     renderResults()
-    expect(screen.getByText(/your next free set unlocks on/i)).toBeTruthy()
+    expect(screen.getByText(/practise .* again any time/i)).toBeTruthy()
+    expect(screen.getByText(/first questions of every paper are free/i)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/unlocks on|monday/i)
   })
 
-  it('renders NO lock at all when resetsAt is missing', () => {
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('does not depend on a weekly reset date', () => {
     planStateOverride.current = {
       plan: 'free', status: 'active', role: 'learner', ageBand: 'under18',
-      unlocked: false, quotas: { papersThisWeek: 3 }, used: { papersThisWeek: 3 },
-      resetsAt: {},
+      unlocked: false, quotas: {}, used: {}, resetsAt: {},
     }
     renderResults()
-    // The offer is gone — not a lock with no way out.
-    expect(screen.queryByText(/40 more questions/i)).toBeNull()
-    expect(screen.queryByRole('button', { name: /unlock/i })).toBeNull()
-    // The score and review survive: the results screen is never the casualty.
-    expect(screen.getByRole('button', { name: /review the 6 you got wrong/i })).toBeTruthy()
-    expect(err).toHaveBeenCalled()
-    err.mockRestore()
+    expect(screen.getByText(/40 more questions/i)).toBeTruthy()
   })
 })
 

@@ -197,6 +197,9 @@ export function othersWaiting(view, ownEntry, now = Date.now()) {
  *  QUEUE_TTL_MS) and stays advertised (WAITING_FRESH_MS). */
 export const QUEUE_RENEW_MS = 80 * 1000
 
+/** How long a learner searches before the page offers another game. */
+export const LONG_WAIT_MS = 30 * 1000
+
 /**
  * Should the nudge appear now?
  *

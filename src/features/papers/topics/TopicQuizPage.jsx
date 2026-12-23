@@ -22,7 +22,7 @@ import { capture } from '../../../utils/analytics'
 import { WIN, publishLearnerWin } from '../../../shared/utils/learnerWins'
 import QuizRunner from '../quiz/components/QuizRunner'
 import { QUIZ_MODE } from '../quiz/lib/quizModes'
-import { correctIndexOf } from '../quiz/lib/answerKey'
+import { correctIndexOf, optionLetter, optionText, questionText } from '../quiz/lib/answerKey'
 import { markPaper } from '../quiz/lib/attemptMarking'
 import { getTopicIndex, loadTopicQuestions } from './topicQuizService'
 import { availableRefs, pickTopicQuestions, scoreLine } from './topicQuizCore'
@@ -43,6 +43,20 @@ function writeSaved(key, value) {
 }
 
 const SCREEN = { LOADING: 'loading', RUNNER: 'runner', RESULTS: 'results', MISSING: 'missing', FAILED: 'failed' }
+
+/** One missed question: what was asked, what was picked and the right answer. */
+function ReviewRow({ number, row, question, pick }) {
+  const said = (index) => `${optionLetter(index)}, ${optionText(question?.options?.[index]).trim()}`
+  const source = question?.section?.replace(/^From the /, '')
+  return (
+    <li>
+      <span className="tq-review-meta">Question {number}{source ? ` · ${source}` : ''}</span>
+      <span className="tq-review-q">{questionText(question)}</span>
+      <span>{Number.isInteger(pick) ? `You picked ${said(pick)}` : 'You did not answer this one'}</span>
+      {row.correctIndex != null && <span className="tq-review-right">Right answer: {said(row.correctIndex)}</span>}
+    </li>
+  )
+}
 
 export default function TopicQuizPage() {
   const { grade, subject, topic } = useParams()
@@ -209,14 +223,16 @@ export default function TopicQuizPage() {
               <div className="tq-score-big">{scoreLine(marked)}</div>
               <div className="tq-score-sub">{marked.percent}% on {meta?.label}</div>
             </div>
-            <ul className="tq-review">
-              {marked.rows.map((row, i) => (
-                <li key={row.questionId} className={row.correct ? 'is-right' : 'is-wrong'}>
-                  <span aria-hidden="true">{row.correct ? '✅' : '❌'}</span>
-                  <span>Question {i + 1} · {questions[i]?.section?.replace(/^From the /, '') || ''}</span>
-                </li>
-              ))}
-            </ul>
+            {marked.rows.some((row) => !row.correct) && (
+              <>
+                <h2 className="tq-again">Look at these again</h2>
+                <ul className="tq-review">
+                  {marked.rows.map((row, i) => (row.correct ? null : (
+                    <ReviewRow key={row.questionId} number={i + 1} row={row} question={questions[i]} pick={answers[row.questionId]} />
+                  )))}
+                </ul>
+              </>
+            )}
           </>
         )}
 

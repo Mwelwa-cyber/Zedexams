@@ -30,11 +30,18 @@ const mocks = vi.hoisted(() => ({
   getMyGameBadges: vi.fn(),
   auth: { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } },
   lobby: null,
+  sub: { canAccessFullContent: true },
+  notifications: [],
+  markRead: vi.fn(),
 }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => mocks.auth,
 }))
+vi.mock('../../../contexts/NotificationContext', () => ({
+  useNotifications: () => ({ notifications: mocks.notifications, markRead: mocks.markRead }),
+}))
+vi.mock('../../../hooks/useSubscription', () => ({ useSubscription: () => mocks.sub }))
 // Fully replaced (no importOriginal): the real module imports the Firebase
 // client, which cannot initialise in jsdom. GRADES/SUBJECTS are static data,
 // restated here in the shape the hub reads.
@@ -59,6 +66,7 @@ vi.mock('../services/duelService', () => ({
 vi.mock('../../../utils/dailyChallengeService', () => ({
   getTodaysChallenge: mocks.getTodaysChallenge,
   getMyStreak: mocks.getMyStreak,
+  todaysDateId: () => '2026-08-16',
 }))
 vi.mock('../../../utils/gameBadgesService', () => ({
   getMyGameBadges: mocks.getMyGameBadges,
@@ -107,6 +115,8 @@ beforeEach(() => {
   // as a signed-out visitor, who resolves to the rollout grade instead.
   mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } }
   mocks.lobby = null
+  mocks.sub = { canAccessFullContent: true }
+  mocks.notifications = []
   mocks.listGames.mockResolvedValue(GAMES)
   mocks.getMyHistory.mockResolvedValue([
     { gameId: 'g-words', score: 80 },
@@ -133,7 +143,7 @@ describe('GamesHub', () => {
     // The card opens the daily-intro screen, which owns the Play button
     // into the actual challenge game.
     expect(hero).toHaveAttribute('href', '/games/daily')
-    expect(within(hero).getByText(/Keep your 3-day streak/)).toBeInTheDocument()
+    expect(within(hero).getByText('Challenge days in a row: 3')).toBeInTheDocument()
   })
 
   it('a challenge doc with no title keeps its Play instead of inventing a name', async () => {
@@ -199,13 +209,13 @@ describe('GamesHub', () => {
   it('the level comes from every point ever saved, not only the recent rounds', async () => {
     mocks.getMyTotalPoints.mockResolvedValueOnce(5000)
     renderHub()
-    expect(await screen.findByText(/^Level 1\d/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Games level 1\d/)).toBeInTheDocument()
   })
 
-  it('XP card reads the level curve from saved history (200 pts → Level 2)', async () => {
+  it('the level strip reads the level curve from saved history (200 pts → Level 2)', async () => {
     renderHub()
-    expect(await screen.findByText(/Level 2/)).toBeInTheDocument()
-    expect(screen.getByText(/XP to Level 3/)).toBeInTheDocument()
+    expect(await screen.findByText(/Games level 2/)).toBeInTheDocument()
+    expect(screen.getByText(/points to level 3/)).toBeInTheDocument()
   })
 
   it('badge shelf shows every badge, locking the unearned ones', async () => {
@@ -389,7 +399,7 @@ describe('GamesHub', () => {
     // Four rows (Label It, the Know Zambia card, Land & Government, Map
     // Quest), so the fourth waits behind "Show all".
     expect(social.querySelectorAll('.lhx-game')).toHaveLength(4)
-    expect(within(social).getByRole('button', { name: 'Show all 4' })).toBeInTheDocument()
+    expect(within(social).getByRole('button', { name: 'Show all' })).toBeInTheDocument()
   })
 
   it('leaves a single map game as its own row — a menu of one is no menu', async () => {
@@ -420,7 +430,7 @@ describe('GamesHub', () => {
     // Hidden rows stay in the page, so every game is still a link.
     expect(words.querySelectorAll('.lhx-game')).toHaveLength(6)
 
-    const more = within(words).getByRole('button', { name: 'Show all 6' })
+    const more = within(words).getByRole('button', { name: 'Show all' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(more)
     expect(shown(words)).toBe(6)
@@ -522,6 +532,48 @@ describe('GamesHub', () => {
     expect(screen.queryByText('Race a learner')).toBeNull()
   })
 
+  it('says today’s challenge is done once it has been played', async () => {
+    mocks.getMyStreak.mockResolvedValue({ streak: 4, longestStreak: 5, signedIn: true, lastPlayedDate: '2026-08-16' })
+    renderHub()
+    const hero = (await screen.findByText('Number Target: Master')).closest('a')
+    expect(within(hero).getByText(/Done today/)).toBeInTheDocument()
+    expect(within(hero).getByText('Play again')).toBeInTheDocument()
+  })
+
+  it('shows a free learner which games need Premium, before the tap', async () => {
+    mocks.sub = { canAccessFullContent: false }
+    renderHub()
+    await screen.findByText('Spelling')
+    const words = screen.getByRole('heading', { name: 'Words and spelling' }).closest('.lhx-gh-group')
+    const pills = [...words.querySelectorAll('.lhx-game')].map((row) => /Premium/.test(row.textContent))
+    expect(pills).toContain(true)
+    // The ones that open come first, so no open game sits behind a locked one.
+    expect(pills).toEqual([...pills].sort((a, b) => Number(a) - Number(b)))
+    // Today's challenge is free for everyone, so its row carries no lock.
+    const path = document.querySelector('a.lhx-game[href="/games/play/g-path"]')
+    expect(within(path).queryByText('Premium')).toBeNull()
+  })
+
+  it('a Premium learner sees no locks', async () => {
+    renderHub()
+    await screen.findByText('Spelling')
+    expect(screen.queryByText('Premium')).toBeNull()
+  })
+
+  it('a waiting Spelling Bee challenge shows on the hub and opens it', async () => {
+    mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7, role: 'learner' } }
+    mocks.notifications = [{
+      id: 'n1', type: 'spelling_bee_invite', read: false, createdAt: Date.now() - 1000,
+      body: 'Swift Kudu has challenged you.', action: { url: '/games/bee/abc123' },
+    }]
+    renderHub()
+    const row = await screen.findByText(/Swift Kudu/)
+    const link = row.closest('a')
+    expect(link).toHaveAttribute('href', '/games/bee/abc123')
+    fireEvent.click(link)
+    expect(mocks.markRead).toHaveBeenCalledWith('n1')
+  })
+
   it('a Firestore failure falls back to the seed catalogue instead of an empty hub', async () => {
     mocks.listGames.mockRejectedValue(new Error('offline'))
     mocks.getMyHistory.mockRejectedValue(new Error('offline'))
@@ -555,7 +607,7 @@ describe('GamesHub', () => {
       expect(screen.queryByRole('heading', { name: 'Achievements' })).toBeNull()
       expect(games).toBeInTheDocument()
       // The level strip goes with it — an empty meter is the same claim.
-      expect(screen.queryByText(/^Level \d/)).toBeNull()
+      expect(screen.queryByText(/^Games level \d/)).toBeNull()
     })
 
     it('offers one line naming what to aim at, not a count of nothing', async () => {
@@ -572,7 +624,7 @@ describe('GamesHub', () => {
       // The default fixture already has history and one badge.
       renderHub()
       expect(await screen.findByRole('heading', { name: 'Achievements' })).toBeInTheDocument()
-      expect(screen.getByText(/^Level \d/)).toBeInTheDocument()
+      expect(screen.getByText(/^Games level \d/)).toBeInTheDocument()
 
       // ...and above, not merely present. compareDocumentPosition is the
       // only ordering signal jsdom has, since it does layout nothing.

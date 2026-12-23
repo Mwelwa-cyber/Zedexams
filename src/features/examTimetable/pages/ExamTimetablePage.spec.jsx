@@ -147,10 +147,11 @@ describe('ExamTimetablePage', () => {
     expect(screen.queryByRole('link', { name: /bridge lessons/i })).toBeNull()
   })
 
-  it('names the class that wrote, and from January gives the next class an estimate', () => {
+  it('names the class that wrote and gives the next class an estimate, which leads from January', () => {
     at('2026-12-23T10:00:00+02:00')
     const { unmount } = renderPage()
     expect(screen.getByText(/Congratulations to the 2026 Grade 7 learners/)).toBeInTheDocument()
+    expect(screen.getByText(/^Writing next year\? The next Grade 7 exams are about 26 October 2027\. This date is an estimate\.$/)).toBeInTheDocument()
     unmount()
     at('2027-01-15T10:00:00+02:00')
     renderPage()

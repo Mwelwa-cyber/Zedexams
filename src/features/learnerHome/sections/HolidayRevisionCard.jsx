@@ -2,10 +2,11 @@
  * HolidayRevisionCard — shown on Home only between terms.
  *
  * The plan is built by `buildHolidayRevision` (learnerHomeCore) from data the
- * dashboard has already loaded: up to three things from the term that just
- * closed — a weak quiz topic, a note left unfinished, a note never opened —
- * with how long until school opens. In term time the plan is null and this
- * renders nothing.
+ * dashboard has already loaded: up to three things — a weak quiz topic, then
+ * from the term that just closed a note left unfinished or never opened — with
+ * how long until school opens. A weak topic can be from any term, so each row
+ * says its own and the heading names none. In term time, and for a learner who
+ * has not studied anything yet, the plan is null and this renders nothing.
  */
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
@@ -15,7 +16,7 @@ import { capture } from '../../../utils/analytics'
 const LEAD = { weak: 'Practise', finish: 'Finish', read: 'Read' }
 
 function itemSub(item) {
-  const parts = [item.subjectLabel]
+  const parts = [item.subjectLabel, item.term ? `Term ${item.term}` : null]
   if (item.kind === 'weak') parts.push(`${item.percent}% in quizzes`)
   if (item.kind === 'finish') parts.push('started, not finished')
   if (item.kind === 'read') parts.push('not opened yet')
@@ -41,7 +42,6 @@ export default function HolidayRevisionCard({ plan }) {
     <section className="lhx-section" aria-labelledby="lhx-holiday-title" data-testid="holiday-revision">
       <div className="lhx-section-head">
         <h2 id="lhx-holiday-title" className="lhx-section-title">Holiday revision</h2>
-        <span className="lhx-see-all">Term {plan.term}</span>
       </div>
       <div className="lhx-card lhx-holiday">
         <p className="lhx-holiday-lead">

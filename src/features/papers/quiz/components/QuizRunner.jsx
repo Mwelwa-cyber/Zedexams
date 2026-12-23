@@ -332,7 +332,7 @@ export default function QuizRunner({
             <div className="pq-progress-fill" style={{ width: `${pct}%` }} />
           </div>
           {!exam && (
-            <FreeSetMeter questionNumber={currentIndex + 1} freeSet={freeSet} unlocked={unlocked} />
+            <FreeSetMeter questionNumber={currentIndex + 1} freeSet={freeSet} answered={isRevealed} unlocked={unlocked} />
           )}
 
           {exam && submitError && (

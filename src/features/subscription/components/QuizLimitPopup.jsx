@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import useFocusTrap from '../../../hooks/useFocusTrap'
 import { isNativePlatform } from '../../../utils/runtime'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
 import { ArrowRight, X } from '../../../shared/components/icons'
@@ -17,14 +18,6 @@ const UpgradeModal = lazy(() => import('./UpgradeModal'))
 // past-paper questions; this popup renders instead of the teacher-styled
 // PaywallHost (which no longer handles this reason).
 const REASON = 'quiz-preview-limit'
-
-const QUIZ_BENEFITS = [
-  'Unlimited Past Paper Quizzes',
-  'Instant Marking',
-  'Answer Explanations',
-  'Leaderboards',
-  'Progress Tracking',
-]
 
 // Full progress ring — the learner has completed 100% of the free quota, so we
 // celebrate a full circle rather than a "you're blocked" bar.
@@ -157,6 +150,8 @@ export default function QuizLimitPopup() {
           type="button"
           onClick={() => paywall.hide()}
           aria-label="Close"
+          // The focus rule in index.css sets position: relative.
+          style={{ position: 'absolute' }}
           className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 p-0 text-white shadow-none hover:bg-white/30"
         >
           <Icon as={X} size="sm" />
@@ -177,7 +172,7 @@ export default function QuizLimitPopup() {
 
         {/* Body */}
         <div className="px-5 py-4">
-          <BenefitChecklist items={QUIZ_BENEFITS} className="mb-3.5" />
+          <BenefitChecklist items={LEARNER_BENEFITS} className="mb-3.5" />
 
           {canBuy && (
             <PlanPricingCards

@@ -35,23 +35,23 @@ describe('planWhenLine', () => {
   it('says when an active plan ends, and what a free or ended plan means', () => {
     expect(planWhenLine({ hasAccess: true, status: SUB_STATUS.TRIAL, expiryLabel: '21 December 2026', daysLeft: 1 }))
       .toBe('Ends 21 December 2026 · 1 day left')
-    expect(planWhenLine({ hasAccess: false, status: SUB_STATUS.FREE })).toBe('Free lessons and papers only')
+    expect(planWhenLine({ hasAccess: false, status: SUB_STATUS.FREE })).toBe('You are on the free plan')
     expect(planWhenLine({ hasAccess: false, status: SUB_STATUS.EXPIRED })).toMatch(/ended/)
   })
 })
 
 describe('LearnerSubscriptionPage', () => {
-  it('offers ZedExams Pro to a free learner, with no price on the page', () => {
+  it('offers Premium to a free learner, with no price on the page', () => {
     const { container } = mount()
     expect(screen.getByRole('heading', { level: 1, name: 'My subscription' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Get ZedExams Pro' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Get Premium' })).toBeTruthy()
     expect(container.textContent).not.toMatch(/\bK\s?\d|ZMW|\$\d/)
   })
 
-  it('shows no buy button to a learner who already has Pro', () => {
-    sub.current = { ...sub.current, status: SUB_STATUS.PRO, isPro: true, planLabel: 'Pro' }
+  it('shows no buy button to a learner who already has Premium', () => {
+    sub.current = { ...sub.current, status: SUB_STATUS.PRO, isPro: true, planLabel: 'Premium' }
     mount()
-    expect(screen.queryByRole('button', { name: /Get ZedExams Pro|Renew/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Get Premium|Renew/ })).toBeNull()
     expect(screen.getByText('What your plan includes')).toBeTruthy()
   })
 })

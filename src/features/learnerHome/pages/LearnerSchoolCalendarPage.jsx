@@ -159,7 +159,8 @@ export default function LearnerSchoolCalendarPage() {
         : 'School is closed'
 
   return (
-    <div>
+    // No wrapper: the page column spaces its own children, 20px apart.
+    <>
       <SeoHelmet title="School Calendar" path="/school-calendar" noIndex />
 
       <div className="lhx-back-row">
@@ -261,6 +262,6 @@ export default function LearnerSchoolCalendarPage() {
         Term dates come from the Ministry of Education school calendar. Your own school may open
         or close a day or two either side.
       </p>
-    </div>
+    </>
   )
 }

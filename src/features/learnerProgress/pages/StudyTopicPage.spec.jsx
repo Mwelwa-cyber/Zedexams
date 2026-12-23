@@ -79,6 +79,16 @@ describe('StudyTopicPage', () => {
     expect(screen.getByRole('link', { name: /Decimals/ })).toHaveTextContent('Not tried yet')
   })
 
+  it('says "Not tried yet" only when the scores are really in', async () => {
+    mockDash = { loading: true, error: null, data: null }
+    const loading = mount('/study-topic')
+    expect(await screen.findByRole('link', { name: /Decimals/ })).not.toHaveTextContent('Not tried yet')
+    loading.unmount()
+    mockDash = { loading: false, error: new Error('offline'), data: null }
+    mount('/study-topic')
+    expect(await screen.findByRole('link', { name: /Decimals/ })).toHaveTextContent('—')
+  })
+
   it('shows the topic, its score, and Take a quiz on it', async () => {
     mount('/study-topic?subject=mathematics&topic=fractions')
     expect(await screen.findByRole('heading', { name: 'Fractions: dividing' })).toBeInTheDocument()

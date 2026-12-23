@@ -22,6 +22,12 @@ const HOUR = 3600 * 1000
 
 test('the learner trial is one day', () => assert.equal(LEARNER_TRIAL_DAYS, 1))
 test('a new learner is offered the trial', () => assert.deepEqual(learnerTrialState({ role: 'learner' }, NOW), { state: 'offer' }))
+test('a learner whose grade has not opened yet is not offered the one trial', () => {
+  assert.equal(learnerTrialState({ role: 'learner', grade: '5' }, NOW), null)
+  assert.deepEqual(learnerTrialState({ role: 'learner', grade: '7' }, NOW), { state: 'offer' })
+  // A trial already running is still told, whatever the grade.
+  assert.equal(learnerTrialState({ role: 'learner', grade: '5', learnerTrialStartedAt: 1, learnerTrialEndsAt: new Date(NOW + HOUR) }, NOW).state, 'active')
+})
 test('a teacher is never offered the learner trial', () => assert.equal(learnerTrialState({ role: 'teacher' }, NOW), null))
 test('a learner who has paid before is not offered it', () =>
   assert.equal(learnerTrialState({ role: 'learner', subscriptionExpiry: new Date(NOW - 10 * 24 * HOUR) }, NOW), null))

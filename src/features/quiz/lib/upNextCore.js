@@ -9,11 +9,12 @@
  *
  * Pure: no DOM, no React, no Firebase (node-tested by `test:quiz-up-next`).
  *
- * Every match is EXACT on the topic key (`topicKey`: case and spacing only).
+ * Every match is EXACT on the topic key (`topicKey`: case and spacing only),
+ * with or without a section number ("4.2 Pollination" is "Pollination").
  * A near match is not offered: sending a learner to read about a topic the
  * result did not name is worse than offering nothing.
  */
-import { findTopicQuiz, topicKey } from '../../../shared/utils/topicQuizLinks.js'
+import { findTopicQuiz, practiceQuizPath, sameTopic, topicKey } from '../../../shared/utils/topicQuizLinks.js'
 
 /** A topic below this percentage is the one to work on. Same line the
  *  result page's own topic bars turn green at. */
@@ -51,11 +52,10 @@ export function pickWeakTopic(topicScores) {
  * Slide lessons (no `noteFormat`) open on another route and are left out.
  */
 export function findTopicNote(notes, topic) {
-  const key = topicKey(topic)
-  if (!key || !Array.isArray(notes)) return null
+  if (!topicKey(topic) || !Array.isArray(notes)) return null
   const usable = notes.filter((n) => n && n.id && n.noteFormat)
-  const hit = usable.find((n) => topicKey(n.title) === key)
-    || usable.find((n) => topicKey(n.topic) === key)
+  const hit = usable.find((n) => sameTopic(n.title, topic))
+    || usable.find((n) => sameTopic(n.topic, topic))
   return hit ? { id: hit.id, title: String(hit.title || topic) } : null
 }
 
@@ -73,9 +73,12 @@ export function buildUpNext({ topicScores, notes, catalog, grade, subjects, unlo
   const weak = pickWeakTopic(topicScores)
   if (!weak) return null
   const note = findTopicNote(notes, weak.topic)
-  const quiz = catalog
+  // Take a quiz draws the same questions as the `/topics` quiz and saves the
+  // score, so the topic this result called weak can be seen to improve.
+  const found = catalog
     ? findTopicQuiz(catalog, { grade, subjects, topic: weak.topic, unlocked })
     : null
+  const quiz = found && { ...found, path: practiceQuizPath({ subject: found.slug, topic: found.key }) }
   if (!note && !quiz) return null
   return { ...weak, note, quiz }
 }

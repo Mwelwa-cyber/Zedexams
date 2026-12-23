@@ -7,11 +7,10 @@ import { useDataSaver } from '../../../contexts/DataSaverContext'
 import { useSubscription } from '../../../hooks/useSubscription'
 import { buildQuizDisplaySections, shuffleQuizSections } from '../../../utils/quizSections.js'
 import UpgradeModal from '../../../components/subscription/UpgradeModal'
-import QuizTip from '../components/QuizTip'
+import AnswerFeedback, { feedbackBoxId } from '../components/AnswerFeedback'
 import ZoomableImage from '../../../shared/components/ZoomableImage'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
-import { getPakoTip } from '../../../config/curriculum'
 import { questionPositionLabel, zedNudgeText } from '../lib/quizRunnerLook'
 import { checkAnswerWithAI } from '../../../utils/geminiChecker'
 import { numericMatches, hotspotMatches } from '../../../utils/examService'
@@ -65,7 +64,6 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import '../quizTheme.css'
 import ErrorState from '../../../shared/components/ErrorState'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
-import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
@@ -210,6 +208,22 @@ function questionTextForMarking(question) {
   ].filter(Boolean).join('\n')
 }
 
+// The exam clock for a quiz that has no length of its own.
+const DEFAULT_EXAM_MINUTES = 30
+
+/** "Mathematics · Grade 7 · Term 1", without the parts the quiz does not have. */
+function coverLine(quiz) {
+  return [
+    quiz.subject,
+    quiz.grade && `Grade ${quiz.grade}`,
+    quiz.term && `Term ${quiz.term}`,
+  ].filter(Boolean).join(' · ')
+}
+
+function prefersReducedMotion() {
+  return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+}
+
 function PreQuizCard({ quiz, canExam, onStart }) {
   const [mode, setMode] = useState('practice')
   const mascot = getQuizSubjectMascot(quiz.subject)
@@ -224,19 +238,20 @@ function PreQuizCard({ quiz, canExam, onStart }) {
             </span>
             <div className="min-w-0 flex-1">
               <span className="zx-eyebrow-shared">{mascot.name}</span>
-              <p className="truncate text-xs font-semibold theme-text-muted">{quiz.subject} · Grade {quiz.grade} · Term {quiz.term}</p>
+              <p className="truncate text-xs font-semibold theme-text-muted">{coverLine(quiz)}</p>
             </div>
           </div>
           <h1 className="text-lg font-black leading-tight theme-text sm:text-xl">{quiz.title}</h1>
         </div>
         <div className="p-4 sm:p-6">
-          <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="mb-6 flex gap-2 sm:gap-3">
+            {/* Only what the quiz really has: many carry no length. */}
             {[
-              ['❓', quiz.questionCount ?? '—', 'Questions'],
-              ['⏱️', quiz.duration ?? '—', 'Minutes'],
-              ['⭐', quiz.totalMarks ?? '—', 'Marks'],
-            ].map(([icon, value, label]) => (
-              <div key={label} className="rounded-[14px] border-2 theme-border theme-accent-bg px-1 py-3 text-center quiz-card-shadow">
+              ['❓', quiz.questionCount, 'Questions'],
+              ['⏱️', quiz.duration, 'Minutes'],
+              ['⭐', quiz.totalMarks, 'Marks'],
+            ].filter(([, value]) => Number(value) > 0).map(([icon, value, label]) => (
+              <div key={label} className="min-w-0 flex-1 rounded-[14px] border-2 theme-border theme-accent-bg px-1 py-3 text-center quiz-card-shadow">
                 <div className="mb-1 text-xl sm:text-2xl">{icon}</div>
                 <div className="text-base font-black theme-text sm:text-lg">{value}</div>
                 <div className="text-[10px] font-bold uppercase tracking-wide theme-text-muted">{label}</div>
@@ -248,7 +263,7 @@ function PreQuizCard({ quiz, canExam, onStart }) {
           <div className="mb-6 grid grid-cols-2 gap-3">
             {[
               { id: 'practice', icon: '🌱', label: 'Practice', sub: 'See answers live', locked: false },
-              { id: 'exam', icon: '🏆', label: 'Exam', sub: canExam ? 'Timed · no hints' : 'Premium only', locked: !canExam },
+              { id: 'exam', icon: '🏆', label: 'Exam', sub: canExam ? `Timed · ${quiz.duration || DEFAULT_EXAM_MINUTES} minutes` : 'Premium only', locked: !canExam },
             ].map(item => {
               const active = mode === item.id
               return (
@@ -343,12 +358,13 @@ export default function QuizRunnerV2() {
   // null = no filter; 'active' = filter applied; 'fallback' = filter requested
   // but no matching questions, so the full quiz is running instead.
   const [difficultyState, setDifficultyState] = useState(null)
-  const [feedbackType, setFeedbackType] = useState(null)
-  // Counts reactions shown, so Zed, Chipo and Madam Mwila take turns.
-  const [reactionTurn, setReactionTurn] = useState(0)
-  // The right / wrong sound rides on the same moment as the reaction: every
-  // place that shows one bumps `reactionTurn` and sets `feedbackType`, so one
-  // effect keyed on the turn covers all of them (MCQ, short answer, numeric,
+  // The last verdict shown in practice: which question, right or wrong, and a
+  // count that goes up each time, so the effects below run once per verdict.
+  const [verdict, setVerdict] = useState({ turn: 0, questionId: null, correct: null })
+  const showVerdict = (questionId, correct) => {
+    setVerdict(v => ({ turn: v.turn + 1, questionId, correct: Boolean(correct) }))
+  }
+  // The right / wrong sound: one effect keyed on the turn covers all of them (MCQ, short answer, numeric,
   // hotspot, drag-and-label, fill-in, match, sequence) without a second call
   // to forget at each. Practice only — exam mode shows no verdict, so it makes
   // no sound until the results page.
@@ -366,7 +382,6 @@ export default function QuizRunnerV2() {
     const cue = clockCue(timeLeft)
     if (cue) playCue(cue)
   }, [started, mode, endTime, timeLeft, playCue])
-  const [pakoTip, setPakoTip] = useState({ visible: false, text: '', isCorrect: null, questionId: null })
   const [shortText, setShortText] = useState({})
   const [aiChecking, setAiChecking] = useState({})
   const [aiResults, setAiResults] = useState({})
@@ -374,9 +389,13 @@ export default function QuizRunnerV2() {
   // Text checks still running: question id → { text, promise }.
   const textChecksRef = useRef({})
   useEffect(() => {
-    if (!feedbackType || reactionTurn === lastSoundTurn.current) return
-    lastSoundTurn.current = reactionTurn
-    if (feedbackType === 'correct') {
+    if (verdict.turn === lastSoundTurn.current) return
+    lastSoundTurn.current = verdict.turn
+    // The box appears under the choices, which on a phone can be behind the
+    // bottom bar: bring it just into view (scroll-margin in quizTheme.css).
+    document.getElementById(feedbackBoxId(verdict.questionId))
+      ?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' })
+    if (verdict.correct) {
       playRight()
       rightStreak.current += 1
       const sparkle = streakCue(rightStreak.current)
@@ -385,7 +404,7 @@ export default function QuizRunnerV2() {
       rightStreak.current = 0
       playWrong()
     }
-  }, [feedbackType, reactionTurn, playRight, playWrong, playCue])
+  }, [verdict, playRight, playWrong, playCue])
   // Set when an exam is resumed after its deadline already passed — the
   // auto-submit effect finalises the saved answers instead of dropping them.
   const expiredResumeRef = useRef(false)
@@ -588,7 +607,7 @@ export default function QuizRunnerV2() {
     setStartTime(now)
     if (nextMode === 'exam') {
       // Store a fixed deadline so a refresh can never extend the countdown.
-      const deadline = now + (quiz.duration || 30) * 60 * 1000
+      const deadline = now + (quiz.duration || DEFAULT_EXAM_MINUTES) * 60 * 1000
       setEndTime(deadline)
     }
   }
@@ -872,11 +891,7 @@ export default function QuizRunnerV2() {
       setRevealed(current => ({ ...current, [questionId]: true }))
       const currentQuestion = questions.find(question => question.id === questionId)
       const isCorrect = currentQuestion && isChoiceCorrect(currentQuestion, optionIndex)
-      setReactionTurn(t => t + 1)
-      setFeedbackType(isCorrect ? 'correct' : 'wrong')
-      setTimeout(() => setFeedbackType(null), 1300)
-      const tipText = getRichPlainText(currentQuestion?.explanation) || getPakoTip(currentQuestion?.topic, isCorrect)
-      setPakoTip({ visible: true, text: tipText, isCorrect, questionId })
+      showVerdict(questionId, isCorrect)
     }
   }
 
@@ -932,10 +947,7 @@ export default function QuizRunnerV2() {
         setAnswers(current => ({ ...current, [questionId]: { text: typedAnswer, correct: result.correct } }))
         if (mode === 'practice') {
           setRevealed(current => ({ ...current, [questionId]: true }))
-          setReactionTurn(t => t + 1)
-          setFeedbackType(result.correct ? 'correct' : 'wrong')
-          setTimeout(() => setFeedbackType(null), 1300)
-          setPakoTip({ visible: true, text: result.feedback, isCorrect: result.correct, questionId })
+          showVerdict(questionId, result.correct)
         }
       }
     } catch (error) {
@@ -1160,8 +1172,8 @@ export default function QuizRunnerV2() {
 
     return (
       <div key={question.id} className="zx-card-shared quiz-qcard space-y-4 p-4 theme-text sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {question.topic && (
               <span className="zx-pill-dark zx-pill-light">{question.topic}</span>
             )}
@@ -1169,7 +1181,7 @@ export default function QuizRunnerV2() {
               <span className="zx-pill-dark zx-pill-orange">{question.marks} marks</span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
           <ReportMistakeButton
             uid={currentUser?.uid}
             surface="quiz"
@@ -1306,15 +1318,13 @@ export default function QuizRunnerV2() {
               [qid]: {
                 correct,
                 feedback: correct
-                  ? '✓ Spot on.'
-                  : 'Not quite — try a different spot next time.',
+                  ? 'That is the right spot.'
+                  : 'The green circle shows the right spot.',
               },
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [qid]: true }))
-              setReactionTurn(t => t + 1)
-              setFeedbackType(correct ? 'correct' : 'wrong')
-              setTimeout(() => setFeedbackType(null), 1300)
+              showVerdict(qid, correct)
             }
           }
           return (
@@ -1385,12 +1395,14 @@ export default function QuizRunnerV2() {
             )}
 
             {hotspotChecked && mode === 'practice' && (
-              <div className={`rounded-2xl border-2 p-4 ${hotspotResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                <p className={`text-sm font-bold ${hotspotResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>
-                  {hotspotResult.correct ? '✅ Correct!' : '❌ Not quite.'}
-                </p>
-                <p className={`mt-1 text-sm ${hotspotResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>{hotspotResult.feedback}</p>
-              </div>
+              <AnswerFeedback
+                questionId={question.id}
+                seed={question.questionNumber}
+                correct={hotspotResult.correct}
+                title={hotspotResult.correct ? 'Correct!' : 'Not quite.'}
+              >
+                {hotspotResult.feedback}
+              </AnswerFeedback>
             )}
           </div>
           )
@@ -1432,9 +1444,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [question.id]: true }))
-              setReactionTurn(t => t + 1)
-              setFeedbackType(result.allCorrect ? 'correct' : 'wrong')
-              setTimeout(() => setFeedbackType(null), 1300)
+              showVerdict(question.id, result.allCorrect)
             }
           }
 
@@ -1516,9 +1526,7 @@ export default function QuizRunnerV2() {
               )}
 
               {dlChecked && mode === 'practice' && (
-                <div className={`rounded-2xl border-2 p-4 ${dlResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                  <p className={`text-sm font-bold ${dlResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>{dlResult.feedback}</p>
-                </div>
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={dlResult.correct} title={dlResult.feedback} />
               )}
             </div>
           )
@@ -1627,9 +1635,7 @@ export default function QuizRunnerV2() {
               )}
 
               {fbChecked && mode === 'practice' && (
-                <div className={`rounded-2xl border-2 p-4 ${fbResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                  <p className={`text-sm font-bold ${fbResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>{fbResult.feedback}</p>
-                </div>
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={fbResult.correct} title={fbResult.feedback} />
               )}
             </div>
           )
@@ -1675,9 +1681,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [question.id]: true }))
-              setReactionTurn(t => t + 1)
-              setFeedbackType(result.allCorrect ? 'correct' : 'wrong')
-              setTimeout(() => setFeedbackType(null), 1300)
+              showVerdict(question.id, result.allCorrect)
             }
           }
 
@@ -1741,9 +1745,7 @@ export default function QuizRunnerV2() {
               )}
 
               {mChecked && mode === 'practice' && (
-                <div className={`rounded-2xl border-2 p-4 ${mResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                  <p className={`text-sm font-bold ${mResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>{mResult.feedback}</p>
-                </div>
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={mResult.correct} title={mResult.feedback} />
               )}
             </div>
           )
@@ -1797,9 +1799,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [question.id]: true }))
-              setReactionTurn(t => t + 1)
-              setFeedbackType(result.allCorrect ? 'correct' : 'wrong')
-              setTimeout(() => setFeedbackType(null), 1300)
+              showVerdict(question.id, result.allCorrect)
             }
           }
 
@@ -1862,9 +1862,7 @@ export default function QuizRunnerV2() {
               )}
 
               {sChecked && mode === 'practice' && (
-                <div className={`rounded-2xl border-2 p-4 ${sResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                  <p className={`text-sm font-bold ${sResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>{sResult.feedback}</p>
-                </div>
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={sResult.correct} title={sResult.feedback} />
               )}
             </div>
           )
@@ -1899,9 +1897,7 @@ export default function QuizRunnerV2() {
             setAnswers(current => ({ ...current, [qid]: { value: parsed, correct } }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [qid]: true }))
-              setReactionTurn(t => t + 1)
-              setFeedbackType(correct ? 'correct' : 'wrong')
-              setTimeout(() => setFeedbackType(null), 1300)
+              showVerdict(qid, correct)
             }
           }
           return (
@@ -1971,12 +1967,14 @@ export default function QuizRunnerV2() {
             )}
 
             {numericChecked && mode === 'practice' && (
-              <div className={`rounded-2xl border-2 p-4 ${numericResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                <p className={`text-sm font-bold ${numericResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>
-                  {numericResult.correct ? '✅ Correct!' : '❌ Not quite.'}
-                </p>
-                <p className={`mt-1 text-sm ${numericResult.correct ? 'quiz-ink-correct' : 'quiz-ink-wrong'}`}>{numericResult.feedback}</p>
-              </div>
+              <AnswerFeedback
+                questionId={question.id}
+                seed={question.questionNumber}
+                correct={numericResult.correct}
+                title={numericResult.correct ? 'Correct!' : 'Not quite.'}
+              >
+                {numericResult.feedback}
+              </AnswerFeedback>
             )}
           </div>
           )
@@ -2086,34 +2084,18 @@ export default function QuizRunnerV2() {
             )}
 
             {checked && mode === 'practice' && (
-              <>
-                <div className={`rounded-2xl border-2 p-4 ${aiResult.correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}>
-                  {aiResult.correct ? (
-                    <>
-                      <p className="text-lg font-black quiz-ink-correct">🌟 Correct! Well done!</p>
-                      <p className="mt-1 text-sm quiz-ink-correct">{aiResult.feedback}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-lg font-black quiz-ink-wrong">💡 Not quite!</p>
-                      <p className="mt-1 text-sm quiz-ink-wrong">{aiResult.feedback}</p>
-                      {question.correctAnswer && <p className="theme-text-muted mt-1.5 text-xs">Expected: <strong>{question.correctAnswer}</strong></p>}
-                    </>
-                  )}
-                </div>
-                {question.explanation && (
-                  <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
-                    <p className="text-xs font-black uppercase tracking-wide text-sky-700">Teacher explanation</p>
-                    <RichContent value={question.explanation} className="mt-2 text-sm leading-relaxed text-sky-950" />
-                  </div>
+              <AnswerFeedback
+                questionId={question.id}
+                seed={question.questionNumber}
+                correct={aiResult.correct}
+                title={aiResult.correct ? '🌟 Correct! Well done!' : 'Not quite.'}
+                explanation={question.explanation}
+              >
+                {aiResult.feedback}
+                {!aiResult.correct && question.correctAnswer && (
+                  <p className="mt-1.5">A right answer: <strong>{question.correctAnswer}</strong></p>
                 )}
-                <QuizTip
-                  isCorrect={aiResult.correct}
-                  tipText={pakoTip.text}
-                  visible={pakoTip.visible && pakoTip.questionId === question.id}
-                  onDismiss={() => setPakoTip(current => ({ ...current, visible: false }))}
-                />
-              </>
+              </AnswerFeedback>
             )}
           </div>
         ) : (!Array.isArray(question.options) || question.options.length === 0) ? (
@@ -2188,42 +2170,17 @@ export default function QuizRunnerV2() {
             )}
 
             {isRevealed && (
-              <>
-                <QuizTip
-                  isCorrect={userAnswer === question.correctAnswer ? true : userAnswer === undefined ? null : false}
-                  tipText={pakoTip.text}
-                  visible={pakoTip.visible && pakoTip.questionId === question.id}
-                  onDismiss={() => setPakoTip(current => ({ ...current, visible: false }))}
-                />
-                <div className={`rounded-2xl border-2 p-4 ${
-                  userAnswer === question.correctAnswer ? 'quiz-verdict-correct'
-                    : userAnswer === undefined ? 'theme-border theme-bg-subtle'
-                    : 'quiz-verdict-wrong'
-                }`}>
-                  {userAnswer === question.correctAnswer ? (
-                    <>
-                      <p className="text-lg font-black quiz-ink-correct">🌟 Excellent! Well done!</p>
-                      <p className="mt-1 text-sm quiz-ink-correct">The answer is <strong><RichContent value={question.options[question.correctAnswer]} className="rich-option" fallback={<span />} /></strong></p>
-                    </>
-                  ) : userAnswer === undefined ? (
-                    <>
-                      <p className="theme-text text-lg font-black">⏭️ Skipped</p>
-                      <p className="theme-text-muted mt-1 text-sm">Correct: <strong><RichContent value={question.options[question.correctAnswer]} className="rich-option" fallback={<span />} /></strong></p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-lg font-black quiz-ink-wrong">💡 Not quite — you can do it!</p>
-                      <p className="mt-1 text-sm quiz-ink-wrong">Correct answer: <strong><RichContent value={question.options[question.correctAnswer]} className="rich-option" fallback={<span />} /></strong></p>
-                    </>
-                  )}
-                </div>
-                {question.explanation && (
-                  <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
-                    <p className="text-xs font-black uppercase tracking-wide text-sky-700">Explanation</p>
-                    <RichContent value={question.explanation} className="mt-2 text-sm leading-relaxed text-sky-950" />
-                  </div>
-                )}
-              </>
+              <AnswerFeedback
+                questionId={question.id}
+                seed={question.questionNumber}
+                correct={userAnswer === question.correctAnswer}
+                title={userAnswer === question.correctAnswer ? '🌟 Correct! Well done!'
+                  : userAnswer === undefined ? 'Not answered' : 'Not quite.'}
+                explanation={question.explanation}
+              >
+                {userAnswer === question.correctAnswer ? 'The answer is ' : 'The right answer is '}
+                <strong><RichContent value={question.options[question.correctAnswer]} className="rich-option" fallback={<span />} /></strong>
+              </AnswerFeedback>
             )}
           </div>
         )}
@@ -2270,22 +2227,6 @@ export default function QuizRunnerV2() {
             <p className="flex-1 text-sm font-bold leading-snug">{actionError}</p>
             <button type="button" onClick={() => setActionError('')} className="min-h-0 bg-transparent p-0 text-lg theme-text-muted shadow-none">×</button>
           </div>
-        </div>
-      )}
-
-      {feedbackType && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
-          {feedbackType === 'correct' ? (
-            <div className="flex flex-col items-center animate-pop">
-              <div className="h-44 w-44"><QuizReaction pose="celebrate" seed={reactionTurn} /></div>
-              <div className="quiz-toast-correct mt-2 rounded-2xl px-7 py-2.5 text-xl font-black shadow-xl">Correct! 🎉</div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center animate-pop">
-              <div className="h-44 w-44"><QuizReaction pose="oops" seed={reactionTurn} /></div>
-              <div className="quiz-toast-wrong mt-2 rounded-2xl px-6 py-2.5 text-lg font-black shadow-xl">Keep going!</div>
-            </div>
-          )}
         </div>
       )}
 

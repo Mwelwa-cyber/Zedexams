@@ -111,7 +111,7 @@ assert.equal(isRecentlyAdded('yesterday', now), false)
 const streaking = dailyHeroCopy({ hasChallenge: true, streakDays: 3, gameTitle: 'Meaning Match' })
 assert.equal(streaking.eyebrow, 'Today’s challenge')
 assert.equal(streaking.title, 'Meaning Match')
-assert.match(streaking.sub, /3-day streak/)
+assert.match(streaking.sub, /Challenge days in a row: 3$/)
 assert.equal(streaking.action, 'Play')
 
 // Neither of the two names this replaced may come back in any state.
@@ -125,9 +125,16 @@ for (const copy of [
   assert.ok(!/quiz/i.test(words), '"quiz" is Home’s /daily card — this one opens a game')
 }
 
+// Played today: say so, and offer another go rather than the day's first.
+const done = dailyHeroCopy({ hasChallenge: true, streakDays: 4, gameTitle: 'Number Target', doneToday: true })
+assert.match(done.sub, /Done today/)
+assert.equal(done.action, 'Play again')
+// "Streak" is Home's word for a different count.
+assert.ok(!/streak/i.test(`${streaking.sub} ${done.sub}`))
+
 const fresh = dailyHeroCopy({ hasChallenge: true, streakDays: 0, gameTitle: 'Number Target' })
 assert.equal(fresh.title, 'Number Target')
-assert.match(fresh.sub, /start a streak/)
+assert.match(fresh.sub, /Same game for everyone in your grade/)
 assert.equal(fresh.action, 'Play')
 
 // A challenge doc with no usable title is still a real challenge: keep the

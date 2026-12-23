@@ -120,6 +120,7 @@ export default function MomentOfWinModal({
           type="button"
           onClick={handleClose}
           aria-label="Close"
+          style={{ position: 'absolute' }}
           className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
         >
           <Icon as={X} size="sm" />

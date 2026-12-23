@@ -41,7 +41,7 @@ export function planWhenLine({ hasAccess, status, expiryLabel, daysLeft }) {
   }
   if (hasAccess) return 'No end date'
   if (status === SUB_STATUS.EXPIRED) return 'Your plan has ended. Renew to open everything again.'
-  return 'Free lessons and papers only'
+  return 'You are on the free plan'
 }
 
 export default function LearnerSubscriptionPage() {
@@ -57,7 +57,7 @@ export default function LearnerSubscriptionPage() {
   const chosenPlanId = portal.planIds?.includes(routeState?.planId) ? routeState.planId : null
   const paymentStatus = hasAccess ? 'Active' : status === SUB_STATUS.EXPIRED ? 'Ended' : 'No payment yet'
   const showUpgradeButton = !hasAccess || status === SUB_STATUS.TRIAL
-  const ctaLabel = status === SUB_STATUS.EXPIRED ? 'Renew ZedExams Pro' : 'Get ZedExams Pro'
+  const ctaLabel = status === SUB_STATUS.EXPIRED ? 'Renew Premium' : 'Get Premium'
 
   return (
     <>
@@ -69,7 +69,7 @@ export default function LearnerSubscriptionPage() {
 
       <div className="zs-sub">
         <h1 className="zs-sub-h1">My subscription</h1>
-        <p className="zs-sub-lead">Your ZedExams Pro plan for learning.</p>
+        <p className="zs-sub-lead">Your plan and what it opens.</p>
 
         <section className="zs-sub-plan" aria-label="Current plan">
           <p className="zs-sub-kicker">Current plan</p>
@@ -79,12 +79,12 @@ export default function LearnerSubscriptionPage() {
 
         <dl className="zs-sub-facts">
           <div className="zs-sub-fact"><dt>Payment status</dt><dd>{paymentStatus}</dd></div>
-          <div className="zs-sub-fact"><dt>Access</dt><dd>{hasAccess ? 'Everything for your grade' : 'Free content only'}</dd></div>
+          <div className="zs-sub-fact"><dt>Access</dt><dd>{hasAccess ? 'Everything for your grade' : 'Free parts only'}</dd></div>
         </dl>
 
         <section className="lhx-card" aria-labelledby="zs-sub-list-h">
           <h2 id="zs-sub-list-h" className="zs-sub-list-h">
-            {hasAccess ? 'What your plan includes' : 'What ZedExams Pro unlocks'}
+            {hasAccess ? 'What your plan includes' : 'What Premium adds'}
           </h2>
           <ul className="zs-sub-list">
             {benefits.map((b) => (

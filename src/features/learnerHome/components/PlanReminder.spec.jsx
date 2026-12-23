@@ -126,6 +126,12 @@ describe('PlanReminder', () => {
     expect(screen.queryByText(/You're on the free plan/i)).toBeNull()
   })
 
+  it('sells no plan to a learner whose grade has not opened yet', () => {
+    mockAuth = { currentUser: { uid: 'u1' }, userProfile: { ...LEARNER, grade: '5' } }
+    renderAt('/dashboard')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('renders nothing without a profile', () => {
     mockAuth = { currentUser: null, userProfile: null }
     renderAt('/dashboard')

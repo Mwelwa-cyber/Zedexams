@@ -387,9 +387,27 @@ describe('Register — minors (criterion 3)', () => {
       }),
     )
     await waitFor(() => expect(screen.getByText(/message sent/i)).toBeInTheDocument())
-    // Waiting is not blocking: the child is told what already works.
-    expect(screen.getByText(/you can use these now/i)).toBeInTheDocument()
+    // Waiting is not blocking, but an email sign-up has one step left first.
+    expect(screen.getByText(/you can use these after you check your email/i)).toBeInTheDocument()
+    expect(screen.getByText(/step 4 of 5/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /next: check your email/i }))
+    expect(mockNavigate).toHaveBeenCalledWith('/verify-email', { replace: true })
     expect(screen.getByText('parent@family.com')).toBeInTheDocument()
+  })
+
+  it('remembers past the guardian screen that the email could not be sent', async () => {
+    mockRegister.mockResolvedValue({ user: { uid: 'uid-1' }, verificationEmailSent: false })
+    mockEnsureUserProfile.mockResolvedValue({ uid: 'uid-1', role: 'learner' })
+    mount()
+    pickRole('learner')
+    await answerAge({ day: 3, month: 6, year: 2015 })
+    await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
+    fillValidLearner()
+    fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /i'll do this later/i }))
+    expect(mockNavigate).toHaveBeenCalledWith('/verify-email', {
+      replace: true, state: { verificationSendFailed: true },
+    })
   })
 
   it('sends only the date of birth with the signup — no guardian contact yet', async () => {
@@ -410,6 +428,18 @@ describe('Register — adult learners (criterion 4)', () => {
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/verify-email', { replace: true }))
     expect(screen.queryByText(/ask a parent or guardian/i)).toBeNull()
+  })
+
+  it('asks for an email they can open, and tells the next page when the email did not go', async () => {
+    mockRegister.mockResolvedValue({ user: { uid: 'uid-1' }, verificationEmailSent: false })
+    mockEnsureUserProfile.mockResolvedValue({ uid: 'uid-1', role: 'learner' })
+    await renderRegister()
+    expect(screen.getByText(/use an email you can open now/i)).toBeInTheDocument()
+    fillValidLearner()
+    fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/verify-email', {
+      replace: true, state: { verificationSendFailed: true },
+    }))
   })
 })
 
@@ -450,6 +480,9 @@ describe('Register — an existing account short-circuits (criterion 8)', () => 
     expect(mockLoginWithGoogle).toHaveBeenCalledWith({
       role: 'learner', onboarding: { dob: '2015-06-03', dobSource: 'typed' },
     })
+    // Google goes straight in, so no email step is counted or mentioned.
+    expect(screen.getByText(/step 4 of 4/i)).toBeInTheDocument()
+    expect(screen.getByText(/start learning while you wait/i)).toBeInTheDocument()
   })
 })
 

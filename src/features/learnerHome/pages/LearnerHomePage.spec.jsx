@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 
@@ -94,6 +94,10 @@ const baseData = {
   lessonsCount: 4,
 }
 
+function TakeQuizProbe() {
+  return <div>TAKE QUIZ {useLocation().search}</div>
+}
+
 function renderHome() {
   // Rendered through the layout route, the way App.jsx mounts it — the
   // shell chrome (nav, page column) belongs to LearnerLayout now.
@@ -107,7 +111,7 @@ function renderHome() {
         <Route path="/profile" element={<div>PROFILE ROUTE</div>} />
         <Route path="/notifications" element={<div>NOTIFICATIONS ROUTE</div>} />
         <Route path="/timetable" element={<div>TIMETABLE ROUTE</div>} />
-        <Route path="/study-plan" element={<div>STUDY PLAN ROUTE</div>} />
+        <Route path="/take-quiz" element={<TakeQuizProbe />} />
         <Route path="/study-timetable" element={<div>MY TIMETABLE ROUTE</div>} />
         <Route path="/focus" element={<div>FOCUS ROUTE</div>} />
         <Route path="/daily" element={<div>DAILY ROUTE</div>} />
@@ -196,7 +200,7 @@ describe('LearnerHomePage', () => {
     expect(rows[1].classList.contains('is-next')).toBe(true)
     expect(within(plan).getByText('1 of 3 done · 65 min')).toBeInTheDocument()
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Start: Practise: Tenses' }))
-    expect(screen.getByText('STUDY PLAN ROUTE')).toBeInTheDocument()
+    expect(screen.getByText('TAKE QUIZ ?subject=english&topic=tenses')).toBeInTheDocument()
   })
 
   it('Today\'s plan is picked for the learner: why lines, the timetable slot first, shorter at night', async () => {
@@ -297,16 +301,42 @@ describe('LearnerHomePage', () => {
     expect(screen.getByText('MY TIMETABLE ROUTE')).toBeInTheDocument()
   })
 
-  it('shows the Continue row with subject, topic, term and progress', () => {
+  it('shows the Continue row with subject, topic, the note’s own term and progress', () => {
+    mockDashboard.data = { ...baseData, learningResume: { ...baseData.learningResume, term: 1 } }
     renderHome()
     expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
     expect(screen.getByText('· The Human Body — Respiratory System')).toBeInTheDocument()
     expect(screen.getByText(/Integrated Science/, { selector: '.zs-continue-subject' })).toBeInTheDocument()
-    expect(screen.getByText('Term 2', { selector: '.zs-continue-sub' })).toBeInTheDocument()
+    expect(screen.getByText('Term 1', { selector: '.zs-continue-sub' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Continue learning The Human Body/ })).toBeInTheDocument()
     // Progress is a real bar, not a number the card invented.
     const bar = screen.getByRole('progressbar', { name: /Respiratory System: 57% complete/ })
     expect(bar.firstChild.style.width).toBe('57%')
+  })
+
+  it('names no term beside a note whose term is not known', () => {
+    renderHome()
+    // The running term is Term 2; the note does not say it is in it.
+    expect(document.querySelector('.zs-continue').textContent).not.toMatch(/Term \d/)
+  })
+
+  it('shows no 0 days and no 0 of 3 while the learner’s work is loading', () => {
+    mockDashboard = { ...mockDashboard, loading: true, data: null }
+    renderHome()
+    const greeting = document.querySelector('.zs-greet')
+    expect(greeting.textContent).not.toMatch(/0 days|0 of|0\/3|0\/7/)
+    expect(within(greeting).getAllByLabelText('Loading')).toHaveLength(3)
+    const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
+    expect(plan).toHaveAttribute('aria-busy', 'true')
+    expect(plan.querySelectorAll('.zs-plan-row')).toHaveLength(0)
+  })
+
+  it('shows a dash for a number that could not be read, not a zero', () => {
+    mockDashboard.data = { ...baseData, streak: null, studyDaysThisWeek: null }
+    renderHome()
+    const greeting = document.querySelector('.zs-greet')
+    expect(greeting.textContent).not.toMatch(/0 days|0 of 7/)
+    expect(within(greeting).getAllByLabelText('Not available')).toHaveLength(2)
   })
 
   it('draws no progress bar when the resume has not been started', () => {
@@ -797,8 +827,8 @@ describe('LearnerHomePage — holiday revision', () => {
   const plan = {
     term: 3, nextTerm: 1, daysUntilOpen: 29, done: 4, total: 9, allDone: false,
     items: [
-      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, to: '/study-plan' },
-      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', to: '/notes/n2' },
+      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, term: 1, to: '/take-quiz?subject=english&topic=tenses' },
+      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', term: 3, to: '/notes/n2' },
     ],
   }
   const renderWith = (data) => {
@@ -807,7 +837,7 @@ describe('LearnerHomePage — holiday revision', () => {
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
           <Route path="/dashboard" element={<LearnerHomePage />} />
-          <Route path="/study-plan" element={<div>STUDY PLAN ROUTE</div>} />
+          <Route path="/take-quiz" element={<TakeQuizProbe />} />
           <Route path="/notes/:id" element={<div>NOTE ROUTE</div>} />
           <Route path="/papers" element={<div>PAPERS ROUTE</div>} />
         </Routes>
@@ -825,16 +855,18 @@ describe('LearnerHomePage — holiday revision', () => {
     renderWith({ ...baseData, holidayRevision: plan })
     const card = screen.getByTestId('holiday-revision')
     expect(within(card).getByText('Term 1 opens in 29 days · 4 of 9 Term 3 topics done')).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: /Practise: Tenses/ })).toHaveTextContent('English · 42% in quizzes')
-    expect(within(card).getByRole('button', { name: /Finish: Ratio/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: /Practise: Tenses/ })).toHaveTextContent('English · Term 1 · 42% in quizzes')
+    expect(within(card).getByRole('button', { name: /Finish: Ratio/ })).toHaveTextContent('Mathematics · Term 3')
+    // The heading claims no one term for a list that can mix them.
+    expect(within(card).queryByText('Term 3')).toBeNull()
     const subjects = screen.getByRole('heading', { name: 'My subjects' })
     expect(card.compareDocumentPosition(subjects) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('a weak topic opens the Study Plan and a note item opens the note', () => {
+  it('a weak topic opens a quiz on it and a note item opens the note', () => {
     const first = renderWith({ ...baseData, holidayRevision: plan })
     fireEvent.click(screen.getByRole('button', { name: /Practise: Tenses/ }))
-    expect(screen.getByText('STUDY PLAN ROUTE')).toBeInTheDocument()
+    expect(screen.getByText('TAKE QUIZ ?subject=english&topic=tenses')).toBeInTheDocument()
     first.unmount()
     renderWith({ ...baseData, holidayRevision: plan })
     fireEvent.click(screen.getByRole('button', { name: /Finish: Ratio/ }))

@@ -17,7 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { recordPaperEvent, resolvePaperUrl } from '../../../utils/pastPapers'
+import { resolvePaperUrl } from '../../../utils/pastPapers'
 
 // jsdom ships neither observer; the image page list wires an
 // IntersectionObserver (visible-page tracking) on mount.
@@ -40,7 +40,6 @@ vi.mock('../../../utils/pastPapers', () => ({
   getPaper: (...a) => mockGetPaper(...a),
   listMyPaperAttempts: vi.fn().mockResolvedValue([]),
   listPublishedPapers: vi.fn().mockResolvedValue([]),
-  recordPaperEvent: vi.fn().mockResolvedValue(undefined),
   resolvePaperUrl: vi.fn().mockResolvedValue(''),
 }))
 
@@ -121,17 +120,6 @@ describe('PastPaperViewer — load states', () => {
     expect(screen.queryByText('Paper not found')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(container.querySelector('.papers-proto.zs-paper')).not.toBeNull()
-  })
-
-  // Offline, a Firestore write's promise never settles (it waits for the
-  // server to acknowledge). The view counter is such a write, so the page
-  // must not wait on it, or a paper saved for offline use never opens.
-  it('opens the paper even when the view counter write never settles (offline)', async () => {
-    recordPaperEvent.mockReturnValueOnce(new Promise(() => {}))
-    mockGetPaper.mockResolvedValue(publishedPaper())
-    renderViewer()
-    expect(await findHeader()).toBeInTheDocument()
-    expect(recordPaperEvent).toHaveBeenCalledWith('paper-1', 'view')
   })
 
   it('retries the read when "Try again" is pressed', async () => {

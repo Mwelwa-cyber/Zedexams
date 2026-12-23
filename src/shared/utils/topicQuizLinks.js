@@ -15,7 +15,8 @@
  * (a Cloud Function cannot be imported from `src/`). `test:topic-quiz-links`
  * runs both copies over the same strings and fails if they disagree.
  *
- * The match is EXACT on the key. A near match ("Fraction" for "Fractions")
+ * The match is EXACT on the key, apart from the section number a note's title
+ * carries ("3.2 Digestion" is "Digestion", see `bareTopic`). A near match ("Fraction" for "Fractions")
  * is not offered: sending a learner to practise a topic they were not told
  * about is worse than sending them to the quiz library.
  */
@@ -33,6 +34,24 @@ export function topicKey(label) {
     .trim()
     .replace(/ /g, '-')
     .slice(0, 80)
+}
+
+/**
+ * A topic's name without the section number a note's title starts with:
+ * "3.2 The Digestive System" → "The Digestive System". Quizzes made from a
+ * note file their questions under the numbered title, other quizzes under the
+ * plain name, and both are one topic. Only a dotted number is a section: "3
+ * Digit Numbers" keeps its 3.
+ */
+export function bareTopic(label) {
+  const text = String(label ?? '').trim().replace(/\s+/g, ' ')
+  return text.replace(/^\d+(?:\.\d+)+\.?\s+(?=\S)/, '')
+}
+
+/** Two topic names are the same topic, section number or not. */
+export function sameTopic(a, b) {
+  const key = topicKey(bareTopic(a))
+  return key !== '' && key === topicKey(bareTopic(b))
 }
 
 /** "Integrated Science" → "integrated-science". */
@@ -55,6 +74,27 @@ export function topicQuizPath({ grade, slug, key }) {
   return `/topics/${encodeURIComponent(String(grade))}/${encodeURIComponent(String(slug))}/${encodeURIComponent(String(key))}`
 }
 
+/**
+ * Where "Practise" on a topic sends a signed-in learner: Take a quiz, opened
+ * on that subject and topic. That quiz saves its score, so practice moves the
+ * topic's percentage; the `/topics` quiz above saves nothing and stays for
+ * visitors. Take a quiz lists a topic when it has a note or tagged questions,
+ * and stays on the subject when it has neither.
+ *
+ * `subject` is the subject's NAME ("Integrated Science"), as notes and the
+ * catalog spell it. The section number comes off the topic because Take a
+ * quiz lists a note's topic without it. The form of the link is
+ * `takeQuizPath` in features/papers/takeQuiz (test:topic-quiz-links).
+ */
+export function practiceQuizPath({ subject, topic } = {}) {
+  const slug = subjectSlug(subject)
+  if (!slug) return '/take-quiz'
+  const q = new URLSearchParams({ subject: slug })
+  const key = topicKey(bareTopic(topic))
+  if (key) q.set('topic', key)
+  return `/take-quiz?${q.toString()}`
+}
+
 /** How many questions this learner's quiz can draw on. */
 export function usableQuestionCount(topic, { unlocked = false } = {}) {
   if (!topic) return 0
@@ -71,7 +111,7 @@ export function usableQuestionCount(topic, { unlocked = false } = {}) {
  *                                       the subject (id, label); any may match
  * @param {string} want.topic            the topic's name
  * @param {boolean} [want.unlocked]      premium: the whole pool, not the free set
- * @returns {{path: string, label: string, usable: number} | null}
+ * @returns {{path: string, slug: string, key: string, label: string, usable: number} | null}
  */
 export function findTopicQuiz(catalog, { grade, subjects, topic, unlocked = false } = {}) {
   const g = gradeKey(grade)
@@ -84,6 +124,7 @@ export function findTopicQuiz(catalog, { grade, subjects, topic, unlocked = fals
   for (const s of gradeRow.subjects || []) {
     if (!s || !slugs.has(s.slug)) continue
     const hit = (s.topics || []).find((t) => t && t.key === key)
+      || (s.topics || []).find((t) => t && sameTopic(t.label || t.key, topic))
     if (!hit) continue
     const usable = usableQuestionCount(hit, { unlocked })
     // A locked topic is not offered here. The hub shows it as "With premium";
@@ -92,6 +133,8 @@ export function findTopicQuiz(catalog, { grade, subjects, topic, unlocked = fals
     if (usable <= 0) return null
     return {
       path: topicQuizPath({ grade: gradeRow.grade, slug: s.slug, key: hit.key }),
+      slug: s.slug,
+      key: hit.key,
       label: hit.label || String(topic),
       usable,
     }
@@ -107,15 +150,15 @@ export function findTopicQuiz(catalog, { grade, subjects, topic, unlocked = fals
  * ({ subject, subjectLabel, topic, correct, total }). A result names its
  * subject by id ("science") or by name ("Integrated Science"); either may
  * match the catalog's slug. The topic must match the catalog's key exactly,
- * the same rule `findTopicQuiz` uses, so a near-miss name never borrows
- * another topic's score.
+ * with or without its section number, the same rule `findTopicQuiz` uses, so a
+ * near-miss name never borrows another topic's score.
  */
 export function topicScore(scores, { slug, key } = {}) {
   if (!slug || !key) return null
   let correct = 0
   let total = 0
   for (const s of Array.isArray(scores) ? scores : []) {
-    if (!s || topicKey(s.topic) !== key) continue
+    if (!s || (topicKey(s.topic) !== key && topicKey(bareTopic(s.topic)) !== key)) continue
     const slugs = [subjectSlug(s.subject), subjectSlug(s.subjectLabel)]
     if (!slugs.includes(slug)) continue
     correct += Number(s.correct) || 0

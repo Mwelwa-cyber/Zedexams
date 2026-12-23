@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import CookieConsentBanner from './CookieConsentBanner'
@@ -48,6 +48,27 @@ describe('CookieConsentBanner', () => {
     expect(screen.queryByRole('dialog', { name: /cookie consent/i })).toBeNull()
   })
 
+  it('adds its own height to the foot of the page while it shows, and takes it back', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 130 })
+    try {
+      document.body.style.paddingBottom = '4px'
+      renderBanner()
+      expect(document.body.style.paddingBottom).toBe('130px')
+      fireEvent.click(screen.getByRole('button', { name: /no thanks/i }))
+      expect(document.body.style.paddingBottom).toBe('4px')
+    } finally {
+      rect.mockRestore()
+      document.body.style.paddingBottom = ''
+    }
+  })
+
+  it('gives both answers the same size', () => {
+    renderBanner()
+    for (const name of [/accept/i, /no thanks/i]) {
+      expect(screen.getByRole('button', { name })).toHaveClass('flex-1', 'text-sm', 'px-4')
+    }
+  })
+
   /**
    * This banner is the FIRST thing a first-visit learner sees, and it
    * used to be pinned over the tab bar with 32px controls
@@ -94,6 +115,13 @@ describe('CookieConsentBanner', () => {
 
       const withTabBar = withBar(76, () => { renderBanner(); return reservedPx() })
       expect(withTabBar - withoutBar).toBe(76)
+    })
+
+    it('does not count the side menu, which is as tall as the screen', () => {
+      renderBanner()
+      const withoutBar = reservedPx()
+      cleanup()
+      expect(withBar(window.innerHeight, () => { renderBanner(); return reservedPx() })).toBe(withoutBar)
     })
 
     it('reserves nothing extra on a page with no bottom bar', () => {

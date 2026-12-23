@@ -58,6 +58,10 @@ function linkState(link) {
  * leaves a pending link only THIS panel can answer (accept / decline). So the
  * panel stays, minus the two controls that mint a code; an active code can
  * still be turned off.
+ *
+ * On that mount it draws nothing when there is nothing to answer: no pending
+ * request, no active code and no linked guardian. A FAILED check is not that,
+ * and says so with a way to try again.
  */
 export default function FamilyCodePanel({ allowNewCode = true }) {
   const { currentUser } = useAuth()
@@ -67,6 +71,7 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const load = useCallback(async () => {
     if (!currentUser?.uid) return
@@ -77,7 +82,9 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
       ])
       setActiveCode(codes.find((c) => isCodeActive(c, Date.now())) || null)
       setParents(linked)
+      setLoadFailed(false)
     } catch (err) {
+      setLoadFailed(true)
       reportClientError(err, 'family.learnerPanelLoad')
     } finally {
       setLoading(false)
@@ -162,6 +169,12 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
   const pending = parents.filter((p) => linkState(p) === 'pending')
   const confirmed = parents.filter((p) => linkState(p) === 'active')
 
+  if (!allowNewCode) {
+    if (loading) return null
+    const nothingHere = !activeCode && pending.length === 0 && confirmed.length === 0
+    if (nothingHere && !loadFailed && !notice && !error) return null
+  }
+
   return (
     <section className="theme-card rounded-2xl border theme-border p-4">
       <h2 className="text-sm font-black theme-text">Family &amp; parents</h2>
@@ -177,6 +190,18 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
         <p className="mt-3 text-xs theme-text-muted">Loading…</p>
       ) : (
         <>
+          {loadFailed && (
+            <div role="alert" className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-xs theme-text">
+              <p>We could not check for requests.</p>
+              <button
+                type="button"
+                onClick={() => { setLoading(true); load() }}
+                className="mt-1 min-h-[44px] font-black underline"
+              >
+                Try again
+              </button>
+            </div>
+          )}
           {/* Current code */}
           <div className="mt-3">
             {activeCode && !allowNewCode ? (

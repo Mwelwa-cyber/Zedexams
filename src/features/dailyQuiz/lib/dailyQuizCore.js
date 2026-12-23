@@ -12,6 +12,7 @@
  *     than rendering a guess;
  *   - "no quiz today" with nothing to tap is never one of the states.
  */
+import { daysUntilWeekReset, lusakaDayString, shiftDayKey } from '../../../shared/utils/lusakaWeek.js'
 
 /** The states Home's card can be in. There is no "missing" — see below. */
 export const DAILY_CARD_STATE = Object.freeze({
@@ -295,3 +296,16 @@ export function rankWithViewer(entries, viewerUid, { mine = null, ahead = null }
  * an empty board on a morning the learner had played.
  */
 export { weekIdFor } from '../../../shared/utils/lusakaWeek.js'
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December']
+
+/** "21 to 27 December", the Monday to Sunday the board covers now. */
+export function weekDates(now = new Date()) {
+  const today = lusakaDayString(now)
+  const monday = shiftDayKey(today, daysUntilWeekReset(now) - 7)
+  const [, fromMonth, fromDay] = monday.split('-').map(Number)
+  const [, toMonth, toDay] = shiftDayKey(monday, 6).split('-').map(Number)
+  const from = fromMonth === toMonth ? `${fromDay}` : `${fromDay} ${MONTHS[fromMonth - 1]}`
+  return `${from} to ${toDay} ${MONTHS[toMonth - 1]}`
+}

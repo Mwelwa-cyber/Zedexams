@@ -153,4 +153,36 @@ describe('/pricing — learner plans', () => {
     renderPage()
     expect(screen.getByText(/The Free, Pro and Max teacher plans\./)).toBeInTheDocument()
   })
+
+  it('talks to a signed-in learner, with nothing meant for a teacher or a visitor', () => {
+    mockAuth = { currentUser: { uid: 'u1' }, isTeacher: false, userProfile: { role: 'learner', isMinor: true } }
+    for (const native of [false, true]) {
+      mockNative = native
+      const { unmount } = renderPage()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Open everything for your grade.')
+      expect(document.body.textContent).not.toMatch(/classroom|lesson plan|teacher|AI compute|schemes of work/i)
+      expect(screen.queryByRole('button', { name: /annual/i })).toBeNull()
+      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.queryByText('Get started')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Back to Home' })).toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('gives a visitor a switch to the learner or the teacher plans', async () => {
+    const scrolled = []
+    window.HTMLElement.prototype.scrollIntoView = function scroll() { scrolled.push(this) }
+    renderPage()
+    await userEvent.click(screen.getByRole('button', { name: 'Learner plans' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Teacher plans' }))
+    expect(scrolled[0]).toBe(learnerSection())
+    expect(scrolled[1]).toContainElement(screen.getByRole('button', { name: /annual/i }))
+    delete window.HTMLElement.prototype.scrollIntoView
+  })
+
+  it('never offers a card payment, which the checkout does not have', () => {
+    renderPage()
+    expect(document.body.textContent).not.toMatch(/MoMo[^.]{0,20}card/i)
+    expect(screen.queryByText('Card')).toBeNull()
+  })
 })

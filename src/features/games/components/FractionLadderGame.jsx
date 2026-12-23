@@ -45,14 +45,15 @@
  * says so before any tap, and a replay's win screen says it again.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, KeepInView, useRoundTop, ZSays } from './protoGameChrome'
 import GameTools from './GameTools'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
@@ -554,6 +555,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
    */
   const stamp = `${state.index}:${state.phase === 'retrying' ? 'retry' : 'first'}`
   const [draft, setDraft] = useState(() => blankDraft(question, stamp))
+  const topRef = useRoundTop(state.index)
   const live = draft.stamp === stamp ? draft : blankDraft(question, stamp)
   const { chosen, entry, field } = live
   const setChosen = (next) => setDraft({
@@ -749,7 +751,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
 
   return (
     <>
-      <div className="lhx-nt-head">
+      <div ref={topRef} className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
           done={state.answered.length}
@@ -864,9 +866,11 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
 
       </div>
 
+      {/* The buttons sit under Z's bubble, so the two come into view together. */}
+      <KeepInView when={settled ? `${state.index}-${state.phase}` : ''}>
       <div className="lhx-fl-feedback" aria-live="polite">
         {verdict && (
-          <ZSays tone={verdict.correct ? 'ok' : 'no'}>
+          <ZSays tone={verdict.correct ? 'ok' : 'no'} still>
             <div className={`lhx-fl-fb ${verdict.correct ? 'is-ok' : 'is-no'}`}>
               <div className="lhx-fl-fb-title">
                 <span aria-hidden="true">{verdict.correct ? '✓' : '✗'}</span>
@@ -911,6 +915,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
           )}
         </div>
       )}
+      </KeepInView>
     </>
   )
 
@@ -918,8 +923,9 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
 
 /* ── stage complete ────────────────────────────────────────────────── */
 
-function StageDoneScreen({ outcome, saved, saveNote, onContinue, onReplay }) {
+function StageDoneScreen({ outcome, saved, saveNote, study, onContinue, onReplay }) {
   const { summary, stars } = outcome
+  const nothingRight = summary.correct === 0
   return (
     <WinScreen
       saved={saved}
@@ -932,8 +938,11 @@ function StageDoneScreen({ outcome, saved, saveNote, onContinue, onReplay }) {
       saveNote={saveNote}
       continueLabel="BACK TO THE STAGES ▸"
       onContinue={onContinue}
+      nothingRight={nothingRight}
+      onPlayAgain={nothingRight ? onReplay : null}
+      study={study}
     >
-      <button type="button" className="lhx-fl-ghost" onClick={onReplay}>Practise this stage again</button>
+      {!nothingRight && <button type="button" className="lhx-fl-ghost" onClick={onReplay}>Practise this stage again</button>}
     </WinScreen>
   )
 }
@@ -941,7 +950,7 @@ function StageDoneScreen({ outcome, saved, saveNote, onContinue, onReplay }) {
 /* ── the engine ────────────────────────────────────────────────────── */
 
 export default function FractionLadderGame({ game }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const [screen, setScreen] = useState('ladder')
@@ -987,7 +996,7 @@ export default function FractionLadderGame({ game }) {
       const recorded = clearResume(recordStage({ ...progress, pool }, lid, sn, stars))
       save(recorded)
       setOutcome({ levelId: lid, stageNumber: sn, stars, summary, score, isReplay: round.isReplay, xp: round.xp })
-      playWin()
+      if (summary.correct > 0) playWin()
       setScreen('done')
       // A replay saves nothing — saving the round is what puts its points on
       // the weekly leaderboard, and a replay is for stars only — but still
@@ -1049,7 +1058,7 @@ export default function FractionLadderGame({ game }) {
             <LadderScreen
               game={game}
               progress={progress}
-              onExit={() => navigate('/games')}
+              onExit={goUp}
               onReview={() => setScreen('review')}
               onPick={(id) => { setLevelId(id); setScreen('level') }}
             />
@@ -1084,6 +1093,7 @@ export default function FractionLadderGame({ game }) {
             outcome={outcome}
             saved={!outcome.isReplay && !!saveResult?.ok}
             saveNote={outcome.isReplay ? practiceNote(streakResult) : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            study={gameStudyLink(game)}
             onContinue={() => setScreen('level')}
             onReplay={() => openStage(outcome.levelId, outcome.stageNumber)}
           />

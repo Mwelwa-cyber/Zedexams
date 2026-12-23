@@ -189,6 +189,14 @@ test("the board note is said only for a hand-in that was not the first full try"
   assert.equal(core.boardNoteFor(null), null);
 });
 
+test("the board points are passed on only when the board really wrote them", () => {
+  assert.equal(core.boardPointsFor({written: true, points: 66}), 66);
+  assert.equal(core.boardPointsFor({written: false, reason: "not-first-try"}), null);
+  assert.equal(core.boardPointsFor({written: false, points: 66}), null);
+  assert.equal(core.boardPointsFor({written: true}), null);
+  assert.equal(core.boardPointsFor(null), null);
+});
+
 test("practice progress: a current client replaces the run; an older build still merges", () => {
   const questionIds = ["q1", "q2", "q3"];
   const fresh = core.practiceProgressWrite({

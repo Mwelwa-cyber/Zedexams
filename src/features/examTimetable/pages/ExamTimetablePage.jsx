@@ -217,12 +217,13 @@ const SEASON_OVER_LINKS = (grade) => [
 
 /**
  * Until the end of the exam year this congratulates the class that has just
- * written. From January the page is read by the NEW class (Home's estimate
- * chip opens it), so it gives their estimated date instead.
+ * written. The class writing next reads this page too (Home's estimate chip
+ * opens it), so it always gives their estimated date, and from January that
+ * leads.
  */
 function SeasonOverCard({ timetable, nowMs }) {
   const nextClass = Number(lusakaDateString(nowMs).slice(0, 4)) > Number(timetable.year)
-  const estimate = nextClass ? estimateNextExam(timetable.startsAt, nowMs) : null
+  const estimate = estimateNextExam(timetable.startsAt, nowMs)
   const estimateText = estimate
     ? estimate.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lusaka' })
     : ''
@@ -230,15 +231,20 @@ function SeasonOverCard({ timetable, nowMs }) {
     <section className="lhx-card">
       <p className="lhx-kicker">{timetable.shortName} · {timetable.board}</p>
       <h2 className="lhx-section-title" style={{ marginTop: 4 }}>
-        {estimate
+        {nextClass && estimate
           ? `Next Grade ${timetable.grade} exams: about ${estimateText}`
           : `🎉 ${timetable.year} ${timetable.examName} Completed`}
       </h2>
       <p className="lhx-page-sub" style={{ marginTop: 6 }}>
-        {estimate
+        {nextClass && estimate
           ? `This date is an estimate. The new timetable is not out yet. The ${timetable.year} timetable is below.`
           : `Congratulations to the ${timetable.year} Grade ${timetable.grade} learners — you made it! Keep the momentum going while you wait for your results:`}
       </p>
+      {!nextClass && estimate && (
+        <p className="lhx-page-sub" style={{ marginTop: 6 }}>
+          Writing next year? The next Grade {timetable.grade} exams are about {estimateText}. This date is an estimate.
+        </p>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
         {SEASON_OVER_LINKS(timetable.grade).map((l) => (
           <Link key={l.label} to={l.to} className="lhx-btn lhx-btn-sm lhx-btn-soft" style={{ justifyContent: 'flex-start' }}>

@@ -18,7 +18,7 @@ import { availablePlans, formatKwacha } from '../../../config/plans'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
 
-export default function NoteContinueLock({ noteId, lockedSections = 0 }) {
+export default function NoteContinueLock({ noteId, lockedSections = 0, onBack = null }) {
   const { requestUnlock, showsPrice } = useUnlockFlow()
   const native = isNativePlatform()
   const plans = showsPrice ? availablePlans(new Date(), { native }) : []
@@ -68,6 +68,10 @@ export default function NoteContinueLock({ noteId, lockedSections = 0 }) {
         <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => handleUnlock(null)}>
           See plans
         </button>
+      )}
+      {/* A way on for a learner who isn't paying today. */}
+      {onBack && (
+        <button type="button" className="lhx-note-lock-back" onClick={onBack}>Back to Notes</button>
       )}
     </section>
   )

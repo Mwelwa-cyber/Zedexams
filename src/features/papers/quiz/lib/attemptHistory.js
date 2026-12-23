@@ -47,6 +47,34 @@ export function ranOutOfTime(attempt) {
 }
 
 /**
+ * A named part of the paper, or '' when the paper names none. Marking files a
+ * paper with no sections under one stand-in called "The paper", which is not a
+ * part a learner can be told about.
+ */
+export function namedPart(name) {
+  const text = typeof name === 'string' ? name.trim() : ''
+  return text === 'The paper' ? '' : text
+}
+
+/** Does the paper have parts worth comparing with each other? */
+export function hasNamedParts(bySection) {
+  return Array.isArray(bySection) && bySection.length > 1 && bySection.some((s) => namedPart(s?.name))
+}
+
+/**
+ * An exam on this paper that is still running, or null: the newest one under
+ * way whose clock has not run out.
+ */
+export function runningExam(rows, nowMs = Date.now()) {
+  const live = (Array.isArray(rows) ? rows : [])
+    .filter((a) => a?.status === 'in_progress' && a.mode !== 'practice' && Number(a.expiresAtMs) > nowMs)
+  const a = newestFirst(live, 1)[0]
+  if (!a) return null
+  const answered = a.answers && typeof a.answers === 'object' ? Object.keys(a.answers).length : 0
+  return { id: a.id || null, expiresAtMs: Number(a.expiresAtMs), answered }
+}
+
+/**
  * The card's three facts (§1b.4): personal best, how many times they have sat
  * it, and their weakest part.
  *
@@ -67,7 +95,7 @@ export function summarizeAttempts(attempts = []) {
   // weakest part", and a section is the unit a learner recognises from the
   // printed paper. Read from the best attempt rather than pooled across all of
   // them, so the number beside it and the weakness describe one sitting.
-  const sections = Array.isArray(best.bySection) ? best.bySection : []
+  const sections = hasNamedParts(best.bySection) ? best.bySection : []
   let weakest = null
   sections.forEach((s) => {
     if (!s?.total) return

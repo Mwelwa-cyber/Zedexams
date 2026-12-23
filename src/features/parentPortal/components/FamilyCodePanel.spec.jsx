@@ -48,7 +48,29 @@ beforeEach(() => {
 })
 
 describe('FamilyCodePanel with allowNewCode={false}', () => {
+  it('draws nothing when there is nothing to answer, turn off or see', async () => {
+    const { container } = render(<FamilyCodePanel allowNewCode={false} />)
+    await waitFor(() => expect(listMyLinkedParents).toHaveBeenCalled())
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
+  })
+
+  it('stays when a guardian is linked', async () => {
+    listMyLinkedParents.mockResolvedValue([{ ...pendingLink, status: 'active' }])
+    render(<FamilyCodePanel allowNewCode={false} />)
+    expect(await screen.findByText('Mrs Banda')).toBeInTheDocument()
+  })
+
+  it('a failed check is not "nothing here": it says so and can try again', async () => {
+    listMyLinkedParents.mockRejectedValueOnce(new Error('offline'))
+    listMyLinkedParents.mockResolvedValue([pendingLink])
+    render(<FamilyCodePanel allowNewCode={false} />)
+    expect(await screen.findByText(/could not check for requests/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(await screen.findByRole('button', { name: /Yes, that is my grown-up/i })).toBeInTheDocument()
+  })
+
   it('offers no way to create a code', async () => {
+    listMyFamilyCodes.mockResolvedValue([activeCode])
     render(<FamilyCodePanel allowNewCode={false} />)
     await screen.findByText(/Family & parents/i)
     expect(screen.queryByRole('button', { name: /Create a family code/i })).toBeNull()

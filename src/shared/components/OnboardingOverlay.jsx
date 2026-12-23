@@ -15,6 +15,11 @@
  *     storageKey="zedexams:teacher-onboarded"
  *   />
  *
+ * It is a real dialog: Escape closes it (so the Android back button does too,
+ * see backHandlerCore), focus moves into it and stays there, and it opens only
+ * as the page opens — never on top of another dialog. `tone="learner"` draws
+ * it in the learner colours (OnboardingOverlay.css) for pages inside `.lhx`.
+ *
  * Persistence:
  *   - Each variant uses its own localStorage key so a learner who
  *     also has a teacher account doesn't suppress the teacher tour
@@ -24,8 +29,10 @@
  *     UX; the friction point is the first 30 seconds, not month-3.
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import Button from './Button'
+import useFocusTrap from '../../hooks/useFocusTrap'
+import './OnboardingOverlay.css'
 
 // Default learner tour — same shape and copy as the original.
 const DEFAULT_LEARNER_STEPS = [
@@ -62,13 +69,21 @@ export default function OnboardingOverlay({
   storageKey = DEFAULT_STORAGE_KEY,
   finishLabel = "Let's go! 🚀",
   skipLabel = 'Skip tour',
+  tone = 'default',
 } = {}) {
   const [step, setStep] = useState(0)
   const [visible, setVisible] = useState(false)
+  const panelRef = useRef(null)
+  const nextRef = useRef(null)
+  const titleId = useId()
+  const bodyId = useId()
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(storageKey)) setVisible(true)
+      if (localStorage.getItem(storageKey)) return
+      // Another dialog is already open: leave the tour for the next visit.
+      if (document.querySelector('[aria-modal="true"]')) return
+      setVisible(true)
     } catch { /* localStorage unavailable — keep tour suppressed */ }
   }, [storageKey])
 
@@ -82,13 +97,44 @@ export default function OnboardingOverlay({
     else dismiss()
   }
 
-  if (!visible || !steps || steps.length === 0) return null
+  const open = visible && Boolean(steps?.length)
+  useFocusTrap(panelRef, { active: open, onEscape: dismiss, initialFocusRef: nextRef })
+
+  if (!open) return null
 
   const current = steps[step]
+  const last = step >= steps.length - 1
+  const nextLabel = last ? finishLabel : 'Next →'
+  const dialogProps = {
+    ref: panelRef,
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': titleId,
+    'aria-describedby': bodyId,
+    tabIndex: -1,
+  }
+
+  if (tone === 'learner') {
+    return (
+      <div className="lhx-tour">
+        <div {...dialogProps} className="lhx-tour-card">
+          <div className="lhx-tour-icon" aria-hidden="true">{current.icon}</div>
+          <h2 id={titleId} className="lhx-tour-title">{current.title}</h2>
+          <p id={bodyId} className="lhx-tour-body">{current.body}</p>
+          <div className="lhx-tour-actions">
+            {!last && (
+              <button type="button" className="lhx-tour-btn" onClick={dismiss}>{skipLabel}</button>
+            )}
+            <button ref={nextRef} type="button" className="lhx-tour-btn is-main" onClick={next}>{nextLabel}</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-      <div className="theme-card rounded-3xl shadow-2xl border theme-border w-full max-w-sm p-6 animate-slide-up">
+      <div {...dialogProps} className="theme-card rounded-3xl shadow-2xl border theme-border w-full max-w-sm p-6 animate-slide-up">
         {/* Step indicator dots — theme accent for current, subtle bg for the rest */}
         <div className="flex justify-center gap-1.5 mb-4" aria-hidden="true">
           {steps.map((_, i) => (
@@ -101,15 +147,15 @@ export default function OnboardingOverlay({
 
         <div className="text-5xl text-center mb-3" aria-hidden="true">{current.icon}</div>
 
-        <h2 className="text-display-md theme-text text-center mb-2">{current.title}</h2>
-        <p className="theme-text-muted text-body-sm text-center mb-6">{current.body}</p>
+        <h2 id={titleId} className="text-display-md theme-text text-center mb-2">{current.title}</h2>
+        <p id={bodyId} className="theme-text-muted text-body-sm text-center mb-6">{current.body}</p>
 
         <div className="flex gap-3">
           <Button variant="secondary" size="md" fullWidth onClick={dismiss} className="flex-1">
             {skipLabel}
           </Button>
-          <Button variant="primary" size="md" fullWidth onClick={next} className="flex-1">
-            {step < steps.length - 1 ? 'Next →' : finishLabel}
+          <Button ref={nextRef} variant="primary" size="md" fullWidth onClick={next} className="flex-1">
+            {nextLabel}
           </Button>
         </div>
       </div>

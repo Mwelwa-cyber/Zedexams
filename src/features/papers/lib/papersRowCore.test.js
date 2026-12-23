@@ -113,7 +113,10 @@ test('an exam under way is carried on at the next question, in exam mode', () =>
   // Carry on opens the paper first (owner, 2026-12-20); the quiz link is kept for its quiz card.
   assert.equal(run.href, '/papers/ss18?carryOn=exam')
   assert.equal(run.quizHref, '/papers/ss18/quiz?mode=exam')
-  assert.equal(carryOnLine(run), 'Exam · question 3 of 50')
+  assert.equal(run.answered, 2)
+  // An exam is answered in any order, so it says how many are answered.
+  assert.equal(carryOnLine(run), 'Exam · 2 of 50 answered')
+  assert.equal(carryOnLine({ mode: 'exam', answered: 0, total: null }), 'Exam · 0 answered')
 })
 
 test('an exam whose clock ran out is not offered', () => {

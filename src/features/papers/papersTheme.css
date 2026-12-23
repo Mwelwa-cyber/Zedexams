@@ -12,6 +12,9 @@
  */
 
 .papers-proto {
+  /* The shared loading placeholders, in this page's own colours. */
+  --skeleton-base: #dfe1f7;
+  --skeleton-hi: #f7f8ff;
   --bg: #edeffd;
   --bg-subtle: #eef1ff;
   --card: #ffffff;
@@ -69,6 +72,8 @@
 
 /* Night (prototype `#phone.night`) — same triggers as the learner shell. */
 :is(body.theme-midnight, html[data-theme='night'] body) .papers-proto {
+  --skeleton-base: #333336;
+  --skeleton-hi: #45454a;
   --bg: #1C1C1E;
   --bg-subtle: #3a3a3d;
   --card: #2A2A2C;
