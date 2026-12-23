@@ -45,7 +45,7 @@ export default function RoundGroups({ game, isShut, matched, points, access, voi
           return (
             <button
               key={n} type="button" onClick={() => (locked ? setShut(group) : onPick(n))}
-              className={`zph-group-card is-tint-${n} ${locked ? 'is-shut' : ''} ${shut === group ? 'is-asked' : ''}`} style={{ '--ems': wideOf(sounds.join('')) }}
+              className={`zph-group-card is-tint-${n} ${locked ? 'is-shut' : ''} ${shut === group ? 'is-asked' : ''}`} style={{ '--ems': sounds.reduce((sum, x) => sum + Math.max(wideOf(x), 1.35), 0) }}
               aria-label={`Group ${n}, ${name}${locked ? ', not open yet' : stars === 3 ? ', done' : ''}`}
             >
               <span className="zph-group-top">
