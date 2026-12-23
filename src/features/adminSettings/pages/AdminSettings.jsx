@@ -42,7 +42,6 @@ import {
   Globe,
   Info,
   LayoutDashboard,
-  Plus,
   RotateCcw,
   Search,
   Settings,
@@ -74,7 +73,6 @@ import useControlCenterData from '../lib/useControlCenterData'
 const CATEGORY_ICONS = {
   dashboard: LayoutDashboard,
   settings: Settings,
-  userPlus: Plus,
   users: Users,
   bot: Bot,
   book: BookOpen,

@@ -50,8 +50,8 @@ beforeEach(() => {
   setDocMock.mockClear()
   failReads = 0
   currentDoc = {
-    siteName: 'ZedExams',
-    registrationOpen: false, // legacy boolean only — no registrationMode
+    supportEmail: 'support@zedexams.com',
+    registrationMode: 'closed', // saved before the setting was removed
     maintenanceMode: true,
     updatedByEmail: 'admin@zedexams.com',
     configVersion: 3,
@@ -68,9 +68,10 @@ describe('AdminSettings — Platform Control Center', () => {
     expect(screen.getByText('$1.25')).toBeInTheDocument()
     // Health pill reflects Marshal's verdict.
     expect(screen.getByText('Healthy')).toBeInTheDocument()
-    // Deterministic insights from the loaded doc: maintenance ON + registration closed.
+    // Deterministic insights from the loaded doc: maintenance ON.
     expect(screen.getByText(/Maintenance mode is ON/)).toBeInTheDocument()
-    expect(screen.getByText(/Registration is closed/)).toBeInTheDocument()
+    // Registration was a switch nothing read: gone, whatever is still saved.
+    expect(screen.queryByText(/Registration/)).not.toBeInTheDocument()
     // Audit feed renders the mocked entry.
     expect(screen.getByText(/settings\.update/)).toBeInTheDocument()
   })
@@ -87,25 +88,19 @@ describe('AdminSettings — Platform Control Center', () => {
     expect(await screen.findByText('Maintenance mode')).toBeInTheDocument()
   })
 
-  it('editing a setting raises the save bar and Save writes the denormalized doc', async () => {
+  it('editing a setting raises the save bar and Save writes only that setting', async () => {
     renderPage()
     await screen.findByText('Platform settings')
 
-    // Open the Registration category (rail + mobile chips both render in jsdom).
-    fireEvent.click(screen.getAllByRole('button', { name: /Registration/ })[0])
-    // Legacy registrationOpen:false normalised to "Closed".
-    const closed = await screen.findAllByRole('radio', { name: 'Closed' })
-    expect(closed[0]).toHaveAttribute('aria-checked', 'true')
-
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Open' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /General/ })[0])
+    fireEvent.change(await screen.findByLabelText(/Support email/), { target: { value: 'help@zedexams.com' } })
     expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
     await waitFor(() => expect(setDocMock).toHaveBeenCalledTimes(1))
     const payload = setDocMock.mock.calls[0][1]
-    // registrationMode is the new source of truth; the legacy boolean stays in sync.
-    expect(payload.registrationMode).toBe('open')
-    expect(payload.registrationOpen).toBe(true)
+    expect(payload.supportEmail).toBe('help@zedexams.com')
+    expect(payload).not.toHaveProperty('registrationMode')
     expect(payload.updatedByEmail).toBe('admin@zedexams.com')
     expect(payload.configVersion).toEqual({ __inc: 1 })
     // Untouched settings stay out of the write: another admin may have changed
@@ -131,13 +126,13 @@ describe('AdminSettings — Platform Control Center', () => {
     await screen.findByText('Platform settings')
 
     fireEvent.click(screen.getAllByRole('button', { name: /General/ })[0])
-    const input = await screen.findByLabelText(/Site name/)
-    fireEvent.change(input, { target: { value: 'New name' } })
+    const input = await screen.findByLabelText(/Support email/)
+    fireEvent.change(input, { target: { value: 'new@zedexams.com' } })
     expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Undo/ }))
     await waitFor(() => expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument())
-    expect(screen.getByLabelText(/Site name/)).toHaveValue('ZedExams')
+    expect(screen.getByLabelText(/Support email/)).toHaveValue('support@zedexams.com')
     expect(setDocMock).not.toHaveBeenCalled()
   })
 })

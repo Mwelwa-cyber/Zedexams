@@ -5,12 +5,12 @@
  * Plain-node assertion script — run with `node scripts/test-settings-registry.mjs`
  * or `npm run test:settings-registry`. Throws on the first failed assertion.
  */
+import { readFileSync } from 'node:fs'
 import { SETTINGS_CATEGORIES, SETTINGS_GROUPS } from '../src/features/adminSettings/lib/settingsRegistry.js'
 import {
   allFields,
   buildDefaults,
   buildSavePatch,
-  denormalizeForSave,
   deriveInsights,
   diffKeys,
   exportConfig,
@@ -64,12 +64,33 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
     }
   }
 
-  // Back-compat: every key the OLD settings page wrote must still exist so
-  // saved docs keep round-tripping (registrationOpen is derived, not a field).
-  for (const legacy of ['siteName', 'supportEmail', 'maintenanceMode', 'maintenanceMessage', 'maxExamAttemptsPerDay', 'defaultGrade', 'defaultTheme', 'androidLatestBuild', 'androidApkUrl']) {
-    assert(keys.has(legacy), `legacy settings key "${legacy}" still exists in the registry`)
+  // Every field is read by something, or it is a switch that does nothing. A new
+  // field needs its reader named here; the reader must really use it.
+  const engine = 'src/engines/assessment-engine/flags.js'
+  const READERS = {
+    supportEmail: 'src/features/dashboardV2/pages/HelpSupportPage.jsx',
+    maintenanceMode: 'src/features/platformNotices/components/MaintenanceBanner.jsx',
+    maintenanceMessage: 'src/features/platformNotices/components/MaintenanceBanner.jsx',
+    aiDailyBudgetUsd: 'src/features/adminSettings/lib/settingsCore.js',
+    aiMonthlyBudgetUsd: 'src/features/adminSettings/lib/settingsCore.js',
+    aiCostAlertsEnabled: 'src/features/adminSettings/lib/settingsCore.js',
+    androidLatestBuild: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
+    androidApkUrl: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
+    androidUpdateMessage: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
+    'featureFlags.universalDrafts': 'src/hooks/draft/useStudioInputDraft.js',
+    'featureFlags.assessmentEngine.pastPaperQuiz': engine,
+    'featureFlags.assessmentEngine.quiz': engine,
+    'featureFlags.assessmentEngine.game': engine,
+    'featureFlags.assessmentEngine.rolloutPercent': engine,
+    'featureFlags.assessmentEngine.rolloutUids': engine,
   }
-  assert(keys.has('featureFlags.universalDrafts'), 'universalDrafts flag is registered (consumed by useStudioInputDraft)')
+  for (const key of keys) {
+    assert(READERS[key], `"${key}" has a reader named in this test: a switch nothing reads must not be shown`)
+    const text = readFileSync(new URL(`../${READERS[key]}`, import.meta.url), 'utf8')
+    assert(text.includes(key.split('.').at(-1)), `${READERS[key]} reads "${key}"`)
+  }
+  for (const key of Object.keys(READERS)) assert(keys.has(key), `"${key}" is still a setting`)
+  assert(allFields().every((f) => !/nothing uses it|no longer used/i.test(f.help)), 'no field says it does nothing')
 }
 
 // ── path helpers ───────────────────────────────────────────────────────
@@ -91,36 +112,23 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
 
 {
   const defaults = buildDefaults()
-  assert(defaults.siteName === 'ZedExams', 'defaults carry siteName')
+  assert(defaults.supportEmail === 'support@zedexams.com', 'defaults carry supportEmail')
   assert(defaults.featureFlags.universalDrafts === true, 'defaults nest dotted keys')
-  assert(defaults.registrationMode === 'open', 'registration defaults to open')
 
-  // legacy doc: only registrationOpen boolean
-  const legacyClosed = normalizeSettings({ registrationOpen: false, siteName: 'Custom' })
-  assert(legacyClosed.registrationMode === 'closed', 'registrationOpen:false maps to closed')
-  assert(legacyClosed.siteName === 'Custom', 'stored values override defaults')
-  const legacyOpen = normalizeSettings({ registrationOpen: true })
-  assert(legacyOpen.registrationMode === 'open', 'registrationOpen:true maps to open')
-  const explicit = normalizeSettings({ registrationOpen: true, registrationMode: 'invite' })
-  assert(explicit.registrationMode === 'invite', 'explicit registrationMode wins over the legacy boolean')
-
-  // save keeps the legacy boolean in sync
-  assert(denormalizeForSave({ registrationMode: 'open' }).registrationOpen === true, 'open writes registrationOpen:true')
-  assert(denormalizeForSave({ registrationMode: 'invite' }).registrationOpen === false, 'invite writes registrationOpen:false')
-  assert(denormalizeForSave({ registrationMode: 'closed' }).registrationOpen === false, 'closed writes registrationOpen:false')
+  const stored = normalizeSettings({ supportEmail: 'help@example.com', registrationMode: 'closed' })
+  assert(stored.supportEmail === 'help@example.com', 'stored values override defaults')
+  assert(stored.registrationMode === undefined, 'a saved value for a removed setting is ignored')
 }
 
 // ── a save writes only what changed ────────────────────────────────────
 
 {
-  const base = normalizeSettings({ siteName: 'ZedExams', maintenanceMode: false, featureFlags: { universalDrafts: true } })
+  const base = normalizeSettings({ supportEmail: 'a@example.com', maintenanceMode: false, featureFlags: { universalDrafts: true } })
   assert(Object.keys(buildSavePatch(base, base)).length === 0, 'nothing changed writes nothing')
-  const named = buildSavePatch(base, setPath(base, 'siteName', 'New name'))
-  assert(JSON.stringify(named) === JSON.stringify({ siteName: 'New name' }), 'a changed name writes the name alone, not maintenance mode or the flags')
+  const named = buildSavePatch(base, setPath(base, 'supportEmail', 'new@example.com'))
+  assert(JSON.stringify(named) === JSON.stringify({ supportEmail: 'new@example.com' }), 'a changed email writes the email alone, not maintenance mode or the flags')
   const flag = buildSavePatch(base, setPath(base, 'featureFlags.universalDrafts', false))
   assert(JSON.stringify(flag) === JSON.stringify({ featureFlags: { universalDrafts: false } }), 'a changed flag writes that flag alone')
-  const mode = buildSavePatch(base, setPath(base, 'registrationMode', 'invite'))
-  assert(mode.registrationMode === 'invite' && mode.registrationOpen === false && Object.keys(mode).length === 2, 'registrationMode carries the legacy boolean')
 }
 
 // ── diffing ────────────────────────────────────────────────────────────
@@ -128,11 +136,11 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
 {
   const base = buildDefaults()
   assert(diffKeys(base, base).length === 0, 'identical settings diff to nothing')
-  const edited = setPath(setPath(base, 'siteName', 'New name'), 'featureFlags.universalDrafts', false)
+  const edited = setPath(setPath(base, 'supportEmail', 'new@example.com'), 'featureFlags.universalDrafts', false)
   const diff = diffKeys(base, edited)
-  assert(diff.includes('siteName') && diff.includes('featureFlags.universalDrafts') && diff.length === 2, 'diffKeys finds exactly the changed keys')
+  assert(diff.includes('supportEmail') && diff.includes('featureFlags.universalDrafts') && diff.length === 2, 'diffKeys finds exactly the changed keys')
   // number fields round-trip through string inputs
-  assert(diffKeys(base, setPath(base, 'maxExamAttemptsPerDay', '3')).length === 0, 'string/number equivalence does not count as a change')
+  assert(diffKeys(base, setPath(base, 'aiDailyBudgetUsd', '0')).length === 0, 'string/number equivalence does not count as a change')
 }
 
 // ── search ─────────────────────────────────────────────────────────────
@@ -156,17 +164,17 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
 // ── import / export ────────────────────────────────────────────────────
 
 {
-  const form = setPath(buildDefaults(), 'siteName', 'Exported name')
+  const form = setPath(buildDefaults(), 'supportEmail', 'out@example.com')
   const payload = exportConfig(form, { exportedAt: '2026-07-08T00:00:00Z', exportedBy: 'admin@zedexams.com' })
   assert(payload.kind === 'zedexams-platform-config', 'export is tagged')
-  assert(payload.values.siteName === 'Exported name', 'export carries values')
+  assert(payload.values.supportEmail === 'out@example.com', 'export carries values')
   assert(payload.values.featureFlags.universalDrafts === true, 'export nests dotted keys')
 
   const fresh = buildDefaults()
   const imported = validateImport(payload, fresh)
   assert(imported.errors.length === 0, 'exported config re-imports cleanly')
-  assert(imported.values.siteName === 'Exported name', 'import applies values')
-  assert(imported.applied.includes('siteName'), 'import reports applied keys')
+  assert(imported.values.supportEmail === 'out@example.com', 'import applies values')
+  assert(imported.applied.includes('supportEmail'), 'import reports applied keys')
 
   const bad = validateImport({ values: { maintenanceMode: 'yes', unknownKey: 1 } , kind: 'zedexams-platform-config' }, fresh)
   assert(bad.errors.some((e) => e.includes('maintenanceMode')), 'wrong types are rejected per-field')
@@ -187,9 +195,6 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
 
   const maint = deriveInsights({ ...buildDefaults(), maintenanceMode: true }, {})
   assert(maint.some((i) => i.id === 'maintenance' && i.tone === 'alert'), 'maintenance mode raises an alert')
-
-  const closed = deriveInsights({ ...buildDefaults(), registrationMode: 'closed' }, {})
-  assert(closed.some((i) => i.id === 'registration'), 'closed registration raises a warning')
 
   const budget = deriveInsights(
     { ...buildDefaults(), aiDailyBudgetUsd: 10, aiCostAlertsEnabled: true },

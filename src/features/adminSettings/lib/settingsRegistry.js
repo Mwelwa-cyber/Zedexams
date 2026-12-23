@@ -16,7 +16,7 @@
  *     hub that configures the platform and routes to them.
  *
  * Field shape:
- *   key      — path in the settings/global doc ('siteName' or dotted
+ *   key      — path in the settings/global doc ('supportEmail' or dotted
  *              'featureFlags.universalDrafts')
  *   type     — text | email | url | number | textarea | toggle | select | segmented
  *   default  — value used when the doc has no entry (also Reset target)
@@ -25,16 +25,11 @@
  *   danger   — renders with warning styling (platform-wide blast radius)
  */
 
-import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation.js'
-
-// Derived from the canonical model — see FEATURE_GRADE_RESTRICTIONS.
-const GRADE_OPTIONS = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
-const THEME_OPTIONS = ['oatmeal', 'sky', 'solar', 'midnight']
-
-// For a field that is saved but that no screen or function reads. An admin must
-// be told, or closing registration here reads as registration being closed.
-// Replace it with real help when something starts reading the field.
-const NOT_USED = 'Saved, but nothing uses it yet, so changing it has no effect.'
+// Every field here must be READ by something, and test:settings-registry names
+// the reader of each. A switch that changes nothing misleads an admin: "Closed"
+// registration once sat here while anyone could still sign up. Eighteen such
+// fields were removed on 2026-12-23 (owner's decision). Values already saved for
+// them stay in settings/global and are never read.
 
 export const SETTINGS_GROUPS = [
   { id: 'platform', label: 'Platform' },
@@ -62,81 +57,15 @@ export const SETTINGS_CATEGORIES = [
     group: 'platform',
     label: 'General',
     icon: 'settings',
-    blurb: 'Identity, contact details and locale for the whole platform.',
-    keywords: ['site', 'branding', 'company', 'locale', 'timezone', 'currency', 'language'],
+    blurb: 'Where users are pointed for help.',
+    keywords: ['contact', 'support', 'help'],
     sections: [
       {
-        id: 'identity',
-        title: 'Platform identity',
-        description: 'Saved for later. Nothing shows these yet.',
-        fields: [
-          { key: 'siteName', label: 'Site name', type: 'text', default: 'ZedExams', help: NOT_USED, keywords: ['brand', 'title'] },
-          { key: 'siteUrl', label: 'Website URL', type: 'url', default: 'https://zedexams.com', help: NOT_USED, keywords: ['domain', 'origin'] },
-          { key: 'companyName', label: 'Company name', type: 'text', default: 'ZedExams', help: NOT_USED, keywords: ['legal', 'invoice'] },
-          { key: 'companyAddress', label: 'Company address', type: 'text', default: 'Lusaka, Zambia', help: NOT_USED, keywords: ['location'] },
-        ],
-      },
-      {
         id: 'support',
-        title: 'Support contacts',
+        title: 'Support contact',
         description: 'Where users are pointed when something goes wrong.',
         fields: [
           { key: 'supportEmail', label: 'Support email', type: 'email', default: 'support@zedexams.com', help: 'Shown on the teacher Help page and in learner Settings › Help.', keywords: ['contact', 'help'] },
-          { key: 'supportPhone', label: 'Support phone', type: 'text', default: '', help: NOT_USED, keywords: ['contact', 'whatsapp', 'phone'] },
-        ],
-      },
-      {
-        id: 'locale',
-        title: 'Locale & academic year',
-        description: 'Saved for later. Nothing reads these yet.',
-        fields: [
-          { key: 'timezone', label: 'Timezone', type: 'select', default: 'Africa/Lusaka', options: ['Africa/Lusaka', 'Africa/Harare', 'Africa/Johannesburg', 'UTC'], help: NOT_USED, keywords: ['time', 'clock', 'region'] },
-          { key: 'currency', label: 'Currency', type: 'select', default: 'ZMW', options: ['ZMW', 'USD'], help: NOT_USED, keywords: ['money', 'kwacha', 'pricing'] },
-          { key: 'academicYear', label: 'Academic year', type: 'text', default: '', help: NOT_USED, keywords: ['calendar', 'term', 'school year'] },
-          { key: 'defaultLanguage', label: 'Default language', type: 'select', default: 'en', options: [{ value: 'en', label: 'English' }], help: NOT_USED, keywords: ['locale', 'english'] },
-          { key: 'defaultTheme', label: 'Default theme', type: 'select', default: 'oatmeal', options: THEME_OPTIONS, help: NOT_USED, keywords: ['appearance', 'color', 'skin'] },
-        ],
-      },
-    ],
-    links: [],
-  },
-  {
-    id: 'registration',
-    group: 'platform',
-    label: 'Registration',
-    icon: 'userPlus',
-    blurb: 'Who can create an account, and what a new account starts with.',
-    keywords: ['signup', 'sign up', 'register', 'accounts', 'onboarding', 'invite'],
-    sections: [
-      {
-        id: 'access',
-        title: 'Registration access',
-        description: 'Not connected to sign-up yet. These are saved, but they do not stop anyone from creating an account.',
-        fields: [
-          {
-            key: 'registrationMode',
-            label: 'Registration status',
-            type: 'segmented',
-            default: 'open',
-            options: [
-              { value: 'open', label: 'Open', tone: 'good' },
-              { value: 'invite', label: 'Invite only', tone: 'warn' },
-              { value: 'closed', label: 'Closed', tone: 'danger' },
-            ],
-            help: `${NOT_USED} Anyone can still sign up, whichever one is chosen.`,
-            keywords: ['open', 'closed', 'invite', 'signups'],
-          },
-          { key: 'allowTeacherRegistration', label: 'Allow teacher registration', type: 'toggle', default: true, help: `${NOT_USED} Teachers can still sign up when this is off.`, keywords: ['teachers', 'signup'] },
-          { key: 'allowLearnerRegistration', label: 'Allow learner registration', type: 'toggle', default: true, help: `${NOT_USED} Learners can still sign up when this is off.`, keywords: ['learners', 'students', 'signup'] },
-          { key: 'requireEmailVerification', label: 'Require email verification', type: 'toggle', default: false, help: `${NOT_USED} The email check every new account gets does not depend on it.`, keywords: ['verify', 'email'] },
-        ],
-      },
-      {
-        id: 'newAccounts',
-        title: 'New-account defaults',
-        fields: [
-          { key: 'defaultRole', label: 'Default role', type: 'segmented', default: 'learner', options: [{ value: 'learner', label: 'Learner' }, { value: 'teacher', label: 'Teacher' }], help: NOT_USED, keywords: ['role'] },
-          { key: 'defaultGrade', label: 'Default grade', type: 'select', default: '7', options: GRADE_OPTIONS, help: NOT_USED, keywords: ['grade', 'class'] },
         ],
       },
     ],
@@ -147,17 +76,9 @@ export const SETTINGS_CATEGORIES = [
     group: 'platform',
     label: 'User management',
     icon: 'users',
-    blurb: 'Account limits and the dedicated user-administration surfaces.',
-    keywords: ['learners', 'teachers', 'admins', 'accounts', 'roles', 'limits', 'ban', 'suspend'],
-    sections: [
-      {
-        id: 'limits',
-        title: 'Usage limits',
-        fields: [
-          { key: 'maxExamAttemptsPerDay', label: 'Max exam attempts per day', type: 'number', default: 3, min: 0, max: 20, help: NOT_USED, keywords: ['attempts', 'exams', 'quota'] },
-        ],
-      },
-    ],
+    blurb: 'Where accounts are managed.',
+    keywords: ['learners', 'teachers', 'admins', 'accounts', 'roles', 'ban', 'suspend'],
+    sections: [],
     links: [
       { label: 'All users', to: '/admin/users', description: 'Search, suspend, delete and change roles.' },
       { label: 'Learners', to: '/admin/learners', description: 'Learner profiles, results and subscriptions.' },
@@ -324,7 +245,6 @@ export const SETTINGS_CATEGORIES = [
         description: 'Live switches read by every connected client via settings/global.',
         fields: [
           { key: 'featureFlags.universalDrafts', label: 'Universal studio drafts', type: 'toggle', default: true, help: 'Auto-saves teacher studio inputs as drafts. Turning this off disables draft restore everywhere.', keywords: ['drafts', 'autosave', 'studios'] },
-          { key: 'featureFlags.worksheetStudioEnabled', label: 'Worksheet Studio', type: 'toggle', default: false, help: 'No longer used. Worksheets were taken off the teacher tools in December 2026, so this switch no longer brings Worksheet Studio back; that is now a code change in src/config/studioAvailability.js. Saved worksheets stay readable and exportable.', keywords: ['worksheet', 'studio', 'withdrawn', 'launch', 'diagram library'] },
         ],
       },
       {
