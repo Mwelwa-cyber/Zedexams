@@ -40,6 +40,7 @@ export default function AlphabetRun({ onLeave }) {
   const live = useRef(state)
   const drag = useRef(null)
   const slid = useRef(false)
+  const pressed = useRef(0)
 
   const put = useCallback((next) => { live.current = next; setState(next) }, [])
   // Only ever the letter's sound. Its name is not taught here.
@@ -110,7 +111,9 @@ export default function AlphabetRun({ onLeave }) {
     // Once it is at the end, the rest of this slide is over.
     for (const p of pathOf(e)) if (drag.current) slide(spotIn(p, line, up).x)
   }
-  const lift = () => {
+  // A small child presses for long, and a browser makes no click of that: the finger coming up is the tap.
+  const lift = (e) => {
+    if (e.type === 'pointerup' && drag.current && !drag.current.moved) { tap(e); pressed.current = Date.now() }
     drag.current = null
     if (live.current.held) put({ ...live.current, held: false })
     setTimeout(() => { slid.current = false }, 0)
@@ -179,7 +182,7 @@ export default function AlphabetRun({ onLeave }) {
             className={`zph-card zph-letter-card ${done ? 'is-done' : ''} ${held ? 'is-held' : ''}`}
             role="slider" tabIndex={0} aria-label={`Slide under ${soundLabel(now.letter, now.sounds[n].kind)}`}
             aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(p * 10) / 10}
-            onClick={tap}
+            onClick={(e) => { if (Date.now() - pressed.current > 800) tap(e) }}
             onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onKeyDown={key}
           >
             <div className="zph-letter-pics" aria-hidden="true">
