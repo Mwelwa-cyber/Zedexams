@@ -171,7 +171,9 @@ function cutOff() {
     if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock, .zph-far-birds, .zph-scenery, .zph-door-pic, .zph-pal, .zph-door-land, .zph-way-sky')) continue
     if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
   }
-  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask')) {
+  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask, .zph .zph-door-name')) {
+    // A door's picture flies through it and a friend's legs swing out of its box, on purpose. The door's name is measured by itself.
+    if (el.matches('.zph-door, .zph-pal')) continue
     if (el.closest('.zph-flock')) { if (el.querySelector('.zph-bird-says').offsetWidth > el.clientWidth) out.push(`${name(el)}: its letters are wider than the bird`); continue }
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth) out.push(`${name(el)} spills ${el.scrollWidth - el.clientWidth}px sideways`)
     if (el.scrollHeight > el.clientHeight + 6 && el.clientHeight && !el.querySelector('.zph-reading') && !el.classList.contains('zph-reading')) out.push(`${name(el)} spills ${el.scrollHeight - el.clientHeight}px down`)
@@ -622,6 +624,9 @@ async function run(size, part, browser, base) {
   const page = await browser.newPage()
   page.on('pageerror', (err) => problems.push(`error on the page: ${err.message}`))
   await page.setViewport({ width: size.width, height: size.height, deviceScaleFactor: 1, isMobile: size.touch, hasTouch: size.touch })
+  // The lessons and the teacher's pages are laid out the same with motion turned off, and 21 windows that keep
+  // redrawing a nudging arrow take the runner past its time limit. The front page, the games and the stories keep theirs.
+  if (part !== 'screens') await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   // A machine with no mouse plugged in, like a CI runner, may say it has none: a computer always has one here.
   if (!size.touch) {
     await page.evaluateOnNewDocument(() => {

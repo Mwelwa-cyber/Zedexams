@@ -122,10 +122,9 @@
 .zph .is-big > .zph-door-side h1 { margin-top: calc(var(--z) * 16); font-size: calc(var(--z) * 38); }
 .zph .zph-door-side .zph-note { min-height: 32px; color: inherit; }
 .zph .is-big > .zph-door-side .zph-note { min-height: 40px; font-size: 16px; }
-/* The sides leave room for an arm or a leg that swings. */
-.zph .zph-pal { --pal: calc(var(--z) * 84); display: block; margin: 0 -9px; padding: 0 9px; width: calc(var(--z) * 112 + 18px); height: var(--pal); background: none; }
+.zph .zph-pal { --pal: calc(var(--z) * 84); display: block; width: calc(var(--z) * 112); height: var(--pal); background: none; }
 .zph .is-write .zph-pal { --pal: calc(var(--z) * 106); }
-.zph .is-big .zph-pal { --pal: calc(var(--z) * 190); width: calc(var(--z) * 250 + 18px); }
+.zph .is-big .zph-pal { --pal: calc(var(--z) * 190); width: calc(var(--z) * 250); }
 .zph .zph-pal-pic { position: relative; display: block; width: 100%; height: 100%; }
 .zph .zph-pal-pic svg { display: block; width: 92%; height: 92%; margin: 4% auto 0; overflow: visible; }
 .zph .zph-pal-pic .zph-puppet { width: min(94%, calc(var(--pal) * .92 * var(--ratio))); margin: 0 auto; }
