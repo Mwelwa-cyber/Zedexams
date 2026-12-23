@@ -10,8 +10,7 @@
  * "t" as "tee" and "s" as "ess", which teaches the wrong thing.
  *
  * The alphabet's sounds (2026-12) are the owner's own pick, sound by sound,
- * from two made voices. `sound:r` has no line on purpose: the owner is
- * recording that one, so r stays silent until the file comes. Where two
+ * from two made voices; r is the owner's own recording. Where two
  * letters share a sound they share its file (k and hard c, soft c and s,
  * soft g and j, the o in monkey and short u, the y in fly and long i).
  */
@@ -31,6 +30,7 @@ export const RECORDINGS = Object.freeze({
   'sound:d': at('d'),
   'sound:g:hard': at('g'),
   'sound:e:short': at('e'),
+  'sound:r': at('r'),
   'sound:h': at('h'),
   'sound:b': at('b'),
   'sound:u:short': at('u'),

@@ -739,7 +739,7 @@ and 2: read each sentence, see the picture, then find each missing last word.
 - **Sounds, never letter names.** `lib/recordings.js` maps a sound's slot to its
   file in `public/sounds/zedphonics/`. The alphabet's sounds are in (2026-12, the
   owner's pick clip by clip from two made voices; `hooray.mp3` is there for the
-  games, not played yet); r is left out until the owner's own recording comes, and
+  games, not played yet); r is the owner's own recording, and
   every later sound is still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.

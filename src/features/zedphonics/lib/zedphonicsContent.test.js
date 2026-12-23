@@ -422,9 +422,9 @@ for (const [slot, url] of Object.entries(RECORDINGS)) {
 }
 assert.equal(recordingFor('sound:not-there'), null)
 for (const [name, url] of Object.entries(CHEERS)) assert.ok(existsSync(join(PUBLIC, url)), `${name}: no file at ${url}`)
-// The alphabet: every sound of every letter has its recording, except r, which the owner is recording.
+// The alphabet: every sound of every letter has its recording.
 const alphabetSlots = ALPHABET.flatMap(({ letter, sounds }) => sounds.map(({ kind }) => soundSlot(letter, kind)))
-assert.deepEqual(alphabetSlots.filter((slot) => !recordingFor(slot)), ['sound:r'])
+assert.deepEqual(alphabetSlots.filter((slot) => !recordingFor(slot)), [])
 assert.equal(recordingFor('sound:k'), recordingFor('sound:c:hard'))
 assert.equal(recordingFor('sound:c:soft'), recordingFor('sound:s'))
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
