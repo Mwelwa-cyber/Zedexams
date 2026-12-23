@@ -566,6 +566,7 @@
   border-radius: 14px; padding: 10px 14px;
   font-size: 14px; font-weight: 700; line-height: 1.4;
 }
+.lhx-saved-note { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
 .lhx-pill-count {
   position: absolute; top: -3px; right: -3px;
   min-width: 17px; height: 17px; padding: 0 4px;

@@ -1347,6 +1347,15 @@ nothing known it returns null and no card is drawn. It is built in
 by `sections/HolidayRevisionCard.jsx` above My subjects. Weak topics come from all
 of the learner's quiz results, not only the closed term's.
 
+**Home and Past papers open from the saved copy (2026-12-23).** Home passes
+`savedFirst` to `useLearnerDashboard`: it draws from Firestore's on-device cache
+while the live reads are out, then replaces it. A cached query returns whatever
+happens to be on the phone (one opened note is not the grade's notes), so the
+cache is trusted only against the marker the last full load left, per account
+and grade (`lib/savedHomeCore.js`, `test:saved-home`). Today's exams and locks
+never come from it. `/papers` keeps the lightweight index list in localStorage
+(`utils/pastPapers.js`). `SavedCopyNote` says when a page is the saved copy.
+
 **Home is the Z-Study Home (2026-12), built from the owner's Z-Study mockup.**
 `LearnerHomePage` renders, in order: the greeting card inside the banner
 (`sections/ZStudyGreeting.jsx` — "Good evening, {name}" on the Lusaka clock,

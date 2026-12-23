@@ -44,8 +44,9 @@
  * between Grade 7 and Grade 12; a learner sees their own grade
  * (`resolveArchiveGrade`). `?grade=` and `?year=` deep links still work.
  *
- * Data: live Firestore (`loadPublishedPapers`) is the source of truth, seeded
- * from a per-tab cache for an instant paint. If the read fails, or comes back
+ * Data: live Firestore (`loadPublishedPapersWithSource`) is the source of truth,
+ * seeded from the list saved on this phone for an instant paint, which a quiet
+ * line names while the latest is still on its way or cannot be fetched. If the read fails, or comes back
  * empty, the page says the papers could not be loaded and offers Try again.
  * Empty counts as a failure because Firestore, with no connection, answers a
  * list query from its on-device cache: an empty list, not an error. A list
@@ -63,7 +64,7 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
   PAPER_GRADES,
   getCachedPublishedPapers,
-  loadPublishedPapers,
+  loadPublishedPapersWithSource,
 } from '../../../utils/pastPapers'
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
 import { deriveYears, filterPapers, resolveArchiveGrade } from '../lib/paperNav'
@@ -72,13 +73,14 @@ import {
 } from '../lib/papersListCore'
 import { paperRowName } from '../lib/papersRowCore'
 import { carryOnLine, carryOnRun, carryOnRuns } from '../lib/carryOnCore'
-import { COMPUTER_QUERY, carryOnSubline, paperCard, yearHeading, yearPapers } from '../lib/papersLooksCore'
+import { CARD_KIND, COMPUTER_QUERY, carryOnSubline, paperCard, yearHeading, yearPapers } from '../lib/papersLooksCore'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
 import { subjectMeta } from '../lib/paperVisuals'
 import '../papersTheme.css'
 import '../zStudyPapers.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
+import SavedCopyNote from '../../../shared/components/SavedCopyNote'
 import Skeleton from '../../../shared/components/Skeleton'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY, RECENT_PAPERS_KEY } from '../lib/paperStorageKeys'
@@ -263,6 +265,8 @@ export default function PastPapersHub() {
   // The list could not be read and there is nothing to show in its place.
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
+  // 'updating' or 'kept' while the list on screen is the saved one (SavedCopyNote).
+  const [saved, setSaved] = useState(() => (cachedOnMount ? 'updating' : null))
 
   const { grade: resolvedGrade, showGradeToggle } = resolveArchiveGrade({
     urlGrade: searchParams.get('grade'),
@@ -304,17 +308,21 @@ export default function PastPapersHub() {
     const hadCache = Boolean(getCachedPublishedPapers())
     if (!hadCache) setLoading(true)
     setLoadFailed(false)
+    setSaved(hadCache ? 'updating' : null)
     whenAppCheckReady()
-      .then(() => loadPublishedPapers())
-      .then((rows) => {
+      .then(() => loadPublishedPapersWithSource())
+      .then(({ papers: rows, fromCache }) => {
         if (cancelled) return
         const visible = rows.filter((p) => PAPER_GRADES.includes(String(p.grade)))
         if (visible.length) setLoaded(visible)
         else if (!hadCache) setLoadFailed(true)
+        setSaved(fromCache || (hadCache && !visible.length) ? 'kept' : null)
       })
       .catch((err) => {
         console.warn('[PastPapersHub] list failed', err)
-        if (!cancelled && !hadCache) setLoadFailed(true)
+        if (cancelled) return
+        if (hadCache) setSaved('kept')
+        else setLoadFailed(true)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -323,12 +331,13 @@ export default function PastPapersHub() {
   }, [loadAttempt])
 
   // Try again without a tap when the device reports its connection is back.
+  const wantsRetry = loadFailed || saved === 'kept'
   useEffect(() => {
-    if (!loadFailed) return undefined
+    if (!wantsRetry) return undefined
     const retry = () => setLoadAttempt((n) => n + 1)
     window.addEventListener('online', retry)
     return () => window.removeEventListener('online', retry)
-  }, [loadFailed])
+  }, [wantsRetry])
 
   // The learner's own record on each paper, for each card ("Best 68%",
   // "Question 12 of 50"): three reads of the learner's own lists, made once
@@ -395,7 +404,13 @@ export default function PastPapersHub() {
   const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
   const carryOn = useMemo(() => carryOnRun(record, gradePapers), [record, gradePapers])
   const runs = useMemo(() => carryOnRuns(record, gradePapers), [record, gradePapers])
-  const cardsFor = (g) => yearPapers(g).map((e) => paperCard(e, { best: mine?.best, runs }))
+  // A saved list can be on screen before the learner's own record has loaded.
+  // Until it has, no card claims "Not started".
+  const recordPending = Boolean(uid) && !record
+  const cardsFor = (g) => yearPapers(g).map((e) => {
+    const c = paperCard(e, { best: mine?.best, runs })
+    return recordPending && c.kind === CARD_KIND.NEW ? { ...c, text: '' } : c
+  })
   const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
   const showAll = () => {
@@ -559,6 +574,7 @@ export default function PastPapersHub() {
           </div>
         ) : (
           <>
+            <SavedCopyNote state={saved} />
             <p className="zs-pp-count" role="status">{countLine(shown.length, grade)}</p>
             {groups.length === 0 ? (
               <div className="zs-pp-empty">

@@ -723,6 +723,14 @@ describe('LearnerHomePage', () => {
     expect(screen.getByText('NOTIFICATIONS ROUTE')).toBeInTheDocument()
   })
 
+  it('says when Home is the saved copy, and makes no streak promise from it', () => {
+    mockDashboard.data = { ...mockDashboard.data, streak: 3, streakAtRisk: true }
+    mockDashboard.saved = 'kept'
+    renderHome()
+    expect(screen.getByText(/Showing your saved copy/)).toBeInTheDocument()
+    expect(screen.queryByTestId('streak-save-note')).not.toBeInTheDocument()
+  })
+
   it('shows a retryable error state when the dashboard load fails', () => {
     mockDashboard.error = new Error('boom')
     mockDashboard.data = null
