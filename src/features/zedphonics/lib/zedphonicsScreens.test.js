@@ -5,6 +5,7 @@
  * Run: npm run test:zedphonics-screens
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { PICTURE_GAME } from './pictureGame.js'
 import { cheerFor, choose, goOn, helped, optionsAt, roundOf, startRound } from './roundCore.js'
 import { underStrip } from './stripFit.js'
@@ -441,5 +442,10 @@ assert.deepEqual(readStories('one'), [])
 markStory('one', 'ted')
 assert.deepEqual(markStory('one', 'sam'), ['sam', 'ted'])
 assert.deepEqual([markStory('one', 'sam'), markStory('one', 'nobody'), readStories('two')], [['sam', 'ted'], ['sam', 'ted'], []])
+
+// One class, one job: a name used for two things has twice moved the lesson pages by accident.
+const blocks = readFileSync(new URL('../zedphonics.css', import.meta.url), 'utf8').match(/^\.zph \.zph-[a-z-]+ \{/gm)
+assert.ok(blocks.length > 50)
+assert.deepEqual(blocks.filter((b, i) => blocks.indexOf(b) !== i), [])
 
 console.log('zedphonics screens: all assertions passed')

@@ -345,16 +345,16 @@ async function playWords(page, size, { open, look, press, has }) {
       const tap = (name) => page.evaluate((file) => [...document.querySelectorAll('.zph-match-pics button')].find((b) => b.querySelector('img').src.endsWith(`/${file}.webp`)).click(), name)
       if (at === 1) {
         await tap(opts[1])
-        await look('pictures-near')
+        await look('pictures-near', 600)
         await tap(opts[2])
         await settle(60)
         if (!(await has('.zph-match-pics .is-lit'))) problems.push('pictures: two misses do not show the right one')
-        await look('pictures-shown')
+        await look('pictures-shown', 600)
       }
       await tap(opts[0])
       await settle(60)
       if (!(await has('.zph-match-pics .is-right'))) problems.push(`pictures: the picture of ${text} is not right`)
-      if (at === 0) await look('pictures-right', 900)
+      if (at === 0) await look('pictures-right', 1000)
     }
   }
   await open('/admin/zedphonics/words')
@@ -368,11 +368,11 @@ async function playWords(page, size, { open, look, press, has }) {
   // The last group: ship, its first letter dragged into the box, the others tapped.
   const spot = (label) => page.evaluate((want) => { const r = document.querySelector(`[aria-label="${want}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, label)
   await press('Letter p')
-  await look('words-near')
+  await look('words-near', 600)
   await drag(page, size, await spot('Letter sh'), await spot('Box 1, empty'))
   await page.waitForSelector('[aria-label="Box 1: sh"]', { timeout: 3000 }).catch(() => problems.push('words: a letter dragged over the box does not go in'))
   await press('Letter i')
-  await look('words-two')
+  await look('words-two', 600)
   await press('Letter p')
   await look('words-sung', 700)
   await page.waitForSelector('.zph-word-built .zph-pic', { timeout: 5000 }).catch(() => problems.push('words: no picture after the word was built'))
