@@ -795,6 +795,10 @@ story, then find each missing last word.
   day, last time's misses first; right first time earns a star, one a day, and
   three stars is known. The groups, and the mark under each sound, are in
   `lib/everydayWords.js`; group 1 (is they and she on) is the owner's.
+- **The alphabet gives the child a turn.** The sound plays, a voice says "Your
+  turn!" and a mouth moves for three seconds, then the sound plays again
+  (`AlphabetRun.jsx`). "Quiet" is the same letters with no sound until the child
+  taps. Nothing listens to the child and nothing waits for them.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.

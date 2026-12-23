@@ -85,6 +85,8 @@ export default function SlideStep({ word, fast, voice, children }) {
     voice.sound(parts[i].slot)
     later(700, () => setLit(-1))
   }
+  // At the end the animal can be dragged back, or tapped to run home and be slid once more.
+  const home = () => { if (live.current.done && !slid.current) { hush(); put(freshSlide()) } }
   const again = () => {
     hush()
     put(freshSlide())
@@ -137,7 +139,7 @@ export default function SlideStep({ word, fast, voice, children }) {
               <span className="zph-track" aria-hidden="true">
                 <span className="zph-fill" style={{ width: pct(i) }} />
                 {here === i && (
-                  <span className="zph-runner" style={{ left: pct(i), marginLeft: pull }}>
+                  <span className={`zph-runner ${done ? 'is-home' : ''}`} style={{ left: pct(i), marginLeft: pull }} onClick={home}>
                     <img
                       className={`zph-animal ${fast ? 'is-hare' : 'is-tortoise'} ${begun ? '' : 'is-nudging'}`}
                       src={pictureUrl(fast ? 'hare' : 'tortoise')} alt="" draggable="false"

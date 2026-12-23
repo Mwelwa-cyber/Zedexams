@@ -29,6 +29,6 @@ export const StarIcon = ({ size = 30, empty = false }) => (
 export const SpeakerIcon = (p) => (
   <Line width={2.2} {...p}>
     <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" />
-    <path d="M15.5 9a4 4 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" />
+    <path className="zph-wave" d="M15.5 9a4 4 0 0 1 0 6" /><path className="zph-wave" d="M18.3 6.5a8 8 0 0 1 0 11" />
   </Line>
 )

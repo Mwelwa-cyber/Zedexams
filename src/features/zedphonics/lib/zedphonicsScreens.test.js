@@ -13,7 +13,7 @@ import { RUDE, WORD_GAME, askSound, built, glowing, nextBuild, placeTile, startB
 import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
-import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './alphabetCore.js'
+import { ALL_LETTERS, openLetter, openSound, slideHome, slideLetter, soundDone } from './alphabetCore.js'
 import { ALPHABET, PICTURES, STAGES, lessonFor } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
@@ -171,6 +171,7 @@ a = slideLetter(a, 1)
 assert.equal(a.p, 0.35, 'a tap at the end only moves a little')
 a = slideLetter(slideLetter(a, 0.7), 0.97)
 assert.deepEqual([soundDone(a), a.p], [true, 1])
+assert.deepEqual([slideLetter(a, 0.3).p, soundDone(slideLetter(a, 0.3)), slideHome(a).p, soundDone(slideHome(a))], [0.3, true, 0, true], 'the arrow slides back, and the sound stays done')
 a = openSound(a, 1)
 assert.deepEqual([a.p, soundDone(a)], [0, false], 'the second sound starts afresh')
 assert.equal(openSound(a, 0).p, 1, 'the first stays done')

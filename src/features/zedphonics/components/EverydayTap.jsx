@@ -61,7 +61,7 @@ export default function EverydayTap({ words, day, voice, onDone, onLeave }) {
         ))}
       </div>
       <div className="zph-rail">
-        <button type="button" className="zph-big-say" aria-label="Hear the word" onClick={() => say(word, slot)}><SpeakerIcon size={38} /></button>
+        <button type="button" className="zph-big-say" aria-label="Hear the word" onClick={() => say(word, slot)}><SpeakerIcon size={28} /></button>
         {silent && <p className="zph-ask">Grown-up, say: <b className="zph-reading">{word}</b></p>}
         <p className="zph-note zph-day-note" role="status">{note}</p>
         <SoftButton onClick={() => tap(-1)}>I don&rsquo;t know yet</SoftButton>
