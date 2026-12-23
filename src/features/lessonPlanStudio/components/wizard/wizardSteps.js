@@ -19,6 +19,8 @@
  * form.
  */
 
+import { outcomesForRow, planningModeFor } from '../../lib/lessonScope.js'
+
 export const WIZARD_STEPS = [
   {
     id: 'setup',
@@ -90,7 +92,7 @@ export function validateStep(stepIndex, s) {
     if (mode === 'cbc' && !topic.subtopicRow?.specificCompetence) {
       return invalid('Curriculum details are still loading — one moment.', 'tsf-subtopic')
     }
-    if (mode === 'previous' && !(s.selectedOutcomes?.length > 0)) {
+    if (mode === 'previous' && outcomesForRow(s.selectedOutcomes, topic.subtopicRow).length === 0) {
       return invalid('Select at least one specific outcome to continue.', 'sof-outcomes')
     }
     // Where the lesson happens + single lesson / series are CBC-only; the
@@ -99,7 +101,7 @@ export function validateStep(stepIndex, s) {
     if (!(s.learningEnvironments?.length > 0)) {
       return invalid('Choose where the lesson will happen.', 'lpw-env-artificial')
     }
-    const planningMode = s.lessonSeries?.planningMode ?? 'single'
+    const planningMode = planningModeFor(mode, s.lessonSeries)
     if (planningMode === 'series' && !(s.lessonBreakdown?.length > 0)) {
       return invalid('Build your lesson series (or switch to Single Lesson) to continue.', 'lpf-count')
     }

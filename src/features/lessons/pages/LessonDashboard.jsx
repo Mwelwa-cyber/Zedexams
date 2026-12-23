@@ -40,7 +40,7 @@ function Stat({ label, value, tone }) {
   )
 }
 
-function LessonRow({ lesson, editPath, canPublish, busyId, onPublishToggle, onSubmit, onWithdraw, onDelete }) {
+function LessonRow({ lesson, viewPath, editPath, locked, canPublish, busyId, onPublishToggle, onSubmit, onWithdraw, onDelete }) {
   const status = statusOf(lesson)
   const isPresentation = lesson.mode === 'pptx_viewer' || lesson.creationMode === 'pptx_viewer'
   const slideCount = isPresentation ? lesson.presentation?.slideCount || 0 : lesson.slides?.length || 0
@@ -73,17 +73,20 @@ function LessonRow({ lesson, editPath, canPublish, busyId, onPublishToggle, onSu
               {lesson.importStatus === 'needs_review' && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-black text-amber-700">Needs review</span>}
             </div>
             <p className="mt-2 text-xs font-bold text-gray-400">Updated {dateLabel(lesson.updatedAt || lesson.createdAt)}</p>
+            {locked && <p className="mt-2 text-xs font-bold text-gray-500">Published lessons cannot be changed or deleted here. Contact support if this one needs a correction.</p>}
             {lesson.rejectionReason && <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{lesson.rejectionReason}</p>}
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 lg:justify-end">
-          <Link to={`/lessons/${lesson.id}`} className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-black text-gray-700">
+          <Link to={viewPath} className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-black text-gray-700">
             View
           </Link>
-          <Link to={editPath} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-black text-sky-700">
-            Edit
-          </Link>
+          {!locked && (
+            <Link to={editPath} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-black text-sky-700">
+              Edit
+            </Link>
+          )}
           {canPublish ? (
             <Button variant="secondary" size="sm" disabled={busyId === lesson.id} onClick={() => onPublishToggle(lesson)}>
               {status === 'published' ? 'Unpublish' : 'Publish'}
@@ -102,9 +105,11 @@ function LessonRow({ lesson, editPath, canPublish, busyId, onPublishToggle, onSu
               )}
             </>
           )}
-          <Button variant="danger" size="sm" disabled={busyId === lesson.id} onClick={() => onDelete(lesson)}>
-            Delete
-          </Button>
+          {!locked && (
+            <Button variant="danger" size="sm" disabled={busyId === lesson.id} onClick={() => onDelete(lesson)}>
+              Delete
+            </Button>
+          )}
         </div>
       </div>
     </div>
@@ -129,6 +134,7 @@ export default function LessonDashboard() {
 
   const [lessons, setLessons] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [busyId, setBusyId] = useState(null)
   const [toast, setToast] = useState(null)
   // Lesson awaiting ConfirmDialog approval before delete.
@@ -143,9 +149,19 @@ export default function LessonDashboard() {
   const loadLessons = useCallback(async () => {
     if (!currentUser) return
     setLoading(true)
-    const data = isTeacherArea ? await getMyLessons(currentUser.uid) : await getAllLessons()
-    setLessons(data)
-    setLoading(false)
+    try {
+      const data = isTeacherArea
+        ? await getMyLessons(currentUser.uid, undefined, { throwOnError: true })
+        : await getAllLessons()
+      setLessons(data)
+      setLoadFailed(false)
+    } catch (error) {
+      // The reader has already reported it. Any lessons on screen stay there.
+      console.warn('Lessons could not load:', error?.code || error?.message || error)
+      setLoadFailed(true)
+    } finally {
+      setLoading(false)
+    }
   }, [currentUser, isTeacherArea, getAllLessons, getMyLessons])
 
   useEffect(() => {
@@ -297,6 +313,12 @@ export default function LessonDashboard() {
       <div className="space-y-3">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} height={112} className="!rounded-3xl" />)
+        ) : loadFailed && lessons.length === 0 ? (
+          <div role="alert" className="theme-card border theme-border rounded-3xl py-16 text-center shadow-elev-sm">
+            <h2 className="text-display-md theme-text">Your lessons could not load</h2>
+            <p className="mt-1 text-body-sm theme-text-muted">Check your internet connection, then try again.</p>
+            <Button variant="primary" size="sm" className="mt-4" onClick={loadLessons}>Try again</Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="theme-card border theme-border rounded-3xl py-16 text-center shadow-elev-sm">
             <p className="text-4xl" aria-hidden="true">▦</p>
@@ -311,7 +333,10 @@ export default function LessonDashboard() {
             <LessonRow
               key={lesson.id}
               lesson={lesson}
+              viewPath={isTeacherArea ? `/teacher/lessons/${lesson.id}` : `/lessons/${lesson.id}`}
               editPath={`${basePath}/${lesson.id}/edit`}
+              // firestore.rules lets an author change only an unpublished lesson.
+              locked={!isAdmin && (Boolean(lesson.isPublished) || statusOf(lesson) === 'published')}
               canPublish={canPublish}
               busyId={busyId}
               onPublishToggle={togglePublish}

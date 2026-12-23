@@ -96,11 +96,21 @@ export default function SbaSecondaryStudio() {
     setSchoolName((prev) => prev || userProfile?.school || userProfile?.schoolName || '')
   }, [userProfile?.school, userProfile?.schoolName])
 
+  // What the task on screen was made for: its file name and library filing go by
+  // this, not by the form, which can show something else (after a refresh it
+  // shows the defaults).
+  const [madeFor, setMadeFor] = useState({})
   const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
     tool: 'sba_task',
     uid: currentUser?.uid,
     onRestore: (output, gen) => {
+      const inputs = gen.inputs || {}
       setTask(output)
+      setMadeFor({
+        form: inputs.form || output.header?.grade,
+        subject: inputs.subject || output.header?.subject,
+        term: inputs.term || output.header?.term,
+      })
       setGenerationId(gen.id)
       setStatus('success')
       setHandedOff(true)
@@ -188,12 +198,12 @@ export default function SbaSecondaryStudio() {
   const resolved = resolveSecondaryRequest(request)
   const isLiterature = /literature/i.test(subject?.label || '')
 
-  const libraryMeta = () => ({
+  const libraryMeta = (made = madeFor) => ({
     libraryType: LIBRARY_TYPES.SBA_TASKS,
     syllabusHint: 'CBC',
-    grade: form.form,
-    subject: form.subject,
-    term: form.term ? Number(form.term.replace(/\D/g, '')) : null,
+    grade: made.form,
+    subject: made.subject,
+    term: made.term ? Number(String(made.term).replace(/\D/g, '')) : null,
   })
 
   async function onGenerate(e) {
@@ -223,11 +233,24 @@ export default function SbaSecondaryStudio() {
       },
     })
     if (run !== runRef.current || !isMounted.current) return
-    if (lockResult.reason === 'locked') return
+    if (lockResult.reason === 'locked') {
+      // A SBA task the teacher stopped is still being written, so this one was
+      // never sent. Say so rather than show "Generating…" with no end.
+      setStatus('error')
+      setErrorMessage('Your last SBA task is still being made. It will be in My Library. Wait a minute, then try again.')
+      setErrorDetail('')
+      return
+    }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
-    if (res.ok && res.data?.status === 'processing') return
+    if (res.ok && res.data?.status === 'processing') {
+      // The lock hook waits for a request already in flight and normally
+      // answers with the finished document; if it hands this back, say so.
+      setStatus('error')
+      setErrorMessage('This SBA task is still being made. Please try again in a minute.')
+      return
+    }
     if (!res.ok) {
       setStatus('error')
       setErrorMessage(res.error || 'Generation failed.')
@@ -237,7 +260,9 @@ export default function SbaSecondaryStudio() {
       )
       return
     }
+    const made = { form: request.form, subject: request.subject, term: request.term }
     setTask(res.data.task)
+    setMadeFor(made)
     noteStudioItemMade('sba_task')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
@@ -245,7 +270,7 @@ export default function SbaSecondaryStudio() {
     setWarning(res.data.warning || '')
     setStatus('success')
     if (res.data.generationId) {
-      attachLibraryToGeneration(res.data.generationId, libraryMeta()).catch(() => {})
+      attachLibraryToGeneration(res.data.generationId, libraryMeta(made)).catch(() => {})
     }
   }
 
@@ -255,9 +280,9 @@ export default function SbaSecondaryStudio() {
 
   const exportName = (learner, ext) => buildDownloadName({
     docType: learner ? 'SBA Task (learner)' : 'SBA Task',
-    grade: form.form,
-    subject: subject?.label || form.subject,
-    topic: task?.header?.taskType || currentType?.label || 'task',
+    grade: madeFor.form,
+    subject: getSecondarySubject(madeFor.subject)?.label || madeFor.subject,
+    topic: task?.header?.taskType || 'task',
     ...(ext ? { ext } : {}),
   })
   const exportOpts = (includeAnswers) => ({

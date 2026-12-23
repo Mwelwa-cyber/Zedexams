@@ -47,9 +47,15 @@ function AnswersPanel({ answers }) {
   )
 }
 
-export default function LessonPlayer() {
+/**
+ * `preview` is a teacher looking at a lesson of their own
+ * (/teacher/lessons/:lessonId): nothing is recorded as learning, and the way
+ * out leads back to their lessons.
+ */
+export default function LessonPlayer({ preview = false }) {
   const { lessonId } = useParams()
-  const goBack = useGoBack('/notes')
+  const goBack = useGoBack(preview ? '/teacher/lessons' : '/notes')
+  const backLabel = preview ? 'Back to my lessons' : 'Back to Notes'
   const deckRef = useRef(null)
   const { getLessonById } = useFirestore()
   const { currentUser } = useAuth()
@@ -57,6 +63,9 @@ export default function LessonPlayer() {
 
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
+  // The read failed, which is not the same as the lesson being gone.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [index, setIndex] = useState(0)
   const [complete, setComplete] = useState(false)
   const [showAnswers, setShowAnswers] = useState(false)
@@ -69,37 +78,47 @@ export default function LessonPlayer() {
   useEffect(() => {
     let cancelled = false
     async function load() {
+      setLoading(true)
+      setLoadFailed(false)
       try {
-        const data = await getLessonById(lessonId)
+        const data = await getLessonById(lessonId, { throwOnError: true })
         if (cancelled) return
         setLesson(data)
       } catch (err) {
         console.error('LessonPlayer load failed', err)
-        if (!cancelled) setLesson(null)
+        if (!cancelled) {
+          setLesson(null)
+          setLoadFailed(true)
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
     }
     load()
     return () => { cancelled = true }
-  }, [lessonId, getLessonById])
+  }, [lessonId, getLessonById, attempt])
 
+  const isPresentation = lesson?.mode === 'pptx_viewer' || lesson?.creationMode === 'pptx_viewer'
   const slides = useMemo(() => {
-    if (!lesson) return []
-    if (lesson.mode === 'pptx_viewer' || lesson.creationMode === 'pptx_viewer') return []
+    if (!lesson || isPresentation) return []
     if (lesson.slides?.length) return ensureEndSlide(lesson.slides)
     return convertQuickLessonToSlides({ title: lesson.title, topic: lesson.topic, content: lesson.content || '' })
-  }, [lesson])
+  }, [lesson, isPresentation])
+  // A PowerPoint lesson is drawn by its own player, but its position lives here
+  // so it resumes and counts as finished like any other lesson. A deck shown in
+  // the web viewer has no slide images: it can be finished, not paged.
+  const slideCount = isPresentation ? (lesson.presentation?.slideImages || []).length : slides.length
+  const playable = slideCount > 0 || Boolean(isPresentation && lesson.presentation?.sourceUrl)
 
   const answers = useMemo(() => lesson?.answers?.length ? lesson.answers : getSlideAnswers(slides), [lesson, slides])
   // Dashboard "Continue Lesson" resume: records opened / position /
   // completed into noteProgress (resourceType 'lesson') — at most three
   // writes per viewing session, never per slide tap.
   useLessonResume({
-    uid: currentUser?.uid || null,
+    uid: preview ? null : currentUser?.uid || null,
     lesson,
     index,
-    slideCount: slides.length,
+    slideCount,
     complete,
   })
   const activeSlide = slides[index]
@@ -115,7 +134,7 @@ export default function LessonPlayer() {
   const progressKey = lessonId ? `examprep:lesson:progress:${lessonId}:${currentUser?.uid || 'anon'}` : null
 
   useEffect(() => {
-    if (hydrated || !progressKey || !slides.length) return
+    if (hydrated || !progressKey || !playable) return
     try {
       const raw = localStorage.getItem(progressKey)
       if (raw) {
@@ -125,7 +144,7 @@ export default function LessonPlayer() {
         } else {
           const savedIndex = Number(saved?.index)
           if (Number.isInteger(savedIndex) && savedIndex > 0) {
-            setIndex(Math.min(savedIndex, slides.length - 1))
+            setIndex(Math.min(savedIndex, Math.max(0, slideCount - 1)))
           }
         }
       }
@@ -133,22 +152,23 @@ export default function LessonPlayer() {
       // Corrupt/blocked storage — just start from the beginning.
     }
     setHydrated(true)
-  }, [hydrated, progressKey, slides.length])
+  }, [hydrated, progressKey, playable, slideCount])
 
   useEffect(() => {
     // Only write after hydration so the restore above isn't clobbered by an
     // initial index=0 write in the same commit.
-    if (!hydrated || !progressKey || !slides.length) return
+    if (!hydrated || !progressKey || !playable) return
     try {
       localStorage.setItem(progressKey, JSON.stringify({ index, complete, savedAt: Date.now() }))
     } catch {
       // Quota/private-mode — resume is best-effort, never fatal.
     }
-  }, [index, complete, hydrated, progressKey, slides.length])
+  }, [index, complete, hydrated, progressKey, playable])
 
   useEffect(() => {
     function handleKey(event) {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName)) return
+      if (!slideCount) return
       if (event.key === 'ArrowRight') goNext()
       if (event.key === 'ArrowLeft') goPrevious()
     }
@@ -157,7 +177,7 @@ export default function LessonPlayer() {
     // goNext/goPrevious are local closures recreated each render; we re-bind
     // the keydown listener only when the navigable state actually changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complete, index, slides.length])
+  }, [complete, index, slideCount])
 
   function stopSpeaking() {
     window.speechSynthesis?.cancel()
@@ -192,7 +212,7 @@ export default function LessonPlayer() {
       stopSpeaking()
       return
     }
-    const text = slideToSpeechText(activeSlide)
+    const text = slideToSpeechText(activeSlide, { showAnswer: showAnswers })
     if (!text) {
       toast.info('There is nothing to read on this slide.')
       return
@@ -208,11 +228,11 @@ export default function LessonPlayer() {
   function goNext() {
     setShowAnswers(false)
     if (complete) return
-    if (index >= slides.length - 1) {
+    if (index >= slideCount - 1) {
       setComplete(true)
       return
     }
-    setIndex(current => Math.min(slides.length - 1, current + 1))
+    setIndex(current => Math.min(slideCount - 1, current + 1))
   }
 
   function goPrevious() {
@@ -254,28 +274,59 @@ export default function LessonPlayer() {
     )
   }
 
-  if (!lesson) {
+  if (!lesson && loadFailed) {
     return (
       <div className="lhx lhx-bare zs-lp">
-        <SeoHelmet title="Lesson not found" path={`/lessons/${lessonId}`} noIndex />
+        <SeoHelmet title="Lesson" path={`/lessons/${lessonId}`} noIndex />
         <div className="lhx-page zs-lp-page">
           <div className="lhx-back-row">
-            <LearnerBackButton label="Back to Notes" onClick={goBack} />
+            <LearnerBackButton label={backLabel} onClick={goBack} />
           </div>
-          <div className="lhx-card zs-lp-missing">
-            <h1 className="zs-lp-h1">Lesson not found</h1>
-            <p className="zs-lp-sub">This lesson may have been moved or taken down. Your notes are still on the Notes tab.</p>
+          <div className="lhx-card zs-lp-missing" role="alert">
+            <h1 className="zs-lp-h1">This lesson could not load</h1>
+            <p className="zs-lp-sub">Check your internet connection, then try again.</p>
+            <button type="button" className="lhx-btn lhx-btn-primary" onClick={() => setAttempt(n => n + 1)}>
+              Try again
+            </button>
           </div>
         </div>
       </div>
     )
   }
 
-  if (lesson.mode === 'pptx_viewer' || lesson.creationMode === 'pptx_viewer') {
+  if (!lesson) {
+    return (
+      <div className="lhx lhx-bare zs-lp">
+        <SeoHelmet title="Lesson not found" path={`/lessons/${lessonId}`} noIndex />
+        <div className="lhx-page zs-lp-page">
+          <div className="lhx-back-row">
+            <LearnerBackButton label={backLabel} onClick={goBack} />
+          </div>
+          <div className="lhx-card zs-lp-missing">
+            <h1 className="zs-lp-h1">Lesson not found</h1>
+            <p className="zs-lp-sub">This lesson may have been moved or taken down.{!preview && ' Your notes are still on the Notes tab.'}</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isPresentation) {
     return (
       <>
         <SeoHelmet title={lesson.title || 'Lesson'} path={`/lessons/${lessonId}`} noIndex />
-        <PowerPointViewerPlayer lesson={lesson} />
+        <PowerPointViewerPlayer
+          lesson={lesson}
+          preview={preview}
+          index={index}
+          complete={complete}
+          showAnswers={showAnswers}
+          onNext={goNext}
+          onPrevious={goPrevious}
+          onReplay={replay}
+          onFinish={() => setComplete(true)}
+          onShowAnswers={() => setShowAnswers(true)}
+        />
       </>
     )
   }
@@ -288,7 +339,7 @@ export default function LessonPlayer() {
       <SeoHelmet title={lesson.title || 'Lesson'} path={`/lessons/${lessonId}`} noIndex />
       <div className="lhx-page zs-lp-page">
         <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Notes" onClick={goBack} />
+          <LearnerBackButton label={backLabel} onClick={goBack} />
         </div>
 
         <header className="zs-lp-head">
@@ -320,6 +371,7 @@ export default function LessonPlayer() {
           {complete ? (
             <LessonCompleteScreen
               lesson={lesson}
+              preview={preview}
               onReplay={replay}
               onCheckAnswers={() => setShowAnswers(true)}
             />

@@ -108,7 +108,10 @@ export default function SlideRenderer({ lesson, slide, index = 0, total = 1, sho
         <div className="grid h-full gap-6 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div className="min-h-[240px]">
             {safeSlide.imageUrl ? (
+              // Keyed by address: onError hides this element, and the next
+              // picture must not reuse a hidden one.
               <img
+                key={safeSlide.imageUrl}
                 src={safeSlide.imageUrl}
                 alt={safeSlide.imageAlt || safeSlide.title || 'Lesson image'}
                 onError={event => { event.currentTarget.style.display = 'none' }}
@@ -162,7 +165,7 @@ export default function SlideRenderer({ lesson, slide, index = 0, total = 1, sho
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
                 <p className="text-xs font-black uppercase text-emerald-700">Answer</p>
-                <p className="mt-2 text-sm font-bold leading-relaxed text-emerald-950">{safeSlide.answer || 'No answer added yet.'}</p>
+                <p className="mt-2 text-sm font-bold leading-relaxed text-emerald-900">{safeSlide.answer || 'No answer added yet.'}</p>
               </div>
               <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4">
                 <p className="text-xs font-black uppercase text-sky-700">Explanation</p>

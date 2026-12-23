@@ -16,7 +16,7 @@ import Icon from '../../../shared/components/Icon'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 export default function TeacherTopBar() {
-  const { currentUser } = useAuth()
+  const { currentUser, isAdmin } = useAuth()
   // The Create menu offers only studios a teacher may still open.
   const { filterEntries } = useStudioAvailability()
   const createItems = filterEntries(QUICK_CREATE)
@@ -46,7 +46,7 @@ export default function TeacherTopBar() {
   useClickAway(bellRef, () => setBellOpen(false))
   useClickAway(createRef, () => setCreateOpen(false))
 
-  const { reminders, unreadCount } = useTeacherReminders(currentUser, { open: bellOpen })
+  const { reminders, unreadCount } = useTeacherReminders(currentUser, { open: bellOpen, isAdmin })
   const unreadBadge = formatUnreadBadge(unreadCount)
 
   useEffect(() => {

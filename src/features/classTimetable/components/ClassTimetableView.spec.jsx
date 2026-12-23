@@ -159,3 +159,10 @@ describe('ClassTimetableView — nothing saved before this pass changes', () => 
     expect(screen.queryByText('ASSEMBLY')).not.toBeInTheDocument()
   })
 })
+
+describe('ClassTimetableView — Night', () => {
+  it('stays black on white, which no theme class can repaint', () => {
+    const { container } = render(<ClassTimetableView timetable={artifact()} />)
+    expect(container.querySelector('article')).toHaveStyle({ backgroundColor: '#fff', color: '#000' })
+  })
+})

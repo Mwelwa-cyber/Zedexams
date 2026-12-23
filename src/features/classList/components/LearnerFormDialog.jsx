@@ -135,7 +135,10 @@ export default function LearnerFormDialog({
       setError('Enter the date the learner left, so the register knows which days to mark as not applicable.')
       return
     }
-    if (form.admissionDate && form.leftClassOn && form.leftClassOn < form.admissionDate) {
+    // An Active learner's old leaving date is cleared on save, so it cannot
+    // stand in the way of the date they came back.
+    const hasLeft = leaving || form.status !== 'active'
+    if (hasLeft && form.admissionDate && form.leftClassOn && form.leftClassOn < form.admissionDate) {
       setError('The leaving date cannot be before the admission date.')
       return
     }

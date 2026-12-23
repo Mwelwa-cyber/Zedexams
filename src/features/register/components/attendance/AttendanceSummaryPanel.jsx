@@ -127,7 +127,7 @@ export default function AttendanceSummaryPanel({ registerHook, policy, uid, canE
     const window = breakWindowFor(breakDraft)
     if (window) {
       const affected = (termDayDocs || []).filter((d) =>
-        d.date >= window.start && d.date <= window.end && Object.keys(d.records || {}).length > 0)
+        d.date >= window.start && d.date <= window.end && Object.values(d.records || {}).some((r) => r?.status))
       if (affected.length) {
         setBreakConfirm({ affectedDates: affected.map((d) => d.date) })
         return

@@ -24,7 +24,7 @@ import {
   formatTrend,
 } from '../../../utils/teacherDashboardIntel'
 import { buildProfileRecommendations } from '../../../utils/teacherRecommendations'
-import { buildWeekPrep, genSubject, genTerm, normSubject } from '../../../utils/prepareThisWeek'
+import { buildWeekPrep, genSubject, isForTerm, normSubject } from '../../../utils/prepareThisWeek'
 import { termCoverageSummary, currentWeekForRecord } from '../../../utils/recordOfWorkStatus'
 import { writeActiveAssignmentSeed } from '../../../utils/activeAssignmentSeed'
 import { resolveActiveAssignmentId } from '../../../utils/teachingProfileCore'
@@ -465,7 +465,7 @@ export default function TeacherDashboard() {
     if (!fw || termNumber == null) return null
     const wantSubject = normSubject(profileSubject || effectivePreferredSubject)
     const record = generations.find((g) =>
-      g.tool === 'record_of_work' && genTerm(g) === termNumber &&
+      g.tool === 'record_of_work' && isForTerm(g, termNumber, prepCalendar?.year) &&
       (!wantSubject || genSubject(g) === wantSubject))
     if (!record) return null
     const cw = currentWeekForRecord(record.output?.header, fw)

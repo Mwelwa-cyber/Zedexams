@@ -1,7 +1,7 @@
 /**
  * NewLearnerSyncModal — shown when a learner is added to a class that already
- * has marking records in the current term. Asks where to add the new learner:
- * all current-term records, just one, or none (new records only).
+ * has marking records in the current term, or SBA sheets for the year. Asks
+ * where to add the new learner: all of those records, just one, or none (new records only).
  *
  * Old marks are never touched — the learner is appended with no marks (counts
  * as zero until entered) and stats recompute.
@@ -38,6 +38,12 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
     }
   }
 
+  // SBA sheets cover the whole year and carry no term, so a list holding one
+  // cannot be called "Term 2 records".
+  const period = records.some((r) => !r.term && String(r.type || '').startsWith('sba'))
+    ? `${register.year}`
+    : `${register.term} ${register.year}`
+
   const radio = 'flex items-start gap-2 p-3 rounded-radius-md border theme-border cursor-pointer'
 
   return (
@@ -46,7 +52,7 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
         <div>
           <h2 className="theme-text font-display font-black text-lg">Add {learner.fullName} to existing records?</h2>
           <p className="theme-text-muted text-sm mt-1">
-            This class already has {records.length} record{records.length === 1 ? '' : 's'} in {register.term} {register.year}.
+            This class already has {records.length} record{records.length === 1 ? '' : 's'} in {period}.
             Old marks won&apos;t change — {learner.fullName} is just added with blank marks.
           </p>
         </div>
@@ -55,8 +61,8 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
           <label className={radio}>
             <input type="radio" name="scope" checked={scope === 'all-term'} onChange={() => setScope('all-term')} className="mt-0.5" />
             <span>
-              <span className="theme-text font-black text-sm block">All {register.term} {register.year} records</span>
-              <span className="theme-text-muted text-xs">Add to every current-term record ({records.length}).</span>
+              <span className="theme-text font-black text-sm block">All {period} records</span>
+              <span className="theme-text-muted text-xs">Add to all {records.length}, including SBA sheets if there are any.</span>
             </span>
           </label>
 

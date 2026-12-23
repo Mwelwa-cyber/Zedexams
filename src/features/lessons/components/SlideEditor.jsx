@@ -29,11 +29,15 @@ function TextArea({ value, onChange, placeholder, rows = 4 }) {
 }
 
 function BulletsField({ value, onChange }) {
+  // One bullet per line, exactly as typed: tidying here would swallow a trailing
+  // space or a new empty line. normalizeSlideForSave trims and drops blanks when
+  // the slide is previewed or saved.
+  const lines = Array.isArray(value) ? value.map(item => String(item ?? '')) : normalizeStringList(value)
   return (
     <Field label="Bullet points">
       <textarea
-        value={normalizeStringList(value).join('\n')}
-        onChange={event => onChange(event.target.value.split(/\r?\n/).map(item => item.trim()).filter(Boolean))}
+        value={lines.join('\n')}
+        onChange={event => onChange(event.target.value ? event.target.value.split(/\r?\n/) : [])}
         placeholder="Write one point per line"
         rows={5}
         className={`${FIELD} resize-y leading-relaxed`}

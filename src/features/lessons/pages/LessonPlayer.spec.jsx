@@ -29,7 +29,6 @@ vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ info: mo
 // Heavy / unrelated leaves.
 vi.mock('../components/SlideRenderer', () => ({ default: () => null }))
 vi.mock('../components/LessonCompleteScreen', () => ({ default: () => null }))
-vi.mock('../components/PowerPointViewerPlayer', () => ({ default: () => null }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -145,6 +144,38 @@ describe('LessonPlayer — resume progress', () => {
     await waitFor(() => {
       const saved = JSON.parse(localStorage.getItem(KEY) || '{}')
       expect(saved.index).toBe(1)
+    })
+  })
+})
+
+describe('LessonPlayer — a lesson that does not load', () => {
+  it('offers another try after a failed read, and says "not found" only for a missing lesson', async () => {
+    mockGetLessonById.mockRejectedValueOnce(new Error('offline'))
+    render(<MemoryRouter><LessonPlayer /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(/^Slide 1 of \d+$/)).toBeInTheDocument()
+  })
+
+  it('still says "not found" when the lesson is gone', async () => {
+    mockGetLessonById.mockResolvedValue(null)
+    render(<MemoryRouter><LessonPlayer /></MemoryRouter>)
+    expect(await screen.findByText('Lesson not found')).toBeInTheDocument()
+  })
+})
+
+describe('LessonPlayer — PowerPoint lessons', () => {
+  it('pages, finishes and remembers the position like any other lesson', async () => {
+    mockGetLessonById.mockResolvedValue({
+      title: 'Deck', grade: 5, subject: 'Science', topic: 'T', mode: 'pptx_viewer',
+      presentation: { slideImages: [{ imageUrl: 'a.png', order: 1 }, { imageUrl: 'b.png', order: 2 }] },
+    })
+    render(<MemoryRouter><LessonPlayer /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+    expect(screen.getByText('2 / 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish Lesson' }))
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('examprep:lesson:progress:lesson-1:learner-1') || '{}')
+      expect(saved.complete).toBe(true)
     })
   })
 })

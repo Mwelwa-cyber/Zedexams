@@ -63,7 +63,8 @@ export function buildRegisterExportModel({
   fallbackSchoolName = '',
 }) {
   const termWindow = { startDate: termInfo?.startDate, endDate: termInfo?.endDate }
-  let days = registerDays(daysWithRecords || []).filter((d) => !d.isFuture)
+  const termDays = registerDays(daysWithRecords || []).filter((d) => !d.isFuture)
+  let days = termDays
   if (range?.from) days = days.filter((d) => d.date >= range.from)
   if (range?.to) days = days.filter((d) => d.date <= range.to)
 
@@ -73,6 +74,9 @@ export function buildRegisterExportModel({
       learner,
       position: i + 1,
       totals: computeLearnerTotals({ learner, days, term: termWindow, policy }),
+      // The whole term so far, whatever dates are being printed: what a month
+      // page's "Term totals" columns state.
+      termTotals: computeLearnerTotals({ learner, days: termDays, term: termWindow, policy }),
     }))
 
   const summary = computeClassSummary({
@@ -105,6 +109,10 @@ export function buildRegisterExportModel({
     termLabel: termInfo?.termLabel || register?.term || '',
     termWindow,
     printedOn: printedOn || '',
+    // Part of a term is never headed as the whole of it.
+    summaryTitle: (range?.from || range?.to) && days.length
+      ? `ATTENDANCE SUMMARY: ${formatDateLong(days[0].date)} to ${formatDateLong(days[days.length - 1].date)}`
+      : 'TERM ATTENDANCE SUMMARY',
     days,
     months,
     learners,
@@ -196,7 +204,7 @@ function registerMonthPageHtml(model, month, { page, pages, signatures }) {
     `<th colspan="${w.days.length}">Week ${w.weekNumber}</th>`).join('')
   const dayHead = monthDays.map((d) =>
     `<th title="${esc(d.holidayName || '')}">${Number(d.date.slice(8, 10))}</th>`).join('')
-  const rows = model.learners.map(({ learner, position, totals }) => {
+  const rows = model.learners.map(({ learner, position, termTotals }) => {
     const cells = monthDays.map((day) => {
       const eligible = isEligible(learner, day.date, model.termWindow)
       const { text, color } = symbolCell(day.records?.[learner.id], eligible)
@@ -207,7 +215,7 @@ function registerMonthPageHtml(model, month, { page, pages, signatures }) {
           <td>${esc(learner.learnerNumber)}</td>
           <td class="name">${esc(learner.fullName)}</td>
           ${cells}
-          ${totalsCells(totals)}
+          ${totalsCells(termTotals)}
         </tr>`
   }).join('')
   const classTotals = monthDays.map((day) => {
@@ -254,7 +262,7 @@ function termSummaryPageHtml(model) {
   </tr>`).join('')
   const s = model.summary
   return `<section class="page">
-    ${headerHtml(model, 'TERM ATTENDANCE SUMMARY')}
+    ${headerHtml(model, model.summaryTitle)}
     <table class="reg">
       <thead><tr>
         <th>No.</th><th>Adm No.</th><th class="name">Learner name</th><th>Gender</th>

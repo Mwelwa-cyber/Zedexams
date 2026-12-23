@@ -199,4 +199,47 @@ describe('MarkScheduleStudio — overhauled UI', () => {
     // Save to library is the standalone primary, disabled the same way.
     expect(screen.getByRole('button', { name: 'Save to library' })).toBeDisabled()
   })
+
+  it('keeps a mark typed during a save marked as unsaved', async () => {
+    const { saveMarkScheduleGeneration } = await import('../../../utils/teacherLibraryService')
+    let finish
+    saveMarkScheduleGeneration.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    await renderStudio()
+    fireEvent.change(screen.getByLabelText('Pupil 1 name'), { target: { value: 'Alice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save to library' }))
+    fireEvent.change(screen.getByLabelText('Alice MATHS mark'), { target: { value: '20' } })
+    await act(async () => { finish('gen-1') })
+    expect(screen.getByRole('button', { name: 'Update in library' })).toBeEnabled()
+  })
+
+  it('after Clear all, a late save does not claim the new schedule, and the picked grade stays', async () => {
+    const { saveMarkScheduleGeneration } = await import('../../../utils/teacherLibraryService')
+    let finish
+    saveMarkScheduleGeneration.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    await renderStudio()
+    fireEvent.change(screen.getByLabelText('Class / Grade'), { target: { value: 'Grade 6' } })
+    fireEvent.change(screen.getByLabelText('Pupil 1 name'), { target: { value: 'Alice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save to library' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }))
+    await act(async () => { finish('gen-old') })
+
+    fireEvent.change(screen.getByLabelText('Pupil 1 name'), { target: { value: 'Bob' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save to library' }))
+    await act(async () => {})
+    const { existingId, artifact } = saveMarkScheduleGeneration.mock.calls[1][0]
+    expect(existingId).toBeNull()
+    expect(artifact.header.grade).toBe('G6')
+  })
+
+  it('points at marks above a lowered maximum and holds the downloads back', async () => {
+    await renderStudio()
+    fireEvent.change(screen.getByLabelText('Pupil 1 name'), { target: { value: 'Alice' } })
+    fireEvent.change(screen.getByLabelText('Alice MATHS mark'), { target: { value: '20' } })
+    fireEvent.change(screen.getAllByLabelText('Maximum marks')[0], { target: { value: '10' } })
+    expect(screen.getByRole('alert')).toHaveTextContent(/1 mark is higher than the maximum/i)
+    expect(screen.getByLabelText('Alice MATHS mark')).toHaveValue(20)
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+    expect(screen.getByRole('menuitem', { name: /Word \(landscape\)/ })).toBeDisabled()
+  })
 })

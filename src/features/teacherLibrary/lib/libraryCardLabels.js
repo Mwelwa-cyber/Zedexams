@@ -11,6 +11,9 @@
  * teacher who renames a plan simply stops sharing the title.
  */
 
+import { paperGradeLabel } from '../../../shared/utils/paperTaxonomy.js'
+import { subjectLabel } from '../../../utils/downloadFilename.js'
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** Firestore Timestamp | Date | ISO string | millis → Date, or null. */
@@ -43,9 +46,16 @@ export function formatSavedStamp(ts, now = new Date()) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}${year}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
+// A stored grade code ('4', 'G8', 'F1', 'ECE_R') rather than a printed label.
+const GRADE_CODE = /^(?:[GF]?\d+|ECE(?:_\w+)?)$/i
+// A stored subject key ('integrated_science') rather than a printed label.
+const SUBJECT_KEY = /^[a-z0-9_]+$/
+
 /**
  * "Grade 4 Integrated Science" for a saved generation, from the plan's own
- * header first (what the printed plan says), then the studio inputs.
+ * header first (what the printed plan says), then the studio inputs. A bare
+ * code is shown as the folder it files under ("Grade 8" on the 2013 syllabus,
+ * "Form 1" on the new one), or its ordinary label when it has no folder.
  * @param {object} gen
  * @returns {string}
  */
@@ -53,8 +63,13 @@ export function classSubjectLabel(gen) {
   if (!gen) return ''
   const header = (gen.output && gen.output.header) || {}
   const grade = header.class || header.grade || gen.inputs?.grade || gen.meta?.klass || ''
-  const subject = header.subject || gen.meta?.subject || ''
-  return [grade, subject].map((s) => String(s || '').trim()).filter(Boolean).join(' ')
+  const subject = header.subject || gen.meta?.subject || gen.inputs?.subject || ''
+  const gradeText = String(grade).trim()
+  const subjectText = String(subject).trim()
+  return [
+    GRADE_CODE.test(gradeText) ? (gen.library?.gradeForm || paperGradeLabel(gradeText)) : gradeText,
+    SUBJECT_KEY.test(subjectText) ? (gen.library?.subject || subjectLabel(subjectText)) : subjectText,
+  ].filter(Boolean).join(' ')
 }
 
 /**

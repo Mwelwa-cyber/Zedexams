@@ -208,6 +208,17 @@ describe('LearnerFormDialog — editing and leaving', () => {
     expect(screen.getByRole('button', { name: 'Other' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('lets a learner who left come back with a later admission date', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderDialog({
+      mode: 'edit',
+      learner: { ...LEARNER, admissionDate: '2027-05-10', status: 'transferred', leftClassOn: '2027-03-01' },
+    })
+    await user.selectOptions(screen.getByLabelText('Status'), 'active')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(onSave.mock.calls[0][0]).toMatchObject({ status: 'active', admissionDate: '2027-05-10' })
+  })
+
   it('records a departure exactly as before', async () => {
     const user = userEvent.setup()
     const { onSave } = renderDialog({ mode: 'leave', learner: LEARNER })

@@ -91,6 +91,32 @@ export function buildTermPlan({ year, term } = {}) {
   }
 }
 
+// The week counts the server accepts (sanitizeInputs in
+// functions/teacherTools/generateSchemeOfWork.js clamps to the same range).
+export const MIN_SCHEME_WEEKS = 6
+export const MAX_SCHEME_WEEKS = 15
+
+/** A teacher-typed week count, held to the range the server will honour. */
+export function clampSchemeWeeks(value) {
+  return Math.max(MIN_SCHEME_WEEKS, Math.min(MAX_SCHEME_WEEKS, Math.round(Number(value) || 0)))
+}
+
+/**
+ * Give the plan exactly `count` weeks, so a teacher's own week count and the
+ * week plan sent beside it agree. Weeks past the calendar term carry no dates.
+ */
+export function fitPlanToWeeks(plan, count) {
+  const n = Math.round(Number(count) || 0)
+  if (!plan || !Array.isArray(plan.weeks) || n < 1 || n === plan.weeks.length) return plan
+  const weeks = plan.weeks.slice(0, n)
+  for (let weekNumber = weeks.length + 1; weekNumber <= n; weekNumber += 1) {
+    weeks.push({
+      weekNumber, beginning: '', ending: '', beginningLabel: '', endingLabel: '', holidays: [], role: 'teaching',
+    })
+  }
+  return { ...plan, weeks }
+}
+
 /**
  * Override week roles from teacher-marked exam / revision week numbers.
  * Returns a NEW plan (pure) — exam wins over revision when a week is in both.

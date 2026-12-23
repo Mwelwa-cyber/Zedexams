@@ -23,7 +23,7 @@ import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../../../utils/teacherTools'
 import { useCurriculumOptions } from '../../../hooks/useCurriculumOptions'
 import { COVERAGE_OPTIONS, blankRecordWeek, buildRecordWeeks, coverageSummary } from '../../../shared/utils/recordOfWork'
 import { getTermWeeks, getCurrentForecastWeek } from '../../../utils/moeCalendar'
-import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration, fillWeekEndingsFromCalendar, weekEndingPlaceholder } from '../lib/recordOfWorkPlanning'
+import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration, fillWeekEndingsFromCalendar, weekEndingPlaceholder, recordWeekHasContent } from '../lib/recordOfWorkPlanning'
 import { buildSchemePickerOptions } from '../../../shared/utils/schemePicker'
 import { currentWeekForRecord, weekComparisonStatus, WEEK_STATUS_META, recordAttentionSummary } from '../../../utils/recordOfWorkStatus'
 import { weekWithVarianceField, weekHasVariance } from '../lib/recordOfWorkVariance'
@@ -44,6 +44,7 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import ListTextarea from '../../../shared/components/ListTextarea'
+import { beginCriticalWork } from '../../../utils/criticalWork'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const SUBJECT_LABEL = Object.fromEntries(
@@ -86,6 +87,13 @@ export default function RecordOfWorkStudio() {
   const [plans, setPlans] = useState([])
 
   const [confirmClear, setConfirmClear] = useState(false)
+  const [confirmReplace, setConfirmReplace] = useState(false)
+  // The rows the last scheme build produced, by identity: while they are still
+  // untouched, building from another scheme loses nothing and needs no question.
+  const builtWeeksRef = useRef(null)
+  // Goes up whenever the studio switches to a different record, so a save that
+  // was already running cannot attach its library id to the new one.
+  const recordEpochRef = useRef(0)
   const [generationId, setGenerationId] = useState(null)
 
   // ── open an existing record by id (?id=…&week=N) ────────────────────────────
@@ -107,6 +115,7 @@ export default function RecordOfWorkStudio() {
   // reuses this component instance, so state must be cleared explicitly).
   const resetToFreshRecord = () => {
     loadedIdRef.current = ''
+    recordEpochRef.current += 1
     setHeader(freshHeader())
     setWeeks([blankRecordWeek(1)])
     setGenerationId(null)
@@ -138,6 +147,7 @@ export default function RecordOfWorkStudio() {
         return
       }
       loadedIdRef.current = openRecordId
+      recordEpochRef.current += 1
       setHeader(restored.header)
       setWeeks(restored.weeks)
       setGenerationId(openRecordId)
@@ -187,7 +197,10 @@ export default function RecordOfWorkStudio() {
 
   // Universal Draft Manager: cross-device auto-save + recovery (replaces the old
   // localStorage-only draft). Persists the working record; the library copy
-  // (aiGenerations) is saved separately by useLibraryAutoSave below.
+  // (aiGenerations) is saved separately by useLibraryAutoSave below. Off while a
+  // saved record is open by id: there is ONE draft slot, and writing the opened
+  // record into it would replace the teacher's own unsaved draft. The ref keeps
+  // it off until the opened record has been cleared from state on the way back.
   const { featureFlags } = usePlatformSettings().settings
   const draft = useDraftManager({
     studioId: 'record_of_work',
@@ -195,10 +208,11 @@ export default function RecordOfWorkStudio() {
     draftId: 'record_of_work-current',
     descriptor: recordOfWorkDescriptor,
     state: { header, weeks, generationId },
-    enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
+    enabled: Boolean(uid && !openRecordId && !loadedIdRef.current && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       if (Array.isArray(p.weeks) && p.weeks.length) setWeeks(p.weeks)
+      recordEpochRef.current += 1
       if (p.generationId !== undefined) setGenerationId(p.generationId)
       // One batched restore render → the dirty effect fires once; skip it so a
       // recovered record doesn't read "Update in library" until a fresh edit.
@@ -253,8 +267,12 @@ export default function RecordOfWorkStudio() {
     [header.year, header.term],
   )
 
-  function buildFromScheme() {
+  function buildFromScheme({ replace = false } = {}) {
     if (!selectedScheme) { toast.error('Pick a saved scheme first.'); return }
+    if (!replace && weeks !== builtWeeksRef.current && weeks.some(recordWeekHasContent)) {
+      setConfirmReplace(true)
+      return
+    }
     const built = buildRecordWeeks(selectedScheme.output)
     if (!built.length) { toast.error('That scheme has no weeks to log.'); return }
     const out = selectedScheme.output || {}
@@ -264,7 +282,9 @@ export default function RecordOfWorkStudio() {
     const year = Number.isInteger(schemeYear) && schemeYear > 2000 ? String(schemeYear) : header.year
     // Week-ending dates from the School Calendar for that term + year.
     const termWeeks = getTermWeeks(Number(year), Number(term))
-    setWeeks(fillWeekEndingsFromCalendar(built, termWeeks))
+    const nextWeeks = fillWeekEndingsFromCalendar(built, termWeeks)
+    builtWeeksRef.current = nextWeeks
+    setWeeks(nextWeeks)
     setHeader((h) => ({
       ...h,
       grade: selectedScheme.inputs?.grade || h.grade,
@@ -351,6 +371,8 @@ export default function RecordOfWorkStudio() {
       weeks,
     }
   }, [weeks, header])
+  const latestArtifactRef = useRef(artifact)
+  latestArtifactRef.current = artifact
 
   const summary = useMemo(() => coverageSummary(weeks), [weeks])
 
@@ -362,6 +384,7 @@ export default function RecordOfWorkStudio() {
   }, [header])
 
   function clearAll() {
+    recordEpochRef.current += 1
     setHeader({
       school: userProfile?.school || userProfile?.schoolName || '',
       teacherName: userProfile?.displayName || '',
@@ -372,7 +395,8 @@ export default function RecordOfWorkStudio() {
     setSchemeId('')
     setShowAllSchemes(false)
     setGenerationId(null)
-    draft.clear().catch(() => {})
+    // The draft slot belongs to the plain route — never to a record opened by id.
+    if (!openRecordId) draft.clear().catch(() => {})
     setConfirmClear(false)
     toast.info('Cleared. Starting a fresh record of work.')
   }
@@ -380,11 +404,15 @@ export default function RecordOfWorkStudio() {
   async function onSaveToLibrary({ silent = false } = {}) {
     if (!artifact || saving) return
     setSaving(true)
+    const epoch = recordEpochRef.current
     try {
       const id = await saveRecordOfWorkGeneration({ uid, existingId: generationId, artifact })
       if (!generationId) noteStudioItemMade('record_of_work')
+      if (recordEpochRef.current !== epoch) return // another record is open now
       setGenerationId(id)
-      setDirtySinceSave(false)
+      // Edits made while the save was running are not in the library copy yet —
+      // stay dirty so the next autosave carries them.
+      if (latestArtifactRef.current === artifact) setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
     } catch (err) {
       console.error('[RecordOfWorkStudio] save failed', err)
@@ -401,6 +429,11 @@ export default function RecordOfWorkStudio() {
     saving,
     onSave: () => onSaveToLibrary({ silent: true }),
   })
+
+  // With the draft manager off, warn before leaving an opened record whose
+  // latest edits have not reached the library yet.
+  const openedUnsaved = Boolean(openRecordId && artifact && dirtySinceSave)
+  useEffect(() => (openedUnsaved ? beginCriticalWork() : undefined), [openedUnsaved])
 
   async function onExportDocx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'record_of_work' })) return
@@ -442,7 +475,7 @@ export default function RecordOfWorkStudio() {
               <p className="font-bold">Record of Work not found</p>
               <p className="text-sm">It may have been deleted or moved, or you may not have permission to open it. You can start a fresh record below.</p>
               <div className="flex flex-wrap gap-2">
-                <Link to="/teacher/library?tool=record_of_work" className="studio-btn-ghost">Open My Library</Link>
+                <Link to="/teacher/library?type=records_of_work" className="studio-btn-ghost">Open My Library</Link>
                 <Link to="/teacher" className="studio-btn-ghost">Return to Dashboard</Link>
                 <button type="button" className="studio-btn-ghost" onClick={() => { loadedIdRef.current = ''; setOpenRetry((n) => n + 1) }}>
                   Try again
@@ -489,7 +522,7 @@ export default function RecordOfWorkStudio() {
                   </p>
                 )}
               </div>
-              <button type="button" onClick={buildFromScheme} disabled={!schemeId} className="studio-btn-primary disabled:opacity-50">
+              <button type="button" onClick={() => buildFromScheme()} disabled={!schemeId} className="studio-btn-primary disabled:opacity-50">
                 ▶ Build the term
               </button>
             </div>
@@ -732,6 +765,15 @@ export default function RecordOfWorkStudio() {
         variant="danger"
         onConfirm={clearAll}
         onCancel={() => setConfirmClear(false)}
+      />
+      <ConfirmDialog
+        open={confirmReplace}
+        title="Replace the weeks you have now?"
+        message="Building from the scheme replaces every week in this record, including the coverage and remarks you typed. This cannot be undone. To keep them, press Cancel."
+        confirmLabel="Replace the weeks"
+        variant="danger"
+        onConfirm={() => { setConfirmReplace(false); buildFromScheme({ replace: true }) }}
+        onCancel={() => setConfirmReplace(false)}
       />
     </div>
   )

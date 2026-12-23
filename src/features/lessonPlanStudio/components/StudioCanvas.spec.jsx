@@ -27,6 +27,14 @@ vi.mock('firebase/functions', () => ({
 }))
 vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 
+// The real module answers "not the app" under jsdom; a test flips it.
+const { native, mockSavePdf } = vi.hoisted(() => ({ native: { on: false }, mockSavePdf: vi.fn() }))
+vi.mock('../../../utils/runtime', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isNativePlatform: () => native.on,
+}))
+vi.mock('../../../utils/htmlToPdf', () => ({ downloadHtmlAsPdf: mockSavePdf }))
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function renderCanvas(props = {}) {
@@ -282,7 +290,10 @@ describe('StudioCanvas — Print button', () => {
         write: (html) => writes.push(html),
         close: vi.fn(),
       },
+      focus: vi.fn(),
+      print: vi.fn(),
     }
+    vi.useFakeTimers()
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWin)
     renderCanvas({ generationStatus: 'done', generatedPlan: '<p>plan</p>' })
     fireEvent.click(screen.getByRole('button', { name: /print/i }))
@@ -294,6 +305,47 @@ describe('StudioCanvas — Print button', () => {
     expect(printed).toContain('.plan-compact')
     expect(printed).toContain('@page{size:A4;margin:15mm}')
     expect(printed).not.toContain('/studio/lesson.css')
+    // The site's content policy refuses inline scripts, so the dialog is opened
+    // from here and not by a script in the document.
+    expect(printed).not.toContain('<script')
+    vi.advanceTimersByTime(500)
+    vi.useRealTimers()
+    expect(fakeWin.print).toHaveBeenCalledTimes(1)
+  })
+
+  describe('in the Android app, which cannot print', () => {
+    beforeEach(() => { native.on = true; mockSavePdf.mockReset() })
+    afterEach(() => { native.on = false })
+
+    it('saves the plan as a PDF file instead of opening a window', async () => {
+      const openSpy = vi.spyOn(window, 'open')
+      mockSavePdf.mockResolvedValue(true)
+      renderCanvas({
+        generationStatus: 'done',
+        generatedPlan: '<p>plan</p>',
+        lessonContext: { grade: 'Grade 4', subject: 'Science' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: /save pdf/i }))
+      expect(await screen.findByRole('button', { name: 'Save PDF' })).toBeEnabled()
+      const [html, filename] = mockSavePdf.mock.calls[0]
+      expect(html).toContain('<p>plan</p>')
+      expect(html).not.toContain('<script>')
+      expect(filename).toBe('lesson-plan-grade-4-science.pdf')
+      expect(openSpy).not.toHaveBeenCalled()
+    })
+
+    it('points to the Word file when the PDF fails', async () => {
+      mockSavePdf.mockResolvedValue(false)
+      renderCanvas({ generationStatus: 'done', generatedPlan: '<p>plan</p>' })
+      fireEvent.click(screen.getByRole('button', { name: /save pdf/i }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/export word/i)
+    })
+
+    it('still asks onBeforePrint first', () => {
+      renderCanvas({ generationStatus: 'done', generatedPlan: '<p>plan</p>', onBeforePrint: () => false })
+      fireEvent.click(screen.getByRole('button', { name: /save pdf/i }))
+      expect(mockSavePdf).not.toHaveBeenCalled()
+    })
   })
 
   it('falls back to window.print() when the pop-up is blocked', () => {

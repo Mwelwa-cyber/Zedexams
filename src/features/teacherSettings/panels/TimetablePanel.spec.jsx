@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TimetablePanel from './TimetablePanel'
+import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 
 // Auth: a signed-in teacher whose users/{uid}.timetable is set per-test.
 const auth = vi.hoisted(() => ({
@@ -143,6 +144,34 @@ describe('TimetablePanel (My Teaching Timetable)', () => {
     expect(saved.displayPreferences.timetableLayout).toBe('days-as-rows')
     expect(saved.scheduleBlocks).toHaveLength(2)
     expect(saved.scheduleBlocks.find((b) => b.blockId === 'b1').startTime).toBe('08:15')
+  })
+
+  it('lets the default period length be cleared and typed digit by digit', async () => {
+    renderPanel()
+    const input = screen.getByLabelText('Default period length (minutes)')
+    for (const typed of ['', '3', '35']) {
+      fireEvent.change(input, { target: { value: typed } })
+      expect(input.value).toBe(typed)
+    }
+    fireEvent.blur(input)
+    expect(input.value).toBe('35')
+    // Text that is not a valid length falls back to the last valid one.
+    fireEvent.change(input, { target: { value: '3' } })
+    fireEvent.blur(input)
+    expect(input.value).toBe('35')
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await vi.waitFor(() => expect(auth.updateProfileFields).toHaveBeenCalled())
+    expect(auth.updateProfileFields.mock.calls[0][0].timetable.defaultPeriodLengthMinutes).toBe(35)
+  })
+
+  it('looks for an unfinished draft on arrival, and drafts nothing until something changes', () => {
+    renderPanel()
+    // "Continue editing" in My drafts opens this page untouched.
+    expect(useDraftManager.mock.calls[0][0]).toMatchObject({ enabled: true, state: { doc: null } })
+    fireEvent.change(screen.getByLabelText('Default period length (minutes)'), { target: { value: '35' } })
+    const last = useDraftManager.mock.calls.at(-1)[0]
+    expect(last.enabled).toBe(true)
+    expect(last.state.doc.defaultPeriodLengthMinutes).toBe(35)
   })
 
   it('offers list and daily views over the same schedule data', () => {

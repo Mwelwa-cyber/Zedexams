@@ -312,6 +312,8 @@ export default function SchemeTermPreview({
   focusTerm = 1,
   scope = 'single',
   onScopeChange,
+  editedPlan = null,
+  onEditedPlanChange,
   weeksByTerm = {},
   termMeta = {},
   gradeLabel = '',
@@ -333,23 +335,21 @@ export default function SchemeTermPreview({
   // topic from the syllabus" dropdown can offer every topic of the subject.
   const allTopics = useMemo(() => toDivisionItems(topics), [topics])
 
-  // Editable per-term plan: { term: { items, removed } }. Seeded from the
-  // division; re-seeded whenever the underlying division changes (new subject).
-  const [plan, setPlan] = useState(null)
-  const [seedKey, setSeedKey] = useState('')
-  const key = `${subjectLabel}|${gradeLabel}|${JSON.stringify(weeksByTerm)}|${(topics || []).length}`
-  if (key !== seedKey) {
-    // Reseed synchronously on a genuinely new selection (cheap, deterministic).
-    const seeded = {}
-    for (const t of TERMS) seeded[t] = { items: withIds(initial.byTerm[t]), removed: [] }
-    setPlan(seeded)
-    setSeedKey(key)
-  }
-
-  const byTerm = useMemo(
-    () => plan || { 1: { items: [], removed: [] }, 2: { items: [], removed: [] }, 3: { items: [], removed: [] } },
-    [plan],
-  )
+  // Editable per-term plan: { term: { items, removed } }, seeded from the
+  // division. The teacher's edits are handed up as { key, plan } so they outlive
+  // this screen; the key drops them once the subject, grade or calendar they
+  // were made for changes.
+  const key = JSON.stringify([
+    curriculumLabel, subjectLabel, gradeLabel, weeksByTerm, allTopics.map((t) => t.topic),
+  ])
+  const seeded = useMemo(() => {
+    const out = {}
+    for (const t of TERMS) out[t] = { items: withIds(initial.byTerm[t]), removed: [] }
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the division's inputs
+  }, [key])
+  const planFrom = (edited) => (edited?.key === key ? edited.plan : seeded)
+  const byTerm = planFrom(editedPlan)
 
   const crossDup = useMemo(() => {
     const forCheck = {}
@@ -358,7 +358,7 @@ export default function SchemeTermPreview({
   }, [byTerm])
 
   function updateTerm(term, next) {
-    setPlan((p) => ({ ...(p || byTerm), [term]: next }))
+    onEditedPlanChange?.((edited) => ({ key, plan: { ...planFrom(edited), [term]: next } }))
   }
 
   const shownTerms = scope === 'all' ? TERMS : [focusTerm]

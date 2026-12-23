@@ -55,6 +55,19 @@ describe('LessonEditor — the draft actually comes back', () => {
     expect(titleInput().value).toBe('Photosynthesis')
   })
 
+  it('brings back the PowerPoint answers box with the draft', async () => {
+    seedDraft({
+      selectedMode: 'pptx_viewer',
+      form: {
+        ...createEmptyLesson('pptx_viewer'), title: 'Deck',
+        answers: [{ id: 'a1', answer: 'The lungs' }],
+      },
+    })
+    renderEditor()
+    await screen.findByText('Restored your unsaved lesson.')
+    expect([...document.querySelectorAll('textarea')].some((t) => t.value.includes('The lungs'))).toBe(true)
+  })
+
   it('shows the mode picker (and restores nothing) when there is no draft', () => {
     renderEditor()
     expect(screen.queryByText('Restored your unsaved lesson.')).toBeNull()

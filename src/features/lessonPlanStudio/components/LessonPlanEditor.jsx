@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { stagesForEditing, writeStage, toLines } from '../lib/planShape'
+import { stagesForEditing, writeStageDraft, toLines } from '../lib/planShape'
 import { reviseLessonSection, messageFromReviseError } from '../../../utils/reviseLessonSection'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
@@ -78,10 +78,18 @@ function AiEditControl({ kind, sectionLabel, current, curriculumMode, context, o
         fingerprint: stableFingerprint(payload),
         action: (idempotencyKey) => reviseLessonSection({ ...payload, idempotencyKey }),
       })
-      if (lockResult.reason === 'locked') return
+      // One AI edit runs at a time across the whole plan, so say so: a tap that
+      // does nothing reads as a broken button.
+      if (lockResult.reason === 'locked') {
+        setError('Another edit is still running. Try again in a moment.')
+        return
+      }
       if (!lockResult.ok) throw (lockResult.error || new Error('AI edit failed.'))
       const res = lockResult.data
-      if (res?.status === 'processing') return
+      if (res?.status === 'processing') {
+        setError('This edit is still being written. Try again in a moment.')
+        return
+      }
       const value = kind === 'list' ? (res.items || []) : (res.text || '')
       const empty = kind === 'list' ? value.length === 0 : !value
       if (empty) {
@@ -257,9 +265,10 @@ function ListField({ label, sectionLabel, items, curriculumMode, context, onChan
 
 function StageEditor({ stage, index, total, stageName, curriculumMode, context, onChange, onMove, onRemove }) {
   const learnerLabel = curriculumMode === 'previous' ? "Pupils' Activities" : "Learners' Activities"
-  function set(field, value) {
-    onChange({ ...stage, [field]: value })
-  }
+  // Only the field that changed goes up. An AI edit answers many seconds after
+  // it was asked for, and sending this render's whole stage back would undo
+  // everything typed while it was running.
+  const set = onChange
   return (
     <div className="rounded-xl border border-[#e0d6c8] bg-[#fbf9f5] p-4 mb-3">
       <div className="flex items-center gap-2 mb-3">
@@ -328,49 +337,102 @@ function StageEditor({ stage, index, total, stageName, curriculumMode, context, 
 
 // ── Root editor ─────────────────────────────────────────────────────────────
 
-export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', context = {}, onChange }) {
+let stageIdCounter = 0
+function newStageId() {
+  stageIdCounter += 1
+  return `stage-${stageIdCounter}`
+}
+
+export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', context = {}, onChange, latestPlan }) {
   // Keep a ref to the latest plan so the per-field setters always merge into
   // current state even if several edits land in the same tick.
   const planRef = useRef(planJson)
   useEffect(() => { planRef.current = planJson }, [planJson])
+  // An AI edit answers long after the click, so it must reach today's handler,
+  // and the editor may have been closed (Preview) in the meantime.
+  const onChangeRef = useRef(onChange)
+  useEffect(() => { onChangeRef.current = onChange }, [onChange])
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   const plan = useMemo(() => planJson || {}, [planJson])
   const has = (key) => Object.prototype.hasOwnProperty.call(plan, key)
 
   function setField(key, value) {
-    onChange({ ...planRef.current, [key]: value })
+    emit({ ...planRef.current, [key]: value })
   }
   function setEnv(sub, value) {
     const env = { ...(planRef.current.learningEnvironment || {}), [sub]: value }
-    onChange({ ...planRef.current, learningEnvironment: env })
+    emit({ ...planRef.current, learningEnvironment: env })
+  }
+
+  // Every change starts from planRef, never from this render's copy, and is
+  // recorded there at once, so two edits in the same tick both survive.
+  // An AI edit that ends after this editor closed still lands, unless the plan
+  // has changed since: then this copy is old and would undo that change.
+  function emit(next) {
+    if (!mountedRef.current && latestPlan && latestPlan() !== planRef.current) return
+    planRef.current = next
+    onChangeRef.current(next)
   }
 
   // Stage operations work on the canonical (readStage) shape and write back
-  // through writeStage so both field families stay populated.
+  // through writeStageDraft so both field families stay populated and the
+  // inputs keep exactly what is being typed. Each stage has an
+  // id of its own while the editor is open: an AI edit that finishes after its
+  // stage was moved still lands on that stage, and one whose stage was removed
+  // is dropped.
   const stages = useMemo(() => stagesForEditing(plan), [plan])
-  function commitStages(nextCanonical) {
-    const original = Array.isArray(planRef.current.stages) ? planRef.current.stages : []
-    const nextStages = nextCanonical.map((c, i) => writeStage(c, original[i] || {}))
-    onChange({ ...planRef.current, stages: nextStages })
+  const [stageIds, setStageIds] = useState(() => stages.map(() => newStageId()))
+  if (stageIds.length !== stages.length) {
+    // The plan was replaced from outside (a new generation, say).
+    setStageIds(stages.map((_, i) => stageIds[i] || newStageId()))
   }
-  function setStage(index, canonical) {
-    commitStages(stages.map((s, i) => (i === index ? canonical : s)))
+  const stageIdsRef = useRef(stageIds)
+  useEffect(() => { stageIdsRef.current = stageIds }, [stageIds])
+
+  /** One saved stage with only `patch` changed. */
+  function rewriteStage(raw, patch = {}) {
+    const [current] = stagesForEditing({ stages: [raw] })
+    return writeStageDraft({ ...current, ...patch }, raw)
+  }
+  function currentStages() {
+    return Array.isArray(planRef.current?.stages) ? planRef.current.stages : []
+  }
+  /** `rows` is the new order as [{ id, raw }], so a stage keeps its own extra columns. */
+  function commitStages(rows) {
+    const ids = rows.map((row) => row.id)
+    stageIdsRef.current = ids
+    setStageIds(ids)
+    emit({ ...planRef.current, stages: rows.map(({ raw }) => rewriteStage(raw)) })
+  }
+  function stageRows() {
+    return currentStages().map((raw, i) => ({ id: stageIdsRef.current[i], raw }))
+  }
+  function setStage(id, field, value) {
+    const index = stageIdsRef.current.indexOf(id)
+    const list = currentStages()
+    if (index < 0 || index >= list.length) return
+    emit({
+      ...planRef.current,
+      stages: list.map((raw, i) => rewriteStage(raw, i === index ? { [field]: value } : {})),
+    })
   }
   function moveStage(index, dir) {
+    const next = stageRows()
     const j = index + dir
-    if (j < 0 || j >= stages.length) return
-    const next = stages.slice()
+    if (j < 0 || j >= next.length) return
     ;[next[index], next[j]] = [next[j], next[index]]
     commitStages(next)
   }
   function removeStage(index) {
-    commitStages(stages.filter((_, i) => i !== index))
+    commitStages(stageRows().filter((_, i) => i !== index))
   }
   function addStage() {
-    commitStages([
-      ...stages,
-      { name: '', durationMinutes: 0, teacherActivities: [], learnerActivities: [], assessmentCriteria: [] },
-    ])
+    commitStages([...stageRows(), { id: newStageId(), raw: {} }])
   }
 
   const env = plan.learningEnvironment || {}
@@ -469,14 +531,14 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
       </div>
       {stages.map((stage, i) => (
         <StageEditor
-          key={i}
+          key={stageIds[i] || i}
           stage={stage}
           index={i}
           total={stages.length}
           stageName={stage.name || `Stage ${i + 1}`}
           curriculumMode={curriculumMode}
           context={context}
-          onChange={(s) => setStage(i, s)}
+          onChange={(field, value) => setStage(stageIds[i], field, value)}
           onMove={moveStage}
           onRemove={removeStage}
         />

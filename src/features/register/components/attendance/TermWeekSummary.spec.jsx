@@ -51,7 +51,7 @@ describe('TermWeekSummary', () => {
     expect(screen.getByText('Term 1 2027')).toBeInTheDocument()
     expect(screen.getByText('11 January to 9 April 2027')).toBeInTheDocument()
     expect(screen.getByText('13 weeks')).toBeInTheDocument()
-    expect(screen.getByText('62 school days')).toBeInTheDocument()
+    expect(screen.getByText('61 school days')).toBeInTheDocument()
   })
 
   it('has a column for every week, headed by its number and the date it starts', () => {
@@ -99,8 +99,8 @@ describe('TermWeekSummary', () => {
     const card = (label) => screen.getByText(label).closest('div')
     expect(card('Class attendance')).toHaveTextContent('88.6%')
     expect(card('Class attendance')).toHaveTextContent('so far this term')
-    expect(card('Days marked')).toHaveTextContent('10 of 62')
-    expect(card('Days marked')).toHaveTextContent('52 school days still to come')
+    expect(card('Days marked')).toHaveTextContent('10 of 61')
+    expect(card('Days marked')).toHaveTextContent('51 school days still to come')
     expect(card('Below 80%')).toHaveTextContent('1 learner')
     expect(card('Below 80%')).toHaveTextContent('Thandiwe Daka, 70.0%')
     expect(card('Lowest week')).toHaveTextContent('Week 2')
@@ -109,7 +109,7 @@ describe('TermWeekSummary', () => {
 
   it('says which weeks are short, so 4/4 is not read as a missed day', () => {
     renderSummary()
-    expect(screen.getByText(/Shorter weeks: Week 9 \(4 days\), Week 11 \(4 days\), Week 12 \(4 days\)\./)).toBeInTheDocument()
+    expect(screen.getByText(/Shorter weeks: Week 9 \(3 days\), Week 11 \(4 days\), Week 12 \(4 days\)\./)).toBeInTheDocument()
   })
 
   it('stays quiet before anything is marked: dashes, not zeros', () => {
@@ -117,7 +117,7 @@ describe('TermWeekSummary', () => {
     const card = (label) => screen.getByText(label).closest('div')
     expect(card('Class attendance')).toHaveTextContent('—')
     expect(card('Lowest week')).toHaveTextContent('no week marked yet')
-    expect(card('Days marked')).toHaveTextContent('0 of 62')
+    expect(card('Days marked')).toHaveTextContent('0 of 61')
     expect(card('Days marked')).toHaveTextContent('10 days so far not fully marked')
     expect(card('Below 80%')).toHaveTextContent('0 learners')
     // A week nobody marked is a dot — unmarked is not absent — and no rate is shown.

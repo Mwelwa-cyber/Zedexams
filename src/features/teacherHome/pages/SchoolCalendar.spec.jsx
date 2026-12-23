@@ -35,3 +35,15 @@ describe('SchoolCalendar CountdownChip', () => {
     expect(screen.getByText('70% elapsed')).toBeInTheDocument()
   })
 })
+
+describe('SchoolCalendar after the last term of the year', () => {
+  afterAll(() => vi.setSystemTime(PINNED_DATE))
+
+  it('opens on the term that comes next, in the new year', () => {
+    vi.setSystemTime(new Date('2026-12-23T09:00:00'))
+    render(<SchoolCalendar />)
+    // Term cards are real buttons, so a keyboard can choose one.
+    expect(screen.getByRole('button', { name: /First Term/, pressed: true })).toBeInTheDocument()
+    expect(screen.getAllByText(/2027/).length).toBeGreaterThan(0)
+  })
+})

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getSchoolProfileStrict, saveSchoolProfile } from '../../../utils/schoolProfileService'
-import { normalizeSchoolProfile } from '../../../utils/schoolProfile'
+import { normalizeSchoolProfile, normalizeSchoolProfilePartial } from '../../../utils/schoolProfile'
 
 // Shared loader/saver for the panels backed by schoolProfiles/{uid}
 // (School, Branding, Resources, Smart Defaults).
@@ -81,20 +81,30 @@ export function useSchoolProfileForm() {
     }
     if (Object.keys(changed).length === 0) return base
     await saveSchoolProfile(uid, changed)
-    const next = normalizeSchoolProfile({ ...base, ...changed })
-    setSavedDoc(next)
-    setForm(next)
-    return next
+    const stored = normalizeSchoolProfilePartial(changed)
+    setSavedDoc((prev) => normalizeSchoolProfile({ ...(prev ?? {}), ...stored }))
+    // Show the stored form of each saved field, unless it was edited again
+    // (or an upload landed on it) while the save was running.
+    setForm((prev) => {
+      const next = { ...prev }
+      for (const key of Object.keys(stored)) {
+        if (prev[key] === changed[key]) next[key] = stored[key]
+      }
+      return next
+    })
+    return normalizeSchoolProfile({ ...base, ...changed })
   }
 
   // Immediate write of a small field set (upload flows): exactly these keys.
+  // Only these keys change in the form too: `form` here is the one from when
+  // the upload started, so writing all of it back would undo another upload or
+  // text typed since — and the next Save would then store the blanks.
   const saveFields = async (fields) => {
     guardWritable()
     await saveSchoolProfile(uid, fields)
-    const next = normalizeSchoolProfile({ ...(saved ?? {}), ...form, ...fields })
-    setSavedDoc((prev) => normalizeSchoolProfile({ ...(prev ?? {}), ...fields }))
-    setForm(next)
-    return next
+    const stored = normalizeSchoolProfilePartial(fields)
+    setSavedDoc((prev) => normalizeSchoolProfile({ ...(prev ?? {}), ...stored }))
+    setForm((prev) => ({ ...prev, ...stored }))
   }
 
   return { uid, loading, loadError, retry, form, patch, setForm, save, saveFields, dirty }

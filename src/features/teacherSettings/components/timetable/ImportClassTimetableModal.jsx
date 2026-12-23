@@ -60,8 +60,8 @@ export default function ImportClassTimetableModal({
     [assignments],
   )
 
-  const alreadyLinked = useMemo(
-    () => new Set((existingBlocks || []).map((b) => linkKey(b)).filter(Boolean)),
+  const linkedBlocks = useMemo(
+    () => new Map((existingBlocks || []).map((b) => [linkKey(b), b]).filter(([key]) => key)),
     [existingBlocks],
   )
 
@@ -80,9 +80,15 @@ export default function ImportClassTimetableModal({
   if (!open) return null
 
   const keyOf = (c) => `${c.classTimetableId}:${c.scheduleBlockId}`
+  // A period already linked keeps the assignment the teacher gave it; only a
+  // new one (or one whose assignment is gone) starts from the suggestion.
+  const linkedAssignmentId = (c) => {
+    const id = linkedBlocks.get(keyOf(c))?.assignmentId
+    return validAssignments.some((a) => a.id === id) ? id : ''
+  }
   const choiceFor = (c) => choices[keyOf(c)] || {
-    selected: alreadyLinked.has(keyOf(c)),
-    assignmentId: c.suggestedAssignmentId,
+    selected: linkedBlocks.has(keyOf(c)),
+    assignmentId: linkedAssignmentId(c) || c.suggestedAssignmentId,
   }
   const setChoice = (c, patch) =>
     setChoices((prev) => ({ ...prev, [keyOf(c)]: { ...choiceFor(c), ...patch } }))
@@ -145,7 +151,7 @@ export default function ImportClassTimetableModal({
                 {g.candidates.map((c) => {
                   const choice = choiceFor(c)
                   const key = keyOf(c)
-                  const linked = alreadyLinked.has(key)
+                  const linked = linkedBlocks.has(key)
                   return (
                     <li key={key} className="tset-ttb-import-row">
                       <label className="tset-ttb-import-row__check">

@@ -62,6 +62,10 @@ import {
   reservedWeekCount,
   deliveryWeekCount,
   defaultRevisionWeeks,
+  fitPlanToWeeks,
+  clampSchemeWeeks,
+  MIN_SCHEME_WEEKS,
+  MAX_SCHEME_WEEKS,
 } from '../lib/schemeTermPlan'
 import { matchFrameworkSubject, periodsPerWeekLabel } from '../../../curriculum/resolvers/frameworkSubjectMatch'
 import { evaluate as evaluateReadiness } from '../lib/schemeReadiness'
@@ -175,6 +179,9 @@ export default function SchemeOfWorkGenerator() {
   // all three of the divided syllabus.
   const [step, setStep] = useState('form')
   const [planScope, setPlanScope] = useState('single')
+  // The teacher's edits to the term plan. Held here because the review screen
+  // unmounts while a term is generated, or when they go back to the settings.
+  const [editedPlan, setEditedPlan] = useState(null)
   // The approved overrides (term + topicSelection) for the current generation,
   // kept so "Regenerate" reruns the same approved plan.
   const [genOverrides, setGenOverrides] = useState({})
@@ -250,7 +257,7 @@ export default function SchemeOfWorkGenerator() {
   )
   const calendarWeeks = termPlan?.weeks.length || 0
   const effectiveWeeks = form.weeksOverride
-    ? Math.max(1, Math.min(20, Number(form.weeksOverride)))
+    ? clampSchemeWeeks(form.weeksOverride)
     : calendarWeeks
 
   // Teacher-marked exam / revision weeks (calendar reservation). Exam defaults
@@ -268,7 +275,7 @@ export default function SchemeOfWorkGenerator() {
     : parseWeeks(form.revisionWeeks, effectiveWeeks)
   const reservedPlan = useMemo(() => {
     if (!termPlan) return null
-    return reserveWeeks(termPlan, { examWeeks: effectiveExamWeeks, revisionWeeks: revisionWeeksArr })
+    return reserveWeeks(fitPlanToWeeks(termPlan, effectiveWeeks), { examWeeks: effectiveExamWeeks, revisionWeeks: revisionWeeksArr })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [termPlan, form.examWeeks, form.revisionWeeks, form.term, effectiveWeeks])
 
@@ -509,14 +516,21 @@ export default function SchemeOfWorkGenerator() {
     })
     if (run !== runRef.current) return
     if (!isMounted.current) return
-    if (lockResult.reason === 'locked') return // a duplicate click slipped past the disabled button
+    if (lockResult.reason === 'locked') {
+      // A scheme of work the teacher stopped is still being written, so this one was
+      // never sent. Say so rather than show "Generating…" with no end.
+      setStatus('error')
+      setErrorMessage('Your last scheme of work is still being made. It will be in My Library. Wait a minute, then try again.')
+      return
+    }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
-      // The server already has this exact request in flight (a retried network
-      // call or another tab) — leave "Generating…" showing; the owning call
-      // completes it.
+      // The lock hook waits for a request already in flight and normally
+      // answers with the finished document; if it hands this back, say so.
+      setStatus('error')
+      setErrorMessage('This scheme of work is still being made. Please try again in a minute.')
       return
     }
     if (!res.ok) {
@@ -551,14 +565,24 @@ export default function SchemeOfWorkGenerator() {
     }
   }
 
+  // The file is named for the scheme on screen, not the form: a scheme brought
+  // back by a refresh arrives while the form still shows the teacher's defaults.
+  function schemeFileDetails() {
+    const header = scheme?.header || {}
+    return {
+      // "ECE Nursery (3-4)" — the ages would read as "Grade 3" in the name.
+      grade: String(header.grade || '').replace(/\s*\([^)]*\)/g, '') || curr.grade,
+      subject: header.subject || curr.subjectLabel || curr.subject,
+      term: header.term || form.term,
+    }
+  }
+
   async function onExportDocx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'scheme_of_work' })) return
     if (!scheme) return
     const name = buildDownloadName({
       docType: 'Scheme of Work',
-      grade: curr.grade,
-      subject: curr.subjectLabel || curr.subject,
-      term: form.term,
+      ...schemeFileDetails(),
     })
     try {
       // Loaded on the click, not with the page: the Word runtime (docx-vendor,
@@ -579,9 +603,7 @@ export default function SchemeOfWorkGenerator() {
     if (!scheme) return
     const name = buildDownloadName({
       docType: 'Scheme of Work',
-      grade: curr.grade,
-      subject: curr.subjectLabel || curr.subject,
-      term: form.term,
+      ...schemeFileDetails(),
       ext: 'pdf',
     })
     try {
@@ -705,6 +727,11 @@ export default function SchemeOfWorkGenerator() {
                   maxLength={20}
                 />
               </div>
+              {form.weeksOverride && Number(form.weeksOverride) !== effectiveWeeks && (
+                <p className="text-xs" role="status" style={{ color: 'var(--zt-text-muted)' }}>
+                  A scheme can have {MIN_SCHEME_WEEKS} to {MAX_SCHEME_WEEKS} weeks, so this one will have {effectiveWeeks}.
+                </p>
+              )}
               {reservedPlan && (
                 <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
                   {deliveryWeekCount(reservedPlan)} teaching weeks ·{' '}
@@ -841,6 +868,8 @@ export default function SchemeOfWorkGenerator() {
                 focusTerm={form.term}
                 scope={planScope}
                 onScopeChange={setPlanScope}
+                editedPlan={editedPlan}
+                onEditedPlanChange={setEditedPlan}
                 weeksByTerm={weeksByTerm}
                 termMeta={termCalendars}
                 gradeLabel={gradeLabel}
@@ -1006,8 +1035,8 @@ function AdvisoryPanel({ advisories, curriculumSource }) {
     <div className="mb-5 space-y-2">
       {sourceMeta && (
         <div
-          className="rounded-xl border px-4 py-2.5 text-sm flex items-center gap-2"
-          style={{ background: '#f0f7f4', borderColor: '#bfe3d4', color: 'var(--zt-text)' }}
+          className="rounded-xl border theme-border studio-tint-panel px-4 py-2.5 text-sm flex items-center gap-2"
+          style={{ color: 'var(--zt-text)' }}
         >
           <span>🧭</span>
           <span>

@@ -32,12 +32,11 @@ export default function WorkspaceDrawer({ open, title, onClose, wide = false, ch
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[60]">
+    // role + aria-modal belong on the full-screen layer: dashboardV2.css hides the
+    // phone dock (z-70) only for one element that is both fixed and modal.
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/45" onClick={() => onClose?.()} aria-hidden="true" />
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
         className={`absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col overflow-hidden rounded-t-2xl shadow-2xl
           sm:inset-x-auto sm:right-0 sm:top-0 sm:bottom-0 sm:max-h-none sm:rounded-none
           ${wide ? 'sm:w-[min(780px,94vw)]' : 'sm:w-[min(560px,94vw)]'}`}

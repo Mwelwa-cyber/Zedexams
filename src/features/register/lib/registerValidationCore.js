@@ -138,9 +138,15 @@ export function validateTermRegister({
 
   // Impossible totals — a day claiming more marks than there are learners
   // enrolled that day. Cheap to check and the loudest possible sign that
-  // something upstream has gone wrong.
+  // something upstream has gone wrong. Marks kept for a learner since taken off
+  // the class list are history, not an impossible total: nothing on this
+  // register can clear them, so they are reported below as a warning.
+  const rosterIds = new Set(roster.map((l) => l.id))
+  let daysWithRemovedLearners = 0
   for (const day of teachingDays) {
-    const marked = Object.keys(day.records || {}).filter((id) => day.records[id]?.status)
+    const allMarked = Object.keys(day.records || {}).filter((id) => day.records[id]?.status)
+    const marked = allMarked.filter((id) => rosterIds.has(id))
+    if (marked.length < allMarked.length) daysWithRemovedLearners += 1
     const enrolled = roster.filter((l) => {
       if (l.joinedClassOn && day.date < l.joinedClassOn) return false
       if (l.leftClassOn && day.date > l.leftClassOn) return false
@@ -154,6 +160,12 @@ export function validateTermRegister({
   }
 
   // ── warnings: true but unfinished ──────────────────────────────
+
+  if (daysWithRemovedLearners > 0) {
+    issues.push(issue('warning', 'marks_for_removed_learners',
+      `${daysWithRemovedLearners} day${daysWithRemovedLearners === 1 ? ' has' : 's have'} marks for learners no longer on the class list. They are kept but not counted.`,
+      { count: daysWithRemovedLearners }))
+  }
 
   for (const day of pastTeachingDays) {
     const dayRecords = day.records || {}
@@ -228,6 +240,30 @@ export function validateTermRegister({
       classListSynchronised: true,
     },
   }
+}
+
+/**
+ * The same check, read straight off useClassRegister's result. Both Finalise
+ * buttons (the header's and the Term Summary's) use this, so neither can close
+ * a register the other would refuse.
+ */
+export function validateRegisterHook({
+  roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues,
+}) {
+  const issues = syncIssues || []
+  return validateTermRegister({
+    learners: roster,
+    // Every day of the term, closed days included: marks sitting on a holiday
+    // or a weekend are one of the things this looks for.
+    days: daysWithRecords,
+    term: { startDate: termInfo?.startDate, endDate: termInfo?.endDate },
+    todayIso,
+    sync: {
+      pendingCount,
+      conflictCount: issues.filter((i) => i.kind === 'conflict').length,
+      rejectedCount: issues.filter((i) => i.kind !== 'conflict').length,
+    },
+  })
 }
 
 /**

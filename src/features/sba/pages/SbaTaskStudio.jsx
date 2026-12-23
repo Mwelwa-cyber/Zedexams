@@ -17,7 +17,7 @@ import { Link } from 'react-router-dom'
 import { generateSbaTask, TEACHER_LANGUAGES } from '../../../utils/teacherTools'
 import { SBA_CTS_COMPONENTS, SBA_BLOOM_LEVELS } from '../../../config/sba'
 import { getSbaCbcMarkOptions } from '../../../config/sbaCbc'
-import { SBA_CURRICULUM_CBC, SBA_CURRICULUM_OBC } from '../../../config/sbaCurriculum'
+import { SBA_CURRICULUM_CBC, SBA_CURRICULUM_OBC, getSbaCurriculum } from '../../../config/sbaCurriculum'
 import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
 import { downloadSbaTaskDocx } from '../../../engines/export-engine/sbaTaskToDocx'
 import { downloadSbaTaskPdf } from '../../../engines/export-engine/sbaTaskToPdf'
@@ -90,6 +90,10 @@ export default function SbaTaskStudio() {
   const [generationId, setGenerationId] = useState(null)
   const [usage, setUsage] = useState(null)
   const [warning, setWarning] = useState('')
+  // What the task on screen was made for: its file name and library filing go by
+  // this, not by the form, which can show something else (after a refresh it
+  // shows the defaults).
+  const [madeFor, setMadeFor] = useState({})
   const [showAnswers, setShowAnswers] = useState(true)
   // Live Generation Canvas hand-off: watch the task build section by section,
   // then click through to the full editable/export view (see HomeworkStudio).
@@ -101,7 +105,14 @@ export default function SbaTaskStudio() {
     tool: 'sba_task',
     uid: currentUser?.uid,
     onRestore: (output, gen) => {
+      const inputs = gen.inputs || {}
       setTask(output)
+      setMadeFor({
+        curriculum: inputs.curriculum,
+        grade: inputs.grade || output.header?.grade,
+        subject: inputs.subject || output.header?.subject,
+        term: inputs.term || output.header?.term,
+      })
       setGenerationId(gen.id)
       setStatus('success')
       setHandedOff(true)
@@ -131,9 +142,11 @@ export default function SbaTaskStudio() {
 
   // Universal Draft Manager: auto-save the SBA task inputs. The saved form is
   // tagged with its curriculum (untagged = old curriculum, saved before the
-  // switch existed) and only restored into the same curriculum, so an old
-  // Grade 6/7 draft never lands in the new Grades 4–5 form or vice versa.
+  // switch existed). A draft from the other curriculum takes the studio there
+  // first, so an old Grade 6/7 draft never lands in the new Grades 4–5 form or
+  // vice versa.
   const { featureFlags } = usePlatformSettings().settings
+  const restoredFormRef = useRef(null)
   const draft = useDraftManager({
     studioId: 'sba_task',
     uid: currentUser?.uid,
@@ -144,7 +157,12 @@ export default function SbaTaskStudio() {
     onRestore: (payload) => {
       if (!payload?.form) return
       const { curriculum: savedCurriculum, ...savedForm } = payload.form
-      if ((savedCurriculum || SBA_CURRICULUM_OBC) !== curriculum) return
+      const draftCurriculum = savedCurriculum || SBA_CURRICULUM_OBC
+      if (draftCurriculum !== curriculum) {
+        restoredFormRef.current = savedForm
+        setCurriculum(draftCurriculum)
+        return
+      }
       setForm((f) => ({ ...f, ...savedForm }))
     },
   })
@@ -169,7 +187,8 @@ export default function SbaTaskStudio() {
     // A generation still in flight belongs to the OLD curriculum: bump the run
     // token so its completion (success or failure) is discarded on arrival.
     runRef.current += 1
-    setForm(blankForm(config))
+    setForm({ ...blankForm(config), ...restoredFormRef.current })
+    restoredFormRef.current = null
     setTask(null)
     setGenerationId(null)
     setStatus('idle')
@@ -190,31 +209,43 @@ export default function SbaTaskStudio() {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
+  // The three effects below read the form they are given (`f`), not this
+  // render's: a draft restored from the other curriculum is already queued when
+  // they run, and must not have its choices written over with defaults.
+
   // Keep task type valid when the subject or grade changes.
   useEffect(() => {
     // Valid means: exists for the subject AND has a slot in this grade's schedule.
     if (!taskTypeOptions.some((t) => t.value === form.taskType)) {
-      const first = taskTypeOptions[0]
-      if (first) setForm((f) => ({ ...f, taskType: first.value }))
+      setForm((f) => {
+        const options = config.getTaskTypes(f.subject, f.grade)
+        if (!options.length || options.some((t) => t.value === f.taskType)) return f
+        return { ...f, taskType: options[0].value }
+      })
     }
-  }, [taskTypeOptions, form.taskType])
+  }, [config, taskTypeOptions, form.taskType])
 
   // Keep the marks choice valid for the task type (new curriculum only).
   useEffect(() => {
     if (!isCbc) return
     if (markOptions.length && !markOptions.includes(Number(form.marks))) {
-      setForm((f) => ({ ...f, marks: String(markOptions[0]) }))
+      setForm((f) => {
+        const options = getSbaCbcMarkOptions(f.subject, f.grade, f.taskType)
+        if (!options.length || options.includes(Number(f.marks))) return f
+        return { ...f, marks: String(options[0]) }
+      })
     }
   }, [isCbc, markOptions, form.marks])
 
   // Default a CTS component when one is required, clear it otherwise.
   useEffect(() => {
-    if (needsComponent && !form.component) {
-      setForm((f) => ({ ...f, component: SBA_CTS_COMPONENTS[0].value }))
-    } else if (!needsComponent && form.component) {
-      setForm((f) => ({ ...f, component: '' }))
-    }
-  }, [needsComponent, form.component])
+    if (needsComponent === Boolean(form.component)) return
+    setForm((f) => {
+      const needed = Boolean(config.getTaskType(f.subject, f.taskType)?.needsComponent)
+      if (needed === Boolean(f.component)) return f
+      return { ...f, component: needed ? SBA_CTS_COMPONENTS[0].value : '' }
+    })
+  }, [config, needsComponent, form.component])
 
   // What goes to the server: the form plus the curriculum, and (new
   // curriculum only) the schedule marks the teacher picked.
@@ -224,12 +255,12 @@ export default function SbaTaskStudio() {
     marks: isCbc ? Number(form.marks) || undefined : undefined,
   })
 
-  const sbaLibraryMeta = () => ({
+  const sbaLibraryMeta = (made = madeFor) => ({
     libraryType: LIBRARY_TYPES.SBA_TASKS,
-    syllabusHint: config.libraryHint,
-    grade: form.grade,
-    subject: form.subject,
-    term: form.term ? Number(form.term.replace(/\D/g, '')) : null,
+    syllabusHint: (made.curriculum ? getSbaCurriculum(made.curriculum) : config).libraryHint,
+    grade: made.grade,
+    subject: made.subject,
+    term: made.term ? Number(String(made.term).replace(/\D/g, '')) : null,
   })
 
   // Regenerate a single revealed section: re-run the generator and swap only
@@ -298,14 +329,22 @@ export default function SbaTaskStudio() {
     })
     if (run !== runRef.current) return
     if (!isMounted.current) return
-    if (lockResult.reason === 'locked') return // a duplicate click slipped past the disabled button
+    if (lockResult.reason === 'locked') {
+      // A SBA task the teacher stopped is still being written, so this one was
+      // never sent. Say so rather than show "Generating…" with no end.
+      setStatus('error')
+      setErrorMessage('Your last SBA task is still being made. It will be in My Library. Wait a minute, then try again.')
+      setErrorDetail('')
+      return
+    }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
-      // The server already has this exact request in flight (a retried network
-      // call or another tab) — leave "Generating…" showing; the owning call
-      // completes it.
+      // The lock hook waits for a request already in flight and normally
+      // answers with the finished document; if it hands this back, say so.
+      setStatus('error')
+      setErrorMessage('This SBA task is still being made. Please try again in a minute.')
       return
     }
     if (!res.ok) {
@@ -317,7 +356,9 @@ export default function SbaTaskStudio() {
       )
       return
     }
+    const made = { curriculum, grade: request.grade, subject: request.subject, term: request.term }
     setTask(res.data.task)
+    setMadeFor(made)
     noteStudioItemMade('sba_task')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
@@ -326,7 +367,7 @@ export default function SbaTaskStudio() {
     setStatus('success')
     draft.clear().catch(() => {})
     if (res.data.generationId) {
-      attachLibraryToGeneration(res.data.generationId, sbaLibraryMeta()).catch(() => {})
+      attachLibraryToGeneration(res.data.generationId, sbaLibraryMeta(made)).catch(() => {})
     }
   }
 
@@ -335,9 +376,9 @@ export default function SbaTaskStudio() {
     if (!task) return
     const name = buildDownloadName({
       docType: includeAnswers ? 'SBA Task' : 'SBA Task (learner)',
-      grade: form.grade,
-      subject: form.subject,
-      topic: task.header?.taskType || currentTaskType?.label || 'task',
+      grade: madeFor.grade,
+      subject: madeFor.subject,
+      topic: task.header?.taskType || 'task',
     })
     // Deterministic, zero-cost guard: warn (never block) if the file is junk-named,
     // titleless, or doesn't match the requested grade/subject.
@@ -345,7 +386,7 @@ export default function SbaTaskStudio() {
       tool: 'sbaTask',
       filename: name,
       output: task,
-      inputs: { grade: form.grade, subject: form.subject, topic: task.header?.taskType },
+      inputs: { grade: madeFor.grade, subject: madeFor.subject, topic: task.header?.taskType },
     })
     if (!ok) setWarning(`Heads up: ${problems.map((p) => p.message).join(' ')}`)
     try {
@@ -365,9 +406,9 @@ export default function SbaTaskStudio() {
     if (!task) return
     const name = buildDownloadName({
       docType: includeAnswers ? 'SBA Task' : 'SBA Task (learner)',
-      grade: form.grade,
-      subject: form.subject,
-      topic: task.header?.taskType || currentTaskType?.label || 'task',
+      grade: madeFor.grade,
+      subject: madeFor.subject,
+      topic: task.header?.taskType || 'task',
       ext: 'pdf',
     })
     try {

@@ -184,15 +184,28 @@ export default function SbaYearPlanner() {
   // Switching re-keys the draft manager, which would drop an edit still inside
   // its debounce window; write the outgoing snapshot (and any unsaved library
   // edit) before the plan is swapped out.
+  function beforeSwitch() {
+    Promise.resolve(draft.flush?.()).catch(() => {})
+    if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true, leaving: true })
+  }
   function switchCurriculum(next) {
     if (next === curriculum) return
-    Promise.resolve(draft.flush?.()).catch(() => {})
-    if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true })
+    beforeSwitch()
     setCurriculum(next)
   }
+  function switchSubject(next) {
+    beforeSwitch()
+    setSubject(next)
+  }
+  function switchGrade(next) {
+    beforeSwitch()
+    setGrade(next)
+  }
 
-  async function onSaveToLibrary({ silent = false } = {}) {
-    if (!plan || saving) return
+  async function onSaveToLibrary({ silent = false, leaving = false } = {}) {
+    // Leaving the sheet is its last chance to be saved, so it does not wait for
+    // a save already on its way (which, offline, may not finish for a long time).
+    if (!plan || (saving && !leaving)) return
     const startedFor = `${curriculum}:${subject}:${grade}`
     setSaving(true)
     try {
@@ -270,37 +283,44 @@ export default function SbaYearPlanner() {
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label className="studio-label">Subject</label>
-                <select value={subject} onChange={(e) => setSubject(e.target.value)} className="studio-input">
+                <select value={subject} onChange={(e) => switchSubject(e.target.value)} aria-label="Subject" className="studio-input">
                   {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="studio-label">Grade</label>
-                <select value={grade} onChange={(e) => setGrade(e.target.value)} className="studio-input">
+                <select value={grade} onChange={(e) => switchGrade(e.target.value)} aria-label="Grade" className="studio-input">
                   {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="studio-label">School</label>
-                <input type="text" value={header.school} maxLength={120}
+                <input type="text" value={header.school} maxLength={120} disabled={draft.loading}
                   onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
               </div>
               <div>
                 <label className="studio-label">Class</label>
-                <input type="text" value={header.className} maxLength={40}
+                <input type="text" value={header.className} maxLength={40} disabled={draft.loading}
                   onChange={(e) => setH('className', e.target.value)} placeholder="e.g. 5 Blue" className="studio-input" />
               </div>
               <div>
                 <label className="studio-label">Year</label>
-                <input type="text" value={header.year} maxLength={4}
+                <input type="text" value={header.year} maxLength={4} disabled={draft.loading}
                   onChange={(e) => setH('year', e.target.value.replace(/[^\d]/g, ''))} className="studio-input" />
               </div>
             </div>
           </section>
 
           {/* ── Overall progress ── */}
+          {/* Locked, like the tasks below, until the saved plan has been looked
+              for: it replaces these statuses, so none may be set before then. */}
           {plan && (
-            <section className="studio-card p-5">
+            <fieldset disabled={draft.loading} aria-busy={draft.loading} className="studio-card p-5 min-w-0">
+              {draft.loading && (
+                <p role="status" className="text-xs mb-3 font-bold" style={{ color: 'var(--zt-text-muted)' }}>
+                  Opening your saved plan…
+                </p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div>
                   <h2 className="studio-display" style={{ fontSize: 20, margin: 0 }}>
@@ -349,12 +369,12 @@ export default function SbaYearPlanner() {
                 ))}
                 <span className="text-[11px] theme-text-secondary self-center">— tap a task to advance its status</span>
               </div>
-            </section>
+            </fieldset>
           )}
 
           {/* ── Groups ── */}
           {plan && plan.groups.map((g) => (
-            <section key={g.group} className="studio-card p-5">
+            <fieldset key={g.group} disabled={draft.loading} className="studio-card p-5 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="text-base font-black theme-text">{g.group}</h3>
                 <span className="text-xs font-bold" style={{ color: 'var(--zt-text-muted)' }}>
@@ -383,7 +403,7 @@ export default function SbaYearPlanner() {
                   )
                 })}
               </div>
-            </section>
+            </fieldset>
           ))}
         </div>
       </div>

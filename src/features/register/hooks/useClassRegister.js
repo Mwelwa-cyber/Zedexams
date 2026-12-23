@@ -42,6 +42,7 @@ import {
   resolveTermInfo,
   termNumberFromLabel,
 } from '../../../utils/attendanceCalendarResolver'
+import { isEceClassGrade } from '../../../shared/schemas/classRegister'
 
 const AUTOSAVE_DELAY_MS = 900
 const OUTBOX_PREFIX = 'zedexams:attendanceOutbox:'
@@ -93,6 +94,23 @@ function persistOutbox(storageKey, queue) {
 
 function sameRecord(a, b) {
   return (a?.status || null) === (b?.status || null) && sanitizeNote(a?.note) === sanitizeNote(b?.note)
+}
+
+/**
+ * Put one learner's change on a day's outbox entry.
+ *
+ * Clearing a mark (`status: null`) is sent to the server only when there is a
+ * mark there to take away, or one may be on its way there right now. Otherwise
+ * the pending change is simply dropped: there is nothing to clear.
+ */
+function putChange(entry, learnerId, record) {
+  if (record?.status) {
+    entry.changes[learnerId] = { status: record.status, note: sanitizeNote(record.note) }
+  } else if (entry.base[learnerId]?.status || entry.state === 'syncing') {
+    entry.changes[learnerId] = { status: null, note: '' }
+  } else {
+    delete entry.changes[learnerId]
+  }
 }
 
 export default function useClassRegister({ register, termSelection, uid, onConflict }) {
@@ -154,8 +172,30 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     return null
   }, [termLabel, termYear, termDoc])
 
-  const todayIso = useMemo(() => localTodayIso(), [])
-  const isEceClass = ['baby', 'middle', 'reception'].includes(register?.grade)
+  // Today, kept current: a register left open overnight must open the new day
+  // rather than go on treating it as the future.
+  const [todayIso, setTodayIso] = useState(() => localTodayIso())
+  useEffect(() => {
+    let timer = null
+    const refresh = () => {
+      setTodayIso(localTodayIso())
+      clearTimeout(timer)
+      const now = new Date()
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      timer = setTimeout(refresh, midnight - now + 1000)
+    }
+    // A sleeping computer runs timers late, so coming back to the page checks too.
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [])
+  const isEceClass = isEceClassGrade(register?.grade)
   const days = useMemo(() => {
     if (!termInfo) return []
     const loadedTermDoc = termDoc !== undefined ? termDoc : null
@@ -183,11 +223,16 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   }, [termInfo, termDoc, todayIso, isEceClass])
 
   // Default the selected date once the day list exists (today, or the most
-  // recent markable day). Guarded so a user's choice is never overridden.
+  // recent markable day). Guarded so a user's choice is never overridden, with
+  // one exception: a register showing today moves on when the day changes.
+  const lastTodayRef = useRef(todayIso)
   useEffect(() => {
     if (!days.length) return
+    const previousToday = lastTodayRef.current
+    lastTodayRef.current = todayIso
     setSelectedDate((current) => {
-      if (current && days.some((d) => d.date === current)) return current
+      const dayMovedOn = previousToday !== todayIso && current === previousToday
+      if (current && !dayMovedOn && days.some((d) => d.date === current)) return current
       return defaultRegisterDate(days, todayIso)
     })
   }, [days, todayIso])
@@ -207,6 +252,11 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   const undoRef = useRef([])
   const timerRef = useRef(null)
   const flushingRef = useRef(false)
+  const drainRef = useRef(false) // restored work still waiting for its first send
+  // Map<date, { version, records }> — the day as the server last acknowledged
+  // it. A save is answered before its snapshot arrives, and an edit or an undo
+  // made in that gap has to start from the saved day, not the one before it.
+  const ackedRef = useRef(new Map())
   const [mutation, setMutation] = useState(0) // monotonic render trigger
   const [remoteEditNotice, setRemoteEditNotice] = useState(null)
 
@@ -222,7 +272,9 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   useEffect(() => {
     if (!storageKey || restoredRef.current === storageKey) return
     restoredRef.current = storageKey
+    ackedRef.current = new Map()
     const restored = loadOutbox(storageKey)
+    drainRef.current = restored.size > 0
     if (restored.size) {
       outboxRef.current = restored
       setMutation((m) => m + 1)
@@ -233,21 +285,17 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
 
   // Server records for any date, from the live term subscription (the selected
   // day also has its own doc subscription, which is fresher during typing).
-  const serverRecordsFor = useCallback((date) => {
-    if (date === selectedDate && selectedDayDoc !== undefined) {
-      return plainRecords(selectedDayDoc?.records)
-    }
-    const dayDoc = (termDayDocs || []).find((d) => d.date === date)
-    return plainRecords(dayDoc?.records)
+  const serverDayFor = useCallback((date) => {
+    const dayDoc = date === selectedDate && selectedDayDoc !== undefined
+      ? selectedDayDoc
+      : (termDayDocs || []).find((d) => d.date === date)
+    const version = Number(dayDoc?.version) || 0
+    const acked = ackedRef.current.get(date)
+    if (acked && acked.version > version) return acked
+    return { version, records: plainRecords(dayDoc?.records) }
   }, [selectedDate, selectedDayDoc, termDayDocs])
-
-  const serverVersionFor = useCallback((date) => {
-    if (date === selectedDate && selectedDayDoc !== undefined) {
-      return Number(selectedDayDoc?.version) || 0
-    }
-    const dayDoc = (termDayDocs || []).find((d) => d.date === date)
-    return Number(dayDoc?.version) || 0
-  }, [selectedDate, selectedDayDoc, termDayDocs])
+  const serverRecordsFor = useCallback((date) => serverDayFor(date).records, [serverDayFor])
+  const serverVersionFor = useCallback((date) => serverDayFor(date).version, [serverDayFor])
 
   // Flag when another editor changes the selected day underneath local edits.
   const lastSeenVersionRef = useRef(null)
@@ -276,6 +324,8 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
         records: submitted,
         reason: entry.reason || '',
       })
+      const saved = plainRecords({ ...entry.base, ...submitted })
+      ackedRef.current.set(date, { version: Number(result?.version) || 0, records: saved })
       // Edits made while the request was in flight stay queued for the next
       // round; everything submitted is now synced.
       const leftover = {}
@@ -285,7 +335,7 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
       if (Object.keys(leftover).length) {
         outboxRef.current.set(date, {
           baseVersion: result.version,
-          base: { ...entry.base, ...submitted },
+          base: saved,
           changes: leftover,
           reason: entry.reason || '',
           state: 'queued',
@@ -348,10 +398,12 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     }
   }, [classId, termId])
 
+  const scheduleSaveRef = useRef(null)
   const flush = useCallback(async () => {
     if (flushingRef.current) return
     if (!classId || !termId || !uid) return
     flushingRef.current = true
+    let offline = false
     try {
       let rounds = 0
       // A rebase after STALE_VERSION retries once within the same flush.
@@ -366,13 +418,18 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
           if (outcome.status === 'conflict' && typeof onConflict === 'function') {
             onConflict({ date, learnerIds: outcome.learnerIds })
           }
-          if (outcome.status === 'offline') { retry = false; break }
+          if (outcome.status === 'offline') { offline = true; retry = false; break }
         }
       }
     } finally {
       flushingRef.current = false
       persist()
       setMutation((m) => m + 1)
+      // Another day marked while this was sending had its own autosave turned
+      // away at the door, so send it now. Offline work waits for 'online'.
+      if (!offline && [...outboxRef.current.values()].some((e) => e.state === 'queued')) {
+        scheduleSaveRef.current?.()
+      }
     }
   }, [classId, termId, uid, submitEntry, onConflict, persist])
 
@@ -386,6 +443,7 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
       flushRef.current()
     }, AUTOSAVE_DELAY_MS)
   }, [])
+  scheduleSaveRef.current = scheduleSave
 
   // Reconnect → drain the outbox; warn before closing with unsynced work.
   useEffect(() => {
@@ -415,6 +473,14 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   const dayReady = selectedDayDoc !== undefined || (termInfo !== null && !hasMarkableDay)
   const hydrated = roster !== null && dayReady && termDoc !== undefined
 
+  // Work restored from this device is sent as soon as the register has loaded,
+  // not left waiting for the teacher's next tap.
+  useEffect(() => {
+    if (!hydrated || !drainRef.current) return
+    drainRef.current = false
+    if (navigator.onLine !== false) scheduleSave() // offline: 'online' sends it
+  }, [hydrated, storageKey, scheduleSave])
+
   // Latest displayed records for the selected day (server + pending overlay),
   // kept in a ref so mutation callbacks read fresh state without re-creating.
   const displayedRecordsRef = useRef({})
@@ -437,10 +503,11 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     const prev = entry.changes[learnerId] || entry.base[learnerId] || null
     undoRef.current.push({ date, learnerId, prev })
     if (undoRef.current.length > 100) undoRef.current.shift()
-    entry.changes[learnerId] = { status: record.status, note: sanitizeNote(record.note ?? prev?.note ?? '') }
+    putChange(entry, learnerId, { status: record.status, note: record.note ?? prev?.note ?? '' })
     if (correctionReason) entry.reason = sanitizeNote(correctionReason)
     // A fresh edit un-rejects the entry — it re-validates on next submit.
     if (entry.state === 'rejected') { entry.state = 'queued'; entry.code = null }
+    if (!Object.keys(entry.changes).length) queue.delete(date)
     persist()
     setMutation((m) => m + 1)
     scheduleSave()
@@ -495,14 +562,11 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
       })
     }
     const entry = queue.get(last.date)
-    if (last.prev) {
-      entry.changes[last.learnerId] = { ...last.prev }
-    } else {
-      // The row was unmarked before this session touched it — dropping the
-      // pending change restores the (unmarked) server state.
-      delete entry.changes[last.learnerId]
-      if (!Object.keys(entry.changes).length) queue.delete(last.date)
-    }
+    // A row that was unmarked before goes back to unmarked: the pending change
+    // is dropped, or, if it already saved, the saved mark is cleared.
+    putChange(entry, last.learnerId, last.prev)
+    if (entry.state === 'rejected') { entry.state = 'queued'; entry.code = null }
+    if (!Object.keys(entry.changes).length) queue.delete(last.date)
     persist()
     setMutation((m) => m + 1)
     if (queue.size) scheduleSave()
@@ -546,6 +610,8 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   /** Discard a rejected date's local changes (explicit teacher action). */
   const discardRejected = useCallback((date) => {
     outboxRef.current.delete(date)
+    // Nothing of that day is left to take back.
+    undoRef.current = undoRef.current.filter((u) => u.date !== date)
     persist()
     setMutation((m) => m + 1)
   }, [persist])

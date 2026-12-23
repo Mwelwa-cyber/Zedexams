@@ -62,6 +62,20 @@ describe('RegisterValidationPanel', () => {
     expect(screen.getByRole('link', { name: 'Fix in Class List' })).toHaveAttribute('href', '/teacher/register/class-1/class-list')
   })
 
+  it('finds marks on a closed day, blocks on them, and can remove them', async () => {
+    const hook = { ...makeHook(), setStatusOn: vi.fn() }
+    const closed = hook.daysWithRecords.find((d) => !d.markable && !d.isFuture && d.date <= TODAY)
+      || (() => { const d = hook.daysWithRecords[1]; d.markable = false; d.classification = 'school_closure'; return d })()
+    closed.records = { a: { status: 'present' } }
+    renderPanel(hook)
+    expect(screen.getByText(/is not a teaching day but has 1 mark\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Finalise term register' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove these marks' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove marks' }))
+    expect(hook.setStatusOn).toHaveBeenCalledTimes(1)
+    expect(hook.setStatusOn).toHaveBeenCalledWith(closed.date, 'a', null)
+  })
+
   it('asks before finalising, and "Not yet" changes nothing', async () => {
     const { onFinalise } = renderPanel(makeHook())
     await userEvent.click(screen.getByRole('button', { name: 'Finalise term register' }))

@@ -38,7 +38,7 @@ vi.mock('../../../hooks/useTeacherUsage', () => ({
     notes: 'teacher notes',
     homework: 'homework',
     rubric: 'rubrics',
-    assessments: 'test papers',
+    assessments: 'assessment papers',
     exams: 'exam papers',
     schemes: 'schemes of work',
     sba: 'SBA tasks',
@@ -54,13 +54,13 @@ vi.mock('../../../utils/proFonts', () => ({ ensureProFonts: vi.fn() }))
 // utils/lenco pulls in firebase/config; stub the one function the widget uses.
 vi.mock('../../../utils/lenco', () => ({ recoverMyPendingPayments: vi.fn() }))
 
-// A teacher who has hit their exam-paper cap (1 of 1) on the Free plan.
+// A teacher who has hit their assessment-paper cap (1 of 1) on the Free plan.
 function cappedData(overrides = {}) {
   return {
     plan: 'free',
     planLabel: 'Free',
-    used: { exams: 1 },
-    caps: { exams: 1 },
+    used: { assessments: 1 },
+    caps: { assessments: 1 },
     credits: 0,
     daily: 2,
     today: 0,
@@ -78,13 +78,13 @@ describe('UsageMeter — K25 top-up credit acknowledgement', () => {
   it('shows the Pay K25 banner when capped and holding no credit', () => {
     usageState.data = cappedData({ credits: 0 })
     render(<UsageMeter />)
-    expect(screen.getByText(/used all 1 exam papers for this month/i)).toBeInTheDocument()
+    expect(screen.getByText(/used all 1 assessment papers for this month/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Upgrade$/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Pay K25/i })).toBeInTheDocument()
   })
 
   it('offers no Upgrade to a Max teacher at a cap — no higher plan raises it', () => {
-    usageState.data = cappedData({ plan: 'max', planLabel: 'Max', used: { exams: 200 }, caps: { exams: 200 } })
+    usageState.data = cappedData({ plan: 'max', planLabel: 'Max', used: { assessments: 200 }, caps: { assessments: 200 } })
     render(<UsageMeter />)
     // Max shows the bar as "used" only, but a cap reached still gets the banner.
     expect(screen.getByText(/It starts again in 5 days/i)).toBeInTheDocument()
@@ -101,9 +101,16 @@ describe('UsageMeter — K25 top-up credit acknowledgement', () => {
     expect(screen.getByText(/1 extra generation ready/i)).toBeInTheDocument()
     // Deep-links straight to the capped studio so the teacher isn't stranded
     // on the dashboard after paying.
-    expect(screen.getByRole('button', { name: /Open exam papers/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open assessment papers/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Pay K25/i })).not.toBeInTheDocument()
-    expect(screen.queryByText(/used all 1 exam papers for this month/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/used all 1 assessment papers for this month/i)).not.toBeInTheDocument()
+  })
+
+  it('shows no separate exam-paper allowance — examinations count as assessment papers', () => {
+    usageState.data = cappedData({ plan: 'pro', used: { assessments: 3 }, caps: { assessments: 3, exams: 1 } })
+    render(<UsageMeter />)
+    expect(screen.getByText('Assessment papers')).toBeInTheDocument()
+    expect(screen.queryByText('Exam papers')).not.toBeInTheDocument()
   })
 
   it('pluralises the credit count', () => {

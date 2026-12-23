@@ -15,6 +15,7 @@ import HomeworkStudio from './HomeworkStudio.jsx'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // The generator + the constant exports HomeworkStudio reads for its selects.
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../../utils/teacherTools', () => ({
   generateHomework: vi.fn(),
   TEACHER_LANGUAGES: [{ value: 'english', label: 'English' }],
@@ -63,8 +64,11 @@ vi.mock('../../../shared/components/DraftRecoveryPrompt', () => ({ default: () =
 // Helmet needs a provider we don't want to stand up here.
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
-// LiveGenerationCanvas has no bearing on the generate path — render nothing.
-vi.mock('../../../shared/components/LiveGenerationCanvas', () => ({ default: () => null }))
+// LiveGenerationCanvas has no bearing on the generate path — draw only the
+// error it is handed, since that is where the studio's failures show.
+vi.mock('../../../shared/components/LiveGenerationCanvas', () => ({
+  default: ({ status, errorMessage }) => (status === 'error' ? <p>{errorMessage}</p> : null),
+}))
 
 // The assignment-change notice pulls in the syllabus KB service (firebase) via
 // useSubjectsForGrade — irrelevant to the generate path, so stub it out.
@@ -144,6 +148,24 @@ describe('HomeworkStudio — AI idempotency lock wiring', () => {
     expect(payload.idempotencyKey).toMatch(UUID_RE)
     // Sanity: the curriculum guards were satisfied and rode along in the payload.
     expect(payload.topic).toBe('Fractions')
+  })
+
+  it('does not stay on the progress screen when an earlier request still holds the lock', async () => {
+    const { generateHomework } = await import('../../../utils/teacherTools')
+    let finish
+    generateHomework.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const first = renderStudio()
+    const firstTry = seedCurriculumAndGetGenerate()
+    await act(async () => { fireEvent.click(firstTry) })
+    expect(generateHomework).toHaveBeenCalledTimes(1)
+    // The teacher leaves while it is being made, comes back and tries again.
+    first.unmount()
+    renderStudio()
+    const secondTry = seedCurriculumAndGetGenerate()
+    await act(async () => { fireEvent.click(secondTry) })
+    expect(generateHomework).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText(/still being made/i)).toBeInTheDocument()
+    await act(async () => { finish({ ok: true, data: { homework: {}, generationId: 'g', usage: null, warning: '' } }) })
   })
 
   it('a synchronous double-submit results in exactly one generateHomework call', async () => {

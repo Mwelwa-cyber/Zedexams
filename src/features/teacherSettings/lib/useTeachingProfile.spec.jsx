@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, act, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { useTeachingProfile } from './useTeachingProfile'
+import { getTeachingProfile } from '../../../utils/teachingProfileService'
 
 // ── Service mocks ─────────────────────────────────────────────────────────────
 // The hook loads profile + assignments once, best-effort. We resolve stable
@@ -58,5 +59,21 @@ describe('useTeachingProfile — derived-value identity stability (render-loop g
     // production "Maximum update depth exceeded" loop in useActiveAssignmentContext.
     expect(captured.context).toBe(contextBefore)
     expect(captured.profile).toBe(profileBefore)
+  })
+})
+
+describe('useTeachingProfile — a failed read', () => {
+  it('reports an error instead of "no profile", and keeps the read that worked', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getTeachingProfile.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }))
+    render(<Harness />)
+    await waitFor(() => expect(captured.loading).toBe(false))
+    expect(captured.error).toMatch(/could not load your Teaching Profile/i)
+    expect(captured.assignments).toEqual(STABLE_ASSIGNMENTS)
+
+    await act(() => captured.reload())
+    expect(captured.error).toBe('')
+    expect(captured.hasProfile).toBe(true)
+    quiet.mockRestore()
   })
 })

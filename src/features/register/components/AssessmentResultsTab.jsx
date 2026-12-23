@@ -16,17 +16,19 @@ import { useFirestore } from '../../../hooks/useFirestore'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import ClassRecordsPanel from './ClassRecordsPanel'
+import { ASSESSMENT_TYPES, normalizeAssessmentType } from '../../../shared/utils/paperTaxonomy'
 import MarkColumnsEditor, { cleanColumns } from './MarkColumnsEditor'
 import { columnsFromQuestions, numberedColumns, MAX_QUESTION_COLUMNS } from '../lib/resultsAnalysis'
 
 const TERMS = ['Term 1', 'Term 2', 'Term 3']
-const ASSESSMENT_TYPES = [
-  { value: 'topic', label: 'Topic Test' },
+// The Assessment Paper Studio's own types, so a linked paper shows as what it
+// is, plus the monthly test, which teachers mark here but the studio does not
+// make.
+const TYPE_OPTIONS = [
+  ...Object.entries(ASSESSMENT_TYPES).map(([value, { label }]) => ({ value, label })),
   { value: 'monthly', label: 'Monthly Test' },
-  { value: 'midterm', label: 'Midterm Test' },
-  { value: 'end_of_term', label: 'End of Term Test' },
-  { value: 'exam', label: 'Exam' },
 ]
+const typeOfPaper = (value) => (value === 'monthly' ? 'monthly' : normalizeAssessmentType(value))
 
 function CreateForm({ register, roster, onCreated, onCancel }) {
   const { currentUser } = useAuth()
@@ -39,7 +41,7 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
   const [assessmentsReloadKey, setAssessmentsReloadKey] = useState(0)
   const [sourceId, setSourceId] = useState('')
   const [title, setTitle] = useState('')
-  const [assessmentType, setAssessmentType] = useState('topic')
+  const [assessmentType, setAssessmentType] = useState('topic_test')
   const [term, setTerm] = useState(register.term || 'Term 1')
   const [columns, setColumns] = useState([{ label: 'Score', max: 100 }])
   const [saving, setSaving] = useState(false)
@@ -73,7 +75,7 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
     const a = assessments.find((x) => x.id === id)
     if (a) {
       setTitle(a.title || '')
-      if (a.assessmentType) setAssessmentType(a.assessmentType)
+      if (a.assessmentType) setAssessmentType(typeOfPaper(a.assessmentType))
       const max = Number(a.totalMarks) > 0 ? Number(a.totalMarks) : 100
       setColumns([{ label: 'Score', max }])
     }
@@ -123,8 +125,8 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
         </p>
       ) : assessments.length > 0 && (
         <div>
-          <label className="block text-xs font-black theme-text-muted uppercase tracking-wider mb-1">Link an assessment (optional)</label>
-          <select className={`${inputCls} w-full`} value={sourceId} onChange={(e) => pickAssessment(e.target.value)}>
+          <label className="block text-xs font-black theme-text-muted uppercase tracking-wider mb-1" htmlFor="assessment-result-source">Link an assessment (optional)</label>
+          <select id="assessment-result-source" className={`${inputCls} w-full`} value={sourceId} onChange={(e) => pickAssessment(e.target.value)}>
             <option value="">— None (enter manually) —</option>
             {assessments.map((a) => <option key={a.id} value={a.id}>{a.title}{a.totalMarks ? ` (/${a.totalMarks})` : ''}</option>)}
           </select>
@@ -136,9 +138,9 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-black theme-text-muted uppercase tracking-wider mb-1">Type</label>
-          <select className={`${inputCls} w-full`} value={assessmentType} onChange={(e) => setAssessmentType(e.target.value)}>
-            {ASSESSMENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          <label htmlFor="assessment-result-type" className="block text-xs font-black theme-text-muted uppercase tracking-wider mb-1">Type</label>
+          <select id="assessment-result-type" className={`${inputCls} w-full`} value={assessmentType} onChange={(e) => setAssessmentType(e.target.value)}>
+            {TYPE_OPTIONS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </div>
         <div>

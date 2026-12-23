@@ -78,7 +78,7 @@ describe('AttendanceWorkspace', () => {
     expect(screen.getByText('Grade 3')).toBeInTheDocument()
     expect(screen.getByText(/Term 1, 2027 · Jemareen Academy · Class teacher: Mahenga Mwelwa/)).toBeInTheDocument()
     expect(screen.getByText('Draft')).toBeInTheDocument()
-    expect(screen.getByText(/teaching days/).textContent.replace(/\s+/g, ' ')).toBe('62 teaching days · 13 weeks')
+    expect(screen.getByText(/teaching days/).textContent.replace(/\s+/g, ' ')).toBe('61 teaching days · 13 weeks')
     expect(screen.getByRole('link', { name: /2 learners from Class List/ })).toHaveAttribute('href', '/teacher/register/class-1/class-list')
   })
 
@@ -137,6 +137,19 @@ describe('AttendanceWorkspace', () => {
       { termId: '2027-T1', term: 'Term 1', year: 2027, teacherUid: 'teacher-1' },
       { state: 'submitted', reason: '' },
     )
+  })
+
+  it('the header Finalise button will not close a register that has a mark on a closed day', async () => {
+    const base = makeHook()
+    const closed = base.days.find((d) => !d.markable)
+    const daysWithRecords = base.days.map((d) => (d === closed ? { ...d, records: { a: { status: 'present' } } } : d))
+    renderWorkspace({ daysWithRecords })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Finalise term register' })[0])
+    expect(screen.queryByText('Finalise the Term 1 register?')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Before you finalise' })).toBeInTheDocument()
+    expect(screen.getByText(/is not a teaching day but has 1 mark/)).toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalled()
+    expect(setState).not.toHaveBeenCalled()
   })
 
   it('keeps the lock and back-to-draft controls for a submitted register', () => {

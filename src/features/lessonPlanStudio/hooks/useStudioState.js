@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useCurriculumMode } from './useCurriculumMode.js'
 import { DEFAULT_SCHOOL_RESOURCES } from '../../../config/schoolResources.js'
 import { clampStep } from '../components/wizard/wizardSteps.js'
@@ -11,6 +11,16 @@ import {
 } from '../../../utils/lessonPlanFormat.js'
 
 const DEFAULT_LEARNING_ENVIRONMENTS = ['Artificial']
+
+// Everything in lessonSeries that describes ONE subtopic's series. planningMode
+// is not here: it is how the teacher likes to plan, not what was planned.
+const BLANK_SERIES_CONTENT = {
+  seriesId: null,
+  totalLessons: 1,
+  lessonNumber: 1,
+  lessonFocus: '',
+  aiSuggestedReason: '',
+}
 
 export function useStudioState() {
   const curriculumModeState = useCurriculumMode()
@@ -65,6 +75,18 @@ export function useStudioState() {
   // Editable lesson breakdown (array of LessonBreakdownItem)
   const [lessonBreakdown, setLessonBreakdown] = useState([])
 
+  // A series is built for one subtopic. Moving to another one drops its lessons,
+  // focus and id, or the next subtopic would be written to the old plan and
+  // counted against the old series' progress.
+  const resetLessonSeries = useCallback(() => {
+    setLessonSeries((prev) => ({ ...prev, ...BLANK_SERIES_CONTENT }))
+    setLessonBreakdown((prev) => (prev.length ? [] : prev))
+  }, [])
+
+  // The last committed topic selection, for the updaters below to compare with.
+  const topicDataRef = useRef(topicData)
+  useEffect(() => { topicDataRef.current = topicData }, [topicData])
+
   // Format options
   const [formatOptions, setFormatOptions] = useState(() => initialFormatOptions())
 
@@ -91,7 +113,8 @@ export function useStudioState() {
   const resetTopicData = useCallback(() => {
     setTopicData({ topic: '', subtopic: '', subtopicRow: null })
     setSelectedOutcomes([])
-  }, [])
+    resetLessonSeries()
+  }, [resetLessonSeries])
 
   // When topic changes, reset subtopic/subtopicRow
   const updateTopic = useCallback((topic) => {
@@ -155,9 +178,20 @@ export function useStudioState() {
   // Wizard-compatible alias: setTopicField('topic'|'subtopic', value)
   // Sidebar passes the field name as the first argument; route to the right updater.
   const setTopicField = useCallback((field, value) => {
+    const before = topicDataRef.current
     if (field === 'topic') {
       setTopicData((prev) => ({ ...prev, topic: value, subtopic: '', subtopicRow: null, focusActivities: [] }))
       setSelectedOutcomes([])
+      // Only when LEAVING a topic: a focus typed before the first pick stays.
+      if (before.topic && before.topic !== value) resetLessonSeries()
+    } else if (field === 'subtopic') {
+      // The outcomes, the focus activities and the row all belong to the
+      // subtopic being left.
+      setTopicData((prev) => (prev.subtopic === value
+        ? prev
+        : { ...prev, subtopic: value, subtopicRow: null, focusActivities: [] }))
+      if (before.subtopic !== value) setSelectedOutcomes([])
+      if (before.subtopic && before.subtopic !== value) resetLessonSeries()
     } else {
       // Bail out when the value is unchanged so repeat calls return the SAME
       // state object and React skips the re-render. TopicSubtopicForm calls
@@ -168,7 +202,7 @@ export function useStudioState() {
       // exceeded").
       setTopicData((prev) => (Object.is(prev[field], value) ? prev : { ...prev, [field]: value }))
     }
-  }, [])
+  }, [resetLessonSeries])
 
   return {
     ...curriculumModeState,
@@ -197,6 +231,7 @@ export function useStudioState() {
     lessonSeries,
     setLessonSeries,
     setLessonSeriesField,
+    resetLessonSeries,
     lessonBreakdown,
     setLessonBreakdown,
     formatOptions,

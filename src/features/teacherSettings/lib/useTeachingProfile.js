@@ -51,17 +51,18 @@ export function useTeachingProfile({ detectConnections = false } = {}) {
     }
     setLoading(true)
     setError('')
-    try {
-      const [p, a] = await Promise.all([getTeachingProfile(uid), listAssignments(uid)])
-      if (!mountedRef.current) return
-      setProfile(p)
-      setAssignments(a)
-    } catch (err) {
-      console.error('useTeachingProfile load failed:', err)
-      if (mountedRef.current) setError('We could not load your Teaching Profile. Your data is still safe.')
-    } finally {
-      if (mountedRef.current) setLoading(false)
+    // Settled separately: a surface that shows only one of the two keeps it
+    // when the other read fails, and a failed reload keeps what is loaded.
+    const [p, a] = await Promise.allSettled([getTeachingProfile(uid), listAssignments(uid)])
+    if (!mountedRef.current) return
+    if (p.status === 'fulfilled') setProfile(p.value)
+    if (a.status === 'fulfilled') setAssignments(a.value)
+    const failed = [p, a].find((r) => r.status === 'rejected')
+    if (failed) {
+      console.error('useTeachingProfile load failed:', failed.reason)
+      setError('We could not load your Teaching Profile. Your data is still safe.')
     }
+    setLoading(false)
   }, [uid])
 
   useEffect(() => {

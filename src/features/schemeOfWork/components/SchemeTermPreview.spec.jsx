@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 
@@ -22,21 +23,39 @@ const META = {
   3: { totalWeeks: 5, deliveryWeeks: 4, hasExam: true, hasRevision: false },
 }
 
+// The generator page holds the edits, so the review screen can come and go.
+function Harness({ props }) {
+  const [editedPlan, setEditedPlan] = useState(null)
+  const [open, setOpen] = useState(true)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen((o) => !o)}>toggle review</button>
+      {open && <Preview props={props} editedPlan={editedPlan} onEditedPlanChange={setEditedPlan} />}
+    </>
+  )
+}
+
 function renderPreview(props = {}) {
-  return render(
+  return render(<Harness props={props} />)
+}
+
+function Preview({ props, editedPlan, onEditedPlanChange }) {
+  return (
     <SchemeTermPreview
+      editedPlan={editedPlan}
+      onEditedPlanChange={onEditedPlanChange}
       topics={TOPICS}
       focusTerm={props.focusTerm ?? 1}
       scope={props.scope ?? 'single'}
       onScopeChange={props.onScopeChange ?? (() => {})}
       weeksByTerm={WEEKS}
       termMeta={META}
-      gradeLabel="Grade 4"
+      gradeLabel={props.gradeLabel ?? 'Grade 4'}
       subjectLabel="Integrated Science"
       curriculumLabel="CBC"
       onApprove={props.onApprove ?? (() => {})}
       onBack={props.onBack ?? (() => {})}
-    />,
+    />
   )
 }
 
@@ -63,6 +82,18 @@ describe('SchemeTermPreview', () => {
     // …and offered in the removed bin for restore.
     const restore = screen.getByRole('button', { name: /↩ Human Body/ })
     fireEvent.click(restore)
+    expect(screen.getByText('Human Body', { selector: 'span' })).toBeInTheDocument()
+  })
+
+  it('keeps the edits when the screen is left and opened again, but not for another grade', () => {
+    const { rerender } = renderPreview({ focusTerm: 1 })
+    const toggle = screen.getByRole('button', { name: 'toggle review' })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove topic' })[0])
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    expect(screen.queryByText('Human Body', { selector: 'span' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /↩ Human Body/ })).toBeInTheDocument()
+    rerender(<Harness props={{ focusTerm: 1, gradeLabel: 'Grade 5' }} />)
     expect(screen.getByText('Human Body', { selector: 'span' })).toBeInTheDocument()
   })
 

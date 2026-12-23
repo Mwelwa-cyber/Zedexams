@@ -41,6 +41,23 @@ describe('MarkEntryGrid', () => {
     expect(screen.getByText('Excellent')).toBeInTheDocument()
   })
 
+  it('keeps the unsaved warning for marks typed while a save is on its way', async () => {
+    let finish
+    saveRecordMarks.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const onClose = vi.fn()
+    render(<MarkEntryGrid classId="c1" record={record} onClose={onClose} onSaved={() => {}} />)
+    fireEvent.change(screen.getByLabelText('Maths mark for Mary Banda'), { target: { value: '45' } })
+    fireEvent.click(screen.getAllByRole('button', { name: /^Save/ })[0])
+    fireEvent.change(screen.getByLabelText('Maths mark for John Phiri'), { target: { value: '30' } })
+    finish({})
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /^Save/ })[0]).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: /Back to mark schedules/ }))
+    expect(confirm).toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    confirm.mockRestore()
+  })
+
   it('shows an ECZ SBA /10 column for SBA records', () => {
     const sbaRecord = { ...record, type: 'sba' } // columns max 100
     render(<MarkEntryGrid classId="c1" record={sbaRecord} onClose={() => {}} onSaved={() => {}} />)

@@ -194,6 +194,46 @@ describe('TeachingProfilePanel', () => {
     })
   })
 
+  it('offers Continue setup when assignments were saved but setup was not finished', async () => {
+    svc.getTeachingProfile.mockResolvedValue(null)
+    renderPanel()
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue setup' }))
+    expect(await screen.findByRole('dialog', { name: 'Teaching Profile setup' })).toBeInTheDocument()
+    expect(inferenceReads.listMyGenerations).not.toHaveBeenCalled()
+  })
+
+  it('leaves the skeleton even when the user document is delivered again mid-load', async () => {
+    svc.getTeachingProfile.mockResolvedValue(null)
+    svc.listAssignments.mockResolvedValue([])
+    let release
+    inferenceReads.listMyGenerations.mockImplementationOnce(() => new Promise((r) => { release = r }))
+    const view = renderPanel()
+    await waitFor(() => expect(release).toBeTypeOf('function'))
+    // The mocked useAuth returns a new userProfile object on every render.
+    view.rerender(<MemoryRouter><TeachingProfilePanel /></MemoryRouter>)
+    release([])
+    expect(await screen.findByText('No teaching assignments found')).toBeInTheDocument()
+  })
+
+  it('clears the academic-year warning by updating the profile itself', async () => {
+    svc.getTeachingProfile.mockResolvedValue({ ...PROFILE, academicYear: '2020' })
+    renderPanel()
+    fireEvent.click(await screen.findByRole('button', { name: /^Change to \d{4}$/ }))
+    await waitFor(() => expect(svc.saveTeachingProfile).toHaveBeenCalledWith(
+      'uid-1', { academicYear: expect.stringMatching(/^20(2[6-9]|3\d)$/) },
+    ))
+  })
+
+  it('shows the class timetable as connected in the tools list too', async () => {
+    inferenceReads.hasGenerationOfTool.mockImplementation((_uid, tool) =>
+      Promise.resolve(tool === 'class_timetable'))
+    renderPanel()
+    await screen.findByText('Grade 4 — Integrated Science')
+    const row = () => screen.getByText('Class Timetable').closest('li')
+    await waitFor(() => expect(row()).toHaveTextContent('Connected'))
+    expect(row()).not.toHaveTextContent('Not connected')
+  })
+
   it('opens the add-assignment modal', async () => {
     renderPanel()
     await screen.findByText('Grade 4 — Integrated Science')

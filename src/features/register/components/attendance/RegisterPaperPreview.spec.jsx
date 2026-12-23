@@ -8,6 +8,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 
+const account = vi.hoisted(() => ({ plan: 'pro' }))
+vi.mock('../../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ userProfile: { teacherPlan: account.plan }, isAdmin: false }),
+}))
+
 vi.mock('../../../../shared/components/Toast', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }))
@@ -85,6 +90,7 @@ const ABSENT_CELL = '<td style="color:#b91c1c">A</td>'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  account.plan = 'pro'
   localStorage.clear()
 })
 
@@ -171,6 +177,15 @@ describe('RegisterPaperPreview', () => {
     // Every month of the term, not the single previewed sheet.
     expect(printed).toContain('CLASS REGISTER — May 2026')
     expect(printed).toContain('CLASS REGISTER — June 2026')
+  })
+
+  it('shows a Free teacher the sheet but does not print it', async () => {
+    account.plan = 'free'
+    renderPreview()
+    await openPreview()
+    expect(sheet()).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(printAttendanceHtml).not.toHaveBeenCalled()
   })
 
   it('switches month and document at once — only marking is debounced', async () => {

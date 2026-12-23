@@ -41,6 +41,7 @@ export default function WizardStepClass({
   gradeStages,
   days,
   toggleDay,
+  uploadSubjectLabels,
   onUploadExtracted,
 }) {
   return (
@@ -73,7 +74,7 @@ export default function WizardStepClass({
       </div>
 
       {entryMode === 'upload' && (
-        <TimetableUploadPanel grade={header.grade} days={days} onExtracted={onUploadExtracted} />
+        <TimetableUploadPanel grade={header.grade} days={days} subjectLabels={uploadSubjectLabels} onExtracted={onUploadExtracted} />
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

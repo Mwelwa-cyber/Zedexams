@@ -197,7 +197,7 @@ export default function WeeklyForecastStudio() {
   // Grade + subject recovered from a restored draft — the fallback for the
   // derived values below whenever the selector is untouched. Starts empty; the
   // Universal Draft Manager fills it on recovery (see onRestore).
-  const [restoredMeta, setRestoredMeta] = useState({ grade: '', subjectLabel: '' })
+  const [restoredMeta, setRestoredMeta] = useState({ grade: '', subjectLabel: '', curriculum: '' })
   // Seed for the mount-once curriculum selector: the active Teaching Profile
   // assignment (persisted by the dashboard) wins over the teacher's saved
   // curriculum default. Recovering a draft re-seeds it and bumps selectorKey to
@@ -261,6 +261,11 @@ export default function WeeklyForecastStudio() {
   // Skip the mount + draft-restore runs of the dirty-marking effect so a
   // freshly-loaded saved forecast isn't flagged "Update in library".
   const dirtySkipRef = useRef(1)
+  // What a save in flight is checked against when it lands: `revision` moves on
+  // every change (so later typing stays unsaved), `session` when the forecast
+  // is cleared or replaced (so the old copy's id is not given to the new one).
+  const revisionRef = useRef(0)
+  const sessionRef = useRef(0)
   const autoTimetableRef = useRef('')
   // True once the teaching days were set by the teacher (toggles, timetable
   // apply, a restored draft) — a scheme's periods-per-week default then never
@@ -286,6 +291,16 @@ export default function WeeklyForecastStudio() {
   // toKbSubjectKey for syllabi-derived ones ('English Language', 'ICT', …).
   const subjectSlug = curr.subject || subjectSlugFor(subjectLabel) || toKbSubjectKey(subjectLabel)
   const kbSubjectSlug = toKbSubjectKey(subjectSlug)
+  // CBC (2023) vs OBC (2013/"previous") drives the forecast's column set. A
+  // picked scheme's curriculum wins (the forecast is that scheme's week split
+  // across the days); otherwise the curriculum selector, then a restored draft.
+  const selectedScheme = useMemo(() => schemes.find((s) => s.id === schemeId) || null, [schemes, schemeId])
+  const forecastCurriculum = selectedScheme?.output
+    ? schemeCurriculum(selectedScheme.output)
+    : normalizeCurriculum(curr.curriculum || restoredMeta.curriculum)
+  // Printed on the document like the header, so changing it is an edit too.
+  const planIdentity = JSON.stringify([grade, subjectLabel, forecastCurriculum])
+  const planIdentityRef = useRef(planIdentity)
   const teacherSubjectSlug = KB_TO_TEACHER_SUBJECT[kbSubjectSlug] || subjectSlug
 
   // Saved schemes + timetables for the pickers — quietly degrade to manual.
@@ -321,7 +336,7 @@ export default function WeeklyForecastStudio() {
     uid,
     draftId: 'weekly_forecast-current',
     descriptor: weeklyForecastDescriptor,
-    state: { header, days, timetableId, generationId, grade, subjectLabel },
+    state: { header, days, timetableId, generationId, grade, subjectLabel, curriculum: forecastCurriculum },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
@@ -329,11 +344,19 @@ export default function WeeklyForecastStudio() {
       if (Array.isArray(p.days) && p.days.length) { setDays(migrateDayWeekdays(p.days)); daysTouchedRef.current = true }
       if (p.timetableId !== undefined) setTimetableId(p.timetableId)
       if (p.generationId !== undefined) setGenerationId(p.generationId)
-      const meta = { grade: String(p.grade || ''), subjectLabel: String(p.subjectLabel || '') }
+      // Drafts saved before the curriculum was stored read as CBC.
+      const meta = {
+        grade: String(p.grade || ''),
+        subjectLabel: String(p.subjectLabel || ''),
+        curriculum: normalizeCurriculum(p.curriculum),
+      }
       setRestoredMeta(meta)
+      sessionRef.current += 1
       if (meta.grade || meta.subjectLabel) {
+        planIdentityRef.current = JSON.stringify([meta.grade, meta.subjectLabel, meta.curriculum])
+        setCurr({}) // the draft's class shows until the re-seeded selector reports it
         setSelectorSeed({
-          curriculumMode: 'cbc',
+          curriculumMode: meta.curriculum === 'obc' ? 'previous' : 'cbc',
           gradeLabel: kbGradeToStudioLabel(meta.grade),
           subjectKey: meta.subjectLabel,
         })
@@ -345,6 +368,7 @@ export default function WeeklyForecastStudio() {
 
   useEffect(() => {
     if (dirtySkipRef.current > 0) { dirtySkipRef.current -= 1; return }
+    revisionRef.current += 1
     setDirtySinceSave(true)
   }, [header, days])
 
@@ -454,7 +478,6 @@ export default function WeeklyForecastStudio() {
   }
 
   // ── Scheme of Work + uploaded-module source ──
-  const selectedScheme = useMemo(() => schemes.find((s) => s.id === schemeId) || null, [schemes, schemeId])
   // Week options come from the selected scheme, or — when none is selected —
   // from the loaded curriculum modules (each module sub-topic is one option).
   const weekOptions = useMemo(() => {
@@ -547,15 +570,24 @@ export default function WeeklyForecastStudio() {
       const schemeSubjectLabel = subjectLabelForSlug(schemeSubjectSlug) || rawSubject
       if (schemeGrade || schemeSubjectLabel) {
         setRestoredMeta((m) => ({
+          ...m,
           grade: schemeGrade || m.grade,
           subjectLabel: schemeSubjectLabel || m.subjectLabel,
         }))
       }
-      setHeader((h) => ({
-        ...h,
-        term: Number(out.header?.term || selectedScheme.inputs?.term || h.term) || h.term,
-        weekNumber: Number(picked.value) || h.weekNumber,
-      }))
+      setHeader((h) => {
+        const term = Number(out.header?.term || selectedScheme.inputs?.term || h.term) || h.term
+        const weekNumber = Number(picked.value) || h.weekNumber
+        if (term === h.term && weekNumber === h.weekNumber) return h
+        // The dates printed on the forecast are this week's. A week the calendar
+        // does not have prints a blank line rather than another week's dates.
+        const wk = getTermWeeks(Number(h.year), term).find((w) => w.weekNumber === weekNumber)
+        return {
+          ...h, term, weekNumber,
+          weekBeginning: wk?.beginningLabel || '',
+          weekEnding: wk?.endingLabel || '',
+        }
+      })
       toast.success(`Week ${picked.value} loaded across ${weekdays.length} day${weekdays.length === 1 ? '' : 's'} — adjust each as you need.`)
     } else {
       // Built from a module sub-topic — header grade/subject/term already
@@ -655,13 +687,6 @@ export default function WeeklyForecastStudio() {
     usedModuleFallback,
   }), [days, subjectLabel, timetableId, schedule, topicCatalog, usedModuleFallback])
 
-  // CBC (2023) vs OBC (2013/"previous") drives the forecast's column set. A
-  // picked scheme's curriculum wins (the forecast is that scheme's week split
-  // across the days); otherwise the curriculum selector decides.
-  const forecastCurriculum = useMemo(() => (
-    selectedScheme?.output ? schemeCurriculum(selectedScheme.output) : normalizeCurriculum(curr.curriculum)
-  ), [selectedScheme, curr.curriculum])
-
   const artifact = useMemo(() => {
     const filled = days.filter((d) => d.topic.trim() || d.learningActivities.length)
     if (!filled.length) return null
@@ -671,6 +696,18 @@ export default function WeeklyForecastStudio() {
       days: days.map((d) => ({ ...d })),
     }
   }, [days, header, grade, subjectLabel, forecastCurriculum])
+
+  // The class, subject or curriculum changed. With no lesson written yet there
+  // is nothing to save, and the selector reporting a restored draft's own class
+  // is not a change.
+  const hasContentRef = useRef(false)
+  hasContentRef.current = Boolean(artifact)
+  useEffect(() => {
+    if (planIdentityRef.current === planIdentity) return
+    planIdentityRef.current = planIdentity
+    revisionRef.current += 1
+    if (hasContentRef.current) setDirtySinceSave(true)
+  }, [planIdentity])
 
   function clearAll() {
     setHeader({
@@ -691,7 +728,8 @@ export default function WeeklyForecastStudio() {
     setModuleWeeks([]); setModuleStatus('idle')
     setUsedModuleFallback(false)
     // Drop any restore/scheme fallback — a live selector pick (curr) survives.
-    setRestoredMeta({ grade: '', subjectLabel: '' })
+    setRestoredMeta({ grade: '', subjectLabel: '', curriculum: '' })
+    sessionRef.current += 1
     autoTimetableRef.current = ''
     setGenerationId(null)
     draft.clear().catch(() => {})
@@ -702,11 +740,13 @@ export default function WeeklyForecastStudio() {
   async function onSaveToLibrary({ silent = false } = {}) {
     if (!artifact || saving) return
     setSaving(true)
+    const revision = revisionRef.current
+    const session = sessionRef.current
     try {
       const id = await saveWeeklyForecastGeneration({ uid, existingId: generationId, artifact })
       if (!generationId) noteStudioItemMade('weekly_forecast')
-      setGenerationId(id)
-      setDirtySinceSave(false)
+      if (sessionRef.current === session) setGenerationId(id)
+      if (sessionRef.current === session && revisionRef.current === revision) setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
     } catch (err) {
       console.error('[WeeklyForecastStudio] save failed', err)

@@ -14,6 +14,7 @@
  */
 
 import { forecastColumns, forecastCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
+import { kbGradeToStudioLabel } from '../../../shared/utils/curriculumSelectorConstants'
 
 const DOC_FONT = { fontFamily: "Georgia, 'Times New Roman', serif" }
 const TD = 'border border-black p-1.5 align-top text-left'
@@ -41,7 +42,8 @@ function ForecastCell({ day, col }) {
 export default function WeeklyForecastView({ forecast }) {
   if (!forecast) return null
   const h = forecast.header || {}
-  const gradeLabel = String(h.grade || '').replace(/^G/i, '')
+  // 'G4' prints as Grade 4, 'F1' as Form 1, 'ECE_N' as Nursery.
+  const gradeLabel = kbGradeToStudioLabel(h.grade)
   const subject = (h.subject || '').toUpperCase()
   const days = forecast.days || []
   // CBC (with Learning Activity + Expected Standard) vs OBC (without) — the
@@ -58,7 +60,7 @@ export default function WeeklyForecastView({ forecast }) {
       {/* Document head */}
       <div className="text-center">
         <div className="text-base font-bold tracking-[0.08em] uppercase">
-          Grade {gradeLabel} {subject} Weekly Forecast
+          {gradeLabel} {subject} Weekly Forecast
         </div>
         <div className="mt-1 text-[12px] font-bold">
           TERM {h.term} &nbsp;·&nbsp; YEAR: {h.year}

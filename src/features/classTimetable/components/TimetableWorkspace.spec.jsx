@@ -253,3 +253,16 @@ describe('TimetableWorkspace — save and export refuse honestly while empty', (
     expect(props.onExportDocx).toHaveBeenCalled()
   })
 })
+
+describe('TimetableWorkspace — the conflicts drawer gets out of the way', () => {
+  it('hands its content a way to close it, and is one full-screen modal layer', async () => {
+    renderWorkspace({
+      conflictsContent: (close) => <button type="button" onClick={close}>Change teacher</button>,
+    })
+    await userEvent.click(screen.getByRole('button', { name: /open the conflicts panel/ }))
+    // dashboardV2.css slides the phone dock away only for this exact shape.
+    expect(document.querySelector('.fixed.inset-0[aria-modal="true"]')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Change teacher' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

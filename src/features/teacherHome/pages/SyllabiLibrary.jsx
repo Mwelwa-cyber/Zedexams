@@ -272,9 +272,13 @@ function groupByCategory(data) {
 
 function countTopicsInSheet(sheet) {
   if (!sheet?.rows) return 0
+  // Some 2013 sheets call the column TOPICS or THEME, and one has only
+  // SUB-TOPIC — count whichever column the table itself groups by.
+  const roles = resolveColumnRoles(sheet.columns)
+  const column = roles.topic || roles.subtopic || 'TOPIC'
   let count = 0
   for (const row of sheet.rows) {
-    if (row.type === 'data' && row.cells?.TOPIC && row.cells.TOPIC.trim()) count++
+    if (row.type === 'data' && String(row.cells?.[column] || '').trim()) count++
   }
   return count
 }
@@ -288,7 +292,12 @@ export default function SyllabiLibrary() {
   const [legacyData, setLegacyData] = useState(null)
   const [loadingCurrent, setLoadingCurrent] = useState(true)
   const [loadingLegacy, setLoadingLegacy] = useState(false)
-  const [error, setError] = useState('')
+  // One error per curriculum: a failed load of one must not show on the other,
+  // or be wiped by a visit to it.
+  const [errors, setErrors] = useState({ current: '', legacy: '' })
+  // Bumped to load a curriculum again after it failed.
+  const [currentAttempt, setCurrentAttempt] = useState(0)
+  const [legacyAttempt, setLegacyAttempt] = useState(0)
 
   const [era, setEra] = useState('current') // 'current' | 'legacy'
   const [query, setQuery] = useState('')
@@ -307,6 +316,7 @@ export default function SyllabiLibrary() {
 
   const rawData = era === 'legacy' ? legacyData : currentData
   const loading = era === 'legacy' ? loadingLegacy : loadingCurrent
+  const error = errors[era]
 
   // Load the structured curriculum data via the merged-source helper so any
   // admin overrides made in the CBC KB editor are reflected here too. The
@@ -314,6 +324,8 @@ export default function SyllabiLibrary() {
   // the overrides snapshot, so this is cheap on subsequent mounts.
   useEffect(() => {
     let cancelled = false
+    setLoadingCurrent(true)
+    setErrors((prev) => ({ ...prev, current: '' }))
     async function load() {
       try {
         const merged = await getMergedSyllabi()
@@ -325,14 +337,14 @@ export default function SyllabiLibrary() {
         }
         setCurrentData(enriched)
       } catch (err) {
-        if (!cancelled) setError(err?.message || 'Could not load curriculum data.')
+        if (!cancelled) setErrors((prev) => ({ ...prev, current: err?.message || 'Could not load curriculum data.' }))
       } finally {
         if (!cancelled) setLoadingCurrent(false)
       }
     }
     load()
     return () => { cancelled = true }
-  }, [])
+  }, [currentAttempt])
 
   // Lazy-load the 2013 dataset the first time the user switches eras. We
   // deliberately don't preload it — teachers default to the current
@@ -346,6 +358,7 @@ export default function SyllabiLibrary() {
     if (era !== 'legacy' || legacyData) return undefined
     let cancelled = false
     setLoadingLegacy(true)
+    setErrors((prev) => ({ ...prev, legacy: '' }))
     fetch('/syllabi/curriculum-data-2013.json')
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
@@ -356,13 +369,13 @@ export default function SyllabiLibrary() {
         setLegacyData(buildLegacyEnriched(raw))
       })
       .catch(err => {
-        if (!cancelled) setError(err?.message || 'Could not load 2013 curriculum data.')
+        if (!cancelled) setErrors((prev) => ({ ...prev, legacy: err?.message || 'Could not load 2013 curriculum data.' }))
       })
       .finally(() => {
         if (!cancelled) setLoadingLegacy(false)
       })
     return () => { cancelled = true }
-  }, [era, legacyData])
+  }, [era, legacyData, legacyAttempt])
 
   // Inject Playfair Display once — used for the brand serif headings to
   // match the uploaded design. The app's global font stack (Fraunces /
@@ -409,18 +422,25 @@ export default function SyllabiLibrary() {
     setSubjectPanelOpen(false)
   }
 
+  function retryLoad(which) {
+    if (which === 'legacy') setLegacyAttempt((n) => n + 1)
+    else setCurrentAttempt((n) => n + 1)
+  }
+
   // Switching eras invalidates the current selection — the subject key for
   // "Mathematics" in 2013 is a different document from "Mathematics" in the
   // current curriculum.
   function switchEra(nextEra) {
     if (nextEra === era) return
+    // Coming back to the current curriculum after its load failed: try again.
+    // (The 2013 load already runs again whenever its data is missing.)
+    if (nextEra === 'current' && !currentData && !loadingCurrent) retryLoad('current')
     setEra(nextEra)
     setCurrentSubject(null)
     setCurrentSheet(null)
     setQuery('')
     setDebouncedQuery('')
     setRowFilter('')
-    setError('')
     setReading(false)
     setSubjectPanelOpen(false)
   }
@@ -603,6 +623,7 @@ export default function SyllabiLibrary() {
             <div className="ss-error">
               <p className="ss-error-title">Could not load curriculum data</p>
               <p className="ss-error-detail">{error}</p>
+              <button type="button" className="ss-retry-btn" onClick={() => retryLoad(era)}>Try again</button>
             </div>
           )}
 
@@ -1505,6 +1526,11 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-error-title { font-weight: 700; color: #B7331C; margin-bottom: 4px; }
 .ss-root .ss-error-detail { font-size: 13px; }
+.ss-root .ss-retry-btn {
+  margin-top: 12px; min-height: 44px; padding: 8px 18px;
+  border: none; border-radius: 10px;
+  background: var(--ss-orange); color: #fff; font-weight: 700; cursor: pointer;
+}
 
 .ss-root .ss-empty { color: var(--ss-muted); font-size: 14px; padding: 24px; }
 

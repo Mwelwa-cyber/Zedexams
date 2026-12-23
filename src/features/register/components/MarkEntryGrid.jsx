@@ -9,7 +9,7 @@
  * Wide by nature — uses overflow-x-auto so it scrolls horizontally on phones.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { computeRecord, maxTotalOf } from '../../../utils/classRecordMath'
 import { saveRecordMarks } from '../../../utils/classRecords'
 import { sbaYearFigure, sbaYearLabel, sbaFinalOutOf30, recordCurriculum } from '../lib/sbaRecordConversion'
@@ -106,11 +106,16 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
     })
   }
 
+  // The marks on screen now, so a save can tell whether any were typed while it
+  // was on its way.
+  const latestMarksRef = useRef(marks)
+  latestMarksRef.current = marks
+
   async function handleSave() {
     setSaving(true)
     try {
       const savedStats = await saveRecordMarks(classId, record.id, { marks, snapshot, columns })
-      setDirty(false)
+      if (latestMarksRef.current === marks) setDirty(false)
       toast.success('Marks saved.')
       if (onSaved) onSaved(savedStats)
     } catch (err) {

@@ -13,6 +13,7 @@ import WorksheetGenerator from './WorksheetGenerator.jsx'
 //      disclosure and hidden until it is expanded.
 
 // The generator + the constant exports WorksheetGenerator reads for its selects.
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../../utils/teacherTools', () => ({
   generateWorksheet: vi.fn(),
   generateWorksheetStream: vi.fn(() => () => {}),

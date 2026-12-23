@@ -14,6 +14,8 @@ import {
   writeStage,
   normalizePlanShape,
   stagesForEditing,
+  writeStageDraft,
+  tidyPlanStages,
 } from './planShape.js'
 
 let passed = 0
@@ -107,5 +109,19 @@ console.log('\nnormalizePlanShape — folds variant top-level keys onto canonica
 console.log('\nstagesForEditing')
 ok('maps to canonical', stagesForEditing({ stages: [{ name: 'A', teacher: 'do' }] })[0].teacherActivities[0] === 'do')
 ok('empty when no stages', stagesForEditing({}).length === 0)
+
+console.log('\ntyping in the editor — nothing is tidied until save')
+{
+  const typed = writeStageDraft({
+    name: 'CLASS ', durationMinutes: 5,
+    teacherActivities: ['Ask ', ''], learnerActivities: [], assessmentCriteria: [],
+  }, { content: 'kept' })
+  const [back] = stagesForEditing({ stages: [typed] })
+  ok('trailing space in the name survives', back.name === 'CLASS ')
+  ok('trailing space and the new row survive', JSON.stringify(back.teacherActivities) === JSON.stringify(['Ask ', '']))
+  ok('the preview string is still tidy', typed.teacher === 'Ask' && typed.content === 'kept')
+  const saved = tidyPlanStages({ lessonGoal: 'g', stages: [typed] })
+  ok('saving tidies the stage', saved.stages[0].name === 'CLASS' && JSON.stringify(saved.stages[0].teacherActivities) === JSON.stringify(['Ask']))
+}
 
 console.log(`\n✅ planShape — ${passed} assertions passed`)

@@ -25,6 +25,15 @@ assert.equal(classSubjectLabel(plan), 'Grade 4 Integrated Science')
 assert.equal(cardMetaLine(plan, now), 'Grade 4 Integrated Science · 20 Dec, 09:31')
 assert.equal(cardMetaLine({ createdAt: new Date(2026, 11, 20, 9, 31) }, now), '20 Dec, 09:31')
 
+// An assessment paper has no header, only the codes the studio stored.
+const paper = (grade, subject, library) => ({ tool: 'assessment', output: {}, inputs: { grade, subject }, library })
+assert.equal(classSubjectLabel(paper('4', 'integrated_science')), 'Grade 4 Integrated Science')
+assert.equal(classSubjectLabel(paper('ECE_R', 'literacy')), 'Reception Literacy')
+assert.equal(
+  classSubjectLabel(paper('G8', 'mathematics', { gradeForm: 'Grade 8', subject: 'Mathematics' })),
+  'Grade 8 Mathematics',
+)
+
 const items = [
   { id: 'b', createdAt: new Date(2026, 11, 20, 9, 31), t: 'Human Body — Respiratory System' },
   { id: 'a', createdAt: new Date(2026, 11, 19, 8, 0), t: 'Human Body — Respiratory System' },

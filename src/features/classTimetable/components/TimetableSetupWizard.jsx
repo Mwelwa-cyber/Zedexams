@@ -8,7 +8,8 @@
  * The single CTA replaces the old separate "Generate curriculum timetable"
  * and "Auto-fill timetable" buttons: on the last step it hands off to
  * `onFinish`, whose label depends on the entry mode (generate / upload /
- * blank) via `wizardPrimaryLabel`.
+ * blank) via `wizardPrimaryLabel`. Once lessons are placed ("Edit setup") the
+ * last step only goes back to the week: it never fills over them.
  */
 
 import StudioStepper from '../../../shared/components/StudioStepper'
@@ -20,16 +21,18 @@ export const WIZARD_STEPS = [
 ]
 
 /** The one primary-CTA label: steps 1–2 advance; step 3 opens the week. */
-export function wizardPrimaryLabel(step, entryMode) {
+export function wizardPrimaryLabel(step, entryMode, hasLessons = false) {
   if (step === 0) return 'Next: School day →'
   if (step === 1) return 'Next: Subjects →'
-  return entryMode === 'generate' ? 'Auto-fill & open the week →' : 'Open the week →'
+  if (entryMode !== 'generate') return 'Open the week →'
+  return hasLessons ? 'Back to the week →' : 'Auto-fill & open the week →'
 }
 
 export default function TimetableSetupWizard({
   step = 0,
   onStepChange,
   entryMode = 'generate',
+  hasLessons = false,
   onFinish,
   primaryDisabled = false,
   primaryDisabledReason = '',
@@ -84,7 +87,7 @@ export default function TimetableSetupWizard({
             title={primaryDisabled && primaryDisabledReason ? primaryDisabledReason : undefined}
             className="studio-btn-primary whitespace-nowrap text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {wizardPrimaryLabel(step, entryMode)}
+            {wizardPrimaryLabel(step, entryMode, hasLessons)}
           </button>
         </div>
         {footerNote}

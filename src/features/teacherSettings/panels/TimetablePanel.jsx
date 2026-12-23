@@ -64,6 +64,9 @@ export default function TimetablePanel() {
   const [syncing, setSyncing] = useState(false)
   const [highlightAssignmentId, setHighlightAssignmentId] = useState('')
   const [dayView, setDayView] = useState('mon')
+  // What is typed in "Default period length" while it has focus. The document
+  // only ever holds a valid length, so half-typed text ("", "3") lives here.
+  const [minutesText, setMinutesText] = useState(null) // null → show the document's value
 
   const view = doc || source
   const dirty = useMemo(
@@ -78,8 +81,11 @@ export default function TimetablePanel() {
     uid,
     draftId: 'settings_timetable-current',
     descriptor: teacherTimetableDescriptor,
-    state: { doc: view },
-    enabled: !!uid && !profileLoading && dirty,
+    // Nothing to keep until the teacher changes something. The manager itself is
+    // on from the start, or work left behind last time (My drafts → Continue
+    // editing opens this page) would not be offered back until the first edit.
+    state: { doc: dirty ? view : null },
+    enabled: !!uid && !profileLoading,
     onRestore: (payload) => {
       if (payload?.doc) setDoc(normalizeTeacherTimetable(payload.doc))
     },
@@ -291,8 +297,15 @@ export default function TimetablePanel() {
               type="number"
               min={5}
               max={240}
-              value={view.defaultPeriodLengthMinutes}
-              onChange={(e) => updateDoc({ defaultPeriodLengthMinutes: Number(e.target.value) || 40 })}
+              value={minutesText ?? view.defaultPeriodLengthMinutes}
+              onChange={(e) => {
+                setMinutesText(e.target.value)
+                const minutes = Number(e.target.value)
+                if (Number.isInteger(minutes) && minutes >= 5 && minutes <= 240) {
+                  updateDoc({ defaultPeriodLengthMinutes: minutes })
+                }
+              }}
+              onBlur={() => setMinutesText(null)}
             />
           </FieldRow>
           <FieldRow label="Timetable layout" htmlFor="tt-layout" help="A presentation preference — changing it never moves your periods.">

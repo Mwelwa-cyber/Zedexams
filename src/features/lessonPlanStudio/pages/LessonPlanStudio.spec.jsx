@@ -70,9 +70,11 @@ vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 // would come back 'locked' and hang at 'loading'. The lock's own behaviour is
 // covered by useAiOperationLock.spec.jsx + the SBA/Homework/Notes studio specs;
 // here we test the studio's handling of the generate result.
+const { aiLock } = vi.hoisted(() => ({ aiLock: { held: false } }))
 vi.mock('../../../hooks/useAiOperationLock', () => ({
   useAiOperationLock: () => ({
     run: async ({ action }) => {
+      if (aiLock.held) return { ok: false, reason: 'locked' }
       try {
         const idempotencyKey = '11111111-1111-4111-8111-111111111111'
         return { ok: true, data: await action(idempotencyKey), idempotencyKey }
@@ -156,11 +158,14 @@ vi.mock('../components/wizard/LessonPlanWizard', () => ({
 }))
 
 vi.mock('../components/StudioCanvas', () => ({
-  StudioCanvas: ({ generatedPlan, generationStatus, generationError }) => (
+  StudioCanvas: ({ generatedPlan, generationStatus, generationError, lessonContext, onSaveToLibrary, planJson, onPlanChange }) => (
     <div data-testid="studio-canvas">
       <span data-testid="canvas-status">{generationStatus}</span>
       <span data-testid="canvas-plan">{generatedPlan ?? ''}</span>
       <span data-testid="canvas-error">{generationError ?? ''}</span>
+      <span data-testid="canvas-subject">{lessonContext?.subject}</span>
+      <button data-testid="canvas-save" onClick={onSaveToLibrary}>Save</button>
+      <button data-testid="canvas-edit" onClick={() => onPlanChange({ ...planJson, lessonGoal: 'EDITED' })}>Edit</button>
     </div>
   ),
 }))
@@ -266,6 +271,7 @@ function makeStudioState(overrides = {}) {
     },
     setLessonSeries: vi.fn(),
     setLessonSeriesField: vi.fn(),
+    resetLessonSeries: vi.fn(),
     lessonBreakdown: [],
     setLessonBreakdown: vi.fn(),
     formatOptions: { ...initialFormatOptions('2'), illustrations: 'automatic' },
@@ -543,6 +549,54 @@ describe('LessonPlanStudio — generate flow (success path)', () => {
     expect(arg.uid).toBe('test-uid-123')
     expect(arg.planJson).toBeTruthy()
     expect(arg.classification.libraryType).toBe(LIBRARY_TYPES.LESSON_PLANS)
+  })
+
+  it('links the saved copy to the lesson memory, and clears the link when the save failed', async () => {
+    const { saveLessonPlanMemory } = await import('../../../utils/lessonMemoryService')
+    innerCallable.mockResolvedValue({ data: { text: '{"topic":"Test","stages":[]}' } })
+    const first = renderStudioWithGeneration()
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(saveLessonPlanMemory).toHaveBeenCalledTimes(1))
+    expect(saveLessonPlanMemory.mock.calls[0][0].generationId).toBe('gen-id-123')
+    first.unmount()
+
+    mockSaveLessonPlanGeneration.mockRejectedValueOnce(new Error('offline'))
+    renderStudioWithGeneration()
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(saveLessonPlanMemory).toHaveBeenCalledTimes(2))
+    expect(saveLessonPlanMemory.mock.calls[1][0].generationId).toBeNull()
+  })
+
+  it('says why nothing is happening when a stopped plan is still being written', async () => {
+    aiLock.held = true
+    try {
+      renderStudioWithGeneration()
+      fireEvent.click(screen.getByTestId('trigger-generate'))
+      await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('error'))
+      expect(screen.getByTestId('canvas-error')).toHaveTextContent(/still being written/i)
+    } finally {
+      aiLock.held = false
+    }
+  })
+
+  it('keeps an edit made while the picture was being drawn', async () => {
+    const { renderPlanHtml } = await import('../../../shared/utils/renderPlanHtml')
+    let finish
+    mockGenerateDiagram.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    innerCallable.mockResolvedValue({
+      data: { text: '{"topic":"Test","stages":[]}' },
+    })
+    renderStudioWithGeneration({
+      formatOptions: { ...initialFormatOptions(), illustrations: 'automatic' },
+      topicData: { topic: 'Plants', subtopic: 'Leaves', subtopicRow: null },
+    })
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(mockGenerateDiagram).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('canvas-edit'))
+    await act(async () => { finish({ url: 'https://img.test/late.png' }) })
+    const drawn = renderPlanHtml.mock.calls.at(-1)[0]
+    expect(drawn.lessonGoal).toBe('EDITED')
+    expect(drawn.diagrams.map((d) => d.url)).toEqual(['https://img.test/late.png'])
   })
 
   it('sets generationStatus to "loading" immediately after clicking generate', async () => {
@@ -1538,6 +1592,30 @@ describe('LessonPlanStudio — edit mode', () => {
     // The saved pre-rendered HTML is what the canvas shows — no regeneration.
     expect(screen.getByTestId('canvas-plan').textContent).toBe('<p>saved html</p>')
     expect(innerCallable).not.toHaveBeenCalled()
+  })
+
+  it('files a reopened plan under its own class and subject, not the form’s', async () => {
+    useParamsMock.mockReturnValue({ lessonPlanId: 'gen-edit-2' })
+    mockGetGeneration.mockResolvedValue({
+      id: 'gen-edit-2',
+      tool: 'lesson_plan',
+      data: { lessonTitle: 'Saved plan', stages: [] },
+      html: '<p>saved html</p>',
+      inputs: { grade: 'Grade 6', subject: 'Social Studies', topic: 'Maps', subtopic: 'Scale', term: '1' },
+      meta: { grade: 'Grade 6' },
+      library: { syllabus: 'CBC', term: 'Term 1' },
+    })
+    renderStudioWithGeneration()
+    await waitFor(() => expect(screen.getByTestId('canvas-status').textContent).toBe('done'))
+    expect(screen.getByTestId('canvas-subject').textContent).toBe('Social Studies')
+
+    mockSaveLessonPlanGeneration.mockClear()
+    fireEvent.click(screen.getByTestId('canvas-edit'))
+    fireEvent.click(screen.getByTestId('canvas-save'))
+    await waitFor(() => expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1))
+    const arg = mockSaveLessonPlanGeneration.mock.calls[0][0]
+    expect(arg.inputs).toMatchObject({ grade: 'Grade 6', subject: 'Social Studies', topic: 'Maps', subtopic: 'Scale' })
+    expect(arg.classification).toMatchObject({ grade: 'Grade 6', subject: 'Social Studies', term: '1' })
   })
 
   it('shows a friendly error (not a blank studio) when the plan cannot be loaded', async () => {

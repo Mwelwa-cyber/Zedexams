@@ -26,7 +26,7 @@ import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { SUBJECTS } from '../../../config/curriculum'
-import { buildSchedule, suggestComment, rankPupils } from '../../../shared/utils/markSchedule'
+import { buildSchedule, suggestComment, rankPupils, marksAboveMax } from '../../../shared/utils/markSchedule'
 import { downloadMarkScheduleDocx } from '../../../engines/export-engine/markScheduleToDocx'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { downloadMarkScheduleXlsx } from '../../../engines/export-engine/markScheduleToXlsx'
@@ -124,6 +124,9 @@ export default function MarkScheduleStudio() {
   // re-render the draft-restore triggers. Skip those runs so a freshly-loaded
   // saved sheet shows "Saved" rather than "Update in library".
   const dirtySkipRef = useRef(1)
+  // Counts the schedules on screen: up by one on Clear all. A save that finishes
+  // after that belongs to the schedule that was cleared.
+  const scheduleRef = useRef(0)
 
   // Universal Draft Manager: cross-device auto-save + recovery (replaces the old
   // localStorage-only draft). The library copy (aiGenerations) is saved
@@ -283,8 +286,22 @@ export default function MarkScheduleStudio() {
     }
   }, [named, subjects, header])
 
+  // The artifact as it is NOW, for a save that finishes after another edit.
+  const artifactRef = useRef(artifact)
+  artifactRef.current = artifact
+
+  // Marks above their subject's maximum (the maximum was lowered later).
+  const overMax = useMemo(() => marksAboveMax(named, subjects), [named, subjects])
+  const overMaxCells = useMemo(
+    () => new Set(overMax.map((m) => `${m.pupilId}|${m.subjectKey}`)),
+    [overMax],
+  )
+
   function clearAll() {
-    setHeader({ school: userProfile?.school || userProfile?.schoolName || '', grade: 'G4', term: 1, year: String(new Date().getFullYear()), nextTermOpens: '' })
+    scheduleRef.current += 1
+    // The class picker keeps its choice, so the header keeps it too.
+    const grade = curr.grade ? { grade: curr.grade, gradeLabel: curr.gradeLabel || '' } : { grade: 'G4' }
+    setHeader({ school: userProfile?.school || userProfile?.schoolName || '', ...grade, term: 1, year: String(new Date().getFullYear()), nextTermOpens: '' })
     setSubjects(DEFAULT_SUBJECTS)
     setPupils(blankPupils(5))
     setMode('marks')
@@ -297,11 +314,17 @@ export default function MarkScheduleStudio() {
   async function onSaveToLibrary({ silent = false } = {}) {
     if (!artifact || saving) return
     setSaving(true)
+    const schedule = scheduleRef.current
     try {
       const id = await saveMarkScheduleGeneration({ uid, existingId: generationId, artifact })
       if (!generationId) noteStudioItemMade('mark_schedule')
+      // Cleared while saving: that copy stays in the library, and the new
+      // schedule must not be written over it.
+      if (schedule !== scheduleRef.current) return
       setGenerationId(id)
-      setDirtySinceSave(false)
+      // A mark typed while saving is not in this copy, so it stays unsaved and
+      // the auto-save runs again.
+      if (artifactRef.current === artifact) setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
     } catch (err) {
       console.error('[MarkScheduleStudio] save failed', err)
@@ -321,7 +344,7 @@ export default function MarkScheduleStudio() {
 
   async function onExportDocx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
-    if (!artifact) return
+    if (!artifact || overMax.length) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year })
     try {
       await downloadMarkScheduleDocx(artifact, name, { mode, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
@@ -334,7 +357,7 @@ export default function MarkScheduleStudio() {
 
   async function onExportXlsx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
-    if (!artifact) return
+    if (!artifact || overMax.length) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year, ext: 'xlsx' })
     try {
       await downloadMarkScheduleXlsx(artifact, name)
@@ -347,7 +370,7 @@ export default function MarkScheduleStudio() {
 
   async function onExportReportCards() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
-    if (!artifact) return
+    if (!artifact || overMax.length) return
     const name = buildDownloadName({ docType: 'Report Cards', grade: header.grade, term: header.term, year: header.year })
     try {
       await downloadReportCardsDocx(artifact, name, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
@@ -358,7 +381,9 @@ export default function MarkScheduleStudio() {
     }
   }
 
-  const exportDisabledReason = 'Add pupils and marks first'
+  const exportDisabledReason = overMax.length
+    ? 'Fix the marks above the maximum first'
+    : 'Add pupils and marks first'
 
   return (
     <div className="studio-page">
@@ -503,6 +528,13 @@ export default function MarkScheduleStudio() {
               </div>
             </div>
 
+            {overMax.length > 0 && (
+              <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+                {overMax.length === 1 ? '1 mark is' : `${overMax.length} marks are`} higher than the
+                maximum for the subject. Correct {overMax.length === 1 ? 'it' : 'them'}, or raise the maximum, before you download.
+              </p>
+            )}
+
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse min-w-[860px]">
                 <thead>
@@ -547,7 +579,8 @@ export default function MarkScheduleStudio() {
                               value={p.marks?.[s.key] ?? ''}
                               aria-label={`${p.name || `Pupil ${idx + 1}`} ${s.label} mark`}
                               onChange={(e) => setMark(p.id, s.key, e.target.value, s.max)}
-                              className="studio-input !py-1.5 !px-1 text-sm text-center w-16"
+                              aria-invalid={overMaxCells.has(`${p.id}|${s.key}`) || undefined}
+                              className={`studio-input !py-1.5 !px-1 text-sm text-center w-16${overMaxCells.has(`${p.id}|${s.key}`) ? ' ring-2 ring-rose-500' : ''}`}
                             />
                           </td>
                         ))}
@@ -634,19 +667,19 @@ export default function MarkScheduleStudio() {
                     {
                       label: 'Excel (live formulas)',
                       onSelect: onExportXlsx,
-                      disabled: !artifact,
+                      disabled: !artifact || overMax.length > 0,
                       disabledReason: exportDisabledReason,
                     },
                     {
                       label: 'Word (landscape)',
                       onSelect: onExportDocx,
-                      disabled: !artifact,
+                      disabled: !artifact || overMax.length > 0,
                       disabledReason: exportDisabledReason,
                     },
                     {
                       label: 'Report cards (.docx)',
                       onSelect: onExportReportCards,
-                      disabled: !artifact,
+                      disabled: !artifact || overMax.length > 0,
                       disabledReason: exportDisabledReason,
                     },
                   ]}

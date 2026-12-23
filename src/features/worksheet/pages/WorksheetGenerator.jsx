@@ -25,6 +25,7 @@ import { PencilRuler } from 'lucide-react'
 import GeneratorStudioShell, { useStudioSetupForYou } from '../../../shared/components/GeneratorStudioShell'
 import { attachLibraryToGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useToast } from '../../../shared/components/Toast'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { LIBRARY_TYPES } from '../../../config/library'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
@@ -57,6 +58,7 @@ import { requireTeacherDownload } from '../../../engines/payment-engine/teacherD
  */
 export default function WorksheetGenerator() {
   const { currentUser, userProfile, isAdmin } = useAuth()
+  const toast = useToast()
   const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
   const urlDefaults = useFormDefaultsFromUrl()
   const [form, setForm] = useState(() => ({
@@ -352,6 +354,11 @@ export default function WorksheetGenerator() {
     if (!ok) setWarning(`Heads up: ${problems.map((p) => p.message).join(' ')}`)
   }
 
+  function onPdfFailed(err) {
+    console.error('[WorksheetGenerator] pdf export failed', err)
+    toast.error(err?.message || 'Could not create the PDF. Please try again.')
+  }
+
   function onExportPupil() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'worksheet' })) return
     if (!worksheet) return
@@ -378,7 +385,7 @@ export default function WorksheetGenerator() {
     downloadWorksheetPdf(worksheet, filename, {
       mode: 'worksheet',
       attribution: isFreePlanTeacher({ userProfile, isAdmin }),
-    })
+    }).catch(onPdfFailed)
   }
 
   function onExportAnswerKeyPdf() {
@@ -391,7 +398,7 @@ export default function WorksheetGenerator() {
     downloadWorksheetPdf(worksheet, filename, {
       mode: 'answer_key',
       attribution: isFreePlanTeacher({ userProfile, isAdmin }),
-    })
+    }).catch(onPdfFailed)
   }
 
   return (

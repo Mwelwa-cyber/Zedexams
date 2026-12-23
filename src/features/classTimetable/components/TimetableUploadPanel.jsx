@@ -14,7 +14,7 @@ import { useToast } from '../../../shared/components/Toast'
 
 const gradeDigits = (g) => String(g || '').match(/\d+/)?.[0] || ''
 
-export default function TimetableUploadPanel({ grade, days, onExtracted }) {
+export default function TimetableUploadPanel({ grade, days, subjectLabels, onExtracted }) {
   const toast = useToast()
   const fileRef = useRef(null)
   const cameraRef = useRef(null)
@@ -26,7 +26,7 @@ export default function TimetableUploadPanel({ grade, days, onExtracted }) {
     setBusy(true)
     setNotes('')
     try {
-      const result = await extractTimetableFromFile(file, { grade, days })
+      const result = await extractTimetableFromFile(file, { grade, days, candidates: subjectLabels })
       onExtracted?.(result)
       setNotes(result.notes || '')
       const mismatched = result.detectedGrade && gradeDigits(result.detectedGrade) !== gradeDigits(grade)

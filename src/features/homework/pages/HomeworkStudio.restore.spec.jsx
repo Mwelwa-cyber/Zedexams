@@ -8,6 +8,7 @@ import HomeworkStudio from './HomeworkStudio.jsx'
 // rather than an empty form. Scaffolding mirrors HomeworkStudio.spec.jsx; the
 // view is replaced by a marker so the test asserts WHICH document is on screen.
 
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../../utils/teacherTools', () => ({
   generateHomework: vi.fn(),
   TEACHER_LANGUAGES: [{ value: 'english', label: 'English' }],

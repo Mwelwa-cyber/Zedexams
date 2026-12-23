@@ -76,9 +76,8 @@ footer { margin-top: 12px; font-size: 8pt; color: #555; text-align: center; }
  * Build the printable report.
  * @param {object} analysis  analyseRecord() result
  * @param {object} meta      { school, className, gradeLabel, subject, title, term, year, date }
- * @param {object} [opts]    { autoPrint: true to open the print dialog on load }
  */
-export function buildResultsAnalysisPrintHtml(analysis, meta = {}, { autoPrint = false } = {}) {
+export function buildResultsAnalysisPrintHtml(analysis, meta = {}) {
   const o = analysis.overall
   const g = analysis.byGender
   const date = meta.date || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -134,10 +133,6 @@ ${topics.length ? `<h2>Topics, weakest first</h2>${table(['Topic', 'Questions', 
     ? `<p><b>Absent:</b> ${analysis.absentLearners.map((a) => e(a.fullName)).join(', ')}</p>`
     : ''
 
-  const script = autoPrint
-    ? `<script>(function(){function go(){try{window.focus();window.print();}catch(e){}}if(document.readyState==='complete'){setTimeout(go,300);}else{window.addEventListener('load',function(){setTimeout(go,300);});}})();</script>`
-    : ''
-
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -169,7 +164,6 @@ ${absent}
 <div class="lines"><p></p><p></p><p></p></div>
 <div class="sign"><div>Class teacher: name and signature</div><div>Head teacher: name and signature</div></div>
 <footer>Made with ZedExams</footer>
-${script}
 </body>
 </html>`
 }
@@ -183,7 +177,10 @@ export function printResultsAnalysis(analysis, meta) {
   const win = window.open('', '_blank', 'width=900,height=1100')
   if (!win) return false
   win.document.open()
-  win.document.write(buildResultsAnalysisPrintHtml(analysis, meta, { autoPrint: true }))
+  win.document.write(buildResultsAnalysisPrintHtml(analysis, meta))
   win.document.close()
+  // Printed from here, not by a script in the report: the new window inherits
+  // the site's content policy, which refuses inline scripts.
+  setTimeout(() => { try { win.focus(); win.print() } catch { /* window closed */ } }, 400)
   return true
 }

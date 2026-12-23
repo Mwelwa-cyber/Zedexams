@@ -162,6 +162,7 @@ export default function SecurityPanel() {
   const { currentUser, resetPassword, logout } = useAuth()
   const [resetSent, setResetSent] = useState(false)
   const [resetSending, setResetSending] = useState(false)
+  const [resetError, setResetError] = useState('')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
@@ -184,11 +185,16 @@ export default function SecurityPanel() {
   const sendReset = async () => {
     if (resetSending) return
     setResetSending(true)
+    setResetError('')
     try {
       await resetPassword(currentUser.email)
       setResetSent(true)
     } catch (err) {
       console.error('Reset email failed:', err)
+      setResetSent(false)
+      setResetError(err?.code === 'auth/too-many-requests'
+        ? 'Too many tries. Wait a few minutes, then try again.'
+        : 'We could not send the email. Check your connection and try again.')
     } finally {
       setResetSending(false)
       setConfirmingReset(false)
@@ -240,6 +246,9 @@ export default function SecurityPanel() {
             Sign out
           </button>
         </div>
+        {resetError && (
+          <p className="tset-help" role="alert" style={{ color: '#b91c1c', fontWeight: 700, marginTop: 10 }}>{resetError}</p>
+        )}
         <PasswordResetConfirm
           open={confirmingReset}
           email={currentUser?.email}

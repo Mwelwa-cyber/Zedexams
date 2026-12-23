@@ -11,6 +11,7 @@ import { renderText } from '../../../utils/mathRender'
  *   masteredCards — Set<number> of mastered card indices
  *   onPrev        — () => void
  *   onNext        — () => void
+ *   onGoTo        — (index) => void, opens that card question side up
  *   onFlip        — () => void
  *   onClose       — () => void
  *   onMarkMastered — (index) => void
@@ -23,6 +24,7 @@ export default function FlashcardStudyOverlay({
   masteredCards,
   onPrev,
   onNext,
+  onGoTo,
   onFlip,
   onClose,
   onMarkMastered,
@@ -37,6 +39,8 @@ export default function FlashcardStudyOverlay({
 
   useEffect(() => {
     const onKey = (e) => {
+      // Enter on a card dot opens that card; Space still flips.
+      if (e.key === 'Enter' && e.target?.closest?.('[data-card-dot]')) return
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onFlip() }
       else if (e.key === 'ArrowRight') onNext()
       else if (e.key === 'ArrowLeft') onPrev()
@@ -72,7 +76,7 @@ export default function FlashcardStudyOverlay({
         </button>
       </div>
 
-      {/* Card */}
+      {/* Card — paper: light in every theme, so its text is fixed ink. */}
       <button
         type="button"
         onClick={onFlip}
@@ -86,31 +90,31 @@ export default function FlashcardStudyOverlay({
         }
       >
         <div className="flex items-center justify-between mb-4">
-          <span className="text-[11px] font-black uppercase tracking-wide text-slate-500">
+          <span className="text-[11px] font-black uppercase tracking-wide text-[#475569]">
             {isFlipped ? 'Answer' : 'Question'} · {card.category}
           </span>
           {isMastered && (
-            <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-bold text-[#047857] bg-[#dcfce7] px-2 py-0.5 rounded-full">
               ✓ Mastered
             </span>
           )}
         </div>
         {!isFlipped ? (
-          <p className="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">
+          <p className="text-2xl sm:text-3xl font-black text-[#0f172a] leading-snug">
             {renderText(card.front)}
           </p>
         ) : (
           <div>
-            <p className="text-xl sm:text-2xl text-slate-900 leading-snug">
+            <p className="text-xl sm:text-2xl text-[#0f172a] leading-snug">
               {renderText(card.back)}
             </p>
             {card.example && (
-              <p className="mt-4 text-slate-600 italic">
+              <p className="mt-4 text-[#475569] italic">
                 Example: {renderText(card.example)}
               </p>
             )}
             {card.hint && (
-              <p className="mt-2 text-slate-600 italic">
+              <p className="mt-2 text-[#475569] italic">
                 💡 {renderText(card.hint)}
               </p>
             )}
@@ -130,7 +134,7 @@ export default function FlashcardStudyOverlay({
 
         <button
           onClick={onFlip}
-          className="px-5 py-2.5 rounded-xl font-black text-slate-900 bg-white hover:bg-slate-100 text-sm"
+          className="px-5 py-2.5 rounded-xl font-black text-[#0f172a] bg-[#ffffff] hover:bg-[#f1f5f9] text-sm"
         >
           {isFlipped ? 'Show question' : 'Show answer'} (Space)
         </button>
@@ -170,7 +174,10 @@ export default function FlashcardStudyOverlay({
           {cards.map((_, i) => (
             <button
               key={i}
-              onClick={() => { onNext(); }}
+              data-card-dot=""
+              type="button"
+              onClick={() => onGoTo(i)}
+              aria-current={i === index ? 'true' : undefined}
               aria-label={`Card ${i + 1}`}
               className={[
                 'w-3 h-3 rounded-full transition-all',

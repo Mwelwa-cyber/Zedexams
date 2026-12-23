@@ -37,17 +37,22 @@ vi.mock('../../../contexts/PlatformSettingsContext', () => ({
 vi.mock('../../../utils/teacherLibraryService', () => ({
   attachLibraryToGeneration: vi.fn(() => Promise.resolve()),
   isFreePlanTeacher: () => false,
+  getGeneration: vi.fn(() => Promise.resolve(null)),
 }))
 
 // Draft manager (PlatformSettingsContext + Firestore) — stubbed idle.
+const draftCall = vi.hoisted(() => ({ options: null }))
 vi.mock('../../../hooks/draft/useDraftManager', () => ({
-  useDraftManager: () => ({
-    status: 'idle',
-    savedAt: null,
-    online: true,
-    flush: vi.fn(),
-    clear: vi.fn(() => Promise.resolve()),
-  }),
+  useDraftManager: (options) => {
+    draftCall.options = options
+    return {
+      status: 'idle',
+      savedAt: null,
+      online: true,
+      flush: vi.fn(),
+      clear: vi.fn(() => Promise.resolve()),
+    }
+  },
 }))
 vi.mock('../../../shared/components/DraftStatusIndicator', () => ({ default: () => null }))
 vi.mock('../../../shared/components/DraftRecoveryPrompt', () => ({ default: () => null }))
@@ -171,5 +176,39 @@ describe('SbaTaskStudio — new-curriculum task types follow the grade schedule'
 
     fireEvent.change(selectHaving('Grade 4'), { target: { value: 'G4' } })
     expect(selectHaving('Class Activity')).not.toHaveValue('project')
+  })
+})
+
+describe('SbaTaskStudio — the work it opens', () => {
+  it('continuing a draft from the other curriculum takes the studio there with the work', async () => {
+    render(<MemoryRouter initialEntries={['/?curriculum=cbc']}><SbaTaskStudio /></MemoryRouter>)
+    // Saved before the switch existed, so it carries no curriculum: old one.
+    await act(async () => {
+      draftCall.options.onRestore({ form: { grade: 'G7', subject: 'mathematics', topic: 'Sets', instructions: 'Use counters' } })
+    })
+    expect(draftCall.options.state.form).toMatchObject({
+      curriculum: 'obc', grade: 'G7', subject: 'mathematics', topic: 'Sets', instructions: 'Use counters',
+    })
+  })
+
+  it('keeps the task type and marks of a draft from the other curriculum', async () => {
+    render(<MemoryRouter initialEntries={['/?curriculum=obc']}><SbaTaskStudio /></MemoryRouter>)
+    const saved = { curriculum: 'cbc', grade: 'G5', subject: 'mathematics', taskType: 'assignment', marks: '20', topic: 'Fractions' }
+    await act(async () => { draftCall.options.onRestore({ form: saved }) })
+    expect(draftCall.options.state.form).toMatchObject(saved)
+  })
+
+  it('names a reopened task after the task, not after the form', async () => {
+    const { getGeneration } = await import('../../../utils/teacherLibraryService')
+    const { downloadSbaTaskDocx } = await import('../../../engines/export-engine/sbaTaskToDocx')
+    getGeneration.mockResolvedValue({
+      id: 'gen-9', tool: 'sba_task', status: 'complete',
+      inputs: { curriculum: 'cbc', grade: 'G5', subject: 'mathematics' },
+      output: { header: { title: 'Fractions', taskType: 'Assignment', grade: 'Grade 5', subject: 'Mathematics' }, questions: [{ number: 1 }] },
+    })
+    render(<MemoryRouter initialEntries={['/?curriculum=cbc&gen=gen-9']}><SbaTaskStudio /></MemoryRouter>)
+    const button = (await screen.findAllByRole('button', { name: /docx|word/i }))[0]
+    await act(async () => { fireEvent.click(button) })
+    expect(downloadSbaTaskDocx.mock.calls[0][1]).toMatch(/^Grade 5 Mathematics SBA Task/)
   })
 })
