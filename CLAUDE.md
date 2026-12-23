@@ -704,11 +704,12 @@ Reading lessons for young children (`src/features/zedphonics/`). So far: the
 front page, the alphabet, a lesson for each of the 26 letters in four groups
 (s a t p i n c m, o d g k e r, h b u f l j, v w x y z q), stage 2: twenty short
 lessons of three-sound words with one ending (`WORD_LESSONS`), stage 3: two
-letters with one sound, sh to zz (`TEAM_LESSONS`), stage 4: blends, each one
+letters with one sound, sh to zz, and twin letters, rabbit (`TEAM_LESSONS`), stage 4: blends, each one
 part of its word with one line under it, so splash is spl, a, sh
 (`BLEND_LESSONS`), stage 5: magic e, where cake is c, a, ke with a quiet e
 (`MAGIC_LESSONS`), stage 6: vowel teams, where a lesson is one sound with
-every spelling of it, so ee has tree, sea and chief (`VOWEL_LESSONS`),
+every spelling of it, so ee has tree, sea and chief, after a vowel by itself, he
+and go (`VOWEL_LESSONS`),
 stage 7: a vowel with r, taught the same way (`R_LESSONS`), stage 8: three
 letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), and stage 9: other
 spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`). From
