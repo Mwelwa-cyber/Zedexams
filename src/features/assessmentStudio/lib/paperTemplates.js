@@ -29,7 +29,7 @@ const TYPE_SEEDS = {
   true_false: { type: 'mcq', detectedType: 'mcq', options: ['True', 'False', '', ''], correctAnswer: 0 },
   short_answer: { type: 'short_answer', detectedType: 'short_answer', options: [], correctAnswer: '' },
   // "structured" is the studio's diagram-type multi-mark question.
-  structured: { type: 'diagram', detectedType: 'diagram', options: [], correctAnswer: '', diagramText: 'Structured response' },
+  structured: { type: 'diagram', detectedType: 'diagram', options: [], correctAnswer: '' },
   essay: { type: 'essay', detectedType: 'essay', options: [], correctAnswer: '' },
 }
 
@@ -225,7 +225,7 @@ export function instantiateTemplate(template) {
         // Use the same per-type seed the standalone path + the studio's block
         // picker use, so a templated short-answer/structured sub-question gets
         // the right shape (options:[] + correctAnswer:'' for text answers, the
-        // 'structured'→diagram mapping with its diagramText). Passing only
+        // 'structured'→diagram mapping). Passing only
         // {type, marks} used to leave emptyPassageQuestion's MCQ defaults
         // (four option slots + correctAnswer 0) on a short-answer comprehension
         // question, so it reopened looking like a multiple-choice.

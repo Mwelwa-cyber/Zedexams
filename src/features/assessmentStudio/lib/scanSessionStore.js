@@ -5,16 +5,22 @@
 // photos (a few hundred KB each as compressed JPEG data URLs), so localStorage's
 // ~5MB string quota is too small for a multi-page paper — we use IndexedDB.
 //
-// One object store, one record (key 'current'), holding the whole ordered page
-// array plus a timestamp. The session is cleared on a successful convert or when
-// the teacher starts a fresh scan. All functions are browser-only and degrade to
+// One object store, one record PER ACCOUNT (key 'user:<uid>'), holding the whole
+// ordered page array plus a timestamp. The pages are an unreleased test, and a
+// staffroom computer is shared, so a session is only ever offered to the account
+// that made it; without a uid nothing is saved or loaded. The session is cleared
+// on a successful convert or when the teacher starts a fresh scan, and any
+// account's expired one is swept on the next load. All functions are browser-only and degrade to
 // no-ops (resolving empty) when IndexedDB is unavailable, so callers never need
 // to guard.
 
 const DB_NAME = 'zedexams-scan'
 const DB_VERSION = 1
 const STORE = 'session'
-const RECORD_KEY = 'current'
+// The old single shared record. It says nothing about whose pages it holds, so it
+// is never offered to anybody and is removed on sight.
+const LEGACY_KEY = 'current'
+const recordKey = uid => `user:${uid}`
 
 // Drop sessions older than this so a long-abandoned scan doesn't resurface weeks
 // later as a surprise "resume".
@@ -42,16 +48,17 @@ function openDb() {
   })
 }
 
-export async function saveScanSession(pages) {
+export async function saveScanSession(uid, pages) {
+  if (!uid) return
   if (!Array.isArray(pages) || !pages.length) {
-    await clearScanSession()
+    await clearScanSession(uid)
     return
   }
   try {
     const db = await openDb()
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).put({ pages, savedAt: Date.now() }, RECORD_KEY)
+      tx.objectStore(STORE).put({ pages, savedAt: Date.now() }, recordKey(uid))
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
       tx.onabort = () => reject(tx.error)
@@ -62,33 +69,43 @@ export async function saveScanSession(pages) {
   }
 }
 
-export async function loadScanSession() {
+const isExpired = record => !record?.savedAt || Date.now() - record.savedAt > SESSION_TTL_MS
+
+export async function loadScanSession(uid) {
+  if (!uid) return []
   try {
     const db = await openDb()
     const record = await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly')
-      const req = tx.objectStore(STORE).get(RECORD_KEY)
-      req.onsuccess = () => resolve(req.result)
-      req.onerror = () => reject(req.error)
+      const tx = db.transaction(STORE, 'readwrite')
+      const store = tx.objectStore(STORE)
+      const req = store.get(recordKey(uid))
+      store.delete(LEGACY_KEY)
+      const sweep = store.openCursor()
+      sweep.onsuccess = () => {
+        const cursor = sweep.result
+        if (!cursor) return
+        if (isExpired(cursor.value)) cursor.delete()
+        cursor.continue()
+      }
+      tx.oncomplete = () => resolve(req.result)
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
     })
     db.close()
     if (!record || !Array.isArray(record.pages) || !record.pages.length) return []
-    if (record.savedAt && Date.now() - record.savedAt > SESSION_TTL_MS) {
-      await clearScanSession()
-      return []
-    }
-    return record.pages
+    return isExpired(record) ? [] : record.pages
   } catch {
     return []
   }
 }
 
-export async function clearScanSession() {
+export async function clearScanSession(uid) {
+  if (!uid) return
   try {
     const db = await openDb()
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).delete(RECORD_KEY)
+      tx.objectStore(STORE).delete(recordKey(uid))
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
     })

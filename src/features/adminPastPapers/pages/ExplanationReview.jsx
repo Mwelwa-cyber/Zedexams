@@ -59,11 +59,17 @@ function Row({ row, quizId, onChanged, busy, setBusy }) {
   const [example, setExample] = useState(row.example || '')
   const [distractors, setDistractors] = useState(row.distractors || {})
 
+  const [actError, setActError] = useState('')
+
+  // Take the stored text in, but never over an edit in progress: the list is
+  // refreshed whenever another row is approved. Closing the editor runs this
+  // again, so Cancel goes back to what is stored.
   useEffect(() => {
+    if (editing) return
     setWhy(row.why || '')
     setExample(row.example || '')
     setDistractors(row.distractors || {})
-  }, [row.why, row.example, row.distractors])
+  }, [editing, row.why, row.example, row.distractors])
 
   const letters = useMemo(
     () => row.options.map((_, i) => String.fromCharCode(65 + i)).filter((_, i) => i !== row.correctIndex),
@@ -75,9 +81,10 @@ function Row({ row, quizId, onChanged, busy, setBusy }) {
 
   const act = useCallback(async (action, edited) => {
     setBusy(true)
+    setActError('')
     const res = await reviewExplanation({ quizId, questionId: row.id, action, edited })
     setBusy(false)
-    if (res.ok) { setEditing(false); onChanged() }
+    if (res.ok) { setEditing(false); onChanged() } else setActError(res.message)
   }, [quizId, row.id, onChanged, setBusy])
 
   return (
@@ -166,6 +173,10 @@ function Row({ row, quizId, onChanged, busy, setBusy }) {
         </div>
       )}
 
+      {actError && (
+        <p role="alert" className="mt-3 text-xs font-bold text-rose-700">{`Not saved. ${actError}`}</p>
+      )}
+
       <div className="flex flex-wrap gap-2 mt-3">
         {editing ? (
           <>
@@ -183,7 +194,7 @@ function Row({ row, quizId, onChanged, busy, setBusy }) {
             <button
               type="button"
               className="rounded-full px-4 py-1.5 text-xs font-black theme-bg-subtle theme-text"
-              onClick={() => setEditing(false)}
+              onClick={() => { setEditing(false); setActError('') }}
             >
               Cancel
             </button>
@@ -259,7 +270,15 @@ export default function ExplanationReview() {
     setMessage('Drafting… this takes a moment per question.')
     const res = await draftExplanations({ paperId, redraft })
     setBusy(false)
-    if (!res.ok) { setMessage(res.message); return }
+    if (!res.ok) {
+      // Drafts are saved one by one, so a run that stopped or timed out has
+      // usually written some. Show them.
+      setMessage(res.code === 'deadline-exceeded'
+        ? 'This is taking longer than usual. The drafts written so far are below. Wait a few minutes before you press Draft again.'
+        : res.message)
+      load()
+      return
+    }
     const { drafted, refused, failed } = res.data
     // Every outcome is REPORTED, refusals included. A drafter that silently
     // skipped the questions it could not do would read as one that had
@@ -285,7 +304,9 @@ export default function ExplanationReview() {
     } else setMessage(res.message)
   }, [rows, queue, load])
 
-  if (loading) {
+  // Only the first load replaces the page. A refresh keeps the list, the place
+  // in it and any open edit on screen.
+  if (loading && !queue) {
     return <div className="min-h-screen theme-bg p-8"><p className="theme-text-muted">Loading the review queue…</p></div>
   }
   if (!queue) {

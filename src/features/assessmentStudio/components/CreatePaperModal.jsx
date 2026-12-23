@@ -220,6 +220,10 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed (or a second run started).
   const runRef = useRef(0)
+  // The request behind the current paper: {fingerprint, promise}. Stop only
+  // stops watching: the server goes on writing, and the paper is counted. So
+  // writing the same paper again picks this one up instead of buying another.
+  const requestRef = useRef(null)
   // How the teacher supplies topics / sub-topics: 'pick' = choose from the
   // syllabus drop-down, 'write' = type their own. Defaults to the syllabus
   // drop-down; falls back to 'write' automatically when the chosen
@@ -596,20 +600,26 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
 
   async function onGenerate() {
     if (!readyToSend()) return
-    // The AI paper maker is for trial, Pro and Max teachers (2026-12-21); a
-    // Free teacher, or one whose plan ended, gets the upgrade pop-up and can
-    // still build a paper by hand. A purchased top-up credit covers one paper.
-    // The server applies the same rule.
-    if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment', allowCredit: true })) return
-    // Fail fast: assessments are a Max studio — a capped Free/Pro teacher gets
-    // the pay/upgrade prompt now, not after a wasted generation round-trip.
-    if (!ensureCanGenerate('assessment')) return
-
     // The plan the teacher just confirmed travels with the request, so the paper
     // they were shown is the paper the model is bound by. The server re-checks it
     // (acceptClientBlueprint) and rebuilds it if anything is off — a blueprint
     // from a browser is still an input.
     const payload = { ...buildPayload(), blueprint: plan?.blueprint || null }
+
+    const fingerprint = stableFingerprint(payload)
+    const previous = requestRef.current
+    const resuming = previous?.fingerprint === fingerprint
+
+    // The AI paper maker is for trial, Pro and Max teachers (2026-12-21); a
+    // Free teacher, or one whose plan ended, gets the upgrade pop-up and can
+    // still build a paper by hand. A purchased top-up credit covers one paper.
+    // The server applies the same rule.
+    // A paper already asked for has passed both checks, and may be the very one
+    // that used up the limit.
+    if (!resuming && !requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment', allowCredit: true })) return
+    // Fail fast: assessments are a Max studio — a capped Free/Pro teacher gets
+    // the pay/upgrade prompt now, not after a wasted generation round-trip.
+    if (!resuming && !ensureCanGenerate('assessment')) return
 
     const run = ++runRef.current
     setStatus('generating')
@@ -619,8 +629,8 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
     // the server-side reservation in generateAssessment.js is what actually
     // guarantees one Anthropic call + one saved paper + one usage charge per
     // logical request; this is the client-side belt on top of that buckle.
-    const lockResult = await runGenerateLocked({
-      fingerprint: stableFingerprint(payload),
+    const promise = resuming ? previous.promise : runGenerateLocked({
+      fingerprint,
       action: async (idempotencyKey) => {
         const outcome = await generateAssessment({ ...payload, idempotencyKey })
         if (!outcome.ok) {
@@ -637,23 +647,33 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
         return outcome
       },
     })
+    const request = resuming ? previous : { fingerprint, promise }
+    requestRef.current = request
+    const lockResult = await promise
+    // A failed request must be sent again; one refused because another paper is
+    // still being written leaves that other paper as the one to pick up.
+    if (!lockResult.ok && requestRef.current === request) {
+      requestRef.current = lockResult.reason === 'locked' ? previous : null
+    }
     if (run !== runRef.current) return
     if (lockResult.reason === 'locked') {
-      // A generation for this modal is already in flight (the button
-      // should already be disabled — this only fires if a click slipped
-      // through before the disabled state applied). The in-flight call
-      // owns the UI update; nothing to do here.
+      setStatus('plan')
+      setError('Another paper is still being written. Please wait a minute, then try again.')
       return
     }
+    // From here the teacher sees the outcome, so the next press is a new paper.
+    // eslint-disable-next-line require-atomic-updates -- the run check above means no newer press has replaced it
+    requestRef.current = null
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
       ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
-      // The server already has this EXACT request in flight (a retried
-      // network call, or another browser tab) — not an error. Leave
-      // "Generating…" showing; whichever call actually owns the reservation
-      // will complete it, and reopening/reusing this modal later resumes via
-      // the same idempotency key.
+      // The server still has this EXACT request in flight. The lock hook waits
+      // for it and normally answers with the finished paper; if it ever hands
+      // this back, say so rather than show "Generating…" with no end. Trying
+      // again uses the same idempotency key, so it is never charged twice.
+      setStatus('plan')
+      setError('This paper is still being written. Please try again in a minute.')
       return
     }
     if (!res.ok) {

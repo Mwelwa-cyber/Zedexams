@@ -117,7 +117,7 @@ const REGENERABLE_FIELDS = [
 // teacher's script, or still asking for a figure brief that described the
 // question it replaced.
 const REPLACED_FIELDS = [
-  'oral', 'teacherScript', 'diagramBrief', 'diagramMode', 'diagramLabels', 'optionMedia',
+  'diagramBrief', 'diagramMode', 'diagramLabels', 'optionMedia',
 ]
 
 /**
@@ -155,6 +155,10 @@ export function mergeRegeneratedQuestion(existing = {}, incoming = {}, options =
     if (incoming[field] === undefined) delete next[field]
     else next[field] = incoming[field]
   }
+  // Set empty rather than removed: a save only clears these two from the stored
+  // question when the question says they are empty.
+  next.oral = incoming.oral === true
+  next.teacherScript = incoming.teacherScript || ''
 
   // The slot is the authority on what this position is worth and what it
   // assesses — that is what keeps the paper balanced across a rewrite.

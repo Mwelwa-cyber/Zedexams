@@ -40,8 +40,9 @@ import {
  *   onConvert  — (files: File[]) => void | Promise; receives the ordered pages
  *                as JPEG File objects for the studio import pipeline
  *   converting — parent's import-in-flight flag (disables actions)
+ *   uid        — the signed-in account; an unfinished scan is kept for it alone
  */
-export default function ScanPaperModal({ open, onClose, onConvert, converting = false }) {
+export default function ScanPaperModal({ open, onClose, onConvert, converting = false, uid = '' }) {
   // 'start' → first screen (Start New Test Scan / Resume).
   // 'captured' → just captured a page; "what next?" actions.
   // 'preview' → grid of all captured pages.
@@ -66,7 +67,7 @@ export default function ScanPaperModal({ open, onClose, onConvert, converting = 
     let cancelled = false
     setNotice('')
     setViewerIndex(null)
-    loadScanSession().then(saved => {
+    loadScanSession(uid).then(saved => {
       if (cancelled) return
       if (Array.isArray(saved) && saved.length) {
         setPages(saved)
@@ -78,13 +79,13 @@ export default function ScanPaperModal({ open, onClose, onConvert, converting = 
       setStage('start')
     }).catch(() => { if (!cancelled) setStage('start') })
     return () => { cancelled = true }
-  }, [open])
+  }, [open, uid])
 
   // Persist on every page change so leaving the screen never loses work.
   useEffect(() => {
     if (!open) return
-    saveScanSession(pages)
-  }, [pages, open])
+    saveScanSession(uid, pages)
+  }, [pages, open, uid])
 
   // Escape closes (when not mid-capture / mid-convert).
   useEffect(() => {
@@ -157,7 +158,7 @@ export default function ScanPaperModal({ open, onClose, onConvert, converting = 
     // Fresh scan: drop any resumable session, then open the camera.
     setPages([])
     setHasResumable(false)
-    clearScanSession()
+    clearScanSession(uid)
     openCapture(null)
   }
 
@@ -203,7 +204,7 @@ export default function ScanPaperModal({ open, onClose, onConvert, converting = 
         return
       }
       // The pages now live as an import inside the studio — release the session.
-      await clearScanSession()
+      await clearScanSession(uid)
       setPages([])
       setStage('start')
       onClose?.()

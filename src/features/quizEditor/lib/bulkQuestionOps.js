@@ -20,6 +20,7 @@
 
 import { ensureRichTextHtml, extractRichTextPlain } from '../../../utils/quizRichText.js'
 import { normalizeMarks, MARKS_BOUNDS } from '../../../utils/questionType.js'
+import { withContentRevision } from './contentRevision.js'
 
 // Fields the bulk-patch toolbar may set, with their sanitisers. Mirrors the
 // question schema's bounds (src/editor/schema/question.js) so an applied
@@ -168,6 +169,9 @@ export function mergeStandaloneSections(sections = [], selectedIds = []) {
         url: question.imageUrl,
         alt: plainish(question.imageAlt),
         width: question.imageWidth || 'full',
+        // An imported figure that is not uploaded yet is a blob: URL plus this
+        // id; the save uploads it by the id, so losing it blocks every save.
+        ...(question.imageAssetId ? { imageAssetId: question.imageAssetId } : {}),
       })
     }
     for (const image of Array.isArray(question.images) ? question.images : []) {
@@ -177,6 +181,20 @@ export function mergeStandaloneSections(sections = [], selectedIds = []) {
   const images = extraImages.slice(0, MAX_EXTRA_IMAGES)
   if (extraImages.length > MAX_EXTRA_IMAGES) {
     notes.push(`${extraImages.length - MAX_EXTRA_IMAGES} merged figure(s) exceeded the ${MAX_EXTRA_IMAGES}-image cap — re-attach them manually.`)
+  }
+
+  // Library diagrams: a question holds one (never beside an uploaded main
+  // picture), so the first absorbed one moves over only when there is room.
+  // Any that cannot move is named in a review note.
+  let imageDiagram = target.imageDiagram ?? null
+  let droppedDiagrams = 0
+  for (const question of absorbed) {
+    if (!question.imageDiagram) continue
+    if (!imageDiagram && !plainish(target.imageUrl)) imageDiagram = question.imageDiagram
+    else droppedDiagrams += 1
+  }
+  if (droppedDiagrams) {
+    notes.push(`${droppedDiagrams} library diagram(s) from merged questions could not be kept — add them again if they are needed.`)
   }
 
   // Answer model: the survivor keeps its own type/options/answer. If an
@@ -210,6 +228,7 @@ export function mergeStandaloneSections(sections = [], selectedIds = []) {
     explanation,
     marks,
     images,
+    ...(imageDiagram ? { imageDiagram } : {}),
     reviewNotes,
     importWarnings,
     requiresReview: true,
@@ -220,7 +239,7 @@ export function mergeStandaloneSections(sections = [], selectedIds = []) {
     .filter((section) => !absorbedSectionIds.has(section.id))
     .map((section) => (
       section.id === targetSection.id
-        ? { ...section, question: mergedQuestion }
+        ? withContentRevision({ ...section, question: mergedQuestion })
         : section
     ))
 

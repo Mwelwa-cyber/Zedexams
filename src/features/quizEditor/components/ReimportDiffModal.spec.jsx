@@ -51,6 +51,18 @@ describe('ReimportDiffModal', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
+  it('names the question numbers in every bucket', () => {
+    const s = (n) => ({ question: { sourceQuestionNumber: n } })
+    setup({ diff: { added: [s(9)], changed: [{ before: s(2), after: s(2) }], unchanged: [s(1), s(3)], removed: [s(7)] } })
+    ;['Q9', 'Q2', 'Q1, Q3', 'Q7'].forEach(text => expect(screen.getByText(text)).toBeInTheDocument())
+  })
+
+  it('lets a file that only has passages be merged', () => {
+    const { onMerge } = setup({ diff: { ...EMPTY_DIFF, incomingPassages: [{}], existingPassages: [] } })
+    fireEvent.click(screen.getByRole('button', { name: /Update matched/ }))
+    expect(onMerge).toHaveBeenCalledTimes(1)
+  })
+
   it('cancels when the backdrop is clicked', () => {
     const { onCancel } = setup()
     fireEvent.mouseDown(screen.getByRole('dialog'))

@@ -28,7 +28,7 @@
  *                     admin knows exactly what they're cropping.
  */
 
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   rectFromPoints,
   clampCropRect,
@@ -36,7 +36,10 @@ import {
   moveCropRect,
   resizeCropRect,
   pointerDistance,
+  pointerMidpoint,
   computeZoomFromPinch,
+  pinchScroll,
+  edgeScrollStep,
 } from '../lib/cropGeometry'
 import { loadCorsImage } from '../lib/cropImageLoad'
 import { padAndClampBox } from '../../../utils/paperFigureAttachCore'
@@ -120,6 +123,9 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
   const drag = useRef(null)
   // Live two-finger pinch: { pointers: Map<id,{clientX,clientY}>, startDistance, startZoom }.
   const pinch = useRef(null)
+  // Where the scroller must stand once the new zoom is on the page. Set by a
+  // two-finger move, applied after React has resized the picture.
+  const pendingScroll = useRef(null)
   // The rect the modal opened with — "Reset to automatic crop" returns here
   // (distinct from "Reset to full page"). Stable for the component's lifetime.
   const autoRectRef = useRef(initialRectFor(initialBox))
@@ -134,6 +140,16 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
   // autosave). Surface it loudly instead of leaving a collapsed, empty box the
   // teacher can't crop and can't diagnose.
   const [loadFailed, setLoadFailed] = useState(false)
+
+  // A pinch changes the picture's size and its scroll position together; the
+  // position can only be set once the new size is laid out.
+  useLayoutEffect(() => {
+    const target = pendingScroll.current
+    if (!target || !scrollRef.current) return
+    pendingScroll.current = null
+    scrollRef.current.scrollLeft = target.left
+    scrollRef.current.scrollTop = target.top
+  }, [zoom])
 
   // Escape closes, Tab stays inside, focus returns to the opener on close.
   // Guard Escape while a crop export is in flight so a stray key can't abandon
@@ -165,24 +181,29 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
     scrollRef.current?.setPointerCapture?.(event.pointerId)
   }
 
+  // Counts the fingers on the picture before anything else sees them — on the
+  // image, the box or a handle alike, because the box covers most of the
+  // picture. A SECOND finger turns the gesture into a two-finger zoom/move and
+  // abandons whatever the first was doing, so the two never fight.
+  function handlePointerDownCapture(event) {
+    if (event.pointerType !== 'touch') return
+    if (!pinch.current) pinch.current = { pointers: new Map() }
+    pinch.current.pointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY })
+    if (pinch.current.pointers.size < 2) return
+    event.preventDefault()
+    event.stopPropagation()
+    drag.current = null
+    if (pinch.current.pointers.size > 2) return
+    const [a, b] = [...pinch.current.pointers.values()]
+    const scroller = scrollRef.current
+    pinch.current.startDistance = pointerDistance(a, b)
+    pinch.current.startZoom = zoom
+    pinch.current.startMid = pointerMidpoint(a, b)
+    pinch.current.startScroll = { left: scroller?.scrollLeft || 0, top: scroller?.scrollTop || 0 }
+  }
+
   // Drawing a fresh box: only fires from the image itself (outside the box).
-  // A SECOND finger touching down while the first is already active upgrades
-  // the gesture to a two-finger pinch-zoom instead of drawing a box — the
-  // pending single-finger drag is abandoned so the two never fight.
   function handleImagePointerDown(event) {
-    if (event.pointerType === 'touch') {
-      if (!pinch.current) pinch.current = { pointers: new Map() }
-      pinch.current.pointers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY })
-      if (pinch.current.pointers.size === 2) {
-        event.preventDefault()
-        drag.current = null // a pinch always wins over a pending single-finger draw
-        const [a, b] = [...pinch.current.pointers.values()]
-        pinch.current.startDistance = pointerDistance(a, b)
-        pinch.current.startZoom = zoom
-        return
-      }
-      if (pinch.current.pointers.size > 1) return
-    }
     beginDrag(event, 'draw')
   }
 
@@ -193,7 +214,27 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
         event.preventDefault()
         const [a, b] = [...pinch.current.pointers.values()]
         const distance = pointerDistance(a, b)
-        setZoom(computeZoomFromPinch(pinch.current.startDistance, distance, pinch.current.startZoom, MIN_ZOOM, MAX_ZOOM))
+        const nextZoom = computeZoomFromPinch(pinch.current.startDistance, distance, pinch.current.startZoom, MIN_ZOOM, MAX_ZOOM)
+        // The picture ignores the browser's own touch scrolling (a finger draws
+        // the box), so two fingers move it as well as zoom it: the point that
+        // was between the fingers stays between them.
+        const scroller = scrollRef.current
+        if (scroller) {
+          const target = pinchScroll({
+            startScroll: pinch.current.startScroll,
+            startMid: pinch.current.startMid,
+            mid: pointerMidpoint(a, b),
+            origin: scroller.getBoundingClientRect(),
+            ratio: nextZoom / pinch.current.startZoom,
+          })
+          if (nextZoom === zoom) {
+            scroller.scrollLeft = target.left
+            scroller.scrollTop = target.top
+          } else {
+            pendingScroll.current = target
+          }
+        }
+        setZoom(nextZoom)
       }
       // Only a gesture with a second finger down stops here. ONE finger on the
       // picture is tracked too (so a second can upgrade it to a pinch), and it
@@ -203,6 +244,14 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
     }
     const d = drag.current
     if (!d) return
+    // A drag held near an edge of the window brings the rest of the zoomed
+    // picture into view, so a box can be larger than what is showing.
+    const scroller = scrollRef.current
+    if (scroller) {
+      const step = edgeScrollStep(event, scroller.getBoundingClientRect())
+      if (step.x) scroller.scrollLeft += step.x
+      if (step.y) scroller.scrollTop += step.y
+    }
     const p = pointFromEvent(event)
     if (d.mode === 'draw') {
       setRect(rectFromPoints(d.startPoint, p))
@@ -340,12 +389,13 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
           <button type="button" onClick={onCancel} className="theme-text-muted text-sm font-bold hover:underline">Cancel</button>
         </div>
         <p className="theme-text-muted text-xs font-bold leading-relaxed">
-          Drag the handles to resize, drag inside the box to move it, or draw a new box on empty space. Scroll or pinch with two fingers to zoom. Double-tap the box to return to where it started. Saved as a sharp, lossless PNG.
+          Drag the handles to resize, drag inside the box to move it, or draw a new box on empty space. Scroll or pinch to zoom, and move two fingers together to see another part of the picture. Double-tap the box to return to where it started. Saved as a sharp, lossless PNG.
         </p>
 
         <div
           ref={scrollRef}
           className="relative mx-auto max-h-[60vh] w-full touch-none select-none overflow-auto rounded-xl border-2 theme-border"
+          onPointerDownCapture={handlePointerDownCapture}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}

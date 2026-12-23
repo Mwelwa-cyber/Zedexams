@@ -216,4 +216,15 @@ check('an AI-style generated question reports its bare fractions rather than sil
   assert.equal(asked.question.text.type, 'doc')
 })
 
+check('an essay or numeric answer stays text — its box cannot draw a formula', () => {
+  for (const type of ['essay', 'numeric']) {
+    const question = { type, text: 'Expand x^2 + 1.', correctAnswer: 'x^2 + 1', options: [] }
+    const { question: next } = normalizeMathsInQuestion(question)
+    assert.equal(next.correctAnswer, 'x^2 + 1', type)
+    assert.equal(next.text.type, 'doc')
+  }
+  const short = normalizeMathsInQuestion({ type: 'short_answer', text: '', correctAnswer: 'x^2 + 1', options: [] })
+  assert.equal(short.question.correctAnswer.type, 'doc')
+})
+
 console.log(`\n${passed} maths-normaliser checks passed\n`)

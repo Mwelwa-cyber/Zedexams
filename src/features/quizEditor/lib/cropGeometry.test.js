@@ -15,6 +15,8 @@ import {
   pointerDistance,
   pointerMidpoint,
   computeZoomFromPinch,
+  pinchScroll,
+  edgeScrollStep,
 } from './cropGeometry.js'
 
 let passed = 0
@@ -143,6 +145,26 @@ test('computeZoomFromPinch never produces NaN/Infinity on a degenerate starting 
   assert.ok(Number.isFinite(z))
   const z2 = computeZoomFromPinch(NaN, 50, 2, 1, 4)
   assert.ok(Number.isFinite(z2))
+})
+
+test('pinchScroll pans with two fingers and keeps the pinched spot still', () => {
+  const origin = { left: 100, top: 100 }
+  const startScroll = { left: 50, top: 80 }
+  const startMid = { x: 200, y: 200 }
+  // Same zoom, fingers moved 30 left and 40 up: the picture follows them.
+  assert.deepEqual(pinchScroll({ startScroll, startMid, mid: { x: 170, y: 160 }, origin, ratio: 1 }), { left: 80, top: 120 })
+  // Zoom doubled in place: the content point 150,180 is now at 300,360.
+  assert.deepEqual(pinchScroll({ startScroll, startMid, mid: startMid, origin, ratio: 2 }), { left: 200, top: 260 })
+  // Never past the top-left corner.
+  assert.deepEqual(pinchScroll({ startScroll, startMid, mid: { x: 900, y: 900 }, origin, ratio: 1 }), { left: 0, top: 0 })
+})
+
+test('edgeScrollStep only scrolls near an edge', () => {
+  const box = { left: 0, top: 0, width: 300, height: 300 }
+  assert.deepEqual(edgeScrollStep({ clientX: 150, clientY: 150 }, box), { x: 0, y: 0 })
+  assert.deepEqual(edgeScrollStep({ clientX: 295, clientY: 320 }, box), { x: 12, y: 12 })
+  assert.deepEqual(edgeScrollStep({ clientX: 5, clientY: 150 }, box), { x: -12, y: 0 })
+  assert.deepEqual(edgeScrollStep({ clientX: 5, clientY: 5 }, { width: 0, height: 0 }), { x: 0, y: 0 })
 })
 
 console.log(`\ncropGeometry: ${passed} passed`)

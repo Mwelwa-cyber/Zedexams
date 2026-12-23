@@ -20,12 +20,17 @@ function fns() {
   return functionsRef
 }
 
-async function call(name, payload) {
+// The drafter works through up to sixty questions and may use the function's
+// whole 540 seconds. The SDK gives up after 70 unless told otherwise, which
+// showed a failure while the run was still going (and still being paid for).
+const DRAFT_TIMEOUT_MS = 550_000
+
+async function call(name, payload, options) {
   try {
-    const res = await httpsCallable(fns(), name)(payload)
+    const res = await httpsCallable(fns(), name, options)(payload)
     return { ok: true, data: res?.data || {} }
   } catch (err) {
-    return { ok: false, message: err?.message || 'That did not work. Please try again.', data: {} }
+    return { ok: false, code: String(err?.code || '').replace('functions/', ''), message: err?.message || 'That did not work. Please try again.', data: {} }
   }
 }
 
@@ -44,7 +49,7 @@ export function loadExplanationQueue(paperId) {
  * "questions with nothing" and "those plus existing drafts".
  */
 export function draftExplanations({ paperId, questionIds, redraft = false }) {
-  return call('draftPaperExplanations', { paperId, questionIds, redraft })
+  return call('draftPaperExplanations', { paperId, questionIds, redraft }, { timeout: DRAFT_TIMEOUT_MS })
 }
 
 /** Approve, edit or reject ONE question. */

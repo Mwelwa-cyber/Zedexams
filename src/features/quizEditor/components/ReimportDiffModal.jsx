@@ -43,26 +43,24 @@ export default function ReimportDiffModal({
   const changedCount = diff.changed?.length || 0
   const unchangedCount = diff.unchanged?.length || 0
   const removedCount = diff.removed?.length || 0
+  const incomingPassageCount = diff.incomingPassages?.length || 0
+  const existingPassageCount = diff.existingPassages?.length || 0
   const totalIncoming = addedCount + changedCount + unchangedCount
   const totalExisting = changedCount + unchangedCount + removedCount
 
   // Sample question-number list so the teacher knows WHICH questions
   // are affected without scrolling a long diff. We cap each bucket at
   // 8 numbers and tack on "+N more" when the bucket is larger.
-  function preview(sections, key = 'after') {
-    const numbers = sections
-      .map((entry) => {
-        const section = key === 'after' ? entry.after : (entry.before ?? entry)
-        return section?.question?.sourceQuestionNumber
-      })
-      .filter(Boolean)
-      .slice(0, 8)
-    return numbers.length ? `Q${numbers.join(', Q')}` : ''
-  }
+  // A changed entry is a { before, after } pair; the other buckets hold the
+  // section itself.
   function previewWithOverflow(sections, key) {
-    const list = preview(sections, key)
-    const overflow = sections.length > 8 ? `, +${sections.length - 8} more` : ''
-    return list ? `${list}${overflow}` : ''
+    const numbers = sections
+      .map((entry) => (entry[key] ?? entry)?.question?.sourceQuestionNumber)
+      .filter(Boolean)
+    if (!numbers.length) return ''
+    const shown = numbers.slice(0, 8)
+    const more = sections.length - shown.length
+    return `Q${shown.join(', Q')}${more > 0 ? `, +${more} more` : ''}`
   }
 
   return (
@@ -86,7 +84,7 @@ export default function ReimportDiffModal({
         <div className="max-h-[60vh] space-y-3 overflow-y-auto px-5 py-4 text-sm">
           <p className="text-xs font-bold text-slate-700">
             New file has <strong>{totalIncoming}</strong> question{totalIncoming === 1 ? '' : 's'}.
-            <strong> {changedCount + unchangedCount}</strong> of your current {totalExisting} match by number.
+            <strong> {changedCount + unchangedCount}</strong> of your current {totalExisting} match.
           </p>
 
           {changedCount > 0 && (
@@ -94,7 +92,7 @@ export default function ReimportDiffModal({
               tone="amber"
               count={changedCount}
               label="changed"
-              description={`Question text, options, or answer differ in the new file. "Update matched" replaces these with the new content but keeps your topic and Firestore record.`}
+              description={`Question text, options, answer or picture differ in the new file. "Update matched" puts in the new content but keeps your own pictures, tags and marks where the new file has none.`}
               sample={previewWithOverflow(diff.changed, 'after')}
             />
           )}
@@ -129,7 +127,14 @@ export default function ReimportDiffModal({
             />
           )}
 
-          {totalIncoming === 0 && (
+          {(incomingPassageCount > 0 || existingPassageCount > 0) && (
+            <p className="text-xs font-bold text-slate-700">
+              Passages: <strong>{existingPassageCount}</strong> in your quiz, <strong>{incomingPassageCount}</strong> in the new file.
+              {' '}&quot;Update matched&quot; keeps yours and adds any new ones.
+            </p>
+          )}
+
+          {totalIncoming === 0 && incomingPassageCount === 0 && (
             <div className="rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
               The new file didn&apos;t produce any extractable questions. Cancel and try a different file.
             </div>
@@ -155,7 +160,7 @@ export default function ReimportDiffModal({
           <button
             type="button"
             onClick={onMerge}
-            disabled={addedCount === 0 && changedCount === 0}
+            disabled={addedCount === 0 && changedCount === 0 && incomingPassageCount === 0}
             className="btn-primary min-h-0 px-3 py-2 text-xs font-bold disabled:opacity-50 disabled:pointer-events-none"
             title="Replace changed questions in place, add new ones, keep everything else"
           >

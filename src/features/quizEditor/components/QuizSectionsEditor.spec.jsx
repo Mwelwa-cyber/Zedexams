@@ -968,3 +968,72 @@ describe('QuizSectionsEditor — "Show on paper"', () => {
     expect(screen.queryByRole('button', { name: /on the paper/ })).toBeNull()
   })
 })
+
+describe('QuizSectionsEditor — cards that showed or moved the wrong thing', () => {
+  it('↑/↓ stop at the ends of a Part, not of the whole list', () => {
+    const onStandaloneMove = vi.fn()
+    renderEditor({
+      sections: [
+        standaloneSection('a', { partId: 'p1' }),
+        standaloneSection('b', { partId: 'p2' }),
+        standaloneSection('c', { partId: 'p1' }),
+      ],
+      parts: [{ id: 'p1', order: 0, title: '' }, { id: 'p2', order: 1, title: '' }],
+      questionNumbers: {},
+      totalQuestions: 3,
+      onStandaloneMove,
+    })
+    expect(screen.getByRole('button', { name: 'Move question 2 up' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move question 2 down' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move question 1 down' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Move question 3 down' })).toBeDisabled()
+  })
+
+  it('a word bank keeps the comma and space being typed, and stays when emptied', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({
+      sections: [standaloneSection('a', { type: 'fill_blanks', options: [], correctAnswer: '', statements: [], wordBank: ['soap'] })],
+      totalQuestions: 1,
+      onStandaloneChange,
+    })
+    const box = screen.getByLabelText('Word bank')
+    fireEvent.change(box, { target: { value: 'soap, ' } })
+    expect(onStandaloneChange).toHaveBeenLastCalledWith(0, 'wordBank', ['soap'])
+    expect(box.value).toBe('soap, ')
+  })
+
+  it('a passage question numbers itself in the quiz and in the passage', () => {
+    const qs = [1, 2].map(n => emptyQuestion({ localId: `q${n}`, text: `T${n}` }))
+    renderEditor({ sections: [passageSection('p', qs)], questionNumbers: { q1: 32, q2: 33 }, totalQuestions: 40 })
+    expect(screen.getByText('Q32 · 1 of 2 in this passage')).toBeInTheDocument()
+  })
+
+  it('a passage question offers only the types its card can edit, with a box for each', () => {
+    renderEditor({
+      sections: [passageSection('p', [emptyQuestion({ localId: 'q1', type: 'short_answer', options: [], correctAnswer: 'soap' })])],
+      totalQuestions: 1,
+    })
+    const types = screen.getByDisplayValue('Short Answer')
+    expect([...types.options].map(o => o.value)).toEqual(['mcq', 'tf', 'short_answer'])
+    expect(screen.getByDisplayValue('soap')).toBeInTheDocument()
+  })
+
+  it('a True/False passage question shows its two fixed labels', () => {
+    renderEditor({
+      sections: [passageSection('p', [emptyQuestion({ localId: 'q1', type: 'tf', options: ['True', 'False'] })])],
+      totalQuestions: 1,
+    })
+    expect(screen.getByDisplayValue('True')).toBeDisabled()
+    expect(screen.getByDisplayValue('False')).toBeDisabled()
+  })
+
+  it('a spelling question shows the words of options written in the rich editor', () => {
+    const doc = text => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+    renderEditor({
+      sections: [standaloneSection('a', { subtype: 'spelling', options: [doc('receive'), '<p>recieve</p>'] })],
+      totalQuestions: 1,
+    })
+    expect(screen.getByDisplayValue('receive')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('recieve')).toBeInTheDocument()
+  })
+})

@@ -206,7 +206,7 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
                   <button
                     type="button"
                     className="mt-2 rounded-lg px-4 py-2 text-sm font-bold"
-                    style={{ border: '1.5px solid #d97757', color: 'var(--zt-text)', background: '#fff3e8', cursor: 'pointer' }}
+                    style={{ border: '1.5px solid #d97757', color: '#0e2a32', background: '#fff3e8', cursor: 'pointer' }}
                     onClick={() => { setTab('ai'); if (term) setPrompt(term) }}
                   >
                     ✨ Generate this picture with AI instead
@@ -284,11 +284,11 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
                     flex: 1, padding: '8px 10px', borderRadius: 10, fontSize: 13, cursor: 'pointer',
                     border: `1.5px solid ${provider === s.provider ? '#d97757' : '#d9cfb8'}`,
                     background: provider === s.provider ? '#fff3e8' : '#fff',
-                    color: 'var(--zt-text)', textAlign: 'center',
+                    color: '#0e2a32', textAlign: 'center',
                   }}
                 >
                   {s.label}
-                  <small style={{ display: 'block', color: 'var(--zt-text-muted)', fontSize: 10, marginTop: 2 }}>{s.hint}</small>
+                  <small style={{ display: 'block', color: '#3f4f55', fontSize: 10, marginTop: 2 }}>{s.hint}</small>
                 </button>
               ))}
             </div>

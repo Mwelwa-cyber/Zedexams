@@ -95,6 +95,16 @@ test('a question asking about a diagram it does not have blocks', () => {
   assert.equal(checkFor(r, REPORT_CHECKS.FIGURES).ok, false)
 })
 
+test('the studio\'s own block names are not figure briefs', () => {
+  for (const diagramText of ['Structured response', 'Draw and label']) {
+    const r = report(paper, [mcq(1, { diagramText })])
+    assert.equal(codes(r.blockers).includes(REPORT_ISSUES.MISSING_DIAGRAM), false, diagramText)
+  }
+  // Identify-the-diagram genuinely needs its picture.
+  const identify = report(paper, [mcq(1, { diagramText: 'Identify the labelled parts' })])
+  assert.ok(codes(identify.blockers).includes(REPORT_ISSUES.MISSING_DIAGRAM))
+})
+
 test('a question with the diagram it asked for passes', () => {
   const r = report(paper, [mcq(1, { diagramText: 'A heart', imageUrl: 'https://example.test/h.png' })])
   assert.equal(checkFor(r, REPORT_CHECKS.FIGURES).ok, true)
@@ -139,6 +149,13 @@ test('a formula that resolved is not a defect', () => {
   assert.equal(findUnresolvedMaths({ text: 'What is ½ of 8?' }), null)
   assert.equal(findUnresolvedMaths({ text: 'The cost is $5.' }), null, 'a currency amount is not LaTeX')
   assert.equal(findUnresolvedMaths({}), null)
+})
+
+test('two prices in one question are money, a formula is still a formula', () => {
+  for (const text of ['If $1 = K25, how many Kwacha is $20?', 'It costs $5 to $10.', 'Tickets are $5/$10 each.', 'US$ and A$ are currencies.', 'Change $5 to K, then K50 to US$.', 'US$1 = K25. Change K100 to US$.']) {
+    assert.equal(findUnresolvedMaths({ text }), null, text)
+  }
+  assert.equal(findUnresolvedMaths({ text: 'If $1 buys 2, find $x^2$.' }), '$x^2$')
 })
 
 test('an unresolved formula blocks the export', () => {

@@ -179,6 +179,12 @@ export const questionSchema = z
     // What the teacher says aloud for this item, when it differs from the
     // printed wording. Printed in the Teacher's script, never on the paper.
     teacherScript: z.string().max(500).optional(),
+
+    // The teacher's hold on a question in the Assessment Paper Studio: `locked`
+    // refuses a rewrite, `teacherEdited` asks before replacing their own words.
+    // Both must survive a save and reopen. Written only when true.
+    locked: z.literal(true).optional(),
+    teacherEdited: z.literal(true).optional(),
     // ── CBC curriculum tagging + import provenance ──
     // These sit alongside `topic` (already above) so an imported past-paper
     // question can carry its full CBC placement, and the shared Document
@@ -585,6 +591,7 @@ export const questionSchema = z
         zoneSize: z.number().min(0.015).max(0.14),
         zoneShape: z.enum(['circle', 'box']).optional(),
         page: z.number().int().min(1).max(9999).optional(),
+        sourcePath: z.string().max(1000).optional(),
       })
       .strict()
       .optional(),

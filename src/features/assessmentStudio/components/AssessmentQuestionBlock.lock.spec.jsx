@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QuestionBlock } from './AssessmentQuestionBlock.jsx'
+import { suggestAnswer } from '../services/suggestAnswer'
 
 // The card pulls in the picture bank, the diagram library and the AI helpers,
 // none of which this suite is about — stub them so the test stays about the lock
@@ -14,7 +15,7 @@ vi.mock('../services/suggestAnswer', () => ({ suggestAnswer: vi.fn() }))
 vi.mock('../services/reviseQuestion', () => ({ reviseQuestion: vi.fn() }))
 vi.mock('./PictureBankPicker', () => ({ default: () => null }))
 
-function renderCard({ locked = false, rewriting = false, ...props } = {}) {
+function renderCard({ locked = false, rewriting = false, question = {}, ...props } = {}) {
   const onToggleLock = vi.fn()
   const onRewriteQuestion = vi.fn()
   const section = {
@@ -28,6 +29,7 @@ function renderCard({ locked = false, rewriting = false, ...props } = {}) {
       correctAnswer: 0,
       marks: 2,
       locked,
+      ...question,
     },
   }
   render(
@@ -143,5 +145,28 @@ describe('QuestionBlock — the header carries a grip, not two arrows', () => {
     expect(dialog).toHaveTextContent('Delete question 1?')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(onRemoveSection).toHaveBeenCalledWith(0)
+  })
+
+  it('offers no AI edit of a locked question', () => {
+    renderCard({ locked: true })
+    const menu = within(openAiMenu())
+    for (const name of [/suggest answer/i, /improve grammar/i, /revise for another grade/i]) {
+      expect(menu.getByRole('menuitem', { name })).toBeDisabled()
+    }
+    fireEvent.click(menu.getByRole('menuitem', { name: /suggest answer/i }))
+    expect(suggestAnswer).not.toHaveBeenCalled()
+  })
+
+  it('sends a formatted question to the AI as its words', async () => {
+    const doc = (text) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+    suggestAnswer.mockResolvedValue({ answer: 1 })
+    renderCard({
+      paperMeta: { framework: '2013' },
+      question: { text: doc('What is 3 + 4?'), options: [doc('6'), '7', '', ''] },
+    })
+    fireEvent.click(within(openAiMenu()).getByRole('menuitem', { name: /suggest answer/i }))
+    await waitFor(() => expect(suggestAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'What is 3 + 4?', options: ['6', '7', '', ''], curriculum: '2013' }),
+    ))
   })
 })

@@ -102,7 +102,10 @@ export const MathInline = Node.create({
         }
       }
 
-      renderMath(node.attrs.latex)
+      // The view is reused across edits and undo, so `node` goes stale after the
+      // first change. Everything below reads `current` instead.
+      let current = node
+      renderMath(current.attrs.latex)
 
       // Click → ask the parent RichEditor to open the edit modal.
       // Using a CustomEvent keeps the extension decoupled from React state.
@@ -118,7 +121,7 @@ export const MathInline = Node.create({
             bubbles: true,   // bubbles up to the editor DOM container
             cancelable: true,
             detail: {
-              latex: node.attrs.latex,
+              latex: current.attrs.latex,
               // getPos() returns the node's current position in the doc.
               // We need this to run tr.setNodeMarkup(pos, ...) on save.
               pos: typeof getPos === 'function' ? getPos() : null,
@@ -134,9 +137,9 @@ export const MathInline = Node.create({
         // tr.setNodeMarkup). Re-render KaTeX in place — no DOM replacement.
         update(updatedNode) {
           if (updatedNode.type.name !== 'mathInline') return false
-          if (updatedNode.attrs.latex !== node.attrs.latex) {
-            renderMath(updatedNode.attrs.latex)
-          }
+          const changed = updatedNode.attrs.latex !== current.attrs.latex
+          current = updatedNode
+          if (changed) renderMath(current.attrs.latex)
           return true
         },
 

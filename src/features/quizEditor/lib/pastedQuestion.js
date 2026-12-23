@@ -12,9 +12,10 @@
  *
  * WHY NOT THE IMPORTER'S PARSER. `services/quizImport/documentQuizParserCore`
  * splits options too, but its helpers are private to a whole-document parser
- * (numbering runs, answer keys, passages), and both it and the Assessment
- * Studio's `pasteQuestionParser` stop at D. This reads ONE question and goes
- * to F, the editor's own limit. The label conventions are the same.
+ * (numbering runs, answer keys, passages) and stop at D. The Assessment
+ * Studio's `pasteQuestionParser` reads a whole list of questions, to H. This
+ * reads ONE question and goes to F, the editor's own limit. The label
+ * conventions are the same.
  *
  * Rules:
  *

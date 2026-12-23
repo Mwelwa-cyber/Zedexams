@@ -33,12 +33,15 @@ import {
 import {
   McqOptions,
   FillBlanksInputs,
+  ShortAnswerInputs,
   NumericInputs,
   MatchingInputs,
   SequenceInputs,
   DataTableInputs,
 } from './AssessmentQuestionEditors'
-import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue, patchForTypeChange } from '../lib/assessmentQuestionTypes'
+import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue, patchForTypeChange, answerFieldText, isRichAnswer } from '../lib/assessmentQuestionTypes'
+import { choiceCountFor, withOption } from '../lib/optionSlots.js'
+import { sectionPartId } from '../lib/sectionPart.js'
 import AiReviewPanel from './AiReviewPanel'
 import { CurriculumPicker } from '../../../shared/components/CurriculumPicker'
 import '../../../shared/styles/lessonStudio.css'
@@ -307,6 +310,7 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
   const saCount  = preview.filter(q => q.type === 'short_answer').length
   const essayCount = preview.filter(q => q.type === 'essay').length
   const tfCount  = preview.filter(q => q.type === 'true_false').length
+  const toCheck = preview.flatMap((q, i) => (q.requiresReview ? [i + 1] : []))
 
   const handleInsert = useCallback(() => {
     if (!preview.length) return
@@ -351,10 +355,10 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
             background: '#f0faf4', border: '1.5px solid #6ee7b7',
             borderRadius: 10, padding: '10px 14px', fontSize: 12,
           }}>
-            <strong style={{ color: 'var(--success-fg)' }}>
+            <strong style={{ color: '#065f46' }}>
               {preview.length} question{preview.length !== 1 ? 's' : ''} detected
             </strong>
-            <span style={{ color: 'var(--zt-text-muted)', marginLeft: 8 }}>
+            <span style={{ color: '#3f4f55', marginLeft: 8 }}>
               {[
                 mcqCount  && `${mcqCount} MCQ`,
                 saCount   && `${saCount} short-answer`,
@@ -363,6 +367,13 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
               ].filter(Boolean).join(' · ')}
             </span>
           </div>
+        )}
+
+        {toCheck.length > 0 && (
+          <p className="text-xs" role="status" style={{ color: '#b91c1c' }}>
+            The answer for {toCheck.length === 1 ? 'question' : 'questions'} {toCheck.join(', ')} in
+            this list does not match any option. Correct it above, or set the right answer after inserting.
+          </p>
         )}
 
         {text.trim() && !preview.length && (
@@ -394,7 +405,7 @@ const AI_COUNT_PRESETS = [5, 10, 15, 20, 25]
 function AiTopicModeToggle({ value, onChange, pickDisabled = false }) {
   const baseBtn = {
     border: 'none', background: 'none', fontSize: 11, fontWeight: 700,
-    padding: '3px 9px', borderRadius: 999, lineHeight: 1.6, color: 'var(--zt-text-muted)', cursor: 'pointer',
+    padding: '3px 9px', borderRadius: 999, lineHeight: 1.6, color: '#475569', cursor: 'pointer',
   }
   const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px #d88962' }
   return (
@@ -947,7 +958,7 @@ function DiagramGeneratorAction({ disabled, onGenerate }) {
 /* ==================================================================
  * QUESTION EDITOR SLIDE-OVER
  * ================================================================== */
-export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStandaloneQuestion, onUpdatePassageQuestion, questionNumbers, mcqChoiceCount }) {
+export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStandaloneQuestion, onUpdatePassageQuestion, questionNumbers, parts = [], mcqChoiceCount, allowPerQuestionChoiceCount = false }) {
   // Find the target question
   const target = useMemo(() => {
     if (!targetKey) return null
@@ -1064,22 +1075,34 @@ export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStanda
             <div className="sv-block-cat" style={{ marginTop: 16 }}>Options</div>
             <McqOptions
               question={question}
-              maxOptions={typeof mcqChoiceCount === 'number' ? mcqChoiceCount : undefined}
-              onChangeOption={(optIndex, value) => {
-                const next = [...(question.options || ['', '', '', ''])]
-                next[optIndex] = value
-                update('options', next)
-              }}
+              maxOptions={choiceCountFor({
+                paperMeta: { mcqAnswerChoiceCount: mcqChoiceCount, allowPerQuestionChoiceCount },
+                parts,
+                partId: sectionPartId(sections[target.sectionIndex]),
+                question,
+              })}
+              onChangeOption={(optIndex, value) => update('options', withOption(question.options, optIndex, value))}
               onSelectCorrect={(optIndex) => update('correctAnswer', optIndex)}
             />
           </>
         )}
 
-        {(type === 'short_answer' || type === 'fill' || type === 'diagram' || type === 'essay') && (
+        {/* A formatted answer needs the field that can draw it — a textarea
+            would replace it with plain text on the first keystroke. */}
+        {(type === 'short_answer' || type === 'fill' || type === 'diagram') && isRichAnswer(question.correctAnswer) && (
+          <ShortAnswerInputs
+            correctAnswer={question.correctAnswer}
+            onChange={value => update('correctAnswer', value)}
+            lines={3}
+            fieldId={`${targetKey}-answer`}
+          />
+        )}
+
+        {(type === 'essay' || ((type === 'short_answer' || type === 'fill' || type === 'diagram') && !isRichAnswer(question.correctAnswer))) && (
           <div className="sv-field" style={{ marginTop: 12 }}>
             <label>{type === 'essay' ? 'Marking notes / sample answer (not printed)' : 'Expected answer (used for marking key)'}</label>
             <textarea
-              value={String(question.correctAnswer ?? '')}
+              value={answerFieldText(question.correctAnswer)}
               onChange={e => update('correctAnswer', e.target.value)}
               rows={3}
             />

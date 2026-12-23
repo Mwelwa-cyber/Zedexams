@@ -183,7 +183,10 @@ export const VerticalArithmetic = Node.create({
         dom.innerHTML = buildVerticalArithmeticInner(attrs)
       }
 
-      apply(node.attrs)
+      // The view is reused across edits and undo, so `node` goes stale after the
+      // first change. Everything below reads `current` instead.
+      let current = node
+      apply(current.attrs)
 
       dom.addEventListener('click', (e) => {
         e.preventDefault()
@@ -194,7 +197,7 @@ export const VerticalArithmetic = Node.create({
             bubbles: true,
             cancelable: true,
             detail: {
-              attrs: { ...node.attrs },
+              attrs: { ...current.attrs },
               pos: typeof getPos === 'function' ? getPos() : null,
             },
           })
@@ -205,7 +208,8 @@ export const VerticalArithmetic = Node.create({
         dom,
         update(updatedNode) {
           if (updatedNode.type.name !== 'verticalArithmetic') return false
-          apply(updatedNode.attrs)
+          current = updatedNode
+          apply(current.attrs)
           return true
         },
         destroy() {},

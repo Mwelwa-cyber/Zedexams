@@ -232,3 +232,20 @@ describe('ImageCropModal — drawing and resizing with a finger', () => {
     expect(order.slice(4).sort()).toEqual(['ne', 'nw', 'se', 'sw'])
   })
 })
+
+describe('ImageCropModal — two fingers move the zoomed picture', () => {
+  it('scrolls the picture even when both fingers are on the crop box', () => {
+    const { container } = render(<ImageCropModal imageUrl="blob:test" onCropped={() => {}} onCancel={() => {}} />)
+    const box = overlayBox(container)
+    const scroller = container.querySelector('.touch-none')
+    scroller.scrollTop = 100
+    const before = box.style.top
+    const touch = (id, x, y) => ({ pointerId: id, pointerType: 'touch', clientX: x, clientY: y })
+    fireEvent.pointerDown(box, touch(1, 100, 200))
+    fireEvent.pointerDown(box, touch(2, 200, 200))
+    fireEvent.pointerMove(scroller, touch(1, 100, 150))
+    fireEvent.pointerMove(scroller, touch(2, 200, 150))
+    expect(scroller.scrollTop).toBeGreaterThan(100)
+    expect(box.style.top).toBe(before)
+  })
+})

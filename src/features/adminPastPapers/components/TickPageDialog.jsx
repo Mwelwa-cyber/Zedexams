@@ -18,7 +18,7 @@ import {
   alignAxis, snapPoint, tickDraftProblems, tickLetter, tidyZones,
 } from '../../../utils/tickPageCore'
 import { openPaperPages } from '../lib/paperFigureAttach'
-import { appendTickQuestions, existingTickPageUrls, uploadTickPage } from '../services/tickPageService'
+import { appendTickQuestions, existingTickPageUrls, tickPageKey, uploadTickPage } from '../services/tickPageService'
 
 const btn = 'rounded-full px-4 py-2 text-sm font-black disabled:opacity-50 disabled:cursor-not-allowed'
 const btnPrimary = `${btn} theme-accent-fill theme-on-accent hover:opacity-90`
@@ -65,6 +65,9 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
     if (!source) return undefined
     let live = true
     let objectUrl = ''
+    // Take the last page off the screen at once, so a letter is never placed on
+    // one page and saved against another.
+    setPageUrl('')
     setRendering(true)
     setError('')
     ;(async () => {
@@ -91,6 +94,8 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
     () => tickDraftProblems({ placed: zones.length, count, correctIndex }),
     [zones.length, count, correctIndex],
   )
+  // Letters can go down only once the chosen page is the one on screen.
+  const pageReady = Boolean(pageUrl) && !rendering
   const onThisPage = drafts.filter((d) => d.page === page)
 
   /** The pointer's place on the page as 0–1 fractions, plus the page's shape. */
@@ -114,7 +119,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   }
 
   function placeCircle(e) {
-    if (zones.length >= count) return
+    if (!pageReady || zones.length >= count) return
     const pt = pageFraction(e)
     if (!pt || !pt.inside) return
     const sn = snapped(pt, zones, e)
@@ -152,7 +157,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   }
 
   function addQuestion() {
-    if (problems.length) return
+    if (problems.length || !pageReady) return
     const n = Number(number)
     setDrafts((d) => [...d, {
       number: Number.isInteger(n) && n >= 1 ? n : null,
@@ -170,10 +175,11 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
     setError('')
     try {
       const known = await existingTickPageUrls(quizId).catch(() => ({}))
-      const urls = { ...known }
+      const urls = {}
       for (const p of [...new Set(drafts.map((d) => d.page))]) {
-        if (known[p]) continue         // this page is already uploaded for the quiz
-        const uploaded = await uploadTickPage({ uid, paperId, page: p, blob: blobs.current[p] })
+        // Already uploaded for this quiz, from this same file: use that one.
+        const uploaded = known[tickPageKey(source.sourcePath(p), p)]
+          || await uploadTickPage({ uid, paperId, page: p, blob: blobs.current[p] || await source.render(p) })
         Object.assign(urls, { [p]: uploaded })
       }
       const res = await appendTickQuestions({
@@ -181,6 +187,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
         drafts: drafts.map((d) => ({
           ...d,
           imageUrl: urls[d.page],
+          sourcePath: source.sourcePath(d.page),
           imageAlt: `Page ${d.page} of the paper`,
         })),
       })
@@ -334,7 +341,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
               <button type="button" className={btnGhost} onClick={tidyUp} disabled={zones.length < 2} title="Make the marks perfectly straight and evenly spaced">Tidy up</button>
               <button type="button" className={btnGhost} onClick={() => setZones((z) => z.slice(0, -1))} disabled={!zones.length}>Undo last circle</button>
               <button type="button" className={btnGhost} onClick={() => { setZones([]); setCorrectIndex(null) }} disabled={!zones.length}>Clear</button>
-              <button type="button" className={btnPrimary} onClick={addQuestion} disabled={problems.length > 0}>Add question</button>
+              <button type="button" className={btnPrimary} onClick={addQuestion} disabled={problems.length > 0 || !pageReady}>Add question</button>
             </div>
             {problems.length > 0 && zones.length > 0 && (
               <p className="text-xs font-bold text-amber-700">{problems[0]}</p>

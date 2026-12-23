@@ -69,6 +69,9 @@ export function useUndoRedo(value, apply, opts = {}) {
   // When true, the next value-change effect is the result of our own undo/redo
   // restore — record nothing and just resync the present pointer.
   const restoringRef = useRef(false)
+  // The newest value, including an edit still inside the debounce window.
+  const valueRef = useRef(value)
+  valueRef.current = value
   const applyRef = useRef(apply)
   applyRef.current = apply
   const [, bump] = useReducer((n) => n + 1, 0)
@@ -96,12 +99,21 @@ export function useUndoRedo(value, apply, opts = {}) {
   }, [value])
 
   const step = useCallback((transition) => {
+    // An edit made in the last `delay` ms is not in the stack yet. Record it
+    // first: otherwise undo skips past it to an older state and it is lost,
+    // with nothing for redo to bring back. While a restore is still rendering
+    // the value is the outgoing one, which is not an edit.
+    if (!restoringRef.current) {
+      historyRef.current = recordHistory(historyRef.current, valueRef.current, limit, isEqual)
+    }
     const next = transition(historyRef.current)
-    if (next === historyRef.current) return
+    if (next === historyRef.current) { bump(); return }
     historyRef.current = next
     restoringRef.current = true
     applyRef.current(next.present)
     bump()
+    // `limit`/`isEqual` are stable for the life of the hook, as above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const undo = useCallback(() => step(undoHistory), [step])

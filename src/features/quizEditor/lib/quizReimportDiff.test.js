@@ -453,3 +453,104 @@ function runDuplicateNumberContentMatchTest() {
 }
 
 runDuplicateNumberContentMatchTest()
+
+// ── Questions with no printed number are never dropped or replaced unseen ────
+
+function runUnnumberedTest() {
+  const existing = [standalone({ id: 'mine', number: null, text: 'Name the capital city of Zambia.', _id: 'fb-m' })]
+  const incoming = [
+    standalone({ id: 'in-1', number: null, text: 'Name the capital city of Zambia' }),
+    standalone({ id: 'in-2', number: null, text: 'Which river passes the Victoria Falls?' }),
+  ]
+  const diff = diffImportedSections(existing, incoming)
+  assert.equal(diff.added.length, 1, 'the unmatched one is an add')
+  assert.equal(diff.changed.length + diff.unchanged.length, 1, 'the close one pairs by content')
+  assert.equal(diff.removed.length, 0)
+  const merged = mergeImportedSections(existing, incoming)
+  assert.equal(merged.length, 2)
+  assert.equal(merged[0].question._id, 'fb-m')
+  assert.match(merged[1].question.text, /Victoria Falls/)
+
+  const unrelated = diffImportedSections(existing, [standalone({ number: 1, text: 'What is 7 x 8?' })])
+  assert.equal(unrelated.removed.length, 1, 'an unmatched existing one is listed, so Replace all says it goes')
+  console.log('runUnnumberedTest passed')
+}
+runUnnumberedTest()
+
+// ── A saved question (Tiptap) against the importer's HTML ────────────────────
+
+function runShapeTest() {
+  const doc = (text, marks) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text, ...(marks ? { marks } : {}) }] }] })
+  const base = { options: ['Yes', 'No'], marks: 1, type: 'tf' }
+  assert.equal(isQuestionChanged(
+    { ...base, text: doc('Water boils.'), options: [doc('Yes'), JSON.stringify(doc('No'))] },
+    { ...base, text: '<p>Water  boils.</p>', type: 'truefalse' },
+  ), false, 'same words in another shape are not a change')
+  assert.equal(isQuestionChanged(
+    { ...base, text: doc('big', [{ type: 'underline' }]) }, { ...base, text: '<p><u>big</u></p>' },
+  ), false, 'the same underline is not a change')
+  assert.equal(isQuestionChanged({ ...base, text: 'x2' }, { ...base, text: 'x<sup>2</sup>' }), true,
+    'a corrected superscript still is')
+  console.log('runShapeTest passed')
+}
+runShapeTest()
+
+// ── "Update matched" keeps what the new file says nothing about ──────────────
+
+function runKeepsEditorWorkTest() {
+  const existing = standalone({ number: 1, text: 'Old wording here', options: ['a', 'b', 'c', 'd'], correctAnswer: 1, _id: 'fb-1' })
+  Object.assign(existing.question, {
+    imageUrl: 'https://x/fig.png', imageAlt: 'A leaf', subtopic: 'Plants', difficulty: 'easy', locked: true,
+    optionMedia: [null, { imageUrl: 'https://x/b.png', alt: 'b' }, null, null],
+  })
+  const incoming = standalone({ number: 1, text: 'New wording here', options: ['b', 'a', 'c', 'd'], correctAnswer: '' })
+  Object.assign(incoming.question, { imageUrl: '', imageAlt: '', subtopic: '', optionMedia: [], locked: false })
+  const [merged] = mergeImportedSections([existing], [incoming])
+  const q = merged.question
+  assert.match(q.text, /New wording/)
+  assert.equal(q.imageUrl, 'https://x/fig.png')
+  assert.equal(q.imageAlt, 'A leaf')
+  assert.equal(q.subtopic, 'Plants')
+  assert.equal(q.difficulty, 'easy')
+  assert.equal(q.locked, true)
+  assert.equal(q.optionMedia[0].alt, 'b', 'an option picture follows its option')
+  assert.equal(q.optionMedia[1], null)
+  assert.equal(merged.contentRevision, 1, 'the open card is rebuilt')
+
+  incoming.question.imageUrl = 'https://x/new.png'
+  assert.equal(mergeImportedSections([existing], [incoming])[0].question.imageUrl, 'https://x/new.png',
+    'a figure the new file does carry wins')
+
+  const same = standalone({ number: 1, text: 'Old wording here', options: ['a', 'b', 'c', 'd'], correctAnswer: '' })
+  assert.equal(mergeImportedSections([existing], [same])[0], existing, 'an unchanged question is left alone')
+
+  const ticked = standalone({ number: 1, text: 'Which comes next?', options: ['A', 'B', 'C'], correctAnswer: 2 })
+  ticked.question.tickPage = { imageUrl: 'https://x/p.png', zones: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.1 }, { x: 0.3, y: 0.1 }] }
+  const reread = mergeImportedSections([ticked], [standalone({ number: 1, text: 'Which one comes next?', correctAnswer: '' })])[0].question
+  assert.deepEqual([reread.options, reread.correctAnswer, reread.tickPage], [['A', 'B', 'C'], 2, ticked.question.tickPage])
+  console.log('runKeepsEditorWorkTest passed')
+}
+runKeepsEditorWorkTest()
+
+// ── Pictures and marks on a question whose words did not change ──────────────
+
+function runNewFigureAndMarksTest() {
+  const existing = standalone({ number: 4, text: 'Name the part', options: ['a', 'b'], correctAnswer: 1, _id: 'fb-4' })
+  existing.question.marks = 3
+  const incoming = standalone({ number: 4, text: 'Name the part', options: ['a', 'b'], correctAnswer: '' })
+  assert.equal(diffImportedSections([existing], [incoming]).unchanged.length, 1,
+    'a paper that prints no marks (1) does not disagree with the marks the teacher set')
+
+  incoming.question.imageUrl = 'https://x/found.png'
+  assert.equal(diffImportedSections([existing], [incoming]).changed.length, 1,
+    'a picture the quiz was missing is listed, so Update matched is offered')
+  const q = mergeImportedSections([existing], [incoming])[0].question
+  assert.deepEqual([q.imageUrl, q.marks, q.correctAnswer, q._id], ['https://x/found.png', 3, 1, 'fb-4'])
+
+  incoming.question.text = 'Name this part'
+  assert.equal(mergeImportedSections([existing], [incoming])[0].question.marks, 3, 'new wording keeps the marks')
+  incoming.question.marks = 2
+  assert.equal(mergeImportedSections([existing], [incoming])[0].question.marks, 2, 'printed marks win')
+  console.log('runNewFigureAndMarksTest passed')
+}
+runNewFigureAndMarksTest()

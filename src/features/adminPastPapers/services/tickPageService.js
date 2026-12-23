@@ -23,8 +23,16 @@ export async function uploadTickPage({ uid, paperId, page, blob }) {
   return getDownloadURL(storageRef(storage, path))
 }
 
+/** One page of one uploaded file. */
+export function tickPageKey(sourcePath, page) {
+  return `${sourcePath}#${page}`
+}
+
 /**
- * The page pictures a quiz's tick-page questions already use, by page number.
+ * The page pictures a quiz's tick-page questions already use, by
+ * `tickPageKey(file, page)`. The page number alone is not enough: after the
+ * paper's file is replaced, "page 3" is a different picture. A question saved
+ * before the file was recorded is left out, so its page is uploaded once more.
  *
  * Saving in several sittings used to upload the same page again each time, so
  * questions on one page ended up with different URLs and a learner downloaded
@@ -37,7 +45,9 @@ export async function existingTickPageUrls(quizId) {
   const snap = await getDocs(collection(db, 'quizzes', quizId, 'questions'))
   snap.forEach((d) => {
     const tp = d.data()?.tickPage
-    if (tp?.imageUrl && Number.isInteger(tp.page) && !out[tp.page]) out[tp.page] = tp.imageUrl
+    if (!tp?.imageUrl || !tp.sourcePath || !Number.isInteger(tp.page)) return
+    const key = tickPageKey(tp.sourcePath, tp.page)
+    if (!out[key]) out[key] = tp.imageUrl
   })
   return out
 }

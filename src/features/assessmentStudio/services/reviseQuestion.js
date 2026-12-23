@@ -89,6 +89,8 @@ export async function reviseQuestion({ text, fromGrade, toGrade, subject, langua
     }
     return { text: data.text }
   } catch (error) {
-    throw new Error(messageFromError(error))
+    // The code travels too: useAiOperationLock reads it to tell a definite
+    // refusal from a dropped connection.
+    throw Object.assign(new Error(messageFromError(error)), { code: error?.code })
   }
 }

@@ -216,7 +216,23 @@ describe('BuilderView — "Add another question"', () => {
     const onAddBlock = vi.fn()
     renderBar({ onAddBlock, onAddQuestion: vi.fn() })
     fireEvent.click(screen.getByRole('button', { name: 'Add a different block' }))
-    expect(onAddBlock).toHaveBeenCalledWith(0)
+    // The second argument is the Part that spot is in: none on this paper.
+    expect(onAddBlock).toHaveBeenCalledWith(0, null)
+  })
+
+  it('both add buttons under Section A name Section A', () => {
+    const onAddBlock = vi.fn()
+    renderBar({
+      onAddBlock,
+      onAddQuestion: vi.fn(),
+      parts: [{ id: 'part-a', title: 'Section A', order: 0 }],
+      sections: [{ id: 's1', kind: 'standalone', question: { localId: 'q1', text: 'One', marks: 1, partId: 'part-a' } }],
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add a different block' }))
+    expect(onAddBlock).toHaveBeenLastCalledWith(0, 'part-a')
+    onAddBlock.mockClear()
+    const here = document.querySelectorAll('.sv-add-here button')
+    fireEvent.click(here[here.length - 1])
+    expect(onAddBlock).toHaveBeenLastCalledWith(0, 'part-a')
   })
 })
-

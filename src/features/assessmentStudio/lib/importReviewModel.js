@@ -219,8 +219,10 @@ export function getItemSignals(item = {}) {
 
 /**
  * Flatten studio sections into addressable review items, in document order.
- * Each item carries the indices needed to write an edit back via the studio's
- * `updateSection(sectionIndex, updater)` mutator.
+ * Each item carries what the studio needs to write an edit back: the section's
+ * and sub-question's ids, and their positions for sections that have no id. A
+ * redraw or table rebuild lands after a wait, so the ids are what find the item
+ * again (sectionTarget.js).
  *
  * For a passage section we emit the passage itself (it may own a shared figure)
  * followed by one item per sub-question.
@@ -235,6 +237,7 @@ export function flattenReviewItems(sections = []) {
       items.push({
         key: `s${sectionIndex}-passage`,
         sectionIndex,
+        sectionId: section.id ?? null,
         questionIndex: null,
         kind: 'passage',
         label: stripTags(p.title) || 'Reading passage',
@@ -246,7 +249,9 @@ export function flattenReviewItems(sections = []) {
         items.push({
           key: `s${sectionIndex}-q${questionIndex}`,
           sectionIndex,
+          sectionId: section.id ?? null,
           questionIndex,
+          questionId: q?.localId ?? null,
           kind: 'passage-question',
           label: `Q${q?.sourceQuestionNumber || runningNumber}`,
           sourcePage: q?.sourcePage ?? p.sourcePage ?? null,
@@ -259,6 +264,7 @@ export function flattenReviewItems(sections = []) {
       items.push({
         key: `s${sectionIndex}-standalone`,
         sectionIndex,
+        sectionId: section.id ?? null,
         questionIndex: null,
         kind: 'standalone',
         label: `Q${q?.sourceQuestionNumber || runningNumber}`,

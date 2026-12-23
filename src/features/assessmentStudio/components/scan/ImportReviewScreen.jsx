@@ -58,6 +58,10 @@ export default function ImportReviewScreen({
   const [approved, setApproved] = useState(() => new Set())
   // The item whose figure is being re-cropped (drives the crop modal).
   const [croppingItem, setCroppingItem] = useState(null)
+  // What a question carried before "Rebuild as table", "Convert to SVG" or
+  // "Remove" took its picture away, so choosing a picture again puts it back.
+  const figureBeforeRef = useRef(new Map())
+  const assetIdByUrlRef = useRef(new Map())
 
   const model = useMemo(
     () => buildReviewModel(sections, pageImageUrls),
@@ -71,6 +75,8 @@ export default function ImportReviewScreen({
   useEffect(() => {
     if (!open) {
       seededRef.current = false
+      figureBeforeRef.current = new Map()
+      assetIdByUrlRef.current = new Map()
       return
     }
     if (seededRef.current) return
@@ -102,6 +108,20 @@ export default function ImportReviewScreen({
 
   function applyDiagram(item, result) {
     if (typeof onPatchItem !== 'function') return
+    const ref = item.ref || {}
+    // A scanned figure still waiting to upload is only findable through its
+    // asset id, so remember which picture it belongs to before replacing it.
+    if (ref.imageUrl && ref.imageAssetId) assetIdByUrlRef.current.set(ref.imageUrl, ref.imageAssetId)
+    const dropsThePicture = ['removed', 'rebuilt_table', 'converted_svg'].includes(result?.action)
+    if (dropsThePicture && !figureBeforeRef.current.has(item.key)) {
+      figureBeforeRef.current.set(item.key, {
+        images: ref.images || [],
+        diagramText: ref.diagramText || '',
+        sharedInstruction: ref.sharedInstruction || '',
+        tableData: ref.tableData || null,
+        imageDiagram: ref.imageDiagram || null,
+      })
+    }
     if (result?.action === 'removed') {
       onPatchItem(item, { imageUrl: '', imageAssetId: '', diagramText: '' })
       return
@@ -143,8 +163,15 @@ export default function ImportReviewScreen({
       return
     }
     if (result?.url) {
-      // The new figure is a remote/library URL, so drop the in-memory crop id.
-      onPatchItem(item, { imageUrl: result.url, imageAssetId: '' })
+      // A rebuilt table or converted shape makes way for the picture, or the
+      // paper would print both. The crop id stays only with the scan itself.
+      const before = figureBeforeRef.current.get(item.key)
+      figureBeforeRef.current.delete(item.key)
+      onPatchItem(item, {
+        ...before,
+        imageUrl: result.url,
+        imageAssetId: assetIdByUrlRef.current.get(result.url) || '',
+      })
     }
   }
 

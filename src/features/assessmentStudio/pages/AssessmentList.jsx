@@ -36,6 +36,7 @@ import { assessmentCategory } from '../../../shared/utils/paperTaxonomy'
 import { readPaperTerm } from '../lib/assessmentTitle'
 import { paperCardTitle } from '../lib/paperNaming'
 import { buildSavedAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
+import { assessServerExportSupport } from '../../../utils/serverExportSupport'
 import { renderDiagramSvg } from '../../../curriculum/diagrams/diagramCatalog'
 
 function formatDate(ts) {
@@ -418,6 +419,7 @@ export default function AssessmentList() {
     try {
       const questions = await getAssessmentQuestions(assessment.id)
       if (!questions || questions.length === 0) {
+        try { win?.close() } catch { /* already gone */ }
         toast.error('This assessment has no questions to export yet.')
         return
       }
@@ -444,12 +446,16 @@ export default function AssessmentList() {
         // Branded, cached download first: stream the pre-generated Word file
         // FROM zedexams.com (no client generation, no firebasestorage URL). Fall
         // back to the in-browser build if the server path is unavailable.
-        try {
-          const { startBrandedDownload } = await import('../../../utils/assessmentExportClient')
-          await startBrandedDownload({ assessmentId: assessment.id, exportType: mode === 'paper' ? 'paper-docx' : 'scheme-docx' })
-          toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking scheme download started.')
-          return
-        } catch { /* fall through to the in-browser download */ }
+        // Skipped for a paper the server cannot draw as the teacher made it (a
+        // diagram, a table, sub-questions, a cover page…).
+        if (assessServerExportSupport(assessment, questions, { format: 'docx', mode }).supported) {
+          try {
+            const { startBrandedDownload } = await import('../../../utils/assessmentExportClient')
+            await startBrandedDownload({ assessmentId: assessment.id, exportType: mode === 'paper' ? 'paper-docx' : 'scheme-docx' })
+            toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking scheme download started.')
+            return
+          } catch { /* fall through to the in-browser download */ }
+        }
         const { downloadAssessmentDocx } = await import('../../../utils/assessmentToDocx')
         await downloadAssessmentDocx(assessment, questions, assessmentFileName(assessment, variant), { mode, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
         toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking scheme download started.')
@@ -460,6 +466,7 @@ export default function AssessmentList() {
         printAssessmentAsPdf(assessment, questions, { mode, win, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
       }
     } catch (err) {
+      try { win?.close() } catch { /* already gone */ }
       toast.error(`Export failed: ${err.message || 'unexpected error'}`)
     }
   }

@@ -5,22 +5,22 @@
 // component state beyond DOM refs). Consumed by QuestionBlock / PassageBlock /
 // EditorSlide; they render inside the parent's `.studio-v2` CSS scope.
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { clampInt } from '../../../utils/inputs.js'
 import { safeImageSrc } from '../../../shared/utils/safeImageSrc.js'
 import { countBlanks, statementLabel, BLANK_TOKEN } from '../../../utils/fillBlanks.js'
 import { subPartLabel, sumSubPartMarks, emptySubPart, normalizeSubParts } from '../../../utils/questionParts.js'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import { SECTION_LETTERS } from '../lib/assessmentStudioMeta'
+import { optionRows } from '../lib/optionSlots.js'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import Icon from './studioIcons'
 import { richTextToPlainText, richTextHasFormatting } from '../../../utils/quizRichText.js'
 import MathsRichField from './MathsRichField.jsx'
+import { answerFieldText } from '../lib/assessmentQuestionTypes'
 
 export function McqOptions({ question, onChangeOption, onSelectCorrect, onUploadOptionImage, onRemoveOptionImage, onPickFromBank, onPickDiagram, onChangeOptionAlt, maxOptions, maths = false, grade }) {
-  const allOptions = Array.isArray(question.options) && question.options.length
-    ? question.options
-    : ['', '', '', '']
+  const allOptions = optionRows(question.options, maxOptions)
   const cap = (typeof maxOptions === 'number' && maxOptions >= 2 && maxOptions <= allOptions.length)
     ? maxOptions
     : allOptions.length
@@ -224,6 +224,30 @@ function McqOptionRow({ optIndex, option, media, isCorrect, onChangeOption, onSe
   )
 }
 
+/**
+ * A one-line list ("P, Q, R") edited as the text the teacher types.
+ *
+ * Writing the parsed list straight back into the box took away every trailing
+ * comma and space the moment it was typed, so a second word could not be
+ * started. The typed text stays on screen for as long as it still says what is
+ * stored; a change from anywhere else, or leaving the box, shows the list tidied.
+ */
+export function ListTextInput({ items, separator = ', ', splitOn = /,/, max = Infinity, onChange, ...inputProps }) {
+  const [draft, setDraft] = useState(null)
+  const parse = text => String(text ?? '').split(splitOn).map(s => s.trim()).filter(Boolean).slice(0, max)
+  const stored = Array.isArray(items) ? items.filter(s => String(s ?? '').trim()) : parse(items)
+  const draftIsCurrent = draft !== null && JSON.stringify(parse(draft)) === JSON.stringify(stored)
+  return (
+    <input
+      {...inputProps}
+      type="text"
+      value={draftIsCurrent ? draft : stored.join(separator)}
+      onChange={e => { setDraft(e.target.value); onChange(parse(e.target.value)) }}
+      onBlur={() => setDraft(null)}
+    />
+  )
+}
+
 // Dedicated Fill-in-the-Blanks editor. The instruction itself is the question
 // text (edited above by the shared question-text field). Here the teacher sets
 // the word bank (or chooses open mode), the reuse rule, and the individual
@@ -302,10 +326,12 @@ export function FillBlanksInputs({ question, onUpdate }) {
         </label>
         {useWordBank && (
           <>
-            <input
-              type="text"
-              value={wordBank.join(', ')}
-              onChange={e => onUpdate('wordBank', e.target.value.split(/[·,]/).map(s => s.trim()).filter(Boolean))}
+            <ListTextInput
+              items={wordBank}
+              splitOn={/[·,]/}
+              // An emptied box is still a word bank being written: an empty
+              // LIST means "no word bank" and would take the box away.
+              onChange={words => onUpdate('wordBank', words.length ? words : [''])}
               placeholder="e.g. soap, clean, germs, water"
               style={{ marginTop: 6 }}
             />
@@ -509,10 +535,10 @@ export function AnswerSpaceControl({ question, onUpdate }) {
 
       {format === 'labelled_blanks' && (
         <>
-          <input
-            type="text"
-            value={labels.join(', ')}
-            onChange={e => onUpdate('blankLabels', e.target.value.split(/[,]/).map(s => s.trim()).filter(Boolean).slice(0, 26))}
+          <ListTextInput
+            items={labels}
+            max={26}
+            onChange={value => onUpdate('blankLabels', value)}
             placeholder="P, Q, R"
             title="Comma-separated labels — one blank prints per label"
             style={{ flex: '1 1 140px', minWidth: 120, padding: '2px 6px', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', fontSize: 12 }}
@@ -703,6 +729,9 @@ function newLabelId() {
 export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChangeLabels, onChangeMode, onRemoveImage }) {
   const isIdentify = mode === 'identify'
   const wrapperRef = useRef(null)
+  // True once the finger or mouse has moved a label, so that the click a browser
+  // may fire at the end of the drag does not also drop a new one.
+  const movedRef = useRef(false)
   const dragRef = useRef(null) // { id, which:'label'|'target', startX, startY, origX, origY }
 
   // The point a label's leader line points AT. Defaults a little inward from
@@ -729,15 +758,22 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
     onChangeLabels([...labels, { id: newLabelId(), x, y, tx, ty: y, text: '' }])
   }
 
-  function onImageMouseDown(e) {
+  // A click, not a press: on a phone a press may be the start of a scroll, and
+  // the browser only sends the click when it was a tap.
+  function onImageClick(e) {
+    if (movedRef.current) return
     // Only handle clicks on the image background — not on labels or their
     // leader-tip handles. Those stop propagation in their own handlers below.
     if (e.target.closest('[data-label]') || e.target.closest('[data-target]')) return
-    e.preventDefault()
     addLabelAt(e.clientX, e.clientY)
   }
 
-  function onLabelMouseDown(e, id) {
+  // Keep the drag when the finger runs off the small label or the picture.
+  function capturePointer(e) {
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* pointer already gone */ }
+  }
+
+  function onLabelPointerDown(e, id) {
     e.stopPropagation()
     e.preventDefault()
     const label = labels.find(l => l.id === id)
@@ -750,8 +786,9 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
       origX: label.x,
       origY: label.y,
     }
+    capturePointer(e)
   }
-  function onTargetMouseDown(e, id) {
+  function onTargetPointerDown(e, id) {
     e.stopPropagation()
     e.preventDefault()
     const label = labels.find(l => l.id === id)
@@ -765,10 +802,12 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
       origX: tx,
       origY: ty,
     }
+    capturePointer(e)
   }
-  function onWrapperMouseMove(e) {
+  function onWrapperPointerMove(e) {
     const drag = dragRef.current
     if (!drag || !wrapperRef.current) return
+    movedRef.current = true
     const rect = wrapperRef.current.getBoundingClientRect()
     const dx = (e.clientX - drag.startX) / rect.width
     const dy = (e.clientY - drag.startY) / rect.height
@@ -776,7 +815,7 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
     const ny = Math.max(0.02, Math.min(0.98, drag.origY + dy))
     updateLabel(drag.id, drag.which === 'target' ? { tx: nx, ty: ny } : { x: nx, y: ny })
   }
-  function onWrapperMouseUp() {
+  function onWrapperPointerUp() {
     dragRef.current = null
   }
   function deleteLabel(id) {
@@ -787,10 +826,11 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
     <div style={{ position: 'relative', marginBottom: 8 }}>
       <div
         ref={wrapperRef}
-        onMouseDown={onImageMouseDown}
-        onMouseMove={onWrapperMouseMove}
-        onMouseUp={onWrapperMouseUp}
-        onMouseLeave={onWrapperMouseUp}
+        onPointerDownCapture={() => { movedRef.current = false }}
+        onClick={onImageClick}
+        onPointerMove={onWrapperPointerMove}
+        onPointerUp={onWrapperPointerUp}
+        onPointerCancel={onWrapperPointerUp}
         className="sv-q-media filled filled-wrap"
         style={{ position: 'relative', cursor: 'crosshair', userSelect: 'none' }}
       >
@@ -815,28 +855,31 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
             <div
               key={`tip-${label.id}`}
               data-target
-              onMouseDown={e => onTargetMouseDown(e, label.id)}
+              onPointerDown={e => onTargetPointerDown(e, label.id)}
               title="Drag onto the part this label points at"
               style={{
                 position: 'absolute',
                 left: `${tx * 100}%`,
                 top: `${ty * 100}%`,
                 transform: 'translate(-50%, -50%)',
-                width: 14,
-                height: 14,
-                borderRadius: '50%',
-                border: '2px solid #2563eb',
-                background: 'rgba(37,99,235,0.18)',
+                // The dot is 14px; the box around it is what a finger can hit.
+                width: 32,
+                height: 32,
+                display: 'grid',
+                placeItems: 'center',
                 cursor: 'move',
+                touchAction: 'none',
               }}
-            />
+            >
+              <span style={{ width: 14, height: 14, boxSizing: 'border-box', borderRadius: '50%', border: '2px solid #2563eb', background: 'rgba(37,99,235,0.18)' }} />
+            </div>
           )
         })}
         {labels.map((label, i) => (
           <div
             key={label.id}
             data-label
-            onMouseDown={e => onLabelMouseDown(e, label.id)}
+            onPointerDown={e => onLabelPointerDown(e, label.id)}
             style={{
               position: 'absolute',
               left: `${label.x * 100}%`,
@@ -848,6 +891,7 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
               padding: '1px 6px',
               fontSize: 11,
               cursor: 'move',
+              touchAction: 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
@@ -855,6 +899,8 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
               whiteSpace: 'nowrap',
             }}
           >
+            {/* The text box fills the label, so a finger needs a part to hold. */}
+            <span aria-hidden="true" title="Drag to move" style={{ color: '#555', fontSize: 14, lineHeight: 1, padding: '6px 4px' }}>⠿</span>
             {isIdentify && (
               <strong style={{ background: '#000', color: '#fff', borderRadius: '50%', width: 16, height: 16, display: 'inline-grid', placeItems: 'center', fontSize: 10 }}>
                 {i + 1}
@@ -863,7 +909,7 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
             <input
               type="text"
               value={label.text}
-              onMouseDown={e => e.stopPropagation()} // let user click the input without starting a drag
+              onPointerDown={e => e.stopPropagation()} // let user click the input without starting a drag
               onChange={e => updateLabel(label.id, { text: e.target.value.slice(0, 80) })}
               placeholder={isIdentify ? 'Expected answer' : 'Label'}
               style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: 11, width: Math.max(60, (label.text?.length || 6) * 7), padding: 0 }}
@@ -871,16 +917,16 @@ export function DiagramLabelEditor({ imageUrl, labels, mode = 'labeled', onChang
             <button
               type="button"
               onClick={e => { e.stopPropagation(); deleteLabel(label.id) }}
-              onMouseDown={e => e.stopPropagation()}
+              onPointerDown={e => e.stopPropagation()}
               title="Remove label"
-              style={{ border: 'none', background: 'transparent', color: '#dc2626', cursor: 'pointer', padding: 0, fontSize: 12, lineHeight: 1 }}
+              style={{ border: 'none', background: 'transparent', color: '#dc2626', cursor: 'pointer', padding: '4px 6px', fontSize: 14, lineHeight: 1 }}
             >×</button>
           </div>
         ))}
         <button
           className="sv-media-remove"
           onClick={e => { e.stopPropagation(); onRemoveImage() }}
-          onMouseDown={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
           title="Remove image"
           type="button"
         >
@@ -1318,7 +1364,7 @@ export function NumericInputs({ correctAnswer, tolerance, unit, onChangeAnswer, 
           <input
             type="text"
             inputMode="decimal"
-            value={String(correctAnswer ?? '')}
+            value={answerFieldText(correctAnswer)}
             onChange={e => onChangeAnswer(e.target.value)}
             placeholder="e.g. 56"
             style={{ width: '100%', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '6px 8px', fontSize: 13, background: 'var(--sv-paper)' }}

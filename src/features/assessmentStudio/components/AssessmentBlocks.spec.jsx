@@ -325,11 +325,12 @@ describe('HeaderBlock — Year and Duration inputs do not clamp mid-typing (F7)'
  * never store 0 while displaying 1.
  * ========================================================= */
 
-function renderPassage({ marks = 2 } = {}) {
+function renderPassage({ part = null, marks = 2 } = {}) {
   const onUpdatePassageQuestion = vi.fn()
   const section = {
     id: 'sec-1',
     kind: 'passage',
+    partId: part?.id || null,
     passage: {
       passageKind: 'comprehension',
       title: 'Reading Passage',
@@ -348,7 +349,7 @@ function renderPassage({ marks = 2 } = {}) {
     <PassageBlock
       section={section}
       sectionIndex={0}
-      parts={[]}
+      parts={part ? [part] : []}
       questionNumbers={{ 'q-1': 1 }}
       paperMeta={{}}
       onEditQuestion={vi.fn()}
@@ -374,6 +375,11 @@ describe('PassageBlock — marks input never stores 0 while displaying 1 (F23)',
     fireEvent.change(marksInput, { target: { value: '' } })
     // clampInt('', 1, 100, 1) must return 1 — previously returned 0
     expect(onUpdatePassageQuestion).toHaveBeenCalledWith(0, 0, 'marks', 1)
+  })
+
+  it('totals the marks that print when the section gives every question the same', () => {
+    renderPassage({ marks: 1, part: { id: 'p1', title: 'Section A', marksMode: 'uniform', marksPerQuestion: 4 } })
+    expect(screen.getByTitle('Total marks for this stimulus question').nextSibling).toHaveTextContent('4')
   })
 
   it('stored 0 is displayed as 0 (not silently shown as 1)', () => {

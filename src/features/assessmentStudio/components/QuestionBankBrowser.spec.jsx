@@ -97,6 +97,16 @@ describe('QuestionBankBrowser', () => {
     expect(within(card('Name the shape')).getByText(/Master/)).toBeInTheDocument()
   })
 
+  it('offers older questions when the read was cut off, and says so', async () => {
+    searchQuestionBank.mockResolvedValue({ rows: ROWS, hasMore: true, error: null })
+    renderBrowser()
+    const older = await screen.findByRole('button', { name: 'Load older questions' })
+    searchQuestionBank.mockResolvedValue({ rows: ROWS, hasMore: false, error: null })
+    fireEvent.click(older)
+    await waitFor(() => expect(searchQuestionBank).toHaveBeenLastCalledWith('u1', expect.objectContaining({ max: 600 })))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Load older questions' })).not.toBeInTheDocument())
+  })
+
   it('opens pre-filtered to the seeded grade/subject/topic, and the topic clears', async () => {
     renderBrowser({ initialFilters: { grade: '4', subject: 'Mathematics', topic: 'Fractions' } })
     await waitFor(() => expect(screen.getByText('Add 1/2 and 1/4')).toBeInTheDocument())
@@ -248,6 +258,27 @@ describe('QuestionBankBrowser', () => {
     await waitFor(() => expect(editMyBankQuestion).toHaveBeenCalled())
     expect(duplicateBankQuestion).not.toHaveBeenCalled()
     expect(editMyBankQuestion.mock.calls[0][0]).toBe('q-frac-2')
+  })
+
+  it('a marks-only edit leaves the wording out, so its formatting survives', async () => {
+    renderBrowser()
+    await waitFor(() => expect(screen.getByText('Simplify 6/8')).toBeInTheDocument())
+    fireEvent.click(within(await openMenu('Simplify 6/8')).getByText(/^Edit$/))
+    const dialog = await screen.findByRole('dialog', { name: /Edit question/i })
+    fireEvent.change(within(dialog).getByLabelText(/Marks/i), { target: { value: '3' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(editMyBankQuestion).toHaveBeenCalled())
+    expect(editMyBankQuestion.mock.calls[0][1]).toEqual({ marks: 3 })
+  })
+
+  it('a delete that fails is not announced as deleted', async () => {
+    deleteBankQuestion.mockRejectedValue(new Error('offline'))
+    renderBrowser()
+    await waitFor(() => expect(screen.getByText('Simplify 6/8')).toBeInTheDocument())
+    fireEvent.click(within(await openMenu('Simplify 6/8')).getByText(/Delete from my bank/i))
+    fireEvent.click(await screen.findByRole('button', { name: /^Delete/i }))
+    expect(await screen.findByText(/Could not delete this question/)).toBeInTheDocument()
+    expect(screen.queryByText('Deleted from your bank.')).not.toBeInTheDocument()
   })
 
   it('a failed read is reported, never rendered as an empty bank', async () => {

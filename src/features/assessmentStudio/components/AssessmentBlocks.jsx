@@ -26,9 +26,11 @@ import {
 import { LEVEL_STAGE_LABELS, assessmentCategory } from '../../../shared/utils/paperTaxonomy'
 import { CHOICE_COUNT_OPTIONS, recommendedChoiceCount, resolveChoiceCount } from '../../../utils/mcqChoices'
 import { fullStyleFooterCode, FOOTER_CODE_MAX_LENGTH } from '../lib/paperFooter.js'
+import { choiceCountFor, withOption } from '../lib/optionSlots.js'
 import { PAGE_SIZES, MARGIN_PRESETS, FONT_FAMILIES, BODY_SIZE_PT } from '../../../config/paperLayoutTokens'
 import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint.js'
 import { GRADE_NUMBER_STYLES, LEARNER_NAME_LABELS } from '../../../utils/paperMetadata'
+import { sumQuestionMarks } from '../../../utils/assessmentPaperLayout'
 import { paperHeaderSummarySegments } from '../lib/assessmentHeaderSummary'
 import { headerDesignLabel } from '../../../utils/paperHeaderDesign'
 import { coverDesignLabel } from '../../../utils/paperCoverDesign'
@@ -929,7 +931,8 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
   const meta = PASSAGE_KIND_META[kind] || PASSAGE_KIND_META.comprehension
 
   // Auto-total the sub-question marks; a teacher can pin an explicit total.
-  const autoMarks = (passage.questions || []).reduce((sum, q) => sum + (Number(q.marks) || 0), 0)
+  // Through the paper's own sum, so this agrees with the total that prints.
+  const autoMarks = sumQuestionMarks(passage.questions, parts.find((p) => p.id === section.partId) || null)
   const manualMarks = passage.manualMarks
   const totalMarks = Number.isFinite(Number(manualMarks)) && manualMarks != null ? Number(manualMarks) : autoMarks
 
@@ -1194,12 +1197,10 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
           {(question.type === 'mcq' || !question.type) ? (
             <McqOptions
               question={question}
-              maxOptions={typeof paperMeta?.mcqAnswerChoiceCount === 'number' ? paperMeta.mcqAnswerChoiceCount : undefined}
-              onChangeOption={(optIndex, value) => {
-                const next = [...(question.options || ['', '', '', ''])]
-                next[optIndex] = value
-                onUpdatePassageQuestion(sectionIndex, qIndex, 'options', next)
-              }}
+              maxOptions={choiceCountFor({ paperMeta, parts, partId: section.partId, question })}
+              onChangeOption={(optIndex, value) => (
+                onUpdatePassageQuestion(sectionIndex, qIndex, 'options', withOption(question.options, optIndex, value))
+              )}
               onSelectCorrect={(optIndex) => onUpdatePassageQuestion(sectionIndex, qIndex, 'correctAnswer', optIndex)}
             />
           ) : (
