@@ -28,11 +28,10 @@ function formatDate(value) {
 // What Max adds on top of teacher Pro — drives the "Upgrade to Max" upsell card.
 // Kept in sync with the max_monthly features in engines/payment-engine/subscriptionConfig.js.
 const MAX_UPGRADE_PERKS = [
-  'Unlimited lesson plans, notes & homework',
-  'Unlimited assessments & schemes of work',
+  'Unlimited lesson plans & schemes of work',
+  'Unlimited assessment papers',
   '30 generations a day (up from 10)',
-  'Bulk export — a whole term in one click',
-  'Priority queue when servers are busy',
+  'Email support, 24h reply',
 ]
 
 /**
@@ -72,7 +71,7 @@ export default function MySubscriptionPage({ inShell = false }) {
   const portal = upgradePortal(audience)
   const chosenPlanId = portal.planIds?.includes(routeState?.planId) ? routeState.planId : null
 
-  // A teacher on Pro can step up to Max for unlimited generations + bulk export.
+  // A teacher on Pro can step up to Max for bigger monthly and daily allowances.
   // (Max users and learners — whose tiers don't ladder this way — never see it.)
   const canUpgradeToMax = audience === 'teacher' && isPro && planType === 'pro'
 

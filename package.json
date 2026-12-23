@@ -958,6 +958,7 @@
     "cleanup:classes:dry": "node scripts/cleanup-classes.mjs",
     "cleanup:classes:live": "node scripts/cleanup-classes.mjs --live",
     "report:blanked": "node scripts/report-blanked-documents.mjs",
+    "test:plan-claims": "node scripts/test-plan-claims.mjs",
     "test:blanked-docs": "node scripts/test-blanked-docs.mjs",
     "cleanup:parent-portal:report": "node scripts/cleanup-parent-portal.mjs --report-only",
     "cleanup:parent-portal:dry": "node scripts/cleanup-parent-portal.mjs",

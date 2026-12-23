@@ -59,9 +59,8 @@ const PORTAL_COPY = {
     popularPlanId: 'max_monthly',
     chips: [
       { emoji: '🔥', label: 'Unlimited generations' },
-      { emoji: '📦', label: 'Bulk export' },
-      { emoji: '⚡', label: 'Priority queue' },
-      { emoji: '💬', label: '24/7 support' },
+      { emoji: '⚡', label: 'Up to 30 a day' },
+      { emoji: '💬', label: 'Email support, 24h reply' },
     ],
   },
   generic: {
