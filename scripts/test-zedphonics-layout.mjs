@@ -772,9 +772,9 @@ async function run(size, part, browser, base) {
 
   // What every teacher and learner gets: the alphabet open, the rest greyed out.
   await open('/zedphonics')
-  await look('open-front')
+  await look('open-front', DOOR)
   await open('/zedphonics?door=learn')
-  await look('open-learn')
+  await look('open-learn', DOOR)
 
   await open('/admin/zedphonics/alphabet')
   await look('alphabet-a')
