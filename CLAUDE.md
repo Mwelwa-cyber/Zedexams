@@ -721,7 +721,7 @@ words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
 The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
 and 2: read each sentence, see the picture, then find each missing last word.
 
-- **Hidden.** Eleven routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Twelve routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -759,8 +759,20 @@ and 2: read each sentence, see the picture, then find each missing last word.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.
-- **Nothing is stored on the server.** Finished sounds, games and days sit in localStorage
-  per account (`progressStore.js`).
+- **Only My class is stored on the server.** Finished sounds, games and days sit
+  in localStorage per account (`progressStore.js`).
+
+- **My class saves two things for each child: the sound and the level.**
+  `lib/class/`: names come live from the teacher's Class List (`listRoster`) and
+  are never copied; the two values sit in `classRegisters/{id}/records/zedphonics`,
+  keyed by roster id, under the rules that were already there (that class's
+  teacher and admins read it, only the teacher writes it). It has no `createdAt`
+  on purpose, so the register's `listRecords` never lists it. A child has no
+  account, so the teacher opens the lesson or the quick check from the child's
+  line (`?for=child&class=…&child=…`): finishing the lesson the child is on moves
+  the sound on, passing the check moves the level up, and nothing is kept for the
+  account it is done on. The teacher can also set both by hand. `classStore.js`
+  is the only file of Zedphonics that talks to the database.
 
 - **Worksheets are drawn, not stored.** `lib/worksheets/`: a sheet is a line of
   data in `sheets.js`, one layout per kind in `sheetDraw.js`, and the preview,
@@ -779,7 +791,7 @@ and 2: read each sentence, see the picture, then find each missing last word.
   "its name".
 
 Tests: `test:zedphonics-content`, `test:zedphonics-screens`, `test:zedphonics-worksheets`, `test:zedphonics-guide`,
-`Zedphonics.spec.jsx`, and `smoke:zedphonics`, which drags through every step
+`Zedphonics.spec.jsx`, `ZedphonicsClass.spec.jsx`, and `smoke:zedphonics`, which drags through every step
 of every lesson at seven sizes in a real Chromium (CI, "Build + mobile smoke").
 
 ### Deleting a game is a Firestore act, not a catalogue edit (2026-08-19)

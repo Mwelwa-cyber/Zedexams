@@ -1,9 +1,10 @@
 /**
  * The teachers' guide holds together: every sound has one whole card, every
  * tile opens something, and the words on a card really hold the sound it is
- * about. Run: npm run test:zedphonics-guide
+ * about. And a child of the teacher's class moves up as they should. Run: npm run test:zedphonics-guide
  */
 import assert from 'node:assert/strict'
+import { LEVELS, afterCheck, afterLesson, faceOf, placeOf, soundsOf, startOf } from '../class/classCore.js'
 import { STAGES, lessonFor } from '../zedphonicsContent.js'
 import { GUIDE_PARTS, TRY_WORDS } from './guideParts.js'
 import { partsOf, wordOf } from './parts.js'
@@ -58,5 +59,30 @@ assert.deepEqual(GUIDE_PARTS.filter((p) => p.tryIt).map((p) => p.id), ['break'])
 const groups = GUIDE_PARTS[1].say.filter(([kind]) => kind === 'set').map(([, , words]) => words.split(' ').map(wordOf))
 assert.deepEqual(groups, STAGES[0].groups.map((g) => g.sounds))
 assert.deepEqual(TRY_WORDS.map((w) => [wordOf(w), partsOf(w).length]), [['ship', 3], ['mat', 3], ['duck', 3], ['stop', 4], ['rain', 3], ['fish', 3]])
+
+// My class. A child nothing was saved for is at the start, and what was saved is never two different things.
+assert.equal(LEVELS, 9)
+for (const nothing of [undefined, null, {}, { sound: 'gone', level: 12 }]) assert.deepEqual(placeOf(nothing), { level: 1, sound: 's' })
+assert.deepEqual(placeOf({ sound: 'sh', level: 3 }), { level: 3, sound: 'sh' })
+assert.deepEqual(placeOf({ sound: 'sh' }), { level: 3, sound: 'sh' })
+assert.deepEqual(placeOf({ sound: 's', level: 6 }), startOf(6), 'a sound of another level gives way to the level')
+// Lesson after lesson, through every group to the end of the level, where the quick check waits.
+for (let level = 1; level <= LEVELS; level += 1) {
+  let at = startOf(level)
+  for (const sound of soundsOf(level)) {
+    assert.deepEqual(at, { level, sound })
+    const { big, word } = faceOf(sound)
+    assert.ok(big && /^[a-z]+$/.test(word), `${sound}: ${big}, as in ${word}`)
+    at = afterLesson(at, sound) || at
+  }
+  assert.equal(at.sound, soundsOf(level).at(-1), `level ${level} does not end by itself`)
+  assert.deepEqual(afterCheck(at, level), level < LEVELS ? startOf(level + 1) : null)
+}
+assert.equal(afterLesson({ level: 1, sound: 'p' }, 's'), null, 'an earlier sound practised again moves nobody')
+assert.equal(afterLesson({ level: 1, sound: 'p' }, 'sh'), null, 'nor does a later one')
+assert.deepEqual(afterCheck({ level: 2, sound: 'ap' }, 2), startOf(3), 'a check may be passed early')
+assert.equal(afterCheck({ level: 5, sound: 'a_e' }, 2), null, 'an old check moves nobody down')
+assert.deepEqual(faceOf('a_e'), { big: 'a_e', word: 'cake' })
+assert.deepEqual(faceOf('i'), { big: 'i', word: 'in' })
 
 console.log('zedphonics guide: all assertions passed')

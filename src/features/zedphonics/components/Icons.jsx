@@ -17,6 +17,8 @@ export const LockIcon = (p) => <Line size={16} {...p}><path d="M6 11h12v9H6zM8.5
 export const BookIcon = (p) => <Line size={44} width={2.4} {...p}><path d="M12 6.5c-2-1.7-5-2-8.5-1.7v13c3.5-.3 6.5 0 8.5 1.7 2-1.7 5-2 8.5-1.7v-13C17 4.5 14 4.8 12 6.5zM12 6.5v13" /></Line>
 export const DownloadIcon = (p) => <Line size={18} width={2} {...p}><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></Line>
 export const PrintIcon = (p) => <Line size={18} width={2} {...p}><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z" /></Line>
+export const PlusIcon = (p) => <Line size={18} width={2} {...p}><path d="M12 5v14M5 12h14" /></Line>
+export const PeopleIcon = (p) => <Line size={24} width={2} {...p}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M15.5 5.4a3.3 3.3 0 0 1 0 6.2M18 14.6c2 .8 3.2 2.6 3.5 5.4" /></Line>
 export const AgainIcon = (p) => <Line size={16} width={2.8} {...p}><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4.5h-4.5" /></Line>
 export const StarIcon = ({ size = 30, empty = false }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">

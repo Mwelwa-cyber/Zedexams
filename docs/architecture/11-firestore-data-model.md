@@ -30,7 +30,7 @@
 | `invoices` | auto | `userId` | invoice data | owner/admin; writes denied | `invoiceGenerator` | userId+issuedAt |
 | `aiUsage/{date}` (+`/shards`,`/toolShards`,`/users`) | `{date}`+shards | — | `totalCostUsd`,`callCount` | admin; write:false | `aiCostTracking`,`aiCostDailySummary` | — |
 | `usageMeters/{uid}/periods` | `{periodId}` | path | daily gen caps | owner/admin; write:false | `teacherTools/usageMeter` | — |
-| `classRegisters` (+`/roster`,`/attendance`,`/attendanceTerms`,`/attendanceAudit`) | mixed | `teacherUid` | roster rows, attendance marks+`version`+`termId`, term policy lifecycle, append-only audit | owner/admin | teacher version-guarded; admin reopen; audit update/delete:false | teacherUid+status+updatedAt |
+| `classRegisters` (+`/roster`,`/attendance`,`/attendanceTerms`,`/attendanceAudit`) | mixed | `teacherUid` | roster rows, attendance marks+`version`+`termId`, term policy lifecycle, append-only audit; `/records/zedphonics` holds each child's Zedphonics sound + level by roster id, no names | owner/admin | teacher version-guarded; admin reopen; audit update/delete:false | teacherUid+status+updatedAt |
 | `classes` | auto | `teacherUid` | `learners[]`,`pendingLearners[]`,`active` | rules | server (`classManagement`) | teacherUid+active; array-contains learners |
 | `assignments` | auto | `teacherUid` | `classId`,`active` | rules | server (`classManagement`,`classAnalytics`) | classId+active; teacherUid+active |
 | `whatsappConversations` | `{phone}` | — | Bonga log | **no rules → server-only** | `index.js:3919` | — |
