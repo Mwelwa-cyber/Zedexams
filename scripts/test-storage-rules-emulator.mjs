@@ -363,6 +363,13 @@ async function main() {
     await assertFails(getBytes(ref(guestStorage, `papers/${TEACHER_A}/seed.pdf`)))
   })
 
+  await test('admin can delete a past-paper file another user uploaded; another teacher cannot', async () => {
+    const path = `papers/${TEACHER_A}/p1/assets/9-to-delete.pdf`
+    await assertSucceeds(uploadBytes(ref(teacherAStorage, path), PDF_BYTES, { contentType: 'application/pdf' }))
+    await assertFails(deleteObject(ref(teacherBStorage, path)))
+    await assertSucceeds(deleteObject(ref(adminStorage, path)))
+  })
+
   await test('suspended teacher CANNOT upload to own /papers/ path (P0 suspension gate)', async () => {
     await assertFails(uploadBytes(
       ref(suspendedTeacherStorage, `papers/${SUSPENDED_TEACHER}/exam.pdf`),

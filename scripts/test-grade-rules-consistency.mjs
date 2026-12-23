@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { ALL_GRADES, getActiveGrades } from '../src/config/curriculum.js'
 import { EDUCATION_LEVELS } from '../src/config/educationLevels.js'
+import { CLASS_REGISTER_GRADE_OPTIONS } from '../src/shared/schemas/classRegister.js'
 import { ASSESSMENT_TYPE_VALUES } from '../src/shared/utils/paperTaxonomy.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -104,6 +105,16 @@ test('sanity: exactly grades 4-7 are active today (update with intent)', () => {
       + `confirm firestore.rules _validGrade was widened to match before deploying. `
       + `(ALL_GRADES total: ${ALL_GRADES.length})`,
   )
+})
+
+// ── Class Register: every class the picker offers must be saveable ───
+test('_validRegGrade allows every grade the Class Register picker offers', () => {
+  const line = rules.split('\n').find((l) => l.includes('function _validRegGrade('))
+  assert(line, '_validRegGrade definition not found in firestore.rules')
+  const allowedReg = new Set((line.match(/'([^']+)'/g) || []).map((q) => q.replace(/'/g, '')))
+  const missing = CLASS_REGISTER_GRADE_OPTIONS.map((o) => o.value).filter((v) => !allowedReg.has(v))
+  assert(missing.length === 0, `class grade(s) [${missing.join(', ')}] are offered but refused by _validRegGrade`)
+  for (const old of ['baby', 'middle']) assert(allowedReg.has(old), `'${old}' is on older registers and must stay allowed`)
 })
 
 // ── Assessments: the teacher side spans the WHOLE ladder ────────────

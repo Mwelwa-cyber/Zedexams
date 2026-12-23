@@ -904,6 +904,9 @@ service cloud.firestore {
           'referralCreditRedeemed',
           // Soft-suspend lifecycle — admin / Cloud Function only.
           'status', 'suspendedAt', 'suspendedBy', 'suspendReason',
+          // The same lifecycle as a guardian's decline records it
+          // (functions/guardianConsent/consentRecord.js).
+          'suspended', 'suspendedReason', 'scheduledDeletionAt',
           'deletedAt', 'deletedBy',
           // Verification grace window — migration script / admin SDK only.
           // A client that could write this would grant itself indefinite
@@ -1397,15 +1400,20 @@ service cloud.firestore {
             )
           )
         );
+        // A teacher may change questions only while the quiz is unpublished,
+        // the same limit the parent quiz has above: what learners are already
+        // answering (and its answer key) changes through an admin.
         // Authorization first, validator last: an unauthorised caller is
         // denied before any per-field evaluation is spent (see the
         // expression-budget note on validQuestionFields).
         allow create, update: if (
           isAdmin()
-          || (isTeacherOrAbove() && get(/databases/$(database)/documents/quizzes/$(quizId)).data.createdBy == request.auth.uid)
+          || (isTeacherOrAbove() && get(/databases/$(database)/documents/quizzes/$(quizId)).data.createdBy == request.auth.uid
+            && get(/databases/$(database)/documents/quizzes/$(quizId)).data.get('isPublished', false) == false)
         ) && validQuestionFields();
         allow delete: if isAdmin()
-          || (isTeacherOrAbove() && get(/databases/$(database)/documents/quizzes/$(quizId)).data.createdBy == request.auth.uid);
+          || (isTeacherOrAbove() && get(/databases/$(database)/documents/quizzes/$(quizId)).data.createdBy == request.auth.uid
+            && get(/databases/$(database)/documents/quizzes/$(quizId)).data.get('isPublished', false) == false);
       }
     }
 
@@ -1967,6 +1975,14 @@ service cloud.firestore {
         && incoming().ownerId == request.auth.uid
         && incoming().get('masterEligible', false) == false
         && incoming().get('reviewStatus', 'pending_review') in ['pending_review', 'private_saved', 'archived']
+      ) || (
+        // Using a question in a paper counts one use, on any row the teacher
+        // may read. One at a time, and nothing else on the row may change.
+        isTeacherOrAbove()
+        && (resource.data.ownerId == request.auth.uid || resource.data.get('masterEligible', false) == true)
+        && changedKeys().hasOnly(['usageCount', 'updatedAt'])
+        && incoming().usageCount == resource.data.get('usageCount', 0) + 1
+        && incoming().updatedAt == request.time
       );
       allow delete: if isAdmin() || (isVerified() && resource.data.ownerId == request.auth.uid);
     }
@@ -2598,10 +2614,10 @@ service cloud.firestore {
 
     // studyHistory: one row per Focus room study session the learner finished
     // (Z-Study, 2026-12). Only the topic they PICKED from a list (never words
-    // they typed), the subject id, the minutes, the day and the server time.
+    // they typed), the subject id, the minutes, the day, the time it ended and the server time.
     // Mirrors focusRoomCore.historyEntry; the doc id is the session id.
     function validStudyHistoryFields(userId) {
-      return incoming().keys().hasOnly(['uid', 'subject', 'topic', 'minutes', 'day', 'endedAt'])
+      return incoming().keys().hasOnly(['uid', 'subject', 'topic', 'minutes', 'day', 'endTime', 'endedAt'])
         && incoming().keys().hasAll(['uid', 'subject', 'topic', 'minutes', 'day', 'endedAt'])
         && incoming().uid == request.auth.uid
         && incoming().uid == userId
@@ -2609,6 +2625,8 @@ service cloud.firestore {
         && incoming().topic is string && incoming().topic.size() > 0 && incoming().topic.size() <= 80
         && incoming().minutes is int && incoming().minutes >= 1 && incoming().minutes <= 60
         && incoming().day is string && incoming().day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        // Optional: app builds from before it existed do not send it.
+        && (!('endTime' in incoming()) || (incoming().endTime is string && incoming().endTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
         && incoming().endedAt == request.time;
     }
 
@@ -3595,8 +3613,9 @@ service cloud.firestore {
     // it spans the full school ladder — early-childhood through lower-secondary
     // — not just the CBC Upper-Primary band (4-7) the learner app ships content
     // for. Keep this list in sync with CLASS_REGISTER_GRADE_OPTIONS in
-    // src/schemas/classRegister.js.
-    function _validRegGrade(value) { return value is string && value in ['baby', 'middle', 'reception', '1', '2', '3', '4', '5', '6', '7', 'form-1', 'form-2', 'form-3', 'form-4']; }
+    // src/shared/schemas/classRegister.js (test:grade-rules checks it). 'baby'
+    // and 'middle' are no longer offered but are on older registers.
+    function _validRegGrade(value) { return value is string && value in ['nursery', 'baby', 'middle', 'reception', '1', '2', '3', '4', '5', '6', '7', 'form-1', 'form-2', 'form-3', 'form-4', 'form-5', 'form-6']; }
     function validClassRegisterFields() {
       return (!('className' in incoming()) || (incoming().className is string && incoming().className.size() >= 1 && incoming().className.size() <= 120))
         && (!('grade' in incoming()) || _validRegGrade(incoming().grade))
@@ -3705,8 +3724,13 @@ service cloud.firestore {
             || (
               resource.data.teacherUid == request.auth.uid
               && incoming().teacherUid == resource.data.teacherUid
-              && resource.data.state != 'locked'
-              && (!('state' in incoming()) || incoming().state in ['draft', 'submitted', 'locked'])
+              // No state yet means draft (settings saved before the first
+              // Finalise). A reopened register keeps its state while its
+              // settings are edited; only an admin can SET 'reopened'.
+              && resource.data.get('state', 'draft') != 'locked'
+              && (!('state' in incoming())
+                || incoming().state in ['draft', 'submitted', 'locked']
+                || incoming().state == resource.data.get('state', 'draft'))
             )
           );
         allow delete: if isAdmin();

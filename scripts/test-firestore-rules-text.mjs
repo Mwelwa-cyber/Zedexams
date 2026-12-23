@@ -205,7 +205,10 @@ test('user self-update blocklist itself holds the lifetime + trial fields', () =
   const listEnd = rules.indexOf('])', listStart)
   assert(listStart !== -1 && listEnd !== -1, 'self-update blocklist not found')
   const list = rules.slice(listStart, listEnd)
-  for (const f of ['subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry', 'premium', 'subscriptionExpiry']) {
+  for (const f of ['subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry', 'premium', 'subscriptionExpiry',
+    // The suspension a guardian's decline writes. Self-writable, a declined
+    // learner could clear the record of it.
+    'status', 'suspended', 'suspendedReason', 'scheduledDeletionAt']) {
     assert(list.includes(`'${f}'`), `user self-update blocklist is missing '${f}'`)
   }
 })
@@ -372,7 +375,8 @@ test('studyHistory is owner-only, picked topics only, never changed, server-stam
   assert(block[1].includes('isOwner(userId) || isAdmin()'), 'studyHistory read is no longer owner or admin only')
   assert(block[1].includes('allow update: if false;'), 'a study history row must never be changed')
   assert(!/allow (write|update):\s*if (?!false)/.test(block[1]), 'study history rows must stay unchangeable')
-  assertContains("incoming().keys().hasOnly(['uid', 'subject', 'topic', 'minutes', 'day', 'endedAt'])", 'study history fields must stay the six declared')
+  assertContains("incoming().keys().hasOnly(['uid', 'subject', 'topic', 'minutes', 'day', 'endTime', 'endedAt'])", 'study history fields must stay the seven declared')
+  assertContains("incoming().endTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')", 'the end time must stay a 24-hour clock time')
   assertContains('incoming().topic.size() <= 80', 'the picked topic must stay bounded')
   assertContains('incoming().minutes is int && incoming().minutes >= 1 && incoming().minutes <= 60', 'minutes must stay a whole number from 1 to 60')
   assertContains('incoming().endedAt == request.time', 'study history must be server-stamped')
@@ -438,6 +442,21 @@ test('questionBank (Central Question Bank) gates owner + master-bank + admin rea
   assert(
     block[1].includes("incoming().get('masterEligible', false) == false"),
     'clients must never be able to self-promote a question into the Master Bank',
+  )
+  // Counting a use may touch the counter and nothing else, one at a time.
+  assert(
+    block[1].includes("changedKeys().hasOnly(['usageCount', 'updatedAt'])")
+      && block[1].includes("incoming().usageCount == resource.data.get('usageCount', 0) + 1"),
+    'a teacher using a Master-Bank question may only add one to usageCount',
+  )
+})
+
+test('a teacher cannot change the questions of a published quiz', () => {
+  const block = rules.match(/match \/quizzes\/\{quizId\} \{([\s\S]*?)\n {4}\}/)?.[1]?.split('match /questions/{questionId}')[1] || ''
+  const writes = block.slice(block.indexOf('allow create, update'))
+  assert(
+    writes.split("data.get('isPublished', false) == false").length === 3,
+    'question create/update and delete must both require the parent quiz to be unpublished for teachers',
   )
 })
 
@@ -1084,7 +1103,7 @@ test('attendance statuses in rules mirror attendanceConstants', () => {
 })
 
 test('locked attendanceTerms stay teacher-immutable; only admins reopen', () => {
-  assertContains("resource.data.state != 'locked'", 'teachers must not update a locked attendanceTerms doc')
+  assertContains("resource.data.get('state', 'draft') != 'locked'", 'teachers must not update a locked attendanceTerms doc')
   // The teacher branch may set draft/submitted/locked but never 'reopened' —
   // reopening is the admin-only path. (Day-write lock enforcement moved
   // server-side into saveClassAttendance.)

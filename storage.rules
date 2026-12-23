@@ -348,7 +348,9 @@ service firebase.storage {
       allow create, update: if ownsPath(ownerUid)
         && isTeacherOrAdmin()
         && validPaperUpload();
-      allow delete: if ownsPath(ownerUid) && isTeacherOrAdmin();
+      // An admin may delete any paper document, so an admin may also remove
+      // the files another admin uploaded for it.
+      allow delete: if (ownsPath(ownerUid) && isTeacherOrAdmin()) || isAdmin();
     }
 
     match /papers/{fileName} {
