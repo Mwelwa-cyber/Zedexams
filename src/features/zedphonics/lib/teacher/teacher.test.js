@@ -18,7 +18,7 @@ assert.equal(partsOf('[c].i.t.y').at(-1).tint, 'vowel', 'and ends city as a vowe
 assert.equal(wordOf('[sh].i.p'), 'ship')
 
 // The cards: whole, one for each sound, in the order of the stages.
-assert.equal(SOUND_CARDS.length, 162)
+assert.equal(SOUND_CARDS.length, 187)
 assert.equal(new Set(SOUND_CARDS.map((c) => c.id)).size, SOUND_CARDS.length, 'one card for a sound')
 SOUND_CARDS.forEach((card, i) => {
   const { id, stage, big, like, say, mouth, slip, game, words } = card
@@ -78,7 +78,7 @@ assert.equal(noteFor('nope'), null)
 assert.equal(noteAfter(NOTES.at(-1)), NOTES[0])
 
 // My class. A child nothing was saved for is at the start, and what was saved is never two different things.
-assert.equal(LEVELS, 9)
+assert.equal(LEVELS, 10)
 for (const nothing of [undefined, null, {}, { sound: 'gone', level: 12 }]) assert.deepEqual(placeOf(nothing), { level: 1, sound: 's' })
 assert.deepEqual(placeOf({ sound: 'sh', level: 3 }), { level: 3, sound: 'sh' })
 assert.deepEqual(placeOf({ sound: 'sh' }), { level: 3, sound: 'sh' })
@@ -89,7 +89,7 @@ for (let level = 1; level <= LEVELS; level += 1) {
   for (const sound of soundsOf(level)) {
     assert.deepEqual(at, { level, sound })
     const { big, word } = faceOf(sound)
-    assert.ok(big && /^[a-z]+$/.test(word), `${sound}: ${big}, as in ${word}`)
+    assert.ok(big && /^[a-z’]+$/.test(word), `${sound}: ${big}, as in ${word}`)
     at = afterLesson(at, sound) || at
   }
   assert.equal(at.sound, soundsOf(level).at(-1), `level ${level} does not end by itself`)

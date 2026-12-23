@@ -1,4 +1,5 @@
 import { CloseIcon, NextIcon, SpeakerIcon } from './Icons'
+import Robot from './look/Robot'
 import { useStage } from './stageContext'
 
 /** One mark per part of the lesson: green done, orange now, grey to come. */
@@ -31,9 +32,9 @@ export const Note = ({ text, waiting }) => (
 /**
  * The frame around every lesson step. On a phone and tablet the buttons sit at
  * the left and right and the middle takes the full height; on a computer the
- * same pieces go above and below it.
+ * same pieces go above and below it. `robot` is how the robot sits beside them.
  */
-export default function LessonFrame({ title, say = title, where, bars, voice, note, onLeave, tools, next, children }) {
+export default function LessonFrame({ title, say = title, where, bars, voice, note, onLeave, tools, next, robot, children }) {
   const { wide } = useStage()
   const leave = (
     <button type="button" className="zph-round" aria-label="Leave the lesson" onClick={onLeave}><CloseIcon /></button>
@@ -47,6 +48,7 @@ export default function LessonFrame({ title, say = title, where, bars, voice, no
     </>
   )
   const line = <Note text={note} waiting={voice.waiting} />
+  const friend = robot && <Robot pose={robot} happy={/!$/.test(note)} />
 
   if (wide) {
     return (
@@ -54,7 +56,7 @@ export default function LessonFrame({ title, say = title, where, bars, voice, no
         <div className="zph-top">{leave}<Bars {...bars} /></div>
         <div className="zph-heading">{heading}{where && <span className="zph-where">{where}</span>}</div>
         <div className="zph-mid">{children}</div>
-        <div className="zph-foot">{tools}{line}{next}</div>
+        <div className="zph-foot">{friend}{tools}{line}{next}</div>
       </>
     )
   }
@@ -65,6 +67,7 @@ export default function LessonFrame({ title, say = title, where, bars, voice, no
         {where && <span className="zph-where">{where}</span>}
         <Bars {...bars} />
         {line}
+        {friend}
       </div>
       <div className="zph-mid">{children}</div>
       <div className="zph-rail">{tools}{next}</div>

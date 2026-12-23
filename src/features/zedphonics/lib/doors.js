@@ -2,7 +2,7 @@ import { lessonFor } from './zedphonicsContent.js'
 
 /**
  * The five doors of the front page. `door` in the address opens one; "kinds" is
- * the page of all nine stages, which sits behind the first door.
+ * the page of all ten stages, which sits behind the first door.
  */
 export const DOORS = Object.freeze([
   { id: 'learn', name: 'Learn my sounds' },

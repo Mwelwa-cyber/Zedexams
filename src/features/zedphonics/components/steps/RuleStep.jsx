@@ -35,11 +35,18 @@ const SoftWord = ({ word, letter }) => {
   return <>{word.slice(0, at)}<b>{letter}</b><u>{word[at + 1]}</u>{word.slice(at + 2)}</>
 }
 
+/** The word with what changed in it marked: the part put on, or the letters that came or went. */
+const GrownWord = ({ word, mark, front }) => {
+  const at = front ? 0 : word.lastIndexOf(mark)
+  return <>{word.slice(0, at)}<b>{mark}</b>{word.slice(at + mark.length)}</>
+}
+
 /**
  * A rule on one pair of words that stay side by side: magic e in cap and cape,
- * or soft c in cat and city, where the letter after it changes its sound.
+ * soft c in cat and city, where the letter after it changes its sound, or jump
+ * and jumping, with a `note` on what the ending does.
  */
-export default function RuleStep({ rule: { before, after, letter, says, often }, vowel, voice }) {
+export default function RuleStep({ rule: { before, after, letter, says, often, mark, front, note }, vowel, voice }) {
   const [lit, setLit] = useState('')
   const { later, stop } = useTimers()
   const tap = (word) => {
@@ -62,9 +69,9 @@ export default function RuleStep({ rule: { before, after, letter, says, often },
       <div className="zph-rule-words">
         {card(before, before)}
         <NextIcon size={34} />
-        {card(after, letter ? <SoftWord word={after} letter={letter} /> : <MagicWord word={after} vowel={vowel} />)}
+        {card(after, note ? <GrownWord word={after} mark={mark} front={front} /> : letter ? <SoftWord word={after} letter={letter} /> : <MagicWord word={after} vowel={vowel} />)}
       </div>
-      {letter
+      {note ? <p>{note}</p> : letter
         ? <p><b className="zph-reading">{letter}</b> {often}says <b className="zph-reading">{says}</b> when <b className="zph-reading">e</b>, <b className="zph-reading">i</b> or <b className="zph-reading">y</b> comes next.{often && ' If the word sounds wrong, try both sounds.'}</p>
         : <p>The <b className="zph-reading">e</b> at the end is quiet. It tells <b className="zph-reading">{vowel}</b> to say its long sound.</p>}
     </div>

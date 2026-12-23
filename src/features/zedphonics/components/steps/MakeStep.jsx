@@ -65,7 +65,7 @@ export default function MakeStep({ word, voice, onNote, onDone, children }) {
       </div>
       <div className="zph-make-row">
         {built
-          ? <img className="zph-cheer" src="/images/characters/poses/zed-celebrate.webp" alt="Zed celebrating" />
+          ? <img className="zph-cheer" src="/images/zedphonics/look/robot-waving.webp" alt="Zed celebrating" />
           : tiles.map((t, i) => (
             <div key={`${t.text}${t.home}`} className="zph-tile-space">
               {!slots.includes(i) && (

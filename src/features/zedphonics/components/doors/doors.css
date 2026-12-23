@@ -202,7 +202,7 @@
 .zph .zph-abc i:nth-child(3) { background: #dff3e4; }
 .zph .zph-ways:not(.is-tall) .zph-abc { gap: calc(var(--p) * 3); }
 .zph .zph-ways:not(.is-tall) .zph-abc i { width: calc(var(--p) * 26); height: calc(var(--p) * 34); border-radius: calc(var(--p) * 8); font-size: calc(var(--p) * 22); line-height: calc(var(--p) * 32); }
-.zph .zph-way-pic.zph-nine { width: calc(var(--p) * 78); display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--p) * 6); }
+.zph .zph-way-pic.zph-nine { width: calc(var(--p) * 84); display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--p) * 4); }
 .zph .zph-nine i { height: calc(var(--p) * 22); border-radius: calc(var(--p) * 8); background: #dfe3f8; }
 .zph .zph-nine .is-known { background: var(--ok); }
 .zph .zph-nine .is-now { background: var(--now); }
@@ -240,7 +240,7 @@
 .zph .is-big .zph-book-cover .zph-reading { font-size: min(calc(var(--z) * 62), calc(((var(--w) - var(--z) * 330) / var(--many) - var(--z) * 100) / var(--ems))); }
 .zph .zph-book .zph-tick { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; }
 
-/* ── All my sounds: the nine kinds ─────────────────────────────────────── */
+/* ── All my sounds: the ten kinds ─────────────────────────────────────── */
 .zph .zph-kind-grid { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(var(--z) * 9); }
 .zph .is-big > .zph-kind-grid { gap: calc(var(--z) * 18); }
 .zph .zph-kind { min-width: 0; min-height: 0; padding: 2px calc(var(--z) * 11) 4px; border: calc(var(--z) * 4) solid var(--edge); border-radius: calc(var(--z) * 22); background: var(--fill); box-shadow: var(--lift); color: var(--ink); text-align: left; display: flex; flex-direction: column; justify-content: center; }
@@ -272,6 +272,7 @@
 .zph .is-kind-7 { --fill: #d8f3f1; --edge: #42b3aa; --pale: #ecf9f8; --rim: #a0d9d4; }
 .zph .is-kind-8 { --fill: #fff6c2; --edge: #d9b81a; --pale: #fffae0; --rim: #ecdc8c; }
 .zph .is-kind-9 { --fill: #e5e8ff; --edge: #7c86dd; --pale: #f2f4ff; --rim: #bec2ee; }
+.zph .is-kind-10 { --fill: #e2f5c9; --edge: #7fbf3a; --pale: #f2fae6; --rim: #c3e2a0; }
 
 /* One stage opened on a computer. */
 .zph .zph-door-stage { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; }

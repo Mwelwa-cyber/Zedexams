@@ -59,6 +59,15 @@ export function spotIn(point, rect, up) {
     : { x: (point.clientX - rect.left) / w, y: (point.clientY - rect.top) / h }
 }
 
+/**
+ * Every place a finger went since the last event. A quick finger, or a slow
+ * phone, gives one event for many places, and a slide must not miss the middle.
+ */
+export const pathOf = (e) => {
+  const all = e.nativeEvent?.getCoalescedEvents?.() || []
+  return all.length > 1 ? all : [e]
+}
+
 /** A finger's movement as the child sees it, in layout pixels. */
 export function moveIn(dx, dy, fit) {
   const k = fit.k || 1

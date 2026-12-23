@@ -40,7 +40,7 @@ export const PICTURE_GAME = {
   id: 'pictures',
   name: 'Picture game',
   done: (n) => `You read every word in group ${n}!`,
-  groups: STAGES.map(({ n, name }, i) => ({ n, name, stage: n, sounds: SOUNDS[i], items: WORDS[n].map((line) => wordOf(line, n)) })),
+  groups: STAGES.filter(({ n }) => WORDS[n]).map(({ n, name }, i) => ({ n, name, stage: n, sounds: SOUNDS[i], items: WORDS[n].map((line) => wordOf(line, n)) })),
   /** The words of a group the child can already read. */
   known: ({ items, stage }, access) => items.filter((w) => learned(access, w.sound, stage)),
 }

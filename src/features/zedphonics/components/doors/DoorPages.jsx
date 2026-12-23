@@ -25,7 +25,7 @@ const Way = ({ to, name, small, children }) => (
   </Touch>
 )
 
-const titleOf = (lesson) => (lesson.family ? 'Today\u2019s words' : lesson.blend ? 'Today\u2019s blend' : 'Today\u2019s sound')
+const titleOf = (lesson) => (lesson.family ? 'Today\u2019s words' : lesson.blend ? 'Today\u2019s blend' : lesson.grows ? 'Today\u2019s word part' : 'Today\u2019s sound')
 
 /** Learn my sounds: today's lesson, or the quick check once a stage's lessons are all done, and a word to slide once some letters are known. */
 export function LearnPage({ done, today, access, voice, onDoor }) {
@@ -37,7 +37,7 @@ export function LearnPage({ done, today, access, voice, onDoor }) {
     <DoorPage door={doorFor('learn')} voice={voice} back={() => onDoor(null)} backTo="Back to the front page">
       <section className={`zph-door-card zph-today-card ${turn ? 'is-narrow' : ''}`} aria-label={lesson ? titleOf(lesson) : 'Quick check'}>
         <h2>{lesson ? titleOf(lesson) : 'Quick check'}</h2>
-        {lesson && !lesson.family ? (
+        {lesson && !lesson.family && !lesson.plain ? (
           <Touch className="zph-today-sound" far={130} aria-label={`Hear ${titleOf(lesson).toLowerCase()}, ${text}`} onClick={() => voice.sound(lessonSlot(lesson))}>
             <span className="zph-reading" data-moves="beat" style={{ '--ems': wideOf(text) }}>{text}</span>
             <span className="zph-today-say zph-speaks"><SpeakerIcon size={20} /></span>
@@ -85,7 +85,7 @@ export function SamplePage({ voice, onDoor }) {
   )
 }
 
-/** The nine kinds of sound, from easy to hard. A shut one is paler and says what opens it. */
+/** The ten kinds of sound, from easy to hard. A shut one is paler and says what opens it. */
 export function KindsPage({ access, voice, onDoor, onStage }) {
   const now = Math.min(STAGES.length, access.passed + 1)
   return (

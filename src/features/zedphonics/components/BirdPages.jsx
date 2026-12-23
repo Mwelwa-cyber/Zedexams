@@ -10,7 +10,7 @@ const TINTS = ['blue', 'yellow', 'peach', 'green']
 
 const shutLine = (n) => `Group ${n} opens after ${BIRD_GROUPS[n - 2].name}.`
 
-/** Pick a group: the nine stages, each open as far as its stage is, with a dot for each part. */
+/** Pick a group: the ten stages, each open as far as its stage is, with a dot for each part. */
 export function BirdGroups({ done, points, openTo, voice, onPick, onLeave }) {
   const [shut, setShut] = useState(0)
   return (

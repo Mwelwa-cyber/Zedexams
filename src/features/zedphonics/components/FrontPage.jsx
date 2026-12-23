@@ -83,7 +83,7 @@ function useGroup(stage, today, group) {
 
 function countDone(stage, done) {
   const all = stage.groups.flatMap((g) => g.sounds)
-  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${{ 2: 'sets of words', 4: 'blends' }[stage.n] || 'sounds'} done`
+  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${{ 2: 'sets of words', 4: 'blends', 10: 'word parts' }[stage.n] || 'sounds'} done`
 }
 
 /** What a stage that is not open yet says, and the way in. */
@@ -151,7 +151,7 @@ function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBac
 
 /**
  * The Zedphonics front page: five doors, and the page behind each one (`door`).
- * All nine stages are one page further in, and a stage opens as a page of its
+ * All ten stages are one page further in, and a stage opens as a page of its
  * own (`open`). A stage past `access.openTo` is shut until the quick check of
  * the one before it has been passed.
  */
