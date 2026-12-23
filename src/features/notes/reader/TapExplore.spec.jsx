@@ -101,3 +101,44 @@ describe('startend', () => {
     expect(screen.getByText('🌀 Small intestine')).toBeInTheDocument()
   })
 })
+
+describe('bold words in the tap boxes', () => {
+  const MARKED = {
+    type: 'tapexplore',
+    prompt: 'Tap each **part**.',
+    items: [
+      { key: 'salt', name: 'Salt and water', role: 'Use **evaporation**: heat until the water has gone.', parts: 'Seeds have [[proteins]]. **The [[ovary]] becomes the fruit.**' },
+    ],
+  }
+
+  it('shows bold words in bold, with no stars and no square brackets', () => {
+    const { container } = draw(MARKED)
+    fireEvent.click(screen.getByRole('button', { name: /Salt and water/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Salt and water' })
+    expect(within(sheet).getByText('evaporation').closest('b')).not.toBeNull()
+    expect(sheet.textContent).toContain('Seeds have proteins.')
+    expect(sheet.textContent).toContain('The ovary becomes the fruit.')
+    expect(container.textContent).not.toMatch(/\*\*|\[\[|\]\]/)
+  })
+
+  it('keeps the marks out of the names a screen reader says', () => {
+    draw({ type: 'tapexplore', items: [{ key: 'a', name: '**Anther**', url: '/notes/x.jpg', role: 'Makes pollen.' }] })
+    fireEvent.click(screen.getByRole('button', { name: /Anther/ }))
+    const sheet = screen.getByRole('dialog', { name: 'Anther' })
+    expect(within(sheet).getByRole('img', { name: 'Anther' })).toBeInTheDocument()
+  })
+})
+
+describe('bold words in other places', () => {
+  it('reads a glossary word that sits inside bold', () => {
+    const { container } = draw({ type: 'bullets', items: ['**[[embryo]]:** the tiny baby plant.'] })
+    expect(container.textContent).toBe('embryo: the tiny baby plant.')
+  })
+
+  it('shows bold in the line a learner sees after a right answer', () => {
+    const { container } = draw({ type: 'practice', q: 'Which one?', options: [{ text: 'This **one**', correct: true }, { text: 'That one', correct: false }], correctNote: 'Right. It is **indirect democracy**.' })
+    fireEvent.click(screen.getByText('one').closest('button'))
+    expect(screen.getByText('indirect democracy').closest('b')).not.toBeNull()
+    expect(container.textContent).not.toMatch(/\*\*/)
+  })
+})
