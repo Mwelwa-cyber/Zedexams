@@ -250,11 +250,12 @@ export default function Sidebar({
             {group.label ? (
               <div className="tdv2-nav-label" aria-hidden="true">{group.label}</div>
             ) : null}
-            {group.items.map(({ id, label, icon: ItemIcon, to, href }) => {
+            {group.items.map(({ id, label, icon: ItemIcon, picture, to, href }) => {
               const active = isActive(to)
               const inner = (
                 <>
-                  <ItemIcon size={20} strokeWidth={1.75} aria-hidden="true" />
+                  {picture ? <img className="tdv2-nav-pic" src={picture} alt="" width={30} height={24} />
+                    : <ItemIcon size={20} strokeWidth={1.75} aria-hidden="true" />}
                   {/* Collapsed, this span is visually hidden rather than
                       removed — an icon-only link still has to have a name in
                       the accessibility tree. */}
@@ -269,7 +270,7 @@ export default function Sidebar({
                 <Link
                   key={id}
                   to={to}
-                  className={`tdv2-nav-item ${active ? 'is-active' : ''}`}
+                  className={`tdv2-nav-item ${active ? 'is-active' : ''} ${picture ? 'has-picture' : ''}`}
                   aria-current={active ? 'page' : undefined}
                   {...tipHandlers(label)}
                 >

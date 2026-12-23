@@ -148,7 +148,7 @@ export function NavDrawer({
               {group.label ? (
                 <div className="tdv2-nav-label" aria-hidden="true">{group.label}</div>
               ) : null}
-              {group.items.map(({ id, label, icon: ItemIcon, to, href }) => {
+              {group.items.map(({ id, label, icon: ItemIcon, picture, to, href }) => {
                 if (href) {
                   return (
                     <a key={id} href={href} className="tdv2-nav-item" onClick={onClose}>
@@ -163,10 +163,11 @@ export function NavDrawer({
                     key={id}
                     to={to}
                     onClick={onClose}
-                    className={`tdv2-nav-item ${active ? 'is-active' : ''}`}
+                    className={`tdv2-nav-item ${active ? 'is-active' : ''} ${picture ? 'has-picture' : ''}`}
                     aria-current={active ? 'page' : undefined}
                   >
-                    <ItemIcon size={20} strokeWidth={1.75} aria-hidden="true" />
+                    {picture ? <img className="tdv2-nav-pic" src={picture} alt="" width={30} height={24} />
+                      : <ItemIcon size={20} strokeWidth={1.75} aria-hidden="true" />}
                     <span className="tdv2-nav-text">{label}</span>
                   </Link>
                 )

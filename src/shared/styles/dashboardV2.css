@@ -471,6 +471,28 @@
   transform: none;
 }
 
+/* Zedphonics keeps its own colours in the menu: sky blue, with its tortoise.
+   The picture is wider than an icon, and gives the extra back at its sides so
+   that every label starts on the same line. */
+.tdv2-nav-item.has-picture,
+.tdv2-nav-item.has-picture:hover {
+  background: linear-gradient(100deg, #8ed0ff, #c8e9ff);
+  color: #1f2450;
+  font-weight: 700;
+}
+
+.tdv2-nav-item.has-picture:hover {
+  filter: brightness(1.04);
+}
+
+.tdv2-nav-pic {
+  flex-shrink: 0;
+  width: 30px;
+  height: 24px;
+  margin: 0 -5px;
+  object-fit: contain;
+}
+
 /* ── Profile card + account menu ─────────────────────────────────────── */
 
 .tdv2-profile-wrap {
