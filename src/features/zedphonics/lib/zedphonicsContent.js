@@ -353,6 +353,8 @@ export const STAGES = Object.freeze([
       { name: 'Group 1', sounds: ['sh', 'ch', 'ck', 'ng'] },
       { name: 'Group 2', sounds: ['th', 'th-voice', 'wh'] },
       { name: 'Group 3', sounds: ['ss', 'ff', 'll', 'zz'] },
+      { name: 'Twin letters', sounds: ['bb', 'dd', 'gg', 'mm'] },
+      { name: 'More twin letters', sounds: ['nn', 'pp', 'rr', 'tt'] },
     ],
   },
   {
@@ -366,7 +368,7 @@ export const STAGES = Object.freeze([
       { name: 'With r', sounds: ['br', 'cr', 'dr', 'fr', 'gr', 'pr', 'tr'] },
       { name: 'With s, and tw', sounds: ['sc', 'sk', 'sm', 'sn', 'sp', 'st', 'sw', 'tw'] },
       { name: 'At the end', sounds: ['nd', 'nt', 'st-end', 'sk-end', 'sp-end', 'ft', 'mp', 'nk'] },
-      { name: 'More at the end', sounds: ['lt', 'lp', 'lf', 'ld', 'ct', 'pt', 'xt'] },
+      { name: 'More at the end', sounds: ['lt', 'lp', 'lf', 'lk', 'ld', 'ct', 'pt', 'xt'] },
       { name: 'Three letters', sounds: ['str', 'spl', 'spr', 'scr', 'squ', 'shr', 'thr'] },
     ],
   },
@@ -388,6 +390,7 @@ export const STAGES = Object.freeze([
     tint: 'green',
     about: 'Two letters, one vowel sound',
     groups: [
+      { name: 'A vowel by itself', sounds: ['e-he', 'o-go', 'i-find'] },
       { name: 'Long sounds', sounds: ['ee', 'ay', 'ie', 'oa', 'oo'] },
       { name: 'More vowel teams', sounds: ['oo-short', 'ow', 'oi', 'aw', 'ea-short'] },
     ],
@@ -398,7 +401,7 @@ export const STAGES = Object.freeze([
     icon: 'ar',
     tint: 'peach',
     about: 'A vowel and r work together',
-    groups: [{ name: 'R sounds', sounds: ['ar', 'or', 'er', 'er-end'] }],
+    groups: [{ name: 'R sounds', sounds: ['ar', 'or', 'oor', 'er', 'er-end'] }],
   },
   {
     n: 8,
@@ -419,6 +422,8 @@ export const STAGES = Object.freeze([
       { name: 'y, and soft c and g', sounds: ['y-end', 'y-fly', 'c-soft', 'g-soft'] },
       { name: 'Ends of words', sounds: ['tion', 'le', 'le-more'] },
       { name: 'Vowels that change', sounds: ['ough', 'a-ball', 'a-want', 'o-mother', 'or-worm', 's-treasure'] },
+      { name: 'More long vowels', sounds: ['a-baby', 'u-music'] },
+      { name: 'More ways to write a sound', sounds: ['s-nose', 'se-horse', 'ch-school', 'ch-chef', 'gu-penguin'] },
     ],
   },
 ])
@@ -639,7 +644,26 @@ const TEAMS = [
   { sound: 'zz', hear: ['puzzle'], list: 'buzz fizz jazz fuzz' },
 ]
 
-export const TEAM_LESSONS = Object.freeze(TEAMS.map(({ list, ...lesson }) => {
+/**
+ * Twin letters, in the middle of a word or at its end: they say the one sound of
+ * their letter, so they share its recording. The first words with two beats, so
+ * each word says its own parts.
+ */
+const TWINS = [
+  { sound: 'bb', like: 'rabbit', list: 'r-a-bb-i-t r-i-bb-o-n r-u-bb-i-sh' },
+  { sound: 'dd', like: 'add', list: 'a-dd o-dd h-i-dd-e-n s-u-dd-e-n' },
+  { sound: 'gg', like: 'egg', list: 'e-gg n-u-gg-e-t' },
+  { sound: 'mm', like: 'summit', list: 's-u-mm-i-t c-o-mm-o-n h-a-mm-o-ck' },
+  { sound: 'nn', like: 'tennis', list: 't-e-nn-i-s c-a-nn-o-t b-o-nn-e-t' },
+  { sound: 'pp', like: 'puppet', list: 'p-u-pp-e-t h-a-pp-e-n' },
+  { sound: 'rr', like: 'carrot', list: 'c-a-rr-o-t p-a-rr-o-t' },
+  { sound: 'tt', like: 'kitten', list: 'k-i-tt-e-n c-o-tt-o-n b-u-tt-o-n' },
+]
+const letterSlot = (letter) => { const { sound, kind } = LESSONS.find((l) => l.sound === letter); return soundSlot(sound, kind) }
+
+export const TEAM_LESSONS = Object.freeze([
+  ...TEAMS, ...TWINS.map((twin) => ({ ...twin, hear: [], twin: true, slot: letterSlot(twin.sound[0]) })),
+].map(({ list, ...lesson }) => {
   const words = wordsFrom(list, lesson.sound)
   return { ...lesson, team: true, tile: lesson.hear[0], words, listen: words[0].text, make: words[1].text }
 }))
@@ -689,6 +713,7 @@ const BLENDS = [
   { sound: 'lt', like: 'belt', hear: [], list: 'belt melt felt tilt' },
   { sound: 'lp', like: 'help', hear: [], list: 'help gulp yelp scalp' },
   { sound: 'lf', like: 'shelf', hear: [], list: 'shelf self elf golf' },
+  { sound: 'lk', like: 'milk', hear: [], list: 'milk silk sulk' },
   { sound: 'ld', like: 'held', hear: [], list: 'held weld' },
   { sound: 'ct', like: 'fact', hear: ['insect'], list: 'fact act duct pact' },
   { sound: 'pt', like: 'kept', hear: [], list: 'kept wept slept crept' },
@@ -745,10 +770,14 @@ export const MAGIC_LESSONS = Object.freeze(MAGIC.map(({ list, rule, ...lesson })
  * easiest first, whatever their spelling. The same letters can make another
  * sound in another lesson (ow in cow and in snow), so a team plays the
  * recording of the lesson it is read in. The long and short vowels here are the
- * alphabet's own sounds, so they share its recordings. `make` is a word of three
+ * alphabet's own sounds, so they share its recordings. The first three lessons
+ * are a vowel by itself saying its long sound: he, go, find. `make` is a word of three
  * parts where the sound has one that is easy.
  */
 const VOWEL_TEAMS = [
+  { sound: 'e-he', slot: soundSlot('e', 'long'), spellings: 'e:he', list: 'he me we she', make: 'she' },
+  { sound: 'o-go', slot: soundSlot('o', 'long'), spellings: 'o:go', list: 'go no so old cold', make: 'cold' },
+  { sound: 'i-find', slot: soundSlot('i', 'long'), spellings: 'i:find', list: 'hi find kind child', make: 'kind' },
   { sound: 'ee', slot: soundSlot('e', 'long'), spellings: 'ee:tree ea:sea ie:chief', list: 'see bee tree feet sea chief', make: 'feet' },
   { sound: 'ay', slot: soundSlot('a', 'long'), spellings: 'ay:day ai:rain', list: 'day say play rain tail', make: 'rain' },
   { sound: 'ie', slot: soundSlot('i', 'long'), spellings: 'ie:pie', list: 'pie tie lie', make: 'tie' },
@@ -769,6 +798,7 @@ const VOWEL_TEAMS = [
 const R_SOUNDS = [
   { sound: 'ar', spellings: 'ar:car', list: 'car jar farm star', make: 'farm' },
   { sound: 'or', spellings: 'or:fork', list: 'for corn fork sport', make: 'corn' },
+  { sound: 'oor', slot: soundSlot('or'), spellings: 'oor:door our:four oar:board', list: 'door floor four pour board', make: 'floor' },
   { sound: 'er', spellings: 'er:her ur:turn ir:bird', list: 'her turn bird girl', make: 'bird' },
   { sound: 'er-end', spellings: 'er:sister', list: 'under river never sister', make: 'river' },
 ]
@@ -816,6 +846,14 @@ const OTHERS = [
   { sound: 'o-mother', slot: soundSlot('u', 'short'), spellings: 'o:mother', list: 's-o-n l-o-ve m-o-n-k-ey m-o-th-er br-o-th-er', make: 'mother' },
   { sound: 'or-worm', slot: soundSlot('er'), spellings: 'or:worm', list: 'w-or-d w-or-k w-or-m w-or-ld', make: 'worm' },
   { sound: 's-treasure', slot: soundSlot('zh'), spellings: 's:treasure', list: 'm-ea-s-ure pl-ea-s-ure tr-ea-s-ure', make: 'measure' },
+  { sound: 'a-baby', slot: soundSlot('a', 'long'), spellings: 'a:baby', list: 'b-a-b-y l-a-d-y p-a-p-er t-a-b-le', make: 'paper' },
+  { sound: 'u-music', slot: soundSlot('u', 'long'), spellings: 'u:music', list: 'u-n-i-t m-u-s-i-c h-u-m-a-n p-u-p-il', make: 'music' },
+  { sound: 's-nose', slot: soundSlot('z'), spellings: 's:has se:nose ze:freeze', list: 'h-a-s n-o-se r-o-se ch-ee-se fr-ee-ze', make: 'rose' },
+  { sound: 'se-horse', slot: soundSlot('s'), spellings: 'se:horse', list: 'h-or-se h-ou-se m-ou-se', make: 'house' },
+  { sound: 'ch-school', slot: soundSlot('k'), spellings: 'ch:school', list: 'e-ch-o s-ch-oo-l ch-e-m-i-st', make: 'school' },
+  { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f ch-u-te m-a-ch-i-ne', make: 'chute' },
+  // One part that says two sounds, as qu does.
+  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'gu-a-v-a p-e-n-gu-i-n', make: 'penguin' },
 ]
 
 const spelledLessons = (sounds) => Object.freeze(sounds.map(({ list, ...lesson }) => {
@@ -871,6 +909,8 @@ const SAID = {
   measure: { ea: 'ea-short', ure: 'er-end' }, pleasure: { ea: 'ea-short', ure: 'er-end' }, treasure: { ea: 'ea-short', ure: 'er-end' },
   face: LONG_A, page: LONG_A, cage: LONG_A, station: LONG_A, nation: LONG_A,
   ghost: LONG_O, phone: LONG_O, lotion: LONG_O, potion: LONG_O,
+  baby: { y: 'y-end' }, lady: { y: 'y-end' }, paper: { er: 'er-end' }, music: { s: 'z' }, pupil: { il: 'le' },
+  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, chute: { u: 'oo' }, guava: { a: 'ar' },
   ice: { i: 'ie' }, city: { y: 'y-end' }, monkey: { ey: 'y-end' }, pencil: { c: 'c-soft' },
 }
 
@@ -907,7 +947,7 @@ export function wordParts(word) {
     text: part,
     tint: i === vowelAt ? 'yellow' : i < vowelAt ? 'blue' : 'peach',
     slot: spelled(part) ? lessonSlot(lesson) : partSlot(part, text),
-    ...(word?.parts && /^[cgnv]e$/.test(part) && { quiet: true }),
+    ...(word?.parts && /^[cgnstvz]e$/.test(part) && { quiet: true }),
   }))
 }
 

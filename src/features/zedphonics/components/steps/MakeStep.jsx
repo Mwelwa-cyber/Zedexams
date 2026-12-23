@@ -55,7 +55,7 @@ export default function MakeStep({ word, voice, onNote, onDone, children }) {
 
   const panel = (
     <div
-      className={`zph-make ${parts.some((p) => p.text.length > 1) ? 'has-pair' : ''}`} ref={board}
+      className={`zph-make ${parts.some((p) => p.text.length > 1) ? 'has-pair' : ''} ${parts.length > 4 ? 'is-long' : ''}`} ref={board}
       style={{ '--parts': parts.length, '--ems': Math.max(...parts.map((p) => wideOf(p.text))) }}
     >
       <div className="zph-make-row">
