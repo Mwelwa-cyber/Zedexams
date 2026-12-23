@@ -486,10 +486,6 @@
 .zph .zph-sparks i:nth-child(5) { --x: -64px; --y: -62px; }
 .zph .zph-sparks i:nth-child(6) { --x: 30px; --y: -78px; }
 .zph .zph-sparks b { position: absolute; transform: translate(-50%, -50%); padding: 0 10px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 22px/34px Nunito, system-ui, sans-serif; animation: zph-one-more 1.3s ease-out forwards; }
-.zph .zph-side-card.is-small { flex: 1 1 0; padding: 4px; gap: 3px; }
-.zph .zph-side-card.is-small b { font-size: 13px; line-height: 1.1; }
-.zph .zph-side-card.is-small > svg { flex: none; color: var(--now); }
-.zph .zph-side-card.is-small .zph-bird-body { width: 44px; height: 32px; }
 .zph .zph-mini-boxes { display: flex; gap: 3px; }
 .zph .zph-mini-boxes i { width: 20px; height: 24px; border: 2px dashed #9aa2dc; border-radius: 6px; font: 700 16px/20px Andika, Nunito, sans-serif; text-align: center; }
 .zph .zph-mini-boxes i:first-child { border-style: solid; border-color: transparent; background: #d9e9ff; }
@@ -811,37 +807,12 @@
 .zph .zph-friends { display: block; width: 100%; height: 72px; object-fit: contain; }
 .zph .zph-rail > .zph-friends { flex: 0 1 72px; height: auto; min-height: 0; }
 .zph .zph-lock { position: absolute; top: 4px; right: 5px; color: #7c81ad; }
-.zph .zph-today { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.zph .zph-today-letter { flex: 1; min-height: 0; border-radius: 22px; background: #fff2d6; font-size: min(calc(var(--h) * .44), calc(var(--w) * .25), calc(var(--w) * .34 / var(--ems))); line-height: 1.1; display: flex; align-items: center; justify-content: center; }
-.zph .zph-today-go { flex: none; display: flex; flex-direction: column; gap: 8px; }
-.zph .zph-today-name { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.zph .zph-today-name h2 { font-size: 16px; }
-.zph .zph-today .zph-next { min-height: 56px; }
-.zph .zph-front-side { gap: 12px; }
-.zph .zph-front-side > .zph-stages { flex: 1.9; display: flex; flex-direction: column; gap: 6px; }
-.zph .zph-stages-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.zph .zph-stories-link { min-height: 44px; padding: 0 14px; border-radius: 99px; background: #fff; box-shadow: var(--lift); color: var(--read); font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
-.zph .zph-stories-link svg, .zph .zph-story-link svg { flex: none; }
-.zph .zph-stages h2 { font-size: 16px; }
-.zph .zph-row-link .zph-bird-body { flex: none; width: 46px; height: 34px; }
-/* The two things to do every day, down the right side. */
-.zph .zph-side-card { flex: 0 1 158px; min-height: 0; padding: 8px 6px; border-radius: 22px; background: #fff; box-shadow: var(--lift); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
-.zph .zph-side-card.is-sky { background: linear-gradient(180deg, #d9e9ff, #f0faf4); }
-.zph .zph-side-card b { font-size: 15px; line-height: 1.15; font-weight: 900; }
-.zph .zph-side-card small { font-size: 12px; line-height: 1.2; font-weight: 700; color: var(--muted); }
-.zph .zph-side-card .zph-bird-body { flex: none; width: 60px; height: 44px; }
-.zph .zph-stages > .zph-stage-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.zph .zph-stage-tiles > * { position: relative; min-width: 0; min-height: 0; padding: 2px; border: 3px solid transparent; border-radius: 20px; background: #fff; box-shadow: var(--lift); font-size: 13px; line-height: 1.15; font-weight: 900; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
-.zph .zph-stage-tiles .zph-chip { height: 40px; }
-.zph .zph-stage-tiles > .is-today { border-color: var(--now); color: var(--ink); }
-.zph .zph-stage-tiles > .is-open { color: var(--ink); }
-.zph .zph-stage-tiles > .is-shut { background: rgba(255, 255, 255, .55); box-shadow: none; }
-.zph .zph-stage-tiles .zph-tick { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; }
 
 .zph .zph-mid.zph-stage-page { flex-direction: column; gap: 8px; }
 .zph .zph-groups { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .zph .zph-stage-page > .zph-groups { flex: none; }
 .zph .zph-story-link { height: 54px; padding: 0 16px; border-radius: 20px; background: #ffe1d3; color: var(--read); display: flex; align-items: center; gap: 12px; }
+.zph .zph-story-link svg { flex: none; }
 .zph .zph-stage-page > .zph-story-link { flex: none; }
 .zph .zph-stage-open > .zph-story-link { margin-top: 14px; }
 .zph .zph-story-link > span { flex: 1; min-width: 0; color: var(--ink); }
@@ -866,27 +837,11 @@
 .zph .zph-sound.is-shut { color: #7c81ad; background: rgba(255, 255, 255, .6); box-shadow: none; }
 .zph .zph-sound .zph-tick { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; }
 
-/* On a computer the front page is one tall page that scrolls. */
-.zph .zph-front { flex: none; display: flex; flex-direction: column; gap: 20px; }
-.zph .zph-front-top { display: flex; align-items: center; gap: 16px; }
-.zph .zph-front-top h1 { font-size: 26px; }
-.zph .zph-back { min-height: 48px; padding: 0 20px 0 14px; border-radius: 99px; background: #fff; box-shadow: var(--lift); color: var(--blue); font-size: 15px; font-weight: 900; display: inline-flex; align-items: center; gap: 8px; }
-.zph .zph-front-first { display: flex; align-items: center; gap: 24px; }
-.zph .zph-front-first .zph-friends { flex: none; width: 280px; height: 224px; }
-.zph .is-wide .zph-today { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: 30px; padding: 26px 30px; }
-.zph .is-wide .zph-today-letter { flex: none; width: 170px; height: 170px; border-radius: 26px; font-size: min(122px, calc(150px / var(--ems))); }
-.zph .is-wide .zph-today-go { flex: 1; gap: 12px; }
-.zph .is-wide .zph-today-name { justify-content: flex-start; gap: 8px; }
-.zph .is-wide .zph-today-name h2 { font-size: 24px; }
-.zph .is-wide .zph-today .zph-next { width: 240px; }
-.zph .zph-row-link { min-height: 72px; padding: 10px 16px; border-radius: 22px; display: flex; align-items: center; gap: 14px; }
-.zph .zph-row-link > svg { flex: none; color: var(--now); }
+/* On a computer an open stage is a card (components/doors/doors.css has its page). */
 .zph .zph-row-words { flex: 1; min-width: 0; }
 .zph .zph-row-words b, .zph .zph-row-words small { display: block; line-height: 1.35; }
 .zph .zph-row-words b { font-size: 16px; font-weight: 900; }
 .zph .zph-row-words small { font-size: 14px; font-weight: 700; color: var(--muted); }
-.zph .zph-row-letters { flex: none; display: flex; gap: 12px; font-size: 28px; line-height: 1.25; }
-.zph .zph-row-letters > span { padding: 6px 20px 9px; border-radius: 16px; background: var(--soft); }
 .zph .zph-stage-open { padding: 18px 20px 20px; border: 3px solid var(--now); }
 .zph .zph-stage-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .zph .is-wide .zph-sounds.zph-sounds { grid-template-columns: repeat(var(--many), minmax(0, 1fr)); grid-template-rows: 170px; }
@@ -894,11 +849,6 @@
 .zph .is-wide .zph-sound .zph-reading { font-size: 52px; }
 .zph .is-wide .zph-sound.is-long .zph-reading.zph-reading { font-size: 40px; }
 .zph .is-wide .zph-sound .zph-pic { width: 76px; height: 76px; }
-.zph .zph-later { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.zph .zph-later li > * { width: 100%; height: 100%; min-height: 72px; padding: 10px 14px; border-radius: 22px; background: #fff; box-shadow: var(--lift); color: var(--muted); text-align: left; display: flex; align-items: center; gap: 12px; }
-.zph .zph-later li > .is-open { color: var(--ink); }
-.zph .zph-later svg { flex: none; }
-.zph .zph-later small { font-size: 13px; }
 
 @keyframes zph-nudge { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(16px); } }
 .zph .is-nudging { animation: zph-nudge 1.7s ease-in-out infinite; }
