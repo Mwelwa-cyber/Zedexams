@@ -24,7 +24,7 @@ export default function ZedphonicsCheckPage() {
   const pass = useCallback((n) => (childId ? passCheck({ uid, classId, childId }, n) : markPassed(uid, n)), [uid, classId, childId])
   if (!stage) return <Navigate to={ZEDPHONICS_BASE} replace />
   return (
-    <Stage rails label={`Quick check, ${stage.name}`}>
+    <Stage rails look="sky" label={`Quick check, ${stage.name}`}>
       <CheckRun
         key={stage.n} stage={stage.n} onPass={pass} onLeave={() => navigate(child ? classPath(child) : ZEDPHONICS_BASE)}
         leaveText={child ? 'Back to teacher' : undefined}
