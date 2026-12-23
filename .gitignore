@@ -291,3 +291,6 @@ resurrected-profiles-backup-*.json
 
 # Screenshots from npm run smoke:games-hub (local artefact)
 tmp-games-hub-shots/
+
+# Output of npm run report:blanked (class names and account ids)
+/blanked*.csv
