@@ -439,6 +439,7 @@ async function main() {
       status: 'draft', uploadedBy: ADMIN,
     })
     await setDoc(doc(db, 'pastPapersIndex', 'published'), { papers: [] })
+    await setDoc(doc(db, 'notesIndex', '7'), { notes: [] })
     await setDoc(doc(db, 'publicStats', 'global'), { learners: 100 })
 
     // aiOperations — request-locking record owned by TEACHER_A. Read-only,
@@ -2685,6 +2686,15 @@ async function main() {
 
   await test('anonymous CAN read the denormalised published-papers index', async () => {
     await assertSucceeds(getDoc(doc(guest, 'pastPapersIndex', 'published')))
+  })
+
+  await test('a signed-in learner CAN read the notes list, and cannot write it', async () => {
+    await assertSucceeds(getDoc(doc(learnerA, 'notesIndex', '7')))
+    await assertFails(setDoc(doc(learnerA, 'notesIndex', '7'), { notes: ['forged'] }))
+  })
+
+  await test('anonymous CANNOT read the notes list', async () => {
+    await assertFails(getDoc(doc(guest, 'notesIndex', '7')))
   })
 
   await test('anonymous CAN read the topic quiz index', async () => {

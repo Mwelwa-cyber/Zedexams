@@ -4035,6 +4035,16 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // ── notesIndex (perf: the titles of a grade's published notes) ─────
+    // notesIndex/{grade}, rebuilt by the notesIndexOnWrite trigger and an
+    // hourly cron (admin SDK). Titles, subjects, topics and terms only, never
+    // a note's text, so Home need not download every note. Read by whoever
+    // may read a published note (`lessons`); no client writes.
+    match /notesIndex/{grade} {
+      allow read: if isVerified();
+      allow create, update, delete: if false;
+    }
+
     // ── topicQuizIndex (topic quizzes) ─────────────────────────────────
     // topicQuizIndex/catalog and topicQuizIndex/{grade}_{subject}, rebuilt
     // nightly and on an admin's request by functions/topicQuiz (admin SDK).

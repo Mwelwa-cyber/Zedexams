@@ -50,9 +50,10 @@ import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { EmptyState, ErrorState, ProgressBar, SectionSkeleton } from '../components/LearnerPrimitives'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, deriveTopicTerms,
-  termNoteFor, topicOpenTarget,
+  termNoteFor, topicOpenTarget, isSlideLesson,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress, subjectRowMeta, TOPIC_PASS_MARK } from '../lib/subjectProgressCore'
+import { loadGradeMaterials } from '../lib/gradeMaterials'
 import { readJson, writeJson, preferredTermKey } from '../lib/learnerLocal'
 import { capture } from '../../../utils/analytics'
 import { useGoBack } from '../../../shared/hooks/useGoBack.js'
@@ -91,12 +92,7 @@ export default function LearnerSubjectPage() {
     const FAILED = Symbol('failed')
     const safe = (p) => p.catch(() => FAILED)
     Promise.all([
-      safe(getDocs(query(
-        collection(db, 'lessons'),
-        where('isPublished', '==', true),
-        where('grade', '==', grade),
-        fsLimit(300),
-      ))),
+      safe(loadGradeMaterials(grade)),
       safe(getQuizzes({ grade })),
       safe(getUserResults(uid, 50)),
       safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100)))),
@@ -107,14 +103,14 @@ export default function LearnerSubjectPage() {
         return
       }
       const ok = (v) => (v === FAILED ? null : v)
-      const materialsSnap = ok(rawMaterials)
+      const gradeMaterials = ok(rawMaterials)
       const quizzes = ok(rawQuizzes)
       const results = ok(rawResults)
       const npSnap = ok(rawNp)
       setState({
         loading: false,
         error: null,
-        materials: materialsSnap ? materialsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        materials: gradeMaterials ? gradeMaterials.materials : [],
         quizzes: quizzes || [],
         results: results || [],
         noteProgress: npSnap ? npSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
@@ -150,7 +146,7 @@ export default function LearnerSubjectPage() {
   const model = useMemo(() => {
     const { materials, quizzes, results, noteProgress } = state
     const subjectNotes = materials.filter((m) => m.noteFormat && subjectMatches(m.subject, subjectId, subjectLabel))
-    const subjectLessons = materials.filter((m) => !m.noteFormat && Array.isArray(m.slides) && m.slides.length > 0 && subjectMatches(m.subject, subjectId, subjectLabel))
+    const subjectLessons = materials.filter((m) => isSlideLesson(m) && subjectMatches(m.subject, subjectId, subjectLabel))
     const subjectQuizzes = quizzes.filter((q) => subjectMatches(q.subject, subjectId, subjectLabel))
     const termNotes = subjectNotes.filter((n) => {
       const t = normalizeTerm(n.term)

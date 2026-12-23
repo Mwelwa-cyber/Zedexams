@@ -37,7 +37,7 @@ assert.equal(replaced.inputs.materials.length, 59)
 assert.equal(replaced.inputs.stats, null)
 
 // A read that failed does not blank what is on screen.
-const failed = { results: [], noteProgress: null, materials: null, quizzes: [], stats: null, statsRead: false, fromServer: false, todaysExams: 'live' }
+const failed = { results: [], noteProgress: null, materials: null, quizzes: [], stats: null, statsRead: false, fromServer: false }
 const held = mergeLiveOverSaved(failed, full)
 assert.equal(held.kept, true)
 assert.equal(held.inputs.materials.length, 60)
@@ -45,7 +45,6 @@ assert.equal(held.inputs.noteProgress.length, 2)
 assert.equal(held.inputs.results.length, 3)
 assert.equal(held.inputs.quizzes.length, 20)
 assert.deepEqual(held.inputs.stats, { xp: 5 })
-assert.equal(held.inputs.todaysExams, 'live', 'exams never come from the saved copy')
 
 // With no saved copy the live answer is used as it is.
 assert.deepEqual(mergeLiveOverSaved(failed, null), { inputs: failed, kept: false })

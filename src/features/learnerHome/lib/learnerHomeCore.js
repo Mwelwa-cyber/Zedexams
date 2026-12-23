@@ -208,9 +208,14 @@ export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
  * firestore.js). Unknown shapes return true: refusing to resume a note we
  * merely failed to recognise would hide real work, whereas an empty note is
  * caught by its own format's field being blank.
+ *
+ * An entry from the grade's notes list carries no body, only the server's
+ * answer to this question (`hasContent`, functions/notesIndexHelpers.js, whose
+ * test holds the two to the same rules).
  */
 export function noteHasReadableContent(doc) {
   if (!doc || typeof doc !== 'object') return false
+  if (typeof doc.hasContent === 'boolean') return doc.hasContent
   // Visible text = a non-space character at the start or straight after a
   // tag's `>`; or an embedded figure. Tests only, never rewrites the string.
   const nonBlank = (v) => typeof v === 'string'
@@ -227,6 +232,13 @@ export function noteHasReadableContent(doc) {
       return Array.isArray(doc.slides) ? doc.slides.length > 0 : nonBlank(doc.content) || Boolean(doc.deck) || Array.isArray(doc.blocks)
     default: return true
   }
+}
+
+/** A slide lesson (not a reading note) with slides in it: a full document, or a
+ * notes-list entry, which counts the slides instead of holding them. */
+export function isSlideLesson(doc) {
+  if (!doc || doc.noteFormat) return false
+  return Array.isArray(doc.slides) ? doc.slides.length > 0 : Number(doc.slideCount) > 0
 }
 
 export function pickLearningResume(candidates, { grade, now } = {}) {

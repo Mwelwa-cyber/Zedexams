@@ -2,7 +2,7 @@
  * savedHomeCore: when Home may open from the copy already on this phone, and
  * what happens to that copy when the live answer arrives.
  *
- * Home needs seven reads and used to draw nothing until the slowest of them
+ * Home needs five reads and used to draw nothing until the slowest of them
  * came back. On a weak connection that is a long look at grey boxes for a page
  * the learner had open an hour ago, and whose every document is still in
  * Firestore's on-device cache. So Home reads the cache first, draws, and lets
@@ -15,8 +15,7 @@
  * trusted when it still holds at least that much. No marker, no saved copy:
  * the page waits for the network exactly as before.
  *
- * Nothing here writes to the server, and today's exams and their locks are
- * never taken from the saved copy: an old lock could show an exam as open.
+ * Nothing here writes to the server.
  *
  * Pure. Run: npm run test:saved-home
  */

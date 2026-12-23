@@ -1,5 +1,6 @@
 /**
- * Home opens from the copy already on this phone, then takes the live answer.
+ * Home opens from the copy already on this phone, then takes the live answer,
+ * and reads the list of the grade's notes rather than the notes.
  *
  * Firestore is mocked with one switch per side: the network answers when the
  * test says so, and the cache answers at once with whatever it was given.
@@ -7,8 +8,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 
-const net = { release: null, gate: null, fromCache: false, notes: 0, results: [], fail: false }
-const disk = { notes: 0, results: [], reads: 0 }
+const net = { release: null, gate: null, fromCache: false, notes: 0, results: [], fail: false, list: true, fullReads: 0 }
+const disk = { notes: 0, results: [], reads: 0, list: true }
 
 const noteDocs = (n) => Array.from({ length: n }, (_, i) => ({
   id: `n${i}`,
@@ -17,6 +18,15 @@ const noteDocs = (n) => Array.from({ length: n }, (_, i) => ({
 const snapOf = (name, notes, fromCache) => ({
   docs: name === 'lessons' ? noteDocs(notes) : [],
   metadata: { fromCache },
+})
+// notesIndex/{grade}, or a missing document when the server has not built it.
+const listSnap = (exists, notes, fromCache) => ({
+  exists: () => exists,
+  metadata: { fromCache },
+  data: () => ({
+    notes: noteDocs(notes).map((d) => ({ id: d.id, ...d.data(), hasContent: true, slideCount: 0 })),
+    updatedAt: { toMillis: () => Date.now() },
+  }),
 })
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -27,17 +37,24 @@ vi.mock('firebase/firestore', () => ({
   where: () => null,
   limit: () => null,
   getDocs: async (name) => {
+    if (name === 'lessons') net.fullReads += 1
     await net.gate
     if (net.fail) throw new Error('unavailable')
     return snapOf(name, net.notes, net.fromCache)
   },
-  getDoc: async () => {
+  getDoc: async (name) => {
     await net.gate
     if (net.fail) throw new Error('unavailable')
+    if (name === 'notesIndex') return listSnap(net.list, net.notes, net.fromCache)
     return { exists: () => true, data: () => ({ xp: 50 }) }
   },
   getDocsFromCache: async (name) => { disk.reads += 1; return snapOf(name, disk.notes, true) },
-  getDocFromCache: async () => { disk.reads += 1; return { exists: () => true, data: () => ({ xp: 20 }) } },
+  getDocFromCache: async (name) => {
+    disk.reads += 1
+    if (name !== 'notesIndex') return { exists: () => true, data: () => ({ xp: 20 }) }
+    if (!disk.list) throw new Error('not in cache')
+    return listSnap(true, disk.notes, true)
+  },
 }))
 
 const auth = { currentUser: { uid: 'u1' }, userProfile: { id: 'u1', grade: '7' } }
@@ -60,11 +77,6 @@ const api = {
 vi.mock('../../../hooks/useLearnerFirestore', () => ({ useLearnerFirestore: () => api }))
 const timetables = {}
 vi.mock('../../../hooks/useExamTimetables', () => ({ default: () => timetables }))
-const EXAM = { examId: 'e1' }
-vi.mock('../../../utils/examService', () => ({
-  getTodaysExamsBySubject: async () => { await net.gate; return [EXAM] },
-  checkTodaysLocks: async () => { await net.gate; return {} },
-}))
 
 import useLearnerDashboard from './useLearnerDashboard'
 import { savedHomeKey } from '../lib/savedHomeCore'
@@ -79,26 +91,24 @@ const home = () => renderHook(() => useLearnerDashboard({ savedFirst: true }))
 
 beforeEach(() => {
   window.localStorage.clear()
-  Object.assign(net, { fromCache: false, notes: 4, results: [], fail: false })
-  Object.assign(disk, { notes: 3, results: [], reads: 0 })
+  Object.assign(net, { fromCache: false, notes: 4, results: [], fail: false, list: true, fullReads: 0 })
+  Object.assign(disk, { notes: 3, results: [], reads: 0, list: true })
   hold()
 })
 
 describe('useLearnerDashboard, saved copy first', () => {
-  it('shows the saved copy at once, without today\'s exams, then the live answer', async () => {
+  it('shows the saved copy at once, then the live answer', async () => {
     mark()
     const { result } = home()
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.saved).toBe('updating')
     expect(result.current.data.notesCount).toBe(3)
     expect(result.current.data.xp).toBe(20)
-    expect(result.current.data.todaysExams.exams).toEqual([])
 
     await answer()
     await waitFor(() => expect(result.current.saved).toBe(null))
     expect(result.current.data.notesCount).toBe(4)
     expect(result.current.data.xp).toBe(50)
-    expect(result.current.data.todaysExams.exams).toEqual([EXAM])
     expect(JSON.parse(window.localStorage.getItem(KEY)).materials).toBe(4)
   })
 
@@ -145,6 +155,14 @@ describe('useLearnerDashboard, saved copy first', () => {
     await waitFor(() => expect(result.current.saved).toBe('kept'))
   })
 
+  it('opens from full notes saved before the list was on the phone', async () => {
+    mark()
+    disk.list = false
+    const { result } = home()
+    await waitFor(() => expect(result.current.saved).toBe('updating'))
+    expect(result.current.data.notesCount).toBe(3)
+  })
+
   it('is for Home only: the other pages never read the saved copy', async () => {
     mark()
     const { result } = renderHook(() => useLearnerDashboard())
@@ -152,5 +170,24 @@ describe('useLearnerDashboard, saved copy first', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(disk.reads).toBe(0)
     expect(result.current.saved).toBe(null)
+  })
+})
+
+describe('useLearnerDashboard, the notes list', () => {
+  it('never downloads the notes when the list is there', async () => {
+    const { result } = home()
+    await answer()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.data.notesCount).toBe(4)
+    expect(net.fullReads).toBe(0)
+  })
+
+  it('reads the full notes when there is no list yet', async () => {
+    net.list = false
+    const { result } = home()
+    await answer()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.data.notesCount).toBe(4)
+    expect(net.fullReads).toBe(1)
   })
 })

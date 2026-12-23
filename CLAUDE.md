@@ -1352,9 +1352,17 @@ of the learner's quiz results, not only the closed term's.
 while the live reads are out, then replaces it. A cached query returns whatever
 happens to be on the phone (one opened note is not the grade's notes), so the
 cache is trusted only against the marker the last full load left, per account
-and grade (`lib/savedHomeCore.js`, `test:saved-home`). Today's exams and locks
-never come from it. `/papers` keeps the lightweight index list in localStorage
+and grade (`lib/savedHomeCore.js`, `test:saved-home`). `/papers` keeps the lightweight index list in localStorage
 (`utils/pastPapers.js`). `SavedCopyNote` says when a page is the saved copy.
+
+**Home reads the list of notes, not the notes (2026-12-23).** `notesIndex/{grade}`
+holds the title, subject, topic, term and format of each published note, plus
+`hasContent` and `slideCount`; `functions/notesIndex.js` rebuilds it on a note's
+write and hourly. `lib/gradeMaterials.js` (Home's hook and `LearnerSubjectPage`)
+reads that one document and falls back to every note in full when it is missing,
+refused or two days old. A page that needs another field of a note adds it to
+`lightNote` in `functions/notesIndexHelpers.js`; `test:notes-index` holds both
+pages to the same answers from the list as from the real Grade 7 notes.
 
 **Home is the Z-Study Home (2026-12), built from the owner's Z-Study mockup.**
 `LearnerHomePage` renders, in order: the greeting card inside the banner

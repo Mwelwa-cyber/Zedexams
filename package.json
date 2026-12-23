@@ -784,6 +784,7 @@
     "test:studio-downloads": "node scripts/test-studio-downloads.test.js",
     "test:html-to-pdf-pagination": "node scripts/test-html-to-pdf-pagination.test.js",
     "test:past-papers-index": "node functions/pastPapersIndex.test.js",
+    "test:notes-index": "node functions/notesIndex.test.js",
     "test:past-paper-import": "node functions/teacherTools/pastPaperImport.test.js",
     "test:past-paper-import-lock": "node functions/teacherTools/pastPaperImportLock.test.js",
     "test:past-paper-reconcile": "node functions/teacherTools/pastPaperImportReconcile.test.js",

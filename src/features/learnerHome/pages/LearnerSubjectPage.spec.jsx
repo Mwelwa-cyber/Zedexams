@@ -36,6 +36,7 @@ vi.mock('../../../hooks/useLearnerFirestore', () => ({
 }))
 
 let mockMaterials = []
+let mockNotesList = null
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   query: vi.fn(),
@@ -46,7 +47,13 @@ vi.mock('firebase/firestore', () => ({
     return { docs: mockMaterials.map((m) => ({ id: m.id, data: () => m })) }
   }),
   doc: vi.fn(),
-  getDoc: vi.fn(async () => ({ exists: () => false })),
+  getDoc: vi.fn(async () => (mockNotesList
+    ? {
+        exists: () => true,
+        metadata: { fromCache: false },
+        data: () => ({ notes: mockNotesList, updatedAt: { toMillis: () => Date.now() } }),
+      }
+    : { exists: () => false })),
   setDoc: vi.fn(async () => {}),
 }))
 
@@ -72,6 +79,7 @@ beforeEach(() => {
   mockQuizzes = []
   mockResults = []
   mockMaterials = []
+  mockNotesList = null
   mockReadsFail = false
   window.localStorage.clear()
 })
@@ -155,6 +163,17 @@ describe('LearnerSubjectPage', () => {
     expect(row).toHaveAttribute('aria-label', expect.stringMatching(/^The Digestive System — Human Body/))
     fireEvent.click(row)
     await waitFor(() => expect(screen.getByText('NOTE n1')).toBeInTheDocument())
+  })
+
+  it('works from the notes list, without the notes themselves', async () => {
+    mockNotesList = [{
+      id: 'n9', noteFormat: 'study', hasContent: true, slideCount: 0, grade: '7',
+      subject: 'science', term: '1', topic: 'The Digestive System', title: 'The Digestive System',
+    }]
+    renderSubject('/subjects/science?term=1')
+    await waitFor(() => expect(screen.getByText('The Digestive System')).toBeInTheDocument())
+    fireEvent.click(screen.getByText('The Digestive System').closest('button'))
+    await waitFor(() => expect(screen.getByText('NOTE n9')).toBeInTheDocument())
   })
 
   it('has none of the retired per-topic actions (the mockup has no such buttons)', async () => {
