@@ -288,7 +288,7 @@
 .zph .zph-strip { flex: none; height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .zph .zph-strip-ask { display: flex; align-items: center; gap: 8px; }
 .zph .zph-strip .zph-big-say { width: 48px; height: 48px; margin-bottom: 3px; box-shadow: 0 3px 0 #e04f22, var(--lift); }
-.zph .zph-strip-where { width: 146px; margin-left: auto; display: flex; flex-direction: column; gap: 5px; text-align: center; white-space: nowrap; }
+.zph .zph-strip-where { width: 138px; margin-left: auto; display: flex; flex-direction: column; gap: 5px; text-align: center; white-space: nowrap; }
 .zph .zph-strip .zph-bars { flex: none; flex-wrap: nowrap; gap: 3px; }
 .zph .zph-strip .zph-bars span { flex: 1 1 0; height: 8px; }
 .zph .is-wide .zph-strip { gap: 20px; }
@@ -363,9 +363,11 @@
 .zph .is-wide .zph-ask { font-size: 22px; padding: 14px; }
 .zph .is-wide .zph-ask b { font-size: 60px; }
 /* What to tap stays the largest thing in the strip. */
-.zph .zph-strip .zph-ask { height: 48px; padding: 0 14px; border-radius: 24px; background: #fff; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.zph .zph-strip .zph-ask b { font-size: 36px; line-height: 44px; color: var(--read); }
+.zph .zph-strip .zph-ask { height: 48px; padding: 0 12px; border-radius: 24px; background: #fff; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.zph .zph-strip .zph-ask span { font-size: 14px; }
+.zph .zph-strip .zph-ask b { font-size: min(36px, calc(96px / var(--ems))); line-height: 44px; color: var(--read); }
 .zph .is-wide .zph-strip .zph-ask { height: 72px; padding: 0 26px; border-radius: 36px; font-size: 24px; gap: 14px; }
+.zph .is-wide .zph-strip .zph-ask span { font-size: 22px; }
 .zph .is-wide .zph-strip .zph-ask b { font-size: 54px; line-height: 66px; }
 .zph .has-rails .zph-rail .zph-bars { flex: none; gap: 4px; }
 .zph .zph-points { padding: 5px 8px; border-radius: 99px; background: #fff; box-shadow: var(--lift); display: flex; align-items: center; justify-content: center; gap: 8px; }

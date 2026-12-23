@@ -138,10 +138,10 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
         <button type="button" className="zph-round" aria-label={back} onClick={onLeave}><CloseIcon /></button>
         <div className="zph-strip-ask">
           <button type="button" className="zph-big-say" aria-label="Hear what to tap" onClick={hear}><SpeakerIcon size={28} /></button>
-          <p className="zph-ask">{askFor(turn)} <b className="zph-reading">{t}</b>{like && <span>as in {like}</span>}</p>
+          <p className="zph-ask">{askFor(turn)} <b className="zph-reading" style={{ '--ems': wideOf(t) }}>{t}</b>{like && <span>as in {like}</span>}</p>
         </div>
         <div className="zph-strip-where">
-          {voice.waiting ? <Note text="Sound to come. Say it!" /> : <span className="zph-where">{where}</span>}
+          {voice.waiting ? <Note text="Sound to come" /> : <span className="zph-where">{where}</span>}
           <div className="zph-bars" role="img" aria-label={`Turn ${state.at + 1} of ${state.turns.length}`}>
             {state.turns.map((_, i) => <span key={i} className={i < state.at ? 'is-done' : i === state.at ? 'is-now' : ''} />)}
           </div>
