@@ -6,7 +6,7 @@ export default function DoneStep({ line, items }) {
       <div>
         <h2>Well done!</h2>
         <p>{line}</p>
-        <div className={`zph-done-sounds ${items.length > 16 ? 'is-lots' : items.length > 8 ? 'is-many' : ''}`}>
+        <div className={`zph-done-sounds ${items.length > 16 ? 'is-lots' : items.length > 8 || items.join('').length > 22 ? 'is-many' : ''}`}>
           {items.map((s) => <span key={s} className="zph-reading">{s}</span>)}
         </div>
       </div>
