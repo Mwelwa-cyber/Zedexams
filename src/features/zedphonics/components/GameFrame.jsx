@@ -5,7 +5,7 @@ import Points from './Points'
 import { useStage } from './stageContext'
 
 /** Stars that fly out of what was right. */
-export const Stars = ({ more }) => <span className="zph-burst" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((k) => <i key={k} />)}{more && <b>+1</b>}</span>
+export const Stars = ({ more }) => <span className="zph-cheer" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((k) => <i key={k} />)}{more && <b>+1</b>}</span>
 
 /**
  * A game under its strip. The children who play cannot read yet: what to do is
