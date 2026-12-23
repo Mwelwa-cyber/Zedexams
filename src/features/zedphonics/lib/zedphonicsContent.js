@@ -853,7 +853,7 @@ const OTHERS = [
   { sound: 'ch-school', slot: soundSlot('k'), spellings: 'ch:school', list: 'e-ch-o s-ch-oo-l ch-e-m-i-st', make: 'school' },
   { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f ch-u-te m-a-ch-i-ne', make: 'chute' },
   // One part that says two sounds, as qu does.
-  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'p-e-n-gu-i-n l-a-n-gu-a-ge', make: 'penguin' },
+  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'gu-a-v-a p-e-n-gu-i-n', make: 'penguin' },
 ]
 
 const spelledLessons = (sounds) => Object.freeze(sounds.map(({ list, ...lesson }) => {
@@ -910,7 +910,7 @@ const SAID = {
   face: LONG_A, page: LONG_A, cage: LONG_A, station: LONG_A, nation: LONG_A,
   ghost: LONG_O, phone: LONG_O, lotion: LONG_O, potion: LONG_O,
   baby: { y: 'y-end' }, lady: { y: 'y-end' }, paper: { er: 'er-end' }, music: { s: 'z' }, pupil: { il: 'le' },
-  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, chute: { u: 'oo' }, language: { ge: 'g-soft' },
+  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, chute: { u: 'oo' }, guava: { a: 'ar' },
   ice: { i: 'ie' }, city: { y: 'y-end' }, monkey: { ey: 'y-end' }, pencil: { c: 'c-soft' },
 }
 
