@@ -89,6 +89,7 @@ export const SENTENCES = Object.freeze({
   ct: ['That is a fact.'],
   pt: ['The cat slept on my bed.'],
   xt: ['The shop is next to the bank.'],
+  nch: ['The man is on the bench.'],
   str: ['The string is long and strong.'],
   spl: ['The frog fell in with a splash.'],
   spr: ['I can sprint and jump.'],
@@ -120,12 +121,18 @@ export const SENTENCES = Object.freeze({
   oi: ['The boy has a toy.', 'She put the coin in the box.'],
   aw: ['The cat has a big paw.', 'I can draw a cow.'],
   'ea-short': ['The bread is on the shelf.', 'Put the hat on your head.'],
+  'u-put': ['Push the big red truck.', 'The bag is full.'],
+  'ew-new': ['I have a new hat.'],
+  'ui-fruit': ['The fruit is in the bag.', 'This soup is hot.'],
+  'ey-they': ['They have a great day.', 'I can see eight goats.'],
   // Stage 7: r sounds.
   ar: ['The car is at the farm.', 'I can see a star.'],
   or: ['I eat corn with a fork.', 'This fork is for you.'],
   oor: ['The cat is at the door.', 'We sat on the floor.'],
   er: ['The girl has a bird.', 'It is her turn.'],
   'er-end': ['My sister is at the river.'],
+  'ear-learn': ['We learn to read.', 'I heard a bird sing.'],
+  'or-doctor': ['The doctor has a tractor.'],
   // Stage 8: three letters, one sound.
   air: ['She sits on the chair.', 'The bear has brown hair.'],
   ear: ['Can you hear the deer?', 'The deer is near the tree.'],
@@ -134,6 +141,7 @@ export const SENTENCES = Object.freeze({
   ure: ['This milk is pure.'],
   dge: ['The frog is on the bridge.', 'The badge is blue.'],
   tch: ['Can he catch the frog?', 'The match was good.'],
+  'ere-there': ['There is a bear in the tree.', 'Where is their goat?'],
   // Stage 9: other spellings.
   kn: ['The gnat is on her knee.'],
   wr: ['We wrap the gift.'],
@@ -161,6 +169,16 @@ export const SENTENCES = Object.freeze({
   'ch-school': ['The school is on the hill.'],
   'ch-chef': ['The chef has a big hat.'],
   'u-penguin': ['The penguin can swim.'],
+  'al-walk': ['We walk to school.', 'I caught the ball.'],
+  'ou-young': ['The young boy has a kite.'],
+  'y-gym': ['We play in the gym.'],
+  'gh-laugh': ['The baby can laugh.', 'He has a bad cough.'],
+  'wh-who': ['Who has the ball?'],
+  'st-listen': ['We listen to the music.'],
+  ture: ['I can draw a picture.'],
+  'ti-ci': ['This is a special day.'],
+  sion: ['The television is on.'],
+  ssion: ['The man is on a mission.'],
 })
 
 /** "The" and "mat." as the words they are: the, mat. */

@@ -14,12 +14,12 @@ const PARTS = {
   1: ['s a t p i n c m', 'o d g k e r', 'h b u f l j', 'v w x y z qu:q'],
   2: ['mat cat pin dog red pen', 'sun hat bug van zip leg'],
   3: ['sh ch ck ng th th:th-voice wh', 'ss ff ll zz', 'bb dd gg mm nn pp rr tt'],
-  4: ['bl cl fl gl pl sl', 'br cr dr fr gr pr tr', 'sc sk sm sn sp st sw tw', 'nd nt ft mp nk', 'lt lp lf lk ld ct pt xt', 'str spl spr scr squ shr thr'],
+  4: ['bl cl fl gl pl sl', 'br cr dr fr gr pr tr', 'sc sk sm sn sp st sw tw', 'nd nt ft mp nk nch', 'lt lp lf lk ld ct pt xt', 'str spl spr scr squ shr thr'],
   5: ['e_e a_e i_e o_e u_e'],
-  6: ['e:e-he o:o-go i:i-find', 'ee ea:ee ie:ee ay ai:ay ie | oa oo oi aw', 'oa ow:oa oe:oa oo ue:oo ew:oo oo:oo-short | ai ie oi aw', 'ow ou:ow oi oy:oi aw au:aw ea:ea-short | ew'],
-  7: ['ar or er ur:er ir:er er:er-end', 'oor our:oor oar:oor | ar er ir'],
-  8: ['air igh ear dge tch', 'are:air ore eer:ear ure ear:air | igh tch dge'],
-  9: ['kn gn:kn wr mb gh gu:gh ph', 've tion le el:le-more al:le-more il:le-more | mb gh wr', 'ce:c-soft c:c-soft g:g-soft ge:g-soft ey:y-end y:y-fly y:y-end | tion ve', 'ough a:a-ball a:a-want o:o-mother or:or-worm ar:a-ball s:s-treasure | y ge le', 'a:a-baby u:u-music s:s-nose se:s-nose ze:s-nose se:se-horse ch:ch-school ch:ch-chef u:u-penguin | wr mb'],
+  6: ['e:e-he o:o-go i:i-find', 'ee ea:ee ie:ee ay ai:ay ie | oa oo oi aw', 'oa ow:oa oe:oa oo ue:oo ew:oo oo:oo-short | ai ie oi aw', 'ow ou:ow oi oy:oi aw au:aw ea:ea-short | ew', 'u:u-put ew:ew-new ui:ui-fruit ou:ui-fruit ey:ey-they ea:ey-they eigh:ey-they'],
+  7: ['ar or er ur:er ir:er er:er-end | oor our', 'oor our:oor oar:oor | ar er ir', 'ear:ear-learn or:or-doctor ar:or-doctor | oor our ir'],
+  8: ['air igh ear dge tch', 'are:air ore eer:ear ure ear:air | igh tch dge', 'ere:ere-there eir:ere-there | igh tch dge'],
+  9: ['kn gn:kn wr mb gh gu:gh ph', 've tion le el:le-more al:le-more il:le-more | mb gh wr', 'ce:c-soft c:c-soft g:g-soft ge:g-soft ey:y-end y:y-fly y:y-end | tion ve', 'ough a:a-ball a:a-want o:o-mother or:or-worm ar:a-ball s:s-treasure | y ge le', 'a:a-baby u:u-music s:s-nose se:s-nose ze:s-nose se:se-horse ch:ch-school ch:ch-chef u:u-penguin | wr mb', 'al:al-walk augh:al-walk ough:al-walk ou:ou-young y:y-gym gh:gh-laugh wh:wh-who st:st-listen sc:st-listen', 'ture ti:ti-ci ci:ti-ci sion sion:ssion ssion | kn wr ge ph'],
 }
 
 /** What a group wears on its button. */
@@ -38,6 +38,8 @@ const CLOSE = [
   [soundSlot('er'), soundSlot('er-end')],
   [soundSlot('air'), soundSlot('ear')],
   [soundSlot('zh'), soundSlot('j')],
+  [soundSlot('sion'), soundSlot('tion')],
+  [soundSlot('ture'), soundSlot('ure')],
 ]
 const alike = (a, b) => a === b || CLOSE.some((pair) => pair.includes(a) && pair.includes(b))
 

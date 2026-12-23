@@ -299,8 +299,24 @@ describe('a lesson', () => {
     expect(screen.getByRole('slider', { name: 'Slide slowly: river' }).getAttribute('aria-valuemax')).toBe('4')
     while (screen.queryByRole('button', { name: 'Next' })) next()
     expect(screen.getByText('You can read words with er')).toBeTruthy()
+    cleanup()
     // The last lesson of its stage.
+    open('/admin/zedphonics/lesson/or-doctor')
+    while (screen.queryByRole('button', { name: 'Next' })) next()
     expect(screen.queryByRole('button', { name: 'Next sound' })).toBeNull()
+  })
+
+  it('shows what changes the sound of c before its words', () => {
+    open('/admin/zedphonics/lesson/c-soft')
+    expect(screen.getByRole('heading', { name: 'Look at the next letter' })).toBeTruthy()
+    expect(document.querySelector('.zph-rule p').textContent).toBe('c says s when e, i or y comes next.')
+    press('Hear: Look at the letter that comes next. It changes the sound.')
+    press('Hear cat')
+    press('Hear city')
+    // Never a letter by its name.
+    expect(spoken).toEqual(['Look at the letter that comes next. It changes the sound.', 'cat', 'city'])
+    next()
+    expect(document.querySelector('.zph-rule')).toBeNull()
   })
 
   it('teaches three letters with one sound, after the vowel too', () => {
