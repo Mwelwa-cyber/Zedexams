@@ -3,13 +3,19 @@
  * the right letters, a right tap earns a point and nothing ever takes one away.
  * After two misses the birds slow down, the right ones glow, and the same sound
  * comes back in the next turn with fewer birds.
+ *
+ * A part begins with seven bars. A right tap leaves them, a wrong one takes one
+ * away, and three right ones in a row win one back. When they are gone the part
+ * starts again with all seven.
  */
 export const RIGHT = 3
+export const BARS = 7
+export const WIN = 3
 // Where the ones to find sit in the flock.
 const SEATS = [[0, 5, 7], [3, 1, 11], [6, 4, 2], [9, 8, 1], [3, 10, 2]]
 
-export const startPart = (part) => ({
-  turns: part.map((turn) => ({ ...turn, few: false })), at: 0, found: [], misses: 0, help: false, near: -1, points: 0,
+export const startPart = (part, round = 0) => ({
+  round, bars: BARS, row: 0, won: false, turns: part.map((turn) => ({ ...turn, few: false })), at: 0, found: [], misses: 0, help: false, near: -1, points: 0,
 })
 
 /** What each bird of the turn carries. */
@@ -25,15 +31,21 @@ export function flockOf({ turns, at }) {
 }
 
 export const turnDone = ({ found }) => found.length === RIGHT
+/** No bars left: the part has to start again. */
+export const barsGone = ({ bars }) => bars === 0
 
 /** A tap on bird i. The same state back means nothing happened. */
 export function tapBird(state, i) {
   const { turns, at, found, misses } = state
   const birds = flockOf(state)
-  if (turnDone(state) || found.includes(i) || birds[i] === undefined) return state
+  if (turnDone(state) || barsGone(state) || found.includes(i) || birds[i] === undefined) return state
   const turn = turns[at]
-  if (birds[i] === turn.t) return { ...state, found: [...found, i], points: state.points + 1, near: -1 }
-  const missed = { ...state, near: i, misses: misses + 1 }
+  if (birds[i] === turn.t) {
+    const row = state.row + 1
+    const won = row === WIN && state.bars < BARS
+    return { ...state, found: [...found, i], points: state.points + 1, near: -1, row: row === WIN ? 0 : row, won, bars: state.bars + (won ? 1 : 0) }
+  }
+  const missed = { ...state, near: i, misses: misses + 1, bars: state.bars - 1, row: 0, won: false }
   if (missed.misses !== 2) return missed
   return { ...missed, help: true, turns: turn.few ? turns : [...turns.slice(0, at + 1), { ...turn, few: true }, ...turns.slice(at + 1)] }
 }
