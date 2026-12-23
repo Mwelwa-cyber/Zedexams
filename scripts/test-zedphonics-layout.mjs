@@ -620,6 +620,9 @@ async function run(size, part, browser, base) {
   const page = await browser.newPage()
   page.on('pageerror', (err) => problems.push(`error on the page: ${err.message}`))
   await page.setViewport({ width: size.width, height: size.height, deviceScaleFactor: 1, isMobile: size.touch, hasTouch: size.touch })
+  // The lessons and the teacher's pages are laid out the same with motion turned off, and 21 windows that keep
+  // redrawing a nudging arrow take the runner past its time limit. The front page, the games and the stories keep theirs.
+  if (part !== 'screens') await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   // A machine with no mouse plugged in, like a CI runner, may say it has none: a computer always has one here.
   if (!size.touch) {
     await page.evaluateOnNewDocument(() => {
