@@ -682,7 +682,7 @@ async function run(size, part, browser, base) {
       }
       const after = soundAfter(lesson.sound)
       if (after) {
-        await press(lesson.family ? 'Next words' : lesson.team || lesson.magic || lesson.vowels ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
+        await press(lesson.family || lesson.grows ? 'Next words' : lesson.team || lesson.magic || lesson.vowels ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
         if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
       }
     }
