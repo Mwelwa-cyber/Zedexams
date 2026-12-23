@@ -160,8 +160,107 @@ function metaFromPlan(plan, opts = {}, fmt) {
   }
 }
 
+/** The same test the Word exporter and LessonPlanView use for a v2 (5E) plan. */
+const isV2Plan = (plan) =>
+  !!plan.lessonProgression || !!plan.lessonCompetencies || plan.schemaVersion === '2.0'
 
+/**
+ * The v2 (5E) middle of a saved plan: everything between the details table and
+ * the assessment. Section order and wording follow buildV2Body in
+ * lessonPlanToDocx.js, so the two downloads of one plan say the same thing.
+ */
+function v2BodyHtml(plan, { safe, list }) {
+  const lc = plan.lessonCompetencies || {}
+  const m = plan.methodology || {}
+  const le = plan.learningEnvironment || {}
+  const lp = plan.lessonProgression || {}
+
+  const lessonCompetencies = [
+    lc.competency1 && `Higher-order thinking — ${lc.competency1}`,
+    lc.competency2 && `Thinking process — ${lc.competency2}`,
+    lc.competency3 && `Tangible output — ${lc.competency3}`,
+  ].filter(Boolean)
+  const category = String(le.category || '')
+  const environment = [
+    category ? category.charAt(0).toUpperCase() + category.slice(1) : '',
+    le.specific,
+  ].filter(Boolean).join(' — ')
+
+  // A <table>, not the v1 phase grid: the download rasteriser lays tables out
+  // dependably and CSS grid unreliably.
+  const phase = (label, block) => {
+    const p = block || {}
+    return `
+      <div class="phase">
+        <h4>${safe(label)}${p.durationMinutes ? ` <span class="mins">· ${safe(p.durationMinutes)} min</span>` : ''}</h4>
+        <table class="phase-table"><tbody>
+          <tr><th>Teacher activities</th><th>Learner activities</th></tr>
+          <tr><td>${list(p.teacherActivities)}</td><td>${list(p.learnerActivities)}</td></tr>
+          ${p.assessmentCriteria?.length ? `<tr><td colspan="2"><p class="sub">Assessment criteria</p>${list(p.assessmentCriteria)}</td></tr>` : ''}
+        </tbody></table>
+      </div>
+    `
+  }
+
+  return `
+  ${plan.lessonDiagram?.url ? `<h2>Teaching Illustration</h2>${diagramFigureHtml(plan, safe)}` : ''}
+
+  ${plan.lessonGoal ? `<h2>Lesson Goal (SMART)</h2><p>${safe(plan.lessonGoal)}</p>` : ''}
+
+  <h2>Competences</h2>
+  ${plan.broadCompetences?.length ? `<h3>Broad Competences</h3>${list(plan.broadCompetences)}` : ''}
+  ${plan.expectedTargetCompetence ? `<h3>Expected Target Competence</h3><p>${safe(plan.expectedTargetCompetence)}</p>` : ''}
+  ${lessonCompetencies.length ? `<h3>Lesson Competencies</h3><ol>${lessonCompetencies.map((c) => `<li>${safe(c)}</li>`).join('')}</ol>` : ''}
+
+  ${m.approach || m.strategies?.length ? `
+    <h2>Methodology and Strategies</h2>
+    ${m.approach ? `<p><strong>Approach:</strong> ${safe(m.approach)}</p>` : ''}
+    ${m.strategies?.length ? `<h3>Strategies</h3>${list(m.strategies)}` : ''}
+  ` : ''}
+
+  ${environment || le.rationale ? `
+    <h2>Learning Environment</h2>
+    ${environment ? `<p><strong>${safe(environment)}</strong></p>` : ''}
+    ${le.rationale ? `<p>${safe(le.rationale)}</p>` : ''}
+  ` : ''}
+
+  ${plan.teachingLearningMaterials?.length ? `<h2>Teaching / Learning Materials</h2>${list(plan.teachingLearningMaterials)}` : ''}
+  ${plan.prerequisiteKnowledge?.length ? `<h2>Prior Knowledge</h2>${list(plan.prerequisiteKnowledge)}` : ''}
+  ${plan.interdisciplinaryConnections?.length ? `
+    <h2>Interdisciplinary Connections</h2>
+    <table><tbody>
+      <tr><th>Subject</th><th>How the concept connects</th></tr>
+      ${plan.interdisciplinaryConnections.map((c) => `<tr><td>${safe(c.subject)}</td><td>${safe(c.connection)}</td></tr>`).join('')}
+    </tbody></table>
+  ` : ''}
+
+  <h2>Lesson Progression (5E)</h2>
+  ${phase('1. Engagement — Introduction', lp.engagement)}
+  ${phase('2. Exploration — Development', lp.exploration)}
+  ${phase('3. Explanation — Conceptualization', lp.explanation)}
+  ${phase('4. Synthesis — Continuity & Extension', lp.synthesis)}
+  ${phase('5. Evaluation & Reflection — Conclusion', lp.evaluation)}
+  `
+}
+
+/** v2's closing sections: competence continuity, then the references. */
+function v2ClosingHtml(plan, { list, references }) {
+  const cc = plan.competenceContinuity || {}
+  const parts = [
+    ['Long-term projects', cc.longTermProjects],
+    ['Homework extensions', cc.homeworkExtensions],
+    ['Upcoming connections', cc.upcomingConnections],
+    ['Teacher actions', cc.teacherActions],
+  ].filter(([, items]) => items?.length)
+  return `
+  ${parts.length ? `<h2>Competence Continuity and Strategy</h2>${parts.map(([k, items]) => `<h3>${k}</h3>${list(items)}`).join('')}` : ''}
+  ${plan.references?.length ? `<h2>References</h2>${references}` : ''}
+  `
+}
+
+/** Saved plans from before v3: the v1 template and the v2 (5E) one. */
 function buildPrintableHtmlLegacy(plan, title) {
+  const isV2 = isV2Plan(plan)
   const header = plan.header || {}
   const safe = (v) => (v == null ? '' : escapeHtml(String(v)))
 
@@ -208,7 +307,8 @@ function buildPrintableHtmlLegacy(plan, title) {
 
   const development = (plan.lessonDevelopment?.development || [])
     .map(step => phase(
-      `Development — Step ${safe(step.stepNumber)}: ${safe(step.title)}`,
+      // Raw on purpose: phase() escapes the label.
+      `Development — Step ${step.stepNumber ?? ''}: ${step.title ?? ''}`,
       step,
     ))
     .join('')
@@ -219,6 +319,43 @@ function buildPrintableHtmlLegacy(plan, title) {
         return `<li>${label}</li>`
       }).join('')}</ul>`
     : '<p class="muted">—</p>'
+
+  const v1Body = isV2 ? '' : `
+  ${plan.specificOutcomes?.length ? `<h2>Specific Outcomes</h2>${orderedList(plan.specificOutcomes)}` : ''}
+
+  <div class="columns">
+    <div>
+      <h3>Key Competencies</h3>
+      ${list(plan.keyCompetencies)}
+    </div>
+    <div>
+      <h3>Values</h3>
+      ${list(plan.values)}
+    </div>
+    <div>
+      <h3>Prerequisite Knowledge</h3>
+      ${list(plan.prerequisiteKnowledge)}
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3>Teaching / Learning Materials</h3>
+      ${list(plan.teachingLearningMaterials)}
+    </div>
+    <div>
+      <h3>References</h3>
+      ${references}
+    </div>
+  </div>
+
+  ${plan.lessonDiagram?.url ? `<h2>Teaching Illustration</h2>${diagramFigureHtml(plan, safe)}` : ''}
+
+  <h2>Lesson Development</h2>
+  ${phase('Introduction', plan.lessonDevelopment?.introduction)}
+  ${development}
+  ${phase('Conclusion', plan.lessonDevelopment?.conclusion)}
+  `
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -245,6 +382,7 @@ function buildPrintableHtmlLegacy(plan, title) {
   .columns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .phase{margin-bottom:14px;page-break-inside:avoid}
+  .phase-table th{width:50%}
   .phase-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .masthead{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;border-bottom:2px solid ${BRAND_PRIMARY};padding-bottom:10px}
   .brand{font-size:16pt;font-weight:800;color:${BRAND_PRIMARY}}
@@ -280,40 +418,7 @@ function buildPrintableHtmlLegacy(plan, title) {
     </tbody>
   </table>
 
-  ${plan.specificOutcomes?.length ? `<h2>Specific Outcomes</h2>${orderedList(plan.specificOutcomes)}` : ''}
-
-  <div class="columns">
-    <div>
-      <h3>Key Competencies</h3>
-      ${list(plan.keyCompetencies)}
-    </div>
-    <div>
-      <h3>Values</h3>
-      ${list(plan.values)}
-    </div>
-    <div>
-      <h3>Prerequisite Knowledge</h3>
-      ${list(plan.prerequisiteKnowledge)}
-    </div>
-  </div>
-
-  <div class="two-col">
-    <div>
-      <h3>Teaching / Learning Materials</h3>
-      ${list(plan.teachingLearningMaterials)}
-    </div>
-    <div>
-      <h3>References</h3>
-      ${references}
-    </div>
-  </div>
-
-  ${plan.lessonDiagram?.url ? `<h2>Teaching Illustration</h2>${diagramFigureHtml(plan, safe)}` : ''}
-
-  <h2>Lesson Development</h2>
-  ${phase('Introduction', plan.lessonDevelopment?.introduction)}
-  ${development}
-  ${phase('Conclusion', plan.lessonDevelopment?.conclusion)}
+  ${isV2 ? v2BodyHtml(plan, { safe, list }) : v1Body}
 
   <div class="two-col">
     <div>
@@ -340,6 +445,8 @@ function buildPrintableHtmlLegacy(plan, title) {
     <p>${safe(plan.homework.description)}</p>
     ${plan.homework.estimatedMinutes ? `<p class="muted">Estimated time: ${safe(plan.homework.estimatedMinutes)} minutes</p>` : ''}
   ` : ''}
+
+  ${isV2 ? v2ClosingHtml(plan, { list, references }) : ''}
 
   <h2>Teacher's Reflection</h2>
   <p class="reflection">— What went well? What will you improve next time? Which pupils need follow-up?</p>

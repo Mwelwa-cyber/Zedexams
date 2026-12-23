@@ -813,6 +813,25 @@ test('an impossible latitude or longitude is refused', () => {
   assert.match(issues('earthgeometry', { points: 'somewhere hot' })[0].message, /is not a point/)
 })
 
+test('every named point is marked, wherever on the globe the points are', () => {
+  for (const points of [
+    'P:60S,20E;Q:60S,140E', // southern points far apart
+    'P:60S,0E;Q:60S,180E', // opposite meridians
+    'P:0N,170E;Q:0N,170W', // either side of the 180 degree line
+    'P:75S,20E;Q:10N,20E',
+    'P:30N,20E;Q:30S,160W', // the two ends of a diameter
+    'P:90N,0E;Q:90S,0E',
+  ]) {
+    assert.deepEqual(issues('earthgeometry', { points }), [], points)
+    const parsed = draw('earthgeometry', { points })
+    for (const name of ['P', 'Q']) placeAt(parsed, name)
+  }
+})
+
+test('points that no view of the globe can show together are refused', () => {
+  assert.match(issues('earthgeometry', { points: 'A:0,0;B:0,120E;C:0,120W' })[0].message, /round the back of the globe/)
+})
+
 /* ── three-set Venn ──────────────────────────────────────────────────────── */
 
 console.log('\nthree-set Venn')

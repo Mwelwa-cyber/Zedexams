@@ -3,7 +3,7 @@
  *
  * Consumes the rendering-agnostic model from renderModel.js and produces a Node
  * Buffer via docx's Packer. Images (question diagrams) are passed in already
- * fetched as { url -> { buffer, width, height } } so this stays synchronous and
+ * fetched as { url -> { buffer } } so this stays synchronous and
  * unit-testable; a missing image renders a visible "[Figure could not be
  * loaded]" placeholder rather than a silent gap.
  *
@@ -16,6 +16,7 @@ const {
 } = require("docx");
 const {sanitizeXmlText} = require("../teacherTools/xmlText");
 const {buildServerPaperModel} = require("./renderModel");
+const {imagePixelSize, fitImage} = require("./imageSize");
 
 const S = (t) => sanitizeXmlText(String(t == null ? "" : t));
 
@@ -67,12 +68,18 @@ function detectDocxImageType(buf) {
   return null;
 }
 
+/** Runs for text that may hold line breaks (a bare "\n" in a run is a space). */
+function lineRuns(text, opts) {
+  return String(text || "").split("\n").map((line, i) => new TextRun({
+    ...opts, text: S(line), ...(i ? {break: 1} : {}),
+  }));
+}
+
 function imageParagraph(ref, images) {
   const img = ref && images && images[ref.url];
   const type = img && img.buffer ? detectDocxImageType(img.buffer) : null;
   if (type && img.buffer.length) {
-    const w = Math.min(360, img.width || 360);
-    const h = Math.min(360, img.height || Math.round(w * 0.66));
+    const {width: w, height: h} = fitImage(imagePixelSize(img.buffer), 360);
     try {
       return new Paragraph({
         alignment: AlignmentType.CENTER, spacing: {before: 60, after: 60},
@@ -126,7 +133,7 @@ function renderQuestion(b, images) {
   const out = [];
   const stemRuns = [
     new TextRun({text: `${b.n}. `, bold: true, size: 22}),
-    new TextRun({text: S(b.text), size: 22}),
+    ...lineRuns(b.text, {size: 22}),
   ];
   if (b.marks) stemRuns.push(new TextRun({text: `   [${b.marks}]`, bold: true, size: 20, color: "555555"}));
   out.push(new Paragraph({spacing: {before: 120, after: 60}, children: stemRuns}));

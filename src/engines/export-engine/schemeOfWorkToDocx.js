@@ -130,7 +130,11 @@ function headerLabel(txt, widthPct) {
 }
 
 function cell(content, widthPct) {
-  const paras = Array.isArray(content) ? content : [para(text(content, { size: 18 }))]
+  // Accepts an array of Paragraphs, a single Paragraph, or a plain string. A
+  // single Paragraph used to print as "[object Object]".
+  const paras = Array.isArray(content) ? content
+    : content instanceof Paragraph ? [content]
+    : [para(text(content, { size: 18 }))]
   return new TableCell({
     children: paras,
     width: { size: widthPct, type: WidthType.PERCENTAGE },

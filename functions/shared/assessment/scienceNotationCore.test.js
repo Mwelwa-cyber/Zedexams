@@ -117,6 +117,12 @@ check('unit exponents become superscripts', () => {
   assert.equal(repair('Area 5 km2'), 'Area 5 km<sup>2</sup>')
 })
 
+check('N2 on its own is nitrogen gas, never newtons squared', () => {
+  assert.equal(repair('Air is made up mostly of N2 gas.'), 'Air is made up mostly of N2 gas.')
+  assert.equal(repair('N2 reacts with H2 to form NH3.').includes('N<sub>2</sub>'), true)
+  assert.equal(repair('Pressure 5 N/m2'), 'Pressure 5 N/m<sup>2</sup>')
+})
+
 check('a written-out degree becomes the sign', () => {
   assert.equal(repair('Heat to 30 deg C'), 'Heat to 30 °C')
   assert.equal(repair('Boils at 100 degrees C'), 'Boils at 100 °C')

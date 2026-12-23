@@ -133,10 +133,15 @@ export function buildHomeworkDocument(hw, opts = {}) {
       // A [[vmath]] or multi-line answer lives in extraParagraphs.
       children.push(...hwAnswer.extraParagraphs)
       if (q.workingNotes) {
-        children.push(new Paragraph({
-          children: [...markupFieldToDocx(q.workingNotes, { italics: true, size: 18 }).runs],
-          indent: { left: 360 }, spacing: { after: 60 },
-        }))
+        const notes = markupFieldToDocx(q.workingNotes, { italics: true, size: 18 })
+        // Notes that are only a column sum have no first line — no blank row.
+        if (notes.runs.length) {
+          children.push(new Paragraph({
+            children: notes.runs,
+            indent: { left: 360 }, spacing: { after: 60 },
+          }))
+        }
+        children.push(...notes.extraParagraphs)
       }
     })
     if (hw.answerKey?.markingNotes) {

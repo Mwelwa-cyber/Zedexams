@@ -109,9 +109,16 @@ const empties = validateChoices({ options: ['Heart', '', 'Liver', 'Kidney'], cor
 assert.ok(codes(empties).includes(CHOICE_ISSUES.EMPTY_CHOICE))
 assert.match(empties[0].message, /choice B is empty/)
 
-const dupes = validateChoices({ options: ['Heart', 'Lung', 'heart', 'Kidney'], correctAnswer: 0, type: 'mcq' }, 4, { number: 4 })
+const dupes = validateChoices({ options: ['Heart', 'Lung', ' Heart ', 'Kidney'], correctAnswer: 0, type: 'mcq' }, 4, { number: 4 })
 assert.ok(codes(dupes).includes(CHOICE_ISSUES.DUPLICATE_CHOICE))
 assert.match(dupes.find((i) => i.code === CHOICE_ISSUES.DUPLICATE_CHOICE).message, /choices A and C are identical/)
+
+// Capital letters and full stops are what a punctuation question tests, so those
+// choices are different. The teacher is told, and the paper still exports.
+for (const [a, b] of [['Where are you going?', 'where are you going?'], ['Mary lives in Lusaka.', 'Mary lives in Lusaka']]) {
+  const issues = validateChoices({ options: [a, b, 'x', 'y'], correctAnswer: 0, type: 'mcq' }, 4, { number: 4 })
+  assert.deepEqual(issues.map((i) => [i.code, i.severity]), [[CHOICE_ISSUES.SIMILAR_CHOICE, 'warning']])
+}
 
 const equiv = validateChoices({ options: ['1/2', '1/3', '0.5', '3/4'], correctAnswer: 0, type: 'mcq' }, 4, { number: 5 })
 assert.ok(codes(equiv).includes(CHOICE_ISSUES.EQUIVALENT_CHOICE))

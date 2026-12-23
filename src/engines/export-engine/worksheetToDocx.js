@@ -175,13 +175,15 @@ function renderQuestion(q, {includeAnswer}) {
   if (q.type === 'multiple_choice' || q.type === 'true_false') {
     const letters = ['A', 'B', 'C', 'D', 'E']
     ;(q.options || []).forEach((opt, i) => {
+      const option = markupFieldToDocx(opt, { size: 20 })
       blocks.push(new Paragraph({
         children: [
           text(`   ${letters[i] || '•'}. `, { bold: true, size: 20 }),
-          ...markupFieldToDocx(opt, { size: 20 }).runs,
+          ...option.runs,
         ],
         spacing: { after: 40 },
       }))
+      blocks.push(...option.extraParagraphs)
     })
   } else if (!includeAnswer) {
     // Pupil copy: leave working room. The answer key skips this to stay compact.
@@ -201,13 +203,15 @@ function renderQuestion(q, {includeAnswer}) {
     // whole calculation from the key.
     blocks.push(...answer.extraParagraphs)
     if (q.workingNotes) {
+      const notes = markupFieldToDocx(q.workingNotes, { size: 18, color: '6b7280', italics: true })
       blocks.push(new Paragraph({
         children: [
           text('   Notes: ', { bold: true, size: 18, color: '6b7280' }),
-          ...markupFieldToDocx(q.workingNotes, { size: 18, color: '6b7280', italics: true }).runs,
+          ...notes.runs,
         ],
         spacing: { after: 80 },
       }))
+      blocks.push(...notes.extraParagraphs)
     }
   }
 
@@ -255,20 +259,31 @@ function gridSectionBlocks(section, {includeAnswer}) {
       const q = slice[c]
       // Drill items are the acid test: twelve structured fractions in a
       // 4-column grid. The markup runs keep each item inline in its cell.
+      // A column sum or a later line comes back in extraParagraphs; it goes
+      // under the item's first line, with the answer blank after it.
+      const prompt = q ? markupFieldToDocx(q.prompt, { size: 22 }) : null
+      const blank = text(' ______', { size: 22 })
+      const hasExtra = Boolean(prompt?.extraParagraphs.length)
       const runs = q ? [
         text(`${q.number}. `, { bold: true, size: 22 }),
-        ...markupFieldToDocx(q.prompt, { size: 22 }).runs,
-        text(' ______', { size: 22 }),
+        ...prompt.runs,
+        ...(hasExtra ? [] : [blank]),
       ] : [text(' ', { size: 22 })]
       const children = [new Paragraph({ children: runs, spacing: { after: 40 } })]
+      if (hasExtra) {
+        children.push(...prompt.extraParagraphs)
+        children.push(new Paragraph({ children: [blank], spacing: { after: 40 } }))
+      }
       if (includeAnswer && q && q.answer) {
+        const answer = markupFieldToDocx(q.answer, { size: 18, color: '059669' })
         children.push(new Paragraph({
           children: [
             text('✓ ', { size: 18, color: '059669' }),
-            ...markupFieldToDocx(q.answer, { size: 18, color: '059669' }).runs,
+            ...answer.runs,
           ],
           spacing: { after: 80 },
         }))
+        children.push(...answer.extraParagraphs)
       }
       cells.push(new TableCell({
         children,

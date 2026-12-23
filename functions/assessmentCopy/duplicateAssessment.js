@@ -51,9 +51,10 @@ function isNotFound(err) {
  * Copy the blobs (to `destinationFor(index, srcPath)`, or the paper-copy
  * folder by default — the question bank reuses this). Returns { map: Map<oldUrl,newUrl>, written: [paths] }.
  * A source object that no longer exists keeps its old URL: there is nothing
- * to share, and nothing a trigger could delete out from under the copy.
+ * to share, and nothing a trigger could delete out from under the copy. So
+ * does one `ownerUid` may not have copied (core.mayCopyObject).
  */
-async function copyBlobs({bucket, uid, newId, plan, newToken, destinationFor}) {
+async function copyBlobs({bucket, uid, newId, plan, newToken, destinationFor, ownerUid = uid}) {
   const dest = destinationFor || ((i, path) => core.destinationPath(uid, newId, i, path));
   const map = new Map();
   const written = [];
@@ -66,6 +67,10 @@ async function copyBlobs({bucket, uid, newId, plan, newToken, destinationFor}) {
       } catch (err) {
         if (isNotFound(err)) return;
         throw err;
+      }
+      if (!core.mayCopyObject({url, path, meta, ownerUid})) {
+        console.warn(JSON.stringify({evt: "imageCopy.refused", ownerUid: ownerUid || null, path}));
+        return;
       }
       const target = dest(i + 1, path);
       const token = newToken();

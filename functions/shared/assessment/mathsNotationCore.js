@@ -155,10 +155,13 @@ const VMATH_OPEN_RE = /\[\[\s*vmath\b/gi
  */
 const ASCII_COLUMN_RE = /^[ \t]*[-+×÷*x]?[ \t]*\d[\d ,]*[ \t]*$\n^[ \t]*[-+×÷*x]?[ \t]*\d[\d ,]*[ \t]*$\n^[ \t]*[-_=]{3,}[ \t]*$/m
 
-/** Spans of a string that are already inside `$…$` and so out of scope. */
+/**
+ * Spans of a string that are already delimited maths and so out of scope:
+ * `$…$`, and the `\(…\)` / `\[…\]` forms the converter also accepts.
+ */
 function dollarSpans(text) {
   const spans = []
-  const re = /\$[^$\n]+\$/g
+  const re = /\$[^$\n]+\$|\\\([^\n]+?\\\)|\\\[[^\n]+?\\\]/g
   let m
   while ((m = re.exec(text)) !== null) spans.push([m.index, m.index + m[0].length])
   return spans
@@ -166,6 +169,96 @@ function dollarSpans(text) {
 
 function inSpans(index, spans) {
   return spans.some(([start, end]) => index >= start && index < end)
+}
+
+/** The only `\frac` the contract allows bare: whole numbers over whole numbers. */
+const PLAIN_FRAC_RE = /\\frac\{\d+\}\{\d+\}(?![\^_])/y
+
+/** `30^{\circ}`, `30^\circ`, `x^{\frac{1}{2}}`: a power whose exponent holds a command. */
+const LATEX_POWER_RE = /(?<![\w^\\])[A-Za-z0-9)\]]+\^(?=\\[a-zA-Z]|\{[^{}\n]*\\[a-zA-Z])/y
+
+/** End index of the `{…}` group opening at `start`, or -1 when it never closes. */
+function braceGroupEnd(s, start) {
+  let depth = 0
+  for (let i = start; i < s.length && s[i] !== '\n'; i += 1) {
+    if (s[i] === '\\') { i += 1; continue }
+    if (s[i] === '{') depth += 1
+    else if (s[i] === '}') {
+      depth -= 1
+      if (depth === 0) return i + 1
+    }
+  }
+  return -1
+}
+
+const TWO_ARGUMENT_COMMANDS = new Set(['frac', 'dfrac', 'tfrac', 'cfrac', 'binom'])
+
+/**
+ * End index of the whole LaTeX expression starting at the command at `start`:
+ * its brace-balanced arguments, nested ones included, and any power or
+ * subscript on it. Returns -1 when an argument it needs is missing or never
+ * closes — wrapping half an expression is what breaks the paper.
+ */
+function latexExpressionEnd(s, start) {
+  const command = /\\([a-zA-Z]+)/y
+  command.lastIndex = start
+  const m = command.exec(s)
+  if (!m) return -1
+  const name = m[1]
+  let end = command.lastIndex
+
+  if (name === 'left') {
+    const re = /\\(left|right)\b\s*(?:\\[{}|]|\\[a-zA-Z]+|[^\s\\])/g
+    re.lastIndex = start
+    let depth = 0
+    let hit
+    while ((hit = re.exec(s)) !== null) {
+      depth += hit[1] === 'left' ? 1 : -1
+      if (depth === 0) break
+    }
+    if (!hit) return -1
+    end = re.lastIndex
+  } else {
+    if (name === 'sqrt' && s[end] === '[') {
+      const close = s.indexOf(']', end)
+      if (close < 0) return -1
+      end = close + 1
+    }
+    const wanted = TWO_ARGUMENT_COMMANDS.has(name) ? 2 : 1
+    for (let i = 0; i < wanted; i += 1) {
+      if (s[end] !== '{') {
+        if (wanted === 2) return -1
+        break
+      }
+      end = braceGroupEnd(s, end)
+      if (end < 0) return -1
+    }
+  }
+
+  // `\pi^2`, `\sqrt{2}^{3}`, `\theta_1`
+  for (;;) {
+    const script = /[\^_](?:\{|-?\d+|[a-zA-Z])/y
+    script.lastIndex = end
+    const hit = script.exec(s)
+    if (!hit) return end
+    end = hit[0].endsWith('{') ? braceGroupEnd(s, script.lastIndex - 1) : script.lastIndex
+    if (end < 0) return -1
+  }
+}
+
+/**
+ * The LATEX_POWER_RE expression starting at `start`, exponent always braced, or
+ * null. The base goes in with its exponent, or `30^{\circ}` is split in two.
+ */
+function latexPowerAt(s, start) {
+  LATEX_POWER_RE.lastIndex = start
+  if (!LATEX_POWER_RE.test(s)) return null
+  const at = LATEX_POWER_RE.lastIndex
+  const braced = s[at] === '{'
+  const end = braced ? braceGroupEnd(s, at) : latexExpressionEnd(s, at)
+  if (end < 0) return null
+  const exponent = braced ? s.slice(at + 1, end - 1) : s.slice(at, end)
+  return { end, latex: `${s.slice(start, at)}{${exponent}}` }
 }
 
 /**
@@ -231,7 +324,23 @@ export function detectNotationViolations(text) {
 
   UNWRAPPED_LATEX_RE.lastIndex = 0
   while ((m = UNWRAPPED_LATEX_RE.exec(s)) !== null) {
-    if (!inSpans(m.index, spans)) push('LATEX_UNWRAPPED', m[0], true)
+    if (!inSpans(m.index, spans)) {
+      push('LATEX_UNWRAPPED', m[0], latexExpressionEnd(s, m.index) > 0)
+    }
+  }
+
+  // A bare `\frac` is only legal around whole numbers — the converter reads
+  // nothing else, so `\frac{x}{4}` without dollars prints as its own source.
+  const fracRe = /\\frac(?![a-zA-Z])/g
+  while ((m = fracRe.exec(s)) !== null) {
+    PLAIN_FRAC_RE.lastIndex = m.index
+    if (inSpans(m.index, spans) || PLAIN_FRAC_RE.test(s)) continue
+    push('LATEX_UNWRAPPED', s.slice(m.index, m.index + 40), latexExpressionEnd(s, m.index) > 0)
+  }
+
+  // `x^{\frac{1}{2}}`: the fraction is legal on its own, but not as a power.
+  for (const hit of s.matchAll(/\^(?:\\frac|\{[^{}\n]*\\frac)/g)) {
+    if (!inSpans(hit.index, spans)) push('LATEX_UNWRAPPED', s.slice(hit.index, hit.index + 40), true)
   }
 
   // A [[vmath opener with no well-formed token at the same place.
@@ -258,6 +367,57 @@ export function detectNotationViolations(text) {
  * 4. Repair — mechanical only
  * ------------------------------------------------------------------ */
 
+/** Inside `$…$` only `^{…}` raises more than one character: `x^12` → `x^{12}`. */
+function braceExponents(latex) {
+  return latex.replace(/\^(-?\d+)/g, '^{$1}')
+}
+
+/**
+ * Wrap every bare LaTeX expression ONCE, whole, in dollars. Its arguments may
+ * hold powers, roots or fractions of their own, so this runs before the passes
+ * that would otherwise wrap those pieces separately and split the expression.
+ */
+function wrapBareLatex(text) {
+  const spans = dollarSpans(text)
+  let out = ''
+  let count = 0
+  let i = 0
+  while (i < text.length) {
+    const power = inSpans(i, spans) ? null : latexPowerAt(text, i)
+    if (power && !power.latex.includes('$')) {
+      out += `$${braceExponents(power.latex)}$`
+      count += 1
+      i = power.end
+      continue
+    }
+    if (text[i] !== '\\' || !/[a-zA-Z]/.test(text[i + 1] || '') || inSpans(i, spans)) {
+      out += text[i]
+      i += 1
+      continue
+    }
+    PLAIN_FRAC_RE.lastIndex = i
+    const plain = PLAIN_FRAC_RE.exec(text)
+    if (plain) {
+      out += plain[0]
+      i += plain[0].length
+      continue
+    }
+    const end = latexExpressionEnd(text, i)
+    const latex = end > 0 ? text.slice(i, end) : ''
+    // A lone letter command (`\n`-style debris) is not maths, and an
+    // expression that already holds a dollar cannot be wrapped again.
+    if (!latex || latex.includes('$') || !/^\\[a-zA-Z]{2,}/.test(latex)) {
+      out += text[i]
+      i += 1
+      continue
+    }
+    out += `$${braceExponents(latex)}$`
+    count += 1
+    i = end
+  }
+  return { text: out, count }
+}
+
 /**
  * Rewrite the violations that have exactly one reading into contract markup.
  *
@@ -265,9 +425,9 @@ export function detectNotationViolations(text) {
  * this refused to touch, which is what decides whether a corrective model call
  * is worth making.
  *
- * Order matters: mixed numbers before bare fractions (so `2 3/7` is not read as
- * a whole number beside a separate fraction), and both before the LaTeX
- * wrapper (so a `\frac` this pass emits is not then re-wrapped in dollars).
+ * Order matters: whole LaTeX expressions first (so a power inside `\sqrt{…}`
+ * is not wrapped on its own), then mixed numbers before bare fractions (so
+ * `2 3/7` is not read as a whole number beside a separate fraction).
  */
 export function repairNotation(text) {
   let s = String(text ?? '')
@@ -276,20 +436,23 @@ export function repairNotation(text) {
   let repaired = 0
   const spans = () => dollarSpans(s)
 
+  // `sqrt(49)`, `\sqrt 49` → `\sqrt{49}`, which the wrapper then delimits.
+  s = s.replace(/\\?\bsqrt\s*(?:\(([^()]{1,24})\)|(\d+(?:\.\d+)?))/gi, (whole, paren, bare, offset) => {
+    if (inSpans(offset, spans())) return whole
+    return `\\sqrt{${paren ?? bare}}`
+  })
+
+  // `\frac{x^2}{4}`, `\sqrt{\frac{9}{16}}`, `\pi` → one `$…$` each. A `\frac`
+  // of whole numbers is exempt: the contract allows it bare.
+  const wrapped = wrapBareLatex(s)
+  s = wrapped.text
+  repaired += wrapped.count
+
   // `2 3/7` → `2\frac{3}{7}`
   s = s.replace(MIXED_RE, (whole, w, num, den, offset) => {
     if (inSpans(offset, spans()) || Number(den) === 0) return whole
     repaired += 1
     return `${w}\\frac{${num}}{${den}}`
-  })
-
-  // `sqrt(49)` → `$\sqrt{49}$`
-  s = s.replace(SQRT_RE, (whole, paren, bare, offset) => {
-    if (inSpans(offset, spans())) return whole
-    const operand = paren ?? bare ?? ''
-    if (!operand) return whole
-    repaired += 1
-    return `$\\sqrt{${operand}}$`
   })
 
   // `x^2` → `$x^{2}$`
@@ -308,14 +471,6 @@ export function repairNotation(text) {
       return `\\frac{${num}}{${den}}`
     })
   }
-
-  // A bare LaTeX command outside dollars → wrapped, so it renders instead of
-  // printing as its own source. `\frac` is exempt: the contract allows it bare.
-  s = s.replace(/\\(?!frac\b)([a-zA-Z]{2,12})(\{[^{}]{0,24}\})?/g, (whole, name, arg, offset) => {
-    if (inSpans(offset, dollarSpans(s))) return whole
-    repaired += 1
-    return `$\\${name}${arg || ''}$`
-  })
 
   const { violations } = detectNotationViolations(s)
   return { text: s, repaired, remaining: violations }
@@ -559,8 +714,12 @@ const ASCII_ARROW_RE = /(<->|<=>|-{1,2}>|=>)/g
  * A unit exponent written flat: `m/s2`, `cm3`, `km2`, `m2`. Restricted to the
  * unit abbreviations a school paper actually uses, because "s2" on its own is
  * as likely to be a label as a unit.
+ *
+ * N, J, W and Hz count only inside a compound unit: "N2" on its own is nitrogen
+ * gas, never newtons squared. Like a lone "O2", it is then left as typed unless
+ * the text proves it is chemistry.
  */
-const UNIT_EXPONENT_RE = /\b((?:[a-zA-Z]{1,3}\/)?(?:mm|cm|dm|m|km|s|g|kg|ml|l|N|J|W|Hz))([23])\b/g
+const UNIT_EXPONENT_RE = /\b((?:[a-zA-Z]{1,3}\/)?(?:mm|cm|dm|m|km|s|g|kg|ml|l)|[a-zA-Z]{1,3}\/(?:N|J|W|Hz))([23])\b/g
 
 /** `deg C`, `degrees C`, `30 C` where a degree sign belongs. */
 const DEGREE_RE = /\b(\d+(?:\.\d+)?)\s*(?:deg(?:rees)?)\s*([CF])\b/gi

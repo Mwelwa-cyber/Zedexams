@@ -24,6 +24,7 @@ import {
 } from 'docx'
 import { attributionSection } from '../../utils/docxAttribution.js'
 import { forecastColumns, forecastCurriculum } from '../../shared/utils/schemeFormat.js'
+import { kbGradeToStudioLabel } from '../../shared/utils/curriculumSelectorConstants.js'
 import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
 
 const CELL_BORDER = {
@@ -114,7 +115,7 @@ export function buildWeeklyForecastDocument(forecast, opts = {}) {
       },
       children: [
         new Paragraph({
-          children: [text(`GRADE ${String(h.grade ?? '').replace(/^G/i, '')} ${subject} WEEKLY FORECAST`, { bold: true, size: 28 })],
+          children: [text(`${kbGradeToStudioLabel(h.grade).toUpperCase()} ${subject} WEEKLY FORECAST`.trim(), { bold: true, size: 28 })],
           alignment: AlignmentType.CENTER,
           spacing: { after: 60 },
         }),

@@ -178,6 +178,41 @@ async function test(name, fn) { await fn(); passed += 1; console.log(`  ok  ${na
     assert.strictEqual(names[0].split("/").slice(0, 4).join("/"), names[1].split("/").slice(0, 4).join("/"));
   });
 
+  await test("a new Word file does not delete another type's file from an older version", async () => {
+    const db = makeDb(); const bucket = makeBucket();
+    const scheme = resolveExportType("scheme-docx");
+    await ensureExport({db, bucket, uid: "teacher-1", assessment, questions, typeCfg: scheme});
+    await ensureExport({db, bucket, uid: "teacher-1", assessment, questions, typeCfg: paperDocx});
+    const edited = questions.map((q, i) => (i ? {...q, marks: 5} : q));
+    await ensureExport({db, bucket, uid: "teacher-1", assessment, questions: edited, typeCfg: paperDocx});
+    await new Promise((r) => setTimeout(r, 0));
+    const names = [...bucket._objects.keys()];
+    assert.strictEqual(names.filter((n) => n.endsWith("/scheme.docx")).length, 1);
+    assert.strictEqual(names.filter((n) => n.endsWith("/paper.docx")).length, 1, "the old paper.docx should be reaped");
+    // The edit is undone: the marking key of the first version still downloads.
+    const back = await ensureExport({db, bucket, uid: "teacher-1", assessment, questions, typeCfg: scheme});
+    assert.strictEqual(back.status, "ready");
+    assert.strictEqual(back.cacheHit, true);
+  });
+
+  await test("a ready entry whose file is gone is generated again, not served", async () => {
+    const db = makeDb(); const bucket = makeBucket();
+    await ensureExport({db, bucket, uid: "teacher-1", assessment, questions, typeCfg: paperDocx});
+    bucket._objects.clear();
+    const r = await ensureExport({db, bucket, uid: "teacher-1", assessment, questions, typeCfg: paperDocx});
+    assert.strictEqual(r.status, "ready");
+    assert.strictEqual(r.cacheHit, false);
+    assert.strictEqual(bucket._objects.size, 1);
+  });
+
+  await test("a paper the server cannot draw fails before anything is written", async () => {
+    const db = makeDb(); const bucket = makeBucket();
+    const drawn = [{...questions[1], imageDiagram: {libraryKey: "triangle"}}];
+    const r = await ensureExport({db, bucket, uid: "teacher-1", assessment, questions: drawn, typeCfg: paperDocx});
+    assert.deepStrictEqual(r, {status: "failed", exportType: "paper-docx", failureCode: "UNSUPPORTED_CONTENT"});
+    assert.strictEqual(db._docs.size + bucket._objects.size, 0);
+  });
+
   // ── endpoint helpers ───────────────────────────────────────
   await test("parseDownloadPath extracts id + type; rejects malformed", () => {
     assert.deepStrictEqual(parseDownloadPath("/downloads/assessments/asmt1/paper-docx"),

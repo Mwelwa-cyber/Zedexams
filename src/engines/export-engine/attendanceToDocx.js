@@ -105,7 +105,7 @@ export async function downloadTermSummaryDocx(model, filename = 'attendance-summ
     sections: [{
       properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
       children: [
-        ...headingBlock(model, 'TERM ATTENDANCE SUMMARY'),
+        ...headingBlock(model, model.summaryTitle || 'TERM ATTENDANCE SUMMARY'),
         new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [header, ...rows, totalsRow] }),
         ...signatureBlock(model),
       ],

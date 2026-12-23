@@ -35,6 +35,7 @@ import {
   resolvePrintSettings,
   verticalBandLetters,
   officialTimetableTitle,
+  timetableLevelLabel,
   MINISTRY_HEADER_TEXT,
 } from '../../shared/utils/timetablePrintTemplates.js'
 import { buildAbbreviationLegend, legendLine } from '../../utils/subjectAbbreviations.js'
@@ -223,12 +224,12 @@ export function buildPrintableHtml(timetable, attribution, paper = 'A4', opts = 
   const settings = resolvePrintSettings(model, opts)
   const h = model.header || {}
   const tints = settings.colour ? subjectTintMap(model) : {}
-  const gradeLabel = String(h.grade || '').replace(/^G/i, '')
+  const gradeLabel = timetableLevelLabel({ grade: h.grade, className: h.className, curriculumId: model.curriculumId })
   const government = settings.template.id === 'government'
 
   const meta = [
     h.className && escapeHtml(h.className),
-    gradeLabel && `Grade ${escapeHtml(gradeLabel)}`,
+    gradeLabel && escapeHtml(gradeLabel),
     h.term && `Term ${escapeHtml(h.term)}`,
     h.year && escapeHtml(h.year),
   ].filter(Boolean).join(' &middot; ')
@@ -254,7 +255,7 @@ export function buildPrintableHtml(timetable, attribution, paper = 'A4', opts = 
     ? `<div class="head gov">
         ${settings.ministryHeader ? `<div class="ministry">${MINISTRY_HEADER_TEXT}</div>` : ''}
         ${h.school ? `<div class="school">${escapeHtml(h.school)}</div>` : ''}
-        <div class="title">${escapeHtml(officialTimetableTitle({ grade: h.grade, className: h.className }))}</div>
+        <div class="title">${escapeHtml(officialTimetableTitle({ grade: h.grade, className: h.className, curriculumId: model.curriculumId }))}</div>
         ${h.term || h.year ? `<div class="meta">${[h.term && `TERM ${escapeHtml(h.term)}`, h.year && escapeHtml(h.year)].filter(Boolean).join(' &middot; ')}</div>` : ''}
       </div>`
     : `<div class="head">

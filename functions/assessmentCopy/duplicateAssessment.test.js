@@ -146,6 +146,33 @@ const deps = (db, bucket, extra = {}) => ({db, bucket, uid: "u1", role: "teacher
     assert.strictEqual(plan.length, 0);
   });
 
+  await test("a file the caller could not open is never copied, whatever URL the question names", () => {
+    const may = (path, {type = "image/png", tokens = "secret", token = "guess"} = {}) => core.mayCopyObject({
+      url: url(path, token), path, ownerUid: "u1",
+      meta: {contentType: type, metadata: {firebaseStorageDownloadTokens: tokens}},
+    });
+    for (const p of ["assessment-images/u2/a.png", "assessment-images/u10/a.png", "syllabus-uploads/v1/a.png",
+      "user-branding/u2/signature.png", "invoices/u2/i.png", "question-bank-images/x/1-a.png"]) {
+      assert.strictEqual(may(p), false, p);
+    }
+    assert.strictEqual(may("papers/a/p.pdf", {type: "application/pdf"}), false, "not a picture");
+    for (const p of ["assessment-images/u1/a.png", "picture-bank/uploads/a.png", "quiz-images/u2/a.png", "visual-studio/u2/a.png"]) {
+      assert.strictEqual(may(p), true, p);
+    }
+    assert.strictEqual(may("assessment-images/admin/diagrams/a.png", {token: "secret"}), true, "the caller holds its own link");
+  });
+
+  await test("a refused picture is skipped and the rest of the paper is still copied", async () => {
+    const seed = seedPaper();
+    const stolen = url("syllabus-uploads/v1/a.png");
+    seed["assessments/A1/questions/q3"].imageUrl = stolen;
+    const db = fakeDb(seed);
+    const bucket = fakeBucket({...seedBlobs(), "syllabus-uploads/v1/a.png": {contentType: "image/png"}});
+    const res = await duplicateAssessmentWith(deps(db, bucket));
+    assert.strictEqual(res.copiedImages, 2);
+    assert.ok([...bucket.store.values()].every((m) => !(m.metadata && m.metadata.copiedFrom === "syllabus-uploads/v1/a.png")));
+  });
+
   await test("only the owner may copy; a stranger is told the paper does not exist", () => {
     assert.strictEqual(core.authorizeCopy({assessment: {createdBy: "u1"}, uid: "u2", role: "teacher"}).code, "not-found");
     assert.strictEqual(core.authorizeCopy({assessment: {createdBy: "u1"}, uid: "u1", role: "learner"}).code, "permission-denied");

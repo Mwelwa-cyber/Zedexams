@@ -35,6 +35,7 @@ import {
   resolvePrintSettings,
   verticalBandLetters,
   officialTimetableTitle,
+  timetableLevelLabel,
   MINISTRY_HEADER_TEXT,
 } from '../../shared/utils/timetablePrintTemplates.js'
 import { buildAbbreviationLegend, legendLine } from '../../utils/subjectAbbreviations.js'
@@ -66,8 +67,8 @@ function cell(content, { bold = false, italics = false, shade, colSpan, vertical
   })
 }
 
-function titleBlock(h, settings) {
-  const gradeLabel = String(h.grade || '').replace(/^G/i, '')
+function titleBlock(h, settings, curriculumId) {
+  const gradeLabel = timetableLevelLabel({ grade: h.grade, className: h.className, curriculumId })
   const lines = []
   const official = settings.template.id === 'government'
   const centre = (runs, spacing) => new Paragraph({
@@ -86,7 +87,7 @@ function titleBlock(h, settings) {
       lines.push(centre(text(h.school, { bold: true, size: 24, underline: {} }), { after: 40 }))
     }
     lines.push(centre(
-      text(officialTimetableTitle({ grade: h.grade, className: h.className }), { bold: true, size: 28, underline: {} }),
+      text(officialTimetableTitle({ grade: h.grade, className: h.className, curriculumId }), { bold: true, size: 28, underline: {} }),
       { after: 40 },
     ))
     const meta = [h.term && `TERM ${h.term}`, h.year && String(h.year)].filter(Boolean).join('   ·   ')
@@ -100,7 +101,7 @@ function titleBlock(h, settings) {
   lines.push(centre(text('CLASS TIMETABLE', { bold: true, size: 28 }), { after: 40 }))
   const meta = [
     h.className && String(h.className).trim(),
-    gradeLabel && `Grade ${gradeLabel}`,
+    gradeLabel,
     h.term && `Term ${h.term}`,
     h.year && String(h.year),
   ].filter(Boolean).join('   ·   ')
@@ -366,7 +367,7 @@ export function buildClassTimetableDocument(timetable, opts = {}) {
       ...attributionSection(opts),
       properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
       children: [
-        ...titleBlock(h, settings),
+        ...titleBlock(h, settings, model.curriculumId),
         table,
         ...legendBlock(model, settings),
         ...signatureBlock(h, settings),

@@ -31,6 +31,7 @@ const SHIMS = [
   'src/utils/comprehensionGrouping.js',
   'src/utils/mcqChoices.js',
   'src/utils/paperMarksModel.js',
+  'src/utils/serverExportSupport.js',
   'src/curriculum/diagrams/diagramCatalog.js',
   // The past-paper quiz's shims. What these re-export decides how long a
   // learner's exam runs: the browser prints the number on the cover and the

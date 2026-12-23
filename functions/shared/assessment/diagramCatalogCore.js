@@ -980,6 +980,18 @@ const EARTH_CX = 180, EARTH_CY = 168, EARTH_R = 128
 // side-on, every parallel projects to a straight line and the globe is a disc.
 const EARTH_TILT = (18 * Math.PI) / 180
 
+/** The middle of the shortest stretch of longitude holding every point, so
+ * 170°E and 170°W are 20° apart and not 340°. */
+function middleLongitude(lons) {
+  const sorted = [...lons].sort((a, b) => a - b)
+  let gap = -1, start = 0
+  sorted.forEach((lon, i) => {
+    const next = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360
+    if (next - lon > gap) { gap = next - lon; start = next }
+  })
+  return ((start + (360 - gap) / 2 + 180) % 360) - 180
+}
+
 /**
  * Points on the globe, projected orthographically.
  *
@@ -1012,22 +1024,44 @@ function earthModel(p) {
     issues.push({ field: 'points', message: 'Add at least one point, for example P:60N,20E.' })
   }
   // Face the middle of the points, so every one of them is on the near side
-  // rather than round the back where it cannot be marked.
-  const lon0 = places.length ? places.reduce((t, q) => t + q.lon, 0) / places.length : 0
+  // rather than round the back where it cannot be marked. The first view that
+  // shows them all is used: looking down from the north, then up from the south
+  // for southern points, then square on, each from the average longitude and
+  // then from the middle of the shorter way round.
+  const average = places.length ? places.reduce((t, q) => t + q.lon, 0) / places.length : 0
+  const middle = places.length ? middleLongitude(places.map((q) => q.lon)) : 0
+  const views = [EARTH_TILT, -EARTH_TILT, 0]
+    .flatMap((tilt) => [average, middle].map((lon0) => ({ lon0, project: earthProjection(lon0, tilt) })))
+  const hiddenIn = (view) => places.filter((q) => !view.project(q.lat, q.lon).marked)
+  const view = views.reduce((best, v) => (hiddenIn(v).length < hiddenIn(best).length ? v : best))
+  const hidden = hiddenIn(view)
+  if (hidden.length) {
+    issues.push({
+      field: 'points',
+      message: `${hidden.map((q) => q.name).join(', ')} would be round the back of the globe, where it cannot be marked. Use points that are closer together, or draw them in two figures.`,
+    })
+  }
+  return { places, project: view.project, lon0: view.lon0, issues }
+}
 
-  const project = (lat, lon) => {
+/** Latitude and longitude to a spot on the drawn globe, seen from lon0. */
+function earthProjection(lon0, tilt) {
+  const cosE = Math.cos(tilt), sinE = Math.sin(tilt)
+  return (lat, lon) => {
     const phi = (lat * Math.PI) / 180
     const lam = ((lon - lon0) * Math.PI) / 180
     const X = Math.cos(phi) * Math.sin(lam)
     const Y = Math.sin(phi)
     const Z = Math.cos(phi) * Math.cos(lam)
-    const cosE = Math.cos(EARTH_TILT), sinE = Math.sin(EARTH_TILT)
+    const depth = Z * cosE + Y * sinE
     return {
       at: [EARTH_CX + EARTH_R * X, EARTH_CY - EARTH_R * (Y * cosE - Z * sinE)],
-      visible: Z * cosE + Y * sinE > 0,
+      visible: depth > 0,
+      // A point exactly on the outline can still be marked; the allowance is
+      // for rounding, so opposite points are treated alike.
+      marked: depth > -1e-9,
     }
   }
-  return { places, project, lon0, issues }
 }
 
 
@@ -2297,8 +2331,8 @@ export const DIAGRAM_CATALOG = {
         }
       }
       for (const q of places) {
-        const { at, visible } = project(q.lat, q.lon)
-        if (!visible) continue
+        const { at, marked } = project(q.lat, q.lon)
+        if (!marked) continue
         out += `<circle cx="${f(at[0])}" cy="${f(at[1])}" r="4" fill="${INK}" data-place="${esc(q.name)}"`
           + ` data-lat="${f(q.lat)}" data-lon="${f(q.lon)}"/>`
           + label(at[0] + 13, at[1] - 8, q.name, { size: 15 })
@@ -2404,7 +2438,7 @@ export const DIAGRAM_CATALOG = {
       return `<svg viewBox="0 0 ${w} 200" xmlns="http://www.w3.org/2000/svg" width="${w}"><line x1="${m}" y1="${axisY}" x2="${w - m}" y2="${axisY}" stroke="${col}" stroke-width="2.5"/>${dots}</svg>`
     } },
   flowchart: { cat: 'Organisers', name: 'Flowchart', defaults: { a: 'Start', b: 'Process', c: 'Decide?', d: 'End', cap: 'Flowchart' }, fields: [['a', 'Step 1'], ['b', 'Step 2'], ['c', 'Step 3'], ['d', 'Step 4'], ['cap', 'Caption']],
-    render: (p, col) => `<svg viewBox="0 0 200 360" xmlns="http://www.w3.org/2000/svg" width="200"><g font-family="Lora,serif" font-size="13" font-weight="600">${[p.a, p.b, p.c, p.d].map((t, i) => `<rect x="20" y="${20 + i * 84}" width="160" height="50" rx="${i === 2 ? 0 : 14}" fill="${col}" fill-opacity=".15" stroke="${col}" stroke-width="2" transform="${i === 2 ? `rotate(45 100 ${45 + i * 84})` : ''}" /><text x="100" y="${50 + i * 84}" text-anchor="middle" fill="#1c1612">${esc(t)}</text>`).join('')}${[0, 1, 2].map(i => `<line x1="100" y1="${72 + i * 84}" x2="100" y2="${102 + i * 84}" stroke="#1c1612" stroke-width="2"/><polygon points="100,${108 + i * 84} 95,${100 + i * 84} 105,${100 + i * 84}" fill="#1c1612"/>`).join('')}</g></svg>` },
+    render: (p, col) => `<svg viewBox="0 0 200 360" xmlns="http://www.w3.org/2000/svg" width="200"><g font-family="Lora,serif" font-size="13" font-weight="600">${[p.a, p.b, p.c, p.d].map((t, i) => `${i === 2 ? `<polygon points="100,${20 + i * 84} 180,${45 + i * 84} 100,${70 + i * 84} 20,${45 + i * 84}"` : `<rect x="20" y="${20 + i * 84}" width="160" height="50" rx="14"`} fill="${col}" fill-opacity=".15" stroke="${col}" stroke-width="2"/><text x="100" y="${50 + i * 84}" text-anchor="middle" fill="#1c1612">${esc(t)}</text>`).join('')}${[0, 1, 2].map(i => `<line x1="100" y1="${72 + i * 84}" x2="100" y2="${102 + i * 84}" stroke="#1c1612" stroke-width="2"/><polygon points="100,${108 + i * 84} 95,${100 + i * 84} 105,${100 + i * 84}" fill="#1c1612"/>`).join('')}</g></svg>` },
   mapping: { cat: 'Organisers', name: 'Mapping / Relation', defaults: { left: '1,2,3', right: '2,3,6', links: '1>1,2>2,3>3', cap: 'Mapping diagram' }, fields: [['left', 'Left items (comma list)'], ['right', 'Right items (comma list)'], ['links', 'Arrows e.g. 1>2,2>2'], ['cap', 'Caption']],
     render: (p, col) => {
       // Two columns of ovals (domain → co-domain) with arrowed lines between them.

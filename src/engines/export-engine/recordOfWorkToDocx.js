@@ -24,6 +24,7 @@ import {
   WidthType,
 } from 'docx'
 import { printedRemark } from '../../shared/utils/recordOfWork.js'
+import { paperLevelHeading } from '../../utils/paperMetadata.js'
 import { attributionSection, attributionFooterParagraph } from '../../utils/docxAttribution.js'
 import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
 
@@ -133,7 +134,7 @@ export function buildRecordOfWorkDocument(record, opts = {}) {
       },
       children: [
         new Paragraph({
-          children: [text(`GRADE ${String(h.grade ?? '').replace(/^G/i, '')} ${subject} RECORD OF WORK`, { bold: true, size: 28 })],
+          children: [text(`${paperLevelHeading(h.grade)} ${subject} RECORD OF WORK`.trim(), { bold: true, size: 28 })],
           alignment: AlignmentType.CENTER,
           spacing: { after: 60 },
         }),
