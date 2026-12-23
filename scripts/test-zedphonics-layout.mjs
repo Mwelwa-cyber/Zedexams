@@ -159,7 +159,7 @@ function cutOff() {
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph img, .zph svg, .zph .zph-reading, .zph [role="slider"], .zph .zph-note')) {
     const r = el.getBoundingClientRect()
     // A sentence is longer than its card on purpose: the line moves along inside it. Birds fly in and out of theirs.
-    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock')) continue
+    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock, .zph-far-birds')) continue
     if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
   }
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask')) {

@@ -122,7 +122,7 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
         <Cloud /><Cloud /><FarAway />
         <div key={state.at} className={`zph-flock ${leaving ? 'is-leaving' : ''}`}>
           {Array.from({ length: ROWS }, (_, row) => (
-            <div key={row} className={`zph-row ${row === 1 ? 'is-left' : ''}`}>
+            <div key={row} className={`zph-birds-row ${row === 1 ? 'is-left' : ''}`}>
               {birds.map((text, i) => {
                 if (i % ROWS !== row) return null
                 const mood = state.found.includes(i) ? 'is-got' : state.near === i ? 'is-near' : state.help && text === t ? 'is-glowing' : ''

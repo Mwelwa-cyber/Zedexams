@@ -297,12 +297,12 @@
 .zph .zph-far-birds path { transform-box: fill-box; transform-origin: 50% 60%; animation: zph-far-beat .7s ease-in-out infinite alternate; }
 .zph .zph-flock { position: absolute; inset: 0; }
 /* A row takes its birds across, and lets the finger through to the row under it. */
-.zph .zph-row { position: absolute; left: 0; top: calc(100% / 6 - 41 * var(--u)); width: 100%; pointer-events: none; animation: zph-come 1.4s cubic-bezier(.2, .7, .3, 1); }
-.zph .zph-row:nth-child(2) { top: calc(50% - 41 * var(--u)); }
-.zph .zph-row:nth-child(3) { top: calc(500% / 6 - 41 * var(--u)); }
-.zph .zph-row { --way: 1; }
-.zph .zph-row.is-left { --way: -1; }
-.zph .is-leaving .zph-row { animation: zph-leave .85s ease-in forwards; }
+.zph .zph-birds-row { position: absolute; left: 0; top: calc(100% / 6 - 41 * var(--u)); width: 100%; pointer-events: none; animation: zph-come 1.4s cubic-bezier(.2, .7, .3, 1); }
+.zph .zph-birds-row:nth-child(2) { top: calc(50% - 41 * var(--u)); }
+.zph .zph-birds-row:nth-child(3) { top: calc(500% / 6 - 41 * var(--u)); }
+.zph .zph-birds-row { --way: 1; }
+.zph .zph-birds-row.is-left { --way: -1; }
+.zph .is-leaving .zph-birds-row { animation: zph-leave .85s ease-in forwards; }
 .zph .zph-lane { position: absolute; left: 0; top: 0; width: 100%; animation: zph-cross var(--cross) linear var(--wait) infinite; }
 .zph .is-left .zph-lane { animation-direction: reverse; }
 .zph .zph-climb { width: max-content; animation: zph-climb var(--beat) cubic-bezier(.37, 0, .63, 1) var(--late) infinite; }
@@ -824,7 +824,7 @@
   /* The birds hang still in three rows, and leave without flying. */
   .zph .zph-sky *, .zph .zph-sky *::before, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
   .zph .zph-far-birds, .zph .zph-burst { display: none; }
-  .zph .zph-row { padding: 0 2%; display: flex; justify-content: space-evenly; }
+  .zph .zph-birds-row { padding: 0 2%; display: flex; justify-content: space-evenly; }
   .zph .zph-lane { position: static; width: auto; }
   .zph .is-leaving, .zph .zph-bird.is-got { visibility: hidden; }
   .zph .zph-fill, .zph .zph-runner, .zph .zph-knob, .zph .zph-read-line, .zph .zph-read-knob { transition: none; }
