@@ -55,7 +55,10 @@ ok('a wiped quiz saved again in the editor is caught by its blank passage', () =
   assert.deepEqual([v.level, v.blankPassages], ['resaved', 1])
 })
 ok('a passage with any content at all is not blank', () => {
-  for (const has of [{ passageText: '<p>Read</p>' }, { passageText: '<p><img src="a"></p>' }, { imageUrl: 'u' }, { title: 'Map' }, { instructions: 'Read' }, { imageDiagram: { libraryKey: 'k' } }]) {
+  for (const passageText of ['', '<p></p>', '<p>&nbsp;</p><p><br></p>']) {
+    assert.equal(judgeQuiz({ ...quiz, passages: [{ id: 'p1', passageText }] }, questions)?.level, 'resaved', passageText)
+  }
+  for (const has of [{ passageText: '<p>Read</p>' }, { passageText: 'plain' }, { passageText: '3 < 5' }, { passageText: '<p><img src="a"></p>' }, { imageUrl: 'u' }, { title: 'Map' }, { instructions: 'Read' }, { imageDiagram: { libraryKey: 'k' } }]) {
     assert.equal(judgeQuiz({ ...quiz, passages: [{ id: 'p1', ...has }] }, questions), null, JSON.stringify(has))
   }
 })

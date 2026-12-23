@@ -47,8 +47,11 @@ const marksOf = (q) => (Number.isFinite(q?.marks) && q.marks > 0 ? q.marks : 1)
  * passage when a wiped quiz is saved again, which also puts the totals right.
  */
 function isBlankPassage(p) {
-  const text = String(p?.passageText || '')
-  if (/<(img|table|svg|math)/i.test(text) || text.replace(/<[^>]*>|&nbsp;/g, '').trim()) return false
+  const html = String(p?.passageText || '')
+  // Each piece after a "<" is a tag up to its ">", then whatever words follow it.
+  const hasWords = html.split('&nbsp;').join(' ').split('<')
+    .some((piece, i) => (i ? piece.slice(piece.indexOf('>') + 1) : piece).trim())
+  if (hasWords || /<(img|table|svg|math)/i.test(html)) return false
   return ![p?.title, p?.instructions, p?.imageUrl, p?.imageAssetId].some((v) => String(v || '').trim()) && !p?.imageDiagram
 }
 const blankPassages = (quiz) => (Array.isArray(quiz?.passages) ? quiz.passages.filter(isBlankPassage).length : 0)
