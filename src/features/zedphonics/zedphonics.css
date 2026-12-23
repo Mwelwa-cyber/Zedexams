@@ -319,20 +319,63 @@
 .zph .zph-match-pics .is-near { border-color: #ffc542; background: #fffaf0; opacity: 1; animation: zph-nope .5s ease-in-out; }
 .zph .zph-match-pics .is-lit { box-shadow: 0 0 0 5px #ffc542, 0 0 26px 10px rgba(255, 197, 66, .55); }
 .zph .zph-match-pics .is-right { border-color: var(--ok); background: #f0faf4; opacity: 1; animation: zph-joy .7s ease-in-out; }
-.zph .zph-word-game { flex: 1; min-height: 0; }
-.zph .zph-word-game .zph-slot { background: none; transition: transform .15s; }
-.zph .zph-word-game .zph-slot:active { transform: scale(.95); }
+/* Pick a group: nine calm colours, one for each group, worn by its card and by the game inside it. */
+.zph .is-tint-1 { --from: #e6f0ff; --to: #c5dcff; --edge: #86aee8; }
+.zph .is-tint-2 { --from: #fff6db; --to: #ffe5a3; --edge: #dcae4c; }
+.zph .is-tint-3 { --from: #dff7ea; --to: #b9ead0; --edge: #6cbb91; }
+.zph .is-tint-4 { --from: #ffece2; --to: #ffcfb9; --edge: #e59876; }
+.zph .is-tint-5 { --from: #f0e8ff; --to: #d8c9ff; --edge: #a590de; }
+.zph .is-tint-6 { --from: #ddf7f9; --to: #b3e7ed; --edge: #64b4bf; }
+.zph .is-tint-7 { --from: #ffe8ef; --to: #ffc7d7; --edge: #e18aa4; }
+.zph .is-tint-8 { --from: #eef7d6; --to: #d2e7a1; --edge: #98ba55; }
+.zph .is-tint-9 { --from: #e8ecf8; --to: #c7d1ec; --edge: #8b9bcb; }
+.zph .zph-strip-ask .zph-soft { width: auto; padding: 6px 18px; }
+.zph .zph-group-cards { flex: 1; min-height: 0; padding-bottom: 6px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.zph .zph-group-card { min-width: 0; min-height: 0; padding: calc(var(--h) * .025) 10px; border-radius: 28px; background: linear-gradient(160deg, var(--from), var(--to)); box-shadow: 0 6px 0 var(--edge), 0 12px 20px rgba(90, 100, 200, .16); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; transition: transform .12s, box-shadow .12s; }
+.zph .zph-group-card:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--edge); }
+.zph .zph-group-card.is-shut { --from: #eceefa; --to: #dfe3f5; --edge: #c0c6e6; color: var(--muted); }
+.zph .zph-group-card.is-asked { outline: 4px solid #ffc542; }
+.zph .zph-group-top { display: flex; align-items: center; justify-content: space-between; }
+.zph .zph-group-top b { min-width: 1.6em; border-radius: 99px; background: #fff; font-size: max(20px, calc(var(--h) * .06)); line-height: 1.6; font-weight: 900; text-align: center; }
+.zph .zph-group-stars { display: flex; gap: 2px; }
+.zph .zph-group-stars svg { width: max(20px, calc(var(--h) * .055)); height: auto; }
+.zph .zph-group-sounds { display: flex; justify-content: center; gap: 6px; font-size: min(calc(var(--h) * .085), calc((var(--w) / var(--cols) - 80px) / var(--ems))); line-height: 1.5; }
+.zph .zph-group-sounds span { min-width: 1.35em; padding: 0 6px; border-radius: .38em; background: #fff; text-align: center; white-space: nowrap; }
+.zph .zph-group-card.is-shut .zph-group-sounds span { background: #f6f7fd; }
+.zph .zph-group-card small { font-size: max(13px, calc(var(--h) * .038)); line-height: 1.2; font-weight: 800; text-align: center; }
+
+/* Build the word: chunky tiles over a quiet scene. The scene is soft shapes only,
+   nothing with a name, so it can never give a word away or stand beside a letter. */
+.zph .zph-word-game {
+  --tile: min(calc(var(--h) * .4), calc(var(--w) * .19));
+  flex: 1; min-height: 0; align-items: center; justify-content: space-evenly; gap: 0; border-radius: 32px;
+  background:
+    radial-gradient(circle calc(var(--h) * .17) at 9% 22%, rgba(255, 255, 255, .5) 98%, transparent),
+    radial-gradient(circle calc(var(--h) * .1) at 91% 16%, rgba(255, 255, 255, .55) 97%, transparent),
+    radial-gradient(circle calc(var(--h) * .06) at 85% 38%, rgba(255, 255, 255, .45) 95%, transparent),
+    radial-gradient(ellipse 58% 44% at 14% 108%, rgba(255, 255, 255, .42) 99%, transparent),
+    radial-gradient(ellipse 66% 38% at 80% 112%, rgba(255, 255, 255, .5) 99%, transparent),
+    linear-gradient(var(--from), var(--to));
+}
+.zph .zph-word-game .zph-make-row { flex: none; align-items: center; gap: calc(var(--tile) * .15); }
+.zph .zph-word-game .zph-word-tray { padding: 10px 14px; border-radius: calc(var(--tile) * .22 + 12px); background: rgba(255, 255, 255, .6); }
+.zph .zph-word-game .zph-slot, .zph .zph-word-game .zph-tile-space { flex: none; width: var(--tile); height: var(--tile); font-size: min(calc(var(--tile) * .66), calc(var(--tile) * .84 / var(--ems))); }
+.zph .zph-word-game .zph-slot { border: 3px solid #b7bfea; border-radius: 22%; background: rgba(255, 255, 255, .75); box-shadow: inset 0 5px 0 rgba(79, 86, 189, .1); transition: transform .15s; }
+.zph .zph-word-game .zph-slot:active { transform: scale(.96); }
 .zph .zph-word-game .is-asked { border-color: var(--now); background: #fff; animation: zph-wait 1.6s ease-in-out infinite; }
-.zph .zph-word-game .is-full { animation: zph-pop .45s ease-out; }
 /* No colour on the tiles: in the lessons it says where a sound sits, and here that is the question. */
-.zph .zph-word-game .zph-tile-space .zph-part { background: #fff; }
+.zph .zph-word-game .zph-tile-space .zph-part { border-radius: 22%; background: linear-gradient(#fff, #f4f6ff); box-shadow: 0 7px 0 #bcc4ec, 0 14px 18px rgba(60, 66, 150, .2); transition: transform .12s, box-shadow .12s; }
+.zph .zph-word-game .zph-tile-space .zph-part:active { transform: translateY(-6px) scale(1.05); box-shadow: 0 9px 0 #bcc4ec, 0 24px 26px rgba(60, 66, 150, .3); transition: none; }
+.zph .zph-word-game .zph-tile-space .is-hint { box-shadow: 0 0 0 6px #ffc542, 0 0 26px 10px rgba(255, 197, 66, .55); }
+.zph .zph-word-game .zph-part.is-near { box-shadow: 0 0 0 5px #ffc542, 0 7px 0 5px #e0a92f; animation: zph-nope .5s ease-in-out; }
+.zph .zph-word-game .is-full { --side: #7fa8e6; border-color: transparent; box-shadow: 0 7px 0 var(--side), 0 12px 16px rgba(60, 66, 150, .18); animation: zph-snap .38s ease-out; }
 .zph .zph-word-game .is-blue.is-full { background: #d9e9ff; }
-.zph .zph-word-game .is-yellow.is-full { background: #fff2d6; }
-.zph .zph-word-game .is-peach.is-full { background: #ffe1d3; }
-.zph .zph-word-game .is-sung { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok), 0 0 24px 8px rgba(46, 192, 106, .4); animation: zph-joy .55s ease-in-out; }
-.zph .zph-word-game .zph-part.is-near { box-shadow: 0 0 0 5px #ffc542; animation: zph-nope .5s ease-in-out; }
-.zph .zph-word-built { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; gap: 24px; }
-.zph .zph-word-built .zph-card { width: calc(var(--h) * .6); height: 100%; padding: 8px; animation: zph-arrive .35s ease-out; }
+.zph .zph-word-game .is-yellow.is-full { --side: #e0b659; background: #fff2d6; }
+.zph .zph-word-game .is-peach.is-full { --side: #e59d7d; background: #ffe1d3; }
+.zph .zph-word-game .is-sung { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok), 0 0 24px 8px rgba(46, 192, 106, .4); animation: zph-hop .55s ease-in-out; }
+.zph .zph-word-built { position: relative; height: var(--tile); display: flex; align-items: center; justify-content: center; gap: 24px; }
+.zph .zph-word-built .zph-card { width: calc(var(--tile) * 1.15); height: 100%; padding: 8px; animation: zph-arrive .35s ease-out; }
+.zph .zph-word-built .zph-cheer { animation: zph-hop .6s ease-in-out 4; }
 .zph .zph-sparks { position: absolute; left: 50%; top: 50%; pointer-events: none; }
 .zph .zph-sparks i { position: absolute; width: 18px; height: 18px; margin: -9px; background: #ffc542; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 38%, 37% 36%); animation: zph-fly-out .9s ease-out forwards; }
 .zph .zph-sparks i:nth-child(2n) { background: #ff8fa0; }
@@ -353,6 +396,8 @@
 @keyframes zph-arrive { from { transform: translateY(14px) scale(.94); opacity: 0; } }
 @keyframes zph-nope { 20%, 60% { transform: translateX(-9px) rotate(-1.5deg); } 40%, 80% { transform: translateX(8px) rotate(1.5deg); } }
 @keyframes zph-joy { 35% { transform: scale(1.07) rotate(-2deg); } 65% { transform: scale(1.03) rotate(2deg); } }
+@keyframes zph-snap { from { transform: translateY(16px) scale(1.14); } 55% { transform: scale(.94); } }
+@keyframes zph-hop { 40% { transform: translateY(-9%) scale(1.04); } 70% { transform: translateY(0) scale(1.03, .96); } }
 @keyframes zph-wait { 50% { box-shadow: 0 0 0 6px rgba(255, 92, 57, .18); } }
 @keyframes zph-fly-out { from { transform: scale(.3); } 60% { opacity: 1; } 99% { transform: translate(var(--x), var(--y)) rotate(120deg) scale(1.2); opacity: 0; } to { transform: scale(0); opacity: 0; } }
 @keyframes zph-one-more { 0%, 35% { transform: translate(-50%, -50%) scale(0); } 55% { transform: translate(-50%, -80%) scale(1.15); } 80% { transform: translate(-50%, -110%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -150%); opacity: 0; } }

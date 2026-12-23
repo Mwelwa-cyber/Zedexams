@@ -1,67 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_BASE, checkPath, stagePath } from '../lib/paths'
+import { ZEDPHONICS_BASE } from '../lib/paths'
 import { markMatched, readAccess, readDone, readMatched } from '../lib/progressStore'
 import { ENOUGH, roundOf } from '../lib/roundCore'
-import { STAGES } from '../lib/zedphonicsContent'
-import { CloseIcon, LockIcon, SpeakerIcon, TickIcon } from './Icons'
 import { NextButton, SoftButton } from './LessonFrame'
-import Points, { pointsText } from './Points'
+import { pointsText } from './Points'
+import RoundGroups from './RoundGroups'
 import Stage from './Stage'
-
-const TINTS = ['blue', 'yellow', 'peach', 'green']
-
-/** Why a group is shut, and the way to open it: the check before its stage, or its own lessons. */
-function Shut({ group: { n, stage, part, name }, access }) {
-  const early = stage > access.openTo
-  return (
-    <>
-      <p className="zph-where" role="status">{early ? `Group ${n} opens after ${STAGES[stage - 2].name}.` : `Read a few words in ${name} first.`}</p>
-      <Link className="zph-soft" to={early ? checkPath(stage - 1) : stagePath(stage, part)}>{early ? 'Quick check' : 'Go to the words'}</Link>
-    </>
-  )
-}
-
-/** Pick a group, each with the words the child can read, and how many are done. */
-function Groups({ game, isShut, matched, points, access, voice, onPick, onLeave }) {
-  const [shut, setShut] = useState(null)
-  return (
-    <>
-      <div className="zph-rail">
-        <div className="zph-rail-top">
-          <button type="button" className="zph-round" aria-label={`Leave the game: ${game.name}`} onClick={onLeave}><CloseIcon /></button>
-          <button type="button" className="zph-round is-say" aria-label="Hear: Pick a group" onClick={() => voice.words('Pick a group')}><SpeakerIcon /></button>
-          <h1 className="zph-title">Pick a group</h1>
-        </div>
-        {shut && <Shut group={shut} access={access} />}
-      </div>
-      <div className="zph-mid zph-bird-groups">
-        {game.groups.map((group) => {
-          const { n, name, show, items } = group
-          const locked = isShut(group)
-          const got = items.filter((w) => matched.includes(w.id)).length
-          const all = got === items.length
-          return (
-            <button key={n} type="button" className={`zph-card ${locked ? 'is-shut' : ''} ${shut === group ? 'is-asked' : ''}`} aria-label={`Group ${n}, ${name}${locked ? ', not open yet' : all ? ', done' : ''}`} onClick={() => (locked ? setShut(group) : onPick(n))}>
-              <span className="zph-bird-group">
-                <span className={`zph-chip is-${TINTS[(n - 1) % TINTS.length]}`}>{n}</span>
-                <span className="zph-reading">{show}</span>
-              </span>
-              <small>{name}</small>
-              {got > 0 && !all && <small>{`${got} of ${items.length}`}</small>}
-              {locked && <span className="zph-lock"><LockIcon size={20} /></span>}
-              {all && !locked && <span className="zph-tick"><TickIcon size={18} /></span>}
-            </button>
-          )
-        })}
-      </div>
-      <div className="zph-rail"><Points points={points} /></div>
-    </>
-  )
-}
 
 /** The end of a round, with the way on: more words of the group, or the next group. */
 function End({ game, group, items, left, after, points, onMore, onGroup, onPick }) {
@@ -105,7 +53,7 @@ function GroupRun({ game, Game, group, isShut, matched, points, access, onPoint,
       />
     )
   }
-  return <Game key={go} items={items} points={points} where={`Group ${group.n}`} onPoint={onPoint} onMatch={onMatch} onLeave={onPick} onDone={() => setRound({ items, over: true, go })} />
+  return <Game key={go} n={group.n} items={items} points={points} where={`Group ${group.n}`} onPoint={onPoint} onMatch={onMatch} onLeave={onPick} onDone={() => setRound({ items, over: true, go })} />
 }
 
 /**
@@ -136,7 +84,7 @@ export default function RoundPage({ game, Game }) {
           onGroup={toGroup} onPick={() => toGroup(null)}
         />
       ) : (
-        <Groups game={game} isShut={isShut} matched={matched} points={points} access={access} voice={voice} onPick={toGroup} onLeave={() => navigate(ZEDPHONICS_BASE)} />
+        <RoundGroups game={game} isShut={isShut} matched={matched} points={points} access={access} voice={voice} onPick={toGroup} onLeave={() => navigate(ZEDPHONICS_BASE)} />
       )}
     </Stage>
   )

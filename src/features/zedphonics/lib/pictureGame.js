@@ -24,8 +24,8 @@ const WORDS = {
   9: ['knot: net nut', 'lamb: lamp leg', 'ghost: gate glass', 'twelve: three six', 'phone: bone plane', 'fly: flute fan', 'sky: skirt snake', 'ice: pie slide', 'face: fan cage', 'gem: jam gate', 'page: cage paw', 'cage: page cone', 'bottle: boat book', 'puzzle: plum zip', 'camel: cage lamp', 'tunnel: tent tie', 'pencil: pie spring', 'wall: well web', 'swan: saw van', 'worm: world corn', 'world: worm well', 'treasure: tent truck'],
 }
 
-/** What a group wears on its button. */
-const SHOW = ['mat', 'net', 'ship', 'frog', 'bike', 'boat', 'star', 'light', 'phone']
+/** A few sounds of each group, for its card. */
+const SOUNDS = ['s a t', 'an ig ot', 'sh ch ng', 'bl st nk', 'a_e i_e', 'ee oa oo', 'ar or er', 'igh air', 'kn ph le'].map((line) => line.split(' '))
 
 function wordOf(line, stage) {
   const [text, others] = line.split(': ')
@@ -40,7 +40,7 @@ export const PICTURE_GAME = {
   id: 'pictures',
   name: 'Picture game',
   done: (n) => `You read every word in group ${n}!`,
-  groups: STAGES.map(({ n, name }, i) => ({ n, name, stage: n, show: SHOW[i], items: WORDS[n].map((line) => wordOf(line, n)) })),
+  groups: STAGES.map(({ n, name }, i) => ({ n, name, stage: n, sounds: SOUNDS[i], items: WORDS[n].map((line) => wordOf(line, n)) })),
   /** The words of a group the child can already read. */
   known: ({ items, stage }, access) => items.filter((w) => learned(access, w.sound, stage)),
 }

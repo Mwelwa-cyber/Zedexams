@@ -33,7 +33,8 @@ function itemsOf(sounds) {
 }
 
 const soundsIn = (stage) => STAGES[stage - 1].groups.flatMap((g) => g.sounds)
-const group = (n, name, stage, part, show, sounds) => ({ n, name, stage, part, show, items: itemsOf(sounds).map((w) => ({ ...w, id: `${n}:${w.text}` })) })
+/** A group's card wears a few of its sounds. */
+const group = (n, name, stage, part, sounds, face = sounds) => ({ n, name, stage, part, sounds: face.slice(0, 3), items: itemsOf(sounds).map((w) => ({ ...w, id: `${n}:${w.text}` })) })
 const LETTERS = soundsIn(1)
 
 export const WORD_GAME = {
@@ -42,9 +43,9 @@ export const WORD_GAME = {
   round: 4,
   done: (n) => `You built every word in group ${n}!`,
   groups: [
-    group(1, STAGES[0].name, 1, 0, 'pat', LETTERS),
-    ...STAGES[1].groups.map((g, i) => group(i + 2, g.name, 2, i + 1, ['cat', 'pig', 'dog', 'hen', 'sun'][i], g.sounds)),
-    group(STAGES[1].groups.length + 2, STAGES[2].name, 3, 0, 'back', soundsIn(3)),
+    group(1, STAGES[0].name, 1, 0, LETTERS),
+    ...STAGES[1].groups.map((g, i) => group(i + 2, g.name, 2, i + 1, g.sounds)),
+    group(STAGES[1].groups.length + 2, STAGES[2].name, 3, 0, soundsIn(3), ['sh', 'ch', 'ck']),
   ],
   /** The words the child can already read, each with its tiles. */
   known: ({ items, stage }, access) => {

@@ -7,14 +7,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PICTURE_GAME } from './pictureGame.js'
-import { cheerFor, choose, goOn, helped, optionsAt, roundOf, startRound } from './roundCore.js'
+import { cheerFor, choose, goOn, helped, optionsAt, roundOf, starsFor, startRound } from './roundCore.js'
 import { underStrip } from './stripFit.js'
 import { RUDE, WORD_GAME, askSound, built, glowing, nextBuild, placeTile, startBuild } from './wordGame.js'
 import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
 import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './alphabetCore.js'
-import { ALPHABET, PICTURES } from './zedphonicsContent.js'
+import { ALPHABET, PICTURES, STAGES, lessonFor } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
 import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
@@ -442,6 +442,16 @@ assert.deepEqual(readStories('one'), [])
 markStory('one', 'ted')
 assert.deepEqual(markStory('one', 'sam'), ['sam', 'ted'])
 assert.deepEqual([markStory('one', 'sam'), markStory('one', 'nobody'), readStories('two')], [['sam', 'ted'], ['sam', 'ted'], []])
+
+// A group's card: up to three stars, and sounds its own stage teaches.
+assert.deepEqual([starsFor(0, 17), starsFor(1, 17), starsFor(9, 17), starsFor(16, 17), starsFor(17, 17)], [0, 1, 2, 2, 3])
+for (const { groups } of [PICTURE_GAME, WORD_GAME]) {
+  for (const { n, stage, sounds } of groups) {
+    const taught = STAGES[stage - 1].groups.flatMap((g) => g.sounds).map(lessonFor).flatMap((l) => l.spellings?.map((s) => s.text) || l.shown || l.sound)
+    assert.ok(sounds.length >= 2 && sounds.length <= 3, `group ${n}: ${sounds}`)
+    for (const s of sounds) assert.ok(taught.includes(s), `group ${n}: ${s} is not taught there`)
+  }
+}
 
 // One class, one job: a name used for two things has twice moved the lesson pages by accident.
 const blocks = readFileSync(new URL('../zedphonics.css', import.meta.url), 'utf8').match(/^\.zph \.zph-[a-z-]+ \{/gm)

@@ -12,7 +12,7 @@ export default function useTileDrag(fit, { onDrop, onTap }) {
   const [drag, setDrag] = useState(null)
   const home = () => setDrag(null)
   const tile = (i) => ({
-    style: drag?.i === i ? { transform: `translate(${drag.x}px, ${drag.y}px)`, zIndex: 5 } : undefined,
+    style: drag?.i === i ? { transform: `translate(${drag.x}px, ${drag.y}px)`, transition: 'none', zIndex: 5 } : undefined,
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button) return
       e.currentTarget.setPointerCapture?.(e.pointerId)

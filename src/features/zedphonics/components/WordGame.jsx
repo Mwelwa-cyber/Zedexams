@@ -22,7 +22,7 @@ const A_SOUND = 600
  * light up in turn, the word is said and a cheer follows. A single sound is only
  * ever a recording: until there is one its tile lights up in silence.
  */
-export default function WordGame({ items, where, points, onPoint, onMatch, onDone, onLeave }) {
+export default function WordGame({ n, items, where, points, onPoint, onMatch, onDone, onLeave }) {
   const fit = useStage()
   const { words: say, sound } = useVoice()
   const { later, stop } = useTimers()
@@ -97,8 +97,8 @@ export default function WordGame({ items, where, points, onPoint, onMatch, onDon
       // A phone with no voice of its own can't say the word, so a grown-up reads it out.
       beside={silent && <p className="zph-ask">Grown-up, say: <b className="zph-reading" style={{ '--ems': wideOf(text) }}>{text}</b></p>}
     >
-      <div key={state.at} className="zph-make zph-word-game has-pair" style={{ '--parts': tiles.length, '--ems': Math.max(1, ...tiles.map((t) => wideOf(t.text))) }}>
-        <div className="zph-make-row" ref={boxes}>
+      <div key={state.at} className={`zph-make zph-word-game is-tint-${n}`} style={{ '--ems': Math.max(1, ...tiles.map((t) => wideOf(t.text))) }}>
+        <div className="zph-make-row zph-word-tray" ref={boxes}>
           {parts.map((part, k) => {
             const full = k < box
             const look = full ? `is-full is-${part.tint}` : k === box ? 'is-asked' : ''

@@ -48,6 +48,9 @@ export const goOn = (state) => (state.at + 1 < state.turns.length ? { ...state, 
 /** Has the child learned this sound: its lesson done, its stage passed, or an admin's switch on. */
 export const learned = ({ done, passed, allOpen }, sound, stage) => allOpen || passed >= stage || done.includes(sound)
 
+/** The stars on a group's card: one once it is begun, two from half way, three when every word is done. */
+export const starsFor = (got, all) => (got >= all ? 3 : got * 2 >= all ? 2 : got > 0 ? 1 : 0)
+
 /** Said and shown when something is right, a different one each time. */
 const CHEERS = ['That\u2019s great!', 'Hooray!', 'Wonderful!', 'Well done!', 'Super!', 'You did it!']
 export const cheerFor = (n) => CHEERS[n % CHEERS.length]

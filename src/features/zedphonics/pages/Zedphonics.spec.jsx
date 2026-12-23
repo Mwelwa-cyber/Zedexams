@@ -552,7 +552,7 @@ describe('the picture game', () => {
     expect([seen.size, seen.has(first)]).toEqual([3, true])
     expect(screen.getByText('3 points')).toBeTruthy()
     press('Pick another group')
-    expect(screen.getByRole('button', { name: 'Group 1, Letter sounds' }).textContent).toContain('3 of 17')
+    expect(screen.getByRole('button', { name: 'Group 1, Letter sounds' }).querySelector('[data-stars]').dataset.stars).toBe('1')
   })
 })
 
