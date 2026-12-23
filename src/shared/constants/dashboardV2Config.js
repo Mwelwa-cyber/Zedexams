@@ -21,6 +21,7 @@ import {
   ListChecks,
   NotebookPen,
   Settings,
+  Turtle,
   UserRound,
   Users,
 } from 'lucide-react'
@@ -69,6 +70,7 @@ export const TEACHER_NAV_GROUPS = [
       { id: 'library', label: 'My Library', icon: FolderOpen, to: '/teacher/library' },
       { id: 'assessments', label: 'Assessments', icon: FileText, to: '/teacher/assessment-papers' },
       { id: 'notes-guides', label: 'Notes & Guides', icon: BookMarked, to: '/teacher/notes-guides' },
+      { id: 'zedphonics', label: 'Zedphonics', icon: Turtle, to: '/zedphonics' },
       { id: 'register', label: 'Class List', icon: ListChecks, to: '/teacher/register' },
       { id: 'attendance', label: 'Class Register', icon: ClipboardCheck, to: '/teacher/attendance' },
       { id: 'syllabi', label: 'Syllabi Studio', icon: Files, to: '/teacher/syllabi' },
