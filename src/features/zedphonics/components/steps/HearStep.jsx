@@ -23,7 +23,7 @@ export default function HearStep({ letter, slot, pics, voice }) {
         aria-label={`Hear the sound ${letter}`} onClick={() => tap('letter', () => voice.sound(slot))}
       >
         <span className="zph-reading">{letter}</span>
-        <span className="zph-badge"><SpeakerIcon size={28} /></span>
+        <span className="zph-badge"><SpeakerIcon size={22} /></span>
       </button>
       {pics.length > 0 && <div className="zph-hear-pics">
         {pics.map((name) => (

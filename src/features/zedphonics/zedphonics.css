@@ -209,7 +209,7 @@
 /* --ems is how wide the letters are, so sh, st and squ all fit the same card. */
 .zph .zph-hear-letter.is-pair { font-size: min(calc(var(--h) * .66), calc(var(--w) * .58 / var(--ems))); }
 .zph .zph-hear-letter .zph-reading { line-height: 1.1; }
-.zph .zph-badge { position: absolute; right: 12px; bottom: 12px; width: 48px; height: 48px; border-radius: 50%; background: var(--soft); color: var(--blue); display: flex; align-items: center; justify-content: center; }
+.zph .zph-badge { position: absolute; right: 14px; bottom: 16px; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ff9057, #ff5c39); box-shadow: 0 4px 0 #e04f22, 0 6px 10px rgba(120, 60, 0, .25); color: #fff; transition: transform .1s ease-out, box-shadow .1s ease-out; display: flex; align-items: center; justify-content: center; }
 .zph .zph-hear-pics { flex: none; width: calc(var(--h) * .31); display: flex; flex-direction: column; gap: 10px; }
 .zph .zph-hear-pics button { flex: 1; min-height: 0; padding: 8px; }
 
@@ -571,7 +571,25 @@
 .zph .zph-burst b { position: absolute; transform: translate(-50%, -50%); padding: 0 9px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 20px/32px Nunito, system-ui, sans-serif; animation: zph-plus 1.2s ease-out forwards; }
 .zph .zph-sky-note { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 20px; border-radius: 99px; background: #fff; box-shadow: var(--lift); color: var(--blue); font-size: 20px; line-height: 28px; font-weight: 900; white-space: nowrap; visibility: hidden; pointer-events: none; }
 .zph .zph-sky-note.is-on { visibility: visible; }
-.zph .zph-rail > .zph-big-say { width: 84px; height: 84px; }
+.zph .zph-rail > .zph-big-say { width: 60px; height: 60px; margin: 6px 0 12px; box-shadow: 0 5px 0 #e04f22, 0 8px 12px rgba(120, 60, 0, .25); }
+/* A speaker is a button: it stands up, goes down under a finger, and its waves move while it talks. */
+.zph .zph-big-say, .zph .zph-round.is-say { transition: transform .1s ease-out, box-shadow .1s ease-out; }
+.zph .zph-round.is-say { background: #fff; box-shadow: 0 3px 0 #b9c1e6, var(--lift); }
+.zph .zph-rail > .zph-big-say:active, .zph .zph-big-say:active, .zph .zph-round.is-say:active, .zph button:active > .zph-badge { transform: translateY(4px); box-shadow: 0 0 0 #e04f22; }
+[data-zph-talking] .zph :is(.zph-big-say, .zph-badge, .zph-today-say) .zph-wave { animation: zph-waves .7s ease-in-out infinite; }
+[data-zph-talking] .zph .zph-wave + .zph-wave { animation-delay: .15s; }
+@keyframes zph-waves { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+/* The child's turn: the speaker becomes a mouth, and the button's edge a ring. */
+.zph .zph-rail > .zph-big-say.is-mouth { width: 70px; height: 70px; margin: 5px 0 3px; background: #fff; box-shadow: 0 0 0 5px #ff9057, var(--lift); }
+.zph .zph-mouth { display: block; width: 74%; height: auto; overflow: visible; }
+.zph .zph-mouth-moves { transform-box: fill-box; transform-origin: 50% 50%; }
+.zph .is-mouth .zph-mouth-moves { animation: zph-mouth 1s ease-in-out infinite; }
+.zph .is-mouth .zph-mouth-says { animation: zph-waves 1s ease-in-out infinite; }
+@keyframes zph-mouth { 0%, 100% { transform: scale(.9, .62); } 50% { transform: scale(1, 1.08); } }
+.zph .zph-hush { min-height: 44px; gap: 6px; }
+.zph .zph-hush .zph-mouth { flex: none; width: 26px; }
+.zph .zph-hush.is-on { background: var(--blue); color: #fff; }
+.zph .zph-runner.is-home { pointer-events: auto; cursor: pointer; }
 .zph .zph-ask { padding: 5px 6px 7px; border: 2px dashed #b9c0ec; border-radius: 18px; font-size: 16px; line-height: 1.2; font-weight: 800; }
 .zph .zph-ask b, .zph .zph-ask span { display: block; }
 .zph .zph-ask b { font-size: 32px; line-height: 1.25; }
@@ -1059,7 +1077,7 @@
 @media print { .zph-desk-paper { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .zph .is-nudging, .zph .zph-trace-here { animation: none; }
+  .zph .is-nudging, .zph .zph-trace-here, .zph .zph-mouth-moves, .zph .zph-mouth-says, .zph .zph-wave.zph-wave { animation: none; }
   .zph .zph-fluff, .zph .zph-spark, .zph .zph-bunting, .zph .zph-robot img, .zph .zph-tale-page, .zph.is-look .zph-tick, .zph.is-look .zph-pic, .zph.is-look .zph-stars svg { animation: none !important; }
   .zph .zph-fluff, .zph .zph-spark, .zph .zph-bunting, .zph .zph-robot img, .zph .zph-tale-page { animation: none; }
   /* The birds hang still in three rows, and leave without flying. */

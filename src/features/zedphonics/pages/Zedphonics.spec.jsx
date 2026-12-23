@@ -415,17 +415,77 @@ describe('a lesson', () => {
 })
 
 describe('the alphabet', () => {
+  const played = []
+  const slider = () => screen.getByRole('slider')
+  beforeEach(() => {
+    played.length = 0
+    Object.assign(recorded, Object.fromEntries([['a:short', 'a'], ['a:long', 'long-a'], ['b', 'b'], ['c:hard', 'c']].map(([slot, name]) => [`sound:${slot}`, `/${name}.mp3`])))
+    vi.stubGlobal('Audio', function Clip(url) { this.play = () => { played.push(url.match(/([a-z-]+)\.mp3/)[1]); this.onplaying?.(); return Promise.resolve() }; this.pause = () => {} })
+  })
+  afterEach(() => { vi.unstubAllGlobals(); Object.keys(recorded).forEach((slot) => delete recorded[slot]) })
+
   it('teaches the sound and never the name', () => {
     open('/admin/zedphonics/alphabet')
     press('Listen to the sound')
-    expect(screen.getByText(/Sound to come/)).toBeTruthy()
+    expect(played).toEqual(['a'])
+    expect(document.body.hasAttribute('data-zph-talking')).toBe(true)
     arrows(4)
     // The second sound of a comes by itself.
     wait(1400)
     expect(screen.getByRole('slider', { name: 'Slide under the long sound of a' })).toBeTruthy()
+    expect(played).toEqual(['a', 'a', 'long-a'])
     next()
     expect(screen.getByText('Letter 2 of 26')).toBeTruthy()
     expect(spoken).toEqual([])
+  })
+
+  it('gives the child a turn to say it, then the sound to check, and never waits for it', () => {
+    open('/admin/zedphonics/alphabet')
+    next()
+    expect(played).toEqual(['b'])
+    wait(1600)
+    // The voice calls the turn, and a mouth stands where the speaker was.
+    expect(spoken).toEqual(['Your turn!'])
+    expect(screen.getByRole('button', { name: 'Your turn. Tap to check the sound' }).querySelector('.zph-mouth')).toBeTruthy()
+    expect(played).toEqual(['b'])
+    wait(4300)
+    expect(played).toEqual(['b', 'b'])
+    expect(screen.getByRole('button', { name: 'Listen to the sound' })).toBeTruthy()
+    // Going on ends a turn, and it does not come back on the next letter's page.
+    press('Again')
+    wait(1600)
+    next()
+    expect(screen.getByRole('button', { name: 'Listen to the sound' })).toBeTruthy()
+    expect(played.slice(2)).toEqual(['b', 'c'])
+  })
+
+  it('has a quiet round: the same letters, and no sound until the child taps', () => {
+    open('/admin/zedphonics/alphabet')
+    press('Quiet round')
+    wait(9000)
+    next()
+    wait(9000)
+    expect(screen.getByText('Letter 2 of 26')).toBeTruthy()
+    expect([played, spoken]).toEqual([[], []])
+    press('Your turn. Tap to check the sound')
+    expect(played).toEqual(['b'])
+    press('Quiet round')
+    expect(played).toEqual(['b', 'b'])
+  })
+
+  it('lets the arrow slide back and go again', () => {
+    open('/admin/zedphonics/alphabet')
+    next()
+    arrows(4)
+    expect(slider().getAttribute('aria-valuenow')).toBe('1')
+    fireEvent.keyDown(slider(), { key: 'ArrowLeft' })
+    expect(slider().getAttribute('aria-valuenow')).toBe('0.8')
+    arrows(1)
+    expect(played).toEqual(['b', 'b', 'b'])
+    // A tap on the line brings it home, and keeps the tick.
+    fireEvent.click(document.querySelector('.zph-letter-line .zph-track'))
+    expect(slider().getAttribute('aria-valuenow')).toBe('0')
+    expect(slider().className).toContain('is-done')
   })
 
   it('shows all 26 and opens any of them', () => {
