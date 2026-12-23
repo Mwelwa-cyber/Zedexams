@@ -75,6 +75,7 @@ import {
   ambiguousSubjectOptions, getGrade, getSubject, subjectName, gradeNumberOf,
 } from '../src/config/canonicalEducation.js'
 import { SUBJECTS, PAPER_SUBJECTS } from '../src/config/curriculum.js'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 
 const LIVE = process.argv.includes('--live')
 const LIMIT_ARG = process.argv.find((a) => a.startsWith('--limit='))
@@ -418,8 +419,7 @@ async function runDryRun() {
   return problemCount
 }
 
-const invokedAsScript =
-  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`
+const invokedAsScript = isDirectRun(import.meta.url)
 
 if (invokedAsScript) {
   const problemCount = await (LIVE ? runLive() : runDryRun())

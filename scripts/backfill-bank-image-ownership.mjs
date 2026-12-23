@@ -37,6 +37,7 @@ import { createRequire } from 'node:module'
 import process from 'node:process'
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { confirmByTyping } from './lib/confirmPrompt.mjs'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 
 const require = createRequire(import.meta.url)
 const core = require('../functions/questionBankImages/bankImageOwnershipCore.js')
@@ -80,7 +81,10 @@ async function main() {
     console.log(`Would move pictures for: ${todo.map((t) => t.id).join(', ') || '(none)'}`)
     return
   }
-  admin.initializeApp()
+  // admin 14 has no default bucket: name it, or `bucket()` throws.
+  admin.initializeApp({
+    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'examsprepzambia.firebasestorage.app',
+  })
   const db = admin.getFirestore()
   const bucket = admin.getStorage().bucket()
   const snap = await db.collection('questionBank').get()
@@ -122,7 +126,7 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isDirectRun(import.meta.url)) {
   main().catch((err) => {
     console.error(err)
     process.exit(1)

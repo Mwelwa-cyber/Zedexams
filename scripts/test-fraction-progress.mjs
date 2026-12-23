@@ -21,6 +21,7 @@ import {
   claimStage,
   clearResume,
   composeStage,
+  resumeStage,
   dueSkills,
   emptyProgress,
   globalStageOrdinal,
@@ -318,6 +319,30 @@ test('a stage abandoned part way is resumable, with its answers and its score', 
   assert.ok(resume)
   assert.equal(resume.answered.length, 2)
   assert.equal(resume.score, 20, 'the score comes back, so the questions are not paid for twice')
+})
+
+test('a resume plays the list the learner was playing, not a new draw', () => {
+  const pool = recordMiss({}, 'name-unit-fraction', { stage: 0 })
+  const first = composeStage({ game, levelId: 'equal', stageNumber: 2, pool, salt: 'x' })
+  assert.ok(first.review.length >= 1, 'the first draw has a review question')
+  // Answering it moved its return date, so the same stage composes without it.
+  const again = composeStage({ game, levelId: 'equal', stageNumber: 2, pool: {}, salt: 'x' })
+  assert.notDeepEqual(again.questions.map((q) => q.id), first.questions.map((q) => q.id))
+
+  const ids = first.questions.map((q) => q.id)
+  const answered = [{ id: ids[0], correct: true, firstTry: true }]
+  const resume = snapshotStage({ levelId: 'equal', stageNumber: 2, index: 1, answered, questionIds: ids })
+  const held = resumeStage({ game, resume, composed: again })
+  assert.deepEqual(held.questions.map((q) => q.id), ids)
+  assert.deepEqual(held.review, first.review)
+
+  // Saved before the list was: the answered one leads, then what is left.
+  const old = resumeStage({ game, resume: { answered }, composed: again })
+  assert.equal(old.questions[0].id, ids[0])
+  assert.deepEqual(old.questions.slice(1).map((q) => q.id), again.questions.map((q) => q.id))
+
+  // A question that left the pack: start the stage again.
+  assert.equal(resumeStage({ game, resume: { answered, questionIds: ['gone', ...ids] }, composed: again }), null)
 })
 
 test('a snapshot for a FINISHED stage is refused — that is how a stage reopens itself', () => {

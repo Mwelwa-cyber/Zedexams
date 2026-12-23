@@ -96,6 +96,14 @@ jobs:
     # agree with zero. See scripts/visual/handoffInvariant.js.
     outputs:
       recorded: ${{ steps.record.outputs.recorded }}
+    # The dispatch inputs reach the scripts as environment variables, never
+    # pasted into them: a reason is free text, and a quote or a backticked file
+    # name in it would otherwise end the string early or run as a command.
+    env:
+      INPUT_REASON: ${{ inputs.reason }}
+      INPUT_SOURCE: ${{ inputs.source }}
+      INPUT_FIXTURE: ${{ inputs.fixture }}
+      INPUT_FAMILY: ${{ inputs.family }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -124,8 +132,8 @@ jobs:
       # recorded as the reference every later comparison trusts.
       - name: Validate the fixtures before recording them
         run: |
-          if [ -n "${{ inputs.fixture }}" ]; then
-            node scripts/visual/validateFixtures.mjs --fixture="${{ inputs.fixture }}"
+          if [ -n "${INPUT_FIXTURE}" ]; then
+            node scripts/visual/validateFixtures.mjs --fixture="${INPUT_FIXTURE}"
           else
             node scripts/visual/validateFixtures.mjs
           fi
@@ -138,10 +146,10 @@ jobs:
         run: |
           set -euo pipefail
           ARGS=(--mode=update --bootstrap-missing)
-          ARGS+=(--reason="${{ inputs.reason }}")
-          ARGS+=(--source="${{ inputs.source }}")
-          if [ -n "${{ inputs.fixture }}" ]; then ARGS+=(--fixture="${{ inputs.fixture }}"); fi
-          if [ "${{ inputs.family }}" != "all" ]; then ARGS+=(--family="${{ inputs.family }}"); fi
+          ARGS+=(--reason="${INPUT_REASON}")
+          ARGS+=(--source="${INPUT_SOURCE}")
+          if [ -n "${INPUT_FIXTURE}" ]; then ARGS+=(--fixture="${INPUT_FIXTURE}"); fi
+          if [ "${INPUT_FAMILY}" != "all" ]; then ARGS+=(--family="${INPUT_FAMILY}"); fi
           node scripts/visual/runVisualGate.mjs "${ARGS[@]}"
 
       # `error`, not `warn`. A recorder whose entire product is this artifact
@@ -167,6 +175,14 @@ jobs:
       contents: read
     outputs:
       recorded: ${{ steps.record.outputs.recorded }}
+    # The dispatch inputs reach the scripts as environment variables, never
+    # pasted into them: a reason is free text, and a quote or a backticked file
+    # name in it would otherwise end the string early or run as a command.
+    env:
+      INPUT_REASON: ${{ inputs.reason }}
+      INPUT_SOURCE: ${{ inputs.source }}
+      INPUT_FIXTURE: ${{ inputs.fixture }}
+      INPUT_FAMILY: ${{ inputs.family }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -199,9 +215,9 @@ jobs:
         run: |
           set -euo pipefail
           ARGS=(--mode=update --bootstrap-missing)
-          ARGS+=(--reason="${{ inputs.reason }}")
-          ARGS+=(--source="${{ inputs.source }}")
-          if [ -n "${{ inputs.fixture }}" ]; then ARGS+=(--fixture="${{ inputs.fixture }}"); fi
+          ARGS+=(--reason="${INPUT_REASON}")
+          ARGS+=(--source="${INPUT_SOURCE}")
+          if [ -n "${INPUT_FIXTURE}" ]; then ARGS+=(--fixture="${INPUT_FIXTURE}"); fi
           node scripts/visual/screen/runScreenGate.mjs "${ARGS[@]}"
 
       # `error` for the same reason as the paper recorder above.
@@ -237,6 +253,12 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    # The dispatch inputs reach the scripts as environment variables, never
+    # pasted into them: a reason is free text, and a quote or a backticked file
+    # name in it would otherwise end the string early or run as a command.
+    env:
+      INPUT_REASON: ${{ inputs.reason }}
+      INPUT_SOURCE: ${{ inputs.source }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -302,8 +324,8 @@ jobs:
           fi
           git commit -m "Visual baselines: first recording
 
-          Reason: ${{ inputs.reason }}
-          Source: ${{ inputs.source }}
+          Reason: ${INPUT_REASON}
+          Source: ${INPUT_SOURCE}
           Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           Only baselines that did not exist were recorded. No existing baseline

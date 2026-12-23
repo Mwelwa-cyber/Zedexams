@@ -1,5 +1,7 @@
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import fs from "node:fs";
+import {bankRowPaths, documentStoragePaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
+import {confirmByTyping} from "./lib/confirmPrompt.mjs";
 const admin = await loadAdminSdk()
 
 const DEFAULT_PROJECT_ID =
@@ -20,6 +22,10 @@ const TRACKED_PREFIXES = [
 function parseArgs(argv) {
   const args = {
     apply: false,
+    yes: false,
+    // A picture is uploaded before the quiz or lesson showing it is saved, so
+    // a young file with no document is somebody's work in progress.
+    minAgeDays: 7,
     help: false,
     projectId: DEFAULT_PROJECT_ID,
     bucket: DEFAULT_BUCKET,
@@ -30,6 +36,19 @@ function parseArgs(argv) {
     const arg = argv[index];
     if (arg === "--apply") {
       args.apply = true;
+      continue;
+    }
+    if (arg === "--yes") {
+      args.yes = true;
+      continue;
+    }
+    if (arg === "--min-age-days" && argv[index + 1]) {
+      const days = Number(argv[index + 1]);
+      if (!Number.isFinite(days) || days < 1) {
+        throw new Error("--min-age-days must be 1 or more");
+      }
+      args.minAgeDays = days;
+      index += 1;
       continue;
     }
     if (arg === "--help" || arg === "-h") {
@@ -63,14 +82,14 @@ function parseArgs(argv) {
 
 function printHelp() {
   console.log(`Usage:
-  node scripts/cleanup-storage-orphans.mjs [--apply] [--project <id>] [--bucket <bucket>] [--prefix <csv>]
+  node scripts/cleanup-storage-orphans.mjs [--apply] [--project <id>] [--bucket <bucket>] [--prefix <csv>] [--min-age-days <n>] [--yes]
 
 What it does:
-  - reads Firestore lesson + quiz documents
+  - reads every Firestore document that can show a picture
   - extracts referenced Firebase Storage paths
   - lists files in Storage under tracked prefixes
-  - reports orphaned files not referenced by Firestore
-  - deletes them only when --apply is passed
+  - reports orphaned files not referenced by Firestore and at least 7 days old
+  - deletes them only when --apply is passed and you type DELETE (or pass --yes)
 
 Defaults:
   project: ${DEFAULT_PROJECT_ID}
@@ -89,87 +108,37 @@ function ensureFirebaseConfigFileExists() {
   }
 }
 
-function safeDecodeURIComponent(value) {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-function normalizeStoragePath(value, bucket) {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  for (const prefix of TRACKED_PREFIXES) {
-    if (trimmed.startsWith(prefix)) return trimmed;
-  }
-
-  if (trimmed.startsWith(`gs://${bucket}/`)) {
-    return trimmed.slice(`gs://${bucket}/`.length);
-  }
-
-  try {
-    const url = new URL(trimmed);
-    if (url.hostname === "firebasestorage.googleapis.com") {
-      const match = url.pathname.match(/\/v0\/b\/([^/]+)\/o\/(.+)$/);
-      if (match && match[1] === bucket) return safeDecodeURIComponent(match[2]);
-    }
-    if (url.hostname === "storage.googleapis.com") {
-      const pathname = url.pathname.replace(/^\/+/, "");
-      if (pathname.startsWith(`${bucket}/`)) {
-        return pathname.slice(bucket.length + 1);
-      }
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-function collectPathsFromValue(value, bucket, found) {
-  if (value == null) return;
-
-  if (typeof value === "string") {
-    const normalized = normalizeStoragePath(value, bucket);
-    if (normalized) found.add(normalized);
-    return;
-  }
-
-  if (Array.isArray(value)) {
-    value.forEach((item) => collectPathsFromValue(item, bucket, found));
-    return;
-  }
-
-  if (typeof value === "object") {
-    Object.values(value).forEach((item) => collectPathsFromValue(item, bucket, found));
-  }
-}
-
-async function loadReferencedPaths(bucket) {
+/**
+ * Every path a document still shows. The collections and the reading are the
+ * orphan audit's own (lib/liveImageRefs.mjs), so the two tools cannot disagree
+ * about which picture is live: this one used to read lessons, quizzes and
+ * questions only, and a picture kept alive by a question-bank row was deleted.
+ */
+async function loadReferencedPaths() {
   const db = admin.getFirestore();
   const referencedPaths = new Set();
-
-  const [lessonSnap, quizSnap, questionSnap] = await Promise.all([
-    db.collection("lessons").get(),
-    db.collection("quizzes").get(),
-    db.collectionGroup("questions").get(),
-  ]);
-
-  lessonSnap.forEach((docSnap) => collectPathsFromValue(docSnap.data(), bucket, referencedPaths));
-  quizSnap.forEach((docSnap) => collectPathsFromValue(docSnap.data(), bucket, referencedPaths));
-  questionSnap.forEach((docSnap) => collectPathsFromValue(docSnap.data(), bucket, referencedPaths));
-
-  return {
-    referencedPaths,
-    counts: {
-      lessons: lessonSnap.size,
-      quizzes: quizSnap.size,
-      questions: questionSnap.size,
-    },
+  let documents = 0;
+  const read = async (query, pathsOf) => {
+    const snap = await query.get();
+    documents += snap.size;
+    snap.forEach((docSnap) => {
+      for (const path of pathsOf(docSnap.data())) referencedPaths.add(path);
+    });
   };
+
+  const {questionGroups, parentCollections, bankCollections, otherCollections, otherGroups} =
+    LIVE_REF_SOURCES;
+  for (const name of bankCollections) {
+    await read(db.collection(name), (row) => bankRowPaths(row, null));
+  }
+  for (const name of [...parentCollections, ...otherCollections]) {
+    await read(db.collection(name), documentStoragePaths);
+  }
+  for (const group of [...questionGroups, ...otherGroups]) {
+    await read(db.collectionGroup(group), documentStoragePaths);
+  }
+
+  return {referencedPaths, documents};
 }
 
 async function listFilesForPrefix(bucket, prefix) {
@@ -248,10 +217,8 @@ async function main() {
   console.log(`Prefixes: ${args.prefixes.join(", ")}`);
   console.log("");
 
-  const {referencedPaths, counts} = await loadReferencedPaths(args.bucket);
-  console.log(
-    `Scanned Firestore docs: ${counts.lessons} lessons, ${counts.quizzes} quizzes, ${counts.questions} questions`,
-  );
+  const {referencedPaths, documents} = await loadReferencedPaths();
+  console.log(`Scanned Firestore docs: ${documents}`);
   console.log(`Referenced storage paths found: ${referencedPaths.size}`);
   console.log("");
 
@@ -262,8 +229,10 @@ async function main() {
     allFiles.push(...files.map(buildFileRecord));
   }
 
+  const cutoffMs = Date.now() - args.minAgeDays * 24 * 60 * 60 * 1000;
   const orphanedFiles = allFiles
-    .filter((item) => !referencedPaths.has(item.path))
+    // A file whose date cannot be read is kept, never assumed old.
+    .filter((item) => !referencedPaths.has(item.path) && Date.parse(item.created) < cutoffMs)
     .sort((a, b) => b.size - a.size);
 
   const totalBytes = allFiles.reduce((sum, item) => sum + item.size, 0);
@@ -290,6 +259,12 @@ async function main() {
   if (!args.apply) {
     console.log("");
     console.log("Dry run only. Re-run with --apply to delete these orphaned files.");
+    return;
+  }
+
+  if (!args.yes && !(await confirmByTyping(
+    `About to delete ${orphanedFiles.length} files from gs://${args.bucket}. There is no undo.`))) {
+    console.log("Nothing deleted.");
     return;
   }
 

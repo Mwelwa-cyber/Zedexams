@@ -13,10 +13,12 @@
  * ── Two modes ─────────────────────────────────────────────────────────
  *
  *   DRY RUN  (default)            Reads only. Lists candidates. No writes.
- *   LIVE     (--live --unpublish) Backs up each candidate's {published,
- *                                 noteFormat, title} to
- *                                 backups/odd_notes/<id>, then sets
- *                                 published: false. Nothing is deleted —
+ *   LIVE     (--live --unpublish) Asks you to type RETIRE (--yes answers
+ *                                 for you), backs up each candidate's title,
+ *                                 format and publish fields to
+ *                                 backups/odd_notes/notes/<id>, then
+ *                                 unpublishes it exactly as Notes Studio
+ *                                 does. Nothing is deleted —
  *                                 the docs stay for the regeneration
  *                                 pipeline to rebuild subject by subject.
  *
@@ -33,22 +35,13 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { isReaderNote } from '../src/features/notes/reader/readerCore.js'
-import { coerceStudyBlocks } from '../src/features/notes/lib/studySchema.js'
+import { confirmByTyping } from './lib/confirmPrompt.mjs'
+import { PUBLISHED_FIELD, isOddNote, publishStateOf, unpublishPatch } from './lib/oddNotes.mjs'
 
 const args = new Set(process.argv.slice(2))
 const LIVE = args.has('--live')
 const UNPUBLISH = args.has('--unpublish')
-
-/** Same verdict the learner hub uses: is this a reader-format note? */
-function isReaderFormatNote(data) {
-  if (data?.noteFormat !== 'study') return false
-  try {
-    return isReaderNote(coerceStudyBlocks(data.blocks))
-  } catch {
-    return false
-  }
-}
+const ASSUME_YES = args.has('--yes')
 
 async function main() {
   console.log('▶ cleanup-odd-notes')
@@ -56,7 +49,7 @@ async function main() {
   console.log('')
 
   const { initializeApp, applicationDefault, cert } = await import('firebase-admin/app')
-  const { getFirestore } = await import('firebase-admin/firestore')
+  const { getFirestore, FieldValue } = await import('firebase-admin/firestore')
 
   const credsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS
   if (credsPath) {
@@ -66,22 +59,22 @@ async function main() {
   }
 
   const db = getFirestore()
-  const snap = await db.collection('lessons').where('published', '==', true).get()
+  const snap = await db.collection('lessons').where(PUBLISHED_FIELD, '==', true).get()
   console.log(`  scanned ${snap.size} published docs in lessons/`)
   console.log('')
 
   const candidates = []
   snap.forEach((doc) => {
     const data = doc.data()
-    // Slide-based lessons are the /lessons surface, not notes — skip.
-    if (!data?.noteFormat && Array.isArray(data?.slides) && data.slides.length > 0) return
-    if (isReaderFormatNote(data)) return
+    // Slide and PowerPoint lessons are the /lessons surface, not notes.
+    if (!isOddNote(data)) return
     candidates.push({
       id: doc.id,
       title: data.title || '(untitled)',
       subject: data.subject || '—',
       grade: data.grade ?? '—',
       noteFormat: data.noteFormat || '(none)',
+      publishState: publishStateOf(data),
     })
   })
 
@@ -101,14 +94,21 @@ async function main() {
     return
   }
 
+  if (UNPUBLISH && !ASSUME_YES && !(await confirmByTyping(
+    `About to unpublish ${candidates.length} note(s) learners can still open by link.`, 'RETIRE',
+  ))) {
+    console.log('Nothing changed.')
+    return
+  }
+
   for (const c of candidates) {
     await db.collection('backups').doc('odd_notes').collection('notes').doc(c.id).set({
       ...c,
       retiredAt: new Date().toISOString(),
-      restoredBy: 'set published: true on lessons/' + c.id,
+      restoredBy: 'write publishState back onto lessons/' + c.id,
     })
     if (UNPUBLISH) {
-      await db.collection('lessons').doc(c.id).update({ published: false })
+      await db.collection('lessons').doc(c.id).update(unpublishPatch(FieldValue.serverTimestamp()))
       console.log(`  retired ${c.id}`)
     } else {
       console.log(`  backed up ${c.id} (not unpublished — pass --unpublish)`)

@@ -46,7 +46,7 @@ const EXPECTED_SURFACE = [
   'getMyQuizzes', 'getPendingApprovals', 'getPendingPayments', 'getQuestions',
   'getQuizById', 'getQuizzes', 'getQuizzesByTeacher', 'getRecentConfirmedPayments',
   'getRecentResults', 'getResultById', 'getResultsForQuiz', 'getResultsInWindow',
-  'getRevenueByDay', 'getTodayPaymentStats', 'getUserResults', 'getWeaknessAnalysis',
+  'getRevenueByDay', 'getTodayConfirmedPayments', 'getTodayPaymentStats', 'getUserResults', 'getWeaknessAnalysis',
   'grantAccessByEmail', 'grantPremium', 'rejectContent', 'rejectPayment', 'revokePremium',
   'saveAssessmentQuestions', 'saveQuestions', 'saveResult', 'submitForApproval',
   'submitPaymentRequest', 'updateAssessment', 'updateAssessmentWithQuestions',

@@ -306,6 +306,16 @@ test('a learner with no list number gets their place in the list, and empty inpu
   eq(buildRosterCsv(undefined), ROSTER_HEADERS.join(',') + '\n')
 })
 
+test('a real Excel date arrives as a day number and is read as a date', () => {
+  const grid = [['Full name', 'Admission date'], ['Alex Lobela', '46034'], ['Naomi Chipeta', '46034.5']]
+  const parsed = rowsToRoster(grid)
+  eq(parsed.rows[0].entry.admissionDate, '2026-01-12')
+  eq(parsed.rows[1].entry.admissionDate, '2026-01-12')
+  eq(parsed.rows[0].status, 'ok')
+  // A workbook made on an old Mac counts from 1904.
+  eq(rowsToRoster([grid[0], ['Alex Lobela', '44572']], { date1904: true }).rows[0].entry.admissionDate, '2026-01-12')
+})
+
 // ── summary ──────────────────────────────────────────────────────
 
 console.log(`\n${pass} passed, ${fail} failed`)

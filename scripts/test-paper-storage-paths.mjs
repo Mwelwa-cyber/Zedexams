@@ -57,6 +57,18 @@ const legacy = paperStoragePaths({ assets: [{ storagePath: 'papers/a/p/assets/0-
 ok('the legacy storagePath shape is still claimed',
    legacy.paths.includes('papers/a/p/assets/0-old.jpg'))
 
+// ── the cover picture (2026-12) ─────────────────────────────────────────────
+const cover = paperStoragePaths({
+  coverTop: {
+    path: 'papers/a/p/cover/top-1.jpg',
+    url: 'https://firebasestorage.googleapis.com/v0/b/b.app/o/papers%2Fa%2Fp%2Fcover%2Ftop-1.jpg?alt=media&token=t',
+  },
+})
+ok('a cover picture is claimed', cover.paths.includes('papers/a/p/cover/top-1.jpg'))
+ok('a cover with only an address is still claimed', paperStoragePaths({
+  coverTop: { url: 'https://firebasestorage.googleapis.com/v0/b/b.app/o/papers%2Fa%2Fp%2Fcover%2Ftop-2.jpg?alt=media' },
+}).paths.includes('papers/a/p/cover/top-2.jpg'))
+
 // ── an entry we cannot parse must be COUNTED, never skipped ─────────────────
 // Skipping it silently is the original bug in miniature: the blob drops out of
 // the live set and becomes a deletion candidate with nobody told.

@@ -57,6 +57,7 @@
 import { createRequire } from 'node:module'
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { confirmByTyping } from './lib/confirmPrompt.mjs'
+import { isDirectRun } from './lib/isDirectRun.mjs'
 
 const require = createRequire(import.meta.url)
 const { repairExtractedText } = require('../functions/teacherTools/extractedTextRepair.js')
@@ -235,8 +236,7 @@ function runFixtureDemo() {
   }
 }
 
-const invokedAsScript =
-  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`
+const invokedAsScript = isDirectRun(import.meta.url)
 
 if (invokedAsScript) {
   const admin = await loadAdmin()

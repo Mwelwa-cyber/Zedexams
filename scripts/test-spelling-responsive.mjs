@@ -86,6 +86,9 @@ export function speechAvailable() { return true }
 export function stopSpeech() {}
 export async function speakWord() {}
 export async function speakChunk() {}
+export async function warmWord() {}
+export async function warmWords() {}
+export const CHUNK_RATE = 0.7
 export function isPlayableAudioUrl() { return true }
 `)
 writeFileSync(entry, `

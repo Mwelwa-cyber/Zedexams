@@ -13,13 +13,17 @@
  *      reserved 24px under a 76px bar, so "Your games", the Leaderboard
  *      link and the first game card rendered THROUGH it.
  *   2. No horizontal overflow: documentElement.scrollWidth === clientWidth.
- *   3. Every game row is exactly the same height. Two wrapping chips made
- *      Meaning Match ~40px taller than Punctuation Pro, and a list whose
- *      rows are different heights cannot be scanned.
- *   4. Every one-line string is one line — hero titles, hero subs, game
- *      names, game meta — even when the content is absurd. The harness
- *      renders a deliberately over-long game name and asserts it
- *      truncated rather than reflowed its card.
+ *   3. Every game row whose name fits on one line is exactly the same
+ *      height. Two wrapping chips made Meaning Match ~40px taller than
+ *      Punctuation Pro, and a list whose rows are different heights cannot
+ *      be scanned. Only a long NAME may make its own row taller: inside the
+ *      subject groups a name is read whole rather than cut (gamesProto.css,
+ *      `.lhx-gh-group .lhx-game-main b`).
+ *   4. Every one-line string is one line — hero titles and game meta —
+ *      even when the content is absurd. The harness renders a deliberately
+ *      over-long title and topic and asserts they truncated rather than
+ *      reflowed their cards. A hero sub is ours and may take two lines,
+ *      never three (gamesProto.css, `.lhx-gh-hero-sub`).
  *   5. The tab bar hides what is behind it — as a solid, or as THICK
  *      frosted glass. This rule used to say "opaque", full stop, because
  *      a thin translucent bar is what made (1) look like a rendering
@@ -111,17 +115,19 @@ async function inlineNunito() {
 const LONG_NAME = 'Punctuation Pro: Commas, Colons, Semicolons and the Oxford Comma Marathon'
 const FIXTURE = {
   profile: { role: 'learner', grade: 7 },
-  challenge: { id: 'g-daily', title: 'Meaning Match', type: 'memory_match', grade: 7 },
+  // LONG_NAME here is the hero-title truncation probe: that title is free
+  // text from the game document in a card with one line for it.
+  challenge: { id: 'g-daily', title: LONG_NAME, type: 'memory_match', grade: 7 },
   streak: { streak: 1, longestStreak: 4, signedIn: true },
   badges: { 'first-game': { earnedAt: 1 } },
   history: [{ gameId: 'g-words', score: 120 }],
   games: [
     { id: 'g-path',  title: 'Number Target', type: 'number_target', grade: 7, subject: 'mathematics', cbc_topic: 'Numbers', points: 15 },
-    // NOTE there is deliberately no `word_builder` pack for grade 7 here.
-    // That mechanic renders as the "Coming soon for Grade 7" row, which is
-    // a row the list has to keep at the same height as every other one —
-    // it is a different component (`UnavailableRow`) reaching for the same
-    // 68px, which is exactly the kind of thing that drifts unmeasured.
+    // Types with no pack here (Spelling, Word Power, Story Trail, the map
+    // games...) are filled from the bundled Grade 7 seed, as they are for a
+    // learner. Map Quest is the row that does not open: a different
+    // component (`UnavailableRow`) reaching for the same height, which is
+    // exactly the kind of thing that drifts unmeasured.
     { id: 'g-mean',  title: 'Meaning Match', type: 'memory_match', grade: 7, subject: 'english', cbc_topic: 'Word meanings', points: 15 },
     // A SECOND pack of a mechanic the grade already has. Before 2026-08-19
     // the catalogue took one pack per mechanic and this row did not exist;
@@ -152,17 +158,27 @@ const FIXTURE = {
  * inline so the settle-wait below and the assertion cannot disagree about
  * what "finished loading" means.
  *
- * Four mechanics lead in the mockup's order — `memory_match` owning two of
- * the rows, each named for its own pack and sorted by title — then every
- * other playable type, then the Map Quest teaser.
+ * The hub draws one block per subject (`groupCatalogue`), so the order is
+ * by group, and within a group: games that open first, then the teaser.
+ * A new Grade 7 game in `src/data/gamesSeed.js` whose type is not in the
+ * fixture adds a row here.
  */
 const EXPECTED_ROWS = [
+  // Words and spelling
+  'Spelling',
+  'Word Power',
+  'Meaning Match',    // g-mean: two packs of the mechanic, so its own title
+  'Punctuation Pro',  // g-punc: one pack, so named for the mechanic
+  'Story Trail',
+  // Maths
   'Number Path',      // g-path
-  'Word Builder',     // no grade-7 pack: the "Coming soon" placeholder
-  'African Capitals', // g-mean2 ─┬ one mechanic, two packs, sorted by title
-  'Meaning Match',    // g-mean  ─┘ and named for the pack, not the mechanic
-  'Punctuation Pro',  // g-punc: one pack, so still named for the mechanic
+  'Fraction Ladder',
+  // Science
   LONG_NAME,          // g-quiz: no mechanic name, so its own title
+  // Social Studies
+  'African Capitals', // g-mean2: a Meaning Match about Social Studies
+  'Label It',
+  'Know Zambia',      // one row for the six map games
   'Map Quest',        // the teaser: no engine at all
 ]
 
@@ -319,7 +335,7 @@ function measure() {
   }
 
   const oneLiners = [
-    ...document.querySelectorAll('.lhx-gh-hero-title, .lhx-gh-hero-sub, .lhx-game-main b, .lhx-game-main span, .lhx-gh-title'),
+    ...document.querySelectorAll('.lhx-gh-hero-title, .lhx-game-main span, .lhx-gh-title'),
   ].map((el) => ({
     what: describe(el),
     // A one-line box is at most one line-height tall. Compared against the
@@ -332,6 +348,12 @@ function measure() {
     truncated: el.scrollWidth > el.clientWidth + 1,
   }))
 
+  const lines = (el) => {
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 0
+    return lineHeight > 0 ? Math.round(el.getBoundingClientRect().height / lineHeight) : 1
+  }
+  const cut = (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1
+
   const navStyle = nav ? getComputedStyle(nav) : null
 
   return {
@@ -343,7 +365,13 @@ function measure() {
     navBackground: navStyle?.backgroundColor || null,
     navBackdrop: navStyle?.backdropFilter || navStyle?.webkitBackdropFilter || 'none',
     navBorderTop: navStyle?.borderTopWidth || '0px',
-    gameHeights: [...document.querySelectorAll('.lhx-game')].map((el) => el.offsetHeight),
+    rows: [...document.querySelectorAll('.lhx-game')].map((el) => {
+      const name = el.querySelector('.lhx-game-main b')
+      return { name: name.textContent.trim(), height: el.offsetHeight, nameLines: lines(name), nameCut: cut(name) }
+    }),
+    heroSubs: [...document.querySelectorAll('.lhx-gh-hero-sub')].map((el) => ({
+      what: describe(el), lines: lines(el), cut: cut(el),
+    })),
     gameCount: document.querySelectorAll('.lhx-game').length,
     rowNames: [...document.querySelectorAll('.lhx-game b')].map((el) => el.textContent.trim()),
     unopenableRows: [...document.querySelectorAll('.lhx-game')].filter((el) => el.tagName !== 'A').length,
@@ -441,6 +469,13 @@ try {
 
       const where = `${vp.id} ${theme.id}`
 
+      // Each subject block hides its rows past the third behind "Show all".
+      // Open them all: a hidden row is 0px tall and measures nothing.
+      await p.evaluate(() => {
+        document.querySelectorAll('.lhx-gh-group-more[aria-expanded="false"]').forEach((b) => b.click())
+      })
+      await p.waitForFunction(() => !document.querySelector('.lhx-game[hidden]'), { timeout: 5_000 })
+
       // The state the live bug is visible in: the very bottom of the list,
       // with both pieces of chrome SHOWN.
       //
@@ -507,7 +542,7 @@ try {
       )
 
       // 3. Every game row the same height.
-      const heights = new Set(bottom.gameHeights)
+      const heights = new Set(bottom.rows.filter((r) => r.nameLines === 1).map((r) => r.height))
       // `===` rather than `>=`, in both directions: a cross-grade pack
       // leaking back in would ADD a row, and the pre-2026-08-19 one-pack-
       // per-mechanic rule would DROP two (g-mean2 and the timed_quiz).
@@ -520,15 +555,25 @@ try {
         `${where}: the catalogue is not the expected rows in order\n      want: ${EXPECTED_ROWS.join(' | ')}\n      got:  ${bottom.rowNames.join(' | ')}`,
       )
       check(
-        bottom.unopenableRows === 2,
-        `${where}: expected two rows that do not open (Word Builder has no grade-7 pack, Map Quest has no engine), found ${bottom.unopenableRows}`,
+        bottom.unopenableRows === 1,
+        `${where}: expected one row that does not open (Map Quest has no engine), found ${bottom.unopenableRows}`,
       )
       check(
         heights.size === 1,
-        `${where}: game rows are not all the same height — ${JSON.stringify(bottom.gameHeights)}`,
+        `${where}: rows with a one-line name are not all the same height — ${JSON.stringify(bottom.rows)}`,
       )
+      check(
+        bottom.rows.some((r) => r.name === LONG_NAME && r.nameLines > 1),
+        `${where}: the deliberately over-long game name did not wrap — the harness is not exercising the rule it claims to`,
+      )
+      for (const row of bottom.rows) {
+        check(!row.nameCut, `${where}: "${row.name}" is cut off — a name in a group is read whole`)
+      }
 
       // 4. One-line strings stay on one line, and the hostile one truncates.
+      for (const sub of bottom.heroSubs) {
+        check(sub.lines <= 2 && !sub.cut, `${where}: "${sub.what}" does not fit its two lines (${sub.lines})`)
+      }
       for (const el of bottom.oneLiners) {
         check(
           el.whiteSpace === 'nowrap',
@@ -547,7 +592,7 @@ try {
       }
       if (vp.id === 'phone') {
         const anyTruncated = bottom.oneLiners.some((el) => el.truncated)
-        check(anyTruncated, `${where}: the deliberately over-long game name did not truncate — the harness is not exercising the rule it claims to`)
+        check(anyTruncated, `${where}: the deliberately over-long title and topic did not truncate — the harness is not exercising the rule it claims to`)
       }
 
       // 5. The tab bar hides what is behind it: solid, or thick glass.

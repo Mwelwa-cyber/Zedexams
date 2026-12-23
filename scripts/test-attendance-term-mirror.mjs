@@ -29,3 +29,19 @@ assert.deepEqual(
 );
 
 console.log('test-attendance-term-mirror: server term data matches src/utils/moeCalendar.js');
+
+// The same for which classes follow the early-childhood calendar: if one side
+// leaves a level out, the app offers days the server then refuses.
+{
+  const { ECE_GRADES } = require('../functions/attendance/attendanceServerCore.js');
+  const { CLASS_REGISTER_GRADE_OPTIONS, isEceClassGrade } = await import('../src/shared/schemas/classRegister.js');
+  for (const value of [...CLASS_REGISTER_GRADE_OPTIONS.map((o) => o.value), 'baby', 'middle']) {
+    assert.equal(
+      ECE_GRADES.includes(value),
+      isEceClassGrade(value),
+      `client and server disagree on whether '${value}' is an early-childhood class`,
+    );
+  }
+  assert.ok(isEceClassGrade('nursery') && isEceClassGrade('baby') && !isEceClassGrade('4'));
+  console.log('test-attendance-term-mirror: early-childhood classes agree on both sides');
+}

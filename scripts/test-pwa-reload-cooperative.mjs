@@ -118,8 +118,11 @@ function makeSWContext({ hasActiveWorker = true } = {}) {
 
   // Evaluate the IIFE in the simulated global scope.
   // We use new Function to set `self` as the global.
-  const fn = new Function('self', swReloadSrc)
-  fn(swSelf)
+  // `caches` is a service-worker global the script also uses on activation.
+  const deletedCaches = []
+  const swCaches = { delete: async (name) => { deletedCaches.push(name); return true } }
+  const fn = new Function('self', 'caches', swReloadSrc)
+  fn(swSelf, swCaches)
 
   async function fireInstall() {
     for (const h of listeners['install'] || []) h({})
@@ -135,7 +138,7 @@ function makeSWContext({ hasActiveWorker = true } = {}) {
     await Promise.allSettled(waitingPromises)
   }
 
-  return { messages, navigateCalls, fireInstall, fireActivate, clients }
+  return { messages, navigateCalls, fireInstall, fireActivate, clients, deletedCaches }
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -210,8 +213,11 @@ await testAsync('postMessage rejection is swallowed — does not reject the acti
     },
   }
 
-  const fn = new Function('self', swReloadSrc)
-  fn(swSelf)
+  // `caches` is a service-worker global the script also uses on activation.
+  const deletedCaches = []
+  const swCaches = { delete: async (name) => { deletedCaches.push(name); return true } }
+  const fn = new Function('self', 'caches', swReloadSrc)
+  fn(swSelf, swCaches)
 
   let activateResolved = false
   const waitingPromises = []
@@ -228,6 +234,13 @@ await testAsync('postMessage rejection is swallowed — does not reject the acti
   activateResolved = true
   assert.equal(activateResolved, true)
   assert.equal(navigateCalls.length, 0, 'navigate() must not be called as a fallback')
+})
+
+await testAsync('activation drops only the old Storage picture cache', async () => {
+  const { deletedCaches, fireInstall, fireActivate } = makeSWContext({ hasActiveWorker: true })
+  await fireInstall()
+  await fireActivate()
+  assert.deepEqual(deletedCaches, ['firebase-storage'])
 })
 
 console.log('\nsw-reload-clients: source does not contain client.navigate')

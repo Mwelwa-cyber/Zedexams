@@ -10,6 +10,8 @@ const {
   classifyReviewRow,
   buildImportReview,
   filterReviewRows,
+  countReviewRows,
+  isRowRemoved,
   applyRowEdit,
   planImport,
   importConfirmationText,
@@ -232,6 +234,71 @@ test('an import that would do nothing says so rather than offering a button', ()
   const review = buildImportReview([complete()])
   const skipped = applyRowEdit(review.rows, review.rows[0].reviewId, { decision: 'skip' })
   assert(importConfirmationText(planImport(skipped), 'Grade 4A').startsWith('Nothing to import'))
+})
+
+test('merging a duplicate inside the import folds it into the other row', () => {
+  const review = buildImportReview([
+    complete({ admissionNumber: null }),
+    complete({ gender: null }),
+    complete({ gender: null, admissionNumber: null, parentPhone: '0977123456' }),
+  ])
+  eq(review.rows[1].duplicateOf.kind, 'within_import')
+  let rows = applyRowEdit(review.rows, 'row-1', { decision: 'merge' })
+  rows = applyRowEdit(rows, 'row-2', { decision: 'merge' })
+  const plan = planImport(rows)
+  eq(plan.toAdd.length, 1)
+  eq(plan.toMerge.length, 0, 'nothing is left to merge into a record that does not exist')
+  eq(plan.toAdd[0].admissionNumber, 'ADM-001')
+  eq(plan.toAdd[0].parentPhone, '0977123456')
+  eq(plan.toAdd[0].bucket, 'ready', 'the missing detail has been answered')
+  eq(plan.summary.merged, 2)
+  eq(plan.summary.needsReview, 0)
+})
+
+test('merging into a row that is already on the class list goes to the saved learner', () => {
+  const saved = [{ id: 'e1', fullName: 'Alex Lobela', admissionNumber: null, gender: 'M' }]
+  const review = buildImportReview([complete({ admissionNumber: null }), complete()], saved)
+  eq(review.rows[0].decision, 'skip')
+  const plan = planImport(applyRowEdit(review.rows, 'row-1', { decision: 'merge' }), saved)
+  eq(plan.toAdd.length, 0)
+  eq(plan.toMerge[0].into.id, 'e1')
+})
+
+test('merging into a row the teacher removed keeps this one', () => {
+  const review = buildImportReview([complete({ admissionNumber: null }), complete()])
+  let rows = applyRowEdit(review.rows, 'row-0', { decision: 'skip' })
+  rows = applyRowEdit(rows, 'row-1', { decision: 'merge' })
+  const plan = planImport(rows)
+  eq(plan.toAdd.length, 1)
+  eq(plan.toAdd[0].reviewId, 'row-1')
+})
+
+test('a removed row leaves the ready count and its filter, and can be put back', () => {
+  const review = buildImportReview([complete(), complete({ fullName: 'Bright Kapaso', admissionNumber: 'ADM-002' })])
+  const rows = applyRowEdit(review.rows, 'row-0', { decision: 'skip' })
+  assert(isRowRemoved(rows[0]))
+  eq(countReviewRows(rows).ready, 1)
+  eq(filterReviewRows(rows, 'ready').length, 1)
+  eq(filterReviewRows(rows, 'ready', new Set(['row-0'])).length, 2, 'it stays in view so Undo can be reached')
+  eq(countReviewRows(applyRowEdit(rows, 'row-0', { decision: 'import' })).ready, 2)
+})
+
+test('merging into a skipped copy reaches the learner that copy stood for', () => {
+  const copy = (id, over = {}) => ({ ...complete(over), reviewId: id, bucket: 'duplicate', reasons: [] })
+  const rows = [
+    { ...copy('a', { admissionNumber: '' }), decision: 'import', duplicateOf: null },
+    { ...copy('b'), decision: 'skip', duplicateOf: { kind: 'within_import', otherId: 'a' } },
+    { ...copy('c', { admissionNumber: 'ADM-009' }), decision: 'merge', duplicateOf: { kind: 'within_import', otherId: 'b' } },
+  ]
+  const plan = planImport(rows)
+  eq(plan.toAdd.length, 1)
+  eq(plan.toAdd[0].admissionNumber, 'ADM-009')
+})
+
+test('a row with no name is imported once a name is typed', () => {
+  const review = buildImportReview([complete({ fullName: '' })])
+  eq(review.rows[0].decision, 'skip')
+  eq(planImport(applyRowEdit(review.rows, 'row-0', { fullName: 'Naomi Chipeta' })).toAdd.length, 1)
 })
 
 // ── summary ──────────────────────────────────────────────────────

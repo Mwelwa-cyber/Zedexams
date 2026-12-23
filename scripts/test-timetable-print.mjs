@@ -16,6 +16,7 @@ import {
   buildAbbreviationLegend,
   legendLine,
 } from '../src/utils/subjectAbbreviations.js'
+import { curriculumSubjectsForGrade } from '../src/shared/utils/classTimetable.js'
 import {
   PRINT_TEMPLATES,
   DEFAULT_PRINT_TEMPLATE,
@@ -25,6 +26,7 @@ import {
   numberToWords,
   streamFromClassName,
   officialTimetableTitle,
+  timetableLevelLabel,
   resolveCellTextMode,
   verticalBandLetters,
   shouldSpellBand,
@@ -81,6 +83,30 @@ test('a relabelled language takes its OWN short form, and the teacher’s edit w
 
 console.log('\nThe printed key\n')
 
+test('secondary subjects get their own codes', () => {
+  eq(deriveAbbreviation('Integrated Science'), 'SCIE')
+  eq(deriveAbbreviation('Agricultural Science'), 'AGRIC')
+  eq(deriveAbbreviation('Computer Science'), 'ICT')
+  eq(deriveAbbreviation('Additional Mathematics'), 'AMATH')
+  eq(deriveAbbreviation('Literature in English'), 'LIT')
+})
+
+test('no two subjects share a code on one timetable, and the key names both', () => {
+  for (const grade of ['G5', 'G7', 'G8', 'G10']) {
+    const rows = curriculumSubjectsForGrade(grade).map((s) => ({ label: s.label || s }))
+    const legend = buildAbbreviationLegend(rows, new Set(rows.map((r) => r.label)))
+    eq(legend.length, rows.length, `${grade}: every subject is in the key`)
+    eq(new Set(legend.map((e) => e.abbr)).size, rows.length, `${grade}: every code is different`)
+  }
+  // A saved timetable carries the old shared code on both rows.
+  const saved = [
+    { label: 'Integrated Science', abbreviation: 'SCIE' },
+    { label: 'Agricultural Science', abbreviation: 'SCIE' },
+  ]
+  eq(legendLine(buildAbbreviationLegend(saved, ['Agricultural Science', 'Integrated Science'])),
+    'SCIE = Integrated Science · SCIE2 = Agricultural Science')
+})
+
 test('the key lists only the codes actually on the grid', () => {
   const subjects = [
     { label: 'English Language' },
@@ -117,6 +143,19 @@ test('a grade with no numeral names the class rather than printing "GRADE ()"', 
   eq(officialTimetableTitle({ grade: 'ECE_R', className: 'Reception Red' }), 'RECEPTION RED TIME TABLE',
     'Early Childhood bands fall back to the class name')
   eq(officialTimetableTitle({}), 'TIME TABLE', 'and with nothing at all, no empty parentheses')
+})
+
+test('a Form is titled as a Form, though it is stored under a grade code', () => {
+  const cbc = { curriculumId: 'cbc-2023' }
+  eq(officialTimetableTitle({ grade: 'G8', className: 'Form 1 A', ...cbc }), 'FORM ONE (1) A TIME TABLE', 'Form 1 is stored as G8')
+  eq(officialTimetableTitle({ grade: 'G10', className: '3B', ...cbc }), 'FORM THREE (3) B TIME TABLE', 'however the class is written')
+  eq(officialTimetableTitle({ grade: 'F1', className: 'Form 1 A' }), 'FORM ONE (1) A TIME TABLE', 'and a form code')
+  eq(officialTimetableTitle({ grade: 'G8', className: 'Form 1 A' }), 'FORM ONE (1) A TIME TABLE', 'an older timetable with no curriculum follows its class name')
+  eq(officialTimetableTitle({ grade: 'G8', className: 'Grade 8 A', curriculumId: 'obc-2013' }), 'GRADE EIGHT (8) A TIME TABLE', 'the 2013 syllabus really has a Grade 8')
+  eq(timetableLevelLabel({ grade: 'G8', ...cbc }), 'Form 1', 'the colour template too')
+  eq(timetableLevelLabel({ grade: 'G4', ...cbc }), 'Grade 4', 'primary is unchanged')
+  eq(timetableLevelLabel({ grade: 'ECE_R' }), 'Reception', 'and early childhood is named')
+  eq(timetableLevelLabel({}), '', 'nothing in, nothing out')
 })
 
 test('the stream is extracted, not guessed', () => {

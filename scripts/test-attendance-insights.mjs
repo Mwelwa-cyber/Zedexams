@@ -241,6 +241,17 @@ test('a learner outside their enrolment window contributes no insights', () => {
   eq(insights.filter((i) => i.learnerId === 'late').length, 0)
 })
 
+test('a register nobody has marked says nothing about a learner', () => {
+  const dates = weekdays(10)
+  const insights = buildAttendanceInsights({
+    learners: [{ id: 'a', fullName: 'A Learner' }],
+    days: buildDays(dates, {}),
+    policy: POLICY,
+    term: TERM,
+  })
+  eq(insights.map((i) => i.kind).join(','), 'unmarked_days')
+})
+
 test('an empty register produces no insights rather than throwing', () => {
   eq(buildAttendanceInsights({ learners: [], days: [], policy: POLICY, term: TERM }).length, 0)
   eq(buildAttendanceInsights({}).length, 0)

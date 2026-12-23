@@ -11,6 +11,8 @@
  *   node scripts/audit-storage.mjs --top-users 25    # per-user breakdown
  *   node scripts/audit-storage.mjs --orphans         # also list orphans
  *   node scripts/audit-storage.mjs --orphans --delete  # actually delete them
+ *     (asks you to type DELETE; --yes answers for you, --bucket picks another
+ *     bucket)
  *
  * Read-only by default. --delete is gated behind --orphans so you can't
  * accidentally purge anything without first seeing what would go.
@@ -19,10 +21,10 @@
  *   - lesson-files / lesson-presentations / lesson-images: uid not in
  *     users/, OR uid exists but assetBatchId not on any lesson the uid
  *     created.
- *   - quiz-images / assessment-images: blob path not referenced from
- *     any question doc's imageUrl / optionMedia[].imageUrl / passage.imageUrl.
- *   - papers/{uid}/{paperId}/...: blob path not referenced from any
- *     pastPapers doc's pdfPath / markSchemePath.
+ *   - quiz-images / assessment-images / question-bank-images: blob path not
+ *     named by any document in LIVE_REF_SOURCES (lib/liveImageRefs.mjs).
+ *   - papers/{uid}/{paperId}/...: blob path not claimed by its pastPapers
+ *     doc, and not named by any of those documents either.
  *   - invoices/{uid}/{paymentId}.pdf: invoice doc missing, or its
  *     storagePath doesn't match this blob.
  *
@@ -36,7 +38,8 @@
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import process from "node:process";
 import {paperStoragePaths} from "./lib/paperStoragePaths.mjs";
-import {questionDocPaths, parentDocPaths, bankRowPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
+import {questionDocPaths, parentDocPaths, bankRowPaths, documentStoragePaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
+import {confirmByTyping} from "./lib/confirmPrompt.mjs";
 const admin = await loadAdminSdk()
 
 const argv = process.argv.slice(2);
@@ -53,6 +56,9 @@ const TOP_USERS = Number.parseInt(value("top-users", "10"), 10);
 const SHOW_ORPHANS = flag("orphans");
 const DO_DELETE = flag("delete");
 const MIN_AGE_DAYS = Number.parseInt(value("min-age-days", "7"), 10);
+const ASSUME_YES = flag("yes");
+const BUCKET = value("bucket", process.env.FIREBASE_STORAGE_BUCKET ||
+  "examsprepzambia.firebasestorage.app");
 const PROJECT_ID =
   process.env.FIREBASE_PROJECT_ID ||
   process.env.GCLOUD_PROJECT ||
@@ -70,7 +76,9 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   process.exit(2);
 }
 
-admin.initializeApp({projectId: PROJECT_ID});
+// Named here because admin 14 has no default bucket to fall back on: without
+// it `bucket()` throws before the first file is listed.
+admin.initializeApp({projectId: PROJECT_ID, storageBucket: BUCKET});
 const db = admin.getFirestore();
 const bucket = admin.getStorage().bucket();
 
@@ -184,6 +192,14 @@ async function liveQuestionImagePaths() {
     const snap = await db.collection(name).get();
     for (const d of snap.docs) add(parentDocPaths(d.data(), null));
   }
+  for (const name of LIVE_REF_SOURCES.otherCollections) {
+    const snap = await db.collection(name).get();
+    for (const d of snap.docs) add(documentStoragePaths(d.data()));
+  }
+  for (const group of LIVE_REF_SOURCES.otherGroups) {
+    const snap = await db.collectionGroup(group).get();
+    for (const d of snap.docs) add(documentStoragePaths(d.data()));
+  }
   return paths;
 }
 
@@ -229,6 +245,9 @@ async function liveInvoicePaths() {
 async function findOrphans(summaries) {
   // summaries: Map<prefix, scan summary>
   const orphans = [];
+  // Read first: whatever folder a file is in, one a document still shows is
+  // not an orphan.
+  const livePaths = await liveQuestionImagePaths();
 
   // --- lesson-* batches ---
   for (const prefix of ["lesson-files/", "lesson-presentations/"]) {
@@ -244,7 +263,7 @@ async function findOrphans(summaries) {
       liveBatchesByUid.set(uid, await liveLessonBatches(uid));
     }
     for (const f of s.files) {
-      if (!(f.createdMs < cutoffMs)) continue;
+      if (!(f.createdMs < cutoffMs) || livePaths.has(f.path)) continue;
       const tail = f.path.slice(prefix.length);
       const [uid, batch] = tail.split("/", 2);
       if (!seenUids.get(uid)) {
@@ -271,7 +290,7 @@ async function findOrphans(summaries) {
         seen.set(uid, await uidExists(uid));
       }
       for (const f of s.files) {
-        if (!(f.createdMs < cutoffMs)) continue;
+        if (!(f.createdMs < cutoffMs) || livePaths.has(f.path)) continue;
         const [uid] = f.path.slice(prefix.length).split("/", 1);
         if (!seen.get(uid)) {
           orphans.push({path: f.path, bytes: f.bytes, reason: "user-deleted"});
@@ -281,8 +300,7 @@ async function findOrphans(summaries) {
   }
 
   // --- quiz-images / assessment-images: any path not referenced by a
-  // question doc is an orphan.
-  const livePaths = await liveQuestionImagePaths();
+  // document that can show one is an orphan.
   for (const prefix of ["quiz-images/", "assessment-images/", "question-bank-images/"]) {
     const s = summaries.get(prefix);
     if (!s) continue;
@@ -303,7 +321,9 @@ async function findOrphans(summaries) {
     if (s) {
       for (const f of s.files) {
         if (!(f.createdMs < cutoffMs)) continue;
-        if (!livePaperPathSet.has(f.path)) {
+        // Two sets: the paper's own files, and the crops, tick pages and
+        // covers its quiz shows, which are filed under papers/ too.
+        if (!livePaperPathSet.has(f.path) && !livePaths.has(f.path)) {
           orphans.push({
             path: f.path, bytes: f.bytes, reason: "no-paper-doc",
           });
@@ -430,6 +450,13 @@ async function main() {
 
   if (!DO_DELETE) {
     console.log("\nRe-run with --orphans --delete to actually purge these.");
+    return;
+  }
+
+  if (!ASSUME_YES && !(await confirmByTyping(
+    `About to delete ${orphans.length} files from gs://${bucket.name}. ` +
+    "There is no undo."))) {
+    console.log("Nothing deleted.");
     return;
   }
 

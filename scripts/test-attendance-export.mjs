@@ -126,6 +126,18 @@ const mayModel = buildRegisterExportModel({
 });
 assert.ok(mayModel.days.every((d) => d.date.startsWith('2026-05')));
 assert.equal(mayModel.months.length, 1);
+// The month page's columns are headed "Term totals", so they hold the term's.
+{
+  const { totals, termTotals } = mayModel.learners[1];
+  assert.deepEqual(termTotals, l2, 'a one-month register must still print the whole term’s totals');
+  assert.ok(totals.eligibleDays < termTotals.eligibleDays);
+  const mayHtml = buildOfficialRegisterHtml(mayModel);
+  assert.ok(mayHtml.includes('Term totals'));
+  assert.ok(mayHtml.includes(`<td>${l2.eligibleDays}</td>`));
+  // A summary of some of the term says which dates it covers.
+  assert.ok(!buildTermSummaryHtml(mayModel).includes('TERM ATTENDANCE SUMMARY'));
+  assert.ok(buildTermSummaryHtml(mayModel).includes('ATTENDANCE SUMMARY: '));
+}
 
 // ── empty roster (14) ───────────────────────────────────────────────────────
 const emptyModel = buildRegisterExportModel({

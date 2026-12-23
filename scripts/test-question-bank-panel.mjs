@@ -54,6 +54,15 @@ assert(!gradeMatches({ grade: '5' }, '4'), '5 does not match 4')
 assert(gradeMatches({ grade: '' }, '4'), 'untagged grade is kept (lenient)')
 assert(gradeMatches({ grade: '4' }, ''), 'no grade filter keeps everything')
 
+for (const have of ['10', '11', '12', 'G10', 'F1', 'Form 1']) {
+  assert(!gradeMatches({ grade: have }, '1'), `${have} is not Grade 1`)
+}
+assert(!gradeMatches({ grade: '12' }, '2'), '12 is not Grade 2')
+assert(gradeMatches({ grade: 'Form 1' }, 'G8'), 'Form 1 and G8 are one year')
+assert(gradeMatches({ grade: 'Reception' }, 'ECE_R'), 'Reception matches its code')
+assert(gradeMatches({ grade: 'ECE' }, 'ECE_R'), 'an unspecific ECE row is kept')
+assert(gradeMatches({ grade: '5, 6' }, '6'), 'a row for two grades matches each')
+
 /* ── subjectMatches ────────────────────────────────────────────── */
 assert(subjectMatches({ subject: 'Mathematics' }, 'mathematics'), 'case-insensitive subject')
 assert(subjectMatches({ subject: 'Integrated Science' }, 'science'), 'substring subject match')

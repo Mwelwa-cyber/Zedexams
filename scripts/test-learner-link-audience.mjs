@@ -98,7 +98,6 @@ const LEARNER_ONLY_AREAS = [
   ['src/features/notifications/pages/', 'the learner notification centre'],
   ['src/features/notes/pages/Learner', 'the learner notes list and reader'],
   ['src/features/notes/pages/ReaderPreview', '/notes/reader-preview'],
-  ['src/features/lessons/', '/lessons/:lessonId and the players it mounts'],
   ['src/features/examTimetable/pages/', '/timetable itself'],
 ]
 

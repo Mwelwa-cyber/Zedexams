@@ -200,6 +200,53 @@ test('skips entries with no question text', () => {
   assert.equal(qs[0].text, 'Real question')
 })
 
+// ── ANSWERS THAT ARE NOT A LONE LETTER ────────────────────────────────────────
+
+const METAL = answer => parsePastedQuestions(`
+1. Which metal is mined on the Copperbelt?
+A) Gold
+B) Copper
+C) Iron
+D) Zinc
+E) Lead
+${answer}
+`)[0]
+
+test('a fifth option is an option, not part of the question', () => {
+  const q = METAL('Answer: E')
+  assert.equal(q.text, 'Which metal is mined on the Copperbelt?')
+  assert.deepEqual(q.options, ['Gold', 'Copper', 'Iron', 'Zinc', 'Lead'])
+  assert.equal(q.correctAnswer, 4)
+})
+
+test('an answer given in words, brackets or with its text marks that option', () => {
+  for (const answer of ['Copper', '(B)', 'b.', 'B) Copper', 'B. Copper', 'B - Copper', 'Option B', 'COPPER.']) {
+    const q = METAL(`Answer: ${answer}`)
+    assert.equal(q.correctAnswer, 1, answer)
+    assert.equal(q.requiresReview, undefined, answer)
+  }
+})
+
+test('an answer that names no option asks for a check', () => {
+  for (const answer of ['Cobalt', 'A and B', 'H']) {
+    const q = METAL(`Answer: ${answer}`)
+    assert.equal(q.requiresReview, true, answer)
+    assert.equal(q.reviewNotes.length, 1)
+  }
+})
+
+test('"E. coli" on its own line stays in the question', () => {
+  const q = parsePastedQuestions('1. Read about\nE. coli and say what it is. [2]')[0]
+  assert.equal(q.text, 'Read about E. coli and say what it is. [2]')
+  assert.equal(q.options.length, 0)
+})
+
+test('a year in brackets is not a mark', () => {
+  const q = parsePastedQuestions('1. In which year did Zambia become independent (1964)')[0]
+  assert.equal(q.marks, 1)
+  assert.match(q.text, /\(1964\)$/)
+})
+
 // ── SUMMARY ───────────────────────────────────────────────────────────────────
 
 console.log(`\n─── ${passed + failed} tests · ${passed} passed · ${failed} failed ───\n`)

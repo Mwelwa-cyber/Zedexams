@@ -34,7 +34,11 @@ import crypto from 'node:crypto'
 const argv = process.argv.slice(2)
 const LIVE = argv.includes('--live')
 
-initializeApp({ credential: applicationDefault() })
+// admin 14 has no default bucket: name it, or `bucket()` throws.
+initializeApp({
+  credential: applicationDefault(),
+  storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'examsprepzambia.firebasestorage.app',
+})
 const db = getFirestore()
 const bucket = getStorage().bucket()
 

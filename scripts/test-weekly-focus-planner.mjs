@@ -74,6 +74,18 @@ test('normalizeGrade folds Form codes to the KB grade (F1→G8 … F4→G11)', (
   // Plain G-codes are untouched.
   assert(normalizeGrade('G8') === 'G8', 'G8 passthrough')
 })
+test('Nursery and Reception stay separate grades', () => {
+  const rows = [
+    { grade: 'ECE_N', subject: 'english', topic: 'Nursery topic' },
+    { grade: 'ECE_R', subject: 'english', topic: 'Reception topic' },
+    { grade: 'ECE', subject: 'english', topic: 'Shared topic' },
+  ]
+  const topics = (grade) => buildTopicCatalog(rows, grade, 'english').map((t) => t.topic).join('|')
+  assert(topics('ECE_N') === 'Nursery topic|Shared topic', `ECE_N → ${topics('ECE_N')}`)
+  assert(topics('ECE_R') === 'Reception topic|Shared topic', `ECE_R → ${topics('ECE_R')}`)
+  assert(topics('Nursery') === topics('ECE_N'), `Nursery → ${topics('Nursery')}`)
+  assert(topics('G1') === '', `G1 → ${topics('G1')}`)
+})
 test('splitLines breaks newlines, semicolons and bullets', () => {
   assert(splitLines('a\n- b; c').join('|') === 'a|b|c', `got ${splitLines('a\n- b; c').join('|')}`)
   assert(splitLines(['x', '', 'y']).length === 2, 'array trimmed of blanks')
