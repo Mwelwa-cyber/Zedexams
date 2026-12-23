@@ -15,7 +15,7 @@
  * is exercised.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { recordPaperEvent, resolvePaperUrl } from '../../../utils/pastPapers'
 
@@ -394,5 +394,15 @@ describe('PastPaperViewer — mobile scrolling / touch behaviour', () => {
     // pointer-events-none so scroll/tap pass straight through to the page.
     const overlay = await screen.findByText(/Loading page 1/)
     expect(overlay.className).toMatch(/pointer-events-none/)
+  })
+
+  it('says when a page could not be loaded instead of leaving it out', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(resolvePaperUrl).mockRejectedValueOnce(new Error('offline')).mockResolvedValue('https://cdn.test/page-1.jpg')
+    mockGetPaper.mockResolvedValue(imagePaper())
+    renderViewer()
+    expect(await screen.findByText(/Page failed to load/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByAltText(/Question paper page 1 of 1/)).toBeInTheDocument()
   })
 })

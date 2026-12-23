@@ -206,6 +206,12 @@ export default function QuizRunner({
     scrollRef.current?.scrollTo?.({ top: 0, behavior: 'auto' })
   }, [currentIndex])
 
+  // Stop any read-aloud when the learner moves to another question or leaves
+  // the paper, so a voice never reads one question over another.
+  const stopReadingRef = useRef(null)
+  stopReadingRef.current = readAloud?.stop
+  useEffect(() => () => { stopReadingRef.current?.() }, [currentIndex])
+
   /**
    * §1 — a MANUAL refresh gets a confirm, "a chance to cancel the accident".
    * Going through with it still lands back in the exam. Warned, not punished.

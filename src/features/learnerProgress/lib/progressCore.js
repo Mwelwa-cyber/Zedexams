@@ -265,3 +265,18 @@ export function weeklyScoreAverages(scores, kind, now = Date.now(), weeks = 6) {
   }))
 }
 
+/**
+ * Which kinds of thing were FINISHED today (Lusaka day), for the Study Plan's
+ * checklist. `marks` is `[{ kind: 'note' | 'quiz' | 'paper', at: ms }]`, the
+ * whole list the week strip counts, so the two cannot disagree.
+ */
+export function finishedKindsToday(marks, now = Date.now()) {
+  const today = lusakaDayString(new Date(now))
+  const out = { note: false, quiz: false, paper: false }
+  for (const m of Array.isArray(marks) ? marks : []) {
+    const at = Number(m?.at)
+    if (!Number.isFinite(at) || at <= 0 || !Object.hasOwn(out, m.kind)) continue
+    if (lusakaDayString(new Date(at)) === today) out[m.kind] = true
+  }
+  return out
+}

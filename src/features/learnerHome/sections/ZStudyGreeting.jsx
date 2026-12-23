@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { gradeTermChip } from '../../../utils/learnerCalendar'
-import { firstNameOf } from '../lib/learnerHomeCore'
+import { greetingNameOf } from '../lib/learnerHomeCore'
 import { greetingFor } from '../lib/zStudyHomeCore'
 import ExamCountdownCard from '../components/ExamCountdownCard'
 
@@ -41,7 +41,7 @@ export default function ZStudyGreeting({
 }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
-  const firstName = firstNameOf(userProfile?.displayName)
+  const firstName = greetingNameOf(userProfile)
   const gradeChip = gradeTermChip(userProfile?.grade, calendar, activeTerm)
   const streakDays = Math.max(0, Number(streak) || 0)
   const planDone = plan?.done ?? 0

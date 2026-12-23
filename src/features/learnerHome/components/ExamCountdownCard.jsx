@@ -17,8 +17,9 @@
  *     many rather than picking one, because the learner sits one of
  *     them and we do not know which.
  *
- * The countdown maths is unchanged (getExamCountdownState over the same
- * session list /timetable reads), so the two can never disagree.
+ * The next paper comes from getExamCountdownState over the same session list
+ * /timetable reads, so the two can never disagree about it. The number here is
+ * CALENDAR days (daysUntilPaper): the day before a paper says "tomorrow".
  * Renders nothing when no timetable is published or the season is over
  * — an absent timetable is never drawn as "0 days".
  *
@@ -30,7 +31,7 @@
 import { useNavigate } from 'react-router-dom'
 import useCountdown from '../hooks/useCountdown'
 import { listSessions } from '../../../utils/examTimetableLogic'
-import { getExamCountdownState, countdownParts, estimateNextExam } from '../lib/learnerHomeCore'
+import { getExamCountdownState, daysUntilPaper, estimateNextExam } from '../lib/learnerHomeCore'
 import { examStartForGrade } from '../../../config/examDates'
 import { capture } from '../../../utils/analytics'
 
@@ -88,11 +89,11 @@ export default function ExamCountdownCard({ timetables, grade = null }) {
     )
   }
 
-  const days = state.phase === 'upcoming' ? countdownParts(state.msRemaining).days : 0
+  const days = state.phase === 'upcoming' ? daysUntilPaper(state.session.startsAt, now) : 0
   const title = active?.shortName || active?.examName || 'Exams'
   const sub = nextPaperLine(sessions.find((s) => s.startsAt > now) || null)
-  const label = days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} to go` : 'exams are on today'
-  const lead = days > 0 ? `${title} in ${days} ${days === 1 ? 'day' : 'days'}` : `${title}: exams are on today`
+  const label = days > 1 ? `${days} days to go` : days === 1 ? 'next paper tomorrow' : 'exams are on today'
+  const lead = days > 1 ? `${title} in ${days} days` : `${title}: ${label}`
 
   return (
     <button

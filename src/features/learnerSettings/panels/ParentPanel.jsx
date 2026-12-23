@@ -17,30 +17,30 @@ import { normalizeParentContact, RELATIONSHIP_OPTIONS } from '../lib/learnerPref
 // Headerless body — composed by MyAccountPanel; default keeps the Panel wrapper.
 export function ParentBody() {
   const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile, revision } = useSettingsSave()
 
-  const pc = normalizeParentContact(userProfile?.learnerSettings?.parent)
+  const pc = normalizeParentContact(profile?.learnerSettings?.parent)
 
   const [form, setForm] = useState({ name: '', phone: '', email: '' })
 
   // Seed the free-text fields once the profile arrives (keyed on uid so our own
-  // save round-trips don't clobber in-progress typing).
+  // save round-trips don't clobber in-progress typing) and again after an Undo.
   useEffect(() => {
     if (!userProfile) return
-    const seed = normalizeParentContact(userProfile.learnerSettings?.parent)
+    const seed = normalizeParentContact(readProfile().learnerSettings?.parent)
     setForm({ name: seed.name, phone: seed.phone, email: seed.email })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile?.id, userProfile?.uid])
+  }, [userProfile?.id, userProfile?.uid, revision])
 
   // Commit the whole normalized object so what we write reads back unchanged.
   const setField = (key, value) => {
     setForm((f) => ({ ...f, [key]: value }))
-    const current = normalizeParentContact(userProfile?.learnerSettings?.parent)
+    const current = normalizeParentContact(readProfile().learnerSettings?.parent)
     commit({ 'learnerSettings.parent': { ...current, [key]: value } })
   }
 
   const setRelationship = (value) => {
-    const current = normalizeParentContact(userProfile?.learnerSettings?.parent)
+    const current = normalizeParentContact(readProfile().learnerSettings?.parent)
     commit({ 'learnerSettings.parent': { ...current, relationship: value } })
   }
 

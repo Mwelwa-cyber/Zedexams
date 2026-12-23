@@ -10,6 +10,7 @@
 // Turning Push on asks the OS for permission and registers an FCM token on
 // this device; a channel that is "on" with no token has nowhere to deliver.
 
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
 import { Panel, Section, Toggle, Note } from '../components/ui'
@@ -26,16 +27,33 @@ const LEARNER_CATEGORIES = Object.freeze([
 ])
 
 export default function NotificationsPanel({ section, pushToast }) {
-  const { userProfile, currentUser } = useAuth()
-  const { commit } = useSettingsSave()
+  const { currentUser } = useAuth()
+  const { commit, profile, readProfile } = useSettingsSave()
 
-  const prefs = normalizeNotificationPrefs(userProfile?.notificationPrefs)
-  const pushSupported = isPushSupported()
-  const permission = pushPermission()
+  const prefs = normalizeNotificationPrefs(profile?.notificationPrefs)
+
+  // Both checks answer later (they return promises), so until they do the
+  // device's answer is unknown (null) and the switch waits.
+  const [device, setDevice] = useState({ supported: null, permission: null })
+  const checkDevice = useCallback(async () => {
+    const supported = await Promise.resolve(isPushSupported()).catch(() => false)
+    const permission = await Promise.resolve(pushPermission()).catch(() => null)
+    return { supported: Boolean(supported), permission }
+  }, [])
+  useEffect(() => {
+    let stale = false
+    const check = async () => {
+      const answer = await checkDevice()
+      if (!stale) setDevice(answer)
+    }
+    check()
+    return () => { stale = true }
+  }, [checkDevice])
+  const pushUnsupported = device.supported === false
 
   // Commit a whole normalized copy so no other key is ever dropped.
   const save = (mutate) => {
-    const next = normalizeNotificationPrefs(userProfile?.notificationPrefs)
+    const next = normalizeNotificationPrefs(readProfile().notificationPrefs)
     mutate(next)
     commit({ notificationPrefs: next })
   }
@@ -64,6 +82,8 @@ export default function NotificationsPanel({ section, pushToast }) {
     } catch {
       setChannel('push', false)
       pushToast?.('error', "Couldn't enable push notifications right now.")
+    } finally {
+      setDevice(await checkDevice())
     }
   }
 
@@ -75,15 +95,15 @@ export default function NotificationsPanel({ section, pushToast }) {
         <Toggle
           title="Push notifications"
           hint={
-            !pushSupported ? 'Not available on this device.'
-              : permission === 'denied' ? 'Blocked — allow notifications in your browser settings.'
+            pushUnsupported ? 'Not available on this device.'
+              : device.permission === 'denied' ? 'Blocked — allow notifications in your browser settings.'
                 : 'Alerts on this device, even when the app is closed.'
           }
           checked={prefs.channels.push}
           onChange={onPushToggle}
-          disabled={!pushSupported}
+          disabled={device.supported !== true}
         />
-        {!pushSupported && (
+        {pushUnsupported && (
           <Note>This device or browser doesn't support push notifications. Email still works.</Note>
         )}
         <Toggle

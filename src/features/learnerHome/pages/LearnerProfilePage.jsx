@@ -31,7 +31,7 @@ import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import { resolveLearnerCalendar, termLabelShort } from '../../../utils/learnerCalendar'
 import { resolveActiveTerm, calendarTermInputs, normalizeTerm, firstNameOf } from '../lib/learnerHomeCore'
 import { readJson, preferredTermKey } from '../lib/learnerLocal'
-import CharacterAvatar from '../../../shared/components/CharacterAvatar'
+import ProfileAvatar from '../../../shared/components/ProfileAvatar'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerShell from '../components/LearnerShell'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
@@ -114,11 +114,10 @@ export default function LearnerProfilePage() {
         <div className="lhx-prof-side">
           <div className="lhx-prof-hero">
             <div className="lhx-prof-ava">
-              {userProfile?.avatarCharacter ? (
-                <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
-              ) : (
-                <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
-              )}
+              <ProfileAvatar
+                profile={userProfile}
+                fallback={<span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>}
+              />
             </div>
             <div className="lhx-prof-name">{userProfile?.displayName || 'Learner'}</div>
             {subLine && <div className="lhx-prof-sub">{subLine}</div>}

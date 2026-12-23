@@ -259,6 +259,34 @@ export function composeStage({
   return { questions: [...review, ...own], review: review.map((q) => q.id), stage }
 }
 
+/**
+ * The question list a half-finished stage goes on with.
+ *
+ * Recomposing is not enough: answering a review question moves its return
+ * date, so the same stage composed a minute later no longer holds it, and a
+ * position counted in the first list points at the wrong question in the
+ * second. The snapshot therefore names its questions and they are looked up
+ * again here. A snapshot saved before it did starts from the questions already
+ * answered, in order, and carries on with whatever of the stage is left.
+ *
+ * Returns null when the pack no longer holds one of those questions; the
+ * stage then starts from the top.
+ */
+export function resumeStage({ game, resume, composed } = {}) {
+  if (!resume || !composed?.stage) return null
+  const all = Array.isArray(game?.questions) ? game.questions : []
+  const byId = new Map(all.map((q) => [q.id, q]))
+  const stored = Array.isArray(resume.questionIds) ? resume.questionIds : []
+  const answered = (Array.isArray(resume.answered) ? resume.answered : []).map((a) => a.id)
+  const ids = stored.length
+    ? stored
+    : [...answered, ...composed.questions.map((q) => q.id).filter((id) => !answered.includes(id))]
+  const questions = ids.map((id) => byId.get(id))
+  if (!questions.length || questions.some((q) => !q)) return null
+  const own = new Set(composed.stage.questions.map((q) => q.id))
+  return { questions, review: ids.filter((id) => !own.has(id)), stage: composed.stage }
+}
+
 /** Every question in the pack before this stage, ladder order. */
 export function earlierQuestions(game, levelId, stageNumber) {
   const all = Array.isArray(game?.questions) ? game.questions : []
@@ -448,7 +476,7 @@ export function nextStageNumber(progress, game, levelId) {
  * nor the rewards — and is CLEARED the moment the stage is recorded, because a
  * snapshot that outlives its stage is how a finished stage reopens itself.
  */
-export function snapshotStage({ levelId, stageNumber, index, answered = [], score = 0, session = '' }) {
+export function snapshotStage({ levelId, stageNumber, index, answered = [], score = 0, session = '', questionIds = [] }) {
   return {
     levelId,
     stageNumber: Number(stageNumber),
@@ -456,6 +484,8 @@ export function snapshotStage({ levelId, stageNumber, index, answered = [], scor
     answered: answered.map((a) => ({ id: a.id, correct: !!a.correct, firstTry: !!a.firstTry })),
     score: Number(score) || 0,
     session,
+    // The whole list, so a resume plays the same stage (see resumeStage).
+    questionIds: questionIds.filter(Boolean).map(String),
   }
 }
 

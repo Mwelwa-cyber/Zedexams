@@ -197,7 +197,7 @@ export const SOUND_CARDS = Object.freeze([
   { id: 'short-not', stage: 10, big: 'don’t', like: 'as in don’t', say: 'Do not, said quickly, is don’t. The mark is where the o was.', mouth: 'No new sound. Say the word, then the part, with no gap.', slip: 'Putting the mark in the wrong place: do’nt.', game: ['Long and short', 'Say is not, did not, cannot. The class says the short way, then writes it with the mark.'], words: 'i.s.[n’t] d.i.d.[n’t] d.o.[n’t]' },
 ])
 
-/** What a teacher picks from: a list for each stage, each tile [shown, card, as in]. */
+/** What a teacher picks from: a list for each stage, each tile [shown, card, as in, lesson if not the card's own]. */
 export const PICKER = Object.freeze([
   [
     { name: 'Group 1', tiles: [['s', 's'], ['a', 'a'], ['t', 't'], ['p', 'p'], ['i', 'i'], ['n', 'n'], ['c', 'c'], ['m', 'm']] },
@@ -231,14 +231,14 @@ export const PICKER = Object.freeze([
     { name: 'Other spellings', tiles: [['u', 'u-put', 'put'], ['ew', 'ew-new', 'new'], ['ui', 'ui-fruit', 'fruit'], ['ou', 'ui-fruit', 'soup'], ['ey', 'ey-they', 'they'], ['ea', 'ey-they', 'great'], ['eigh', 'ey-they', 'eight']] },
   ], // 6: Vowel teams
   [
-    { name: '', tiles: [['ar', 'ar', 'car'], ['or', 'or', 'fork'], ['oor', 'oor', 'door'], ['our', 'oor', 'four'], ['oar', 'oor', 'board'], ['ur', 'er', 'turn'], ['er', 'er', 'her'], ['er', 'er', 'sister'], ['ir', 'er', 'bird'], ['ear', 'ear-learn', 'learn'], ['or', 'or-doctor', 'doctor'], ['ar', 'or-doctor', 'dollar']] },
+    { name: '', tiles: [['ar', 'ar', 'car'], ['or', 'or', 'fork'], ['oor', 'oor', 'door'], ['our', 'oor', 'four'], ['oar', 'oor', 'board'], ['ur', 'er', 'turn'], ['er', 'er', 'her'], ['er', 'er', 'sister', 'er-end'], ['ir', 'er', 'bird'], ['ear', 'ear-learn', 'learn'], ['or', 'or-doctor', 'doctor'], ['ar', 'or-doctor', 'dollar']] },
   ], // 7: R sounds
   [
     { name: '', tiles: [['air', 'air', 'chair'], ['are', 'air', 'share'], ['ear', 'ear', 'hear'], ['ear', 'air', 'bear'], ['dge', 'dge', 'bridge'], ['igh', 'igh', 'light'], ['eer', 'ear', 'deer'], ['ore', 'ore', 'score'], ['ure', 'ure', 'pure'], ['tch', 'tch', 'match'], ['ere', 'ere-there', 'there'], ['eir', 'ere-there', 'their']] },
   ], // 8: Trigraphs
   [
     { name: 'Quiet letters', tiles: [['kn', 'kn', 'knot'], ['gn', 'kn', 'gnat'], ['wr', 'wr', 'wrap'], ['mb', 'mb', 'lamb'], ['gh', 'gh', 'ghost']] },
-    { name: 'Word endings', tiles: [['ve', 've', 'give'], ['tion', 'tion', 'station'], ['le', 'le', 'apple'], ['el', 'le', 'camel'], ['al', 'le', 'pedal'], ['il', 'le', 'pencil']] },
+    { name: 'Word endings', tiles: [['ve', 've', 'give'], ['tion', 'tion', 'station'], ['le', 'le', 'apple'], ['el', 'le', 'camel', 'le-more'], ['al', 'le', 'pedal', 'le-more'], ['il', 'le', 'pencil', 'le-more']] },
     { name: 'Soft c and soft g', tiles: [['ce', 'c-soft', 'ice'], ['c', 'c-soft', 'city'], ['g', 'g-soft', 'gem'], ['ge', 'g-soft', 'cage']] },
     { name: 'y at the end', tiles: [['ey', 'y-end', 'key'], ['y', 'y-fly', 'fly'], ['y', 'y-end', 'happy']] },
     { name: 'Surprises', tiles: [['ough', 'ough', 'though'], ['a', 'a-ball', 'ball'], ['a', 'a-want', 'want'], ['o', 'o-mother', 'mother'], ['or', 'or-worm', 'worm'], ['ar', 'a-ball', 'warm'], ['s', 's-treasure', 'treasure']] },

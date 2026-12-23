@@ -333,6 +333,19 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByRole('progressbar', { name: /Cells/ })).toBeNull()
   })
 
+  it('in the holiday, the next topic wears its own term, not the closed one', () => {
+    mockDashboard.data = {
+      ...baseData,
+      learningResume: null,
+      startHere: {
+        kind: 'start', reason: 'first', id: 'n-cells', title: '1.1 Cells', topicName: 'Cells',
+        subjectId: 'science', subjectLabel: 'Integrated Science', position: 1, total: 5, term: 3,
+      },
+    }
+    renderHome()
+    expect(screen.getByText('Term 3 · Topic 1 of 5')).toBeInTheDocument()
+  })
+
   it('labels the next topic in a subject already under way as UP NEXT', () => {
     mockDashboard.data = {
       ...baseData,
@@ -576,12 +589,12 @@ describe('LearnerHomePage', () => {
     vi.setSystemTime(new Date(Date.parse('2026-09-01T10:00:00+02:00')))
     mockDashboard.timetables = { active: PSLE_2026, archived: [], loading: false, error: null }
     renderHome()
-    const card = screen.getByRole('button', { name: /2026 PSLE — 55 days to go/i })
+    const card = screen.getByRole('button', { name: /2026 PSLE — 56 days to go/i })
     expect(card.classList.contains('zs-exam-chip')).toBe(true)
     // It sits in the greeting card, and names the paper as well as counting
     // the days.
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: /55 days to go/ })).toBe(card)
-    expect(within(card).getByText('2026 PSLE in 55 days')).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: /56 days to go/ })).toBe(card)
+    expect(within(card).getByText('2026 PSLE in 56 days')).toBeInTheDocument()
     expect(within(card).getByText(/Next paper: Tue 27 Oct · English Language/)).toBeInTheDocument()
     fireEvent.click(card)
     expect(screen.getByText('TIMETABLE ROUTE')).toBeInTheDocument()

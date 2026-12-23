@@ -290,3 +290,69 @@ describe('importGrade7Seed — recorded readings', () => {
     expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'updated' })
   })
 })
+
+describe('importGrade7Seed — never undoes newer or edited work', () => {
+  const GOVERNANCE = 'g7sci_ss_1_1' // its quiz carries quizRev
+
+  it('keeps the blocks of a note an admin edited, and says so', async () => {
+    const note = await seededNote(DIGESTION, { seedEditedAt: 1 })
+    note.blocks = note.blocks.map((b, i) => (i === 1 ? { ...b, text: 'My own words' } : b))
+    const d = deps({ [DIGESTION]: note })
+    const summary = await importGrade7Seed(d)
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'kept' })
+    expect(summary.kept).toBe(1)
+  })
+
+  it('still repairs the quiz link of an edited note, inside its own blocks', async () => {
+    const note = await seededNote(DIGESTION, { seedEditedAt: 1 })
+    note.blocks = [{ type: 'paragraph', text: 'My own words' }, ...note.blocks.filter((b) => b.type === 'quiz')]
+    const d = deps({ [DIGESTION]: note })
+    d.getQuizById = vi.fn(async () => null)
+    await importGrade7Seed(d)
+    const { blocks } = d.updateNote.mock.calls.find((c) => c[0] === 'note-1')[1]
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0].text).toBe('My own words')
+    expect(blocks[1].quizId).toBe('quiz-new')
+  })
+
+  it('makes no quiz for an edited note whose quiz the admin removed', async () => {
+    const note = await seededNote(DIGESTION, { seedEditedAt: 1 })
+    note.blocks = note.blocks.filter((b) => b.type !== 'quiz')
+    const d = deps({ [DIGESTION]: note })
+    await importGrade7Seed(d)
+    expect(d.createQuiz).not.toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/^1\.1 .*(Digest|Aliment)/i) }))
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+  })
+
+  it("keeps the admin's own quiz on an edited note, published and linked", async () => {
+    const note = await seededNote(GOVERNANCE, { seedEditedAt: 1 })
+    note.blocks = note.blocks.map((b) => (b.type === 'quiz' ? { id: 'mine', type: 'quiz', quizId: 'quiz-mine' } : b))
+    const d = deps({ [GOVERNANCE]: note })
+    d.updateQuiz = vi.fn(async () => {})
+    await importGrade7Seed(d)
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+    expect(d.updateQuiz).not.toHaveBeenCalled()
+  })
+
+  it('leaves a note alone when its quiz is newer than this bundle', async () => {
+    const note = await seededNote(GOVERNANCE)
+    note.blocks = note.blocks.map((b) => (b.type === 'quiz' ? { ...b, quizRev: 99 } : b))
+    note.blocks[0] = { type: 'paragraph', text: 'newer text' }
+    const d = deps({ [GOVERNANCE]: note })
+    d.updateQuiz = vi.fn(async () => {})
+    await importGrade7Seed(d)
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+    expect(d.updateQuiz).not.toHaveBeenCalled()
+    expect(eventFor(d, GOVERNANCE)).toMatchObject({ status: 'kept', reason: 'newer' })
+  })
+
+  it('does not replace a quiz it could not read', async () => {
+    const d = deps({ [DIGESTION]: await seededNote(DIGESTION) })
+    d.getQuizById = vi.fn(async () => { throw new Error('offline') })
+    await importGrade7Seed(d)
+    expect(d.getQuizById).toHaveBeenCalledWith('quiz-existing', { strict: true })
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'failed' })
+  })
+})

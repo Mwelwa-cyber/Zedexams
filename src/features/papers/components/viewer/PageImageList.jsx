@@ -72,7 +72,8 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
             if (syncHash && typeof window !== 'undefined') {
               const nextHash = `#page=${pageNumber}`
               if (window.location.hash !== nextHash) {
-                window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`)
+                // Keep the router's own state: back reads its index.
+                window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${nextHash}`)
               }
             }
             if (progressKey && typeof window !== 'undefined') {
@@ -212,7 +213,8 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
         const gated = dataSaver && !revealedPages[page.key]
         // Add a cache-busting param on retry so the browser refetches
         // instead of replaying its cached failure.
-        const src = nonce > 0
+        // A saved copy is a blob: address, which a param would break.
+        const src = nonce > 0 && page.url && !page.url.startsWith('blob:')
           ? `${page.url}${page.url.includes('?') ? '&' : '?'}_r=${nonce}`
           : page.url
         return (
@@ -275,17 +277,22 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
                   </button>
                 ) : (
                   <div className="relative">
-                    <PaperPageImage
-                      pageKey={page.key}
-                      src={src}
-                      alt={`${altPrefix} ${page.pageNumber} of ${totalPages}`}
-                      eager={page.pageNumber <= 2}
-                      width={page.width || undefined}
-                      height={page.height || undefined}
-                      hasLoaded={hasLoaded}
-                      onLoad={onLoad}
-                      onError={() => onError(page.key, page)}
-                    />
+                    {src ? (
+                      <PaperPageImage
+                        pageKey={page.key}
+                        src={src}
+                        alt={`${altPrefix} ${page.pageNumber} of ${totalPages}`}
+                        eager={page.pageNumber <= 2}
+                        width={page.width || undefined}
+                        height={page.height || undefined}
+                        hasLoaded={hasLoaded}
+                        onLoad={onLoad}
+                        onError={() => onError(page.key, page)}
+                      />
+                    ) : (
+                      // Retry is asking for this page's address again.
+                      <div aria-hidden="true" style={{ aspectRatio: '1 / 1.41' }} />
+                    )}
                     {!hasLoaded && (
                       <div
                         className="absolute inset-0 flex items-center justify-center theme-text-muted text-sm pointer-events-none"

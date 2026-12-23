@@ -47,7 +47,8 @@ import {
   getFallbackGames,
 } from '../../../data/gamesSeed'
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
-import { getMyHistory, listGames } from '../services/gamesService'
+import { HISTORY_WINDOW, getMyHistory, listGames } from '../services/gamesService'
+import { useMyBestScores } from '../hooks/useMyBestScores'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
@@ -69,7 +70,7 @@ export default function KnowZambiaMenu() {
       // then backs the map games from the bundled seed.
       const results = await Promise.allSettled([
         listGames({ grade }),
-        getMyHistory(40),
+        getMyHistory(HISTORY_WINDOW),
         loadDeletedGameIds(),
       ])
       if (cancelled) return
@@ -86,17 +87,7 @@ export default function KnowZambiaMenu() {
     return () => { cancelled = true }
   }, [currentUser, grade])
 
-  // Best saved score per game, from the same history rows the hub reads.
-  const bestByGame = useMemo(() => {
-    const map = new Map()
-    for (const row of state.history) {
-      if (!row?.gameId) continue
-      map.set(row.gameId, Math.max(map.get(row.gameId) || 0, Number(row.score) || 0))
-    }
-    return map
-  }, [state.history])
-
-  const items = useMemo(() => {
+  const mapGames = useMemo(() => {
     const catalogue = buildCatalogue({
       mechanics: CATALOGUE_MECHANICS,
       playableTypes: PLAYABLE_GAME_TYPES,
@@ -104,8 +95,15 @@ export default function KnowZambiaMenu() {
       seeded: getFallbackGames({ grade, exclude: state.deletedIds }),
       grade,
     })
-    return mapMenuItems(mapGamesOf(catalogue), { bestByGame, now: Date.now() })
-  }, [state.games, state.deletedIds, grade, bestByGame])
+    return mapGamesOf(catalogue)
+  }, [state.games, state.deletedIds, grade])
+  const bestByGame = useMyBestScores(
+    currentUser?.uid || null, state.history, mapGames.map((game) => game.id),
+  )
+  const items = useMemo(
+    () => mapMenuItems(mapGames, { bestByGame, now: Date.now() }),
+    [mapGames, bestByGame],
+  )
 
   return (
     <div className="lhx-kz">

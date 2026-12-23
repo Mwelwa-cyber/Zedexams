@@ -38,7 +38,7 @@ import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/not
 import { fetchLearnerNotes } from '../../notes'
 import { useLearnerDashboard, subjectPictureForSlug } from '../../learnerHome'
 import {
-  GOAL_TARGETS, dateChoices, goalSummary, goalFor, setGoal, removeGoal, studyTopicPath, shortDay,
+  GOAL_TARGETS, MAX_GOALS, dateChoices, goalSummary, goalFor, goalsFull, labelFromKey, setGoal, removeGoal, studyTopicPath, shortDay,
 } from '../lib/studyGoalsCore'
 import { loadStudyGoals, saveStudyGoals } from '../lib/studyGoalsService'
 
@@ -183,7 +183,11 @@ export default function StudyTopicPage() {
   const [catalog, setCatalog] = useState(null)
   const [catalogFailed, setCatalogFailed] = useState(false)
   const [notes, setNotes] = useState(null)
-  const [goals, setGoals] = useState([])
+  // null until the saved goals are read. Saving writes the whole list, so a
+  // goal is never saved on top of a list this page has not seen.
+  const [goals, setGoals] = useState(null)
+  const [goalsFailed, setGoalsFailed] = useState(false)
+  const [goalsTry, setGoalsTry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const [pickSlug, setPickSlug] = useState('')
@@ -212,11 +216,15 @@ export default function StudyTopicPage() {
   useEffect(() => {
     if (!uid) return undefined
     let cancelled = false
+    setGoalsFailed(false)
     loadStudyGoals(uid)
       .then((g) => { if (!cancelled) setGoals(g) })
-      .catch((err) => console.warn('study a topic: goals unreadable', err))
+      .catch((err) => {
+        console.warn('study a topic: goals unreadable', err)
+        if (!cancelled) setGoalsFailed(true)
+      })
     return () => { cancelled = true }
-  }, [uid])
+  }, [uid, goalsTry])
 
   const params = useMemo(() => new URLSearchParams(location.search), [location.search])
   const slug = params.get('subject') || ''
@@ -244,7 +252,7 @@ export default function StudyTopicPage() {
   const where = [subject?.subject, [grade ? `Grade ${grade}` : '', termText].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
 
   const persist = useCallback(async (next, event) => {
-    if (!uid || !next) return
+    if (!uid || !goals || !next) return
     setSaving(true)
     setSaveFailed(false)
     const before = goals
@@ -267,9 +275,12 @@ export default function StudyTopicPage() {
     persist(next, 'study_goal_saved')
   }, [goals, slug, key, persist])
 
-  const remove = useCallback(() => {
-    persist(removeGoal(goals, { subject: slug, topic: key }), 'study_goal_removed')
-  }, [goals, slug, key, persist])
+  const remove = useCallback((g) => {
+    persist(removeGoal(goals, g), 'study_goal_removed')
+  }, [goals, persist])
+
+  const goalName = (g) => subjects.find((s) => s.slug === g.subject)
+    ?.topics.find((t) => t.key === g.topic)?.label || labelFromKey(g.topic)
 
   return (
     <div className="zs-st">
@@ -317,16 +328,52 @@ export default function StudyTopicPage() {
             <Link className="zs-st-other" to="/study-topic">Pick another topic ›</Link>
           </section>
 
-          <GoalCard
-            key={`${slug}/${key}`}
-            goal={goal}
-            now={now}
-            choices={choices}
-            saving={saving}
-            failed={saveFailed}
-            onSave={save}
-            onRemove={remove}
-          />
+          {goals == null ? (
+            <section className="zs-st-card zs-st-goal" aria-labelledby="zs-st-goal">
+              <h2 id="zs-st-goal" className="zs-st-title">Set as goal</h2>
+              {goalsFailed ? (
+                <>
+                  <p className="zs-st-error" role="alert">We couldn’t load your goals just now.</p>
+                  <div className="zs-st-row">
+                    <button type="button" className="zs-st-ghost" onClick={() => setGoalsTry((n) => n + 1)}>Try again</button>
+                  </div>
+                </>
+              ) : <p className="zs-st-cap" role="status">Loading your goals…</p>}
+            </section>
+          ) : goalsFull(goals, { subject: slug, topic: key }) ? (
+            <section className="zs-st-card zs-st-goal" aria-labelledby="zs-st-goal">
+              <h2 id="zs-st-goal" className="zs-st-title">Set as goal</h2>
+              <p className="zs-st-cap" role="status">You have {MAX_GOALS} goals. Remove one to add another.</p>
+              <ul className="zs-st-topics">
+                {goals.map((g) => (
+                  <li key={`${g.subject}/${g.topic}`} className="zs-st-topic">
+                    <span className="zs-st-topic-name">{goalName(g)}</span>
+                    <button
+                      type="button"
+                      className="zs-st-quiet"
+                      disabled={saving}
+                      aria-label={`Remove goal: ${goalName(g)}`}
+                      onClick={() => remove(g)}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {saveFailed && <p className="zs-st-error" role="alert">We couldn’t save that just now. Please try again.</p>}
+            </section>
+          ) : (
+            <GoalCard
+              key={`${slug}/${key}`}
+              goal={goal}
+              now={now}
+              choices={choices}
+              saving={saving}
+              failed={saveFailed}
+              onSave={save}
+              onRemove={() => remove({ subject: slug, topic: key })}
+            />
+          )}
         </div>
       )}
     </div>

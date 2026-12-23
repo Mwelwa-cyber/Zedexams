@@ -356,8 +356,11 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
         </div>
       )
     case 'picture':
+      // The picture, once made, goes above the words and never replaces them:
+      // in the shipped notes `lines` holds passages, letters and examples.
       return (
         <div className="lhx-ex-card">
+          {block.url && <NoteImage className="lhx-note-img" src={block.url} alt={block.caption || ''} loading="lazy" />}
           <b>🖼 {block.caption}</b>
           {(block.lines || []).map((l, i) => <div key={i}>{inline(l)}</div>)}
         </div>

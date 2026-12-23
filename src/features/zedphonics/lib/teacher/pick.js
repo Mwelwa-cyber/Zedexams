@@ -12,9 +12,9 @@ export const TEACHER_STAGES = Object.freeze(STAGES.map((stage, i) => ({
   ...stage,
   lists: PICKER[i].map(({ name, tiles }) => ({
     name,
-    tiles: tiles.map(([shown, id, like]) => {
+    tiles: tiles.map(([shown, id, like, lesson]) => {
       const card = cardFor(id)
-      return { key: `${shown}-${id}-${like || ''}`, shown, like, card: id, lesson: lessonOfTile(shown, card) }
+      return { key: `${shown}-${id}-${like || ''}`, shown, like, card: id, lesson: lesson || lessonOfTile(shown, card) }
     }),
   })),
 })))

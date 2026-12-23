@@ -197,7 +197,10 @@ function BusyCard({ timetable, onAdd, onRemove }) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState({ kind: 'chores', start: 19 * 60, end: 20 * 60, days: [0, 1, 2, 3, 4] })
   const full = timetable.busy.length >= MAX_BUSY
-  const ok = draft.end > draft.start && draft.days.length > 0
+  const problem = draft.end <= draft.start
+    ? 'The end time has to be after the start time.'
+    : draft.days.length === 0 ? 'Pick at least one day.' : ''
+  const ok = !problem
   return (
     <section className="zs-tt-card" aria-labelledby="zs-tt-busy-title">
       <h2 id="zs-tt-busy-title" className="zs-tt-title">Busy times</h2>
@@ -237,7 +240,7 @@ function BusyCard({ timetable, onAdd, onRemove }) {
             <div className="zs-tt-label">Days</div>
             <DayPicker label="Busy days" days={draft.days} onChange={(days) => setDraft((d) => ({ ...d, days }))} />
           </div>
-          {!ok && <p className="zs-tt-clash" role="alert">The end time has to be after the start time.</p>}
+          {!ok && <p className="zs-tt-clash" role="alert">{problem}</p>}
           <div className="zs-tt-actions">
             <button type="button" className="zs-tt-primary" disabled={!ok} onClick={() => { onAdd({ ...draft, id: newId('b') }); setAdding(false) }}>Add busy time</button>
             <button type="button" className="zs-tt-plain" onClick={() => setAdding(false)}>Cancel</button>

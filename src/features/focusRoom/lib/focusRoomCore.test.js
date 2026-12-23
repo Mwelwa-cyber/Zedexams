@@ -5,7 +5,7 @@ import {
   STUDY_LENGTHS, DEFAULT_STUDY_MINUTES, breakMinutesFor, normalizeLength,
   initialTimer, normalizeTimer, startTimer, pauseTimer, chooseMode, resetTimer,
   setLength, setPick, settleTimer, LATE_CUE_MS, topicChoices, searchChoices,
-  historyEntry, dayLabel, recentHistory, weekMinutes, minutesText, clock24,
+  historyEntry, sessionEndText, dayLabel, recentHistory, weekMinutes, minutesText, clock24,
 } from './focusRoomCore.js'
 
 let passed = 0
@@ -211,6 +211,16 @@ test('a history row keeps the picked topic and the minutes, never typed words', 
   assert.deepEqual(Object.keys(row).sort(), ['day', 'minutes', 'subject', 'topic', 'uid'])
 })
 
+test('a session shows the time it ended, not the time it was saved', () => {
+  const endedAt = Date.parse('2026-12-20T19:45:00+02:00')
+  const row = historyEntry({ uid: 'u1', finished: { minutes: 45, pick: null, endedAt }, day: '2026-12-20' })
+  assert.equal(row.endTime, '19:45')
+  const nextMorning = Date.parse('2026-12-21T08:00:00+02:00')
+  assert.equal(sessionEndText({ ...row, endedAtMs: nextMorning }), '19:45')
+  assert.equal(sessionEndText({ day: '2026-12-20', endedAtMs: endedAt }), '19:45', 'an older row, saved the same day')
+  assert.equal(sessionEndText({ day: '2026-12-20', endedAtMs: nextMorning }), '', 'an older row, saved the next day')
+})
+
 test('history: the last 14 days newest first, this week from Monday, 24-hour times', () => {
   assert.equal(dayLabel('2026-12-20'), 'Sun 20 Dec')
   assert.equal(dayLabel('2026-12-14'), 'Mon 14 Dec')
@@ -222,6 +232,12 @@ test('history: the last 14 days newest first, this week from Monday, 24-hour tim
     { id: 'd', day: '2026-12-06', minutes: 60, endedAtMs: 0 },
   ]
   assert.deepEqual(recentHistory(rows, '2026-12-20').map((r) => r.id), ['a', 'b', 'c'])
+  const savedLate = [
+    { id: 'late', day: '2026-12-18', endTime: '19:45', minutes: 45, endedAtMs: 9 },
+    { id: 'evening', day: '2026-12-20', endTime: '18:00', minutes: 25, endedAtMs: 7 },
+    { id: 'noon', day: '2026-12-20', endTime: '12:00', minutes: 25, endedAtMs: 8 },
+  ]
+  assert.deepEqual(recentHistory(savedLate, '2026-12-20').map((r) => r.id), ['evening', 'noon', 'late'], 'by when it ended, not when it was saved')
   assert.equal(weekMinutes(rows, '2026-12-20'), 70, 'Monday 14 to Sunday 20')
   assert.equal(weekMinutes(rows, '2026-12-14'), 25)
   assert.equal(minutesText(45), '45 min')

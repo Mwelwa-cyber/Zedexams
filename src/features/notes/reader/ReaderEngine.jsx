@@ -320,7 +320,9 @@ export default function ReaderEngine({
     setMode(m)
     setWord(null)
     setPracticeOpen(false)
-    if (m === 'learn') setShown(cap(resumeStep))
+    // Sections opened on this visit stay open: `resumeStep` is only where
+    // the learner was when the note loaded.
+    if (m === 'learn') setShown((s) => Math.max(s, cap(resumeStep)))
     onModeChange?.(m)
     window.scrollTo?.({ top: 0, behavior: 'smooth' })
   }

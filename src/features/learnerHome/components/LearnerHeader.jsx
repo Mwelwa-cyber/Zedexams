@@ -26,9 +26,9 @@ import { useTheme } from '../../../contexts/ThemeContext'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { capture } from '../../../utils/analytics'
 import PlanChip from '../../../shared/components/PlanChip'
-import CharacterAvatar from '../../../shared/components/CharacterAvatar'
+import ProfileAvatar from '../../../shared/components/ProfileAvatar'
 import LearnerIcon from './LearnerIcon'
-import { firstNameOf } from '../lib/learnerHomeCore'
+import { greetingNameOf } from '../lib/learnerHomeCore'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 /**
@@ -85,7 +85,7 @@ export default function LearnerHeader({ streak = null, children = null }) {
   const unreadBadge = formatUnreadBadge(unreadCount)
   const topbarHidden = useHideOnScroll()
 
-  const firstName = firstNameOf(userProfile?.displayName)
+  const firstName = greetingNameOf(userProfile)
   const showStreak = Number.isFinite(Number(streak)) && Number(streak) > 0
 
   return (
@@ -147,11 +147,10 @@ export default function LearnerHeader({ streak = null, children = null }) {
               onClick={() => { capture('profile_opened'); navigate('/profile') }}
               aria-label={`My profile, ${userProfile?.displayName || 'your account'}`}
             >
-              {userProfile?.avatarCharacter ? (
-                <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
-              ) : (
-                <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
-              )}
+              <ProfileAvatar
+                profile={userProfile}
+                fallback={<span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>}
+              />
             </button>
           </div>
         </div>

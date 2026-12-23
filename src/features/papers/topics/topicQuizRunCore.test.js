@@ -15,9 +15,11 @@ const saved = (over = {}) => packTopicRun({
   picked, answers: { 'qa~q3': 1 }, revealed: { 'qa~q3': true }, currentIndex: 1, nowMs: NOW, ...over,
 })
 
-test('the key is one per topic', () => {
-  assert.equal(topicRunKey({ grade: '7', subject: 'integrated-science', topic: 'plants' }),
-    'zx.topicQuizRun.v1:7/integrated-science/plants')
+test('the key is one per learner and topic, so a shared phone never mixes two learners', () => {
+  const topic = { grade: '7', subject: 'integrated-science', topic: 'plants' }
+  assert.equal(topicRunKey({ uid: 'u1', ...topic }), 'zx.topicQuizRun.v1:u1:7/integrated-science/plants')
+  assert.notEqual(topicRunKey({ uid: 'u1', ...topic }), topicRunKey({ uid: 'u2', ...topic }))
+  assert.equal(topicRunKey(topic), 'zx.topicQuizRun.v1:anon:7/integrated-science/plants')
 })
 test('a run in progress comes back with the same questions, answers and place', () => {
   const run = unpackTopicRun(saved(), { allowed, nowMs: NOW + 5000 })

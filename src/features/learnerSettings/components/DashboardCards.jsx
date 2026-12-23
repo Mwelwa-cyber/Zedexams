@@ -101,10 +101,9 @@ export function MyAccountCard({ onOpen }) {
 
 /* ── 2. Learning Preferences ──────────────────────────────────── */
 export function LearningCard({ onOpen }) {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
-  const lp = normalizeLearningPrefs(userProfile?.learningPrefs)
-  const setLp = (key, value) => commit({ learningPrefs: { ...lp, [key]: value } })
+  const { commit, profile, readProfile } = useSettingsSave()
+  const lp = normalizeLearningPrefs(profile?.learningPrefs)
+  const setLp = (key, value) => commit({ learningPrefs: { ...normalizeLearningPrefs(readProfile().learningPrefs), [key]: value } })
 
   return (
     <SectionCard
@@ -116,7 +115,7 @@ export function LearningCard({ onOpen }) {
         <div>
           <span className="lset-fieldlabel">Preferred language</span>
           <Select
-            value={userProfile?.preferredLanguage ?? 'en'}
+            value={profile?.preferredLanguage ?? 'en'}
             onChange={(v) => commit({ preferredLanguage: v })}
             options={LANGUAGE_OPTIONS}
           />
@@ -188,11 +187,10 @@ const NOTIF_ROWS = [
   { key: 'announcements', label: 'App news' },
 ]
 export function NotificationsCard({ onOpen }) {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
-  const n = normalizeNotificationPrefs(userProfile?.notificationPrefs)
+  const { commit, profile, readProfile } = useSettingsSave()
+  const n = normalizeNotificationPrefs(profile?.notificationPrefs)
   const setItem = (key, value) => {
-    const next = normalizeNotificationPrefs(userProfile?.notificationPrefs)
+    const next = normalizeNotificationPrefs(readProfile().notificationPrefs)
     next.categories[key] = value
     commit({ notificationPrefs: next })
   }
@@ -212,11 +210,10 @@ export function NotificationsCard({ onOpen }) {
 /* ── 5. Appearance ────────────────────────────────────────────── */
 const FONT_SEG = [{ value: 'small', label: 'A−' }, { value: 'medium', label: 'A' }, { value: 'large', label: 'A+' }]
 export function AppearanceCard({ onOpen }) {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile } = useSettingsSave()
   const { theme, themeMode, setThemeMode } = useTheme()
   const a11y = useA11y()
-  const ps = normalizePersonalisation(userProfile?.learnerSettings?.personalisation)
+  const ps = normalizePersonalisation(profile?.learnerSettings?.personalisation)
 
   const isDark = theme === 'midnight'
   /*
@@ -233,12 +230,12 @@ export function AppearanceCard({ onOpen }) {
     setThemeMode(mode)
     commit({
       'learnerSettings.personalisation': {
-        ...ps,
+        ...normalizePersonalisation(readProfile().learnerSettings?.personalisation),
         darkMode: mode === 'dark' || (mode === 'system' && isDark),
       },
     })
   }
-  const setAccent = (accent) => commit({ 'learnerSettings.personalisation': { ...ps, accent } })
+  const setAccent = (accent) => commit({ 'learnerSettings.personalisation': { ...normalizePersonalisation(readProfile().learnerSettings?.personalisation), accent } })
   const setA11yField = (patch) => { const next = updateA11y(patch); commit({ 'learnerSettings.accessibility': next }) }
 
   return (
@@ -283,10 +280,9 @@ export function AppearanceCard({ onOpen }) {
 
 /* ── 6. Accessibility ─────────────────────────────────────────── */
 export function AccessibilityCard({ onOpen }) {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile } = useSettingsSave()
   const a11y = useA11y()
-  const lp = normalizeLearningPrefs(userProfile?.learningPrefs)
+  const lp = normalizeLearningPrefs(profile?.learningPrefs)
   const setA11yField = (patch) => { const next = updateA11y(patch); commit({ 'learnerSettings.accessibility': next }) }
 
   return (
@@ -295,7 +291,7 @@ export function AccessibilityCard({ onOpen }) {
       title="Accessibility" subtitle="Tools to support your learning"
       more="More accessibility options" onMore={() => onOpen('accessibility')}
     >
-      <Toggle title="Read questions aloud" checked={lp.textToSpeech} onChange={(v) => commit({ learningPrefs: { ...lp, textToSpeech: v } })} />
+      <Toggle title="Read questions aloud" checked={lp.textToSpeech} onChange={(v) => commit({ learningPrefs: { ...normalizeLearningPrefs(readProfile().learningPrefs), textToSpeech: v } })} />
       <Toggle title="Larger text" checked={a11y.fontScale === 'large'} onChange={(v) => setA11yField({ fontScale: v ? 'large' : 'medium' })} />
       <Toggle title="Dyslexia-friendly font" checked={a11y.dyslexiaFont} onChange={(v) => setA11yField({ dyslexiaFont: v })} />
       <Toggle title="Colour-blind mode" checked={a11y.colorBlind !== 'none'} onChange={(v) => setA11yField({ colorBlind: v ? 'deuteranopia' : 'none' })} />

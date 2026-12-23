@@ -154,7 +154,9 @@ export function takeQuizPath({ slug, key } = {}) {
 /** Read the subject and topic a link asked for. */
 export function readPreselect(search) {
   const q = new URLSearchParams(typeof search === 'string' ? search : '')
-  return { slug: q.get('subject') || '', key: q.get('topic') || '' }
+  // A link may name the subject and topic in words ("Integrated Science"); a
+  // slug or key goes through these unchanged.
+  return { slug: subjectSlug(q.get('subject')), key: topicKey(q.get('topic')) }
 }
 
 /**

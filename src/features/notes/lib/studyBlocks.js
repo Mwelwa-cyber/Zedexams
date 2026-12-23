@@ -301,6 +301,30 @@ export function studySpeechText(blocks, title = '') {
   return parts.filter(Boolean).join('. ')
 }
 
+// ─── pictures made on the server ──────────────────────────────────────
+
+/**
+ * `blocks` with the pictures that are already in the STORED note filled in.
+ * "Generate pictures" writes each picture's url straight onto the stored
+ * note, so blocks held by an open editor can be behind it. Only a picture
+ * block with no url takes one, from the stored block with the same id (or,
+ * for blocks without ids, the same caption). Returns `blocks` itself when
+ * there is nothing to add.
+ */
+export function withStoredPictures(blocks, stored) {
+  const have = (Array.isArray(stored) ? stored : []).filter((b) => b?.type === 'picture' && b.url)
+  if (!have.length || !Array.isArray(blocks)) return blocks
+  let changed = false
+  const next = blocks.map((b) => {
+    if (b?.type !== 'picture' || b.url) return b
+    const hit = have.find((s) => (b.id || s.id ? s.id === b.id : s.caption === b.caption))
+    if (!hit) return b
+    changed = true
+    return { ...b, url: hit.url }
+  })
+  return changed ? next : blocks
+}
+
 // ─── size guard ───────────────────────────────────────────────────────
 
 // Keep a study note safely under Firestore's ~1 MB per-document limit. The

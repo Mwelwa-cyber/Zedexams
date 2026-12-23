@@ -1,24 +1,24 @@
-// Privacy panel — data sharing & personalisation, profile visibility, and an
-// honest "coming soon" account-safety block. Discrete controls read from the
-// normalized privacy prefs and commit the whole object on change; the real
+// Privacy panel — analytics consent, profile visibility, and an honest
+// "coming soon" account-safety block. Visibility reads from the normalized
+// privacy prefs and commits the whole object on change. There is no "data
+// sharing" or "recommendations" switch: nothing read either one, so a child who
+// turned them off had changed nothing. The real
 // analytics/cookie consent is delegated to <AnalyticsConsentToggle /> (which
 // owns its own localStorage decision, so we never reimplement it).
 
-import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
-import { Panel, Section, Toggle, OptionCards, Note } from '../components/ui'
+import { Panel, Section, OptionCards, Note } from '../components/ui'
 import { normalizePrivacyPrefs, PROFILE_VISIBILITY_OPTIONS } from '../lib/learnerPrefs'
 import AnalyticsConsentToggle from '../../../components/ui/AnalyticsConsentToggle'
 
 // Headerless body — composed by PrivacySecurityPanel; default keeps the Panel.
 export function PrivacyBody() {
-  const { userProfile } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile } = useSettingsSave()
 
-  const pv = normalizePrivacyPrefs(userProfile?.learnerSettings?.privacy)
+  const pv = normalizePrivacyPrefs(profile?.learnerSettings?.privacy)
 
   const set = (key, value) => {
-    commit({ 'learnerSettings.privacy': { ...pv, [key]: value } })
+    commit({ 'learnerSettings.privacy': { ...normalizePrivacyPrefs(readProfile().learnerSettings?.privacy), [key]: value } })
   }
 
   return (
@@ -27,21 +27,6 @@ export function PrivacyBody() {
         You're in control of what you share. These settings only affect your own
         account, and you can change them any time.
       </Note>
-
-      <Section title="Data & personalisation" hint="Decide how your activity is used to improve your experience.">
-        <Toggle
-          title="Data sharing preferences"
-          hint="Share anonymised usage to improve ZedExams"
-          checked={pv.dataSharing}
-          onChange={(v) => set('dataSharing', v)}
-        />
-        <Toggle
-          title="Personalised recommendations"
-          hint="Use my activity to suggest quizzes and lessons"
-          checked={pv.personalisedRecommendations}
-          onChange={(v) => set('personalisedRecommendations', v)}
-        />
-      </Section>
 
       <Section title="Analytics" hint="Manage cookie & analytics consent.">
         <AnalyticsConsentToggle />

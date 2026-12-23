@@ -49,7 +49,7 @@ export async function uploadNoteFile({ ownerUid, assetBatchId, file, onProgress 
   const path = `lesson-files/${ownerUid}/${assetBatchId}/${Date.now()}-${safeName}`
   const fileRef = ref(storage, path)
   // `await`: the attested wrapper settles App Check before the upload starts.
-  const task = await uploadBytesResumable(fileRef, file, { contentType: file.type })
+  const { task } = await uploadBytesResumable(fileRef, file, { contentType: file.type })
 
   return new Promise((resolve, reject) => {
     task.on(
@@ -112,7 +112,7 @@ export async function uploadInlineImage({ ownerUid, assetBatchId, file }) {
   const path = `lesson-files/${ownerUid}/${assetBatchId}/inline/${Date.now()}-${safeName}`
   const imgRef = ref(storage, path)
   // `await`: the attested wrapper settles App Check before the upload starts.
-  const task = await uploadBytesResumable(imgRef, file, { contentType: file.type })
+  const { task } = await uploadBytesResumable(imgRef, file, { contentType: file.type })
 
   await task
   return getDownloadURL(task.snapshot.ref)

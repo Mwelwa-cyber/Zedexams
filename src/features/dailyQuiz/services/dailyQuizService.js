@@ -21,7 +21,7 @@
  */
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
-  collection, doc, getDoc, getDocs, query, orderBy, limit,
+  collection, doc, getCountFromServer, getDoc, getDocs, query, orderBy, limit, where,
 } from 'firebase/firestore'
 import app, { auth, db } from '../../../firebase/config'
 // Re-exported, never re-implemented — see the mirror note on weekIdFor.
@@ -156,6 +156,24 @@ export async function getMyWeekEntry({ grade, weekId, uid }) {
     doc(db, 'leaderboards', String(grade), 'weeks', String(weekId), 'entries', String(uid)),
   )
   return snap.exists() ? { uid: snap.id, ...snap.data() } : null
+}
+
+/**
+ * How many learners have more points this week, for a learner outside the
+ * fetched rows. Null when the count fails: an unknown place is not a place.
+ */
+export async function countAheadOnBoard({ grade, weekId, points }) {
+  if (!grade || !weekId) return null
+  try {
+    const snap = await getCountFromServer(query(
+      collection(db, 'leaderboards', String(grade), 'weeks', String(weekId), 'entries'),
+      where('points', '>', Number(points) || 0),
+    ))
+    return snap.data().count || 0
+  } catch (err) {
+    console.warn('daily quiz rank count failed', err?.code || err?.message)
+    return null
+  }
 }
 
 /**

@@ -11,6 +11,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 
 import { LearnerOnboarding } from './LearnerOnboarding'
+import { isLearnerGrade } from '../../../config/curriculum'
 
 describe('LearnerOnboarding — learner look', () => {
   it('draws the welcome on the learner page and keeps Continue off until a grade is picked', () => {
@@ -26,5 +27,13 @@ describe('LearnerOnboarding — learner look', () => {
     fireEvent.click(firstActive)
     expect(firstActive).toHaveAttribute('aria-pressed', 'true')
     expect(go).not.toBeDisabled()
+  })
+
+  it('offers only the grades open to learners', () => {
+    render(<LearnerOnboarding user={{ email: 'c@example.com' }} />)
+    for (let g = 4; g <= 12; g += 1) {
+      if (isLearnerGrade(g)) expect(screen.getByRole('button', { name: `Grade${g}` })).toBeEnabled()
+      else expect(screen.getByRole('button', { name: `Grade ${g} — coming soon` })).toBeDisabled()
+    }
   })
 })

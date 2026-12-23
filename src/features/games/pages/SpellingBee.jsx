@@ -118,6 +118,7 @@ function BeeHub() {
   useEffect(() => {
     setFriend(null)
     setSendError('')
+    setLooking(false) // an edited code drops the search it was waiting on
     if (code.length !== 5) return undefined
     let live = true
     setLooking(true)

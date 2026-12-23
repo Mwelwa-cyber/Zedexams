@@ -42,8 +42,8 @@ describe('LearnerSchoolCalendarPage', () => {
     expect(screen.getByText('Third Term opens in 18 days')).toBeInTheDocument()
     expect(screen.getByText('Opens on 7 September 2026.')).toBeInTheDocument()
     // The sentence that connects this screen to the rest of the app.
-    expect(screen.getByText(/Your subjects are still showing/)).toBeInTheDocument()
-    expect(screen.getByText(/that is what you were\s+taught last/)).toBeInTheDocument()
+    expect(screen.getByText(/Holiday revision goes back over/)).toBeInTheDocument()
+    expect(screen.getByText(/the work you were taught last/)).toBeInTheDocument()
   })
 
   it('reports the running term and the week when school is open', () => {
@@ -54,7 +54,7 @@ describe('LearnerSchoolCalendarPage', () => {
     expect(screen.getByText('Second Term · Week 3 of 13')).toBeInTheDocument()
     expect(screen.getByText('Ends on 7 August 2026.')).toBeInTheDocument()
     // No holiday explanation while school is in session.
-    expect(screen.queryByText(/Your subjects are still showing/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Holiday revision goes back over/)).not.toBeInTheDocument()
   })
 
   it('lists the year as three terms with the holidays between them', () => {

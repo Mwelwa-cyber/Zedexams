@@ -380,7 +380,13 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     claimAudio(audio)
     setStatus((s) => (s === 'idle' || s === 'ended' || s === 'error' ? 'loading' : s))
     const p = audio.play()
-    if (p && typeof p.catch === 'function') p.catch(() => setStatus('error'))
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        // Paused before the sound had started: that is not a fault.
+        if (err?.name === 'AbortError') setStatus((s) => (s === 'loading' ? 'paused' : s))
+        else setStatus('error')
+      })
+    }
   }
 
   // Some servers send the recording only from its start (no byte

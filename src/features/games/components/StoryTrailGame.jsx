@@ -23,14 +23,15 @@
  * (useGameFinish → saveScore, badges, daily streak), so its points reach the
  * weekly games leaderboard. Playing a cleared stage again, and the Second
  * look round, are practice: stars only, nothing saved, and the screens say
- * so before and after. Progress lives in localStorage per game id, as the
- * Number Path does.
+ * so before and after. Progress lives in localStorage per game id and per
+ * LEARNER (learnerProgressStore.js), as the Number Path's does: it decides
+ * which plays count, so two learners on one phone cannot share it.
  *
  * Content is the bundled pack (src/data/storyTrailPack.js), not the game
  * document: the texts are long and shared by every Grade 7 learner, the way
  * Word Power reads its bundled word list.
  */
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
@@ -65,6 +66,7 @@ import {
   textRuns,
   wordCount,
 } from '../lib/storyTrailCore'
+import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
 import { stopName } from '../lib/storyTrailStopNames'
 import { useGameTextSizeOnPage } from '../lib/gameTextSize'
 
@@ -82,6 +84,13 @@ const MAP_EXTRAS = Object.freeze({
 })
 
 const progressKey = (gameId) => `zx:story-trail:${gameId || 'default'}`
+const STORE = { read: (key) => readJson(key, null), write: writeJson }
+// Render-time reads never write; the effect that follows does any moving.
+const PEEK = { read: STORE.read }
+
+function loadProgress(gameId, uid, stageCount, store = STORE) {
+  return normalizeProgress(readLearnerProgress(store, progressKey(gameId), uid), stageCount)
+}
 
 // Said on the map, where a replay starts, and again on a practice win screen.
 const LEADERBOARD_NOTE = 'Your first play of each stage counts for the leaderboard. Play a stage again, or take a Second look, to win more stars.'
@@ -369,11 +378,15 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
 export default function StoryTrailGame({ game }) {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
+  const uid = currentUser?.uid || null
   const stages = useMemo(
     () => numberedStages(STORY_TRAIL_STAGES, STORY_TRAIL_CHAPTERS).map((s) => ({ ...s, title: stopName(s.id) })),
     [],
   )
-  const [progress, setProgress] = useState(() => normalizeProgress(readJson(progressKey(game?.id)), stages.length))
+  const [progress, setProgress] = useState(() => loadProgress(game?.id, uid, stages.length, PEEK))
+  // Auth can settle after the game mounts, and a learner can sign in or out
+  // on a shared device: the trail on screen is always the signed-in learner's.
+  useEffect(() => { setProgress(loadProgress(game?.id, uid, stages.length)) }, [game?.id, uid, stages.length])
   const [screen, setScreen] = useState('map')
   const [stage, setStage] = useState(null)
   // 'stage' (first play), 'replay' (a cleared stage) or 'review' (Second look).
@@ -385,7 +398,7 @@ export default function StoryTrailGame({ game }) {
   const map = useMemo(() => buildTrailMap(progress, stages, STORY_TRAIL_CHAPTERS), [progress, stages])
   const keep = (next) => {
     setProgress(next)
-    writeJson(progressKey(game?.id), next)
+    writeJson(learnerProgressKey(progressKey(game?.id), uid), next)
   }
 
   const openStage = (number) => {

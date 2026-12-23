@@ -73,6 +73,7 @@ import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
 import { coerceStudyBlocks } from '../lib/studySchema'
 import { HUB_TERMS, assignNoteTerms } from '../lib/hubTerms'
+import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
 import { NOTE_FORMAT, getGradeSubjects } from '../../../config/curriculum'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
@@ -227,8 +228,9 @@ export function LearnerNotesList() {
       }
     }
     for (const [key, rows] of bySubject) out.push({ key, label: subjectLabel(key), rows })
-    return out
-  }, [readerNotes, grade])
+    // The subjects the learner picked lead, as on Home.
+    return pickedSubjectsFirst(out, profile?.learnerSubjects, (s) => s.key)
+  }, [readerNotes, grade, profile?.learnerSubjects])
 
   // The grade's subjects with no notes yet (three of Grade 7's seven at the
   // time of writing). Listed under the others as cards that

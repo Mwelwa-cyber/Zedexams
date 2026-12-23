@@ -238,7 +238,7 @@ export default function PaperQuizCover({
             className={`pq-icon-btn ${bookmarked ? 'is-on' : ''}`}
             aria-pressed={bookmarked}
             onClick={onToggleBookmark}
-            aria-label={bookmarked ? 'Saved for offline' : 'Save for offline'}
+            aria-label={bookmarked ? 'Bookmarked' : 'Bookmark this paper'}
           >
             <IconBookmark size={19} />
           </button>

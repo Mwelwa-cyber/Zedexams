@@ -529,7 +529,7 @@ export default {
           "Most diseases are caused by tiny living things in our environment called germs. Two kinds are viruses and bacteria. They are so small that you can only see them with a very powerful microscope, and they multiply very fast.",
           "The note’s table: a virus is usually smaller, cannot live on its own, is thought to be non-living, and is hard to control (most viral diseases have no cure). Bacteria are slightly larger, can live on their own, are living things, and not all of them cause disease. Most bacterial diseases can be controlled with vaccines and antibiotics.",
           "Not all bacteria are bad: the bacteria in our digestive system help us, and bacteria that make dead plants and animals rot keep the soil rich.",
-          "Germs get into the body through insect bites (mostly bacteria), through the nose (breathing in dirty air near a sick person who coughs or sneezes), through the mouth (dirty food or water) and through the skin (touching an infected person or things they used).",
+          "Germs get into the body through insect bites (for example, a mosquito can pass on the germ that causes malaria), through the nose (breathing in dirty air near a sick person who coughs or sneezes), through the mouth (dirty food or water) and through the skin (touching an infected person or things they used).",
           "Bacterial diseases in the note: cholera, typhoid, tuberculosis (TB) and diphtheria. Cholera and typhoid are spread by dirty water and food. TB is airborne and attacks the lungs. Cholera causes heavy vomiting and diarrhoea, so the person becomes dehydrated, and is treated with antibiotics and oral rehydration solution (ORS)."
         ],
         "say": [
@@ -628,7 +628,7 @@ export default {
         "background": [
           "Most viral diseases have no cure, and antibiotics do not work on viruses. That is why we prevent them, mostly with a vaccine, good hygiene and clean surroundings. A vaccine is given by injection or as drops in the mouth, and getting one is called immunisation.",
           "Measles is very contagious and airborne. Signs are fever, a bad cold, runny nose, dry cough, itchy red eyes and a rash that starts behind the ears. There is no cure; prevention is the vaccine at about 9 months and avoiding crowded places. Children get their vaccines free.",
-          "Influenza (flu) brings fever, headache, weakness and painful muscles, then a dry cough and sore eyes. There is no cure; a vaccine before winter helps, especially for old and sickly people. Polio is airborne, a childhood killer, and causes paralysis of the legs; the oral vaccine (drops) and good hygiene prevent it.",
+          "Influenza (flu) brings fever, headache, weakness and painful muscles, then a dry cough and sore eyes. There is no cure; a vaccine before winter helps, especially for old and sickly people. Polio is a childhood killer. It spreads mainly through water, food and hands dirtied by the stools of an infected person, and sometimes through coughing and sneezing. It causes paralysis of the legs; the oral vaccine (drops) and good hygiene prevent it.",
           "HIV is the virus that causes AIDS. It destroys the white blood cells that fight germs, so the immune system becomes weak and the person falls sick easily. HIV spreads through blood and body fluids: unprotected sex with an infected person, sharing needles, a transfusion of infected blood, or from mother to baby at birth or through breastfeeding. It does not spread by hugging, playing or sharing a desk or a plate.",
           "There is no cure and no vaccine for HIV yet, but ARVs (antiretroviral drugs) control it and help people live longer, healthier lives. ARVs are free in government clinics. Clinics also help parents protect unborn babies.",
           "Keep the learner note in front of you for the signs of each disease. The note’s mistake block says that antibiotics will not cure flu or measles; they only kill bacteria."
@@ -3068,7 +3068,7 @@ export default {
         },
         {
           "letter": "B",
-          "text": "ovule (the note is more exact: the male nucleus from the pollen grain joins the egg cell inside the ovule)"
+          "text": "ovule"
         },
         {
           "letter": "C",

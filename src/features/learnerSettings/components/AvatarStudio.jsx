@@ -43,7 +43,7 @@ export default function AvatarStudio({ profile, commit, pushToast }) {
 
   return (
     <>
-      <Section title="Your avatar" hint="Pick a character or upload a photo. It shows on your profile, the nav bar and leaderboards.">
+      <Section title="Your avatar" hint="Pick a character or upload a photo. It shows on your profile and the nav bar.">
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
           <div
             style={{

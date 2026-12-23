@@ -93,4 +93,18 @@ describe('timed practice — Android back', () => {
     await waitFor(() => expect(handleBackPress()).toBe(false))
     expect(screen.queryByText('Leave this practice run?')).toBeNull()
   })
+
+  it('does not start the clock when the paper cannot be opened, and Try again does', async () => {
+    mocks.getPaper.mockResolvedValue({
+      id: 'p1', status: 'published', title: 'Mathematics 2024', grade: 7, year: 2024,
+      subject: 'mathematics', durationMinutes: 60, pdfPath: 'papers/a/p1/paper.pdf',
+    })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.resolvePaperUrl.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('https://cdn.test/p.pdf')
+    renderRun()
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    expect(mocks.startPaperAttempt).not.toHaveBeenCalled()
+    fireEvent.click(again)
+    await waitFor(() => expect(mocks.startPaperAttempt).toHaveBeenCalled())
+  })
 })

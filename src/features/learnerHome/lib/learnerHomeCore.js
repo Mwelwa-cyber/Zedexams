@@ -11,6 +11,7 @@
 
 import { isMockPaperRecord } from '../../../utils/paperProvenance.js'
 import { normalizeSubject } from '../../../config/curriculum.js'
+import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 
 // ── Greeting ────────────────────────────────────────────────────────
 
@@ -26,6 +27,16 @@ export function firstNameOf(displayName) {
   const trimmed = displayName.trim()
   if (!trimmed) return ''
   return trimmed.split(/\s+/)[0]
+}
+
+/**
+ * What the app calls this learner: the name they asked for in Name & avatar,
+ * otherwise their first name. The leaderboards do not use it — the server
+ * builds that name from the full name (publicLearnerName).
+ */
+export function greetingNameOf(profile) {
+  const chosen = typeof profile?.preferredName === 'string' ? profile.preferredName.replace(/\s+/g, ' ').trim() : ''
+  return chosen || firstNameOf(profile?.displayName)
 }
 
 // ── Active term resolution ──────────────────────────────────────────
@@ -683,6 +694,17 @@ export function getExamCountdownState(sessions, nowMs) {
   return { phase: 'completed' }
 }
 
+/**
+ * How many CALENDAR days away a paper is, on the Lusaka calendar: 0 is today,
+ * 1 is tomorrow. Whole 24-hour periods would call a 09:00 paper "today" from
+ * 09:00 the day before.
+ */
+export function daysUntilPaper(startsAt, nowMs) {
+  const start = Date.parse(lusakaDayString(new Date(startsAt)))
+  const today = Date.parse(lusakaDayString(new Date(nowMs)))
+  return Math.max(0, Math.round((start - today) / (24 * 60 * 60 * 1000)))
+}
+
 export function countdownParts(msRemaining) {
   const ms = Math.max(0, Number(msRemaining) || 0)
   const totalMinutes = Math.floor(ms / 60000)
@@ -694,31 +716,9 @@ export function countdownParts(msRemaining) {
   }
 }
 
-/**
- * Next year's exam, ESTIMATED from the last published start (the Z-Study
- * mockup's "Grade 7 exams in about 313 days · estimate, 26 Oct 2027").
- *
- * Used only once the published exams are over and the next timetable is not
- * out: the same day and month, the next year it falls after `nowMs`. Always
- * shown as an estimate ("about", "estimate"), never as the real date; the
- * real one replaces it the day the timetable is published.
- *
- * @param {Date|string|number|null} lastStart  the last published start
- * @returns {{ date: Date, days: number } | null}
- */
-export function estimateNextExam(lastStart, nowMs = Date.now()) {
-  const last = lastStart instanceof Date ? lastStart : (lastStart ? new Date(lastStart) : null)
-  const now = Number(nowMs)
-  if (!last || Number.isNaN(last.getTime()) || !Number.isFinite(now)) return null
-  if (last.getTime() > now) return null // the real date is still ahead
-  const next = new Date(last.getTime())
-  for (let i = 0; i < 5 && next.getTime() <= now; i += 1) {
-    next.setUTCFullYear(next.getUTCFullYear() + 1)
-  }
-  if (next.getTime() <= now) return null
-  const days = Math.ceil((next.getTime() - now) / (24 * 60 * 60 * 1000))
-  return { date: next, days }
-}
+// Next year's estimated exam date. It lives beside the timetable's own rules
+// because the exam timetable page (another feature) shows the same estimate.
+export { estimateNextExam } from '../../../utils/examTimetableLogic.js'
 
 // ── Today's exams summary (spec §11) ────────────────────────────────
 //

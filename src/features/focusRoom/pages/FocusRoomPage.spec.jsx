@@ -99,7 +99,7 @@ describe('FocusRoomPage', () => {
     const [uid, sessionId, entry] = saveStudySession.mock.calls[0]
     expect(uid).toBe('learner-1')
     expect(sessionId).toBe(recordLearning.mock.calls[0][0].id)
-    expect(entry).toEqual({ uid: 'learner-1', subject: null, topic: 'Conjunctions', minutes: 45, day: '2026-12-19' })
+    expect(entry).toEqual({ uid: 'learner-1', subject: null, topic: 'Conjunctions', minutes: 45, day: '2026-12-19', endTime: '16:45' })
   })
 
   it('studies for 25 minutes with a 5 minute break, and remembers the length', () => {

@@ -15,8 +15,8 @@
  * keeps running while the learner opens a note, refreshes, or locks the
  * phone; whichever screen notices that a phase has ended settles it, once.
  * A finished study session is saved to the learner's study history
- * (`studyHistory/{uid}/entries/{sessionId}`): the picked topic, the minutes
- * and the day — never words the learner typed.
+ * (`studyHistory/{uid}/entries/{sessionId}`): the picked topic, the minutes,
+ * the day and the time it ended — never words the learner typed.
  */
 
 import { subjectSlug, topicKey } from '../../../shared/utils/topicQuizLinks.js'
@@ -318,17 +318,36 @@ export function searchChoices(choices, query, limit = 8) {
 
 // ── Study history ─────────────────────────────────────────────────────
 
-/** The history row saved for a finished session: topic, minutes, day. No typed words. */
+/**
+ * The history row saved for a finished session: topic, minutes, day and the
+ * time it ended. No typed words. `endTime` is kept because the row's own
+ * `endedAt` is when the SERVER got it, which for a session that ended while
+ * the app was closed is whenever the app was next opened.
+ */
 export function historyEntry({ uid, finished, day }) {
   const pick = finished?.pick || null
   const minutes = normalizeLength(finished?.minutes)
+  const endTime = clock24(finished?.endedAt)
   return {
     uid: String(uid),
     subject: pick?.subject ? String(pick.subject).slice(0, 60) : null,
     topic: (pick?.title ? String(pick.title).trim() : 'Your own work').slice(0, 80) || 'Your own work',
     minutes,
     day: String(day),
+    ...(endTime ? { endTime } : {}),
   }
+}
+
+/**
+ * When a session ended, "16:45". A row saved before `endTime` existed has only
+ * the time it was saved: used when that is on the session's own day, else ''.
+ */
+export function sessionEndText(entry) {
+  if (/^\d{2}:\d{2}$/.test(entry?.endTime || '')) return entry.endTime
+  const ms = Number(entry?.endedAtMs)
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const savedDay = new Date(ms + 2 * 3_600_000).toISOString().slice(0, 10)
+  return savedDay === entry.day ? clock24(ms) : ''
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -353,7 +372,11 @@ export function recentHistory(entries, todayKey, days = 14) {
   return (Array.isArray(entries) ? entries : [])
     .filter((e) => e && Number.isFinite(dayNumber(e.day)) && today - dayNumber(e.day) >= 0 && today - dayNumber(e.day) < days)
     .slice()
-    .sort((a, b) => (Number(b.endedAtMs) || 0) - (Number(a.endedAtMs) || 0) || String(b.day).localeCompare(String(a.day)))
+    // By when each session ENDED: one that ended while the app was closed is
+    // saved later, sometimes after a newer session.
+    .sort((a, b) => String(b.day).localeCompare(String(a.day))
+      || sessionEndText(b).localeCompare(sessionEndText(a))
+      || (Number(b.endedAtMs) || 0) - (Number(a.endedAtMs) || 0))
 }
 
 /** Minutes studied this Monday-to-Sunday week. */

@@ -6,13 +6,18 @@
 //   • debounces writes (auto-save in the background) via updateProfileFields
 //   • drives the sticky bar's "Saving…" / "Saved" / "Couldn't save" status
 //   • captures a one-step undo snapshot of the pre-edit values
+//   • shows panels the profile AS EDITED (`profile`, `readProfile()`): the
+//     stored one with every waiting and in-flight change on top. A panel that
+//     rewrites a whole map must build it from there. Built from the stored
+//     profile, a second quick change carried the old value of the first one
+//     and silently undid it, and a switch did not move until the save landed.
 //   • warns before the tab unloads while a write is pending
 //
 // Firestore's offline persistence queues the write when offline and replays it
 // on reconnect, so a learner can change settings on the bus and they sync when
 // signal returns — no extra code here.
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 
 const SaveContext = createContext(null)
@@ -28,6 +33,23 @@ function getByPath(obj, path) {
   if (!obj) return undefined
   if (!path.includes('.')) return obj[path]
   return path.split('.').reduce((acc, k) => (acc == null ? undefined : acc[k]), obj)
+}
+
+// Lay a patch over a profile without touching the original. `undefined` means
+// the field has been removed (undo of a field that did not exist before).
+function applyPatch(profile, patch) {
+  let out = profile
+  for (const [path, value] of Object.entries(patch)) {
+    const keys = path.split('.')
+    out = { ...out }
+    let node = out
+    for (const key of keys.slice(0, -1)) {
+      node[key] = isPlainObject(node[key]) ? { ...node[key] } : {}
+      node = node[key]
+    }
+    node[keys[keys.length - 1]] = value
+  }
+  return out
 }
 
 function isPlainObject(v) {
@@ -59,50 +81,92 @@ export function SettingsSaveProvider({ children }) {
 
   const [status, setStatus] = useState('idle') // idle | dirty | saving | saved | error
   const [canUndo, setCanUndo] = useState(false)
+  // Bumped by Undo, so a panel holding typed text in its own state re-reads it.
+  const [revision, setRevision] = useState(0)
+  // What the panels see on top of the stored profile (mirrors the two refs).
+  const [overlay, setOverlay] = useState([])
 
-  const pendingRef = useRef({}) // field → new value, accumulated across a burst
+  const pendingRef = useRef({}) // field → new value (undefined = remove it), accumulated across a burst
+  const inFlightRef = useRef([]) // patches being written now, oldest first
   const undoRef = useRef(null) // field → previous value, captured once per burst
+  const sentRef = useRef(new Set()) // fields of this burst that a write has gone out for
+  const burstRef = useRef(0) // bumped by Undo: an older write must not touch the bar or re-queue
   const timerRef = useRef(null)
   const savedTimerRef = useRef(null)
+
+  const syncOverlay = useCallback(() => {
+    setOverlay([...inFlightRef.current, pendingRef.current])
+  }, [])
+
+  // The profile as edited, read at the moment of the call.
+  const readProfile = useCallback(
+    () => [...inFlightRef.current, pendingRef.current].reduce(applyPatch, profileRef.current || {}),
+    [],
+  )
 
   const flush = useCallback(async () => {
     clearTimeout(timerRef.current)
     const patch = pendingRef.current
     const keys = Object.keys(patch)
     if (keys.length === 0) return
+    const burst = burstRef.current
     pendingRef.current = {}
+    inFlightRef.current = [...inFlightRef.current, patch]
+    keys.forEach((key) => sentRef.current.add(key))
     setStatus('saving')
+    // Firestore rejects `undefined`, so a field to remove goes separately.
+    const remove = keys.filter((key) => patch[key] === undefined)
+    const fields = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined))
+    let failed = false
     try {
-      await updateProfileFields(patch)
-      setStatus('saved')
-      clearTimeout(savedTimerRef.current)
-      savedTimerRef.current = setTimeout(() => {
-        setStatus((s) => (s === 'saved' ? 'idle' : s))
-      }, SAVED_LINGER_MS)
+      await (remove.length > 0 ? updateProfileFields(fields, { remove }) : updateProfileFields(fields))
     } catch {
-      // Re-queue so a retry (Save button) or the next edit re-attempts.
-      pendingRef.current = { ...patch, ...pendingRef.current }
-      setStatus('error')
+      failed = true
     }
-  }, [updateProfileFields])
+    const later = inFlightRef.current.slice(inFlightRef.current.indexOf(patch) + 1)
+    inFlightRef.current = inFlightRef.current.filter((p) => p !== patch)
+    if (burst === burstRef.current) {
+      if (failed) {
+        // Re-queue so a retry (Save button) or the next edit re-attempts,
+        // leaving out anything a newer write has already replaced.
+        const again = Object.fromEntries(
+          Object.entries(patch).filter(([key]) => !later.some((p) => key in p)),
+        )
+        pendingRef.current = { ...again, ...pendingRef.current }
+        setStatus('error')
+      } else if (Object.keys(pendingRef.current).length === 0 && inFlightRef.current.length === 0) {
+        // Only when nothing newer is waiting: "saved" ends the undo burst.
+        setStatus('saved')
+        clearTimeout(savedTimerRef.current)
+        savedTimerRef.current = setTimeout(() => {
+          setStatus((s) => (s === 'saved' ? 'idle' : s))
+        }, SAVED_LINGER_MS)
+      }
+    }
+    syncOverlay()
+  }, [updateProfileFields, syncOverlay])
 
   const commit = useCallback((patch) => {
     if (!patch || typeof patch !== 'object') return
-    const profile = profileRef.current || {}
+    const profile = readProfile()
     // Capture the pre-edit value the first time each field is touched in
     // this burst, so a single Undo reverts the whole burst.
-    if (!undoRef.current) undoRef.current = {}
+    if (!undoRef.current) {
+      undoRef.current = {}
+      sentRef.current = new Set()
+    }
     for (const key of Object.keys(patch)) {
       if (!(key in undoRef.current)) {
         undoRef.current[key] = getByPath(profile, key)
       }
     }
     pendingRef.current = mergePatch(pendingRef.current, patch)
+    syncOverlay()
     setStatus('dirty')
     setCanUndo(true)
     clearTimeout(timerRef.current)
     timerRef.current = setTimeout(flush, DEBOUNCE_MS)
-  }, [flush])
+  }, [flush, readProfile, syncOverlay])
 
   const saveNow = useCallback(() => { flush() }, [flush])
 
@@ -110,27 +174,20 @@ export function SettingsSaveProvider({ children }) {
     const snapshot = undoRef.current
     if (!snapshot) return
     undoRef.current = null
+    burstRef.current += 1
     setCanUndo(false)
     clearTimeout(timerRef.current)
-    pendingRef.current = {}
-    // Firestore rejects `undefined`; drop keys that had no prior value.
-    const revert = {}
-    for (const [k, v] of Object.entries(snapshot)) {
-      if (v !== undefined) revert[k] = v
-    }
-    if (Object.keys(revert).length === 0) { setStatus('idle'); return }
-    setStatus('saving')
-    try {
-      await updateProfileFields(revert)
-      setStatus('saved')
-      clearTimeout(savedTimerRef.current)
-      savedTimerRef.current = setTimeout(() => {
-        setStatus((s) => (s === 'saved' ? 'idle' : s))
-      }, SAVED_LINGER_MS)
-    } catch {
-      setStatus('error')
-    }
-  }, [updateProfileFields])
+    // A field no write went out for is undone by not sending it. The rest go
+    // back to what they were; one that did not exist before is removed again.
+    pendingRef.current = Object.fromEntries(
+      Object.entries(snapshot).filter(([key]) => sentRef.current.has(key)),
+    )
+    if (Object.keys(pendingRef.current).length === 0) setStatus('idle')
+    const written = flush()
+    syncOverlay()
+    setRevision((n) => n + 1)
+    await written
+  }, [flush, syncOverlay])
 
   // The undo burst ends when the bar settles back to idle — NOT the moment the
   // save lands. The "All changes saved" phase still renders the Undo button, so
@@ -162,6 +219,11 @@ export function SettingsSaveProvider({ children }) {
     if (Object.keys(pendingRef.current).length > 0) flush()
   }, [flush])
 
-  const value = { status, canUndo, commit, saveNow, undo }
+  const profile = useMemo(
+    () => (userProfile ? overlay.reduce(applyPatch, userProfile) : userProfile),
+    [userProfile, overlay],
+  )
+
+  const value = { status, canUndo, commit, saveNow, undo, profile, readProfile, revision }
   return <SaveContext.Provider value={value}>{children}</SaveContext.Provider>
 }

@@ -118,6 +118,11 @@ export function setGoal(goals, goal) {
   return [clean, ...rest]
 }
 
+/** True when a goal on this topic cannot be added until another is removed. */
+export function goalsFull(goals, { subject, topic } = {}) {
+  return (goals || []).length >= MAX_GOALS && !goalFor(goals, { subject, topic })
+}
+
 /** The list without the goal on this topic. */
 export function removeGoal(goals, { subject, topic } = {}) {
   return (goals || []).filter((g) => !(g.subject === subject && g.topic === topic))

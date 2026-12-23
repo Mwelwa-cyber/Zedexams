@@ -42,10 +42,30 @@ export function fingerprintText(text) {
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0)
 
 /**
+ * True when `fingerprint` is a bundle the live notes have already moved past.
+ * `marker.seen` lists every bundle tried so far (kept by seedAutoSync), so
+ * no version number has to be raised by hand. A change that is deliberately
+ * rolled back looks the same; the "Import Grade-7 set" button imports it.
+ */
+export function isOlderBundle(marker, fingerprint) {
+  const m = marker || {}
+  if (!fingerprint) return false
+  // `seen` holds failed bundles too: the one that failed last is the newest,
+  // and must be tried again.
+  if (m.failedFingerprint === fingerprint) return false
+  // A newer bundle was tried and only partly landed: the last good one is old.
+  if (m.failedFingerprint && m.failedFingerprint !== fingerprint && m.fingerprint === fingerprint) return true
+  return m.fingerprint !== fingerprint && Array.isArray(m.seen) && m.seen.includes(fingerprint)
+}
+
+/**
  * What to do, given the stored marker (settings/notesSeedSync, or null) and
  * the deployed bundle's fingerprint.
  *
  *   'locked' — another run claimed the import less than SYNC_LOCK_MS ago
+ *   'older'  — this bundle was imported before and a newer one has replaced
+ *              it: the app asking is out of date (a tab left open since
+ *              before a deploy), and importing would put old notes back
  *   'skip'   — this bundle is already imported (and checked recently), or
  *              it failed less than SYNC_RETRY_MS ago
  *   'run'    — import now
@@ -54,6 +74,7 @@ export function seedSyncDecision(marker, fingerprint, now = Date.now()) {
   const m = marker || {}
   const running = num(m.runningSince)
   if (running && now - running < SYNC_LOCK_MS) return 'locked'
+  if (isOlderBundle(m, fingerprint)) return 'older'
   if (m.failedFingerprint === fingerprint && now - num(m.failedAt) < SYNC_RETRY_MS) return 'skip'
   if (m.fingerprint === fingerprint && now - num(m.importedAt) < SYNC_RECHECK_MS) return 'skip'
   return 'run'

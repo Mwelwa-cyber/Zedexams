@@ -11,8 +11,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
+const auth = vi.hoisted(() => ({ currentUser: null }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' }, userProfile: { grade: 7 } }),
+  useAuth: () => ({ currentUser: auth.currentUser, userProfile: { grade: 7 } }),
 }))
 vi.mock('../services/gamesService', () => ({
   saveScore: vi.fn(async () => ({ ok: true, id: 'score-1' })),
@@ -78,6 +79,7 @@ function playFirstStage(pattern = [true, true, true, true, true]) {
 }
 
 beforeEach(() => {
+  auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }
   window.localStorage.clear()
   vi.clearAllMocks()
 })
@@ -185,12 +187,21 @@ describe('StoryTrailGame', () => {
     await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
     // 20 points for each of the five right answers, no streak multiplier.
     expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 100, correct: 5, wrong: 0 })
-    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}`))
+    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}:learner:learner-1`))
     expect(saved.completed).toBe(1)
     expect(saved.stars['1']).toBe(3)
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
     expect(screen.getByRole('button', { name: 'Stage 2, play now' })).toBeEnabled()
+  })
+
+  it('two learners on one phone each have their own trail', () => {
+    const first = renderGame()
+    playFirstStage()
+    first.unmount()
+    auth.currentUser = { uid: 'learner-2', displayName: 'Mutale' }
+    renderGame()
+    expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeEnabled()
   })
 
   it('a replay and the Second look round are practice: stars only, nothing saved', async () => {
@@ -222,7 +233,7 @@ describe('StoryTrailGame', () => {
     expect(screen.getByText('+0')).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
     expect(reportGameStart).not.toHaveBeenCalled()
-    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}`))
+    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}:learner:learner-1`))
     expect(saved.stars['1']).toBe(3)
     expect(saved.completed).toBe(1)
   })
@@ -235,7 +246,7 @@ describe('StoryTrailGame', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
-    expect(window.localStorage.getItem(`zx:story-trail:${GAME.id}`)).toBeNull()
+    expect(window.localStorage.getItem(`zx:story-trail:${GAME.id}:learner:learner-1`)).toBeNull()
   })
 
   it('going back from the text, before any question, keeps the first play', () => {
@@ -276,7 +287,7 @@ describe('StoryTrailGame', () => {
     expect(screen.getByLabelText('1 of 3 stars')).toBeInTheDocument()
     await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
     expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 20, correct: 1, wrong: 1 })
-    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}`))
+    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}:learner:learner-1`))
     expect(saved.completed).toBe(1)
     expect(saved.stars['1']).toBe(1)
     expect(saved.missed).toEqual([`${FIRST.id}#1`])

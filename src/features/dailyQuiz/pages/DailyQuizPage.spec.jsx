@@ -457,6 +457,39 @@ describe('DailyQuizPage', () => {
     expectNoRawRichText(container)
   })
 
+  it('reads a ranked result back rather than inventing a practice one', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({ questions: [QUESTIONS[0]] }))
+    // The last answer sent again after its reply was lost, with no result on it.
+    mocks.answerDailyQuizQuestion.mockResolvedValue({
+      questionId: 'q1', chosen: 1, correct: true, correctAnswer: 1, explanation: '',
+      finalised: false, replayed: true, result: null,
+    })
+    renderPage()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    fireEvent.click(await screen.findByText('32'))
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      questions: [QUESTIONS[0]], alreadyPlayed: true,
+      result: { correct: 1, credited: 1, total: 1, points: 20, allCorrect: true, ranked: true, submittedAt: 1,
+        perQuestion: [{ questionId: 'q1', subject: 'Mathematics', correct: true, chosen: 1, correctAnswer: 1 }] },
+    }))
+    fireEvent.click(await screen.findByText('See your result'))
+    expect(await screen.findByText('See the leaderboard')).toBeInTheDocument()
+    expect(screen.queryByText(/doesn’t count/)).toBeNull()
+  })
+
+  it('opens the new day’s quiz when midnight has closed the one on screen', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    mocks.answerDailyQuizQuestion.mockRejectedValue(
+      Object.assign(new Error('not in today'), { code: 'functions/invalid-argument' }),
+    )
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({ date: '2026-08-21' }))
+    fireEvent.click(await screen.findByText('32'))
+    expect(await screen.findByText(/yesterday’s quiz has closed/)).toBeInTheDocument()
+    expect(screen.getByText('Start today’s quiz')).toBeInTheDocument()
+    expect(screen.queryByText(/didn’t send/)).toBeNull()
+  })
+
   it('never renders a countdown', async () => {
     // Elapsed time is recorded as the board's tie-break and is never shown.
     const { container } = renderPage()

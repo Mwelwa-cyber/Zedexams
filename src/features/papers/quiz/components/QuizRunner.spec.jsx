@@ -57,6 +57,27 @@ function renderRunner(overrides = {}) {
   return props
 }
 
+describe('QuizRunner — read-aloud', () => {
+  it('stops the voice when the learner moves on or leaves', () => {
+    const stop = vi.fn()
+    const base = {
+      mode: QUIZ_MODE.EXAM, questions: STRIPPED, attempt: { attemptId: 'a1', expiresAtMs: Date.now() + 5_400_000 },
+      clockOffsetMs: 0, answers: {}, flags: {}, revealed: {}, currentIndex: 0,
+      readAloud: { enabled: false, stop },
+      onChoose: vi.fn(), onNavigate: vi.fn(), onToggleFlag: vi.fn(), onSubmit: vi.fn(),
+      onAbandon: vi.fn(), onSwitchToPractice: vi.fn(), onExit: vi.fn(),
+    }
+    const at = (i) => <MemoryRouter><QuizRunner {...base} currentIndex={i} /></MemoryRouter>
+    const { rerender, unmount } = render(at(0))
+    rerender(at(0))
+    expect(stop).not.toHaveBeenCalled()
+    rerender(at(1))
+    expect(stop).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(stop).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('QuizRunner — exam mode', () => {
   it('reveals nothing: no tick, no colour, no score', () => {
     renderRunner({ answers: { q1: 0 } })

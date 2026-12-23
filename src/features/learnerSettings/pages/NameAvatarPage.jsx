@@ -10,11 +10,10 @@
 //
 // ── The preview is the point of the screen ─────────────────────────────────
 //
-// Children come here to see how they look to everyone else, so the first thing
-// on the page is the leaderboard row they will appear in, updating as they
-// type. It shows the PREFERRED name (falling back to the first name — never the
-// surname; see nameAvatarFormCore) beside the grade and streak, because that is
-// exactly what the real board prints.
+// The first thing on the page is how the app shows them, updating as they type:
+// the PREFERRED name (falling back to the first name; see nameAvatarFormCore)
+// beside the grade and streak, and under it the name the leaderboards print,
+// which comes from the FULL name ("Lydia B.") whatever they asked to be called.
 //
 // ── Save is inert until something changed ──────────────────────────────────
 //
@@ -51,6 +50,7 @@ import {
   formFromProfile,
   isDirty,
   previewName,
+  boardName,
 } from '../lib/nameAvatarFormCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
@@ -125,6 +125,7 @@ export default function NameAvatarPage() {
 
   const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const shownName = previewName(form)
+  const onBoards = boardName(form.displayName)
   const gate = canSave(baseline, form, { saving })
 
   const setField = (key) => (event) => {
@@ -157,6 +158,9 @@ export default function NameAvatarPage() {
         canvas.height = PHOTO_SIZE
         const ctx = canvas.getContext('2d')
         const side = Math.min(img.width, img.height)
+        // JPEG has no transparency: unpainted, a see-through PNG comes out black.
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE)
         ctx.drawImage(
           img,
           (img.width - side) / 2, (img.height - side) / 2, side, side,
@@ -216,11 +220,10 @@ export default function NameAvatarPage() {
         <div className="lhx-back-title">Name &amp; avatar</div>
       </div>
 
-      {/* This is how you'll appear — a real leaderboard row, live. */}
+      {/* This is how you'll appear — live. */}
       <div className="lhx-av-preview" data-testid="name-avatar-preview">
         <div className="lhx-av-preview-label">This is how you&apos;ll appear</div>
         <div className="lhx-av-preview-row">
-          <span className="lhx-av-rank" aria-hidden="true">4</span>
           <AvatarFace
             characterId={form.avatarCharacter}
             photoUrl={form.avatarPhotoUrl}
@@ -233,6 +236,7 @@ export default function NameAvatarPage() {
             <small>
               {grade ? `Grade ${grade}` : 'Your grade'} · 🔥 {streak} day streak
             </small>
+            {onBoards && <small>On leaderboards: {onBoards}</small>}
           </span>
         </div>
       </div>
@@ -329,7 +333,7 @@ export default function NameAvatarPage() {
             autoComplete="nickname"
             placeholder={shownName}
           />
-          <span className="lhx-av-fhint">Zed and the leaderboard use this</span>
+          <span className="lhx-av-fhint">Your Home page uses this name</span>
         </label>
 
         <label className="lhx-av-field" htmlFor="lhx-fullname">
@@ -342,7 +346,10 @@ export default function NameAvatarPage() {
             maxLength={80}
             autoComplete="name"
           />
-          <span className="lhx-av-fhint">Only you and your guardian see this</span>
+          <span className="lhx-av-fhint">
+            Leaderboards show your first name and the first letter of your surname
+            {onBoards ? `: ${onBoards}` : ''}
+          </span>
         </label>
       </div>
 

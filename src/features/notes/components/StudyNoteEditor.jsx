@@ -244,6 +244,24 @@ function BlockCard({ block, idx, total, patch, onMove, onRemove, onDuplicate, ow
   )
 }
 
+/**
+ * A stable key per block. Most blocks carry an `id`; many shipped ones do not,
+ * and those get one kept beside the block (never on it, so it is not saved),
+ * carried over when the block is patched.
+ */
+function blockKeys() {
+  const own = new WeakMap()
+  let n = 0
+  return {
+    keyOf: (b) => {
+      if (b?.id) return `id:${b.id}`
+      if (!own.has(b)) { n += 1; own.set(b, `own:${n}`) }
+      return own.get(b)
+    },
+    carry: (from, to) => { if (!from?.id && own.has(from)) own.set(to, own.get(from)) },
+  }
+}
+
 export function StudyNoteEditor({ value, onChange, ownerUid, assetBatchId, subject, grade }) {
   const blocks = Array.isArray(value) ? value : []
   const reader = isReaderNote(blocks)
@@ -259,10 +277,20 @@ export function StudyNoteEditor({ value, onChange, ownerUid, assetBatchId, subje
   // `patch` is an object, or a function of the block's CURRENT state that
   // returns one — list editors use the function form so two quick edits
   // (or an upload landing mid-typing) compose instead of overwriting.
-  const patchBlock = (idx, patch) => onChange(blocksRef.current.map((b, i) => {
-    if (i !== idx) return b
-    return { ...b, ...(typeof patch === 'function' ? patch(b) : patch) }
-  }))
+  // The block is found by its KEY, never its place: a picture that finishes
+  // uploading after the author moved, added or deleted a block above it must
+  // land on its own block (or nowhere, if that block is gone).
+  const keysRef = useRef(null)
+  if (!keysRef.current) keysRef.current = blockKeys()
+  const keyOf = keysRef.current.keyOf
+  const patchBlock = (key, patch) => {
+    const cur = blocksRef.current
+    const idx = cur.findIndex((b) => keyOf(b) === key)
+    if (idx < 0) return
+    const next = { ...cur[idx], ...(typeof patch === 'function' ? patch(cur[idx]) : patch) }
+    keysRef.current.carry(cur[idx], next)
+    onChange(cur.map((b, i) => (i === idx ? next : b)))
+  }
   const duplicateBlock = (idx) => {
     const cur = blocksRef.current
     const copy = { ...structuredClone(cur[idx]), id: `b_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }
@@ -297,9 +325,9 @@ export function StudyNoteEditor({ value, onChange, ownerUid, assetBatchId, subje
         )}
         {blocks.map((block, idx) => (
           <BlockCard
-            key={block.id || idx}
+            key={keyOf(block)}
             block={block} idx={idx} total={blocks.length}
-            patch={(p) => patchBlock(idx, p)}
+            patch={(p) => patchBlock(keyOf(block), p)}
             onMove={moveBlock} onRemove={removeBlock} onDuplicate={duplicateBlock}
             allBlocks={blocks}
             ownerUid={ownerUid} assetBatchId={assetBatchId}

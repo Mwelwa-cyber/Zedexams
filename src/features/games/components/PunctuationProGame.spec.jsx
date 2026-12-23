@@ -218,8 +218,9 @@ describe('PunctuationProGame', () => {
       expect(screen.getByText(/You punctuated 10 sentences correctly/)).toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
       expect(saveScore.mock.calls[0][0]).toMatchObject({
-        // 20 × combo, combo climbing 1…10 across the set.
-        game: GAME, score: 1100, correct: 10, wrong: 0, bestStreak: 10,
+        // 20 × combo, combo climbing 1…10 across the set, is 1100: saved at
+        // the 1000 the rules accept.
+        game: GAME, score: 1000, correct: 10, wrong: 0, bestStreak: 10,
       })
       // MEASURED, not a fixed round length: the clock stopped when the round
       // ended — 500ms into the last item's reveal beat, not at the end of it.

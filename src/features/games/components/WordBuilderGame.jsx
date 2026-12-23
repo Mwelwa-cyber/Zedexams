@@ -46,6 +46,7 @@ import {
   applyStageResult,
   normaliseProgress,
   resumeIsLive,
+  resumeRound,
 } from '../lib/spellingProgressCore'
 import {
   buildStageMap,
@@ -106,7 +107,7 @@ export default function WordBuilderGame({ game }) {
   const [active, setActive] = useState(null)        // the stage being played
   const [results, setResults] = useState(null)
 
-  const { saveResult, newBadges, streakResult, finish } = useGameFinish()
+  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
   const poolRef = useRef({})
 
   /* ── content ─────────────────────────────────────────────────────── */
@@ -218,6 +219,7 @@ export default function WordBuilderGame({ game }) {
     const composed = composeFor(stage)
     const resume = resumeIsLive(progress.resume, { now: Date.now() })
       && String(progress.resume.stage) === String(stage)
+      && resumeRound(progress.resume, items)
       ? progress.resume
       : null
     setPending({ stage, ...composed, resume })
@@ -251,6 +253,15 @@ export default function WordBuilderGame({ game }) {
   }
 
   const beginStage = ({ stage, words, chapter, fromResume = null }) => {
+    // One stage is one round. `finish` latches after its first call so a
+    // double tap cannot write two scores, and only `reset` releases it:
+    // without this, every stage after the first in one sitting saved nothing
+    // and its results repeated the first one's save note.
+    reset()
+    // A resume replays the SAME word list, looked up from the pack by word.
+    // Recomposing would hand the learner a different stage and call it a
+    // resume, because the pool has moved on since they left.
+    const resumed = fromResume ? resumeRound(fromResume, items) : null
     const runId = fromResume?.runId || mintRunId()
     const session = fromResume?.session || `s${Date.now()}`
     poolRef.current = progress.pool
@@ -258,15 +269,11 @@ export default function WordBuilderGame({ game }) {
       stage,
       chapter,
       band: chapter?.id || null,
-      words: fromResume
-        // A resume replays the SAME word list, looked up from the pack by
-        // word. Recomposing would hand the learner a different stage and call
-        // it a resume, because the pool has moved on since they left.
-        ? fromResume.words.map((w) => items.find((it) => it.word === w)).filter(Boolean)
-        : words,
+      words: resumed ? resumed.words : words,
+      queue: resumed ? resumed.queue : null,
       runId,
       session,
-      startIndex: fromResume?.index || 0,
+      startIndex: resumed?.startIndex || 0,
       firstTryCorrect: fromResume?.firstTryCorrect || 0,
       missedWords: fromResume?.missedWords || [],
       poolBefore: fromResume?.poolBefore && Object.keys(fromResume.poolBefore).length
@@ -483,6 +490,7 @@ export default function WordBuilderGame({ game }) {
             grade={grade}
             alphabet={isHardStage(map.chapters, active.stage)}
             session={active.session}
+            initialQueue={active.queue}
             startIndex={active.startIndex}
             initialFirstTry={active.firstTryCorrect}
             initialMissed={active.missedWords}

@@ -35,7 +35,7 @@
  * Pure. No React, no DOM, no Firebase.
  */
 
-import { STAGE_WORDS, trickyWords, TRICKY_GATE, composeStage } from './spellingStagesCore.js'
+import { STAGE_WORDS, trickyWords, TRICKY_GATE, composeStage, entryFor } from './spellingStagesCore.js'
 
 /** The id of the personal tricky-words node. Never a number. */
 export const TRICKY_STAGE = 'tricky'
@@ -312,6 +312,13 @@ export function buildStageMap({ bands = [], counts = {}, stars = {}, pool = {}, 
  * A stage whose band has fewer words than the pool it draws from falls back
  * to the WHOLE grade rather than serving a short stage — reported through
  * `narrowed`, never hidden.
+ *
+ * Every word still being learnt is held back from the fresh draw, so a learner
+ * who replays their stages can leave a chapter with almost nothing to deal.
+ * `composeStage` reports that as a `shortfall`, and it is made up here: the
+ * chapter's own held words first, the ones due back soonest leading, then the
+ * rest of the grade. A repeat is practice; a stage of three words is a
+ * three-star stage for three answers.
  */
 export function wordsForStage({ items = [], pool = {}, stage = 1, band = null, salt = '', size = STAGE_WORDS } = {}) {
   const inBand = !band
@@ -327,6 +334,19 @@ export function wordsForStage({ items = [], pool = {}, stage = 1, band = null, s
     salt: `${salt}|${band || 'all'}`,
     size,
   })
+  if (composed.shortfall > 0) {
+    const chosen = new Set(composed.words.map((item) => item.word))
+    const soonest = (list) => list
+      .filter((item) => !chosen.has(item.word))
+      .sort((a, b) => (entryFor(pool, a.word).dueAt - entryFor(pool, b.word).dueAt) || a.word.localeCompare(b.word))
+    for (const item of [...soonest(inBand), ...soonest(items)]) {
+      if (chosen.size >= size) break
+      if (chosen.has(item.word)) continue
+      chosen.add(item.word)
+      composed.words.push(item)
+    }
+    composed.shortfall = Math.max(0, size - composed.words.length)
+  }
   return { ...composed, band, narrowed: !enough }
 }
 

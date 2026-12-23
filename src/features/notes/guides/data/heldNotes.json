@@ -257,6 +257,7 @@
    {
     "type": "quiz",
     "quizKey": "5.1 Energy",
+    "quizRev": 2,
     "quizTitle": "5.1 Energy — Practice Quiz",
     "questionCount": 12
    }
@@ -757,6 +758,7 @@
    {
     "type": "quiz",
     "quizKey": "5.4 The Solar System",
+    "quizRev": 2,
     "quizTitle": "5.4 The Solar System — Practice Quiz",
     "questionCount": 14
    }

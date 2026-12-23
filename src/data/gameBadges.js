@@ -90,7 +90,9 @@ export const GAME_BADGES = [
     tier: 'bronze',
     description: 'Completed a Science game.',
     hint: 'Finish any Science game.',
-    rule: (ctx) => ctx.game?.subject === 'science' && ctx.playsCount >= 1,
+    // The catalogue stores this as 'integrated science'; older games as 'science'.
+    rule: (ctx) => resolveStoredSubject(ctx.game?.subject)?.id === resolveStoredSubject('science')?.id
+      && ctx.playsCount >= 1,
   },
   {
     id: 'all-rounder',

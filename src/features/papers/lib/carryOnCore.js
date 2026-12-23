@@ -143,10 +143,15 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
   }
 
   for (const p of practice) {
+    // The learner reached the end of this run: the server has closed it.
+    if (p?.finished === true) continue
     const paper = ready(p?.paperId)
     if (!paper || livePapers.has(paper.id)) continue
     const answered = countOf(p?.answered)
     if (answered === 0) continue
+    // Runs saved before `finished` existed: every question answered is the end.
+    const questionCount = Number(paper.questionCount)
+    if (questionCount > 0 && answered >= questionCount) continue
     const at = toMillis(p?.updatedAt)
     // Finished since: nothing to carry on. A cursor with no time of its own is
     // trusted only when the paper was never finished.

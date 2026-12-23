@@ -557,7 +557,7 @@ export const SPELLING_COACH = Object.freeze({
     hook: '',
     hookNote: '',
     why: 'It is <b>nun</b>, not noun — the verb pronounce loses its o.',
-    transfer: ['announce', 'denounce'],
+    transfer: ['enunciation', 'denunciation'],
   },
   'photosynthesis': {
     chunks: ['photo', 'syn', 'thesis'],
@@ -602,7 +602,7 @@ export const SPELLING_COACH = Object.freeze({
     hook: '',
     hookNote: '',
     why: 'The <b>-ise</b> ending is the verb: you practise. The noun is practice.',
-    transfer: ['advise', 'devise', 'licence'],
+    transfer: ['advise', 'devise', 'revise'],
   },
   'practice': {
     chunks: ['pract', 'ice'],
@@ -611,7 +611,7 @@ export const SPELLING_COACH = Object.freeze({
     hook: '',
     hookNote: '',
     why: 'The <b>-ice</b> ending is the noun: choir practice. The verb is practise.',
-    transfer: ['advice', 'device', 'licence'],
+    transfer: ['advice', 'device'],
   },
   'stationery': {
     chunks: ['station', 'ery'],

@@ -29,6 +29,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
+import { resumeLeft } from '../lib/spellingProgressCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 function Stars({ count, label }) {
@@ -489,7 +490,7 @@ export function StageIntroSheet({
 
         {resume && (
           <button type="button" className="lhx-sp-cta" onClick={onResume}>
-            Carry on — {resume.words.length - resume.index} words left
+            Carry on — {resumeLeft(resume)} words left
           </button>
         )}
 

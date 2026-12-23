@@ -64,8 +64,12 @@ const MAX = { whole: 3, num: 3, den: 3, decimal: 6 }
  * Apply one key to an entry. Pure, so the rules — how long a box may be, what
  * a delete does on an empty box, where the caret goes next — are testable
  * without a DOM.
+ *
+ * `shape` is the question's `padShape`. Only a 'mixed' pad draws a whole-number
+ * box in front of the fraction, and a plain fraction shares its entry mode, so
+ * without the shape a delete could step into a box that is not on the screen.
  */
-export function applyKey(entry, field, key) {
+export function applyKey(entry, field, key, shape = null) {
   const next = { ...entry }
   if (key === 'clear') {
     return { entry: { ...emptyEntryFor(entry) }, field: field === 'den' ? 'num' : field }
@@ -79,7 +83,7 @@ export function applyKey(entry, field, key) {
     // Deleting on an empty box steps back to the one before it, which is what
     // a learner correcting a mistake means by pressing delete twice.
     if (field === 'den') return { entry: next, field: 'num' }
-    if (field === 'num' && entry.mode === 'fraction') return { entry: next, field: 'whole' }
+    if (field === 'num' && shape === 'mixed') return { entry: next, field: 'whole' }
     return { entry: next, field }
   }
   if (key === '.') {
@@ -142,15 +146,15 @@ export default function FractionAnswerPad({
     if (disabled) return undefined
     const onKey = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (/^[0-9]$/.test(event.key)) { onChange(applyKey(entry, field, event.key)); event.preventDefault() }
-      else if (event.key === 'Backspace') { onChange(applyKey(entry, field, 'back')); event.preventDefault() }
-      else if (event.key === '.' && shape === 'decimal') { onChange(applyKey(entry, field, '.')); event.preventDefault() }
+      if (/^[0-9]$/.test(event.key)) { onChange(applyKey(entry, field, event.key, shape)); event.preventDefault() }
+      else if (event.key === 'Backspace') { onChange(applyKey(entry, field, 'back', shape)); event.preventDefault() }
+      else if (event.key === '.' && shape === 'decimal') { onChange(applyKey(entry, field, '.', shape)); event.preventDefault() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [entry, field, disabled, shape, onChange])
 
-  const press = (key) => { if (!disabled) onChange(applyKey(entry, field, key)) }
+  const press = (key) => { if (!disabled) onChange(applyKey(entry, field, key, shape)) }
 
   return (
     <div className="lhx-fp">

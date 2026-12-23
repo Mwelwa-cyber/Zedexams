@@ -38,7 +38,7 @@ import { useAuth } from '../../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../../firebase/config'
 import { hasPremiumAccess } from '../../../../engines/payment-engine/subscriptionConfig'
 import { getPaperById } from '../../../../utils/pastPaperLookup'
-import { LEARNER_QUIZ_PENDING_TEXT, paperQuizIsAttached } from '../../../../utils/pastPaperQuizStatus'
+import { LEARNER_QUIZ_PENDING_TEXT, paperQuizIsAttached, resolveStudioQuizId } from '../../../../utils/pastPaperQuizStatus'
 import { QUIZ_LOAD, QUIZ_LOAD_TEXT, loadPublicQuiz } from '../../../../utils/pastPaperQuiz'
 import { attachStimuli } from '../lib/stimulus'
 import { resolveFreeSet } from '../../../../services/entitlements/freeSet'
@@ -83,7 +83,7 @@ function readBookmarks() {
 export default function PaperQuizPage() {
   const { paperId } = useParams()
   const navigate = useNavigate()
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, isAdmin } = useAuth()
   const uid = currentUser?.uid || null
   const unlocked = useMemo(() => hasPremiumAccess(userProfile), [userProfile])
 
@@ -136,9 +136,16 @@ export default function PaperQuizPage() {
         setPaper(p)
         // Derived, not `!p.quizId`: a paper published with the Studio's Quiz
         // step skipped can carry the id of a quiz with no questions in it.
-        if (!paperQuizIsAttached(p)) { setError(LEARNER_QUIZ_PENDING_TEXT); return }
+        // An admin gets the quiz still being written: this is the Studio's
+        // "Preview as learner", opened before the paper is published. The
+        // Firestore rules refuse that quiz to everyone else.
+        const attached = paperQuizIsAttached(p)
+        const quizId = attached ? p.quizId : (isAdmin ? resolveStudioQuizId(p) : null)
+        if (!quizId) { setError(LEARNER_QUIZ_PENDING_TEXT); return }
+        // The server only starts an exam on a published paper.
+        if (!attached || (isAdmin && p.status !== 'published')) setMode(QUIZ_MODE.PRACTICE)
 
-        const payload = await loadPublicQuiz(p.quizId)
+        const payload = await loadPublicQuiz(quizId)
         if (cancelled) return
         if (payload.outcome !== QUIZ_LOAD.OK) {
           reportClientError(
@@ -154,7 +161,7 @@ export default function PaperQuizPage() {
         const integrity = validateQuizSubjectIntegrity({ paper: p, quiz: payload.quiz, questions: payload.questions })
         if (!integrity.ok) {
           console.error('[PaperQuizPage] subject-integrity check failed — refusing to render', {
-            paperId, quizId: p.quizId, violations: integrity.violations.map((v) => v.code),
+            paperId, quizId, violations: integrity.violations.map((v) => v.code),
           })
           setError('This quiz is temporarily unavailable while we check its content. Please try another paper.')
           return
@@ -173,7 +180,7 @@ export default function PaperQuizPage() {
       }
     })()
     return () => { cancelled = true }
-  }, [paperId])
+  }, [paperId, isAdmin])
 
   // The learner's own history for this paper — the best-score card.
   useEffect(() => {

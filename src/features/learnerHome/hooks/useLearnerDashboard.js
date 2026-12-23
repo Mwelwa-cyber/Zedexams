@@ -59,6 +59,7 @@ import { displayStreak } from '../../../utils/gamificationCore'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
+import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
 import {
   resolveActiveTerm, subjectsTermFor, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, isSlideLesson, pickStartHere, buildHolidayRevision,
   buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals,
@@ -299,25 +300,35 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       for (const np of noteProgress) bump(subjectIdOf(np.subject), tsToMs(np.lastOpenedAt || np.updatedAt))
       for (const r of results) bump(subjectIdOf(r.subject), tsToMs(r.completedAt || r.createdAt))
       const startHereInputs = []
+      // The Holiday revision card is about the term that just CLOSED, so in
+      // the holiday its topics are measured for that term, not the cards'.
+      const closedTermInputs = []
 
       const subjects = getGradeSubjects(Number(grade)).map((s) => {
         const subjectNotes = notes.filter((n) => subjectIdOf(n.subject) === s.id)
-        const termNotes = subjectNotes.filter((n) => {
-          const t = normalizeTerm(n.term)
-          return t == null || t === subjectsTerm
-        })
         const subjectQuizzes = quizzes.filter((q) => subjectIdOf(q.subject) === s.id)
-        const { summary, topics } = computeSubjectProgress({
+        const progressFor = (term) => computeSubjectProgress({
           subjectId: s.id,
           grade,
-          term: subjectsTerm,
+          term,
           subjectNotes,
-          termNotes,
+          termNotes: subjectNotes.filter((n) => {
+            const t = normalizeTerm(n.term)
+            return t == null || t === term
+          }),
           subjectQuizzes,
           results: subjectResults.get(s.id) || [],
           noteProgress,
           materialsKnown,
         })
+        const { summary, topics } = progressFor(subjectsTerm)
+        if (calendar.phase === 'holiday') {
+          closedTermInputs.push({
+            id: s.id,
+            label: s.label,
+            topics: activeTerm.term === subjectsTerm ? topics : progressFor(activeTerm.term).topics,
+          })
+        }
         startHereInputs.push({
           id: s.id, label: s.label, topics, lastActivityAt: lastActivityBySubject.get(s.id) || 0,
         })
@@ -338,7 +349,9 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         }
       })
       // Only when there is nothing to resume: a real thread always wins.
-      const startHere = learningResume ? null : pickStartHere(startHereInputs)
+      // It carries its term: in the holiday that is the term about to open.
+      const nextTopic = learningResume ? null : pickStartHere(startHereInputs)
+      const startHere = nextTopic && { ...nextTopic, term: subjectsTerm }
 
       // Between terms: a short revision list from the term that just closed.
       // Null in term time. Built from what is already loaded — no extra reads.
@@ -358,7 +371,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       const holidayRevision = buildHolidayRevision({
         calendar,
         term: activeTerm.term,
-        subjects: startHereInputs,
+        subjects: closedTermInputs,
         weakTopics: weakTopicRows,
       })
 
@@ -541,12 +554,23 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
     return () => window.removeEventListener('online', refresh)
   }, [keptSaved, refresh])
 
+  // The subjects the learner picked come first, on every screen that lists
+  // them. Order only: nothing is hidden and no count changes. Applied here
+  // rather than in the load, so changing the pick needs no new reads.
+  const picked = userProfile?.learnerSubjects
+  const data = useMemo(() => {
+    if (!state.data?.subjects) return state.data
+    const subjects = pickedSubjectsFirst(state.data.subjects, picked)
+    return subjects === state.data.subjects ? state.data : { ...state.data, subjects }
+  }, [state.data, picked])
+
   return useMemo(() => ({
     ...state,
+    data,
     grade,
     learner: userProfile,
     timetables,
     setPreferredTerm,
     refresh,
-  }), [state, grade, userProfile, timetables, setPreferredTerm, refresh])
+  }), [state, data, grade, userProfile, timetables, setPreferredTerm, refresh])
 }

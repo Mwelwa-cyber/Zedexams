@@ -17,7 +17,10 @@
  *   and "last write wins" would throw one away — most likely the phone's, which
  *   is where the work happened. `mergeProgress` maxes the stars and keeps the
  *   further-along pool entry per word, so no route through the merge can lose a
- *   star or un-master a word.
+ *   star or un-master a word. One exception, per word: a MISS dated after
+ *   everything the other record knows about that word stands. The other record
+ *   is usually this learner's own older copy, and taking its count back would
+ *   undo the miss (see `betterEntry`).
  *
  *   A STAGE PAYS OUT ONCE PER RUN. `applyStageResult` is keyed by `runId` and
  *   returns the record UNCHANGED for an id it has already settled, so a double
@@ -132,13 +135,75 @@ export function normaliseProgress(raw) {
 
 /* ── resume ────────────────────────────────────────────────────────── */
 
+/** How many words later a missed word comes back inside the same stage. */
+export const REQUEUE_GAP = 2
+
+/** Put a missed word back into the queue, a fixed gap after where it was missed. */
+export function requeueMiss(queue, at, gap = REQUEUE_GAP) {
+  const to = Math.min(at + 1 + gap, queue.length)
+  return [...queue.slice(0, to), { ...queue[at], retry: true }, ...queue.slice(to)]
+}
+
+/**
+ * The queue a stage had grown into by position `index`, rebuilt from its words
+ * and the ones missed so far.
+ *
+ * Derived rather than stored: where a missed word goes back is fixed by
+ * `requeueMiss`, so the words, the misses and the position decide it exactly —
+ * and a resume saved before this existed is read correctly too.
+ */
+export function stageQueue(words = [], missedWords = [], index = 0) {
+  const missed = new Set(missedWords)
+  let queue = words.map((word) => ({ word, retry: false }))
+  for (let at = 0; at < index && at < queue.length; at += 1) {
+    if (!queue[at].retry && missed.has(queue[at].word)) queue = requeueMiss(queue, at)
+  }
+  return queue
+}
+
+/** The length of the queue once every missed word is back in it. */
+function queueLength(words, missedWords) {
+  const missed = new Set(missedWords)
+  return words.length + words.filter((word) => missed.has(word)).length
+}
+
+/** How many words are left to answer in a stage left half-finished. */
+export function resumeLeft(resume) {
+  const state = normaliseResume(resume)
+  return state ? queueLength(state.words, state.missedWords) - state.index : 0
+}
+
+/**
+ * A resume as the round plays it: the stage's words, the queue with its
+ * returning words, and where in it to start. `items` are the pack's words; one
+ * the pack no longer serves is dropped and the position moves up with it.
+ * Null when nothing is left to play.
+ */
+export function resumeRound(resume, items = []) {
+  const state = normaliseResume(resume)
+  if (!state) return null
+  const byWord = new Map(items.map((item) => [item.word, item]))
+  const queue = stageQueue(state.words, state.missedWords, state.index)
+    .map((entry, at) => ({ at, retry: entry.retry, item: byWord.get(entry.word) }))
+    .filter((entry) => entry.item)
+  const startIndex = queue.filter((entry) => entry.at < state.index).length
+  if (startIndex >= queue.length) return null
+  return {
+    words: state.words.map((word) => byWord.get(word)).filter(Boolean),
+    queue: queue.map(({ item, retry }) => ({ ...item, retry })),
+    startIndex,
+  }
+}
+
 /**
  * A stage left half-finished.
  *
  * The WORDS are stored, not just the position: a stage is composed from the
  * pool, and the pool has changed by the time the learner comes back (they got
  * three of them right), so recomposing would hand them a different stage and
- * call it a resume. `index` is how far through that list they were.
+ * call it a resume. `index` is how far through the stage's QUEUE they were —
+ * that list with every missed word put back in (`stageQueue`), which is longer
+ * than `words` as soon as one word has been missed.
  *
  * `session` travels too, because mastery counts SESSIONS — resuming into a new
  * session id would let a learner bank two mastery sessions for one sitting by
@@ -149,15 +214,16 @@ export function normaliseResume(raw) {
   const words = Array.isArray(raw.words) ? raw.words.map((w) => String(w).toUpperCase()).filter(Boolean) : []
   const stage = raw.stage === 'tricky' ? 'tricky' : Math.floor(Number(raw.stage) || 0)
   if (!words.length || (stage !== 'tricky' && stage < 1)) return null
+  const missedWords = Array.isArray(raw.missedWords) ? raw.missedWords.map((w) => String(w).toUpperCase()) : []
   return {
     stage,
     band: raw.band ? String(raw.band) : null,
     runId: String(raw.runId || ''),
     session: String(raw.session || ''),
     words,
-    index: Math.max(0, Math.min(words.length, Math.floor(Number(raw.index) || 0))),
+    index: Math.max(0, Math.min(queueLength(words, missedWords), Math.floor(Number(raw.index) || 0))),
     firstTryCorrect: Math.max(0, Math.floor(Number(raw.firstTryCorrect) || 0)),
-    missedWords: Array.isArray(raw.missedWords) ? raw.missedWords.map((w) => String(w).toUpperCase()) : [],
+    missedWords,
     poolBefore: raw.poolBefore && typeof raw.poolBefore === 'object' ? raw.poolBefore : {},
     startedAtMs: Math.max(0, Math.floor(Number(raw.startedAtMs) || 0)),
   }
@@ -167,7 +233,7 @@ export function normaliseResume(raw) {
 export function resumeIsLive(resume, { now = 0, maxAgeMs = 1000 * 60 * 60 * 24 * 3 } = {}) {
   const state = normaliseResume(resume)
   if (!state) return false
-  if (state.index >= state.words.length) return false
+  if (state.index >= queueLength(state.words, state.missedWords)) return false
   if (now && state.startedAtMs && now - state.startedAtMs > maxAgeMs) return false
   return true
 }
@@ -178,6 +244,20 @@ export function resumeIsLive(resume, { now = 0, maxAgeMs = 1000 * 60 * 60 * 24 *
 export function betterEntry(a, b) {
   const left = { ...emptyEntry(), ...(a || {}) }
   const right = { ...emptyEntry(), ...(b || {}) }
+
+  // A miss resets the count to zero on purpose. When it happened after the
+  // last thing the other entry recorded, the other entry is simply older, so
+  // its count, its sessions and its return date are out of date. The history
+  // totals are still the higher of the two.
+  const missedSince = (entry, other) => (entry.lastMissAt || 0) > (other.lastAt || 0)
+  const later = missedSince(left, right) ? left : missedSince(right, left) ? right : null
+  if (later) {
+    return {
+      ...later,
+      misses: Math.max(left.misses || 0, right.misses || 0),
+      attempts: Math.max(left.attempts || 0, right.attempts || 0),
+    }
+  }
 
   // Which entry is further along: mastery first, then how often the learner
   // has got it right. Whichever wins, the HISTORY fields below are unioned
@@ -204,8 +284,27 @@ export function betterEntry(a, b) {
 }
 
 /**
+ * Which half-finished stage two records leave the learner with.
+ *
+ * Decided by the resume's OWN clock (`startedAtMs`, rewritten on every word),
+ * not the record's: the server copy carries no client clock, so comparing
+ * records let an empty server copy erase a stage left half-way on this device.
+ * A run that has been settled is finished, whichever record still holds it.
+ */
+export function laterResume(a, b, settledRuns = []) {
+  const settled = new Set(settledRuns)
+  const open = [normaliseResume(a), normaliseResume(b)]
+    .filter((r) => r && !(r.runId && settled.has(r.runId)))
+  if (open.length < 2) return open[0] || null
+  const [left, right] = open
+  if (left.startedAtMs !== right.startedAtMs) return left.startedAtMs > right.startedAtMs ? left : right
+  return right.index > left.index ? right : left
+}
+
+/**
  * Fold two records into one. Symmetric and lossless in the directions that
- * matter: no star goes down, no mastered word becomes unmastered.
+ * matter: no star goes down, and a mastered word is only unmastered by a
+ * later miss.
  */
 export function mergeProgress(a, b) {
   const left = normaliseProgress(a)
@@ -226,17 +325,17 @@ export function mergeProgress(a, b) {
     rideBests[key] = Math.max(rideBests[key] || 0, value)
   }
 
-  const newer = right.updatedAtMs >= left.updatedAtMs ? right : left
+  const settledRuns = [...new Set([...left.settledRuns, ...right.settledRuns])]
   return {
     stars,
     pool,
     rideBests,
     stagesPlayed: Math.max(left.stagesPlayed, right.stagesPlayed),
-    settledRuns: [...new Set([...left.settledRuns, ...right.settledRuns])].slice(-MAX_SETTLED_RUNS),
+    settledRuns: settledRuns.slice(-MAX_SETTLED_RUNS),
     // A resume is a position in ONE sitting, so it cannot be merged — the
-    // newer record's is taken whole, and a stale one is dropped by
+    // later one is taken whole, and a stale one is dropped by
     // `resumeIsLive` at the point of offering it.
-    resume: newer.resume,
+    resume: laterResume(left.resume, right.resume, settledRuns),
     updatedAtMs: Math.max(left.updatedAtMs, right.updatedAtMs),
   }
 }

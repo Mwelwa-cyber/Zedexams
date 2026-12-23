@@ -18,7 +18,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 const saveStudyGoals = vi.fn()
 let mockGoals
 vi.mock('../lib/studyGoalsService', () => ({
-  loadStudyGoals: () => Promise.resolve(mockGoals),
+  loadStudyGoals: () => (mockGoals instanceof Error ? Promise.reject(mockGoals) : Promise.resolve(mockGoals)),
   saveStudyGoals: (...a) => saveStudyGoals(...a),
 }))
 vi.mock('../../../utils/topicQuizCatalog.js', () => ({
@@ -136,6 +136,32 @@ describe('StudyTopicPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Save goal' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t save/)
     expect(screen.getByRole('button', { name: 'Save goal' })).toBeInTheDocument()
+  })
+
+  it('never saves over goals it could not read, and offers another try', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mockGoals = new Error('offline')
+    mount('/study-topic?subject=mathematics&topic=fractions')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t load your goals/)
+    expect(screen.queryByRole('button', { name: 'Save goal' })).toBeNull()
+    mockGoals = [{ subject: 'mathematics', topic: 'decimals', target: 80, by: '2027-02-22' }]
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save goal' }))
+    await waitFor(() => expect(saveStudyGoals).toHaveBeenCalled())
+    expect(saveStudyGoals.mock.calls[0][1].map((g) => g.topic)).toEqual(['fractions', 'decimals'])
+  })
+
+  it('with ten goals, says so and lets one be removed', async () => {
+    mockGoals = [
+      { subject: 'mathematics', topic: 'decimals', target: 80, by: '2027-02-22' },
+      ...Array.from({ length: 9 }, (_, i) => ({ subject: 'english', topic: `old-topic-${i}`, target: 70, by: '2026-01-01' })),
+    ]
+    mount('/study-topic?subject=mathematics&topic=fractions')
+    expect(await screen.findByText('You have 10 goals. Remove one to add another.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save goal' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove goal: Old topic 0' }))
+    expect(await screen.findByRole('button', { name: 'Save goal' })).toBeInTheDocument()
+    expect(saveStudyGoals.mock.calls[0][1]).toHaveLength(9)
   })
 
   it('an existing goal shows as saved, and can be removed', async () => {

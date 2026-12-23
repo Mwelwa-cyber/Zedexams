@@ -319,13 +319,21 @@ export function starsForScore(score) {
   return 1
 }
 
+/**
+ * A finished stage in the shape `useGameFinish` saves, the same one every other
+ * game core returns: a missing `accuracy` or `wrong` is stored as 0.
+ */
 export function roundResult({ game, score, solved, misses, peakCombo, timeSpent }) {
+  const correct = Math.max(0, Math.floor(Number(solved) || 0))
+  const wrong = Math.max(0, Math.floor(Number(misses) || 0))
+  const attempts = correct + wrong
   return {
     game,
-    score: Number(score) || 0,
-    correct: Number(solved) || 0,
-    total: Number(solved || 0) + Number(misses || 0),
-    peakCombo: Number(peakCombo) || 1,
-    timeSpent: Number(timeSpent) || 0,
+    score: Math.max(0, Math.floor(Number(score) || 0)),
+    correct,
+    wrong,
+    accuracy: attempts ? Math.round((correct / attempts) * 100) : 0,
+    bestStreak: Math.max(0, Math.floor(Number(peakCombo) || 0)),
+    timeSpent: Math.max(0, Math.floor(Number(timeSpent) || 0)),
   }
 }

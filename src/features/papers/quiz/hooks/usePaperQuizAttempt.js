@@ -45,6 +45,7 @@ import {
 import { resolveVisitorId } from '../../../../utils/visitorId'
 
 const LOCAL_PREFIX = 'zedexams:paperQuizRun:'
+const ABANDON_PREFIX = 'zedexams:paperQuizAbandon:'
 const PATCH_DEBOUNCE_MS = 900
 // Practice's "Question N" cursor on the Papers list. Sent at most this often
 // while a learner works, and again when the page is hidden or closed.
@@ -66,13 +67,17 @@ const START_ERROR = {
   [QUIZ_CALL.FAILED]: 'Something went wrong starting your paper. Please try again.',
 }
 
-function localKey(paperId, uid) {
-  return `${LOCAL_PREFIX}${paperId}:${resolveVisitorId(uid)}`
+// One device copy per paper AND mode, so sitting the exam never overwrites the
+// learner's practice run. The exam keeps the original key; a practice run
+// saved there before the split is still read, and moved when either starts.
+function localKey(paperId, uid, mode) {
+  const base = `${LOCAL_PREFIX}${paperId}:${resolveVisitorId(uid)}`
+  return mode === QUIZ_MODE.PRACTICE ? `${base}:practice` : base
 }
 
-function readLocal(paperId, uid) {
+function readLocal(paperId, uid, mode) {
   try {
-    return JSON.parse(window.localStorage.getItem(localKey(paperId, uid)) || 'null')
+    return JSON.parse(window.localStorage.getItem(localKey(paperId, uid, mode)) || 'null')
   } catch { return null }
 }
 
@@ -80,12 +85,65 @@ function writeLocal(paperId, uid, value) {
   try {
     // `savedAtMs` lets a resume tell whether this copy is newer than the
     // server's (attemptResume.js).
-    window.localStorage.setItem(localKey(paperId, uid), JSON.stringify({ ...value, savedAtMs: Date.now() }))
+    window.localStorage.setItem(localKey(paperId, uid, value.mode), JSON.stringify({ ...value, savedAtMs: Date.now() }))
   } catch { /* private mode, quota — the server copy is the durable one */ }
 }
 
-function clearLocal(paperId, uid) {
-  try { window.localStorage.removeItem(localKey(paperId, uid)) } catch { /* ignore */ }
+function clearLocal(paperId, uid, mode) {
+  try { window.localStorage.removeItem(localKey(paperId, uid, mode)) } catch { /* ignore */ }
+}
+
+/** Move a practice run saved under the shared key to its own. */
+function splitOldLocal(paperId, uid) {
+  if (readLocal(paperId, uid, QUIZ_MODE.EXAM)?.mode !== QUIZ_MODE.PRACTICE) return
+  try {
+    const from = localKey(paperId, uid, QUIZ_MODE.EXAM)
+    const to = localKey(paperId, uid, QUIZ_MODE.PRACTICE)
+    if (!window.localStorage.getItem(to)) window.localStorage.setItem(to, window.localStorage.getItem(from))
+    window.localStorage.removeItem(from)
+  } catch { /* storage unavailable: nothing to move */ }
+}
+
+// Exams the learner chose not to count while the server could not be told.
+// Kept on the device and sent again, because an attempt the server still
+// thinks is running would be resumed, or marked when its clock runs out.
+function abandonKey(uid) {
+  return `${ABANDON_PREFIX}${resolveVisitorId(uid)}`
+}
+
+function readPendingAbandons(uid) {
+  try {
+    const list = JSON.parse(window.localStorage.getItem(abandonKey(uid)) || '[]')
+    return Array.isArray(list) ? list.filter((a) => a?.attemptId) : []
+  } catch { return [] }
+}
+
+function writePendingAbandons(uid, list) {
+  try {
+    if (list.length) window.localStorage.setItem(abandonKey(uid), JSON.stringify(list.slice(-20)))
+    else window.localStorage.removeItem(abandonKey(uid))
+  } catch { /* private mode, quota */ }
+}
+
+/** The server said no, rather than not being reached: there is nothing to retry. */
+function abandonSettled(res) {
+  return Boolean(res?.ok) || res?.reason === QUIZ_CALL.UNAVAILABLE || res?.reason === QUIZ_CALL.NEEDS_FULL_PAPER
+}
+
+/**
+ * Send the waiting abandons, or only one paper's when `paperId` is given.
+ * Resolves to a failed result, or null when the server has them all.
+ */
+async function sendPendingAbandons(uid, paperId = null) {
+  let failed = null
+  for (const item of readPendingAbandons(uid)) {
+    if (paperId && item.paperId !== paperId) continue
+    const res = await callAbandon({ attemptId: item.attemptId })
+    if (abandonSettled(res)) {
+      writePendingAbandons(uid, readPendingAbandons(uid).filter((a) => a.attemptId !== item.attemptId))
+    } else failed = res
+  }
+  return failed
 }
 
 export function usePaperQuizAttempt({ paperId, uid }) {
@@ -188,6 +246,15 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     }
   }, [flushPendingPatch, flushProgress])
 
+  // An exam left offline with "don't count this": tell the server as soon as
+  // it can be reached.
+  useEffect(() => {
+    function send() { sendPendingAbandons(uid).catch(() => {}) }
+    send()
+    window.addEventListener('online', send)
+    return () => window.removeEventListener('online', send)
+  }, [uid])
+
   /**
    * Start or resume.
    *
@@ -209,9 +276,15 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setFinishReason('')
     setMarked(null)
     fixupRef.current = false
+    splitOldLocal(paperId, uid)
+    // The run being left keeps its place before the next one replaces it.
+    flushProgress()
     try {
       const exam = isExam(nextMode)
-      const res = await callStart({
+      // An exam the learner chose not to count must be closed before anything
+      // else starts on this paper, or the server would resume or mark it.
+      const notClosed = await sendPendingAbandons(uid, paperId)
+      const res = notClosed || await callStart({
         paperId,
         mode: nextMode,
         strictForward,
@@ -248,7 +321,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       const { answers: resumedAnswers, toPatch } = mergeResumedAnswers({
         serverAnswers: data.attempt.answers || {},
         serverUpdatedAtMs: data.attempt.updatedAtMs,
-        local: readLocal(paperId, uid),
+        local: readLocal(paperId, uid, nextMode),
         attemptId: data.attempt.attemptId,
         mode: nextMode,
         clockOffsetMs: offset,
@@ -270,7 +343,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     }
 
     function startPracticeLocally({ catalogue, freeSet: fs, unlocked: un }) {
-      const local = normalizeSession(readLocal(paperId, uid))
+      const local = normalizeSession({ answered: readLocal(paperId, uid, QUIZ_MODE.PRACTICE)?.answers })
       const bounded = boundToFreeSet(catalogue, fs, un)
       setRecord(null)
       setQuestions(bounded)
@@ -282,7 +355,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       startedAtRef.current = Date.now()
       return { ok: true, resumed: Object.keys(local.answered).length > 0 }
     }
-  }, [paperId, uid, queuePatch])
+  }, [paperId, uid, queuePatch, flushProgress])
 
   /** Record one answer. Returns nothing — the caller already knows the verdict. */
   const choose = useCallback(({ question, index, reveal }) => {
@@ -355,7 +428,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         if (Array.isArray(data.questions) && data.questions.length) setQuestions(carryStimuli(data.questions, qs))
         setTimeUsedSec(data.timeUsedSec ?? null)
         setFinishReason(data.status === 'expired' ? 'timeup' : 'submitted')
-        clearLocal(paperId, uid)
+        clearLocal(paperId, uid, QUIZ_MODE.EXAM)
         return { ok: true, marked: m, timeUsedSec: data.timeUsedSec }
       }
       const m = markPaper({ questions: qs, answers })
@@ -370,7 +443,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         discardPendingPatch()
         if (record?.attemptId) callAbandon({ attemptId: record.attemptId, completed: true })
         queueProgress(answers, qs.length, { finished: true, now: true })
-        clearLocal(paperId, uid)
+        clearLocal(paperId, uid, QUIZ_MODE.PRACTICE)
       }
       return { ok: true, marked: m }
     } finally {
@@ -382,15 +455,26 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const abandon = useCallback(async () => {
     discardPendingPatch()
     setSubmitError('')
-    if (record?.attemptId) await callAbandon({ attemptId: record.attemptId })
-    clearLocal(paperId, uid)
+    if (record?.attemptId) {
+      const { attemptId } = record
+      // Noted before it is sent, so closing the app while the call hangs does
+      // not lose the choice.
+      writePendingAbandons(uid, [
+        ...readPendingAbandons(uid).filter((a) => a.attemptId !== attemptId), { attemptId, paperId },
+      ])
+      const res = await callAbandon({ attemptId })
+      if (abandonSettled(res)) {
+        writePendingAbandons(uid, readPendingAbandons(uid).filter((a) => a.attemptId !== attemptId))
+      }
+    }
+    clearLocal(paperId, uid, mode)
     setRecord(null)
     setAnswers({})
     setFlags({})
     setRevealed({})
     setCurrentIndex(0)
     setMarked(null)
-  }, [record, paperId, uid, discardPendingPatch])
+  }, [record, mode, paperId, uid, discardPendingPatch])
 
   /** The fix-up set: the missed questions, in paper order, as practice. */
   const startFixup = useCallback((ids) => {
@@ -411,6 +495,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
 
   const reset = useCallback(() => {
     discardPendingPatch()
+    // A fix-up set never had a copy: clearing here would drop a practice run.
+    if (!fixupRef.current) clearLocal(paperId, uid, mode)
     fixupRef.current = false
     setSubmitError('')
     setBoardNote(null)
@@ -422,8 +508,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setMarked(null)
     setResumed(false)
     setFinishReason('')
-    clearLocal(paperId, uid)
-  }, [paperId, uid, discardPendingPatch])
+  }, [paperId, uid, mode, discardPendingPatch])
 
   const secondsIn = useCallback(
     () => Math.max(0, Math.floor((Date.now() - (startedAtRef.current || Date.now())) / 1000)),

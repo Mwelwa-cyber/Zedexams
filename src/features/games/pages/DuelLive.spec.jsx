@@ -30,6 +30,9 @@ const svc = {
   onMatched: null,
   onMatchChange: null,
   submitted: null,
+  submits: 0,
+  submitError: null,
+  submitGate: null,
   submitResponse: { done: true },
 }
 vi.mock('../services/duelService', () => ({
@@ -38,6 +41,9 @@ vi.mock('../services/duelService', () => ({
   watchMatch: (id, onChange) => { svc.onMatchChange = onChange; return svc.matchUnsub },
   submitAnswers: (matchId, answers) => {
     svc.submitted = { matchId, answers }
+    svc.submits += 1
+    if (svc.submitError) return Promise.reject(svc.submitError)
+    if (svc.submitGate) return svc.submitGate
     return Promise.resolve(svc.submitResponse)
   },
 }))
@@ -79,11 +85,14 @@ beforeEach(() => {
   svc.onMatched = null
   svc.onMatchChange = null
   svc.submitted = null
+  svc.submits = 0
+  svc.submitError = null
+  svc.submitGate = null
   svc.submitResponse = { done: true }
   svc.lobby = null
 })
 
-async function raceToEnd() {
+async function raceToEnd({ keepClock = false } = {}) {
   vi.useFakeTimers()
   mount()
   act(() => { svc.onMatched('m1') })
@@ -96,7 +105,7 @@ async function raceToEnd() {
   act(() => { vi.advanceTimersByTime(700) })
   fireEvent.click(screen.getByRole('button', { name: /30/ }))
   await act(async () => { vi.advanceTimersByTime(700); await Promise.resolve() })
-  vi.useRealTimers()
+  if (!keepClock) vi.useRealTimers()
 }
 
 describe('DuelLive', () => {
@@ -180,6 +189,58 @@ describe('DuelLive', () => {
     svc.submitResponse = { done: false }
     await raceToEnd()
     expect(screen.getByText(/Brave Zebra is still racing/)).toBeInTheDocument()
+  })
+
+  it('while waiting, shows the learner their own graded score', async () => {
+    svc.submitResponse = { done: false, score: 10 }
+    await raceToEnd()
+    expect(screen.getByText('10')).toBeInTheDocument()
+  })
+
+  it('a late reply never takes the learner off the result', async () => {
+    let reply
+    svc.submitGate = new Promise((resolve) => { reply = resolve })
+    await raceToEnd()
+    const done = { ...MATCH, state: 'done', scores: { me: 20, them: 10 }, winner: 'me', draw: false }
+    act(() => { svc.onMatchChange(done) })
+    expect(screen.getByText('You won! 🏆')).toBeInTheDocument()
+    await act(async () => { reply({ done: false, score: 20 }) })
+    expect(screen.getByText('You won! 🏆')).toBeInTheDocument()
+  })
+
+  it('a failed hand-in keeps the answers and sends the same ones again', async () => {
+    svc.submitError = new Error('internal')
+    await raceToEnd()
+    expect(screen.getByText(/They are still here/)).toBeInTheDocument()
+    svc.submitError = null
+    svc.submitResponse = { done: false, score: 10 }
+    svc.submitted = null
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })) })
+    expect(svc.submitted).toEqual({ matchId: 'm1', answers: [0, 0] })
+    expect(svc.submits).toBe(2)
+    expect(screen.getByText(/Brave Zebra is still racing/)).toBeInTheDocument()
+  })
+
+  it('a hand-in the server already has counts as handed in', async () => {
+    svc.submitError = new Error('already_submitted')
+    await raceToEnd()
+    expect(screen.getByText(/Brave Zebra is still racing/)).toBeInTheDocument()
+  })
+
+  it('says time ran out when the match no longer takes answers', async () => {
+    svc.submitError = new Error('match_expired')
+    await raceToEnd()
+    expect(screen.getByText(/Time ran out for this race/)).toBeInTheDocument()
+  })
+
+  it('stops waiting for an opponent who left once the match limit has passed', async () => {
+    svc.submitResponse = { done: false, score: 10 }
+    await raceToEnd({ keepClock: true })
+    expect(screen.getByText(/still racing/)).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(10 * 60 * 1000) })
+    expect(screen.getByText(/didn’t finish in time/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Race someone else' })).toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it('the result shows the SERVER’s graded scores and verdict', async () => {

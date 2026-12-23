@@ -125,7 +125,7 @@ function TapExploreFields({ block, patch, ownerUid, assetBatchId }) {
           <Field label="Extra paragraph, e.g. its parts (optional)">
             <AutoTextarea value={it.parts || ''} onChange={(e) => list.set(i, { parts: e.target.value })} />
           </Field>
-          <ImageUploadField block={it} patch={(p) => list.set(i, p)} ownerUid={ownerUid} assetBatchId={assetBatchId}
+          <ImageUploadField block={it} patch={(p) => list.setKeyed(it, i, p)} ownerUid={ownerUid} assetBatchId={assetBatchId}
             label="Picture (optional)" previewClass="max-h-32" />
         </ListRow>
       ))}

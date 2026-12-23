@@ -33,23 +33,24 @@ const SOON_ROWS = [
 // Headerless body — composed by PrivacySecurityPanel; default keeps the Panel.
 export function SecurityBody({ pushToast }) {
   const { userProfile, currentUser, resetPassword } = useAuth()
-  const { commit } = useSettingsSave()
+  const { commit, profile, readProfile, revision } = useSettingsSave()
 
   const [recovery, setRecovery] = useState({ recoveryEmail: '', recoveryPhone: '' })
   const [sending, setSending] = useState(false)
   const [confirmingReset, setConfirmingReset] = useState(false)
 
   // Seed the free-text recovery fields once the profile arrives (keyed on uid so
-  // our own autosaves flowing back through onSnapshot don't clobber typing).
+  // our own autosaves flowing back through onSnapshot don't clobber typing) and again after
+  // an Undo.
   useEffect(() => {
     if (!userProfile) return
-    const n = normalizeSecurityPrefs(userProfile?.learnerSettings?.security)
+    const n = normalizeSecurityPrefs(readProfile().learnerSettings?.security)
     setRecovery({ recoveryEmail: n.recoveryEmail, recoveryPhone: n.recoveryPhone })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile?.id, userProfile?.uid])
+  }, [userProfile?.id, userProfile?.uid, revision])
 
   const strength = computeSecurityStrength({
-    security: userProfile?.learnerSettings?.security,
+    security: profile?.learnerSettings?.security,
     emailVerified: currentUser?.emailVerified,
     hasPassword: true,
   })
@@ -57,7 +58,7 @@ export function SecurityBody({ pushToast }) {
   // Always re-read the current normalized object so a single-field write never
   // drops the other recovery field or the 2FA intent.
   const commitSecurity = (patch) => {
-    const current = normalizeSecurityPrefs(userProfile?.learnerSettings?.security)
+    const current = normalizeSecurityPrefs(readProfile().learnerSettings?.security)
     commit({ 'learnerSettings.security': { ...current, ...patch } })
   }
 

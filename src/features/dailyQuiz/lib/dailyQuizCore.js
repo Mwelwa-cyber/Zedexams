@@ -256,6 +256,25 @@ export function rankEntries(entries, viewerUid) {
 }
 
 /**
+ * The board with the viewer on it, even when only the top rows were fetched.
+ *
+ * `mine` is the learner's own entry and `ahead` is how many learners in the
+ * whole grade have more points (null when unknown). Their place is where they
+ * fall among the fetched rows plus everyone ahead who was not fetched; with no
+ * count it stays null and the page prints a dash.
+ */
+export function rankWithViewer(entries, viewerUid, { mine = null, ahead = null } = {}) {
+  const list = (entries || []).filter((e) => e && e.uid)
+  if (!mine?.uid || list.some((e) => e.uid === mine.uid)) return rankEntries(list, viewerUid)
+  const { rows, viewer } = rankEntries([...list, mine], mine.uid)
+  const points = Number(mine.points) || 0
+  const fetchedAhead = list.filter((e) => (Number(e.points) || 0) > points).length
+  const position = Number.isInteger(ahead) ? viewer.position + Math.max(0, ahead - fetchedAhead) : null
+  const own = { ...viewer, position }
+  return { rows: rows.map((r) => (r.isViewer ? own : r)), viewer: own }
+}
+
+/**
  * ISO week id, `YYYY-Www` — re-exported, not re-implemented.
  *
  * It used to be three lines copied here from

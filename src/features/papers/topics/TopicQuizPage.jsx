@@ -17,6 +17,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { capture } from '../../../utils/analytics'
 import { WIN, publishLearnerWin } from '../../../shared/utils/learnerWins'
 import QuizRunner from '../quiz/components/QuizRunner'
@@ -59,7 +60,10 @@ export default function TopicQuizPage() {
   const [resumed, setResumed] = useState(false)
   // The refs this run was drawn from, so the run can be saved and picked up.
   const pickedRef = useRef(null)
-  const runKey = topicRunKey({ grade, subject, topic })
+  const runKey = topicRunKey({ uid: currentUser?.uid, grade, subject, topic })
+  // A shared link opens this page with nothing behind it; leaving then goes to
+  // the topics list.
+  const leave = useGoBack('/topics')
 
   useEffect(() => {
     let cancelled = false
@@ -170,9 +174,9 @@ export default function TopicQuizPage() {
           onNavigate={setCurrentIndex}
           onToggleFlag={() => {}}
           onSubmit={handleSubmit}
-          onAbandon={() => window.history.back()}
+          onAbandon={leave}
           onSwitchToPractice={() => {}}
-          onExit={() => window.history.back()}
+          onExit={leave}
           report={currentUser?.uid ? {
             uid: currentUser.uid,
             surface: 'topic_quiz',

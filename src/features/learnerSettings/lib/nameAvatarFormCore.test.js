@@ -7,12 +7,14 @@
  * Run: npm run test:name-avatar-form
  */
 
+import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 
 import {
   normaliseName,
   firstWordOf,
   previewName,
+  boardName,
   formFromProfile,
   dirtyPatch,
   isDirty,
@@ -59,6 +61,15 @@ test('with no preferred name it shows the FIRST name, never the surname', () => 
   const shown = previewName({ preferredName: '', displayName: 'Lydia Banda' })
   assert.equal(shown, 'Lydia')
   assert.ok(!shown.includes('Banda'), 'a leaderboard row must not carry a surname')
+})
+
+test('the board name shown is the one the server prints', () => {
+  const { publicLearnerName } = createRequire(import.meta.url)('../../../../functions/gamesLeaderboard/gamesLeaderboardCore.js')
+  for (const name of ['Lydia Banda', 'lydia  banda', 'Mary Jane Phiri', 'Chanda', "N'gandu Mwale"]) {
+    assert.equal(boardName(name), publicLearnerName(name), name)
+  }
+  assert.equal(boardName('Lydia Banda'), 'Lydia B.')
+  assert.equal(boardName(''), '')
 })
 
 test('with nothing at all the preview still has a name', () => {

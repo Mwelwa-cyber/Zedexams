@@ -744,6 +744,17 @@ describe('leaving and coming back', () => {
     expect(stored.resume.stageNumber).toBe(2)
   })
 
+  it('a finished stage is saved with its misses, accuracy and best run', async () => {
+    draw()
+    openStage('Level 1', 'Stage 2')
+    type(1, 2)
+    next()
+    type(3, 4)
+    next()
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ correct: 2, wrong: 0, accuracy: 100, bestStreak: 2 })
+  })
+
   it('resuming picks up at the next question rather than the first', () => {
     window.localStorage.setItem(STORE, JSON.stringify({
       version: 2,

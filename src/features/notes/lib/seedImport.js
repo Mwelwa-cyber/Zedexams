@@ -148,7 +148,17 @@ function contentFingerprint(blocks) {
  * quiz and relinking — this is what fixes the Social Studies notes whose linked
  * quizzes never became learner-readable.
  *
- * A quiz block with a `quizRev` the stored note does not match (the bank was
+ * A note an admin edited in Notes Studio (`seedEditedAt`, stamped by
+ * AdminNoteEditor) keeps its own blocks. Only its quiz link is still looked
+ * after, and it is reported as 'kept'. A stored note whose quiz has a HIGHER
+ * `quizRev` than this bundle's was written by a newer app: this bundle is old,
+ * and the note is left completely alone, also 'kept'.
+ *
+ * `getQuizById` is called with `{ strict: true }`: a quiz that could not be
+ * READ fails the note for this run. Only one confirmed missing or unpublished
+ * is made again.
+ *
+ * A quiz block with a higher `quizRev` than the stored note's (the bank was
  * rewritten) gets a fresh quiz too; the old one is unpublished through
  * `updateQuiz` when given, never deleted, and counted in `summary.replaced`.
  */
@@ -156,7 +166,7 @@ export async function importGrade7Seed({
   createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, getQuizById, updateQuiz, currentUid, onProgress,
 }) {
   const deps = { createQuiz, saveQuestions, currentUid }
-  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, failed: 0, quizzes: 0, repaired: 0, replaced: 0, old: 0 }
+  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, kept: 0, failed: 0, quizzes: 0, repaired: 0, replaced: 0, old: 0 }
 
   for (const note of seed.notes || []) {
     if (!importable(note)) {
@@ -178,6 +188,17 @@ export async function importGrade7Seed({
       const reading = webReadingFor(note.seedKey, SITE_ORIGIN)
       const quizBlock = blocks.find((b) => b.type === 'quiz')
 
+      const revOf = (list) => {
+        const rev = Array.isArray(list) ? list.find((b) => b?.type === 'quiz')?.quizRev : null
+        return Number.isInteger(rev) ? rev : 0
+      }
+      if (existing && revOf(existing.blocks) > revOf(blocks)) {
+        summary.kept++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'newer' })
+        continue
+      }
+      const editedByAdmin = !!existing?.seedEditedAt
+
       // Resolve the quiz link: reuse a HEALTHY existing quiz, else (re)create it.
       let createdQuiz = false
       if (quizBlock) {
@@ -189,19 +210,25 @@ export async function importGrade7Seed({
         let healthy = false
         if (existingQuizId) {
           if (!getQuizById) { healthy = true } // no checker → trust it (back-compat)
-          else { let live = null; try { live = await getQuizById(existingQuizId) } catch { live = null } healthy = !!(live && live.isPublished) }
+          else { const live = await getQuizById(existingQuizId, { strict: true }); healthy = !!(live && live.isPublished) }
         }
 
         // A rewritten question bank carries a higher `quizRev` in the bundle.
         // The existing quiz still holds the old questions, so it is not
         // reused: a fresh quiz is built from the new bank and linked instead.
         const wantRev = Number.isInteger(quizBlock.quizRev) ? quizBlock.quizRev : null
+        // On a note an admin edited, a quiz with no `quizRev` may be one they
+        // chose themselves, so it is never taken for the old shipped one.
         const outdated = !!existingQuizId && wantRev != null && existingQuiz?.quizRev !== wantRev
+          && (!editedByAdmin || Number.isInteger(existingQuiz?.quizRev))
 
         if (existingQuizId && healthy && !outdated) {
           quizBlock.quizId = existingQuizId
           quizBlock.quizTitle = existingQuiz.quizTitle || quizBlock.quizTitle || `${note.title} — Practice Quiz`
           if (existingQuiz.questionCount != null) quizBlock.questionCount = existingQuiz.questionCount
+        } else if (editedByAdmin && !existingQuizId) {
+          // The admin took the quiz off this note: do not make another.
+          quizBlock.quizId = ''
         } else if (quizBlock.quizKey && seed.quizzes[quizBlock.quizKey]) {
           const made = await createNoteQuiz(note, quizBlock.quizKey, deps)
           if (made) {
@@ -239,14 +266,22 @@ export async function importGrade7Seed({
         continue
       }
 
+      // An admin's own version stays; a quiz made again above is linked into it.
+      let nextBlocks = blocks
+      if (editedByAdmin) {
+        const link = {}
+        if (createdQuiz) for (const k of ['quizId', 'quizTitle', 'questionCount', 'quizRev']) if (quizBlock[k] != null) link[k] = quizBlock[k]
+        nextBlocks = (existing.blocks || []).map((b) => (b?.type === 'quiz' ? { ...b, ...link } : b))
+      }
+
       // Existing note: update only when teaching content changed or a quiz was
       // just linked — otherwise leave it (and its updatedAt) untouched.
-      const blocksChanged = createdQuiz || contentFingerprint(existing.blocks) !== contentFingerprint(blocks)
+      const blocksChanged = createdQuiz || contentFingerprint(existing.blocks) !== contentFingerprint(nextBlocks)
       const readingChanged = !!reading && JSON.stringify(existing.reading ?? null) !== JSON.stringify(reading)
       const changed = blocksChanged || readingChanged
       if (changed) {
         await updateNote(existing.id, {
-          ...(blocksChanged ? { blocks } : {}),
+          ...(blocksChanged ? { blocks: nextBlocks } : {}),
           ...(readingChanged ? { reading } : {}),
         })
       }
@@ -274,6 +309,9 @@ export async function importGrade7Seed({
         // it. Reported as its own status so the admin reads what happened.
         summary.published++
         onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'published', republished: true, quizId: quizBlock?.quizId })
+      } else if (editedByAdmin) {
+        summary.kept++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'edited' })
       } else {
         summary.skipped++
         onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'skipped' })

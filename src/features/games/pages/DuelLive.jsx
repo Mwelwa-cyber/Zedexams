@@ -34,6 +34,7 @@ import { joinQueue, watchMatch, submitAnswers } from '../services/duelService'
 import { QUEUE_RENEW_MS, searchScreenLine } from '../lib/duelLobbyCore'
 import { useDuelLobby } from '../hooks/useDuelLobby'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
+import { MATCH_TTL_MS, handInRefusal } from '../lib/duelHandIn'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 
 export default function DuelLive() {
@@ -52,7 +53,7 @@ export default function DuelLive() {
   // else in the grade is around (the queue itself is never listed).
   const lobby = useDuelLobby(grade, { enabled: !!uid && challengesAllowed && agreed })
 
-  const [screen, setScreen] = useState('search') // search | vs | race | waiting | result | error
+  const [screen, setScreen] = useState('search') // search | vs | race | handin | waiting | result | error
   const [match, setMatch] = useState(null)
   const [count, setCount] = useState(3)
   const [index, setIndex] = useState(0)
@@ -61,6 +62,15 @@ export default function DuelLive() {
   const answersRef = useRef([])
   const cancelRef = useRef(() => {})
   const matchUnsubRef = useRef(() => {})
+  // Handing in, kept apart from `error`: the answers are still here, so
+  // trying again sends them instead of throwing the race away.
+  const [handInFailed, setHandInFailed] = useState(false)
+  const [handingIn, setHandingIn] = useState(false)
+  const [myGrade, setMyGrade] = useState(null) // the server's score, from the hand-in reply
+  // The match's own time limit, counted on this device from when the match
+  // arrived. After it the server takes no more answers, so an opponent who
+  // has not finished by then never will.
+  const [timeUp, setTimeUp] = useState(false)
 
   // A learner who keeps waiting renews their queue entry every
   // QUEUE_RENEW_MS. The matcher ignores entries older than its 2-minute TTL,
@@ -99,6 +109,13 @@ export default function DuelLive() {
 
   useEffect(() => () => matchUnsubRef.current(), [])
 
+  const matchId = match?.id || null
+  useEffect(() => {
+    if (!matchId) return undefined
+    const t = setTimeout(() => setTimeUp(true), MATCH_TTL_MS)
+    return () => clearTimeout(t)
+  }, [matchId])
+
   // VS countdown → race.
   useEffect(() => {
     if (screen !== 'vs') return undefined
@@ -130,33 +147,57 @@ export default function DuelLive() {
     }
   }
 
+  // The server grades; we only ever send raw indexes. The opponent's finish can
+  // arrive (and show the result) before this reply does, so the reply never
+  // moves a learner off a screen the race has already moved on from.
+  const handIn = async () => {
+    if (handingIn || !matchId) return
+    const move = (to) => setScreen((s) => (s === 'race' || s === 'handin' ? to : s))
+    setHandingIn(true)
+    setHandInFailed(false)
+    try {
+      const res = await submitAnswers(matchId, answersRef.current)
+      if (Number.isFinite(res?.score)) setMyGrade(res.score)
+      if (res?.done) playWin()
+      move(res?.done ? 'result' : 'waiting')
+    } catch (err) {
+      const refused = handInRefusal(err)
+      if (refused === 'already_submitted') {
+        move('waiting') // an earlier try got through; the watch brings the result
+      } else if (refused === 'match_done') {
+        move('result')
+      } else if (refused === 'match_expired') {
+        setError('Time ran out for this race, so your answers couldn’t be counted.')
+        move('error')
+      } else {
+        setHandInFailed(true)
+        move('handin')
+      }
+    } finally {
+      setHandingIn(false)
+    }
+  }
+
   const pick = async (optionIndex) => {
     if (picked !== null || !question) return
     setPicked(optionIndex)
     const isCorrect = optionIndex === correctIndexFor(question)
     if (isCorrect) playCorrect(); else playWrong()
     answersRef.current[index] = optionIndex
-    setTimeout(async () => {
+    setTimeout(() => {
       if (index + 1 < questions.length) {
         setIndex((i) => i + 1)
         setPicked(null)
         return
       }
-      // Finished — the server grades; we only ever send raw indexes.
-      try {
-        const res = await submitAnswers(match.id, answersRef.current)
-        if (res?.done) playWin()
-        setScreen(res?.done ? 'result' : 'waiting')
-      } catch {
-        setError('We couldn’t hand in your answers — check your connection and try again.')
-        setScreen('error')
-      }
+      handIn()
     }, 650)
   }
 
   const rematch = () => {
     matchUnsubRef.current()
     setMatch(null); setIndex(0); setPicked(null); setCount(3)
+    setMyGrade(null); setTimeUp(false); setHandInFailed(false); setError('')
     answersRef.current = []
     setScreen('search')
   }
@@ -212,7 +253,7 @@ export default function DuelLive() {
     )
   }
 
-  const myScore = match?.scores?.[uid]
+  const myScore = match?.scores?.[uid] ?? myGrade
   const theirScore = opponentUid != null ? match?.scores?.[opponentUid] : undefined
   const verdict = match?.state === 'done'
     ? (match.draw ? 'tie' : match.winner === uid ? 'win' : 'lose')
@@ -292,8 +333,21 @@ export default function DuelLive() {
           <div className="lhx-vs-wrap">
             <div className="lhx-vs-kicker">LIVE CHALLENGE</div>
             <div className="lhx-vs-name" style={{ fontSize: 17 }}>You’re in! 🏁</div>
-            <div className="lhx-vs-sub">{opponentName} is still racing — the result appears the moment they finish.</div>
-            <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
+            {Number.isFinite(myScore) && (
+              <div className="lhx-vs-sub" role="status">You scored <b>{myScore}</b>.</div>
+            )}
+            {timeUp ? (
+              <>
+                <div className="lhx-vs-sub" role="status">{opponentName} didn’t finish in time, so this race has no winner.</div>
+                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={rematch}>Race someone else</button>
+                <div style={{ height: 10 }} />
+              </>
+            ) : (
+              <>
+                <div className="lhx-vs-sub">{opponentName} is still racing — the result appears the moment they finish.</div>
+                <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
+              </>
+            )}
             <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
               Back to games
             </button>
@@ -323,6 +377,22 @@ export default function DuelLive() {
               <p className="lhx-win-note">Scores graded by the server — same questions for both of you.</p>
             </div>
             <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={rematch}>⚔️ REMATCH</button>
+            <div style={{ height: 10 }} />
+            <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
+              Back to games
+            </button>
+          </div>
+        )}
+
+        {screen === 'handin' && (
+          <div className="lhx-vs-wrap">
+            <div className="lhx-vs-name" style={{ fontSize: 17 }}>{handInFailed ? 'Not handed in yet' : 'Handing in…'}</div>
+            {handInFailed && (
+              <div className="lhx-vs-sub" role="alert">We couldn’t hand in your answers. They are still here — check your connection and try again.</div>
+            )}
+            <button type="button" className="lhx-btn lhx-btn-primary" onClick={handIn} disabled={handingIn}>
+              {handingIn ? 'Sending…' : 'Try again'}
+            </button>
             <div style={{ height: 10 }} />
             <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
               Back to games

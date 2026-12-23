@@ -17,3 +17,19 @@ describe('image block size', () => {
     expect(coerceStudyBlocks([{ type: 'image', url: '/notes/x.jpg', size: 'small' }])[0].size).toBe('small')
   })
 })
+
+describe('picture block', () => {
+  it('shows its picture once one has been made', () => {
+    const img = show({ id: 'p', type: 'picture', caption: 'A leaf', lines: ['Draw a leaf'], url: 'https://x/leaf.png' })
+    expect(img.getAttribute('src')).toBe('https://x/leaf.png')
+    expect(img.getAttribute('alt')).toBe('A leaf')
+  })
+  it('keeps its words under the picture', () => {
+    const { container } = render(<MemoryRouter><ReaderBlock block={{ id: 'p', type: 'picture', caption: 'Sample notice', lines: ['Clean-up day'], url: 'https://x/n.png' }} /></MemoryRouter>)
+    expect(container.textContent).toContain('Sample notice')
+    expect(container.textContent).toContain('Clean-up day')
+  })
+  it('stays a text card while it has none', () => {
+    expect(show({ id: 'p', type: 'picture', caption: 'A leaf', lines: ['Draw a leaf'] })).toBeNull()
+  })
+})

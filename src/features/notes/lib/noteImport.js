@@ -59,16 +59,20 @@ async function ocrScannedPdf(file, onProgress) {
       pageImages.push({ pageNumber: n, dataUrl })
     }
   }
+  const warnings = pdf.numPages > MAX_OCR_PAGES
+    ? [`Only the first ${MAX_OCR_PAGES} of ${pdf.numPages} pages were read. Import the rest as a second note.`]
+    : []
   let text = ''
   let done = 0
   for (let i = 0; i < pageImages.length; i += OCR_BATCH) {
     const batch = pageImages.slice(i, i + OCR_BATCH)
     const res = await ocrNotePages({ pages: batch })
     text += '\n\n' + (res.text || '')
+    warnings.push(...(res.warnings || []))
     done += batch.length
     onProgress?.({ phase: 'reading', current: done, total: pageImages.length })
   }
-  return { documentText: text.trim(), assets: {}, warnings: [] }
+  return { documentText: text.trim(), assets: {}, warnings }
 }
 
 function blobToDataUrl(blob) {

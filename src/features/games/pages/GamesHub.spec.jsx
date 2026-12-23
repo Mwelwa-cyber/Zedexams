@@ -23,6 +23,8 @@ import { MemoryRouter } from 'react-router-dom'
 const mocks = vi.hoisted(() => ({
   listGames: vi.fn(),
   getMyHistory: vi.fn(),
+  getMyTotalPoints: vi.fn(async () => null),
+  getMyBestForGame: vi.fn(async () => null),
   getTodaysChallenge: vi.fn(),
   getMyStreak: vi.fn(),
   getMyGameBadges: vi.fn(),
@@ -39,6 +41,9 @@ vi.mock('../../../contexts/AuthContext', () => ({
 vi.mock('../services/gamesService', () => ({
   listGames: mocks.listGames,
   getMyHistory: mocks.getMyHistory,
+  getMyTotalPoints: mocks.getMyTotalPoints,
+  getMyBestForGame: mocks.getMyBestForGame,
+  HISTORY_WINDOW: 40,
   GRADES: [1, 2, 3, 4, 5, 6, 7].map((value) => ({ value, label: `Grade ${value}` })),
   SUBJECTS: [
     { slug: 'mathematics', label: 'Mathematics' },
@@ -189,6 +194,12 @@ describe('GamesHub', () => {
     expect(within(quiz).getByText('Grade 7')).toBeInTheDocument()
     expect(within(quiz).queryByText('Grade 3')).toBeNull()
     expect(screen.queryByText(/GRADE 3/i)).toBeNull()
+  })
+
+  it('the level comes from every point ever saved, not only the recent rounds', async () => {
+    mocks.getMyTotalPoints.mockResolvedValueOnce(5000)
+    renderHub()
+    expect(await screen.findByText(/^Level 1\d/)).toBeInTheDocument()
   })
 
   it('XP card reads the level curve from saved history (200 pts → Level 2)', async () => {

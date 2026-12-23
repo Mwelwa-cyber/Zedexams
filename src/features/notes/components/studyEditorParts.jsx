@@ -159,6 +159,11 @@ export function AddRowButton({ onClick, children }) {
 export function listPatcher(patch, key) {
   return {
     set: (i, p) => patch((b) => ({ [key]: (b[key] || []).map((x, j) => (j === i ? { ...x, ...p } : x)) })),
+    // For a change that lands later (an upload): finds the item by its `key`,
+    // so a part moved or deleted meanwhile is not mistaken for another.
+    setKeyed: (item, i, p) => patch((b) => ({
+      [key]: (b[key] || []).map((x, j) => ((item?.key ? x?.key === item.key : j === i) ? { ...x, ...p } : x)),
+    })),
     replace: (i, next) => patch((b) => ({ [key]: (b[key] || []).map((x, j) => (j === i ? next : x)) })),
     add: (item) => patch((b) => ({ [key]: [...(b[key] || []), item] })),
     remove: (i) => patch((b) => ({ [key]: (b[key] || []).filter((_, j) => j !== i) })),

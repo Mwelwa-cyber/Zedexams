@@ -153,17 +153,22 @@ describe('Spelling Bee challenge screens', () => {
   })
 })
 
+// A new word clears the letters in an effect; let it run before typing.
+const settled = () => act(async () => {})
+
 describe('Spelling Bee round', () => {
   it('spells every word, a miss included, and sends what was typed', async () => {
     svc.challenge = { ...BASE, words: WORDS }
     mount('/games/bee/c1/play')
     expect(await screen.findByText('Word 1 of 2')).toBeTruthy()
+    await settled()
     const type = (word) => { for (const ch of word) fireEvent.click(screen.getByRole('button', { name: `Letter ${ch}` })) }
     type('library')
     fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
     expect(screen.getByText('Right!')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Next word' }))
     expect(await screen.findByText('Word 2 of 2')).toBeTruthy()
+    await settled()
     type('seperate')
     fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
     expect(screen.getByText(/Not quite/)).toBeTruthy()
@@ -183,6 +188,7 @@ describe('Spelling Bee round', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0')
     expect(screen.getByRole('button', { name: /^(Mute|Unmute) game sounds$/ })).toBeTruthy()
 
+    await settled()
     const type = (word) => { for (const ch of word) fireEvent.click(screen.getByRole('button', { name: `Letter ${ch}` })) }
     type('librery')
     fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
@@ -191,6 +197,7 @@ describe('Spelling Bee round', () => {
     expect(miss.querySelector('img.lhx-zs-z').getAttribute('src')).toMatch(/zed-oops/)
     fireEvent.click(screen.getByRole('button', { name: 'Next word' }))
     await screen.findByText('Word 2 of 2')
+    await settled()
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1')
     type('separate')
     fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
@@ -208,9 +215,28 @@ describe('Spelling Bee round', () => {
 
   it('a reload after the last word sends the saved round instead of waiting for ever', async () => {
     svc.challenge = { ...BASE, words: WORDS }
-    localStorage.setItem('zedexams:spelling-bee:c1', JSON.stringify({ answers: ['library', 'seperate'] }))
+    localStorage.setItem('zedexams:spelling-bee:c1:me', JSON.stringify({ answers: ['library', 'seperate'] }))
     mount('/games/bee/c1/play')
     await waitFor(() => expect(svc.submitted).toEqual({ id: 'c1', answers: ['library', 'seperate'] }))
+  })
+
+  it('on a shared phone, never sends the other player\'s saved answers', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    localStorage.setItem('zedexams:spelling-bee:c1:other', JSON.stringify({ answers: ['library', 'separate'] }))
+    mount('/games/bee/c1/play')
+    expect(await screen.findByText('Word 1 of 2')).toBeTruthy()
+    expect(svc.submitted).toBe(null)
+  })
+
+  it('Enter on a focused button or link belongs to it, not to the spelling', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    mount('/games/bee/c1/play')
+    await screen.findByText('Word 1 of 2')
+    for (const ch of 'library') fireEvent.keyDown(window, { key: ch })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Leave the round' }), { key: 'Enter' })
+    expect(screen.queryByText('Right!')).toBeNull()
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(screen.getByText('Right!')).toBeTruthy()
   })
 
   it('a guardian switch turned off after the challenge arrived stops the round', async () => {

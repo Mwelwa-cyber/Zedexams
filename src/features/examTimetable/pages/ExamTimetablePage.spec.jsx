@@ -147,6 +147,28 @@ describe('ExamTimetablePage', () => {
     expect(screen.queryByRole('link', { name: /bridge lessons/i })).toBeNull()
   })
 
+  it('names the class that wrote, and from January gives the next class an estimate', () => {
+    at('2026-12-23T10:00:00+02:00')
+    const { unmount } = renderPage()
+    expect(screen.getByText(/Congratulations to the 2026 Grade 7 learners/)).toBeInTheDocument()
+    unmount()
+    at('2027-01-15T10:00:00+02:00')
+    renderPage()
+    expect(screen.queryByText(/Congratulations/)).toBeNull()
+    expect(screen.getByText('Next Grade 7 exams: about 26 October 2027')).toBeInTheDocument()
+    expect(screen.getByText(/This date is an estimate/)).toBeInTheDocument()
+  })
+
+  it('clearing your paper is remembered too', () => {
+    const { unmount } = renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Cinyanja' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cinyanja' }))
+    expect(localStorage.getItem('zx_exam_paper_choice_g7-2026_zl')).toBeNull()
+    unmount()
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Cinyanja' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('choose-ONE sessions list every alternative; tapping one marks it and persists', () => {
     renderPage()
     // Friday's language session renders the full alternatives list.

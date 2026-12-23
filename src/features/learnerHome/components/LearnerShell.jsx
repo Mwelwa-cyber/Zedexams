@@ -126,6 +126,7 @@ export default function LearnerShell({ children }) {
         learnerRoutesOpen={learnerRoutesOpen}
         homePath={getRoleLandingPath(userProfile)}
         grade={currentUser ? userProfile?.grade ?? null : null}
+        pickedSubjects={userProfile?.learnerSubjects}
       />
     </div>
   )

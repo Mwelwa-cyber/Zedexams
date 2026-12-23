@@ -419,7 +419,7 @@ export default {
         "background": [
           "The main job of Parliament is making laws. MPs can make new laws and change old ones. A new law starts life as a bill, which is a written plan for a law.",
           "The steps in the note are: Bill, then First debate (MPs hear the plan and why it is a good idea), then Committee (a small group of MPs examines it closely), then Vote (more than half of the MPs must vote for it), then Assent (the President signs it), and then it is a Law that everyone must obey.",
-          "If the President does not sign a bill, it does not become a law.",
+          "The President signs a bill to make it a law. If the President sends the bill back, Parliament can vote on it again.",
           "The Legislature also deals with problems that worry the people, agrees how revenue is shared between the national government and local councils, and agrees how much money ministries and other bodies may spend.",
           "It passes changes (amendments) to the Constitution, makes sure the country’s resources and chances are shared fairly among all parts and communities, and watches over (supervises) the work of the Executive.",
           "It also agrees to any increase or decrease in the number of ministers and deputy ministers. Each elected MP represents one constituency."
@@ -438,7 +438,7 @@ export default {
           {
             "when": "Teach",
             "mins": "15 min",
-            "what": "Say what a bill is. Walk through the six steps on the flow chart in the note, one line each. Stress that the President must sign. Then read the list of other jobs of the Legislature in the note and ask learners to pick the three they think are most important."
+            "what": "Say what a bill is. Walk through the six steps on the flow chart in the note, one line each. Stress the order: MPs vote first, then the President signs. Then read the list of other jobs of the Legislature in the note and ask learners to pick the three they think are most important."
           },
           {
             "when": "Do",
@@ -708,7 +708,7 @@ export default {
       },
       {
         "wrong": "A bill becomes a law as soon as MPs vote for it.",
-        "right": "The President must also sign it. If the President does not sign, it does not become a law."
+        "right": "After the vote, the bill goes to the President to sign. If the President sends it back, Parliament can vote on it again."
       },
       {
         "wrong": "The Judiciary makes the laws.",

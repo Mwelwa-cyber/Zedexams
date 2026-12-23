@@ -23,6 +23,7 @@ import {
 } from '../../../utils/pastPapers'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { checkPaperQuiz } from '../services/paperQuizCheck'
+import { listPaperAttempts } from '../quiz/services/paperQuizHistory'
 import { QUIZ_CHECK, mayStartPaperQuiz, resolvePaperQuizState } from '../lib/paperQuizReady'
 import usePaperResumeSync from '../lib/paperResumeSync'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
@@ -80,8 +81,14 @@ import {
 // continuous vertical stack you scroll. See PdfPageStream for why it
 // virtualises that stack instead of rasterising every page up front.
 
+// Keyed by paper: Next subject opens another paper on this same route, and it
+// must start fresh — on the question paper, asking before it shows answers.
 export default function PastPaperViewer() {
   const { paperId } = useParams()
+  return <PaperViewer key={paperId} paperId={paperId} />
+}
+
+function PaperViewer({ paperId }) {
   const { currentUser, isAdmin } = useAuth()
   const { dataSaver } = useDataSaver()
   const navigate = useNavigate()
@@ -271,6 +278,8 @@ export default function PastPaperViewer() {
     // Seed a stable, index-aligned slot array so each signed URL can drop
     // into place as it resolves. `validImagePages` filters out the nulls,
     // so pages appear progressively instead of waiting on the slowest one.
+    // A page whose URL could not be had becomes '' and stays in the list, with
+    // its own error and Retry.
     setImageAssetUrls(new Array(assets.length).fill(null))
     // Resolve every page's download URL independently rather than gating
     // the whole paper on a single Promise.all — a multi-page paper needs
@@ -295,6 +304,13 @@ export default function PastPaperViewer() {
         })
         .catch((err) => {
           console.warn('[PastPaperViewer] image url failed', a.path, err)
+          if (cancelled) return
+          setImageAssetUrls((prev) => {
+            const next = [...prev]
+            next[idx] = ''
+            return next
+          })
+          setFailedPages((prev) => ({ ...prev, [a.path || `page-${idx}`]: true }))
         })
         .finally(() => {
           settled += 1
@@ -332,7 +348,8 @@ export default function PastPaperViewer() {
     // just bump the nonce to bust the browser's failed-fetch cache for
     // the existing URL.
     if (page?.path && (!page.url || retryNonces[pageKey])) {
-      resolvePaperUrl(page.path)
+      getPaperFileUrl(paperId, page.path)
+        .then((saved) => saved || resolvePaperUrl(page.path))
         .then((url) => {
           if (!url) return
           setImageAssetUrls((prev) => {
@@ -348,7 +365,7 @@ export default function PastPaperViewer() {
         })
     }
     setRetryNonces((prev) => ({ ...prev, [pageKey]: (prev[pageKey] || 0) + 1 }))
-  }, [retryNonces])
+  }, [paperId, retryNonces])
 
   const requestTabChange = useCallback((next) => {
     if (next === 'answers' && !answersConfirmedRef.current) {
@@ -415,7 +432,7 @@ export default function PastPaperViewer() {
   }, [paperId, downloading, savedOffline, previewSource, markSchemeSource])
 
   // Build a clean, validated list of pages for the image renderer.
-  // Filters empty/invalid URLs and sorts deterministically by page index.
+  // Leaves out pages still waiting for a URL (null) and sorts by page index.
   const validImagePages = useMemo(() => {
     if (previewSource?.kind !== 'images') return []
     return previewSource.assets
@@ -423,11 +440,11 @@ export default function PastPaperViewer() {
         key: asset.path || `page-${idx}`,
         pageNumber: idx + 1,
         path: asset.path,
-        url: imageAssetUrls[idx] || null,
+        url: imageAssetUrls[idx] ?? null,
         width: asset.width || null,
         height: asset.height || null,
       }))
-      .filter((p) => Boolean(p.url) && typeof p.url === 'string' && p.url.trim() !== '')
+      .filter((p) => typeof p.url === 'string')
       .sort((a, b) => a.pageNumber - b.pageNumber)
   }, [previewSource, imageAssetUrls])
 
@@ -493,6 +510,19 @@ export default function PastPaperViewer() {
         if (cancelled) return
         setAttempts(rows.filter((a) => a.paperId === paperId && a.status === 'submitted'))
       })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [currentUser, paperId])
+
+  // Has this learner finished this paper's quiz as an exam? The same record
+  // the quiz cover's best-score card reads.
+  const [quizTaken, setQuizTaken] = useState(false)
+  useEffect(() => {
+    setQuizTaken(false)
+    if (!currentUser || !paperId) return undefined
+    let cancelled = false
+    listPaperAttempts(currentUser.uid, paperId)
+      .then((rows) => { if (!cancelled) setQuizTaken(rows.length > 0) })
       .catch(() => {})
     return () => { cancelled = true }
   }, [currentUser, paperId])
@@ -620,8 +650,6 @@ export default function PastPaperViewer() {
   const avgTime = attemptCount
     ? Math.round(attempts.reduce((sum, a) => sum + (Number(a.elapsedSeconds) || 0), 0) / attemptCount)
     : null
-  let quizTaken = false
-  try { quizTaken = typeof window !== 'undefined' && window.localStorage?.getItem(`paper-answer-revealed:${paperId}`) === '1' } catch { /* ignore */ }
 
   // Whether the sticky-bar / tab Download buttons have a file to save.
   const canDownloadPaper = previewSource?.kind === 'pdf'
@@ -968,6 +996,8 @@ export default function PastPaperViewer() {
                 {answersAvailable ? (
                   <AnswersPanel
                     source={markSchemeSource}
+                    paperId={paperId}
+                    offlineVersion={offlineVersion}
                     paperTitle={paper.title}
                     onDownload={toggleSaveOffline}
                     downloading={downloading}
@@ -1047,9 +1077,11 @@ export default function PastPaperViewer() {
             onDownload={canDownloadPaper ? toggleSaveOffline : null}
             downloading={downloading}
             saved={savedOffline}
-            /* Close first so the overlay's throwaway history entry is
-               unwound before navigating to the quiz. */
-            onStartQuiz={quizReady ? () => { closeReader(); navigate(quizHref) } : null}
+            /* The quiz takes the place of the reader's own history entry, so
+               back from the quiz is the paper and nothing is left behind. */
+            onStartQuiz={quizReady ? () => {
+              navigate(quizHref, { replace: Boolean(window.history.state?.paperReader) })
+            } : null}
             startQuizLabel={carryOnMode ? 'Carry on quiz' : 'Start Quiz'}
           >
             {previewSource.kind === 'pdf' && (

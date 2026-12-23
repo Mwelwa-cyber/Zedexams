@@ -83,7 +83,7 @@ describe('TopicQuizPage', () => {
     expect(await screen.findByText('1 of 1')).toBeTruthy()
     expect(screen.getByText('Try another ten')).toBeTruthy()
     // A finished run is not offered again.
-    expect(localStorage.getItem('zx.topicQuizRun.v1:7/integrated-science/plants')).toBeNull()
+    expect(localStorage.getItem('zx.topicQuizRun.v1:anon:7/integrated-science/plants')).toBeNull()
   })
 
   it('keeps the questions and answers when the learner goes back and returns', async () => {

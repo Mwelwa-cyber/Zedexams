@@ -150,6 +150,15 @@ test('a practice cursor counts only while the paper is unfinished since', () => 
   assert.equal(finishedBefore.paper.id, 'm23')
 })
 
+test('a practice cursor for a run that is over is not offered', () => {
+  const answered = { a: 1, b: 0 }
+  assert.equal(carryOnRun({ practice: [{ paperId: 'm23', answered, finished: true }] }, papers, NOW), null)
+  // Saved before runs were marked finished: every question answered.
+  const short = papers.map((p) => (p.id === 'm23' ? { ...p, questionCount: 2 } : p))
+  assert.equal(carryOnRun({ practice: [{ paperId: 'm23', answered }] }, short, NOW), null)
+  assert.equal(carryOnRun({ practice: [{ paperId: 'm23', answered: { a: 1 } }] }, short, NOW).mode, 'practice')
+})
+
 test('the newest run wins', () => {
   const run = carryOnRun({
     live: [{ paperId: 'ss18', mode: 'exam', expiresAtMs: NOW + 60_000, startedAtMs: NOW - 9000, answers: {} }],

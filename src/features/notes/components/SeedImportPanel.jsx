@@ -22,6 +22,7 @@ const STATUS_META = {
   // the note was in the studio the whole time and in the app for nobody.
   published: { icon: '👁', cls: 'text-emerald-600' },
   skipped:   { icon: '↷', cls: 'text-neutral-400' },
+  kept:      { icon: '✎', cls: 'text-neutral-500' },
   failed:    { icon: '✗', cls: 'text-red-600' },
 }
 
@@ -117,6 +118,7 @@ export function SeedImportPanel() {
                           <span className="text-neutral-800">{e.title}</span>
                           {e.status === 'published' && <span className="block text-xs text-emerald-700">was not published — learners could not open it</span>}
                           {e.status === 'updated' && e.republished && <span className="block text-xs text-emerald-700">also published — learners could not open it</span>}
+                          {e.status === 'kept' && <span className="block text-xs text-neutral-500">{e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
                           {e.status === 'failed' && e.error && <span className="block text-xs text-red-600 truncate">{e.error}</span>}
                         </span>
                       </li>
@@ -135,7 +137,7 @@ export function SeedImportPanel() {
                       <Check size={14} className="inline text-emerald-600" /> Done — <strong>{result.created}</strong> created
                       {result.updated ? <>, <strong>{result.updated}</strong> updated</> : ''}
                       {result.published ? <>, <strong>{result.published}</strong> published</> : ''}
-                      {', '}{result.skipped} skipped{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
+                      {', '}{result.skipped} skipped{result.kept ? <>, {result.kept} kept as edited</> : ''}{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
                       {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}{result.replaced ? <> ({result.replaced} replaced older quizzes, now unpublished)</> : ''}</> : ''}.
                     </p>
                   )}

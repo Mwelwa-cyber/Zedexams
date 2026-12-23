@@ -29,6 +29,10 @@ const submitDuelAnswersCallable = httpsCallable(duelFunctions, 'submitDuelAnswer
  * Cancelling deletes the queue entry (leaving the queue is always the
  * caller's explicit choice — unmount included, so a closed tab does not
  * strand a ghost entry the TTL then has to age out).
+ *
+ * An entry left by an earlier visit (a killed app never cancels) is deleted
+ * first: the rules allow create but not update, so writing over it would be
+ * refused and the learner told they couldn't join.
  */
 export function joinQueue({ grade, onMatched, onError }) {
   const user = auth.currentUser
@@ -37,7 +41,9 @@ export function joinQueue({ grade, onMatched, onError }) {
   let stopped = false
   let unsubscribe = () => {}
 
-  setDoc(ref, { grade: Number(grade), createdAtMs: Date.now() })
+  deleteDoc(ref)
+    .catch(() => { /* nothing to clear, or the create below will say why */ })
+    .then(() => (stopped ? null : setDoc(ref, { grade: Number(grade), createdAtMs: Date.now() })))
     .then(() => {
       if (stopped) return null
       unsubscribe = onSnapshot(ref, (snap) => {

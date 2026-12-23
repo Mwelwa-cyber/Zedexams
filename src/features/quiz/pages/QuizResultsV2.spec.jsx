@@ -319,7 +319,7 @@ describe('QuizResultsV2 — straight after submit on a weak network', () => {
     setupResult(80)
     renderResults()
     await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
-    expect(mockGetResultById).toHaveBeenCalledWith('r1', { preferCache: true })
+    expect(mockGetResultById).toHaveBeenCalledWith('r1', { preferCache: true, strict: true })
     expect(screen.queryByText(/saved on this phone/i)).toBeNull()
   })
 })

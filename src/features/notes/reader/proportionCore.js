@@ -150,7 +150,7 @@ export function parseTypedNumber(text) {
   if (typeof text !== 'string') return NaN
   let s = text.trim().toLowerCase()
   if (!s) return NaN
-  s = s.replace(/^k\s*/, '').replace(/[a-z/]+\.?$/g, '').trim()
+  s = s.replace(/^k\s*/, '').replace(/[a-z/%]+\.?$/g, '').trim()
   // A comma or a space between digit groups is a thousands separator.
   s = s.replace(/(\d)[,\s](?=\d{3}(\D|$))/g, '$1')
   if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return NaN
