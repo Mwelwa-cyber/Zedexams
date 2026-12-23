@@ -748,8 +748,9 @@ and 2: read each sentence, see the picture, then find each missing last word.
   screen because the sounds have no recordings yet. A group opens with its stage.
 - **Two word games, played in short rounds** (`RoundPage.jsx`, `lib/roundCore.js`).
   The picture game (`PictureGame.jsx`, `lib/pictureGame.js`): a word and three of
-  the owner's pictures, where only one can fit. The word is never said before the
-  child has tapped a picture or touched the word. Build the word (`WordGame.jsx`,
+  the owner's pictures, where only one can fit. The word stands on its sounds
+  (`WordMap.jsx`), and a touch lights one sound and plays its recording; the word
+  is said only once the picture is found, or after two misses. Build the word (`WordGame.jsx`,
   `lib/wordGame.js`): a word is said, and its first, next and last sounds go into
   boxes; then each tile lights up in turn, the word is said, then a cheer. Both
   ask only words from lessons the child has done, nothing on them has to be read
