@@ -337,8 +337,8 @@
 /* ── The birds game ────────────────────────────────────────────────────── */
 /* --u is one pixel of the drawing: birdScale in lib/birdsCore.js sets it. */
 .zph .zph-sky { position: relative; display: block; overflow: hidden; border-radius: 28px; background: linear-gradient(180deg, #d9e9ff, #f0faf4); }
-.zph .zph-fluff { position: absolute; left: 8%; top: 4%; width: calc(96 * var(--u)); height: auto; }
-.zph .zph-fluff + .zph-fluff { left: 62%; top: 36%; width: calc(110 * var(--u)); }
+.zph .zph-cloud { position: absolute; left: 8%; top: 4%; width: calc(96 * var(--u)); height: auto; }
+.zph .zph-cloud + .zph-cloud { left: 62%; top: 36%; width: calc(110 * var(--u)); }
 .zph .zph-flock { position: absolute; inset: 0; animation: zph-come 1.3s ease-out; }
 .zph .zph-flock.is-leaving { animation: zph-leave .95s ease-in forwards; }
 .zph .zph-lane { position: absolute; left: 0; top: calc(25% - 19 * var(--u)); width: 100%; pointer-events: none; animation: zph-cross 25s linear infinite; }
