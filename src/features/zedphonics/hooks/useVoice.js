@@ -10,16 +10,24 @@ import { recordingFor } from '../lib/recordings'
  *   words(text, slot) a whole word or an instruction: its recording, or
  *                     the device's own voice, which reads whole words well
  *                     enough. Silent on a device with no voice.
+ *   tell(text, slot)  the device's own voice says the text, then the recording plays:
+ *                     "Tap on", and the sound.
+ *   hush()            stops it, and answers whether it was still talking.
  */
 export default function useVoice() {
   const clip = useRef(null)
   const timer = useRef(null)
+  const lead = useRef({})
   const [waiting, setWaiting] = useState(false)
 
   const hush = useCallback(() => {
+    const talking = Boolean((clip.current && !clip.current.ended) || (deviceVoiceUsable() && window.speechSynthesis.speaking))
+    clearTimeout(lead.current.timer)
+    lead.current = {}
     clip.current?.pause()
     clip.current = null
     if (deviceVoiceUsable()) window.speechSynthesis.cancel()
+    return talking
   }, [])
 
   const play = useCallback((slot) => {
@@ -39,19 +47,33 @@ export default function useVoice() {
     timer.current = setTimeout(() => setWaiting(false), 2600)
   }, [hush, play])
 
-  const words = useCallback((text, slot) => {
-    hush()
-    if (play(slot) || !deviceVoiceUsable()) return
+  const speak = useCallback((text) => {
     const line = new window.SpeechSynthesisUtterance(text)
     line.lang = 'en-GB'
     line.rate = 0.85
     window.speechSynthesis.speak(line)
-  }, [hush, play])
+    return line
+  }, [])
+
+  const words = useCallback((text, slot) => {
+    hush()
+    if (!play(slot) && deviceVoiceUsable()) speak(text)
+  }, [hush, play, speak])
+
+  const tell = useCallback((text, slot) => {
+    hush()
+    if (!deviceVoiceUsable()) { play(slot); return }
+    // Some phones never say that they have finished.
+    let gone = false
+    const go = () => { clearTimeout(lead.current.timer); if (gone || lead.current.go !== go) return; gone = true; play(slot) }
+    lead.current = { go, timer: setTimeout(go, 1600) }
+    speak(text).onend = go
+  }, [hush, play, speak])
 
   useEffect(() => () => {
     clearTimeout(timer.current)
     hush()
   }, [hush])
 
-  return useMemo(() => ({ sound, words, waiting }), [sound, words, waiting])
+  return useMemo(() => ({ sound, words, tell, hush, waiting }), [sound, words, tell, hush, waiting])
 }

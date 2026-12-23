@@ -19,9 +19,10 @@ import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
 import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
 import { BIRD_GROUPS } from './birds.js'
+import { SONG, songOf } from './birdSong.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
 import { EVERYDAY_GROUPS, EVERYDAY_WORDS } from './everydayWords.js'
-import { RIGHT, birdScale, crossingOf, flockOf, nextTurn, startPart, tapBird, turnDone } from './birdsCore.js'
+import { BIRD_H, BIRD_W, RIGHT, flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from './birdsCore.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
 const near = (a, b, by = 2) => Math.abs(a - b) <= by
@@ -218,6 +219,17 @@ assert.equal(readStep(r, -1, line).at, 366)
 assert.equal(readStep(r, 1, line).done, true)
 
 // ── The birds game ─────────────────────────────────────────────────────────
+// Every bird sings in its own voice: a right one bright and rising, another soft, low and falling. Both are short.
+for (const right of [true, false]) {
+  const songs = Array.from({ length: 12 }, (_, i) => songOf(i, right))
+  assert.equal(new Set(songs.map((s) => JSON.stringify(s))).size, 12, 'no two of twelve birds sound the same')
+  for (const { loud, notes } of songs) {
+    const last = notes.at(-1)
+    assert.ok(loud <= 0.12 && (last[2] + last[3]) * 1000 <= SONG, 'gentle, and over before the word is said')
+    assert.equal(last[1] > last[0], right)
+    for (const [from, to] of notes) for (const hz of [from, to]) assert.ok(right ? hz > 1700 && hz < 3800 : hz > 700 && hz < 1500, `${hz} Hz`)
+  }
+}
 for (const { n, parts } of BIRD_GROUPS) {
   for (const part of parts) {
     let game = startPart(part)
@@ -226,9 +238,9 @@ for (const { n, parts } of BIRD_GROUPS) {
       const { t } = game.turns[game.at]
       const birds = flockOf(game)
       const right = birds.flatMap((text, i) => (text === t ? [i] : []))
-      assert.deepEqual([birds.length, right.length], [8, RIGHT], `group ${n}, ${t}`)
-      // Both rows carry one to find, so neither can be ignored.
-      assert.equal(new Set(right.map((i) => i % 2)).size, 2, `group ${n}, ${t}: all in one row`)
+      assert.deepEqual([birds.length, right.length], [12, RIGHT], `group ${n}, ${t}`)
+      // Every row carries one to find, so none can be ignored.
+      for (const rows of [2, 3]) assert.equal(new Set(right.map((i) => rowOf(i, rows))).size, rows, `group ${n}, ${t}: a row has none`)
       for (const i of right) { assert.equal(turnDone(game), false); game = tapBird(game, i) }
       assert.equal(turnDone(game), true)
       assert.equal(tapBird(game, birds.findIndex((text) => text !== t)), game, 'a finished turn takes no more taps')
@@ -255,17 +267,30 @@ assert.deepEqual([play.turns[play.at].t, flockOf(play).length, flockOf(play).fil
 play = tapBird(tapBird(play, 1), 1)
 assert.deepEqual([play.help, play.turns.length], [true, 9], 'a sound that came back does not come back again')
 
-// Four birds fit across every screen, two rows fit down it, and all of them move.
-for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [1366, 768, { mouse: true, rails: true }], [1920, 1000, { mouse: true, rails: true }]]) {
+// The flock fits every sky, whatever the birds do in the air, and is never drawn smaller to make room for the buttons.
+for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [1366, 768, { mouse: true, rails: true }], [1920, 1000, { mouse: true, rails: true }], [360, 800], [360, 660]]) {
   const fit = fitStage(w, h, opts)
-  const u = birdScale(fit)
-  assert.ok(u > 0.9 && u <= 2, `${w}x${h}: birds at ${u}`)
-  assert.ok((fit.midW + 134 * u) / 4 > 116 * u, `${w}x${h}: birds touch`)
-  assert.ok(138 * u * 2 <= fit.midH, `${w}x${h}: two rows do not fit`)
-  for (let i = 0; i < 8; i += 1) {
-    const { animationDuration, animationDelay } = crossingOf(i, 8, fit)
-    assert.ok(parseFloat(animationDuration) > 9 && parseFloat(animationDuration) < 40, `${w}x${h}: ${animationDuration}`)
-    assert.ok(parseFloat(animationDelay) < 0 && -parseFloat(animationDelay) < parseFloat(animationDuration))
+  const sky = underStrip(fit)
+  const { rows, u } = flockFit(sky)
+  // The size the birds had with a column of buttons at each side.
+  const before = Math.min(fit.midH / 336, fit.midW / 400, 1.5)
+  assert.ok(u >= before * 0.98 && u <= 1.5, `${w}x${h}: birds at ${u}, before ${before}`)
+  assert.ok(sky.midW > fit.w * 0.94 && sky.midH > fit.h * 0.76, `${w}x${h}: a sky of ${sky.midW} by ${sky.midH}`)
+  // A bird sways 6 either way as it crosses.
+  assert.ok((sky.midW / u + BIRD_W) * rows / 12 > BIRD_W + 12, `${w}x${h}: birds touch`)
+  for (const count of [6, 12]) {
+    const flights = Array.from({ length: count }, (_, i) => flightOf(i, count, sky))
+    const at = (i, name) => parseFloat(flights[i][name])
+    for (let i = 0; i < count; i += 1) {
+      assert.ok(at(i, '--cross') > 8 && at(i, '--cross') < 45, `${w}x${h}: ${flights[i]['--cross']}`)
+      assert.ok(at(i, '--wait') < 0 && -at(i, '--wait') < at(i, '--cross'), `${w}x${h}: bird ${i} is not in the sky`)
+      assert.ok(at(i, '--rise') > 5 && at(i, '--rise') + Math.abs(at(i, '--shift')) + BIRD_H * u / 2 <= sky.midH / rows / 2, `${w}x${h}: bird ${i} leaves its row`)
+      const row = flights.filter((_, j) => rowOf(j, rows) === rowOf(i, rows))
+      assert.equal(row.length, count / rows)
+      assert.ok(row.every((f) => f['--cross'] === flights[i]['--cross']), 'a row keeps one speed, so no bird catches another')
+      assert.equal(new Set(row.map((f) => f['--wait'])).size, row.length, 'no two birds of a row share a place')
+      for (let j = 0; j < i; j += 1) assert.notDeepEqual([at(i, '--beat'), at(i, '--late')], [at(j, '--beat'), at(j, '--late')], 'no two birds beat together')
+    }
   }
 }
 
