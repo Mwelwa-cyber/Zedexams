@@ -923,23 +923,28 @@ describe('the everyday words', () => {
 })
 
 describe('the short stories', () => {
-  const read = () => { while (screen.queryByRole('slider')) arrows(1); expect(document.querySelector('.zph-read.is-done')).toBeTruthy() }
+  const read = () => { while (screen.queryByRole('slider')) arrows(1); expect(screen.getByText('Listen')).toBeTruthy() }
 
-  it('reads a story to its picture, then fills in the missing words', () => {
+  it('shows a sentence its picture only once it is read, then fills in the missing words', () => {
+    const shown = () => [...document.querySelectorAll('.zph-tale-pic')].map((p) => p.getAttribute('aria-label'))
     open('/admin/zedphonics')
     fireEvent.click(screen.getByRole('link', { name: 'Short stories' }))
-    // A cover never gives the story away.
-    expect(document.querySelector('.zph-shelf .zph-pic')).toBeNull()
+    expect(shown()).toEqual(['A cat plays with a ball of wool.', 'A boy meets a dog in a garden.'])
+    press('Hear: Tap a book to read it!')
+    expect(spoken).toEqual(['Tap a book to read it!'])
     press('Open the story Sam the cat')
-    for (const n of [1, 2, 3]) {
-      expect(screen.getByText(`Sentence ${n} of 3`)).toBeTruthy()
+    for (const [n, pic] of [[1, ['A cat sits in a tin.']], [2, ['A tin is on a mat.']], [3, []]]) {
+      expect(screen.getByRole('img', { name: `Sentence ${n} of 3` }).querySelectorAll('.is-done')).toHaveLength(n - 1)
       expect(screen.queryByText('Read it again')).toBeNull()
+      expect(shown()).toEqual([])
       read()
-      expect(document.querySelector('.zph-pic')).toBeNull()
+      expect(shown()).toEqual(pic)
       next()
     }
-    expect(spoken).toEqual(['Sam sat in a tin.', 'The tin is on a mat.', 'Sam can nap.'])
-    expect(screen.getByRole('img', { name: 'Sam the cat sits in a tin. The tin is on a mat.' }).querySelector('.zph-pic')).toBeTruthy()
+    expect(spoken.slice(1)).toEqual(['Sam sat in a tin.', 'The tin is on a mat.', 'Sam can nap.'])
+    expect(screen.getByText('The whole story')).toBeTruthy()
+    expect(shown()).toEqual(['A cat plays with a ball of wool.'])
+    spoken.splice(0, 1)
     next()
 
     // The missing word is never said or shown before it is found.

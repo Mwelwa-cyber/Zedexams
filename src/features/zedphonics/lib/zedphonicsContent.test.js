@@ -35,7 +35,7 @@ for (const [name, pic] of Object.entries(PICTURES)) {
   assert.ok(existsSync(join(PUBLIC, pictureUrl(pic.file))), `${name}: no picture file`)
 }
 for (const animal of ['tortoise', 'hare']) assert.ok(existsSync(join(PUBLIC, pictureUrl(animal))))
-const files = readdirSync(join(PUBLIC, 'images/zedphonics')).filter((f) => f !== 'sheets').map((f) => f.replace(/\.webp$/, ''))
+const files = readdirSync(join(PUBLIC, 'images/zedphonics')).filter((f) => !['sheets', 'stories', 'look'].includes(f)).map((f) => f.replace(/\.webp$/, ''))
 assert.deepEqual(files.filter((f) => !used.has(f)), [], 'pictures nobody uses')
 
 // The alphabet: 26 letters in order, every picture known, no sound twice.
@@ -418,7 +418,11 @@ assert.equal(sentenceWords('A cat sat on the mat.', lessonFor('r')).pic, 'cat')
 assert.deepEqual(lessonSteps(lessonFor('ee')).filter((s) => s.kind === 'read').map((s) => [s.text, s.nth, s.of]), [['I see a tree.', 1, 2], ['The chief is at the sea.', 2, 2]])
 
 // The short stories: only letters taught by then or everyday words, and the missing word is one of the two.
-const scenes = readFileSync(join(HERE, '../components/StoryScene.jsx'), 'utf8')
+const scenes = readFileSync(join(HERE, '../components/StoryPicture.jsx'), 'utf8')
+const art = readdirSync(join(PUBLIC, 'images/zedphonics/stories')).map((f) => f.replace(/\.webp$/, ''))
+const shown = new Set(STORIES.flatMap((s) => [`${s.id}-cover`, ...s.pics]).filter(Boolean))
+for (const name of shown) assert.ok(art.includes(name) || new RegExp(`\\n  ${name}: \\{`).test(scenes), `${name}: no picture`)
+assert.deepEqual(art.filter((f) => !shown.has(f) && !scenes.includes(`file: '${f}'`)), [], 'story pictures nobody uses')
 for (const story of STORIES) {
   const taught = new Set(STAGES[0].groups.slice(0, story.group).flatMap((g) => g.sounds))
   const said = (text) => text.split(' ').map(plainWord)
@@ -431,9 +435,9 @@ for (const story of STORIES) {
     assert.equal(`${start} ${end}${stop}`, text)
     assert.ok(story.ends[i].length === 2 && story.ends[i].includes(end), `${story.id}: "${text}" can't be finished`)
   }
-  assert.match(scenes, new RegExp(`\\n  ${story.id}: \\{`), `${story.id}: no picture`)
+  assert.equal(story.pics.length, story.lines.length, `${story.id}: a picture, or '', for each sentence`)
   const kinds = storySteps(story).map((s) => s.kind)
-  assert.deepEqual(kinds, [...story.lines.map(() => 'read'), 'picture', ...story.lines.map(() => 'finish'), 'end'], 'the picture comes after the reading')
+  assert.deepEqual(kinds, [...story.lines.map(() => 'read'), 'whole', ...story.lines.map(() => 'finish'), 'end'], 'every sentence is read alone before the story is shown whole')
 }
 assert.deepEqual([storyAfter(1, 1)?.id, storyAfter(1, 2)?.id, storyAfter(1, 3), storyAfter(2, 1)], ['sam', 'ted', null, null])
 assert.equal(storyFor('nobody'), null)
