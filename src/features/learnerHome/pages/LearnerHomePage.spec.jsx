@@ -82,13 +82,6 @@ const baseData = {
     kind: 'note', id: 'n1', title: 'The Human Body — Respiratory System',
     subject: 'science', subjectLabel: 'Integrated Science', grade: '7', percent: 57, openedAt: 1,
   },
-  todaysExams: {
-    exams: [
-      { examId: 'e1', subject: 'science', questionCount: 15, durationMinutes: 12 },
-      { examId: 'e2', subject: 'mathematics', questionCount: 20, durationMinutes: 15 },
-    ],
-    locks: { mathematics: { status: 'submitted' } },
-  },
   // The shape `useLearnerDashboard` produces: the whole `summariseSubjectProgress`
   // verdict, so the row's words and its number are made from one object.
   subjects: [

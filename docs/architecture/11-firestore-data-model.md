@@ -25,6 +25,7 @@
 | `questionBank` | auto | `ownerId` | `subject`,`grade`,`topic`,`reviewStatus`,`masterEligible`,embeddings | owner/masterEligible/admin | teacher pending only; admin any; Qix | subject+grade+topic |
 | `pastPapers` | auto | `uploadedBy` | `status`,`grade`,`subject`,`year`,`assets[]` | published anon / admin | admin-only | status+grade(+subject)+year |
 | `pastPapersIndex` | `published` | — | denormalized paper list | public; write:false | trigger+cron | — |
+| `notesIndex` | `{grade}` | — | titles of a grade's published notes | verified; write:false | trigger+cron | — |
 | `paperAttempts` | auto | `userId` | `paperId`,`elapsedSeconds`,`status` | owner/admin | owner | userId(+paperId)+submittedAt |
 | `payments` | auto | `userId` | `status`,`amount`,`provider`,`confirmedAt` | owner/admin | **admin/server** (`subscriptionActivation`,`lencoWebhookProcessor`,`till`,`googlePlayBilling`) | userId+createdAt; status+confirmedAt |
 | `invoices` | auto | `userId` | invoice data | owner/admin; writes denied | `invoiceGenerator` | userId+issuedAt |

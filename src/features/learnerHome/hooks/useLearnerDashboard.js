@@ -6,10 +6,9 @@
  * Reads per dashboard visit (bounded, mostly cached):
  *   1. results (last 50)                    — one query
  *   2. noteProgress for the learner         — one query
- *   3. published notes+lessons for grade    — one query (shared cache)
+ *   3. published notes+lessons for grade    — one small doc (titles, not text)
  *   4. published practice quizzes for grade — one query (shared cache)
- *   5. today's daily exams + locks          — one query + batched gets (always fresh)
- *   6. learnerStats doc (streak/xp)         — one doc read
+ *   5. learnerStats doc (streak/xp)         — one doc read
  * The exam timetable arrives via useExamTimetables (one query + bundled
  * fallback). Everything else is derived in pure logic.
  *
@@ -34,8 +33,11 @@
  * already on this phone while the reads above are still out, then replaces it.
  * `saved` says so: 'updating' until the live answer lands, 'kept' when it could
  * not be fetched, else null. When the cache may be trusted, and what a failed
- * read falls back to, is in `../lib/savedHomeCore.js`. Today's exams and locks
- * are never read from the saved copy.
+ * read falls back to, is in `../lib/savedHomeCore.js`.
+ *
+ * Today's daily exams and their locks were read here until 2026-12-23, and
+ * Home waited for them, though no card shows them any more. The Daily Exams
+ * pages load their own.
  *
  * Three reads left with prototype v7's Home: the published-papers index
  * and the learner_profiles doc (both only fed the Past Papers hero's
@@ -53,16 +55,16 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import useExamTimetables from '../../../hooks/useExamTimetables'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
-import { getTodaysExamsBySubject, checkTodaysLocks } from '../../../utils/examService'
 import { displayStreak } from '../../../utils/gamificationCore'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
-  resolveActiveTerm, subjectsTermFor, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
+  resolveActiveTerm, subjectsTermFor, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, isSlideLesson, pickStartHere, buildHolidayRevision,
   buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
+import { loadGradeMaterials } from '../lib/gradeMaterials'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
 import { doneToday, studyDaysThisWeek } from '../lib/zStudyHomeCore'
 import { mergeLiveOverSaved, savedHomeKey, savedHomeMarker, savedHomeUsable } from '../lib/savedHomeCore'
@@ -127,12 +129,6 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
     const safe = (p, fallback) => p.catch(() => fallback)
 
     const progressQuery = () => query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))
-    const materialsQuery = () => query(
-      collection(db, 'lessons'),
-      where('isPublished', '==', true),
-      where('grade', '==', grade),
-      fsLimit(300),
-    )
     const statsRef = () => doc(db, 'learnerStats', uid)
     const rows = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : null)
 
@@ -140,57 +136,49 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       const [
         results,
         noteProgressSnap,
-        materialsSnap,
+        gradeMaterials,
         gradeQuizzes,
-        todaysExams,
-        locks,
         statsSnap,
       ] = await Promise.all([
         safe(getUserResults(uid, 50), []),
         safe(getDocs(progressQuery()), null),
-        safe(getDocs(materialsQuery()), null),
+        safe(loadGradeMaterials(grade), null),
         // `null` on failure, never []: an unreadable catalogue and an empty
         // one produce the same array and mean opposite things, and My
         // Subjects has to be able to tell them apart before it says
         // "material coming soon" about a subject full of it.
         safe(getQuizzes({ grade }), null),
-        safe(getTodaysExamsBySubject(grade), []),
-        safe(checkTodaysLocks(uid), {}),
         safe(getDoc(statsRef()), null),
       ])
       return {
         results,
         noteProgress: rows(noteProgressSnap),
-        materials: rows(materialsSnap),
+        materials: gradeMaterials ? gradeMaterials.materials : null,
         quizzes: gradeQuizzes,
-        todaysExams,
-        locks,
         stats: statsSnap && statsSnap.exists() ? statsSnap.data() : null,
         statsRead: statsSnap != null,
         // With no network Firestore answers from the cache instead of failing.
-        fromServer: materialsSnap != null && materialsSnap.metadata?.fromCache !== true,
+        fromServer: gradeMaterials != null && gradeMaterials.fromServer,
       }
     }
 
     // The same reads from this phone only, or null when the copy is missing or
-    // no longer complete. Today's exams are left out on purpose.
+    // no longer complete.
     const readSaved = async () => {
       const marker = readJson(savedHomeKey(uid, grade))
       if (!marker) return null
-      const [results, noteProgressSnap, materialsSnap, quizzes, statsSnap] = await Promise.all([
+      const [results, noteProgressSnap, gradeMaterials, quizzes, statsSnap] = await Promise.all([
         getUserResults(uid, 50, { fromCache: true }),
         getDocsFromCache(progressQuery()),
-        getDocsFromCache(materialsQuery()),
+        loadGradeMaterials(grade, { fromCache: true }),
         getQuizzes({ grade }, { fromCache: true }),
         safe(getDocFromCache(statsRef()), null),
       ])
       const saved = {
         results,
         noteProgress: rows(noteProgressSnap),
-        materials: rows(materialsSnap),
+        materials: gradeMaterials.materials,
         quizzes,
-        todaysExams: [],
-        locks: {},
         stats: statsSnap && statsSnap.exists() ? statsSnap.data() : null,
         statsRead: statsSnap != null,
         fromServer: false,
@@ -199,12 +187,12 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
     }
 
     const buildData = async (inputs, readQuiz) => {
-      const { results, todaysExams, locks, stats } = inputs
+      const { results, stats } = inputs
       const gradeQuizzes = inputs.quizzes
       const noteProgress = inputs.noteProgress || []
       const materials = inputs.materials || []
       const notes = materials.filter((m) => m.noteFormat)
-      const slideLessons = materials.filter((m) => !m.noteFormat && Array.isArray(m.slides) && m.slides.length > 0)
+      const slideLessons = materials.filter(isSlideLesson)
       const quizzes = Array.isArray(gradeQuizzes) ? gradeQuizzes : []
       // Both catalogue reads failing is the only case where the screen knows
       // nothing about what is published. One of the two surviving is enough to
@@ -498,7 +486,6 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         recentActivity,
         weakTopics,
         progress: progressExtras,
-        todaysExams: { exams: todaysExams, locks },
         subjects,
         // The streak as it stands TODAY: a stored count the learner let
         // lapse reads 0, not the number from the day they stopped.

@@ -2303,6 +2303,23 @@
       "classification": "mechanical",
       "batch": null
     },
+    "notesIndexOnWrite": {
+      "kind": "onDocumentWritten",
+      "inline": true,
+      "options": {
+        "document": "\"lessons/{lessonId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
     "ocrNotePages": {
       "kind": "onCall",
       "inline": false,
@@ -2851,6 +2868,24 @@
       "rewriteRegion": null,
       "classification": "mechanical",
       "batch": null
+    },
+    "rebuildNotesIndexCron": {
+      "kind": "onSchedule",
+      "inline": true,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 1 hours\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
     },
     "rebuildPastPapersIndexCron": {
       "kind": "delegated",

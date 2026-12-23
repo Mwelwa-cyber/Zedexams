@@ -137,7 +137,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## Scheduled crons (non-agent)
 
-`autoPickDailyExams` (05:00), `dailyFxRefresh` (05:00), `dailyFirestoreBackup` (01:30), `updatePublicStats` (30m), `aggregateVisitorStats` (5m), `orphanStorageReaper` (03:00), `tmpDownloadReaper` (60m), `rebuildPastPapersIndexCron` (1h — also carries a linked quiz switched on or off to the Papers list).
+`autoPickDailyExams` (05:00), `dailyFxRefresh` (05:00), `dailyFirestoreBackup` (01:30), `updatePublicStats` (30m), `aggregateVisitorStats` (5m), `orphanStorageReaper` (03:00), `tmpDownloadReaper` (60m), `rebuildPastPapersIndexCron` (1h — also carries a linked quiz switched on or off to the Papers list), `rebuildNotesIndexCron` (1h).
 
 ## Agents / pipeline
 
@@ -157,7 +157,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## Storage-cleanup + mirror triggers (all africa-south1)
 
-`onLessonDeleted`/`onLessonUpdated`, `onQuizQuestionDeleted`/`onQuizQuestionUpdated`, `onAssessmentQuestionDeleted`/`onAssessmentQuestionUpdated`, `onQuizWritten` (→ `quizSummaries`), `pastPapersIndexOnWrite` (→ `pastPapersIndex/published`). See [`12-storage-map.md`](./12-storage-map.md).
+`onLessonDeleted`/`onLessonUpdated`, `onQuizQuestionDeleted`/`onQuizQuestionUpdated`, `onAssessmentQuestionDeleted`/`onAssessmentQuestionUpdated`, `onQuizWritten` (→ `quizSummaries`), `pastPapersIndexOnWrite` (→ `pastPapersIndex/published`), `notesIndexOnWrite` (→ `notesIndex/{grade}`). See [`12-storage-map.md`](./12-storage-map.md).
 
 ## KB / curriculum admin (Other)
 
