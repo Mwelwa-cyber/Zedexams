@@ -235,7 +235,10 @@
 
 /* One stage opened on a computer. */
 .zph .zph-door-stage { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; }
-.zph .is-wide .zph-door-stage .zph-sounds.zph-sounds { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: min(170px, calc(var(--h) * .24)); }
+.zph .is-wide .zph-door-stage .zph-sounds.zph-sounds { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: calc(var(--z) * 185); }
+.zph .is-wide .zph-door-stage .zph-sound .zph-reading { font-size: calc(var(--z) * 62); }
+.zph .is-wide .zph-door-stage .zph-sound.is-long .zph-reading.zph-reading { font-size: calc(var(--z) * 46); }
+.zph .is-wide .zph-door-stage .zph-sound .zph-pic { width: calc(var(--z) * 80); height: calc(var(--z) * 80); }
 .zph .is-wide .zph-door-stage .zph-sounds.is-few { grid-template-columns: repeat(var(--many), minmax(0, 1fr)); }
 
 @media (prefers-reduced-motion: reduce) {
