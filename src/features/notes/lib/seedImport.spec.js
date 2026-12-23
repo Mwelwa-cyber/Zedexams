@@ -157,8 +157,8 @@ describe('importGrade7Seed — old flat notes stay as they are', () => {
     const s = seedSummary()
     expect(s.notes).toBeGreaterThanOrEqual(3)
     expect(s.oldNotes).toBeGreaterThan(0)
-    // 92 Grade 7 notes + 2 Grade 4 new-curriculum notes.
-    expect(s.notes + s.oldNotes).toBe(94)
+    // 105 Grade 7 notes + 2 Grade 4 new-curriculum notes.
+    expect(s.notes + s.oldNotes).toBe(107)
   })
 })
 

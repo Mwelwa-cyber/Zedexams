@@ -372,6 +372,21 @@ const blockSchemas = {
     message: 'a change-the-type task needs the type',
   }),
 
+  // Live circuit card (Grade 7 Technology Studies 7.4 Energy); see
+  // reader/CircuitLab.jsx. The learner taps the switch; `asks` wait until
+  // the switch is the way each one wants.
+  circuitlab: z.object({
+    id: str.optional(),
+    type: z.literal('circuitlab'),
+    load: z.enum(['bulb', 'heater', 'fan', 'bell']),
+    switch: str.optional(),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    end: str.optional().default(''),
+    asks: z.array(z.object({ q: str, want: z.enum(['on', 'off']), yes: str.optional().default('') })).optional().default([]),
+    replaces: strArr.optional().default([]),
+  }),
+
   // Hands-on card (Grade 7 Technology Studies, Construction). Works for any
   // topic: everything it shows comes from the block.
   //   steps — a job shown one picture at a time (`frames`)
