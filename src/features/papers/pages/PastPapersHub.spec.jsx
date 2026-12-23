@@ -171,6 +171,28 @@ describe('PastPapersHub when the list cannot be loaded', () => {
     expect(await screen.findByRole('heading', { name: '2025' })).toBeInTheDocument()
   })
 
+  it('is already listening for the connection the moment the notice appears', async () => {
+    mockPapers.rows = []
+    const watcher = new MutationObserver(() => {
+      if (!document.querySelector('[role="alert"]')) return
+      watcher.disconnect()
+      mockPapers.rows = PAPERS
+      window.dispatchEvent(new Event('online'))
+    })
+    watcher.observe(document.body, { childList: true, subtree: true })
+    // Drawn outside act(), as in a browser: act() would hide the gap.
+    const wasAct = globalThis.IS_REACT_ACT_ENVIRONMENT
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false
+    try {
+      mount()
+      expect(await screen.findByRole('heading', { name: '2025' })).toBeInTheDocument()
+    } finally {
+      watcher.disconnect()
+      // eslint-disable-next-line require-atomic-updates
+      globalThis.IS_REACT_ACT_ENVIRONMENT = wasAct
+    }
+  })
+
   it('keeps the list already on screen when a refresh comes back empty', async () => {
     mockPapers.cached = PAPERS
     mockPapers.rows = []

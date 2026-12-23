@@ -55,7 +55,7 @@
  * `../lib/papersLooksCore.js` (`test:papers-looks`).
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../firebase/config'
@@ -331,8 +331,9 @@ export default function PastPapersHub() {
   }, [loadAttempt])
 
   // Try again without a tap when the device reports its connection is back.
+  // A layout effect, so the page is listening before the notice is on screen.
   const wantsRetry = loadFailed || saved === 'kept'
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!wantsRetry) return undefined
     const retry = () => setLoadAttempt((n) => n + 1)
     window.addEventListener('online', retry)
