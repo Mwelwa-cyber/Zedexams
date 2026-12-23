@@ -158,18 +158,22 @@ function serve({ js, css }) {
 /** Runs in the page: anything drawn outside the window, or spilling out of its own box. */
 function cutOff() {
   const page = document.querySelector('.zph-page')
-  const scrolls = page.classList.contains('is-wide') && Boolean(document.querySelector('.zph-front'))
+  // One stage opened on a computer scrolls inside its own place, if it has to.
+  const scrolls = page.classList.contains('is-wide') && Boolean(document.querySelector('.zph-door-stage'))
   const W = window.innerWidth
   const H = window.innerHeight
   const out = []
   const name = (el) => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')} "${(el.getAttribute('aria-label') || el.textContent || '').slice(0, 30)}"`
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph img, .zph svg, .zph .zph-reading, .zph [role="slider"], .zph .zph-note')) {
     const r = el.getBoundingClientRect()
-    // A sentence is longer than its card on purpose: the line moves along inside it. Birds fly in and out of theirs.
-    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock, .zph-far-birds, .zph-scenery')) continue
+    // A sentence is longer than its card on purpose: the line moves along inside it. Birds fly in and out of theirs,
+    // and a door cuts off its own picture.
+    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock, .zph-far-birds, .zph-scenery, .zph-door-pic, .zph-pal, .zph-door-land, .zph-way-sky')) continue
     if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
   }
-  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask')) {
+  for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask, .zph .zph-door-name')) {
+    // A door's picture flies through it and a friend's legs swing out of its box, on purpose. The door's name is measured by itself.
+    if (el.matches('.zph-door, .zph-pal')) continue
     if (el.closest('.zph-flock')) { if (el.querySelector('.zph-bird-says').offsetWidth > el.clientWidth) out.push(`${name(el)}: its letters are wider than the bird`); continue }
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth) out.push(`${name(el)} spills ${el.scrollWidth - el.clientWidth}px sideways`)
     if (el.scrollHeight > el.clientHeight + 6 && el.clientHeight && !el.querySelector('.zph-reading') && !el.classList.contains('zph-reading')) out.push(`${name(el)} spills ${el.scrollHeight - el.clientHeight}px down`)
@@ -266,6 +270,8 @@ const lessonsFor = (size) => {
   return [...LESSONS, ...share]
 }
 const GLIDE = 320
+/** A door's page has come up, and the dots of a touch are gone. */
+const DOOR = 900
 
 /** Catches a bird that says `right`, or one that doesn't, with a finger, once one is well inside the sky. */
 async function catchBird(page, size, right) {
@@ -484,8 +490,6 @@ async function practiseWords(page, size, { open, look, press }) {
   for (const [i, word] of EVERYDAY_GROUPS.at(-1).entries()) { await bar(i + 1, 5); await press(word) }
   await page.waitForSelector('.zph-day-end', { timeout: 6000 })
   await look('everyday-end')
-  await open('/admin/zedphonics')
-  await look('front-practised')
   return problems
 }
 
@@ -517,7 +521,7 @@ async function readStoriesThrough(page, size, { open, look, press, has }) {
     }
     await press('Finish')
   }
-  await look('stories-read')
+  await look('stories-read', DOOR)
   return problems
 }
 
@@ -715,10 +719,29 @@ async function run(size, part, browser, base) {
   }
 
   await open('/admin/zedphonics')
-  await look('front')
+  await look('front', DOOR)
   for (const words of ['Back to admin', 'ZedExams home']) {
     if (!(await page.evaluate((want) => [...document.querySelectorAll('.zph a')].some((a) => a.textContent.trim() === want && a.getBoundingClientRect().width), words))) problems.push(`front: no way out that says "${words}"`)
   }
+  if (await page.evaluate(() => document.querySelectorAll('.zph-door').length !== 5)) problems.push('front: not five doors')
+  // Every door opens by a tap, onto a page that fits.
+  for (const [n, id] of ['learn', 'words', 'games', 'write', 'stories'].entries()) {
+    await open('/admin/zedphonics')
+    const [x, y] = await page.evaluate((i) => { const r = document.querySelectorAll('.zph-door')[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, n)
+    if (size.touch) await page.touchscreen.tap(x, y)
+    else await page.mouse.click(x, y)
+    if (!(await page.waitForSelector(id === 'words' ? '.zph-day-cards' : `.zph-doors.is-${id} .zph-door-side`, { timeout: 5000 }).catch(() => null))) { problems.push(`front: the door "${id}" does not open`); continue }
+    await look(`door-${id}`, DOOR)
+  }
+  await open('/admin/zedphonics?door=write')
+  for (let group = 1; group <= 4; group += 1) { if (group > 1) await press('More letters'); await look(`door-write-${group}`, DOOR) }
+  await press('More letters')
+  await press('Write c')
+  await settle(DOOR)
+  for (const p of await trace(page, size, 'c')) problems.push(`door-write-c: ${p}`)
+  await look('door-write-c-traced', DOOR)
+  await open('/admin/zedphonics?door=kinds')
+  await look('door-kinds', DOOR)
   const wide = await has('.zph-page.is-wide')
   if (wide === size.touch) problems.push(wide ? 'a computer\u2019s layout on a touch screen' : 'not a computer\u2019s layout on a computer')
   if (!size.touch) console.log(`[zedphonics] ${size.name}: the browser itself ${(await page.evaluate(() => window.realMouse)) ? 'sees' : 'does not see'} a mouse`)
@@ -786,22 +809,24 @@ async function run(size, part, browser, base) {
   await press('Practise letter group 1')
   await page.waitForSelector('.zph-sounds')
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), LESSONS.map((l) => l.sound))
-  await open('/admin/zedphonics')
-  await look('front-check-due')
+  await open('/admin/zedphonics?door=learn')
+  await look('front-check-due', DOOR)
   await page.evaluate(() => localStorage.setItem('zedexams:zedphonics:passed:smoke', '10'))
 
   // The front page of a child who has done it all: every letter, and words with pictures.
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), [...LESSONS.map((l) => l.sound), ...lessonsFor(size).map((l) => l.sound)])
-  await open('/admin/zedphonics')
-  await look('front-later')
+  await open('/admin/zedphonics?door=learn')
+  await look('front-later', DOOR)
+  await open('/admin/zedphonics?door=kinds')
+  await look('door-kinds-known', DOOR)
   await open('/admin/zedphonics?stage=2')
   await look('front-words-later')
   // Today's lesson is the widest of all: squ.
   const done = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].map((l) => l.sound)
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), done.slice(0, done.indexOf('squ')))
-  await open('/admin/zedphonics')
-  await look('front-squ')
-  if (!(await page.evaluate(() => document.querySelector('.zph-today-letter').textContent === 'squ'))) problems.push('front: squ is not today\u2019s blend')
+  await open('/admin/zedphonics?door=learn')
+  await look('front-squ', DOOR)
+  if (!(await page.evaluate(() => document.querySelector('.zph-today-sound').textContent === 'squ'))) problems.push('front: squ is not today\u2019s blend')
   await page.close()
   return problems
 }

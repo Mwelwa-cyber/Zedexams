@@ -5,7 +5,7 @@ import LessonRun from '../components/LessonRun'
 import Stage from '../components/Stage'
 import { LEVELS } from '../lib/class/classCore'
 import { finishLesson } from '../lib/class/classStore'
-import { ZEDPHONICS_BASE, checkPath, childIn, classPath, isForClass, lessonPath, soundsPath, toChild, toClass } from '../lib/paths'
+import { ZEDPHONICS_BASE, checkPath, childIn, classPath, doorPath, isForClass, lessonPath, soundsPath, toChild, toClass } from '../lib/paths'
 import { markDone, readPassed } from '../lib/progressStore'
 import { lessonFor, lessonName, soundAfter, soundsUpTo, stageOf } from '../lib/zedphonicsContent'
 
@@ -13,7 +13,7 @@ import { lessonFor, lessonName, soundAfter, soundsUpTo, stageOf } from '../lib/z
  * A lesson. `?for=class` is a teacher showing it to a class: nothing is saved,
  * and leaving goes back to the list of sounds. `?for=child` is one child of the
  * teacher's class: finishing it moves that child on to the next sound, and
- * nothing is kept for the account it is done on.
+ * nothing is kept for the account it is done on. `?word=ship` opens it at that word.
  */
 export default function ZedphonicsLessonPage() {
   const { sound } = useParams()
@@ -23,6 +23,7 @@ export default function ZedphonicsLessonPage() {
   const navigate = useNavigate()
   const uid = currentUser?.uid
   const child = childIn(params)
+  const word = params.get('word')
   const { classId, childId } = child || {}
   const finish = useCallback((s) => {
     if (childId) finishLesson({ uid, classId, childId }, s)
@@ -41,8 +42,8 @@ export default function ZedphonicsLessonPage() {
   return (
     <Stage label={lessonName(lesson)}>
       <LessonRun
-        key={sound} lesson={lesson} onNext={onNext} onCheck={onCheck} onFinish={finish}
-        onLeave={() => navigate(forClass ? soundsPath({ show: true, stage: n }) : child ? classPath(child) : ZEDPHONICS_BASE)}
+        key={sound} lesson={lesson} from={word} onNext={onNext} onCheck={onCheck} onFinish={finish}
+        onLeave={() => navigate(forClass ? soundsPath({ show: true, stage: n }) : child ? classPath(child) : doorPath('learn'))}
         leaveText={forClass ? 'All the sounds' : child ? 'Back to teacher' : undefined}
       />
     </Stage>

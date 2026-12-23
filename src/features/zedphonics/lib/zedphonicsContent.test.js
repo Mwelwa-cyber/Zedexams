@@ -27,7 +27,7 @@ const first = (pic) => PICTURES[pic].say[0]
 
 // Pictures: every file is there, every drawing is drawn, nothing is left over.
 const drawings = readFileSync(join(HERE, '../components/WordDrawing.jsx'), 'utf8')
-const used = new Set(['tortoise', 'hare']) // the two that walk the slide line
+const used = new Set(['tortoise', 'hare', 'tortoise-parts', 'hare-parts', 'robot-parts', 'friends-parts']) // the two that walk the slide line, and the friends on the doors
 for (const [name, pic] of Object.entries(PICTURES)) {
   assert.ok(pic.say, `${name} has no words to say`)
   if (pic.drawing) { assert.match(drawings, new RegExp(`\\n  ${pic.drawing}: \\(`), `${name}: no drawing`); continue }
