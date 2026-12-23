@@ -9,7 +9,8 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWorksheetsPage } from './Zedphonics'
+import WordMap from '../components/WordMap'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
 
 const account = vi.hoisted(() => ({ currentUser: { uid: 'tester' } }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => account }))
@@ -30,6 +31,8 @@ const open = (path) => render(
       <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
       <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
       <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
+      <Route path="/admin/zedphonics/pictures" element={<ZedphonicsPicturesPage />} />
+      <Route path="/admin/zedphonics/words" element={<ZedphonicsWordsPage />} />
       <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
       <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
       <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
@@ -586,6 +589,149 @@ describe('the birds game', () => {
       delete recorded['sound:s']
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('a word on its sounds', () => {
+  const show = (word, props) => render(<WordMap word={word} w={800} h={320} {...props} />)
+  const tiles = () => screen.getAllByRole('button')
+  it('has one line for each sound, as the lessons show it', () => {
+    for (const [word, parts] of [[{ text: 'ship', sound: 'sh' }, 'sh i p'], [{ text: 'night', sound: 'igh' }, 'n igh t'], [{ text: 'gate', sound: 'a_e' }, 'g a te'], [{ text: 'frog', sound: 'fr' }, 'fr o g']]) {
+      show(word, { sound: vi.fn() })
+      expect(tiles().map((b) => b.textContent)).toEqual(parts.split(' '))
+      expect(document.querySelectorAll('.zph-track')).toHaveLength(parts.split(' ').length)
+      cleanup()
+    }
+  })
+  it('lights the sound under a finger and plays that sound, never the word', () => {
+    const sound = vi.fn()
+    show({ text: 'ship', sound: 'sh' }, { sound })
+    const row = document.querySelector('.zph-map .zph-row')
+    row.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 100 })
+    Object.defineProperty(row, 'offsetWidth', { value: 300 });
+    [...row.children].forEach((p, i) => { Object.defineProperty(p, 'offsetLeft', { value: i * 100 }); Object.defineProperty(p, 'offsetWidth', { value: 92 }) })
+    fireEvent.pointerDown(row, { clientX: 20, clientY: 50 })
+    expect(tiles()[0].className).toContain('is-lit')
+    fireEvent.pointerMove(row, { clientX: 60, clientY: 50 })
+    fireEvent.pointerMove(row, { clientX: 150, clientY: 50 })
+    expect(tiles().map((b) => b.className.includes('is-lit'))).toEqual([false, true, false])
+    fireEvent.pointerUp(row)
+    fireEvent.pointerMove(row, { clientX: 250, clientY: 50 })
+    expect(sound.mock.calls).toEqual([['sound:sh'], ['sound:i:short']])
+  })
+})
+
+describe('the picture game', () => {
+  const word = () => document.querySelector('.zph-map').dataset.word
+  const pics = () => [...document.querySelectorAll('.zph-match-pics button')]
+  const match = () => pics().find((b) => b.querySelector('img').src.endsWith(`/${word() === 'sit' ? 'sitting' : word()}.webp`))
+
+  it('is shut until a few words were read', () => {
+    open('/admin/zedphonics')
+    fireEvent.click(screen.getByRole('link', { name: 'Picture game' }))
+    press('Group 1, Letter sounds, not open yet')
+    expect(screen.getByRole('status').textContent).toBe('Read a few words in Letter sounds first.')
+    expect(screen.getByRole('link', { name: 'Go to the words' }).getAttribute('href')).toBe('/admin/zedphonics?stage=1')
+    press('Group 2, CVC words, not open yet')
+    expect(screen.getByRole('link', { name: 'Quick check' }).getAttribute('href')).toBe('/admin/zedphonics/check/1')
+    cleanup()
+    // Its address cannot be used to get round that.
+    open('/admin/zedphonics/pictures?group=1')
+    expect(screen.getByRole('heading', { name: 'Pick a group' })).toBeTruthy()
+  })
+
+  it('never says the word before the child has tried, and is kind about a miss', () => {
+    localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(['t', 'i', 'm']))
+    open('/admin/zedphonics/pictures')
+    press('Group 1, Letter sounds')
+    expect([pics().length, spoken]).toEqual([3, ['Read the word. Then tap the picture.']])
+    const seen = new Set()
+    const first = word()
+    const others = pics().filter((b) => b !== match())
+    fireEvent.click(others[0])
+    expect(screen.getByText('Try again')).toBeTruthy()
+    wait(600)
+    expect(spoken.at(-1)).toBe('Try again')
+    expect(others[0].disabled).toBe(true)
+    fireEvent.click(others[1])
+    wait(800)
+    // Two misses: the one left glows, and the word is said.
+    expect(match().className).toContain('is-lit')
+    expect(spoken.at(-1)).toBe(first)
+    fireEvent.click(match())
+    expect(screen.getByRole('img', { name: '0 points' })).toBeTruthy()
+    wait(500)
+    expect(spoken.at(-1)).toMatch(new RegExp(`^${first}\\. \\S+`))
+    const heard = spoken.length
+    wait(2400)
+    for (let i = 0; i < 3; i += 1) {
+      expect(spoken).toHaveLength(heard + i)
+      seen.add(word())
+      fireEvent.click(match())
+      wait(2900)
+    }
+    // sit, mat, map, and the first one again.
+    expect([seen.size, seen.has(first)]).toEqual([3, true])
+    expect(screen.getByText('3 points')).toBeTruthy()
+    press('Pick another group')
+    expect(screen.getByRole('button', { name: 'Group 1, Letter sounds' }).querySelector('[data-stars]').dataset.stars).toBe('1')
+  })
+})
+
+describe('build the word', () => {
+  const tile = (t) => screen.getAllByRole('button', { name: `Letter ${t}` })[0]
+  const boxes = () => [...document.querySelectorAll('[data-slot]')].map((b) => b.textContent)
+
+  it('asks for each sound of a word, lights them up, says the word and cheers', () => {
+    localStorage.setItem('zedexams:zedphonics:passed:tester', '3')
+    open('/admin/zedphonics/words?group=7')
+    expect(spoken).toEqual(['What is the first sound in ship?'])
+    // The word is not written anywhere, and a miss costs nothing.
+    expect(document.querySelector('.zph-word-game').textContent).not.toContain('ship')
+    expect(document.querySelector('.zph-ask')).toBeNull()
+    fireEvent.click(tile('p'))
+    wait(500)
+    expect([spoken.at(-1), boxes()]).toEqual(['Try again', ['', '', '']])
+    fireEvent.click(tile('sh'))
+    wait(500)
+    expect([spoken.at(-1), boxes()]).toEqual(['What is the next sound in ship?', ['sh', '', '']])
+    press('Box 2, empty')
+    expect(spoken.at(-1)).toBe('What is the next sound in ship?')
+    fireEvent.click(tile('i'))
+    wait(500)
+    expect(spoken.at(-1)).toBe('What is the last sound in ship?')
+    const said = spoken.length
+    fireEvent.click(tile('p'))
+    expect(screen.getByRole('img', { name: '1 point' })).toBeTruthy()
+    // No sound is recorded yet, so the tiles light up in silence. The picture waits for the word.
+    for (const lit of [0, 1, 2]) {
+      wait(lit ? 600 : 500)
+      expect([...document.querySelectorAll('[data-slot]')].map((b) => b.className.includes('is-sung')).indexOf(true)).toBe(lit)
+      expect([spoken.length, document.querySelector('.zph-word-built .zph-pic')]).toEqual([said, null])
+    }
+    wait(600)
+    expect(spoken.at(-1)).toMatch(/^ship\. \S+/)
+    expect(document.querySelector('.zph-word-built .zph-pic')).toBeTruthy()
+    wait(2500)
+    expect(spoken.at(-1)).toBe('What is the first sound in chin?')
+    // Never a letter by its name.
+    for (const line of spoken) expect(line.replaceAll('\u2019s', '')).not.toMatch(/\b[b-hj-z]\b/)
+  })
+
+  it('ends after four words, and goes on to more', () => {
+    localStorage.setItem('zedexams:zedphonics:all-open:tester', 'true')
+    open('/admin/zedphonics/words?group=2')
+    const built = []
+    for (let n = 0; n < 4; n += 1) {
+      const word = spoken.at(-1).match(/in (\w+)\?$/)[1]
+      built.push(word)
+      for (const t of word) { fireEvent.click(tile(t)); wait(500) }
+      wait(1800 + 2500)
+    }
+    expect(new Set(built).size).toBe(4)
+    expect(screen.getByRole('heading', { name: 'You did it!' })).toBeTruthy()
+    press('More words')
+    expect(built).not.toContain(spoken.at(-1).match(/in (\w+)\?$/)[1])
   })
 })
 
