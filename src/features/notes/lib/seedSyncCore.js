@@ -14,7 +14,8 @@
 // bundle it last imported. When an admin opens the app and the deployed
 // bundle's fingerprint differs, the same importer runs by itself. A weekly
 // re-run also repairs quiz links that broke for any other reason (the
-// importer re-creates a missing or unpublished quiz).
+// importer re-creates a missing or broken quiz, but not one an admin turned
+// off).
 //
 // Everything here is pure so it can be tested without Firebase.
 
