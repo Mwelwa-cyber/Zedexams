@@ -6,6 +6,24 @@
  */
 
 const assert = require("node:assert");
+const Module = require("node:module");
+
+// CI runs this without functions/node_modules, and the dispatcher only needs
+// firebase-functions to declare its triggers, which this test never fires.
+const originalLoad = Module._load;
+Module._load = function load(request, ...rest) {
+  if (request === "firebase-functions/v2/firestore") {
+    return {onDocumentCreated: () => () => {}, onDocumentUpdated: () => () => {}};
+  }
+  if (request === "firebase-functions/params") {
+    return {defineSecret: (name) => ({name, value: () => ""})};
+  }
+  if (request === "firebase-functions/v2/https") {
+    return {HttpsError: class HttpsError extends Error {}, onCall: () => () => {}, onRequest: () => () => {}};
+  }
+  return originalLoad.call(this, request, ...rest);
+};
+
 const {setJobFields, claimQueuedJob} = require("./dispatcher");
 
 /** A document that treats dots the way Firestore does: a path in update(), a name in set(). */
