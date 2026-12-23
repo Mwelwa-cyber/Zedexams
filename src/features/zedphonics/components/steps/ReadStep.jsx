@@ -18,9 +18,10 @@ const measure = (box) => ({
  * A short sentence on one line. The child slides a finger under the words and
  * the line moves along with it. It is said, and its picture opens, only once it
  * has been read. A tap on a word says that word. A `bare` sentence, in a story,
- * has no lesson of its own and no picture yet.
+ * has no lesson of its own: the story shows it, with its picture, once it is read.
+ * `room` is how wide its card is, when that is not the middle of the stage.
  */
-export default function ReadStep({ text, lesson = {}, bare = false, voice, children }) {
+export default function ReadStep({ text, lesson = {}, bare = false, room, voice, children }) {
   const fit = useStage()
   const { words, pic } = sentenceWords(text, lesson)
   const [read, setRead] = useState(freshRead)
@@ -99,7 +100,7 @@ export default function ReadStep({ text, lesson = {}, bare = false, voice, child
 
   const { at, off, held, begun, done } = read
   // Small enough that a short sentence mostly shows at once.
-  const size = Math.round(Math.max(44, Math.min(fit.wide ? 104 : 72, fit.midW / 9.2)))
+  const size = Math.round(Math.max(44, Math.min(fit.wide ? 104 : 72, (room || fit.midW) / 9.2)))
   const now = lit >= 0 ? lit : held && marks ? wordAt(at, marks) : -1
 
   const panel = done ? (
