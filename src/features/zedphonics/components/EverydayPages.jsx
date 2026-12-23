@@ -9,6 +9,7 @@ import Bird from './Bird'
 import { AgainIcon, BackIcon, CloseIcon, NextIcon, SpeakerIcon, StarIcon } from './Icons'
 import { NextButton, SoftButton } from './LessonFrame'
 import { pointsText } from './Points'
+import Robot from './look/Robot'
 import { useStage } from './stageContext'
 import WordMarks from './WordMarks'
 
@@ -81,6 +82,7 @@ export function EverydayMeet({ words, day, saved, back, voice, onOpen, onLeave }
           <button type="button" aria-pressed={!one} onClick={() => setOne(false)}>All together</button>
           <button type="button" aria-pressed={one} onClick={() => setOne(true)}>One by one</button>
         </div>
+        <Robot />
       </div>
       {one ? (
         <div className="zph-mid"><FlashCard word={now} stars={saved.stars[now]} lit={lit === now} onTap={() => hear(now)} onTurn={turn} /></div>
@@ -162,7 +164,7 @@ export function EverydayEnd({ words, day, saved, back, onOpen, onLeave }) {
       <div className="zph-rail"><Head title="Everyday words" day={day} onLeave={onLeave} /></div>
       <div className="zph-mid">
         <div className="zph-card zph-end-card zph-day-end" role="status">
-          <div><img src="/images/characters/poses/zed-celebrate.webp" alt="Zed celebrating" /></div>
+          <div><img src="/images/zedphonics/look/robot-waving.webp" alt="Zed celebrating" /></div>
           <div>
             <h1>Done for today!</h1>
             {got.length > 0 && (

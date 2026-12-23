@@ -57,7 +57,7 @@ export default function ZedphonicsEverydayPage() {
   }
   const leave = () => navigate(ZEDPHONICS_BASE)
   return (
-    <Stage rails label="Everyday words">
+    <Stage rails look={show === 'birds' ? undefined : 'peach'} label="Everyday words">
       {show === '' && <EverydayMeet words={words} day={day} saved={saved} back={saved.last === today ? [] : back} voice={voice} onOpen={open} onLeave={leave} />}
       {show === 'all' && <EverydayList day={day} saved={saved} voice={voice} onOpen={open} onLeave={leave} />}
       {show === 'tap' && <EverydayTap words={words} day={day} voice={voice} onDone={finish} onLeave={() => open('')} />}
