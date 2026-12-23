@@ -13,9 +13,9 @@ import {
   ALPHABET, BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, PICTURES, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
   lessonSlot, sentenceWords, soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
-import { RECORDINGS, recordingFor } from './recordings.js'
+import { CHEERS, RECORDINGS, recordingFor } from './recordings.js'
 import { BIRD_GROUPS } from './birds.js'
-import { EARLY_WORDS, EVERYDAY_GROUPS, EVERYDAY_WORDS, everydayBirds, marksOf } from './everydayWords.js'
+import { EARLY_WORDS, EVERYDAY_GROUPS, EVERYDAY_WORDS, everydayBirds, hasMarks, marksOf } from './everydayWords.js'
 import { ASKS, passes, practiseFirst, questionsFor } from './quickCheck.js'
 import { SENTENCES, plainWord } from './sentences.js'
 import { STORIES, storyAfter, storyFor, storySteps, withGap } from './stories.js'
@@ -183,7 +183,7 @@ assert.equal(lessonName(lessonFor('th-voice')), 'The sound th, as in this')
 // Blends: every stage 4 tile is a lesson, in order, and a blend is one part of its word.
 assert.deepEqual(BLEND_LESSONS.map((l) => l.sound), STAGES[3].groups.flatMap((g) => g.sounds))
 const atTheEnd = STAGES[3].groups.filter((g) => /end$/.test(g.name)).flatMap((g) => g.sounds)
-assert.equal(atTheEnd.length, 16)
+assert.equal(atTheEnd.length, 17)
 for (const lesson of BLEND_LESSONS) {
   const { sound, shown = sound, words, hear } = lesson
   met.push(shown)
@@ -262,7 +262,7 @@ for (const lesson of [...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS]) {
   assert.deepEqual([shown, like], [teams[0], spellings[0].word])
   for (const { text, word } of spellings) {
     // Two letters in stages 6 and 7, three in stage 8, but for a vowel by itself and the oor of door.
-    assert.equal(text.length, { 'e-he': 1, 'o-go': 1, 'i-find': 1, oor: 3 }[sound] || (stageOf(sound).n === 8 ? 3 : 2))
+    assert.equal(text.length, { 'e-he': 1, 'o-go': 1, 'i-find': 1, 'u-put': 1, oor: 3, 'ear-learn': 3, 'ey-they': text.length }[sound] || (stageOf(sound).n === 8 ? 3 : 2))
     assert.ok(word.includes(text) && texts.includes(word), `${sound}: "${word}" is not one of its words with ${text}`)
   }
   for (const { text, pic } of words) {
@@ -270,7 +270,7 @@ for (const lesson of [...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS]) {
     assert.equal(parts.map((p) => p.text).join(''), text)
     // One vowel sound in a word, and two only with er at the end: sis-ter.
     const vowels = parts.filter((p) => /^[aeiou]/.test(p.text))
-    assert.equal(vowels.length, sound === 'er-end' ? 2 : 1, `${sound}: "${text}" has another number of vowel sounds`)
+    assert.equal(vowels.length, ['er-end', 'or-doctor'].includes(sound) ? 2 : 1, `${sound}: "${text}" has another number of vowel sounds`)
     const it = parts.findLast((p) => teams.includes(p.text)) || vowels.at(-1)
     assert.ok(teams.includes(it.text), `${sound}: "${text}" does not practise it`)
     // dge and tch come after the vowel; every other spelling is the vowel.
@@ -314,7 +314,7 @@ for (const lesson of OTHER_LESSONS) {
     for (const p of parts) assert.ok(slotsMet.has(p.slot), `${sound}: "${word.text}" needs ${p.text}, which no lesson teaches`)
   }
   const steps = lessonSteps(lesson)
-  assert.deepEqual(steps.map((s) => s.kind), ['hear', 'say', 'listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', ...reads(lesson), 'done'])
+  assert.deepEqual(steps.map((s) => s.kind), [...(lesson.rule ? ['rule'] : []), 'hear', 'say', 'listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', ...reads(lesson), 'done'])
   // The word to hear and the word to build come apart as they do in the slide.
   for (const { word } of steps.filter((s) => s.kind === 'listen' || s.kind === 'make')) assert.deepEqual(word.parts, words.find((w) => w.text === word.text).parts)
 }
@@ -439,6 +439,12 @@ for (const [slot, url] of Object.entries(RECORDINGS)) {
   assert.ok(existsSync(join(PUBLIC, url)), `${slot}: no file at ${url}`)
 }
 assert.equal(recordingFor('sound:not-there'), null)
+for (const [name, url] of Object.entries(CHEERS)) assert.ok(existsSync(join(PUBLIC, url)), `${name}: no file at ${url}`)
+// The alphabet: every sound of every letter has its recording.
+const alphabetSlots = ALPHABET.flatMap(({ letter, sounds }) => sounds.map(({ kind }) => soundSlot(letter, kind)))
+assert.deepEqual(alphabetSlots.filter((slot) => !recordingFor(slot)), [])
+assert.equal(recordingFor('sound:k'), recordingFor('sound:c:hard'))
+assert.equal(recordingFor('sound:c:soft'), recordingFor('sound:s'))
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.
@@ -509,18 +515,20 @@ for (const { n, name } of STAGES) {
 assert.deepEqual(practiseFirst(questionsFor(3), [2, 5]), { stage: 1, group: 3, name: 'letter group 3' })
 assert.deepEqual(practiseFirst(questionsFor(3), [5, 6]), { stage: 3, group: 0, name: 'Digraphs' })
 
-// The everyday words: five in a group, the owner's first, each with a mark for every sound.
+// The everyday words: a hundred, five in a group, the owner's first. A mark for every sound, and none on a word learnt by sight.
+assert.equal(EVERYDAY_WORDS.length, 100)
 assert.deepEqual(EVERYDAY_GROUPS[0], ['is', 'they', 'and', 'she', 'on'])
 for (const group of EVERYDAY_GROUPS) assert.equal(group.length, 5)
 assert.equal(new Set(EVERYDAY_WORDS).size, EVERYDAY_WORDS.length, 'an everyday word twice')
 for (const word of EVERYDAY_WORDS) {
   const bits = marksOf(word).flatMap((m) => m.bits)
   assert.equal(bits.map((b) => b.t).join(''), word, `${word}: its marks spell another word`)
-  for (const { t, mark } of bits) if (t.length > 1) assert.equal(mark, 'dash', `${word}: ${t}`)
+  if (hasMarks(word)) for (const { t, mark } of bits) if (t.length > 1) assert.equal(mark, 'dash', `${word}: ${t}`)
 }
-assert.deepEqual(marksOf('they').map((m) => m.bits.map((b) => b.mark).join()), ['dash', 'dash'])
+assert.deepEqual(marksOf('down').map((m) => m.bits.map((b) => b.mark).join()), ['dot', 'dash', 'dot'])
+for (const word of ['they', 'she', 'the', 'said', 'was', 'have', 'could']) assert.deepEqual([hasMarks(word), marksOf(word)], [false, [{ split: false, bits: [{ t: word, mark: '' }] }]])
+for (const word of EVERYDAY_WORDS) if (hasMarks(word)) assert.ok(marksOf(word).every((m) => m.bits.every((b) => b.mark)), `${word}: a sound with no mark`)
 assert.deepEqual(marksOf('like')[1], { split: true, bits: [{ t: 'i', mark: 'dash' }, { t: 'k', mark: 'dot' }, { t: 'e', mark: 'dash' }] })
-assert.equal(marksOf('every').flatMap((m) => m.bits)[2].mark, '', 'the silent e has no mark')
 for (const word of EARLY_WORDS) assert.ok(marksOf(word).every((m) => !m.split && m.bits[0].t.length === 1), `${word}: not one letter a sound`)
 const flying = everydayBirds(EVERYDAY_GROUPS[0])
 assert.deepEqual(flying.map((x) => x.t), EVERYDAY_GROUPS[0])

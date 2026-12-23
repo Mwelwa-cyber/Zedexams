@@ -42,6 +42,7 @@ import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
 import { PICTURE_GAME } from '../src/features/zedphonics/lib/pictureGame.js'
 import { WORD_GAME } from '../src/features/zedphonics/lib/wordGame.js'
 import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
+import { wideOf } from '../src/features/zedphonics/lib/slideCore.js'
 import { GUIDE_PARTS } from '../src/features/zedphonics/lib/teacher/guideParts.js'
 import { SOUND_CARDS } from '../src/features/zedphonics/lib/teacher/soundCards.js'
 import { SHEET_FILES } from '../src/features/zedphonics/lib/worksheets/pictures.js'
@@ -449,9 +450,12 @@ async function practiseWords(page, size, { open, look, press }) {
     await open(`/admin/zedphonics/everyday${show && `?show=${show}`}`)
   }
   const count = () => page.evaluate(() => [...document.querySelectorAll('.zph-where')].map((el) => el.textContent).find((t) => / of 5/.test(t)))
+  // A group fits by its widest word, so the first and the widest ones are looked at card by card.
+  const widest = [...EVERYDAY_GROUPS.keys()].sort((a, b) => Math.max(...EVERYDAY_GROUPS[b].map(wideOf)) - Math.max(...EVERYDAY_GROUPS[a].map(wideOf))).slice(0, 3)
   for (const at of EVERYDAY_GROUPS.keys()) {
     await begin(at)
     await look(`everyday-${at + 1}`)
+    if (at && !widest.includes(at)) continue
     await press('One by one')
     for (let n = 1; n <= 5; n += 1) { await look(`everyday-${at + 1}-word-${n}`); await press('Next word') }
     if (at) continue
@@ -459,9 +463,10 @@ async function practiseWords(page, size, { open, look, press }) {
     await drag(page, size, size.up ? [x, y + 60] : [x + 60, y], size.up ? [x, y - 60] : [x - 60, y])
     if ((await count()) !== '2 of 5') problems.push(`everyday: a swipe shows ${await count()}`)
   }
+  await open('/admin/zedphonics/everyday')
   await press('See all the words')
-  await look('everyday-all')
-  for (const at of EVERYDAY_GROUPS.keys()) { await begin(at, 'birds'); await look(`everyday-birds-${at + 1}`) }
+  for (let n = 1; n <= EVERYDAY_GROUPS.length / 5; n += 1) { await look(`everyday-all-${n}`); await press('More groups') }
+  for (const at of [0, ...widest]) { await begin(at, 'birds'); await look(`everyday-birds-${at + 1}`) }
 
   await begin(4, 'tap')
   await look('everyday-tap')
@@ -476,7 +481,7 @@ async function practiseWords(page, size, { open, look, press }) {
   // A good day: the last group again, with every word right and three stars each.
   await page.evaluate((words) => localStorage.setItem('zedexams:zedphonics:everyday:smoke', JSON.stringify({ stars: Object.fromEntries(words.map((w, i) => [w, i < words.length - 5 ? 3 : 2])), missed: [], words: words.slice(-5), days: 12, last: 'before' })), EVERYDAY_GROUPS.flat())
   await open('/admin/zedphonics/everyday?show=tap')
-  for (const [i, word] of EVERYDAY_GROUPS[4].entries()) { await bar(i + 1, 5); await press(word) }
+  for (const [i, word] of EVERYDAY_GROUPS.at(-1).entries()) { await bar(i + 1, 5); await press(word) }
   await page.waitForSelector('.zph-day-end', { timeout: 6000 })
   await look('everyday-end')
   await open('/admin/zedphonics')
@@ -603,7 +608,7 @@ async function lookAtTeacher(page, size, base) {
 }
 
 const PHOTOS = ['phone-upright', 'computer']
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough', 'rr', 'ch-chef', 'u-music', 'gu-penguin'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut, parrot, machine, music, penguin
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough', 'rr', 'ch-chef', 'u-music', 'gu-penguin', 'nch', 'ey-they', 'ti-ci', 'sion', 'c-soft', 'g-soft'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut, parrot, machine, music, penguin, branch, weight, patient, decision, and the rules of c and g
 
 /**
  * One share of a size's screens: 'screens', 'teacher', or half of the lessons

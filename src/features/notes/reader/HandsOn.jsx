@@ -69,7 +69,7 @@ function Sort({ block, onWord }) {
       {done ? null : (
         <>
           <div className="lhx-gs-num">{at + 1} OF {items.length}</div>
-          <div className="lhx-ho-item">{items[at].text}</div>
+          <div className="lhx-ho-item"><InlineText text={items[at].text} /></div>
           <div className="lhx-try-chips">
             {block.groups.map((g, k) => <button key={g} type="button" onClick={() => pick(k)}>{g}</button>)}
           </div>
@@ -79,7 +79,7 @@ function Sort({ block, onWord }) {
       {at > 0 && (
         <div className="lhx-ho-bins">
           {block.groups.map((g, k) => (
-            <div key={g} className="lhx-ho-bin"><b>{g}</b><ul>{items.slice(0, at).filter((it) => it.group === k).map((it) => <li key={it.text}>{it.text}</li>)}</ul></div>
+            <div key={g} className="lhx-ho-bin"><b>{g}</b><ul>{items.slice(0, at).filter((it) => it.group === k).map((it) => <li key={it.text}><InlineText text={it.text} /></li>)}</ul></div>
           ))}
         </div>
       )}

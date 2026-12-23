@@ -13,18 +13,21 @@
  * This is a mount-time modal, which App.jsx records as something the product
  * removed once (the "Your Premium has ended" interstitial). That one charged
  * a toll on every visit to people who had not paid; this one speaks only to
- * people who have, at most three times per plan period, and only when the
- * interruption budget allows it — never in the first seconds after the app
- * opens, never mid-quiz, mid-game or while the AI is writing, and never
- * inside another modal's cooldown. It waits and asks again rather than being
- * dropped, because the reminder is still owed once the learner is free.
+ * people who have (or who tried a free trial), and only when the interruption
+ * budget allows it — never in the first seconds after the app opens, never
+ * mid-quiz, mid-game or while the AI is writing, and never within an hour of
+ * another pop-up being closed. The longer upsell cooldowns do not apply: this
+ * keeps its own count (OWN_CADENCE_SURFACES in the budget). It waits and asks
+ * again rather than being dropped, because the reminder is still owed once the
+ * learner is free.
  *
  * Each step shows once on this device: "Renew now" and "Remind me later" both
  * mark it shown, and the next step (or the next plan period) shows afresh.
  *
  * After the end, a learner gets the 'ended' step ("Your subscription has
  * expired") once a day until they renew. The owner chose this pop-up on
- * 2026-12-21 in place of the two strips at the top of the screen.
+ * 2026-12-21 in place of the two strips at the top of the screen, and asked
+ * for the same on the teacher side on 2026-12-23.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -38,7 +41,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
-import { markShown, planEndingCopy, resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
+import { localDayKey, markShown, opensOn, planEndingCopy, resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
 import '../learnerPopupTheme.css'
 
 export const SURFACE = 'plan-ending'
@@ -52,13 +55,24 @@ export default function PlanEndingPopup() {
   const navigate = useNavigate()
   const panelRef = useRef(null)
 
-  const reminder = useMemo(() => resolvePlanEnding(userProfile), [userProfile])
+  // The phone app can stay open for days, so the day is read again whenever it
+  // comes back to the front; otherwise "once a day" would wait for a restart.
+  const [today, setToday] = useState(() => localDayKey())
+  useEffect(() => {
+    const refresh = () => setToday(localDayKey())
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `today` re-reads the clock
+  const reminder = useMemo(() => resolvePlanEnding(userProfile), [userProfile, today])
   const [open, setOpen] = useState(false)
   const [doneKey, setDoneKey] = useState(null)
 
   const eligible = Boolean(reminder) &&
     reminder.key !== doneKey &&
     !wasShown(reminder.key) &&
+    opensOn(reminder, pathname) &&
     !isReminderSuppressedPath(pathname)
 
   useEffect(() => {

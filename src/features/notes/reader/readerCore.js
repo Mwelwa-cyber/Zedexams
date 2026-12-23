@@ -282,7 +282,8 @@ export function fractionSpeech({ whole, num, den }) {
 
 /** Inline text with all marks stripped (for meta lines, aria labels). */
 export function plainInline(text) {
-  return tokenizeInline(text).map((tk) => tk.v).join('')
+  // A mark inside another mark (`**the [[ovary]]**`) is still a mark.
+  return tokenizeInline(text).map((tk) => tk.v).join('').replace(/\*\*|\[\[|\]\]/g, '')
 }
 
 /**

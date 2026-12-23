@@ -19,6 +19,8 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import NoteImage from '../components/NoteImage'
 import { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
 import { clipKey } from './noteReadings'
+import { plainInline } from './readerCore'
+import { InlineText } from './ReaderBlock'
 
 export default function TapExplore({ block }) {
   const items = Array.isArray(block?.items) ? block.items : []
@@ -67,7 +69,7 @@ export default function TapExplore({ block }) {
 
   return (
     <>
-      {block.prompt && <p className="lhx-note-p">{block.prompt}</p>}
+      {block.prompt && <p className="lhx-note-p"><InlineText text={block.prompt} /></p>}
       <ul className={big ? 'lhx-organ-grid lhx-organ-grid--big' : 'lhx-organ-grid'}>
         {items.map((item, i) => (
           <li key={item.key || item.name || i}>
@@ -80,7 +82,7 @@ export default function TapExplore({ block }) {
               <span className="lhx-organ-pic" aria-hidden="true">
                 {item.url ? <NoteImage src={item.url} alt="" loading="lazy" /> : <span>🔍</span>}
               </span>
-              <span className="lhx-organ-name">{item.name}</span>
+              <span className="lhx-organ-name"><InlineText text={item.name} /></span>
             </button>
           </li>
         ))}
@@ -93,16 +95,18 @@ export default function TapExplore({ block }) {
             className="lhx-organ-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={active.name}
+            aria-label={plainInline(active.name)}
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
             {active.url && (
-              <NoteImage className={big ? 'lhx-organ-hero lhx-organ-hero--big' : 'lhx-organ-hero'} src={active.url} alt={active.name} loading="lazy" />
+              <NoteImage className={big ? 'lhx-organ-hero lhx-organ-hero--big' : 'lhx-organ-hero'} src={active.url} alt={plainInline(active.name)} loading="lazy" />
             )}
-            <h3 className="lhx-organ-title">{active.name}</h3>
-            <p className="lhx-organ-role">{active.role}</p>
-            {active.parts && <p className="lhx-organ-parts">{active.parts}</p>}
+            <h3 className="lhx-organ-title"><InlineText text={active.name} /></h3>
+            {/* Bold words are written as **word** in the note. Print them through
+                InlineText so the learner sees bold, not the stars. */}
+            <p className="lhx-organ-role"><InlineText text={active.role} /></p>
+            {active.parts && <p className="lhx-organ-parts"><InlineText text={active.parts} /></p>}
             <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={close}>
               Got it
             </button>

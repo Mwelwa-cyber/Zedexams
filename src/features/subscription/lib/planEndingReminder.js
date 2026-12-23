@@ -26,9 +26,14 @@
  * "3 days of access left" ribbon that contradicted it). A Day pass gets it
  * too; a plan a guardian pays for does not (the child has no way to pay).
  *
- * A teacher's free trial (3 days) gets only the last two steps, "ends
- * tomorrow" and "ends today", worded as a trial with Teacher Pro and its
- * price to move on to. The owner asked for this day-before pop-up on
+ * A TEACHER gets the 'ended' step too (2026-12-23, owner): once a day after a
+ * Pro or Max plan ends until they renew, and once a day for the first
+ * TRIAL_ENDED_DAYS days after a free trial ends, then no more. It opens on the
+ * teacher home page only (opensOn), never over a document being written.
+ *
+ * Before its end, a teacher's free trial (3 days) gets only the last two
+ * steps, "ends tomorrow" and "ends today", worded as a trial with Teacher Pro
+ * and its price to move on to. The owner asked for this day-before pop-up on
  * 2026-12-14; it goes with the second trial email in
  * functions/teacherTrial/expiryReminder.js.
  */
@@ -37,6 +42,10 @@ import { normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPla
 
 export const STEP = Object.freeze({ D3: 'd3', D1: 'd1', D0: 'd0', ENDED: 'ended' })
 export const SHOWN_KEY = 'zedexams.planEndingPopup.shown'
+
+/** Days after a teacher's free trial ends in which the pop-up says so. */
+export const TRIAL_ENDED_DAYS = 7
+export const TEACHER_HOME = '/teacher'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
@@ -129,9 +138,10 @@ export function resolvePlanEnding(profile, opts = {}) {
   if (!expiry) return null
 
   const daysLeft = calendarDaysBetween(now, expiry)
-  // A learner whose plan has ended (a day or more ago): the 'ended' step,
-  // once a day. Teachers keep their own reminders.
-  const step = audience === 'learner' && daysLeft < 0 ? STEP.ENDED : stepFor(daysLeft)
+  // Ended a day or more ago: the 'ended' step, once a day. A free trial cost
+  // nothing, so its teacher hears it for a week and is then left alone.
+  if (trial && daysLeft < -TRIAL_ENDED_DAYS) return null
+  const step = daysLeft < 0 ? STEP.ENDED : stepFor(daysLeft)
   if (!step) return null
   // A Day pass is too short to warn about ahead; it is reminded once over.
   if (audience === 'learner' && profile.subscriptionPlan === 'day_pass' && step !== STEP.ENDED) return null
@@ -154,10 +164,20 @@ export function resolvePlanEnding(profile, opts = {}) {
     // One pop-up per step per plan end: a renewal moves the end, which makes
     // a new key, so the next period is reminded afresh.
     // 'ended' adds the day, so it comes back once a day until a renewal.
-    key: step === STEP.ENDED
-      ? `${audience}:${expiry.toISOString()}:${step}:${localDayKey(now)}`
-      : `${trial ? 'trial' : audience}:${expiry.toISOString()}:${step}`,
+    key: `${trial ? 'trial' : audience}:${expiry.toISOString()}:${step}` +
+      (step === STEP.ENDED ? `:${localDayKey(now)}` : ''),
   }
+}
+
+/**
+ * May this reminder open on this page? Only the teacher's daily 'ended' step is
+ * choosy: it waits for the teacher home page, so it never lands on a lesson
+ * plan or a register being filled in.
+ */
+export function opensOn(reminder, pathname) {
+  if (!reminder) return false
+  if (reminder.audience !== 'teacher' || reminder.step !== STEP.ENDED) return true
+  return String(pathname || '').replace(/\/+$/, '') === TEACHER_HOME
 }
 
 /** The words on the card, from the mock-up the owner approved. */
@@ -166,6 +186,17 @@ export function planEndingCopy(reminder, { native = false } = {}) {
   const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW, trial } = reminder
   const day = expiry.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const time = expiry.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  if (trial && step === STEP.ENDED) {
+    return {
+      heading: 'Your free trial has ended',
+      dateLine: `It ended on ${day}`,
+      body: 'Upgrade to Teacher Pro to keep making schemes of work, lesson plans and tests every month. Your saved work is safe.',
+      planName: 'Teacher Pro',
+      price: !native && priceZMW != null ? `K${priceZMW} a month` : null,
+      primary: 'Upgrade to Pro',
+      secondary: 'Not now',
+    }
+  }
   if (trial) {
     return {
       heading: step === STEP.D0
@@ -181,9 +212,11 @@ export function planEndingCopy(reminder, { native = false } = {}) {
   }
   if (step === STEP.ENDED) {
     return {
-      heading: 'Your subscription has expired',
+      heading: audience === 'teacher' ? `Your ${planWord} plan has ended` : 'Your subscription has expired',
       dateLine: `It ended on ${day}`,
-      body: 'Renew to get your full notes, quizzes, past papers and Listen back. What you have done so far is kept.',
+      body: audience === 'teacher'
+        ? 'Renew to keep making schemes of work, lesson plans and tests, and to download them. Your saved work is safe.'
+        : 'Renew to get your full notes, quizzes, past papers and Listen back. What you have done so far is kept.',
       planName: planName || `ZedExams ${planWord}`,
       price: !native && priceZMW != null ? `K${priceZMW}` : null,
       primary: 'Renew now',

@@ -743,8 +743,11 @@ story, then find each missing last word.
   strokes, in the order of their numbers (`lib/traceCore.js`): no free drawing,
   nothing moves by itself, and a finger put down anywhere else is shown where to
   start. Stroke order lives in `traceLetters.js`; d goes around, up and down.
-- **Sounds, never letter names.** `lib/recordings.js` is empty until the sounds
-  are recorded. A letter with no recording is silent and the screen says so;
+- **Sounds, never letter names.** `lib/recordings.js` maps a sound's slot to its
+  file in `public/sounds/zedphonics/`. The alphabet's sounds are in (2026-12, the
+  owner's pick clip by clip from two made voices; `hooray.mp3` is there for the
+  games, not played yet); r is the owner's own recording, and
+  every later sound is still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).
@@ -790,8 +793,9 @@ story, then find each missing last word.
   switch for looking around: take it out when Zedphonics opens to learners.
 - **Everyday words come back until they are known.** `lib/everydayCore.js`: five a
   day, last time's misses first; right first time earns a star, one a day, and
-  three stars is known. The groups, and the mark under each sound, are in
-  `lib/everydayWords.js`; group 1 (is they and she on) is the owner's.
+  three stars is known. The hundred words are in `lib/everydayWords.js`; group 1
+  (is they and she on) is the owner's. Only a word that can be sounded out has a
+  mark under each sound; one learnt by sight (they, said) has none.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.
@@ -1827,7 +1831,11 @@ profile is more personal data for one saved tap.
 
 Every lock, quota, chip and unlock sheet reads from here, and nothing else may
 decide gating. The mount-time "Your Premium has ended" interstitial is **gone**
-— deleted outright, not delayed or shrunk — and must not come back in any form.
+— deleted outright, not delayed or shrunk. The one exception is the owner's:
+`PlanEndingPopup` tells somebody whose plan ended, once a day (learners
+2026-12-21, teachers 2026-12-23; a teacher's ended free trial for 7 days). It
+keeps its own count (`OWN_CADENCE_SURFACES`), so the upsell cooldowns cannot hide
+it, and a teacher meets it only on `/teacher`. Nothing else may open on mount.
 
 Two rules override everything else in this area:
 
