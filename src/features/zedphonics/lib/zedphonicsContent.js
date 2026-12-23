@@ -812,7 +812,7 @@ const VOWEL_TEAMS = [
   { sound: 'u-put', slot: soundSlot('oo', 'short'), spellings: 'u:put', list: 'put pull push full', make: 'push' },
   { sound: 'ew-new', slot: soundSlot('u', 'long'), spellings: 'ew:new', list: 'new few stew', make: 'few' },
   { sound: 'ui-fruit', slot: soundSlot('oo'), spellings: 'ui:fruit ou:soup', list: 'suit soup fruit group', make: 'soup' },
-  { sound: 'ey-they', slot: soundSlot('a', 'long'), spellings: 'ey:they ea:great eigh:eight', list: 'they grey great break eight weight', make: 'great' },
+  { sound: 'ey-they', slot: soundSlot('a', 'long'), spellings: 'ey:they ea:great eigh:eight', list: 'they great break eight weight', make: 'great' },
 ]
 
 /**
