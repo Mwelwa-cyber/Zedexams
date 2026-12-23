@@ -3,7 +3,7 @@ import useTimers from '../hooks/useTimers'
 import useVoice from '../hooks/useVoice'
 import { ALL_LETTERS, YOUR_TURN, openLetter, openSound, slideHome, slideLetter, soundDone } from '../lib/alphabetCore'
 import { recordingFor } from '../lib/recordings'
-import { spotIn } from '../lib/stageFitCore'
+import { pathOf, spotIn } from '../lib/stageFitCore'
 import { ALPHABET, PICTURES, pictureUrl, soundLabel, soundSlot } from '../lib/zedphonicsContent'
 import { BackIcon, CloseIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
 import { NextButton, Note, SoftButton } from './LessonFrame'
@@ -106,7 +106,9 @@ export default function AlphabetRun({ onLeave }) {
       e.currentTarget.setPointerCapture?.(d.id)
       put({ ...live.current, held: true })
     }
-    slide(spotIn(e, e.currentTarget.querySelector('[data-line]').getBoundingClientRect(), up).x)
+    const line = e.currentTarget.querySelector('[data-line]').getBoundingClientRect()
+    // Once it is at the end, the rest of this slide is over.
+    for (const p of pathOf(e)) if (drag.current) slide(spotIn(p, line, up).x)
   }
   const lift = () => {
     drag.current = null
