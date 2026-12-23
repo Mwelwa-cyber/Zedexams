@@ -107,12 +107,27 @@ test("everything unclear is left alone", () => {
 
 test("a guardian who said yes after a no keeps the account", () => {
   const kid = warned("kid", NOW - DAY, NOW - 6 * DAY);
-  for (const consentStatus of ["granted", "pending", undefined]) {
-    // The rest of the decline is still there, as an old approval left it.
-    const user = {...kid, status: undefined, guardian: {consentStatus}};
-    assert.equal(user.suspendedReason, "guardian_declined");
-    assert.equal(core.declineAction({user, now: NOW}), "none");
+  // The rest of the decline is still there, as an old approval left it.
+  const user = {...kid, status: undefined, guardian: {consentStatus: "granted"}};
+  assert.equal(user.suspendedReason, "guardian_declined");
+  assert.equal(core.declineAction({user, now: NOW}), "none");
+});
+
+test("a decline an old new-request overwrote is asked about once, never deleted", async () => {
+  for (const consentStatus of ["pending", undefined]) {
+    const w = world([declined("kid", NOW - DAY, {status: undefined, guardian: {consentStatus}})]);
+    for (let day = 0; day < 10; day += 1) assert.equal((await w.run(NOW + day * DAY)).deleted, 0);
+    assert.deepEqual(w.log, ["alert:1"]);
+    assert.match(core.warningAlert([w.store.get("kid")], NOW).lines[1], /NOT deleted.*asked again/);
   }
+});
+
+test("an admin's change after the warning is told to the team, not dropped", async () => {
+  const w = world([declined("kid", NOW + 5 * DAY)]);
+  await w.run(NOW);
+  w.store.set("kid", {...w.store.get("kid"), status: "deleted", deletedAt: NOW + DAY});
+  for (let day = 2; day < 12; day += 1) assert.equal((await w.run(NOW + day * DAY)).deleted, 0);
+  assert.deepEqual(w.log, ["alert:1", "alert:1"]);
 });
 
 test("an account an admin changed after the decline is asked about, never deleted", async () => {

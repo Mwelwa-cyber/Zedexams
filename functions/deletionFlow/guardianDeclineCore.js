@@ -16,11 +16,11 @@
  *     first and deleted days later, never on the first run.
  *   - THE ACCOUNT IS READ AGAIN just before the purge. "Restore account" in
  *     /admin/users clears the decline.
- *   - Anything unclear is left alone. An approval given after a decline used to
- *     leave the decline's other fields behind, so `consentStatus` must still
- *     say denied. Restoring used to leave them too, so an account an admin
- *     suspended or soft-deleted AFTER the decline may have been restored in
- *     between: the team is asked, and it is never deleted from here.
+ *   - Anything unclear is asked about, never deleted. An approval given after a
+ *     decline used to leave the decline's other fields behind, so a granted
+ *     account is left alone. A new request used to overwrite the "denied", and
+ *     restoring used to leave the fields too, so an account an admin suspended
+ *     or soft-deleted AFTER the decline may have been restored in between.
  *
  * Every dependency is injected (see deletionSweepCore.js for why).
  */
@@ -45,21 +45,29 @@ function changedByAdminSince(user) {
   return !changedAt || !decidedAt || changedAt > decidedAt;
 }
 
+/** Why a person has to decide about this account, or null. */
+function needsDecision(user) {
+  if (user.guardian?.consentStatus !== "denied") return "the guardian was asked again after saying no";
+  if (changedByAdminSince(user)) return "an admin changed the account after the guardian said no";
+  return null;
+}
+
 /** @return {"none"|"wait"|"warn"|"delete"} what to do with this account now. */
 function declineAction({user, now}) {
   if (!user || user.role !== "learner") return "none";
   // `status: "active"` is written only by an admin restoring the account.
-  if (user.guardian?.consentStatus !== "denied" || !isGuardianSuspension(user)) return "none";
+  if (user.guardian?.consentStatus === "granted" || !isGuardianSuspension(user)) return "none";
   if (user.status === "active") return "none";
   const due = toMillis(user.scheduledDeletionAt);
   if (!due) return "none";
 
-  // The warning names the date it was for, so a second decline of a restored
-  // account is warned about again.
+  // A warning counts only for the date and the outcome it announced, so a second
+  // decline, or an admin's change after the warning, is told to the team again.
+  const ask = !!needsDecision(user);
   const warning = user.declineDeletionWarning;
-  const warnedAt = warning && warning.dueMs === due ? Number(warning.atMs) || 0 : 0;
+  const warnedAt = warning && warning.dueMs === due && !!warning.ask === ask ? Number(warning.atMs) || 0 : 0;
   if (!warnedAt) return now >= due - WARN_BEFORE_MS ? "warn" : "wait";
-  if (changedByAdminSince(user)) return "wait";
+  if (ask) return "wait";
   return now >= due && now - warnedAt >= MIN_NOTICE_MS ? "delete" : "wait";
 }
 
@@ -70,10 +78,8 @@ function warningAlert(users, now) {
     lines: [
       "To keep one, press Restore account on its page in /admin/users before its date. After that it cannot be undone.",
       ...users.map((u) => {
-        if (changedByAdminSince(u)) {
-          return `${u.id}: NOT deleted automatically, because an admin changed the account after the guardian ` +
-            "said no. Restore it, or delete it by hand.";
-        }
+        const reason = needsDecision(u);
+        if (reason) return `${u.id}: NOT deleted automatically, because ${reason}. Restore it, or delete it by hand.`;
         const due = Math.max(toMillis(u.scheduledDeletionAt), now + MIN_NOTICE_MS);
         const paid = toMillis(u.subscriptionExpiry);
         return `${u.id}: from ${new Date(due).toISOString().slice(0, 10)}` +
@@ -124,7 +130,9 @@ async function runGuardianDeclineSweep(deps = {}) {
       if (!sent?.delivered) throw new Error("the warning could not be delivered");
       for (const user of toWarn) {
         try {
-          await saveWarning(user.id, {dueMs: toMillis(user.scheduledDeletionAt), atMs: now});
+          await saveWarning(user.id, {
+            dueMs: toMillis(user.scheduledDeletionAt), atMs: now, ask: !!needsDecision(user),
+          });
           summary.warned += 1;
         } catch (err) {
           summary.errors.push({uid: user.id, step: "warn", message: err?.message});

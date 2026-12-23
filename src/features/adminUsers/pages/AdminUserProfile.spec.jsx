@@ -41,9 +41,9 @@ describe('AdminUserProfile status buttons', () => {
   // A decline from before `status` was written leaves the account with none.
   it.each(['suspended', undefined])('says when a declined account is deleted and offers Restore (status %s)', async (status) => {
     open(status, { suspended: true, scheduledDeletionAt: new Date('2027-01-22T08:00:00Z') })
-    expect(await screen.findByText(/It will be deleted after 22 Jan 2027/)).toBeInTheDocument()
+    expect(await screen.findByText(/It is due to be deleted after 22 Jan 2027/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Restore account' }))
     await waitFor(() => expect(h.setStatus).toHaveBeenCalledWith({ uid: 'u1', status: 'active', reason: '' }))
-    await waitFor(() => expect(screen.queryByText(/It will be deleted/)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(/due to be deleted/)).not.toBeInTheDocument())
   })
 })

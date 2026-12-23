@@ -174,8 +174,8 @@ export default function AdminUserProfile() {
             {profile.suspendedAt && (
               <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">Suspended</dt><dd className="font-bold theme-text">{fmt(profile.suspendedAt)} — {profile.suspendReason || '(no reason)'}</dd></div>
             )}
-            {profile.scheduledDeletionAt && (
-              <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">A guardian declined this account</dt><dd className="font-bold text-danger">It will be deleted after {fmt(profile.scheduledDeletionAt)}. Restore the account to keep it.</dd></div>
+            {profile.scheduledDeletionAt && profile.guardian?.consentStatus !== 'granted' && (
+              <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">A guardian declined this account</dt><dd className="font-bold text-danger">It is due to be deleted after {fmt(profile.scheduledDeletionAt)}. Restore the account to keep it.</dd></div>
             )}
           </dl>
         </Card>
