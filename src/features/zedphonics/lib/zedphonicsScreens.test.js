@@ -13,7 +13,7 @@ import { RUDE, WORD_GAME, askSound, built, glowing, nextBuild, placeTile, startB
 import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
-import { ALL_LETTERS, openLetter, openSound, slideHome, slideLetter, soundDone } from './alphabetCore.js'
+import { ALL_LETTERS, checkSound, openLetter, openSound, soundAfter, soundDone } from './alphabetCore.js'
 import { ALPHABET, PICTURES, STAGES, lessonFor, lessonSteps } from './zedphonicsContent.js'
 import { doorFit, wordToTry } from './doors.js'
 import { TRACE_LETTERS } from './traceLetters.js'
@@ -170,14 +170,12 @@ assert.ok(wordSize(['l', 'au', 'n', 'ch'], 282, 348) * (0.6 + 1.16 + 0.6 + 1.1) 
 
 // ── The alphabet ───────────────────────────────────────────────────────────
 let a = openLetter(0)
-a = slideLetter(a, 1)
-assert.equal(a.p, 0.35, 'a tap at the end only moves a little')
-a = slideLetter(slideLetter(a, 0.7), 0.97)
-assert.deepEqual([soundDone(a), a.p], [true, 1])
-assert.deepEqual([slideLetter(a, 0.3).p, soundDone(slideLetter(a, 0.3)), slideHome(a).p, soundDone(slideHome(a))], [0.3, true, 0, true], 'the arrow slides back, and the sound stays done')
-a = openSound(a, 1)
-assert.deepEqual([a.p, soundDone(a)], [0, false], 'the second sound starts afresh')
-assert.equal(openSound(a, 0).p, 1, 'the first stays done')
+assert.deepEqual([soundDone(a), soundAfter(a, 2), soundAfter(a, 1)], [false, 1, null])
+a = checkSound(checkSound(a))
+assert.deepEqual([soundDone(a), a.ok], [true, [0]])
+a = checkSound(openSound(a, 1))
+assert.deepEqual([soundDone(a), soundAfter(a, 2)], [true, null], 'the last sound has none after it')
+assert.deepEqual([soundDone(openSound(a, 0)), soundAfter(openSound(a, 0), 2)], [true, null], 'the first stays done, and going back to it does not run on')
 assert.equal(openLetter(99).i, ALL_LETTERS)
 assert.equal(openLetter(-1).i, 0)
 assert.equal(ALPHABET.length, ALL_LETTERS)
