@@ -115,7 +115,7 @@
 .zph.is-look .zph-page { isolation: isolate; }
 .zph .zph-scenery { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .zph .zph-scenery svg { display: block; width: 100%; height: auto; }
-.zph .zph-puff { position: absolute; width: 24%; opacity: .75; animation: zph-float 26s ease-in-out infinite alternate; }
+.zph .zph-fluff { position: absolute; width: 24%; opacity: .75; animation: zph-waft 26s ease-in-out infinite alternate; }
 .zph .is-cloud-1 { left: -5%; top: 27%; }
 .zph .is-cloud-2 { right: -4%; top: 22%; width: 17%; animation-duration: 34s; animation-direction: alternate-reverse; }
 .zph .is-cloud-3 { left: -8%; bottom: -7%; width: 40%; animation-duration: 42s; }
@@ -130,7 +130,7 @@
 .zph .zph-bunting.is-left { left: 0; }
 .zph .zph-bunting.is-right { right: 0; }
 .zph .zph-bunting.is-right svg { transform: scaleX(-1); }
-@keyframes zph-float { to { transform: translateX(9%); } }
+@keyframes zph-waft { to { transform: translateX(9%); } }
 @keyframes zph-twinkle { 50% { transform: scale(.6) rotate(20deg); opacity: .5; } }
 @keyframes zph-sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 
@@ -337,8 +337,8 @@
 /* ── The birds game ────────────────────────────────────────────────────── */
 /* --u is one pixel of the drawing: birdScale in lib/birdsCore.js sets it. */
 .zph .zph-sky { position: relative; display: block; overflow: hidden; border-radius: 28px; background: linear-gradient(180deg, #d9e9ff, #f0faf4); }
-.zph .zph-puff { position: absolute; left: 8%; top: 4%; width: calc(96 * var(--u)); height: auto; }
-.zph .zph-puff + .zph-puff { left: 62%; top: 36%; width: calc(110 * var(--u)); }
+.zph .zph-fluff { position: absolute; left: 8%; top: 4%; width: calc(96 * var(--u)); height: auto; }
+.zph .zph-fluff + .zph-fluff { left: 62%; top: 36%; width: calc(110 * var(--u)); }
 .zph .zph-flock { position: absolute; inset: 0; animation: zph-come 1.3s ease-out; }
 .zph .zph-flock.is-leaving { animation: zph-leave .95s ease-in forwards; }
 .zph .zph-lane { position: absolute; left: 0; top: calc(25% - 19 * var(--u)); width: 100%; pointer-events: none; animation: zph-cross 25s linear infinite; }
@@ -833,7 +833,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .zph .is-nudging, .zph .zph-trace-here { animation: none; }
-  .zph .zph-puff, .zph .zph-spark, .zph .zph-bunting, .zph .zph-robot img, .zph .zph-tale-page { animation: none; }
+  .zph .zph-fluff, .zph .zph-spark, .zph .zph-bunting, .zph .zph-robot img, .zph .zph-tale-page { animation: none; }
   /* The birds sit still in two rows, and leave without flying. */
   .zph .zph-flock, .zph .zph-lane, .zph .zph-bird, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
   .zph .zph-flock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; justify-items: center; row-gap: calc(44 * var(--u)); padding-top: calc(44 * var(--u)); }

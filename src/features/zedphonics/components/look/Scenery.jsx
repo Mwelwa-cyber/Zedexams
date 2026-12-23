@@ -17,7 +17,7 @@ const Bunting = () => (
 export default function Scenery({ look }) {
   return (
     <div className="zph-scenery" aria-hidden="true">
-      {[1, 2, 3, 4].map((n) => <span key={n} className={`zph-puff is-cloud-${n}`}><Cloud /></span>)}
+      {[1, 2, 3, 4].map((n) => <span key={n} className={`zph-fluff is-cloud-${n}`}><Cloud /></span>)}
       {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`zph-spark is-spark-${n}`}><Spark fill={look === 'sky' && n % 2 ? '#fff' : '#ffc94d'} /></span>)}
       {look === 'peach' && ['left', 'right'].map((side) => <span key={side} className={`zph-bunting is-${side}`}><Bunting /></span>)}
     </div>
