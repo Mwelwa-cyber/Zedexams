@@ -26,6 +26,7 @@ export const StarIcon = ({ size = 30, empty = false }) => (
     <path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z" fill={empty ? '#eef1ff' : '#ffc542'} stroke={empty ? '#b9c0ec' : '#2b2d51'} strokeWidth="1.6" strokeLinejoin="round" />
   </svg>
 )
+export const PlayIcon = () => <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>
 export const SpeakerIcon = (p) => (
   <Line width={2.2} {...p}>
     <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" />

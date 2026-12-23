@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { spotIn } from '../../lib/stageFitCore'
 import { freshTrace, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from '../../lib/traceCore'
 import { TRACE_LETTERS, writingLines } from '../../lib/traceLetters'
+import { Pencil } from '../doors/DoorScenes'
 import { useStage } from '../stageContext'
 
 const DOTS = ['#0e7a3e', '#0c62ab', '#a4450c']
@@ -10,9 +11,10 @@ const CHEVRON = 'M-5 -8L4 0L-5 8'
 /**
  * Step 2: trace the letter. The child drags the mark along the letter, from
  * number 1 on; it stays inside the letter whatever the finger does. A finger
- * put down anywhere else is shown where to start.
+ * put down anywhere else is shown where to start. `pencil` draws the mark as a
+ * pencil, for writing outside a lesson; `onDone` hears that a letter is finished.
  */
-export default function TraceStep({ letter, voice, onNote, children }) {
+export default function TraceStep({ letter, voice, onNote, onDone, pencil = false, children }) {
   const { up } = useStage()
   const shape = TRACE_LETTERS[letter]
   const strokes = useMemo(() => traceStrokes(shape), [shape])
@@ -25,6 +27,7 @@ export default function TraceStep({ letter, voice, onNote, children }) {
   const finger = useRef(null)
 
   const put = (next, note) => {
+    if (next.done && !live.current.done) onDone?.()
     live.current = next
     setTrace(next)
     setLost(Boolean(note))
@@ -117,8 +120,9 @@ export default function TraceStep({ letter, voice, onNote, children }) {
         {!trace.done && (
           <g data-mark transform={`translate(${spot.x} ${spot.y})`}>
             {!trace.on && <circle className={`zph-trace-here ${lost ? 'is-lost' : ''}`} r={mark + 6} fill="none" stroke="#ff5c39" strokeWidth="6" />}
-            {trace.begun && <circle r={mark} fill="#ff5c39" stroke="#fff" strokeWidth="4" />}
-            {trace.begun && <path d={CHEVRON} transform={`rotate(${spot.turn})`} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />}
+            {pencil && <Pencil scale={1.15} />}
+            {!pencil && trace.begun && <circle r={mark} fill="#ff5c39" stroke="#fff" strokeWidth="4" />}
+            {!pencil && trace.begun && <path d={CHEVRON} transform={`rotate(${spot.turn})`} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />}
           </g>
         )}
         {!trace.done && !trace.begun && strokes[trace.stroke].length > 60 && (

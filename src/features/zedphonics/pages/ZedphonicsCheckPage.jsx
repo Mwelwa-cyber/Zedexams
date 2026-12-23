@@ -5,7 +5,7 @@ import CheckRun from '../components/CheckRun'
 import Stage from '../components/Stage'
 import { startOf } from '../lib/class/classCore'
 import { passCheck } from '../lib/class/classStore'
-import { ZEDPHONICS_BASE, childIn, classPath, lessonPath, stagePath, toChild } from '../lib/paths'
+import { ZEDPHONICS_BASE, childIn, classPath, doorPath, lessonPath, stagePath, toChild } from '../lib/paths'
 import { markPassed } from '../lib/progressStore'
 import { STAGES } from '../lib/zedphonicsContent'
 
@@ -26,7 +26,7 @@ export default function ZedphonicsCheckPage() {
   return (
     <Stage rails look="sky" label={`Quick check, ${stage.name}`}>
       <CheckRun
-        key={stage.n} stage={stage.n} onPass={pass} onLeave={() => navigate(child ? classPath(child) : ZEDPHONICS_BASE)}
+        key={stage.n} stage={stage.n} onPass={pass} onLeave={() => navigate(child ? classPath(child) : doorPath('learn'))}
         leaveText={child ? 'Back to teacher' : undefined}
         onStage={(n, group) => navigate(child ? toChild(lessonPath(group ? STAGES[n - 1].groups[group - 1].sounds[0] : startOf(n).sound), child) : stagePath(n, group), { replace: true })}
       />
