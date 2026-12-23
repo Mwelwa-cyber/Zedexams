@@ -60,6 +60,8 @@ export const LIMITS = Object.freeze({
   tier3PerSession: 1,
   /** Quiet period after ANY dismissal, across all surfaces. */
   dismissalCooldownMs: 24 * MS_PER_HOUR,
+  /** The same quiet, for a surface that keeps its own cadence (see below). */
+  ownCadenceQuietMs: MS_PER_HOUR,
   /** Dismissals of one surface before it goes quiet for a week. */
   surfaceDismissalsBeforeLongCooldown: 3,
   surfaceCooldownMs: 7 * MS_PER_DAY,
@@ -71,6 +73,21 @@ export const LIMITS = Object.freeze({
   /** Guardian requests per learner. Mirrored server-side. */
   guardianRequestCooldownMs: 72 * MS_PER_HOUR,
 })
+
+/**
+ * Surfaces that keep their own count of how often they show, so the upsell
+ * cooldowns do not apply to them.
+ *
+ * 'plan-ending' (PlanEndingPopup) tells somebody that the plan they paid for is
+ * ending or has ended: once per step before the end, once a day after it. Under
+ * the ordinary caps, closing the three reminders BEFORE the end counted as
+ * "answered", so "Your subscription has expired" stayed hidden for the first
+ * week and then came once a week (2026-12-23).
+ *
+ * They still never open during a blocked activity, in the first seconds, for a
+ * new account, or within `ownCadenceQuietMs` of anything being closed.
+ */
+export const OWN_CADENCE_SURFACES = Object.freeze(['plan-ending'])
 
 /**
  * Contexts in which nothing may interrupt. These are activities, not routes:
@@ -133,6 +150,15 @@ export function decideCanShow(state = {}, request = {}, nowMs = Date.now()) {
     return { allowed: false, reason: SUPPRESSION.NEW_ACCOUNT_GRACE }
   }
 
+  const lastDismissedAt = ts(state.lastDismissedAt)
+
+  if (OWN_CADENCE_SURFACES.includes(surface)) {
+    if (lastDismissedAt != null && nowMs - lastDismissedAt < LIMITS.ownCadenceQuietMs) {
+      return { allowed: false, reason: SUPPRESSION.DISMISSAL_COOLDOWN }
+    }
+    return { allowed: true, reason: null }
+  }
+
   if (tier >= TIER.FULL_SCREEN && Number(state.tier3ShownThisSession || 0) >= LIMITS.tier3PerSession) {
     return { allowed: false, reason: SUPPRESSION.SESSION_CAP }
   }
@@ -145,7 +171,6 @@ export function decideCanShow(state = {}, request = {}, nowMs = Date.now()) {
     }
   }
 
-  const lastDismissedAt = ts(state.lastDismissedAt)
   if (lastDismissedAt != null && nowMs - lastDismissedAt < LIMITS.dismissalCooldownMs) {
     return { allowed: false, reason: SUPPRESSION.DISMISSAL_COOLDOWN }
   }

@@ -29,8 +29,17 @@ function MagicWord({ word, vowel }) {
   )
 }
 
-/** What magic e does, on one pair of words that stay side by side: cap, cape. */
-export default function RuleStep({ rule: { before, after }, vowel, voice }) {
+/** The word with the letter the rule is about, and the one after it that changes its sound. */
+const SoftWord = ({ word, letter }) => {
+  const at = word.indexOf(letter)
+  return <>{word.slice(0, at)}<b>{letter}</b><u>{word[at + 1]}</u>{word.slice(at + 2)}</>
+}
+
+/**
+ * A rule on one pair of words that stay side by side: magic e in cap and cape,
+ * or soft c in cat and city, where the letter after it changes its sound.
+ */
+export default function RuleStep({ rule: { before, after, letter, says, often }, vowel, voice }) {
   const [lit, setLit] = useState('')
   const { later, stop } = useTimers()
   const tap = (word) => {
@@ -53,9 +62,11 @@ export default function RuleStep({ rule: { before, after }, vowel, voice }) {
       <div className="zph-rule-words">
         {card(before, before)}
         <NextIcon size={34} />
-        {card(after, <MagicWord word={after} vowel={vowel} />)}
+        {card(after, letter ? <SoftWord word={after} letter={letter} /> : <MagicWord word={after} vowel={vowel} />)}
       </div>
-      <p>The <b className="zph-reading">e</b> at the end is quiet. It tells <b className="zph-reading">{vowel}</b> to say its long sound.</p>
+      {letter
+        ? <p><b className="zph-reading">{letter}</b> {often}says <b className="zph-reading">{says}</b> when <b className="zph-reading">e</b>, <b className="zph-reading">i</b> or <b className="zph-reading">y</b> comes next.{often && ' If the word sounds wrong, try both sounds.'}</p>
+        : <p>The <b className="zph-reading">e</b> at the end is quiet. It tells <b className="zph-reading">{vowel}</b> to say its long sound.</p>}
     </div>
   )
 }
