@@ -212,10 +212,10 @@ describe('a teacher whose plan or trial has ended (2026-12-23)', () => {
     expect(lastLocation.state).toEqual({ planId: 'pro_monthly' })
   })
 
-  it('never opens over a studio', () => {
+  it('never opens over a page being filled in', () => {
     settleBudget()
     mockProfile = teacher({ teacherPlanExpiresAt: ago(3) })
-    renderAt('/teacher/generate/lesson-plan')
+    renderAt('/teacher/register')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
