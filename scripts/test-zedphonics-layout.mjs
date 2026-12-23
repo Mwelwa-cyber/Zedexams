@@ -509,7 +509,7 @@ async function readStoriesThrough(page, size, { open, look, press, has }) {
     }
     await press('Finish')
   }
-  await look('stories-read')
+  await look('stories-read', DOOR)
   return problems
 }
 
