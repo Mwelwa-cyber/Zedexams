@@ -721,7 +721,7 @@ words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
 The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
 and 2: read each sentence, see the picture, then find each missing last word.
 
-- **Hidden.** Twelve routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Fourteen routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -763,6 +763,16 @@ and 2: read each sentence, see the picture, then find each missing last word.
   what to find, again every few seconds until it is found. The letters stand
   beside the button only where nothing can say them: a sound with no recording
   yet (never the device voice), or a word on a phone with no voice. A group opens with its stage.
+- **Two word games, played in short rounds** (`RoundPage.jsx`, `lib/roundCore.js`).
+  The picture game (`PictureGame.jsx`, `lib/pictureGame.js`): a word and three of
+  the owner's pictures, where only one can fit. The word stands on its sounds
+  (`WordMap.jsx`), and a touch lights one sound and plays its recording; the word
+  is said only once the picture is found, or after two misses. Build the word (`WordGame.jsx`,
+  `lib/wordGame.js`): a word is said, and its first, next and last sounds go into
+  boxes; then each tile lights up in turn, the word is said, then a cheer. Both
+  ask only words from lessons the child has done, nothing on them has to be read
+  to play, and a single sound is only ever a recording. Their buttons share one
+  thin strip along the top (`GameFrame.jsx`, `lib/stripFit.js`).
 - **A stage opens when the check of the one before it is passed**, and only then
   (`readAccess` in `progressStore.js`). A child may take a check at any time, and
   a harder one passes every stage before it. Each question is in

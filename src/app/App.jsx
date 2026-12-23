@@ -310,6 +310,8 @@ const UiAuditPage     = lazy(() => import('../features/uiAudit/pages/UiAuditPage
 const ZedphonicsHomePage     = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsHomePage })))
 const ZedphonicsAlphabetPage = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsAlphabetPage })))
 const ZedphonicsBirdsPage    = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsBirdsPage })))
+const ZedphonicsPicturesPage = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsPicturesPage })))
+const ZedphonicsWordsPage    = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsWordsPage })))
 const ZedphonicsCheckPage    = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsCheckPage })))
 const ZedphonicsEverydayPage = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsEverydayPage })))
 const ZedphonicsStoriesPage  = lazy(() => import('../features/zedphonics/pages/Zedphonics').then(m => ({ default: m.ZedphonicsStoriesPage })))
@@ -1198,6 +1200,8 @@ export default function App() {
           <Route path="/admin/zedphonics"               element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsHomePage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/alphabet"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsAlphabetPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/birds"         element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsBirdsPage /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/zedphonics/pictures"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsPicturesPage /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/zedphonics/words"         element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsWordsPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/check/:stage"  element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsCheckPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/everyday"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsEverydayPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/stories"       element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsStoriesPage /></AdminMfaGate></ProtectedRoute>} />

@@ -16,6 +16,8 @@
  *     dragging, whichever way the phone is held;
  *   • the word's picture stays away until it has been read;
  *   • a finger catches a flying bird, and a miss costs nothing;
+ *   • a letter dragged over the boxes goes into the next one, and a picture
+ *     that does not match costs nothing;
  *   • a swipe turns the everyday words, whichever way the phone is held.
  *
  * Why not the real route: /admin/zedphonics is behind ProtectedRoute and the
@@ -37,6 +39,8 @@ import puppeteer from 'puppeteer'
 import { spotAt, traceStrokes } from '../src/features/zedphonics/lib/traceCore.js'
 import { TRACE_LETTERS } from '../src/features/zedphonics/lib/traceLetters.js'
 import { BIRD_GROUPS } from '../src/features/zedphonics/lib/birds.js'
+import { PICTURE_GAME } from '../src/features/zedphonics/lib/pictureGame.js'
+import { WORD_GAME } from '../src/features/zedphonics/lib/wordGame.js'
 import { EVERYDAY_GROUPS } from '../src/features/zedphonics/lib/everydayWords.js'
 import { GUIDE_PARTS } from '../src/features/zedphonics/lib/teacher/guideParts.js'
 import { SOUND_CARDS } from '../src/features/zedphonics/lib/teacher/soundCards.js'
@@ -65,12 +69,14 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
     <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
     <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
+    <Route path="/admin/zedphonics/pictures" element={<ZedphonicsPicturesPage />} />
+    <Route path="/admin/zedphonics/words" element={<ZedphonicsWordsPage />} />
     <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
     <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
     <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
@@ -354,6 +360,75 @@ async function playBirds(page, size, { open, look, press }) {
     await page.waitForSelector('.zph-sky')
     await look('birds-next-group')
   }
+  return problems
+}
+
+/** The picture game and Build the word: a round of every group at every size, played as a child would, with a miss in it. */
+async function playWords(page, size, { open, look, press, has }) {
+  const problems = []
+  const bar = (n, of) => page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 8000 }, `Word ${n} of ${of}`)
+  const roomy = async (what) => {
+    const [wide, tall] = await page.evaluate(() => { const [game, all] = ['.zph-match, .zph-word-game', '.zph-page'].map((q) => document.querySelector(q)); return [game.offsetWidth / all.offsetWidth, game.offsetHeight / all.offsetHeight] })
+    if (wide < 0.94 || tall < 0.76) problems.push(`${what}: the game takes ${Math.round(wide * 100)}% of the width and ${Math.round(tall * 100)}% of the height`)
+  }
+  await open('/admin/zedphonics/pictures')
+  await look('pictures')
+  for (const { n, items } of PICTURE_GAME.groups) {
+    await open(`/admin/zedphonics/pictures?group=${n}`)
+    await look(`pictures-${n}`, 500)
+    await roomy(`pictures-${n}`)
+    // The rest of the round only where it can differ: the group with the longest words.
+    if (n !== 9) continue
+    const round = items.slice(0, 6)
+    for (const [at, { text, opts }] of round.entries()) {
+      await bar(at + 1, at > 1 ? 7 : 6)
+      const said = await page.evaluate(() => document.querySelector('.zph-map').dataset.word)
+      if (said !== text) problems.push(`pictures: ${said} where ${text} should be`)
+      const tap = (name) => page.evaluate((file) => [...document.querySelectorAll('.zph-match-pics button')].find((b) => b.querySelector('img').src.endsWith(`/${file}.webp`)).click(), name)
+      if (at === 0) {
+        // A finger along the lines under the word lights each sound in turn.
+        const [from, to] = await page.evaluate(() => { const all = [...document.querySelectorAll('.zph-map .zph-track')].map((el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }); return [all[0], all.at(-1)] })
+        await page.evaluate(() => { window.litParts = new Set(); const row = document.querySelector('.zph-map .zph-row'); new MutationObserver(() => { const b = row.querySelector('.is-lit'); if (b) window.litParts.add([...row.querySelectorAll('button')].indexOf(b)) }).observe(row, { subtree: true, attributes: true }) })
+        await drag(page, size, from, to)
+        const [lit, all] = await page.evaluate(() => [window.litParts.size, document.querySelectorAll('.zph-map button').length])
+        if (lit !== all) problems.push(`pictures: a finger along the word lights ${lit} of its ${all} sounds`)
+        await settle(600)
+      }
+      if (at === 1) {
+        await tap(opts[1])
+        await look('pictures-near', 600)
+        await tap(opts[2])
+        await settle(60)
+        if (!(await has('.zph-match-pics .is-lit'))) problems.push('pictures: two misses do not show the right one')
+        await look('pictures-shown', 600)
+      }
+      await tap(opts[0])
+      await settle(60)
+      if (!(await has('.zph-match-pics .is-right'))) problems.push(`pictures: the picture of ${text} is not right`)
+      if (at === 0) await look('pictures-right', 1000)
+    }
+  }
+  await open('/admin/zedphonics/words')
+  await look('words')
+  for (const group of WORD_GAME.groups) {
+    const { n } = group
+    await open(`/admin/zedphonics/words?group=${n}`)
+    await look(`words-${n}`)
+    await roomy(`words-${n}`)
+  }
+  // The last group: ship, its first letter dragged into the box, the others tapped.
+  const spot = (label) => page.evaluate((want) => { const r = document.querySelector(`[aria-label="${want}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, label)
+  await press('Letter p')
+  await look('words-near', 600)
+  await drag(page, size, await spot('Letter sh'), await spot('Box 1, empty'))
+  await page.waitForSelector('[aria-label="Box 1: sh"]', { timeout: 3000 }).catch(() => problems.push('words: a letter dragged over the box does not go in'))
+  await press('Letter i')
+  await look('words-two', 600)
+  await press('Letter p')
+  await look('words-sung', 700)
+  await page.waitForSelector('.zph-word-built .zph-pic', { timeout: 5000 }).catch(() => problems.push('words: no picture after the word was built'))
+  await look('words-built', 500)
+  await bar(2, 4)
   return problems
 }
 
@@ -669,6 +744,8 @@ async function run(size, part, browser, base) {
   }
 
   for (const p of await playBirds(page, size, { open, look, press })) problems.push(p)
+
+  for (const p of await playWords(page, size, { open, look, press, has })) problems.push(p)
 
   for (const p of await practiseWords(page, size, { open, look, press })) problems.push(p)
 
