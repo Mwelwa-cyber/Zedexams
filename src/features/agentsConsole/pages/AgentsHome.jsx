@@ -7,7 +7,7 @@ import {
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { AGENTS_BY_ID, DEPARTMENTS } from '../../../config/agents'
+import { AGENTS_BY_ID, DEPARTMENTS, isAgentPausable } from '../../../config/agents'
 import AgentJobsQueue from '../components/AgentJobsQueue'
 import AgentRunHistory from '../components/AgentRunHistory'
 import AgentsDashboard from '../components/AgentsDashboard'
@@ -190,7 +190,7 @@ function AgentCostMeter({ agentId }) {
   )
 }
 
-function AgentControlToggle({ agentId }) {
+export function AgentControlToggle({ agentId }) {
   const { currentUser } = useAuth()
   const [control, setControl] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -230,6 +230,9 @@ function AgentControlToggle({ agentId }) {
   if (loading) return null
 
   const paused = Boolean(control?.paused)
+  // No Pause for an agent that would not obey it. One already marked paused
+  // still gets Resume, so the mark can be cleared.
+  if (!paused && !isAgentPausable(agentId)) return null
   return (
     <section className={`rounded-2xl border p-4 ${
       paused ? 'border-yellow-200 bg-yellow-50' : 'theme-card theme-border'
@@ -241,8 +244,8 @@ function AgentControlToggle({ agentId }) {
           </p>
           <p className="text-xs theme-text-muted mt-0.5">
             {paused
-              ? 'The dispatcher refuses new work for this agent. Existing in-flight jobs continue.'
-              : 'The dispatcher will route new agentJobs to this agent normally.'}
+              ? 'This agent starts no new work until you press Resume. Work already running will finish.'
+              : 'This agent is working normally.'}
           </p>
           {control?.updatedAt && (
             <p className="text-[10px] theme-text-muted mt-1">

@@ -227,8 +227,12 @@ export default function useTeacherDashboardData() {
   // pure builders about feature flags) keeps the rule in one place and means
   // flipping the flag back on restores the nudge with it.
   // Filtered BEFORE the top-3 slice, or hiding one card would leave two.
-  const recommendationCards = recommendationCardsFrom(filterEntries(recommendations))
-  const checklistItems = filterEntries(checklistFromWeekPrep(weekPrep))
+  // Nothing is worked out from a list that failed to load: an unread library
+  // looks like an empty one, and would tell a teacher their planned week is
+  // not planned. The cards say so instead (libraryError).
+  const libraryError = gensError || papersError
+  const recommendationCards = libraryError ? [] : recommendationCardsFrom(filterEntries(recommendations))
+  const checklistItems = gensError ? [] : filterEntries(checklistFromWeekPrep(weekPrep))
 
   return {
     teacher,
@@ -246,8 +250,10 @@ export default function useTeacherDashboardData() {
     documents: documentsFromResources(resources, { limit: 5, now }),
     // Null when either fetch failed — showing a wrong zero is worse than hiding
     // the counts until retry succeeds.
-    savedCounts: (gensError || papersError) ? null : studioSavedCounts(librarySummary.byTool, assessments.length),
+    savedCounts: libraryError ? null : studioSavedCounts(librarySummary.byTool, assessments.length),
     checklist: checklistItems,
+    checklistError: gensError,
+    libraryError,
     feed: feedFromState({ resources, gensError, papersError, now }),
     launcherWarnings: launcherWarningsFromResources(resources),
     activity: activityFromResources(resources, { limit: 3, now }),

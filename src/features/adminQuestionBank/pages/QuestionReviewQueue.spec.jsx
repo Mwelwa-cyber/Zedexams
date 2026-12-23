@@ -14,15 +14,17 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'admin1' } }) }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
-vi.mock('../../../utils/questionBankService', () => ({ parseBankQuestion: () => null }))
+vi.mock('../../../utils/questionBankService', () => ({ parseBankQuestion: (row) => row.question || null }))
 
 const mockLoad = vi.fn()
 const mockCount = vi.fn()
+const mockEdit = vi.fn(async () => {})
+const mockApprove = vi.fn(async () => {})
 vi.mock('../lib/adminQuestionBankService', () => ({
   QUEUE_LIMIT: 2,
   loadReviewQueue: (...a) => mockLoad(...a),
   countReviewQueue: (...a) => mockCount(...a),
-  approveQuestion: vi.fn(), editAndApproveQuestion: vi.fn(), rejectQuestion: vi.fn(),
+  approveQuestion: (...a) => mockApprove(...a), editAndApproveQuestion: (...a) => mockEdit(...a), rejectQuestion: vi.fn(),
   archiveQuestion: vi.fn(), keepPrivateQuestion: vi.fn(), mergeWithExisting: vi.fn(),
 }))
 
@@ -61,5 +63,44 @@ describe('QuestionReviewQueue', () => {
     await userEvent.click(screen.getByRole('button', { name: /^No topic \(1\)/ }))
     expect(screen.getByText('Pattern question')).toBeInTheDocument()
     expect(screen.queryByText('Crop question')).not.toBeInTheDocument()
+  })
+
+  it('loads the next page once every loaded question is dealt with', async () => {
+    mockLoad.mockReset()
+    mockLoad
+      .mockResolvedValueOnce({ rows: [q1], error: null, cursor: 'a', done: false })
+      .mockResolvedValueOnce({ rows: [q3], error: null, cursor: 'c', done: true })
+    render(<QuestionReviewQueue />)
+    await userEvent.click(await screen.findByRole('button', { name: '✅ Approve' }))
+    expect(await screen.findByText('Uniform question')).toBeInTheDocument()
+    expect(screen.queryByText('All caught up!')).not.toBeInTheDocument()
+  })
+
+  it('never calls a failed read "all caught up"', async () => {
+    mockLoad.mockReset()
+    mockLoad
+      .mockResolvedValueOnce({ rows: [], error: 'offline', cursor: null, done: true })
+      .mockResolvedValueOnce({ rows: [q1], error: null, cursor: 'a', done: true })
+    render(<QuestionReviewQueue />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline')
+    expect(screen.queryByText('All caught up!')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Pattern question')).toBeInTheDocument()
+  })
+
+  it('sends only what was changed, and locks a field with maths in it', async () => {
+    const stem = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [
+      { type: 'text', text: 'Work out ' }, { type: 'mathFraction', attrs: { num: '1', den: '2' } },
+    ] }] })
+    mockLoad.mockReset()
+    mockLoad.mockResolvedValueOnce({
+      rows: [{ ...q1, question: { text: stem, explanation: 'Half.' } }], error: null, cursor: 'a', done: true,
+    })
+    render(<QuestionReviewQueue />)
+    await userEvent.click(await screen.findByRole('button', { name: /Edit & approve/ }))
+    expect(screen.getByLabelText('Question')).toHaveAttribute('readonly')
+    await userEvent.type(screen.getByLabelText(/Marking guide/), ' Yes.')
+    await userEvent.click(screen.getByRole('button', { name: /Save & approve/ }))
+    expect(mockEdit).toHaveBeenCalledWith('a', { marks: 1, explanation: 'Half. Yes.' }, 'admin1')
   })
 })

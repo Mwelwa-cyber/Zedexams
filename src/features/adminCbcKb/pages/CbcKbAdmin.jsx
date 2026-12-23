@@ -31,7 +31,7 @@ import {
 import {
   TEACHER_GRADES, TEACHER_SUBJECTS,
 } from '../../../utils/teacherTools'
-import { normalizeSubject } from '../../../config/curriculum.js'
+import { syllabusRowIdentities } from '../../../utils/syllabusOverrideMerge'
 
 // ── Visual constants (mirrors src/components/teacher/SyllabiLibrary.jsx) ──
 // Subject metadata — long syllabi names get a short label, icon and the
@@ -270,16 +270,16 @@ export default function CbcKbAdmin() {
     setQuery('')
   }
 
-  function openEditRow(studioSubject, sheet, row) {
+  // `target` names the row to the server (see `target` in SubjectDetail);
+  // `topic` is the topic the row sits under, which its own TOPIC cell may omit.
+  function openEditRow(studioSubject, sheet, row, { target, topic }) {
     const cells = row?.cells || {}
     setEditing({
       mode: 'update',
       studioSubject,
       sheet,
-      original: {
-        topic: String(cells.TOPIC || '').trim(),
-        subtopic: String(cells['SUB-TOPIC'] || cells.SUBTOPIC || '').trim(),
-      },
+      original: target,
+      topicAbove: String(cells.TOPIC || '').trim() ? '' : topic,
       cells: {
         TOPIC: cells.TOPIC || '',
         'SUB-TOPIC': cells['SUB-TOPIC'] || cells.SUBTOPIC || '',
@@ -334,8 +334,8 @@ export default function CbcKbAdmin() {
     }
   }
 
-  async function onRestoreRow({ studioSubject, sheet, topic, subtopic }) {
-    const res = await restoreSyllabusRow({ studioSubject, sheet, topic, subtopic })
+  async function onRestoreRow(payload) {
+    const res = await restoreSyllabusRow(payload)
     if (!res.ok) { flashToast(`Restore failed: ${res.error}`); return }
     flashToast('Override removed — base syllabus value restored.')
     await load()
@@ -1744,11 +1744,11 @@ function CustomTopicModal({ topic, onCancel, onSave }) {
   const editing = !!topic
   const [form, setForm] = useState(() => ({
     grade: topic?.grade || 'G10',
-    // 'biology' is not a CBC subject, so a topic missing a subject used to
-    // yield an unreachable quiz (no learner filter matches it). Default to a
-    // real CBC subject and normalize so it resolves to a valid learner label
-    // ('Integrated Science') end-to-end through subjectForLearnerCollection.
-    subject: normalizeSubject(topic?.subject || 'science'),
+    // The subject KEY, never a display label: the select below, the document
+    // id and every KB lookup use keys. Kept exactly as saved, so saving an
+    // edit never files the topic somewhere new. With none saved, start on a
+    // real CBC subject so the topic's quiz is reachable by learners.
+    subject: String(topic?.subject || 'integrated_science'),
     topic: topic?.topic || '',
     subtopics: arrFromTopic(topic, 'subtopics', subtopicName),
     specificOutcomes: arrFromTopic(topic, 'specificOutcomes'),
@@ -1803,6 +1803,11 @@ function CustomTopicModal({ topic, onCancel, onSave }) {
                 value={form.subject}
                 onChange={(e) => update('subject', e.target.value)}
               >
+                {/* A saved subject the list does not offer is shown as it is
+                    rather than as the first subject in the list. */}
+                {!TEACHER_SUBJECTS.some((s) => s.value === form.subject) && (
+                  <option value={form.subject}>{form.subject}</option>
+                )}
                 {TEACHER_SUBJECTS.filter((s) => s.value).map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
@@ -1942,6 +1947,7 @@ function SubjectDetail({
     if (!sheet) return { rows: [], shown: 0 }
     const out = []
     const q = rowFilter.trim().toLowerCase()
+    const identities = syllabusRowIdentities(sheet.rows)
     let lastTopic = ''
     let groupOddCounter = 0
     let shown = 0
@@ -1965,13 +1971,22 @@ function SubjectDetail({
         groupOddCounter = 0
       }
       groupOddCounter++
+      // The row as saved: its name in the base syllabus (not a renamed or
+      // filtered view of it) and the change it already carries, if any.
+      const identity = identities.get(row)
+      const target = {
+        topic: (row.__base || identity).topic,
+        subtopic: (row.__base || identity).subtopic,
+        occurrence: (row.__base || identity).occurrence,
+        overrideId: row.__override?.id || '',
+      }
       out.push({
         kind: 'data',
         key: `d-${idx++}`,
         cells,
         row,
-        topic: rawTopic || lastTopic,
-        subtopic: String(row.cells?.['SUB-TOPIC'] || row.cells?.SUBTOPIC || '').trim(),
+        topic: identity.topic,
+        target,
         odd: groupOddCounter % 2 === 0,
         firstInGroup: groupOddCounter === 1,
         override: row.__override || null,
@@ -2123,7 +2138,7 @@ function SubjectDetail({
                       <button
                         type="button"
                         className="ss-row-btn ss-row-edit"
-                        onClick={() => onEditRow(studioSubject, activeSheetName, row.row)}
+                        onClick={() => onEditRow(studioSubject, activeSheetName, row.row, row)}
                       >
                         edit
                       </button>
@@ -2134,8 +2149,7 @@ function SubjectDetail({
                           onClick={() => onRestoreRow({
                             studioSubject,
                             sheet: activeSheetName,
-                            topic: row.topic,
-                            subtopic: row.subtopic,
+                            ...row.target,
                           })}
                           title="Discard override and restore base value"
                         >
@@ -2148,8 +2162,7 @@ function SubjectDetail({
                         onClick={() => onDeleteRow({
                           studioSubject,
                           sheet: activeSheetName,
-                          topic: row.topic,
-                          subtopic: row.subtopic,
+                          ...row.target,
                         })}
                       >
                         delete
@@ -2219,8 +2232,7 @@ function EditRowModal({ editing, onCancel, onSave }) {
       mode: editing.mode,
       studioSubject: editing.studioSubject,
       sheet: editing.sheet,
-      topic: editing.original.topic,
-      subtopic: editing.original.subtopic,
+      ...editing.original,
       cells,
     })
     if (!ok) setSaving(false)
@@ -2245,7 +2257,9 @@ function EditRowModal({ editing, onCancel, onSave }) {
                 placeholder={
                   col === 'LEARNING ACTIVITIES' ?
                     'Use a new line per bullet. Lines starting with • are rendered as a list.' :
-                    ''
+                    (col === 'TOPIC' && editing.topicAbove ?
+                      `Leave blank to keep this row under “${editing.topicAbove}”.` :
+                      '')
                 }
               />
             </div>

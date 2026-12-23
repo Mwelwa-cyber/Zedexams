@@ -97,6 +97,8 @@ export default function TeacherDashboardLive() {
         savedCounts={data.savedCounts}
         launcherWarnings={data.launcherWarnings}
         checklist={data.checklist}
+        checklistError={data.checklistError}
+        libraryError={data.libraryError}
         feed={data.feed}
         activity={data.activity}
         loading={data.loading}

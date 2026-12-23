@@ -160,7 +160,15 @@ export default function ImportQuestionBankPanel() {
             {progress.promoted > 0 && <span>Published from earlier import: <b>{progress.promoted}</b></span>}
             <span>Skipped (already there): <b>{progress.skipped}</b></span>
             <span>Re-graded: <b>{progress.regraded}</b></span>
+            {progress.ungraded > 0 && <span>Grade not checked: <b>{progress.ungraded}</b></span>}
           </div>
+          {phase === 'done' && progress.ungraded > 0 && (
+            <p className="text-sm text-amber-800 font-bold">
+              The AI could not check the grade of {progress.ungraded} question{progress.ungraded === 1 ? '' : 's'}, so
+              {progress.ungraded === 1 ? ' it was' : ' they were'} filed under the grade of the quiz or paper. Run
+              &ldquo;Re-grade imported questions&rdquo; below to try again.
+            </p>
+          )}
           {phase === 'done' && (
             <p className="text-sm text-green-700 font-bold">
               Added {progress.imported + (progress.promoted || 0)} questions to the Master Bank. They’re now visible
@@ -197,7 +205,8 @@ export default function ImportQuestionBankPanel() {
             Past papers and exam papers mix grades — a Grade 7 paper pulls questions from Grades 4–7 — and the import
             filed them all under the paper’s grade. This re-checks every imported question (quizzes and exam papers):
             a clear syllabus match wins, otherwise the AI reads the question and re-files it under the grade it really
-            belongs to. Uses a little AI credit; safe to re-run.
+            belongs to. It sends 25 questions every ten seconds or so, so a large bank takes a while. Uses a little AI
+            credit; safe to re-run.
           </p>
         </div>
         <Button variant="primary" disabled={busy} onClick={onRegrade}>
@@ -209,6 +218,12 @@ export default function ImportQuestionBankPanel() {
           <p className="text-sm text-green-700 font-bold">
             ✓ Checked {regrade.found} imported question{regrade.found === 1 ? '' : 's'} — re-filed{' '}
             <b>{regrade.regraded}</b> under a corrected grade, {regrade.unchanged} were already right.
+          </p>
+        )}
+        {regrade?.ungraded > 0 && !regrading && (
+          <p className="text-sm text-amber-800 font-bold">
+            The AI could not check {regrade.ungraded} question{regrade.ungraded === 1 ? '' : 's'}. Their grades were
+            left as they are. Run this again later.
           </p>
         )}
       </div>

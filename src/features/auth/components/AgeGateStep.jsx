@@ -114,8 +114,10 @@ const VIEW = Object.freeze({
  *   happens in the flow, not here.
  * @param {string} [props.lockedDob]  A date this device already answered with,
  *   inside the retry window. Shown, pre-filled and read-only.
+ * @param {string} [props.lockedDobSource]  How that date was arrived at, so
+ *   confirming an estimate does not record it as a typed birthday.
  */
-export default function AgeGateStep({ onAnswer, lockedDob = null }) {
+export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSource = null }) {
   const initial = useMemo(() => splitIso(lockedDob), [lockedDob])
   const [day, setDay] = useState(initial.day)
   const [month, setMonth] = useState(initial.month)
@@ -194,7 +196,7 @@ export default function AgeGateStep({ onAnswer, lockedDob = null }) {
   const submitTyped = useCallback((event) => {
     event.preventDefault()
     if (locked) {
-      submitAnswer(lockedDob, DOB_SOURCE.TYPED, { skipCooldown: true })
+      submitAnswer(lockedDob, lockedDobSource || DOB_SOURCE.TYPED, { skipCooldown: true })
       return
     }
     if (verdict.status !== 'ok') {
@@ -205,7 +207,7 @@ export default function AgeGateStep({ onAnswer, lockedDob = null }) {
       return
     }
     submitAnswer(verdict.iso, DOB_SOURCE.TYPED)
-  }, [locked, lockedDob, verdict, submitAnswer])
+  }, [locked, lockedDob, lockedDobSource, verdict, submitAnswer])
 
   /** One numeric box: digits only, and the caret moves on when it is full. */
   function numberField({ id, label, value, setValue, max, next, ref, placeholder }) {

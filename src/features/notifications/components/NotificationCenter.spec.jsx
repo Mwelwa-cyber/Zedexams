@@ -165,6 +165,26 @@ describe('NotificationCenter', () => {
     expect(loadMore).toHaveBeenCalled()
   })
 
+  it('keeps the load-more button when a filter leaves nothing on the loaded pages', () => {
+    // The bell counts every unread item; the filter only sees loaded pages.
+    setCtx({ notifications: [makeNotif({ read: true })], hasMore: true })
+    renderCenter()
+    fireEvent.click(screen.getByLabelText('Unread'))
+    expect(screen.getByText('Nothing matches your filters')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Load older notifications'))
+    expect(loadMore).toHaveBeenCalled()
+  })
+
+  it('does not open the notification when Enter is pressed on its delete button', () => {
+    setCtx({ notifications: [makeNotif()] })
+    renderCenter()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Delete notification' }), { key: 'Enter' })
+    expect(markRead).not.toHaveBeenCalled()
+    expect(setOpen).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByText('New quiz assigned').closest('[role="button"]'), { key: 'Enter' })
+    expect(markRead).toHaveBeenCalledWith('n1')
+  })
+
   // The center's rows and settings button navigate imperatively (not <a href>),
   // so the shell's anchor-only capture listener can't see them — they consult
   // the module-scope gate directly, like the account menu does. Without this a

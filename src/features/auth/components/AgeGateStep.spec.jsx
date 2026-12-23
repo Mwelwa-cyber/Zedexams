@@ -301,6 +301,13 @@ describe('AgeGateStep — the locked first answer', () => {
   })
 })
 
+it('confirming a locked estimate keeps how it was arrived at', async () => {
+  setup({ lockedDob: '2014-12-31', lockedDobSource: 'grade' })
+  fireEvent.click(continueButton())
+  await waitFor(() =>
+    expect(onAnswer).toHaveBeenCalledWith({ dob: '2014-12-31', dobSource: 'grade' }))
+})
+
 describe('AgeGateStep — retry cooldown', () => {
   it('reports the attempt to the server', async () => {
     setup()

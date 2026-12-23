@@ -65,3 +65,17 @@ describe('password reset button in account settings', () => {
     expect(resetPassword).toHaveBeenCalledWith('learner@example.com')
   })
 })
+
+describe('names for screen readers', () => {
+  it('every switch, picker and text field can be found by its label', async () => {
+    const { unmount } = render(<MemoryRouter initialEntries={['/settings?section=notifications']}><ZedExamsSettings role="learner" /></MemoryRouter>)
+    expect(await screen.findByRole('switch', { name: 'Enable quiet hours' })).toBeInTheDocument()
+    for (const toggle of screen.getAllByRole('switch')) expect(toggle).toHaveAccessibleName()
+    unmount()
+
+    render(<MemoryRouter initialEntries={['/settings?section=profile']}><ZedExamsSettings role="learner" /></MemoryRouter>)
+    const fields = await screen.findAllByRole('textbox')
+    expect(fields.length).toBeGreaterThan(0)
+    for (const field of fields) expect(field).toHaveAccessibleName()
+  })
+})

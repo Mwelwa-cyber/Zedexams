@@ -21,9 +21,9 @@ const STAGES = [
  * Grade 1.
  */
 const LEARNING_AREAS = [
-  { emoji: '📖', title: 'Literacy & Language', body: 'Listening, speaking, early mark-making and pre-reading — in a familiar Zambian Language.', bg: '#e8f5ee', color: 'var(--success-fg)' },
-  { emoji: '🔢', title: 'Pre-Mathematics', body: 'Counting, sorting, comparing and early number sense through play.', bg: '#e8f0ff', color: 'var(--info-fg)' },
-  { emoji: '🌿', title: 'Integrated / Environmental Science', body: 'Exploring the natural world — plants, animals, weather and everyday materials.', bg: '#e8fff0', color: 'var(--success-fg)' },
+  { emoji: '📖', title: 'Literacy & Language', body: 'Listening, speaking, early mark-making and pre-reading — in a familiar Zambian Language.', bg: 'var(--success-bg)', color: 'var(--success-fg)' },
+  { emoji: '🔢', title: 'Pre-Mathematics', body: 'Counting, sorting, comparing and early number sense through play.', bg: 'var(--info-bg)', color: 'var(--info-fg)' },
+  { emoji: '🌿', title: 'Integrated / Environmental Science', body: 'Exploring the natural world — plants, animals, weather and everyday materials.', bg: 'var(--success-bg)', color: 'var(--success-fg)' },
   { emoji: '🌍', title: 'Social Studies', body: 'The family, the community and getting along with others.', bg: '#fff3e8', color: '#8c4a00' },
   { emoji: '🎨', title: 'Expressive Arts', body: 'Art, music, movement, drama and creative play.', bg: '#fdf0ff', color: '#6b0080' },
 ]

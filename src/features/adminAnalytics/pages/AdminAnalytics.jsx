@@ -202,12 +202,15 @@ export default function AdminAnalytics() {
         <h3 className="font-black theme-text mb-3">Quiz results · last {RECENT_DAYS} days</h3>
         <div className="flex items-end gap-1.5 h-32">
           {trend.map(t => (
-            <div key={t.day} className="flex-1 flex flex-col items-center gap-1">
-              <div
-                className="w-full theme-accent-fill rounded-t"
-                style={{ height: `${(t.count / maxTrend) * 100}%`, minHeight: 2 }}
-                title={`${t.day}: ${t.count}`}
-              />
+            <div key={t.day} className="h-full flex-1 flex flex-col items-center gap-1">
+              {/* The track has a definite height, so the bar's % resolves. */}
+              <div className="w-full flex-1 min-h-0 flex items-end">
+                <div
+                  className="w-full theme-accent-fill rounded-t"
+                  style={{ height: `${(t.count / maxTrend) * 100}%`, minHeight: 2 }}
+                  title={`${t.day}: ${t.count}`}
+                />
+              </div>
               <span className="text-[9px] theme-text-muted">{t.day}</span>
             </div>
           ))}

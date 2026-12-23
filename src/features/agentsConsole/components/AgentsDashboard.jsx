@@ -1,10 +1,11 @@
 /**
  * AgentsDashboard — dark-themed control panel for /admin/agents.
  *
- * Single Firestore subscription on the most recent 200 agentJobs powers
- * 6 of the 7 widgets (stats row, pipeline flow, activity feed, agents
- * table, workload donut, recent published grid). The scheduled-jobs
- * panel is fully static (cron declarations live in functions/index.js).
+ * One Firestore subscription on the most recent 200 agentJobs powers the
+ * live widgets (stats row, pipeline flow, activity feed, recent grid).
+ * That list only reaches back about three days, so anything about a
+ * week or an agent's LAST run (agents table, workload, scheduled jobs,
+ * the banner's 7-day total) comes from useAgentRuns, asked per agent.
  *
  * Dark theme is scoped to this component via explicit Tailwind slate
  * utilities — the rest of the admin chrome stays light.
@@ -20,6 +21,7 @@ import { AGENTS, AGENTS_BY_ID } from '../../../config/agents'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import PlatformHealthPanel from './PlatformHealthPanel'
 import DawnBriefingPanel from './DawnBriefingPanel'
+import { useAgentRuns } from '../hooks/useAgentRuns'
 
 const JOBS_WINDOW = 200
 
@@ -120,7 +122,7 @@ const SEVEN_DAYS_MS = 7 * 24 * 3600 * 1000
 // already on the page — no extra backend call. The deeper signals (Anthropic
 // reachability, paused agents, missing agentControl docs) live in the
 // PlatformHealthPanel directly below this banner.
-function computeVerdict(jobs) {
+function computeVerdict(jobs, total7d) {
   if (!jobs.length) {
     return {
       level: 'idle',
@@ -161,10 +163,13 @@ function computeVerdict(jobs) {
     }
   }
 
+  // The live list is cut at JOBS_WINDOW; without the real total, say "or more".
+  const total = total7d ?? recent.length
+  const more = total7d == null && recent.length >= JOBS_WINDOW ? ' or more' : ''
   return {
     level: 'healthy',
     label: 'Healthy',
-    message: `Pipeline healthy — ${recent.length} job${recent.length === 1 ? '' : 's'} in the last 7 days, last run ${fmtRel(last.createdAt)}.`,
+    message: `Pipeline healthy — ${total}${more} job${total === 1 ? '' : 's'} in the last 7 days, last run ${fmtRel(last.createdAt)}.`,
   }
 }
 
@@ -364,8 +369,9 @@ function ActivityFeed({ jobs }) {
   )
 }
 
-function AgentsTable({ jobs }) {
-  // Per-agent aggregates over the window.
+function AgentsTable({ jobs, runs }) {
+  // Success is over the live list; the job count and last run are the agent's
+  // own (see useAgentRuns), because a weekly agent is rarely in that list.
   const stats = useMemo(() => {
     const out = {}
     jobs.forEach(j => {
@@ -377,8 +383,15 @@ function AgentsTable({ jobs }) {
       const at = j.createdAt?.toDate?.() || (j.createdAt ? new Date(j.createdAt) : null)
       if (at && (!out[id].last || at > out[id].last)) out[id].last = at
     })
+    AGENTS.forEach(({ id }) => {
+      const s = out[id] || (out[id] = { total: 0, done: 0, failed: 0, last: null })
+      s.total = runs.counts7d[id] ?? null
+      const ownLast = tsMs(runs.latest[id]?.[0]?.createdAt)
+      if (ownLast && (!s.last || ownLast > s.last.getTime())) s.last = new Date(ownLast)
+      s.unknown = !s.last && !runs.latest[id]
+    })
     return out
-  }, [jobs])
+  }, [jobs, runs])
 
   return (
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
@@ -391,7 +404,7 @@ function AgentsTable({ jobs }) {
           horizontal-scroll table. */}
       <ul className="space-y-2 md:hidden">
         {AGENTS.map(a => {
-          const s = stats[a.id] || { total: 0, done: 0, failed: 0, last: null }
+          const s = stats[a.id]
           const successDenom = s.done + s.failed
           const successPct = successDenom > 0 ? Math.round((s.done / successDenom) * 100) : null
           const dot = AGENT_DOT[a.id] || '#94a3b8'
@@ -410,8 +423,8 @@ function AgentsTable({ jobs }) {
                   </p>
                   <p className="truncate text-[10px] text-slate-500">
                     {a.department === 'qaEng' ? 'QA / Eng' : 'Content'} ·
-                    {' '}{s.total} jobs ·
-                    {' '}{s.last ? fmtRel(s.last) : 'no runs'}
+                    {' '}{s.total ?? '—'} jobs (7d) ·
+                    {' '}{s.last ? fmtRel(s.last) : s.unknown ? '…' : 'no runs'}
                   </p>
                 </div>
                 {successPct != null && (
@@ -436,14 +449,14 @@ function AgentsTable({ jobs }) {
             <tr className="text-left text-[10px] uppercase tracking-wider text-slate-400">
               <th className="pb-2 pr-3 font-black">Agent</th>
               <th className="pb-2 pr-3 font-black">Dept</th>
-              <th className="pb-2 pr-3 font-black text-right">Jobs</th>
+              <th className="pb-2 pr-3 font-black text-right">Jobs (7d)</th>
               <th className="pb-2 pr-3 font-black text-right">Success</th>
               <th className="pb-2 pr-3 font-black">Last run</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-700/50">
             {AGENTS.map(a => {
-              const s = stats[a.id] || { total: 0, done: 0, failed: 0, last: null }
+              const s = stats[a.id]
               const successDenom = s.done + s.failed
               const successPct = successDenom > 0 ? Math.round((s.done / successDenom) * 100) : null
               const dot = AGENT_DOT[a.id] || '#94a3b8'
@@ -459,7 +472,7 @@ function AgentsTable({ jobs }) {
                     </Link>
                   </td>
                   <td className="py-2 pr-3 text-slate-400">{a.department === 'qaEng' ? 'QA / Eng' : 'Content'}</td>
-                  <td className="py-2 pr-3 text-right font-bold">{s.total}</td>
+                  <td className="py-2 pr-3 text-right font-bold">{s.total ?? '—'}</td>
                   <td className="py-2 pr-3 text-right font-bold">
                     {successPct == null ? <span className="text-slate-500">—</span> :
                       <span className={successPct >= 80 ? 'text-emerald-300' : successPct >= 50 ? 'text-yellow-300' : 'text-rose-300'}>{successPct}%</span>}
@@ -475,18 +488,16 @@ function AgentsTable({ jobs }) {
   )
 }
 
-function WorkloadDonut({ jobs }) {
-  // Distribution over the last 7 days, by agentId.
-  const data = useMemo(() => {
-    const cutoff = Date.now() - 7 * 24 * 3600 * 1000
-    const counts = {}
-    jobs.forEach(j => {
-      const at = j.createdAt?.toDate?.()?.getTime() || 0
-      if (at >= cutoff) counts[j.agentId] = (counts[j.agentId] || 0) + 1
-    })
-    const total = Object.values(counts).reduce((s, v) => s + v, 0)
-    return { counts, total }
-  }, [jobs])
+// Null until every agent has been counted: a part sum would read as the total.
+function sum7d(runs) {
+  const counts = AGENTS.map(({ id }) => runs.counts7d[id])
+  return counts.some(n => n == null) ? null : counts.reduce((s, n) => s + n, 0)
+}
+
+function WorkloadDonut({ runs }) {
+  // Each agent's own count over the last 7 days.
+  const total7d = sum7d(runs)
+  const data = { counts: runs.counts7d, total: total7d ?? 0 }
 
   // Build the SVG donut: cumulative arc segments per agent.
   const segments = []
@@ -523,7 +534,9 @@ function WorkloadDonut({ jobs }) {
         <span className="text-[10px] uppercase tracking-wider text-slate-400">7d</span>
       </header>
       {data.total === 0 ? (
-        <p className="text-xs text-slate-400">No jobs in the last 7 days.</p>
+        <p className="text-xs text-slate-400">
+          {!runs.ready ? 'Counting…' : total7d == null ? 'Could not count the jobs.' : 'No jobs in the last 7 days.'}
+        </p>
       ) : (
         <div className="flex items-center gap-4">
           <svg viewBox="0 0 100 100" className="h-28 w-28 flex-shrink-0">
@@ -557,21 +570,22 @@ function WorkloadDonut({ jobs }) {
   )
 }
 
-function ScheduledJobs({ jobs }) {
+export function ScheduledJobs({ jobs, runs }) {
   // Each cron writes its run into agentJobs (createdBy: "system", with a
   // matching input.runType — see functions/agents/cron.js). Surface the most
   // recent matching run per schedule so an admin can see the autonomous
   // agents are actually firing, not just that the cron is declared.
   const lastRuns = useMemo(() => {
     const out = {}
-    jobs.forEach(j => {
+    const own = SCHEDULED_JOBS.flatMap(s => runs.latest[s.agent] || [])
+    ;[...jobs, ...own].forEach(j => {
       const rt = j.input?.runType
       if (!rt) return
       const prev = out[rt]
       if (!prev || tsMs(j.createdAt) > tsMs(prev.createdAt)) out[rt] = j
     })
     return out
-  }, [jobs])
+  }, [jobs, runs])
 
   return (
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
@@ -602,7 +616,9 @@ function ScheduledJobs({ jobs }) {
                     <p className="mt-0.5 text-[10px] text-slate-500">{fmtRel(last.createdAt)}</p>
                   </Link>
                 ) : (
-                  <span className="text-[10px] text-slate-500">No run yet</span>
+                  <span className="text-[10px] text-slate-500">
+                    {!runs.ready ? 'Checking…' : runs.latest[s.agent] ? 'No run yet' : 'Could not check'}
+                  </span>
                 )}
               </div>
             </li>
@@ -671,7 +687,8 @@ export default function AgentsDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const verdict = useMemo(() => computeVerdict(jobs), [jobs])
+  const runs = useAgentRuns()
+  const verdict = useMemo(() => computeVerdict(jobs, sum7d(runs)), [jobs, runs])
   const verdictBadge = VERDICT_STYLE[verdict.level] || VERDICT_STYLE.healthy
 
   useEffect(() => {
@@ -754,10 +771,10 @@ export default function AgentsDashboard() {
 
           {/* Agents table + workload + scheduled */}
           <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2"><AgentsTable jobs={jobs} /></div>
+            <div className="lg:col-span-2"><AgentsTable jobs={jobs} runs={runs} /></div>
             <div className="space-y-4">
-              <WorkloadDonut jobs={jobs} />
-              <ScheduledJobs jobs={jobs} />
+              <WorkloadDonut runs={runs} />
+              <ScheduledJobs jobs={jobs} runs={runs} />
             </div>
           </div>
 

@@ -69,3 +69,68 @@ export function recommendationLabel(row) {
   if (rec === 'reject') return 'Qix suggests rejecting'
   return 'Qix wants a person to check'
 }
+
+/* ---------------- editing a stored field in a plain text box --------------- */
+
+function parseDoc(value) {
+  if (value && typeof value === 'object') return value.type === 'doc' ? value : null
+  if (typeof value !== 'string' || !value.trim().startsWith('{')) return null
+  try {
+    const parsed = JSON.parse(value)
+    return parsed?.type === 'doc' ? parsed : null
+  } catch { return null }
+}
+
+/** Only paragraphs of unformatted text: nothing a plain text box would drop. */
+function docIsPlain(node) {
+  if (!node || typeof node !== 'object') return false
+  if (node.type === 'text') return !node.marks?.length
+  if (node.type === 'hardBreak' || node.type === 'hard_break') return true
+  if (node.type !== 'doc' && node.type !== 'paragraph') return false
+  const align = node.attrs?.textAlign
+  if (align && align !== 'left') return false
+  return (node.content || []).every(docIsPlain)
+}
+
+const TAG = /<\/?[a-z][^>]*>/i
+const PLAIN_TAG = /<(?:\/p|p|br\s*\/?)>/gi
+
+/**
+ * Can this stored value be edited as plain text without losing anything?
+ *
+ * The bank keeps the editor's own shapes (a Tiptap document or HTML). Reading
+ * one into a text box flattens fractions, tables, lists, bold and pictures, and
+ * saving the box back stored the flattened copy. Those are not editable here.
+ * `toPlain` is the reader the box is filled with.
+ */
+export function canEditAsPlainText(value, toPlain) {
+  if (value == null || value === '') return true
+  const doc = parseDoc(value)
+  if (doc) return docIsPlain(doc)
+  if (typeof value !== 'string') return false
+  if (TAG.test(value)) return !TAG.test(value.replace(PLAIN_TAG, ''))
+  // Unmarked text: safe only if the reader hands back the same words (it turns
+  // LaTeX, for one, into something else).
+  const words = (s) => String(s).replace(/\s+/g, ' ').trim()
+  return words(toPlain(value)) === words(value)
+}
+
+const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** `text` in the shape `original` was stored in, so line breaks survive the edit. */
+export function plainTextInShapeOf(original, text) {
+  const lines = String(text ?? '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
+  if (parseDoc(original)) {
+    const doc = {
+      type: 'doc',
+      content: (lines.length ? lines : ['']).map((l) => (l
+        ? { type: 'paragraph', content: [{ type: 'text', text: l }] }
+        : { type: 'paragraph' })),
+    }
+    return typeof original === 'string' ? JSON.stringify(doc) : doc
+  }
+  if (typeof original === 'string' && TAG.test(original)) {
+    return lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')
+  }
+  return String(text ?? '')
+}

@@ -87,7 +87,8 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
   const [showLive, setShowLive] = useState(false)
   const status = reportStatus(group.reports[0])
   const editHref = editHrefFor(group.questionPath)
-  const inGame = parseQuestionPath(group.questionPath)?.kind === 'game'
+  const pathKind = parseQuestionPath(group.questionPath)?.kind
+  const inGame = pathKind === 'game'
   const options = group.optionsText ? group.optionsText.split('\n') : []
   const ids = group.reports.map((r) => r.id)
 
@@ -163,11 +164,12 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
       )}
 
       <div className="flex flex-wrap gap-2 pt-1">
-        {editHref ? (
+        {editHref && (
           <Link to={editHref} className="text-sm font-bold px-3 py-1.5 rounded-xl border theme-border theme-text hover:theme-bg-subtle">
             Edit question
           </Link>
-        ) : (
+        )}
+        {pathKind === 'bank' && (
           <span className="text-xs text-gray-500 self-center">Question bank item: fix it in the question bank.</span>
         )}
         {status === 'open' ? (

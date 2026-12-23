@@ -15,7 +15,7 @@ const TABS = [
 
 /**
  * Learning areas by band (Chapter 4). Lower Primary offers five core learning
- * areas; Upper Primary offers seven. Content is faithful to the 2013 framework
+ * areas; Upper Primary offers eight. Content is faithful to the 2013 framework
  * — the framework does not publish per-grade topic tables, so this page shows
  * band-level learning areas + the official time allocations (Tables 4 & 5).
  */
@@ -303,6 +303,11 @@ function TimetableTable({ title, headers, rows, totalRow }) {
   )
 }
 
+// Counted from the cards below, so the sentence cannot disagree with them.
+const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const upperPrimaryTotal = SUBJECTS.filter((s) => s.tags.includes('up')).length
+const UPPER_PRIMARY_COUNT = COUNT_WORDS[upperPrimaryTotal] || String(upperPrimaryTotal)
+
 export default function Primary2013Curriculum() {
   const [activeTab, setActiveTab] = useState('all')
   const [query, setQuery] = useState('')
@@ -354,7 +359,7 @@ export default function Primary2013Curriculum() {
           <h1 className="text-2xl font-black leading-tight sm:text-3xl">Zambia Primary Curriculum (2013)</h1>
           <p className="mt-2 max-w-2xl text-sm sm:text-base" style={{ color: 'rgba(255,255,255,0.88)' }}>
             Lower Primary (Grades 1–4) offers five core learning areas; Upper Primary (Grades 5–7)
-            offers seven. Search the learning areas or jump to the official timetables.
+            offers {UPPER_PRIMARY_COUNT}. Search the learning areas or jump to the official timetables.
           </p>
 
           {/* Search */}

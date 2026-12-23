@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
-  collection, query, orderBy, limit, onSnapshot,
+  collection, query, where, orderBy, limit, onSnapshot, getCountFromServer,
   doc, setDoc, serverTimestamp,
 } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
@@ -43,6 +43,9 @@ const manageEmailDrafts = httpsCallable(functions, 'manageEmailDrafts', { timeou
 
 const MAX_BULK = 25
 
+// How many emails one tab shows before "Show more".
+const PAGE_SIZE = 200
+
 const STATUS_META = {
   pending:  { label: 'Waiting for you', cls: 'bg-yellow-100 text-yellow-800' },
   sending:  { label: 'Sending',         cls: 'bg-blue-100 text-blue-700' },
@@ -54,7 +57,7 @@ const STATUS_META = {
 }
 
 const FILTERS = [
-  ['pending', 'Waiting'], ['partial', 'Partly sent'], ['sent', 'Sent'], ['failed', 'Failed'],
+  ['pending', 'Waiting'], ['partial', 'Partly sent'], ['sending', 'Sending'], ['sent', 'Sent'], ['failed', 'Failed'],
   ['skipped', 'Not sent'], ['rejected', 'Rejected'], ['all', 'All'],
 ]
 
@@ -105,16 +108,29 @@ function fmt(ts) {
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
+// A send that has been "sending" this long crashed. Mirrors STALE_SENDING_MS
+// in functions/emailAgent/emailAgentCore.js, which decides.
+const STUCK_SENDING_MS = 10 * 60 * 1000
+
+function isStuckSending(draft) {
+  if (draft.status !== 'sending' || !draft.approvedAt?.toDate) return false
+  return Date.now() - draft.approvedAt.toDate().getTime() > STUCK_SENDING_MS
+}
+
 function errMessage(e) {
   return (e && (e.message || String(e))) || 'Something went wrong.'
 }
 
 export default function EmailDraftsPage() {
   const { currentUser } = useAuth()
-  const [drafts, setDrafts] = useState([])
-  const [loading, setLoading] = useState(true)
+  // `drafts` belongs to one tab, `tab`; until the tab on screen has its own
+  // answer the page is loading, never "Nothing here".
+  const [{ tab, drafts, failed }, setLoaded] = useState({ tab: null, drafts: [] })
   const [control, setControl] = useState(null)
-  const [filter, setFilter] = useState('pending')
+  const [rosterPaused, setRosterPaused] = useState(false)
+  const [filter, setFilterState] = useState('pending')
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  const [serverCounts, setServerCounts] = useState({})
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(null)
   const [toast, setToast] = useState(null)
@@ -124,14 +140,46 @@ export default function EmailDraftsPage() {
 
   const show = useCallback((msg) => { setToast(msg); setTimeout(() => setToast(null), 4000) }, [])
 
+  const setFilter = useCallback((next) => { setFilterState(next); setPageSize(PAGE_SIZE) }, [])
+
+  // Each tab reads its OWN status. One list of the newest drafts of every
+  // status let a pile of sent ones push an email still waiting off the page.
   useEffect(() => {
-    const q = query(collection(db, 'emailDrafts'), orderBy('createdAt', 'desc'), limit(300))
-    return onSnapshot(
-      q,
-      (snap) => { setDrafts(snap.docs.map((d) => ({ id: d.id, ...d.data() }))); setLoading(false) },
-      (err) => { console.error('Email drafts load failed', err); setLoading(false) },
-    )
-  }, [])
+    const newest = [orderBy('createdAt', 'desc'), limit(pageSize)]
+    const col = collection(db, 'emailDrafts')
+    const take = (snap) => setLoaded({ tab: filter, drafts: snap.docs.map((d) => ({ id: d.id, ...d.data() })) })
+    let unsub = () => {}
+    let stopped = false
+    const fail = (err) => { console.error('Email drafts load failed', err); setLoaded({ tab: filter, drafts: [], failed: true }) }
+    if (filter === 'all') {
+      unsub = onSnapshot(query(col, ...newest), take, fail)
+    } else {
+      unsub = onSnapshot(query(col, where('status', '==', filter), ...newest), take, (err) => {
+        // The status index can still be building just after a deploy.
+        if (stopped || err?.code !== 'failed-precondition') return fail(err)
+        unsub = onSnapshot(query(col, ...newest), take, fail)
+      })
+    }
+    return () => { stopped = true; unsub() }
+  }, [filter, pageSize])
+
+  // Tab counts are counted by the server, so they are not limited by the page.
+  useEffect(() => {
+    let stopped = false
+    const timer = setTimeout(async () => {
+      const col = collection(db, 'emailDrafts')
+      const rows = await Promise.all(FILTERS.map(async ([val]) => {
+        try {
+          const snap = await getCountFromServer(val === 'all' ? col : query(col, where('status', '==', val)))
+          return [val, snap.data().count]
+        } catch {
+          return null // unknown: the tab shows no number rather than a wrong one
+        }
+      }))
+      if (!stopped) setServerCounts(Object.fromEntries(rows.filter(Boolean)))
+    }, 600)
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [drafts])
 
   useEffect(() => onSnapshot(
     doc(db, 'agentControl', 'emailAgent'),
@@ -139,19 +187,25 @@ export default function EmailDraftsPage() {
     () => setControl({}),
   ), [])
 
-  const autoOn = control?.autoSend === true
-  const paused = control?.paused === true
+  // The Pause button on Posta's agent page writes here; the server obeys both.
+  useEffect(() => onSnapshot(
+    doc(db, 'agentControl', 'posta'),
+    (snap) => setRosterPaused(snap.exists() && snap.data()?.paused === true),
+    () => {},
+  ), [])
 
-  const counts = useMemo(() => {
-    const c = { all: drafts.length }
-    for (const d of drafts) c[d.status] = (c[d.status] || 0) + 1
-    return c
-  }, [drafts])
+  const autoOn = control?.autoSend === true
+  const paused = control?.paused === true || rosterPaused
+  const loading = tab !== filter
+  const mayHaveMore = !loading && drafts.length >= pageSize
 
   const visible = useMemo(
     () => drafts.filter((d) => filter === 'all' || d.status === filter),
     [drafts, filter],
   )
+
+  // The tab on screen counts what it is showing, unless the list is cut.
+  const counts = loading || failed || mayHaveMore ? serverCounts : { ...serverCounts, [filter]: visible.length }
 
   const setMode = useCallback(async (auto) => {
     setBusy('mode')
@@ -313,7 +367,7 @@ export default function EmailDraftsPage() {
             </div>
           </div>
         )}
-        {paused && <p className="text-sm font-bold text-red-700">Posta is paused, so it drafts and sends nothing.</p>}
+        {paused && <p className="text-sm font-bold text-red-700">Posta is paused, so it drafts nothing and sends nothing by itself. You can still approve an email below.</p>}
         {summary && (
           <p className="text-xs theme-text-muted">
             Last run {fmt(control.lastRunAt)}: {summary.drafted || 0} drafted
@@ -351,6 +405,10 @@ export default function EmailDraftsPage() {
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={160} className="!rounded-2xl" />)}
         </div>
+      ) : failed ? (
+        <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm font-bold text-red-800">
+          Could not load these emails. Check your connection, then refresh the page.
+        </p>
       ) : visible.length === 0 ? (
         <div className="theme-card border theme-border rounded-2xl py-16 text-center shadow-elev-sm">
           <div className="text-5xl mb-3" aria-hidden="true">📭</div>
@@ -380,6 +438,16 @@ export default function EmailDraftsPage() {
           ))}
         </div>
       )}
+      {mayHaveMore && (
+        <div className="text-center">
+          <button
+            type="button" onClick={() => setPageSize((n) => n + PAGE_SIZE)}
+            className="text-sm font-black px-4 py-2 rounded-full border theme-border hover:theme-bg-subtle"
+          >
+            Show more
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -406,7 +474,8 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
   // A group email that some people already have cannot be changed: the rest
   // must get the same email.
   const editable = draft.status === 'pending' || draft.status === 'failed'
-  const actionable = editable || partial
+  const stuck = isStuckSending(draft)
+  const actionable = editable || partial || stuck
   const edited = subject !== (draft.subject || '') || text !== (draft.text || '')
   const edits = edited ? { subject, text } : {}
   const meta = STATUS_META[draft.status] || { label: draft.status, cls: 'bg-gray-100 text-gray-600' }
@@ -460,6 +529,13 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
           {group && partial && draft.error && (
             <p className="text-xs font-bold text-red-700 mt-1">Stopped: {draft.error}</p>
           )}
+          {stuck && (
+            <p className="text-xs font-bold text-orange-700 mt-1">
+              {group
+                ? 'Sending stopped part-way. Try again to reach the people still to go.'
+                : 'Sending stopped before it finished. They may already have this email.'}
+            </p>
+          )}
           {draft.status === 'skipped' && (
             <p className="text-xs font-bold text-orange-700 mt-1">Not sent: {SKIP_REASON[draft.skipReason] || draft.skipReason}</p>
           )}
@@ -497,16 +573,16 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
       {actionable && (
         <div className="flex flex-wrap gap-2">
           <button
-            type="button" disabled={anyBusy || !subject.trim() || !text.trim()} onClick={() => onApprove(partial ? {} : edits)}
+            type="button" disabled={anyBusy || !subject.trim() || !text.trim()} onClick={() => onApprove(editable ? edits : {})}
             className="text-xs font-black px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
           >
             {busy === `approve:${draft.id}` ? 'Sending…'
               : partial ? 'Send to the rest'
-              : draft.status === 'failed' ? 'Try sending again'
+              : draft.status === 'failed' || stuck ? 'Try sending again'
               : 'Approve & send'}
           </button>
           <button
-            type="button" disabled={anyBusy} onClick={() => onTest(partial ? {} : edits)}
+            type="button" disabled={anyBusy} onClick={() => onTest(editable ? edits : {})}
             className="text-xs font-black px-4 py-2 rounded-full border theme-border disabled:opacity-50"
           >
             {busy === `test:${draft.id}` ? 'Sending test…' : 'Send a test to me'}

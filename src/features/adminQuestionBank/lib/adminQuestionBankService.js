@@ -14,6 +14,8 @@ import {
 import { db } from '../../../firebase/config'
 import { parseBankQuestion, bumpQuestionUsage } from '../../../utils/questionBankService'
 import { bankPreview, REVIEW_STATUS } from '../../../utils/questionBankCore.js'
+import { extractRichTextPlain } from '../../../utils/quizRichText.js'
+import { canEditAsPlainText, plainTextInShapeOf } from './reviewQueueCore'
 
 export const QUEUE_LIMIT = 200
 const QUEUE_STATUSES = ['needs_admin', 'duplicate']
@@ -84,14 +86,22 @@ export async function approveQuestion(id, adminUid) {
  * Edit the question's marking guide / answer text + marks inline, then approve.
  * Writes the edited fields back into the stored JSON `data` and refreshes the
  * denormalised preview/marks, bumping the version.
+ *
+ * Pass `text` / `explanation` only when the admin changed them. A field with
+ * formatting a text box cannot hold is refused rather than flattened.
  */
 export async function editAndApproveQuestion(id, edits, adminUid) {
   const snap = await getDoc(doc(db, 'questionBank', id))
   if (!snap.exists()) throw new Error('Question no longer exists.')
   const row = { id: snap.id, ...snap.data() }
   const question = parseBankQuestion(row) || {}
-  if (typeof edits.text === 'string') question.text = edits.text
-  if (typeof edits.explanation === 'string') question.explanation = edits.explanation
+  for (const field of ['text', 'explanation']) {
+    if (typeof edits[field] !== 'string') continue
+    if (!canEditAsPlainText(question[field], extractRichTextPlain)) {
+      throw new Error('This question has maths or formatting that cannot be edited here.')
+    }
+    question[field] = plainTextInShapeOf(question[field], edits[field])
+  }
   if (edits.marks != null && Number.isFinite(Number(edits.marks))) question.marks = Number(edits.marks)
   await updateDoc(doc(db, 'questionBank', id), {
     data: JSON.stringify(question),

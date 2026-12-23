@@ -225,7 +225,9 @@ describe('the retired /admin/generate/* studio copies', () => {
 
   it('point at teacher studios that are still declared', () => {
     for (const slug of SLUGS) {
-      expect(TEACHER_ROUTES_JSX, slug).toContain(`studio('/teacher/generate/${slug}'`)
+      // studio(...) or page(...): a studio that is switched off mounts its
+      // plan gate itself, inside the availability check.
+      expect(TEACHER_ROUTES_JSX, slug).toMatch(new RegExp(`(studio|page)\\('/teacher/generate/${slug}'`))
     }
   })
 })

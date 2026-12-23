@@ -82,6 +82,23 @@ export function describeSwapState({ nowHour, cutoffHour = 23 } = {}) {
 }
 
 /**
+ * What pressing "Build tomorrow's quiz" did, in words. A failed grade is
+ * named first: `ok: false` comes back inside a call that itself succeeded.
+ */
+export function buildTomorrowNotice(results) {
+  const rows = Array.isArray(results) ? results : []
+  const grades = (list) => list.map((r) => `Grade ${r.grade}`).join(', ')
+  const failed = rows.filter((r) => !r.ok)
+  if (failed.length) return `Tomorrow’s quiz could not be built for ${grades(failed)}. Try again.`
+  const thin = rows.filter((r) => r.status === 'thin')
+  if (thin.length) {
+    return `Not enough questions for tomorrow’s quiz: ${grades(thin)}. Learners will get the practice set.`
+  }
+  if (rows.some((r) => r.created)) return 'Tomorrow’s quiz is built. Check the questions below.'
+  return 'Tomorrow’s quiz was already built.'
+}
+
+/**
  * Which selection rules bent, in words an admin can act on.
  *
  * "No rules relaxed" is stated rather than left blank: a blank line reads as

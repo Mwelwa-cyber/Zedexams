@@ -23,6 +23,7 @@ vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, stor
 const mockUpdateQuiz = vi.fn().mockResolvedValue(undefined)
 const mockGetAllQuizzes = vi.fn()
 const mockListPapers = vi.fn()
+const mockUpdatePaper = vi.fn().mockResolvedValue(undefined)
 
 vi.mock('../../../hooks/useFirestore', () => ({
   useFirestore: () => ({
@@ -40,7 +41,11 @@ const mockGetAllLessons = vi.fn()
 
 vi.mock('../../../utils/pastPapers', async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, listAllPapersForAdmin: (...a) => mockListPapers(...a) }
+  return {
+    ...actual,
+    listAllPapersForAdmin: (...a) => mockListPapers(...a),
+    updatePaper: (...a) => mockUpdatePaper(...a),
+  }
 })
 // Pulls the document importer → the AI assistant → a real getFunctions(app)
 // at module load; out of scope here (same reason as AdminPastPapers.spec).
@@ -177,5 +182,35 @@ describe('ManageContent — unassigning an ordinary practice quiz', () => {
     await waitFor(() => expect(mockUpdateQuiz).toHaveBeenCalledTimes(1))
     expect(mockUpdateQuiz).toHaveBeenCalledWith('q-plain', expect.objectContaining({ isPublished: false, quizType: null }))
     expect(screen.queryByText(/attached to a past paper/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('ManageContent — publishing one item from its row', () => {
+  it('says so when the write is refused', async () => {
+    mockGetAllQuizzes.mockResolvedValue([{ ...PLAIN_QUIZ, isPublished: false }])
+    mockListPapers.mockResolvedValue([])
+    mockUpdateQuiz.mockRejectedValueOnce(new Error('Missing or insufficient permissions.'))
+    const user = userEvent.setup()
+    render(<MemoryRouter><ManageContent /></MemoryRouter>)
+
+    await openRowMenu(user, PLAIN_QUIZ.title)
+    await user.click(await screen.findByText('Publish'))
+
+    expect(await screen.findByText(/insufficient permissions/i)).toBeInTheDocument()
+  })
+
+  it('refuses a paper with no file a learner could open', async () => {
+    mockGetAllQuizzes.mockResolvedValue([])
+    const draft = { ...LINKING_PAPER, status: 'draft', quizId: null, assets: [{ role: 'mark-scheme', path: 'm.pdf' }] }
+    mockListPapers.mockResolvedValue([draft])
+    const user = userEvent.setup()
+    render(<MemoryRouter><ManageContent /></MemoryRouter>)
+
+    await user.click((await screen.findAllByText('Past Papers'))[0])
+    await openRowMenu(user, draft.title)
+    await user.click(await screen.findByText('Publish'))
+
+    expect(await screen.findByText(/no file to open/i)).toBeInTheDocument()
+    expect(mockUpdatePaper).not.toHaveBeenCalled()
   })
 })

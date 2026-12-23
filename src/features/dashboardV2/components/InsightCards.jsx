@@ -49,7 +49,7 @@ function ProgressRing({ fraction }) {
 }
 
 /** items: [{ id, label, done, total, to }] */
-export function ChecklistCard({ items = [], loading = false }) {
+export function ChecklistCard({ items = [], loading = false, unavailable = false }) {
   return (
     <section className="tdv2-card" aria-labelledby="tdv2-check-h">
       <div className="tdv2-card-head">
@@ -60,6 +60,8 @@ export function ChecklistCard({ items = [], loading = false }) {
       </div>
       {loading ? (
         <div className="tdv2-empty">Working out your week…</div>
+      ) : unavailable ? (
+        <div className="tdv2-empty">Your checklist will show once your library loads.</div>
       ) : items.length === 0 ? (
         <div className="tdv2-empty">
           No weekly plan yet — set up your week from a Scheme of Work.

@@ -185,7 +185,7 @@ export default function AdminUserProfile() {
             </p>
           )}
           <div className="flex flex-col gap-2">
-            {status !== 'suspended' ? (
+            {status !== 'suspended' && status !== 'deleted' ? (
               <Button variant="secondary" onClick={() => changeStatus('suspended')} disabled={busy || isSelf}>Suspend account</Button>
             ) : (
               <Button variant="primary" onClick={() => changeStatus('active')} disabled={busy || isSelf}>Restore account</Button>

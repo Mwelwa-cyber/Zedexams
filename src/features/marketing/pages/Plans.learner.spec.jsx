@@ -30,6 +30,7 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 import Plans from './Plans'
 import { getPlan } from '../../../config/plans'
+import { readSignupPlan } from '../../../utils/signupPlan'
 import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 
 function renderPage() {
@@ -93,6 +94,18 @@ describe('/pricing — learner plans', () => {
     renderPage()
     await userEvent.click(within(learnerSection()).getByRole('button', { name: /Get Weekly/i }))
     expect(navigate).toHaveBeenCalledWith('/register?intent=upgrade&tier=learner')
+    // The chosen plan waits for the new account (SignupPlanReturn).
+    expect(readSignupPlan()).toEqual({ role: 'learner', planId: 'weekly' })
+  })
+
+  it('signs a visitor who picked Pro up as a teacher, keeping the plan', async () => {
+    renderPage()
+    await userEvent.click(screen.getByRole('button', { name: /^Go Pro$/ }))
+    expect(navigate).toHaveBeenCalledWith('/register?role=teacher&intent=upgrade&tier=pro')
+    expect(readSignupPlan()).toEqual({ role: 'teacher', planId: 'pro_monthly' })
+    await userEvent.click(screen.getAllByRole('button', { name: /annual|year/i })[0])
+    await userEvent.click(screen.getByRole('button', { name: /^Go Pro$/ }))
+    expect(readSignupPlan()).toEqual({ role: 'teacher', planId: 'pro_yearly' })
   })
 
   it('hands a signed-in ADULT learner to /my-subscription, never to an inline price modal', async () => {

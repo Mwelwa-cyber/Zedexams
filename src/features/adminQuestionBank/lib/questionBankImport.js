@@ -22,7 +22,8 @@ import app, { db } from '../../../firebase/config'
 import { questionFingerprint, examPaperQuestionToBank, MASTER_REVIEW_STATE } from '../../../utils/questionBankCore.js'
 import { captureQuestionsToBank, promoteQuestionsToMaster, parseBankQuestion } from '../../../utils/questionBankService'
 import {
-  VALID_GRADES, buildGradeIndexFromCurriculum, lookupGradeClient, normalizeGrade, planBankAction,
+  VALID_GRADES, buildGradeIndexFromCurriculum, candidateTopic, createGradeSender,
+  lookupGradeClient, normalizeGrade, planBankAction,
 } from './questionBankImportCore.js'
 
 const functions = getFunctions(app, 'us-central1')
@@ -112,7 +113,7 @@ export async function previewImport({ uid } = {}) {
     if (action === 'skip') { alreadyBanked += 1; continue }
     if (action === 'promote') { toPromote += 1; continue }
     toImport += 1
-    const lk = lookupGradeClient(index, c.meta.subject, c.meta.topic || c.question.topic)
+    const lk = lookupGradeClient(index, c.meta.subject, candidateTopic(c.question, c.meta))
     // Exam-paper questions can't trust the paper's grade — a Grade 7 paper mixes
     // Grades 4–7 — so AI-grade each by its text when the syllabus doesn't pin it.
     const isExamPaper = c.source === 'exam_paper_studio'
@@ -125,17 +126,13 @@ export async function previewImport({ uid } = {}) {
 
 /* -------------------------------- import --------------------------------- */
 
-async function aiGradeBatch(items) {
-  // items: [{ subject, topic, text, options, storedGrade }] → returns grades[]
-  try {
-    const res = await classifyQuestionGradesCallable({ questions: items })
-    const grades = res?.data?.grades
-    return Array.isArray(grades) ? grades : []
-  } catch (err) {
-    console.error('classifyQuestionGrades failed', err)
-    return []
-  }
-}
+// items: [{ subject, topic, text, options, storedGrade }] → grades[], or null
+// when the batch could not be graded. One sender for the page, so an import and
+// a re-grade share the callable's calls-per-minute allowance.
+const aiGradeBatch = createGradeSender({
+  call: async (items) => (await classifyQuestionGradesCallable({ questions: items }))?.data?.grades,
+  sleep: (ms) => new Promise((resolve) => { setTimeout(resolve, ms) }),
+})
 
 /**
  * Run the import. Writes deduped, regraded questions straight into the shared
@@ -151,7 +148,7 @@ export async function runImport({ uid, useAi = true, onProgress = () => {} } = {
   const candidates = await collectCandidates()
   const lookup = await makeBankLookup(uid)
 
-  const totals = { found: candidates.length, imported: 0, promoted: 0, skipped: 0, regraded: 0, processed: 0 }
+  const totals = { found: candidates.length, imported: 0, promoted: 0, skipped: 0, regraded: 0, ungraded: 0, processed: 0 }
   const seen = new Set()
 
   // Decide grade for one candidate (deterministic; queue AI when ambiguous).
@@ -169,7 +166,7 @@ export async function runImport({ uid, useAi = true, onProgress = () => {} } = {
     if (action === 'promote') { promoteIds.push(existing.id); continue }
 
     const storedGrade = normalizeGrade(c.meta.grade)
-    const lk = lookupGradeClient(index, c.meta.subject, c.meta.topic || c.question.topic)
+    const lk = lookupGradeClient(index, c.meta.subject, candidateTopic(c.question, c.meta))
     // Exam-paper questions inherit the paper's grade, which is wrong for the
     // mixed-grade ones — AI-grade each by its own text unless the syllabus
     // already pins a unique grade.
@@ -191,12 +188,13 @@ export async function runImport({ uid, useAi = true, onProgress = () => {} } = {
     for (let i = 0; i < aiQueue.length; i += 25) {
       const batch = aiQueue.slice(i, i + 25)
       const grades = await aiGradeBatch(batch.map((e) => ({
-        subject: e.c.meta.subject, topic: e.c.meta.topic || e.c.question.topic,
+        subject: e.c.meta.subject, topic: candidateTopic(e.c.question, e.c.meta),
         text: e.c.question.text, options: e.c.question.options, storedGrade: e.grade,
       })))
       batch.forEach((e, j) => {
-        const g = normalizeGrade(grades[j])
+        const g = normalizeGrade(grades?.[j])
         if (VALID_GRADES.has(g)) e.grade = g
+        else totals.ungraded += 1
       })
       onProgress({ ...totals, phase: 'grading' })
     }
@@ -247,7 +245,8 @@ const IMPORTED_SOURCES = new Set([
  * Idempotent: re-running only changes rows whose grade still moves.
  *
  * @param {{ uid:string, onProgress?:(p)=>void }} opts
- * @returns {{ found, regraded, unchanged, processed }}
+ * @returns {{ found, regraded, unchanged, ungraded, processed }} `ungraded` = the
+ *   AI gave no grade, so the stored one was kept unchecked.
  */
 export async function regradeExistingQuestions({ uid, onProgress = () => {} } = {}) {
   if (!uid) throw new Error('Sign in as an admin to re-grade.')
@@ -258,7 +257,7 @@ export async function regradeExistingQuestions({ uid, onProgress = () => {} } = 
     .map((d) => ({ id: d.id, ...(d.data() || {}) }))
     .filter((r) => IMPORTED_SOURCES.has(r.source))
 
-  const totals = { found: rows.length, regraded: 0, unchanged: 0, processed: 0 }
+  const totals = { found: rows.length, regraded: 0, unchanged: 0, ungraded: 0, processed: 0 }
   if (!rows.length) { onProgress({ ...totals, phase: 'done' }); return totals }
 
   // Decide each question's true grade — a unique syllabus match wins; otherwise
@@ -267,7 +266,7 @@ export async function regradeExistingQuestions({ uid, onProgress = () => {} } = 
   const plans = []
   for (const r of rows) {
     const q = parseBankQuestion(r) || {}
-    const lk = lookupGradeClient(index, r.subject, r.topic || q.topic)
+    const lk = lookupGradeClient(index, r.subject, candidateTopic(q, r))
     const plan = { r, q, grade: lk.grade || normalizeGrade(r.grade), needsAi: !lk.grade }
     if (plan.needsAi) aiQueue.push(plan)
     plans.push(plan)
@@ -276,12 +275,13 @@ export async function regradeExistingQuestions({ uid, onProgress = () => {} } = 
   for (let i = 0; i < aiQueue.length; i += 25) {
     const batch = aiQueue.slice(i, i + 25)
     const grades = await aiGradeBatch(batch.map((p) => ({
-      subject: p.r.subject, topic: p.r.topic || p.q.topic,
+      subject: p.r.subject, topic: candidateTopic(p.q, p.r),
       text: p.q.text, options: p.q.options, storedGrade: normalizeGrade(p.r.grade),
     })))
     batch.forEach((p, j) => {
-      const g = normalizeGrade(grades[j])
+      const g = normalizeGrade(grades?.[j])
       if (VALID_GRADES.has(g)) p.grade = g
+      else totals.ungraded += 1
     })
     totals.processed += batch.length
     onProgress({ ...totals, phase: 'grading' })
@@ -306,7 +306,7 @@ export async function regradeExistingQuestions({ uid, onProgress = () => {} } = 
     totals.regraded += slice.length
     onProgress({ ...totals, phase: 'writing' })
   }
-  totals.unchanged = rows.length - totals.regraded
+  totals.unchanged = rows.length - totals.regraded - totals.ungraded
   onProgress({ ...totals, phase: 'done' })
   return totals
 }

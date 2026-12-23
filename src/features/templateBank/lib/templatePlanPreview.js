@@ -29,6 +29,7 @@
  */
 
 import { normalizeCurriculum } from '../../../shared/utils/schemeFormat.js'
+import { cleanSubjectName } from '../../../shared/utils/subjectName.js'
 
 /** The printed rule a template leaves for the teacher to complete. */
 export const TEMPLATE_BLANK = '______'
@@ -55,6 +56,18 @@ export function templateCurriculumMode(template) {
 /** The syllabus tag the library classification takes ('CBC' | 'OBC'). */
 export function templateSyllabusHint(template) {
   return templateCurriculumMode(template) === 'previous' ? 'OBC' : 'CBC'
+}
+
+/**
+ * Whether a template belongs under a chosen curriculum filter. A template with
+ * no curriculum recorded (studio plans filed before the bank kept it) matches
+ * either choice: hiding it made every curriculum filter return nothing.
+ */
+export function templateMatchesCurriculum(template, wanted) {
+  if (!wanted) return true
+  const raw = template?.curriculum || template?.content?.header?.curriculum || ''
+  if (!String(raw).trim()) return true
+  return normalizeCurriculum(raw) === normalizeCurriculum(wanted)
 }
 
 function firstText(...vals) {
@@ -96,7 +109,8 @@ export function templatePreviewMeta(template, overrides = {}) {
     // Curriculum coordinates, preferring the plan's own header (which keeps the
     // syllabus code) over the bank's stripped search coordinate.
     klass: firstText(overrides.class, header.grade, template?.grade),
-    subject: firstText(header.subject, template?.subject),
+    // Older templates stored the raw syllabus key here; it must not print.
+    subject: cleanSubjectName(firstText(header.subject, template?.subject)),
     topic: firstText(header.topic, template?.topic),
     subtopic: firstText(header.subtopic, template?.subtopic),
     duration: firstText(header.duration, header.durationMinutes, '40'),

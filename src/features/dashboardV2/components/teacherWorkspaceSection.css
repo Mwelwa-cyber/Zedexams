@@ -259,6 +259,8 @@
   background: rgba(31, 161, 91, 0.2);
   color: #4fd48d;
 }
+/* The pressed copper is too dark to read on a Night surface. */
+.tdv2.is-dark .tws-expand { color: var(--copper); }
 
 /* ── Reduced motion ──────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

@@ -29,7 +29,7 @@ import {
 } from './draftDashboard.js'
 
 // Icons for the studioIds TOOL_META (teacherLibraryService) doesn't carry.
-const EXTRA_ICONS = { sba_task: '🧪', sba_tracker: '🧮', sba_planner: '🗂️' }
+const EXTRA_ICONS = { sba_task: '🧪', sba_tracker: '🧮', sba_planner: '🗂️', settings_timetable: '📅' }
 const iconFor = (studioId) => TOOL_META[studioId]?.icon || EXTRA_ICONS[studioId] || '📝'
 
 export default function RecoveryCentre() {
@@ -45,6 +45,8 @@ export default function RecoveryCentre() {
 
   const [status, setStatus] = useState('loading') // loading | ready | error
   const [rows, setRows] = useState([])
+  // Which store could not be read while the other one still gave us drafts.
+  const [missing, setMissing] = useState(null) // null | 'cloud' | 'device'
   const [pendingDiscard, setPendingDiscard] = useState(null)
   const [discarding, setDiscarding] = useState(false)
   const mountedRef = useRef(true)
@@ -57,17 +59,17 @@ export default function RecoveryCentre() {
   const load = useCallback(async () => {
     if (!uid) return
     setStatus('loading')
-    try {
-      const [remote, local] = await Promise.all([
-        listDraftsRemote({ uid }).catch(() => []),
-        idbListDrafts({ uid }).catch(() => []),
-      ])
-      if (!mountedRef.current) return
-      setRows(mergeDraftLists(local, remote))
-      setStatus('ready')
-    } catch {
-      if (mountedRef.current) setStatus('error')
-    }
+    const [remote, local] = await Promise.all([
+      listDraftsRemote({ uid }).catch(() => null),
+      idbListDrafts({ uid }).catch(() => null),
+    ])
+    if (!mountedRef.current) return
+    const merged = mergeDraftLists(local || [], remote || [])
+    const failed = !remote ? 'cloud' : !local ? 'device' : null
+    setRows(merged)
+    setMissing(failed)
+    // "No drafts" may only be said when both places were really looked in.
+    setStatus(failed && merged.length === 0 ? 'error' : 'ready')
   }, [uid])
 
   useEffect(() => { load() }, [load])
@@ -77,10 +79,10 @@ export default function RecoveryCentre() {
     if (!row) return
     setDiscarding(true)
     try {
-      await Promise.all([
-        deleteDraftRemote({ uid, draftId: row.draftId }),
-        idbDeleteDraft({ studioId: row.studioId, uid, draftId: row.draftId }),
-      ])
+      // Not waited for: offline, a Firestore delete is queued and settles only
+      // once the device reconnects, which would hold this dialog open.
+      Promise.resolve(deleteDraftRemote({ uid, draftId: row.draftId })).catch(() => {})
+      await idbDeleteDraft({ studioId: row.studioId, uid, draftId: row.draftId })
       if (mountedRef.current) {
         setRows((list) => list.filter((r) => r.draftId !== row.draftId))
         toast.info('Draft discarded.')
@@ -124,6 +126,17 @@ export default function RecoveryCentre() {
               When you start work in any studio it's auto-saved here until you save it to your library.
               Nothing to recover right now — you're all caught up.
             </p>
+          </div>
+        )}
+
+        {status === 'ready' && missing && rows.length > 0 && (
+          <div className="studio-card p-3 mb-4 flex flex-wrap items-center gap-3 text-sm" role="status">
+            <span>
+              {missing === 'cloud'
+                ? 'We couldn’t load the drafts saved in the cloud. These are the ones on this device.'
+                : 'We couldn’t read the drafts on this device. These are the ones saved in the cloud.'}
+            </span>
+            <button type="button" onClick={load} className="studio-btn-ghost text-xs">Try again</button>
           </div>
         )}
 

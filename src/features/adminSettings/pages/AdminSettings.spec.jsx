@@ -5,11 +5,12 @@ import AdminSettings from './AdminSettings.jsx'
 
 // The settings/global doc the mocked getDoc serves. Set per test.
 let currentDoc
+let failReads = 0
 const setDocMock = vi.fn(() => Promise.resolve())
 
 vi.mock('firebase/firestore', () => ({
   doc: (...args) => ({ __ref: args }),
-  getDoc: () => Promise.resolve({ exists: () => true, data: () => currentDoc }),
+  getDoc: () => (failReads-- > 0 ? Promise.reject(new Error('offline')) : Promise.resolve({ exists: () => true, data: () => currentDoc })),
   setDoc: (...args) => setDocMock(...args),
   serverTimestamp: () => '__ts__',
   increment: (n) => ({ __inc: n }),
@@ -47,6 +48,7 @@ function renderPage() {
 
 beforeEach(() => {
   setDocMock.mockClear()
+  failReads = 0
   currentDoc = {
     siteName: 'ZedExams',
     registrationOpen: false, // legacy boolean only — no registrationMode
@@ -106,9 +108,22 @@ describe('AdminSettings — Platform Control Center', () => {
     expect(payload.registrationOpen).toBe(true)
     expect(payload.updatedByEmail).toBe('admin@zedexams.com')
     expect(payload.configVersion).toEqual({ __inc: 1 })
+    // Untouched settings stay out of the write: another admin may have changed
+    // them since this page loaded.
+    expect(payload).not.toHaveProperty('maintenanceMode')
+    expect(payload).not.toHaveProperty('featureFlags')
 
     // Save bar clears once the write lands.
     await waitFor(() => expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument())
+  })
+
+  it('says so when the settings cannot be read, and Try again loads them', async () => {
+    failReads = 1
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load settings: offline')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Platform settings')).toBeInTheDocument()
   })
 
   it('Undo reverts the staged edit without saving', async () => {

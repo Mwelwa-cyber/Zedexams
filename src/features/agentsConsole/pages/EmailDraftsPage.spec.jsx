@@ -8,6 +8,8 @@ let callImpl
 const controlWrites = []
 let draftsDocs = []
 let controlDoc = {}
+let postaDoc = null
+let listError = null
 
 vi.mock('firebase/functions', () => ({
   getFunctions: () => ({}),
@@ -18,15 +20,27 @@ vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser:
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('firebase/firestore', () => ({
   collection: (_db, name) => ({ name }),
-  query: (c) => c,
+  query: (c, ...parts) => ({
+    name: c.name,
+    status: parts.find((p) => p?.status)?.status,
+    max: parts.find((p) => p?.max)?.max ?? Infinity,
+  }),
+  where: (_field, _op, status) => ({ status }),
   orderBy: () => null,
-  limit: () => null,
+  limit: (max) => ({ max }),
+  getCountFromServer: (q) => Promise.resolve({
+    data: () => ({ count: draftsDocs.filter((d) => !q.status || d.status === q.status).length }),
+  }),
   doc: (_db, col, id) => ({ col, id }),
   serverTimestamp: () => 'now',
   setDoc: (ref, data) => { controlWrites.push({ ref, data }); return Promise.resolve() },
-  onSnapshot: (ref, next) => {
+  onSnapshot: (ref, next, onError) => {
     if (ref.name === 'emailDrafts') {
-      next({ docs: draftsDocs.map((d) => ({ id: d.id, data: () => d })) })
+      if (listError?.(ref)) { onError(listError(ref)); return () => {} }
+      const rows = draftsDocs.filter((d) => !ref.status || d.status === ref.status).slice(0, ref.max)
+      next({ docs: rows.map((d) => ({ id: d.id, data: () => d })) })
+    } else if (ref.id === 'posta') {
+      next({ exists: () => postaDoc !== null, data: () => postaDoc })
     } else {
       next({ exists: () => true, data: () => controlDoc })
     }
@@ -47,10 +61,51 @@ beforeEach(() => {
   controlWrites.length = 0
   draftsDocs = [PENDING, { ...PENDING, id: 'sent1', status: 'sent', to: 'other@example.com' }]
   controlDoc = {}
+  postaDoc = null
+  listError = null
   callImpl = () => Promise.resolve({ data: { status: 'sent' } })
 })
 
 describe('EmailDraftsPage', () => {
+  it('still shows a waiting email that hundreds of newer sent ones came after', async () => {
+    draftsDocs = [
+      ...Array.from({ length: 350 }, (_, i) => ({ ...PENDING, id: `sent${i}`, status: 'sent', to: `s${i}@example.com` })),
+      { ...PENDING, id: 'old', to: 'old@example.com' },
+    ]
+    render(<EmailDraftsPage />)
+    expect(screen.getByText('old@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sent (350)' })).toBeInTheDocument()
+  })
+
+  it('offers Show more when a tab holds more than it is showing', async () => {
+    draftsDocs = Array.from({ length: 201 }, (_, i) => ({ ...PENDING, id: `p${i}`, to: `p${i}@example.com` }))
+    render(<EmailDraftsPage />)
+    expect(screen.queryByText('p200@example.com')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    expect(screen.getByText('p200@example.com')).toBeInTheDocument()
+  }, 20_000)
+
+  it('uses the mixed list while the status index builds, and never calls a failed read empty', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    listError = (q) => (q.status ? { code: 'failed-precondition' } : null)
+    const { unmount } = render(<EmailDraftsPage />)
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    unmount()
+    listError = () => ({ code: 'unavailable' })
+    render(<EmailDraftsPage />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load these emails')
+    expect(screen.queryByText(/No emails are waiting/)).not.toBeInTheDocument()
+    console.error.mockRestore()
+  })
+
+  it('says Posta is paused when it was paused from its agent page', () => {
+    postaDoc = { paused: true }
+    render(<EmailDraftsPage />)
+    expect(screen.getByText(/Posta is paused/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Draft new emails now' })).toBeDisabled()
+  })
+
   it('marks a learner email that goes to the parent', async () => {
     draftsDocs = [{ ...PENDING, id: 'welcome_kid', sendTo: 'parent', to: 'parent@example.com', name: 'Natasha' }]
     render(<EmailDraftsPage />)
@@ -168,6 +223,21 @@ describe('EmailDraftsPage', () => {
     await waitFor(() => expect(calls.find((c) => c.op === 'compose')).toEqual({
       op: 'compose', audience: { type: 'user', uid: 't1' }, subject: 'Hi', text: 'Body',
     }))
+  })
+
+  it('offers a retry for an email stuck on Sending, but not for one being sent now', async () => {
+    const at = (minutesAgo) => ({ toDate: () => new Date(Date.now() - minutesAgo * 60000) })
+    draftsDocs = [
+      { ...PENDING, id: 'stuck', status: 'sending', name: 'Stuck', approvedAt: at(30) },
+      { ...PENDING, id: 'live', status: 'sending', name: 'Live', approvedAt: at(1) },
+    ]
+    render(<EmailDraftsPage />)
+    fireEvent.click(screen.getByRole('button', { name: /^Sending/ }))
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(screen.getAllByText(/They may already have this email/)).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Try sending again' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toEqual({ op: 'approve', id: 'stuck' })
   })
 
   it('a part-sent group email offers Send to the rest, cannot be edited or rejected, and sends no edits', async () => {

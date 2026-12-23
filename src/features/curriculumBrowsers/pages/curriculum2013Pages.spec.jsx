@@ -43,6 +43,8 @@ describe('2013 curriculum reference pages', () => {
     // table titles specifically, not the same-named filter tabs).
     expect(screen.getByText(/Timetable — Lower Primary/i)).toBeInTheDocument()
     expect(screen.getByText(/Timetable — Upper Primary/i)).toBeInTheDocument()
+    // The sentence counts the eight Upper Primary cards on the page.
+    expect(screen.getByText(/Upper Primary \(Grades 5–7\)\s+offers eight\./)).toBeInTheDocument()
   })
 
   it('renders the Secondary page with both career pathways', () => {

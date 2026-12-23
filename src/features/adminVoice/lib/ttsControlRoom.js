@@ -135,7 +135,23 @@ export function catalogueRows(room) {
     usdPerMchar: elRate,
     previewUrl: v.previewUrl || null,
   }))
-  return [...google, ...eleven]
+  const rows = [...google, ...eleven]
+  // An offered voice its provider did not list (ElevenLabs down, or the voice
+  // removed there) still gets a row. Save writes the whole list from these
+  // rows, so a voice with no row would be taken off learners without a word.
+  const listed = new Set(rows.map((r) => r.id))
+  const unlisted = (room?.offered?.voices || [])
+    .filter((v) => v?.id && !listed.has(v.id))
+    .map((v) => ({
+      id: v.id,
+      provider: v.provider,
+      label: v.label || v.id,
+      lang: v.lang || '',
+      sub: `${v.provider === 'elevenlabs' ? 'ElevenLabs' : 'Google'} · not listed right now`,
+      usdPerMchar: v.provider === 'elevenlabs' ? elRate : null,
+      previewUrl: null,
+    }))
+  return [...rows, ...unlisted]
 }
 
 /** The ids currently offered (explicit config or the standing defaults). */

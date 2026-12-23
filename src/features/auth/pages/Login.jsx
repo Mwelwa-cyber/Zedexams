@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { fetchSignInMethodsForEmail, signOut } from 'firebase/auth'
 import { Mail, Eye, EyeOff } from 'lucide-react'
 import { ArrowLeft } from '../../../shared/components/icons'
 import { useAuth, SESSION_EXPIRED_KEY, hasAuthSessionHint } from '../../../contexts/AuthContext'
 import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
-import { resolvePostAuthPath } from '../../../utils/navigation'
+import { resolvePostAuthPath, returnLocationFromSearch } from '../../../utils/navigation'
 import { isWithinVerificationGrace, needsEmailVerification as userNeedsVerification } from '../../../utils/verification'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { assessAction, shouldBlock } from '../../../utils/recaptcha'
@@ -78,8 +78,16 @@ export default function Login() {
   // records what the browser asked for, so a teacher following a learner's
   // /notes/:id link would otherwise be signed in and dropped on a learner
   // route. resolvePostAuthPath discards those.
-  const fromPath = location.state?.from
-    ? `${location.state.from.pathname || ''}${location.state.from.search || ''}` || null
+  //
+  // A plain link to /login (a past paper, the leaderboards) carries no router
+  // state, so it names the page in `?next=` / `?redirect=` instead.
+  const authState = useMemo(() => {
+    if (location.state?.from) return location.state
+    const from = returnLocationFromSearch(location.search)
+    return from ? { ...location.state, from } : location.state
+  }, [location.state, location.search])
+  const fromPath = authState?.from
+    ? `${authState.from.pathname || ''}${authState.from.search || ''}` || null
     : null
   // `/dashboard` is the fallback, not `/`. Sending a signed-in user to `/`
   // meant a second hop through RootRedirect to work out the same answer, and
@@ -110,7 +118,7 @@ export default function Login() {
     // dashboard, is where they continue. Carry fromPath through so verifying
     // returns them to the page they originally wanted.
     if (needsEmailVerification && !isWithinVerificationGrace(userProfile)) {
-      navigate('/verify-email', { replace: true, state: location.state })
+      navigate('/verify-email', { replace: true, state: authState })
       return
     }
     if (profileIssue) {
@@ -123,7 +131,7 @@ export default function Login() {
     // `postLoginPath` is recreated every render and would re-run this effect on
     // each one; it is a pure function of `fromPath`, which IS declared.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authReady, currentUser, userProfile, profileIssue, fromPath, navigate, needsEmailVerification, location.state])
+  }, [authReady, currentUser, userProfile, profileIssue, fromPath, navigate, needsEmailVerification, authState])
 
   const [email, setEmail]         = useState('')
   const [password, setPassword]   = useState('')
@@ -170,7 +178,7 @@ export default function Login() {
     // verification gate. location.state.from rides along so verifying lands
     // them on the page they originally asked for.
     if (userNeedsVerification(cred.user) && !isWithinVerificationGrace(profile)) {
-      navigate('/verify-email', { replace: true, state: location.state })
+      navigate('/verify-email', { replace: true, state: authState })
       return
     }
     // A null profile after a successful auth is almost always a transient

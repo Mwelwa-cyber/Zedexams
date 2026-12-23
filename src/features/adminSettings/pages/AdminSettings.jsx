@@ -57,7 +57,7 @@ import {
 import { SETTINGS_GROUPS } from '../lib/settingsRegistry.js'
 import {
   buildDefaults,
-  denormalizeForSave,
+  buildSavePatch,
   deriveInsights,
   diffKeys,
   exportConfig,
@@ -120,6 +120,7 @@ export default function AdminSettings() {
   const [form, setForm] = useState(null)
   const [meta, setMeta] = useState({ updatedAt: null, updatedByEmail: '', configVersion: 0 })
   const [loading, setLoading] = useState(true)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState(null) // { tone: 'good'|'alert', text }
   const [search, setSearch] = useState('')
@@ -134,6 +135,8 @@ export default function AdminSettings() {
   useEffect(() => {
     let cancelled = false
     async function load() {
+      setLoading(true)
+      setNotice(null)
       try {
         const snap = await getDoc(doc(db, 'settings', 'global'))
         if (cancelled) return
@@ -155,7 +158,7 @@ export default function AdminSettings() {
     }
     load()
     return () => { cancelled = true }
-  }, [])
+  }, [loadAttempt])
 
   const changedKeys = useMemo(
     () => (baseline && form ? diffKeys(baseline, form) : []),
@@ -193,7 +196,7 @@ export default function AdminSettings() {
     setNotice(null)
     try {
       await setDoc(doc(db, 'settings', 'global'), {
-        ...denormalizeForSave(form),
+        ...buildSavePatch(baseline, form),
         updatedAt: serverTimestamp(),
         updatedBy: currentUser?.uid || null,
         updatedByEmail: currentUser?.email || '',
@@ -207,13 +210,13 @@ export default function AdminSettings() {
         updatedByEmail: currentUser?.email || '',
         configVersion: (m.configVersion || 0) + 1,
       }))
-      setNotice({ tone: 'good', text: 'Settings saved — changes apply immediately to every connected client.' })
+      setNotice({ tone: 'good', text: 'Settings saved. Anyone using ZedExams gets the change straight away.' })
     } catch (err) {
       setNotice({ tone: 'alert', text: `Could not save: ${err.message || err}` })
     } finally {
       setSaving(false)
     }
-  }, [form, currentUser])
+  }, [baseline, form, currentUser])
 
   // Ctrl/Cmd+S saves, matching every editor surface admins already use.
   useEffect(() => {
@@ -314,7 +317,19 @@ export default function AdminSettings() {
     [form, vitals],
   )
 
-  if (loading || !form) {
+  // A failed read leaves no form to draw: say so, with a way to try again.
+  if (!loading && !form) {
+    return (
+      <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm font-bold text-red-800">
+        <p>{notice?.text || 'Could not load settings.'}</p>
+        <Button variant="secondary" size="sm" className="mt-3" onClick={() => setLoadAttempt((n) => n + 1)}>
+          Try again
+        </Button>
+      </div>
+    )
+  }
+
+  if (loading) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-72" />

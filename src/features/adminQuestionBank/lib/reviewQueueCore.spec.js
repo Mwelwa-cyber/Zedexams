@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { extractRichTextPlain as plain } from '../../../utils/quizRichText.js'
 import {
-  aiSaysApprove, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
+  canEditAsPlainText, plainTextInShapeOf, aiSaysApprove, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
 } from './reviewQueueCore.js'
 
 const noTopicApprove = { reviewStatus: 'needs_admin', aiReview: { recommendation: 'approve' } }
@@ -34,5 +35,31 @@ describe('reviewQueueCore', () => {
     expect(recommendationLabel(dup)).toBe('Possible duplicate')
     expect(recommendationLabel(noTopicApprove)).toBe('Qix suggests approving')
     expect(recommendationLabel(withTopic)).toBe('Qix wants a person to check')
+  })
+})
+
+describe('editing a stored field as plain text', () => {
+  const doc = (...content) => JSON.stringify({ type: 'doc', content })
+  const p = (...content) => ({ type: 'paragraph', content })
+
+  it('allows unformatted text in every stored shape', () => {
+    for (const v of [null, '', 'What is 2 + 2?', '<p>One</p><p>Two</p>', doc(p({ type: 'text', text: 'Hello' }))]) {
+      expect(canEditAsPlainText(v, plain)).toBe(true)
+    }
+  })
+
+  it('refuses anything a text box would flatten', () => {
+    for (const v of [
+      '<p>a <strong>b</strong></p>', '<table><tr><td>1</td></tr></table>',
+      doc(p({ type: 'text', text: 'b', marks: [{ type: 'bold' }] })),
+      doc(p({ type: 'mathFraction', attrs: { num: '1', den: '2' } })),
+      doc({ type: 'bulletList', content: [] }),
+    ]) expect(canEditAsPlainText(v, plain)).toBe(false)
+  })
+
+  it('writes an edit back in the stored shape', () => {
+    expect(plainTextInShapeOf('<p>x</p>', 'a < b\nc')).toBe('<p>a &lt; b</p><p>c</p>')
+    expect(plain(plainTextInShapeOf(doc(p({ type: 'text', text: 'x' })), 'one\ntwo'))).toMatch(/one\s+two/)
+    expect(plainTextInShapeOf('x', 'y')).toBe('y')
   })
 })

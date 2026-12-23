@@ -5,6 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { XMarkIcon, CheckCircleIcon, AlertTriangle } from '../../../shared/components/icons'
+import { sendOrQueue } from '../../../shared/utils/sendOrQueue.js'
 import { FEEDBACK_TYPES, normalizeFeedbackRole } from '../lib/feedbackOptions'
 
 // Suggestion & request box for signed-in learners and teachers. Submissions
@@ -22,6 +23,7 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
   const [type, setType] = useState('suggestion')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [queued, setQueued] = useState(false) // saved on the device, not sent yet
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
 
@@ -37,15 +39,16 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
     }
   }, [open])
 
-  // Escape closes (unless mid-submit).
+  // Escape closes, even mid-send: the message is already on its way, and on a
+  // dead connection waiting for the server would trap the reader here.
   useEffect(() => {
     if (!open) return
     function onKey(e) {
-      if (e.key === 'Escape' && !submitting) onClose?.()
+      if (e.key === 'Escape') onClose?.()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, submitting, onClose])
+  }, [open, onClose])
 
   if (!open) return null
 
@@ -81,7 +84,10 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
       }
       if (name)  payload.name = name
       if (email) payload.email = email
-      await addDoc(collection(db, 'feedback'), payload)
+      const outcome = await sendOrQueue(addDoc(collection(db, 'feedback'), payload), {
+        onLateError: (err) => console.error('Feedback submit failed after queueing', err),
+      })
+      setQueued(outcome === 'queued')
       setDone(true)
       setMessage('')
       setType('suggestion')
@@ -103,7 +109,7 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
       <button
         type="button"
         aria-label="Close suggestion box"
-        onClick={() => !submitting && onClose?.()}
+        onClick={() => onClose?.()}
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
       />
 
@@ -119,10 +125,9 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
           </div>
           <button
             type="button"
-            onClick={() => !submitting && onClose?.()}
-            disabled={submitting}
+            onClick={() => onClose?.()}
             aria-label="Close"
-            className="rounded-full p-2 theme-text-muted hover:theme-bg-subtle hover:theme-text disabled:opacity-50"
+            className="rounded-full p-2 theme-text-muted hover:theme-bg-subtle hover:theme-text"
           >
             <Icon as={XMarkIcon} size="md" />
           </button>
@@ -138,7 +143,9 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
             </div>
             <h3 className="font-display font-black text-xl theme-text mb-1">Thanks — we've got it</h3>
             <p className="theme-text-muted text-sm mb-6">
-              Your suggestion is with the team. We read every one and use them to decide what to build next.
+              {queued
+                ? 'Your message is saved. It will send when you are back online.'
+                : 'Your suggestion is with the team. We read every one and use them to decide what to build next.'}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 sm:justify-center">
               <Button variant="secondary" onClick={() => setDone(false)}>
@@ -203,8 +210,7 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => !submitting && onClose?.()}
-                disabled={submitting}
+                onClick={() => onClose?.()}
               >
                 Cancel
               </Button>

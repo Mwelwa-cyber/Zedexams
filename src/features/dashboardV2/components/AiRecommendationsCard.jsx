@@ -22,9 +22,10 @@ function AiMoreRow({ rec }) {
 /**
  * recommendations: [{ id?, title, text, actionLabel, to }] — the real output
  * of buildProfileRecommendations (top 3 shown). Empty renders a positive
- * all-planned state instead of an empty card.
+ * all-planned state instead of an empty card. `unavailable` means the library
+ * they are worked out from did not load, which is not the same as all planned.
  */
-export default function AiRecommendationsCard({ recommendations = [] }) {
+export default function AiRecommendationsCard({ recommendations = [], unavailable = false }) {
   const items = recommendations.slice(0, 3)
   const [primary, ...rest] = items
 
@@ -65,6 +66,10 @@ export default function AiRecommendationsCard({ recommendations = [] }) {
             <AiMoreRow key={rec.id || i} rec={rec} />
           ))}
         </>
+      ) : unavailable ? (
+        <div className="tdv2-ai-body glass-surface">
+          <p className="tdv2-ai-text">Suggestions will show once your library loads.</p>
+        </div>
       ) : (
         <div className="tdv2-ai-body glass-surface">
           <span className="tdv2-ai-icon" aria-hidden="true">

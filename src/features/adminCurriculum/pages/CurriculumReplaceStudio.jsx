@@ -19,6 +19,7 @@ import {
   suggestNextVersionId,
   uploadSyllabusFile,
 } from '../lib/syllabusReplaceService'
+import { mergeUploadStatus, stampForFile } from '../lib/uploadStatusCore'
 import { expandKbLessons } from '../../../utils/adminCbcKbService'
 
 const ACCEPT_XLSX = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -72,7 +73,9 @@ export default function CurriculumReplaceStudio() {
   const [activity, setActivity] = useState([])
 
   const fileInputRef = useRef(null)
-  const dropRef = useRef(null)
+  // The latest status documents, for a callback that outlives its render.
+  // null = not loaded yet.
+  const statusRowsRef = useRef(null)
 
   function pushActivity(msg) {
     const level = /(✓|↩)/.test(msg) ? 'ok' :
@@ -110,7 +113,9 @@ export default function CurriculumReplaceStudio() {
       return undefined
     }
     const unsubStatus = subscribeUploadStatus(versionId, (r) => {
-      if (r.ok) setUploadStatusRows(r.rows)
+      if (!r.ok) return
+      statusRowsRef.current = r.rows
+      setUploadStatusRows(r.rows)
     })
     const unsubSummary = subscribeDraftSummary(versionId, (r) => {
       if (r.ok) {
@@ -123,28 +128,7 @@ export default function CurriculumReplaceStudio() {
         })
       }
     })
-    return () => { unsubStatus(); unsubSummary() }
-  }, [versionLocked, versionId])
-
-  // Drag-drop wiring on the dedicated drop zone.
-  useEffect(() => {
-    const el = dropRef.current
-    if (!el) return undefined
-    const prevent = (e) => { e.preventDefault(); e.stopPropagation() }
-    const onDrop = (e) => {
-      prevent(e)
-      const files = Array.from(e.dataTransfer?.files || [])
-      if (files.length) handleFiles(files)
-    }
-    el.addEventListener('dragenter', prevent)
-    el.addEventListener('dragover', prevent)
-    el.addEventListener('drop', onDrop)
-    return () => {
-      el.removeEventListener('dragenter', prevent)
-      el.removeEventListener('dragover', prevent)
-      el.removeEventListener('drop', onDrop)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { unsubStatus(); unsubSummary(); statusRowsRef.current = null }
   }, [versionLocked, versionId])
 
   // Phase 4 — Escape closes whichever confirm modal is open. Standard
@@ -160,6 +144,19 @@ export default function CurriculumReplaceStudio() {
     return () => window.removeEventListener('keydown', onKey)
   }, [confirmOpen, rollbackConfirmOpen])
 
+  // Props on the drop zone rather than listeners added in an effect: switching
+  // tabs replaces the element, and a new one would have none.
+  function allowDrop(e) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  function onDropFiles(e) {
+    allowDrop(e)
+    const files = Array.from(e.dataTransfer?.files || [])
+    if (files.length) handleFiles(files)
+  }
+
   function handleFiles(files) {
     if (!versionLocked) {
       flashToast('Choose a version first, then upload files.')
@@ -172,11 +169,13 @@ export default function CurriculumReplaceStudio() {
     }
     for (const file of xlsxFiles) {
       const id = `${Date.now()}-${file.name}`
+      const rowsAtStart = statusRowsRef.current
+      const priorStamp = stampForFile(rowsAtStart, file.name)
       setUploads((rows) => [
         ...rows,
         {
           id, filename: file.name, upload: 0, status: 'uploading',
-          topicCount: null, error: null,
+          topicCount: null, error: null, priorStamp,
         },
       ])
       uploadSyllabusFile({
@@ -190,8 +189,10 @@ export default function CurriculumReplaceStudio() {
           ))
         },
       }).then(() => {
+        // Started before the status documents had loaded: read the old stamp now.
+        const stamp = rowsAtStart ? priorStamp : stampForFile(statusRowsRef.current, file.name)
         setUploads((rows) => rows.map(
-          (r) => (r.id === id ? { ...r, upload: 100, status: 'parsing' } : r),
+          (r) => (r.id === id ? { ...r, upload: 100, status: 'parsing', priorStamp: stamp } : r),
         ))
       }).catch((err) => {
         setUploads((rows) => rows.map(
@@ -206,19 +207,7 @@ export default function CurriculumReplaceStudio() {
   // Merge parse status from Firestore into the per-file UI rows.
   const uploadsView = useMemo(() => {
     const byFilename = new Map(uploadStatusRows.map((r) => [r.filename, r]))
-    return uploads.map((u) => {
-      const fs = byFilename.get(u.filename)
-      if (!fs) return u
-      return {
-        ...u,
-        status: fs.status === 'parsed' ? 'parsed' :
-          fs.status === 'error' ? 'error' :
-            (u.status === 'uploading' ? u.status : 'parsing'),
-        topicCount: typeof fs.topicCount === 'number' ? fs.topicCount : u.topicCount,
-        error: fs.status === 'error' ? (fs.error || 'Parser failed.') : u.error,
-        warnings: Array.isArray(fs.warnings) ? fs.warnings : [],
-      }
-    })
+    return uploads.map((u) => mergeUploadStatus(u, byFilename.get(u.filename)))
   }, [uploads, uploadStatusRows])
 
   const parsedFileCount = uploadsView.filter((u) => u.status === 'parsed').length
@@ -590,7 +579,9 @@ export default function CurriculumReplaceStudio() {
             Step 2 — Upload .xlsx files
           </p>
           <div
-            ref={dropRef}
+            onDragEnter={allowDrop}
+            onDragOver={allowDrop}
+            onDrop={onDropFiles}
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {

@@ -94,6 +94,14 @@ export default function BulkPublishQuizzesButton({ topics }) {
 
   if (eligible.length === 0) return null
 
+  // Every opening starts clean: the run button shows only while nothing has
+  // been saved, so a finished run left on screen would block the next batch.
+  function openDialog() {
+    setResults({ saved: 0, failed: [], warnings: [] })
+    setProgress({ done: 0, total: 0, label: '' })
+    setOpen(true)
+  }
+
   async function handleRun() {
     if (!currentUser?.uid || count === 0) return
     setBusy(true)
@@ -175,7 +183,7 @@ export default function BulkPublishQuizzesButton({ topics }) {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openDialog}
         className="px-4 py-2 rounded-xl text-sm font-black text-white bg-gradient-to-r from-sky-600 to-cyan-500 disabled:opacity-50"
         title={`Generate + save ${count} learner-facing quiz draft${count === 1 ? '' : 's'} from the current filter`}
       >

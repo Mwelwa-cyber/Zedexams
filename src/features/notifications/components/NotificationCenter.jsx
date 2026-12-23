@@ -49,6 +49,8 @@ function NotificationRow({ n, onOpen, onDelete }) {
         tabIndex={0}
         onClick={() => onOpen(n)}
         onKeyDown={(e) => {
+          // A key pressed on the delete button inside the row is the button's.
+          if (e.target !== e.currentTarget) return
           if (e.key === 'Enter' || e.key === ' ') onOpen(n)
         }}
         onTouchStart={onTouchStart}
@@ -185,6 +187,18 @@ export default function NotificationCenter({
     navigate('/settings')
   }
 
+  // Filters only look at the pages already loaded, while the bell counts every
+  // unread item, so the way to older pages stays on screen under any filter.
+  const loadOlderButton = hasMore ? (
+    <button
+      type="button"
+      onClick={loadMore}
+      className="w-full py-3 text-center text-xs font-bold theme-accent-text hover:theme-bg-subtle"
+    >
+      Load older notifications
+    </button>
+  ) : null
+
   // Portal to <body>: the bell that opens this lives inside the glass navbar,
   // whose backdrop-filter + will-change:transform (.zx-glass-nav /
   // .zx-nav-autohide) make the nav the containing block for fixed-position
@@ -317,23 +331,18 @@ export default function NotificationCenter({
               <p className="max-w-[16rem] text-xs theme-text-muted">
                 {notifications.length === 0
                   ? emptyHint
-                  : 'Try a different category or clear the search.'}
+                  : hasMore
+                    ? 'There may be a match in your older notifications.'
+                    : 'Try a different category or clear the search.'}
               </p>
+              {notifications.length > 0 && loadOlderButton}
             </div>
           ) : (
             <>
               {filtered.map((n) => (
                 <NotificationRow key={n.id} n={n} onOpen={openNotification} onDelete={remove} />
               ))}
-              {hasMore && !search && category === 'all' && !unreadOnly && (
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  className="w-full py-3 text-center text-xs font-bold theme-accent-text hover:theme-bg-subtle"
-                >
-                  Load older notifications
-                </button>
-              )}
+              {loadOlderButton}
             </>
           )}
         </div>

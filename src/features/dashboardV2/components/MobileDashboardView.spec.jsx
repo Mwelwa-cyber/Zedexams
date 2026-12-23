@@ -276,6 +276,30 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Mahenga/ })).toBeInTheDocument()
   })
 
+  it('says the library did not load, with a Retry, and draws no conclusions from it', async () => {
+    const user = userEvent.setup()
+    const retry = vi.fn()
+    render(
+      <MemoryRouter>
+        <MobileDashboardContent
+          greeting={{ label: 'Good morning', name: 'Mahenga' }}
+          recommendations={[]}
+          checklist={[]}
+          checklistError
+          libraryError
+          loadErrors={[{ id: 'feed-error', kind: 'error', title: "Couldn't load your library", body: 'Try again.', retry: true }]}
+          onRetryFeed={retry}
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText("Couldn't load your library")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+    await openWeek(user)
+    expect(screen.queryByText(/No weekly plan yet/)).toBeNull()
+    expect(screen.queryByText('You’re all caught up')).toBeNull()
+  })
+
   it('holiday row wraps instead of ellipsising, so the reopen date is never cut off', async () => {
     // Between terms `hero.term` is null and `hero.nextTermOpens` carries the
     // reopen date — "School holiday · next term opens 9 September 2026" runs

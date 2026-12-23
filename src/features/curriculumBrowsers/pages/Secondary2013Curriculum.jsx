@@ -32,10 +32,10 @@ const JUNIOR_TIMETABLE = [
 
 /** The five Vocational Career Pathway options (shared Junior + Senior). */
 const VOCATIONAL_OPTIONS = [
-  { emoji: '🌱', title: 'Agriculture', body: 'Agricultural Science (Entrepreneurship integrated) with Computer Studies, English and Mathematics as support subjects.', bg: '#e8fff0', color: 'var(--success-fg)' },
-  { emoji: '🔧', title: 'Technology', body: 'Design & Technology / practical technology skills with academic support subjects.', bg: '#fff8e8', color: 'var(--warning-fg)' },
-  { emoji: '🎭', title: 'Performing & Creative Arts (PCA)', body: 'Music, art, dance and drama, with academic support subjects.', bg: '#ffe8e8', color: 'var(--danger-fg)' },
-  { emoji: '⚽', title: 'Physical Education & Sports (PES)', body: 'Physical education, sport and health, with academic support subjects.', bg: '#e8faff', color: 'var(--info-fg)' },
+  { emoji: '🌱', title: 'Agriculture', body: 'Agricultural Science (Entrepreneurship integrated) with Computer Studies, English and Mathematics as support subjects.', bg: 'var(--success-bg)', color: 'var(--success-fg)' },
+  { emoji: '🔧', title: 'Technology', body: 'Design & Technology / practical technology skills with academic support subjects.', bg: 'var(--warning-bg)', color: 'var(--warning-fg)' },
+  { emoji: '🎭', title: 'Performing & Creative Arts (PCA)', body: 'Music, art, dance and drama, with academic support subjects.', bg: 'var(--danger-bg)', color: 'var(--danger-fg)' },
+  { emoji: '⚽', title: 'Physical Education & Sports (PES)', body: 'Physical education, sport and health, with academic support subjects.', bg: 'var(--info-bg)', color: 'var(--info-fg)' },
   { emoji: '🍳', title: 'Home Economics & Hospitality (HEH)', body: 'Food & nutrition, clothing, hospitality and catering, with academic support subjects.', bg: '#fdf0ff', color: '#6b0080' },
 ]
 

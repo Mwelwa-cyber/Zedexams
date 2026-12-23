@@ -23,6 +23,7 @@ console.log('studioLabel')
 {
   assert(studioLabel('scheme_of_work') === 'Scheme of Work', 'known id → label')
   assert(studioLabel('sba_tracker') === 'SBA Mark Tracker', 'SBA id → label')
+  assert(studioLabel('settings_timetable') === 'My Timetable', 'Settings timetable → label')
   assert(studioLabel('mystery_tool') === 'mystery tool', 'unknown id → humanised fallback')
 }
 
@@ -32,6 +33,7 @@ console.log('\nresumeRoute — path derivation + SBA deep-link')
   assert(resumeRoute('scheme_of_work', 'scheme_of_work-current') === '/teacher/generate/scheme-of-work', 'underscores become hyphens')
   assert(resumeRoute('lesson_plan', 'lesson_plan-current') === '/teacher/lesson-plans/new', 'lesson plan route')
   assert(resumeRoute('sba_task', 'sba_task-current') === '/teacher/generate/sba', 'sba_task route override (…/sba)')
+  assert(resumeRoute('settings_timetable', 'settings_timetable-current') === '/settings/timetable', 'the Settings timetable opens its Settings panel')
   assert(
     resumeRoute('sba_tracker', 'sba_tracker-mathematics-G5') === '/teacher/generate/sba-tracker?subject=mathematics&grade=G5&curriculum=obc',
     'SBA tracker deep-links subject + grade from the composite draftId',
@@ -43,6 +45,10 @@ console.log('\nresumeRoute — path derivation + SBA deep-link')
   assert(
     resumeRoute('sba_tracker', 'sba_tracker-cbc-mathematics-G4') === '/teacher/generate/sba-tracker?subject=mathematics&grade=G4&curriculum=cbc',
     'new-curriculum SBA draft deep-links with curriculum=cbc',
+  )
+  assert(
+    resumeRoute('sba_tracker', 'sba_tracker-mathematics-G5~new') === '/teacher/generate/sba-tracker?subject=mathematics&grade=G5&curriculum=obc',
+    'work kept beside an older draft opens in the same place',
   )
 }
 
@@ -56,6 +62,7 @@ console.log('\nsummarizeDraft — best-effort title per studio shape')
   assert(summarizeDraft('mark_schedule', { pupils: [{ name: 'Mwansa' }, { name: '' }] }) === '1 pupil', 'mark schedule: named-pupil count')
   assert(summarizeDraft('sba_planner', { statuses: { m1: 'done', m2: 'planned' } }) === '2 tasks planned', 'planner: status count')
   assert(summarizeDraft('class_timetable', { slots: { 'mon-1': 'Maths' } }) === '1 lessons placed', 'timetable: slot count')
+  assert(summarizeDraft('settings_timetable', { doc: { scheduleBlocks: [{}, {}] } }) === '2 lessons placed', 'settings timetable: block count')
   assert(summarizeDraft('worksheet', {}) === '', 'empty payload → blank (caller uses the studio label)')
 }
 

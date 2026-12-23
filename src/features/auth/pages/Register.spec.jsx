@@ -548,3 +548,26 @@ describe('Register — friendly field validation', () => {
     )
   })
 })
+
+describe('Register — a sign-up somebody else left part-way', () => {
+  const abandoned = JSON.stringify({
+    role: 'learner', dob: '2015-06-03', isMinor: true, accountCreated: true, guardianContact: 'mum@example.com',
+  })
+
+  it('starts at the role screen when nobody is signed in', async () => {
+    sessionStorage.setItem('zedexams:signup', abandoned)
+    setAuth({ authReady: true, currentUser: null })
+    mount()
+    await waitFor(() => expect(screen.getByText(/first, who is joining/i)).toBeInTheDocument())
+    expect(screen.queryByText(/mum@example.com/i)).toBeNull()
+    expect(sessionStorage.getItem('zedexams:signup')).toBeNull()
+  })
+
+  it('keeps the guardian screen for the learner who is still signed in', async () => {
+    sessionStorage.setItem('zedexams:signup', abandoned)
+    setAuth({ authReady: true, currentUser: { uid: 'u1' } })
+    mount()
+    await waitFor(() => expect(screen.queryByText(/first, who is joining/i)).toBeNull())
+    expect(sessionStorage.getItem('zedexams:signup')).not.toBeNull()
+  })
+})

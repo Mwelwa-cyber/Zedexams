@@ -27,6 +27,7 @@ export const STUDIO_LABELS = {
   weekly_forecast: 'Weekly Forecast',
   sba_tracker: 'SBA Mark Tracker',
   sba_planner: 'SBA Year Planner',
+  settings_timetable: 'My Timetable',
 }
 
 export function studioLabel(studioId) {
@@ -39,6 +40,8 @@ const ROUTE_OVERRIDES = {
   // The Lesson Plan Studio moved into the dashboard shell at the canonical
   // /teacher/lesson-plans routes (the legacy generate path is a redirect).
   lesson_plan: '/teacher/lesson-plans/new',
+  // Not a studio: the teacher's own timetable is a Settings panel.
+  settings_timetable: '/settings/timetable',
 }
 // The two studios that key a draft per (subject, grade) via a composite draftId.
 const SBA_COMBO_STUDIOS = new Set(['sba_tracker', 'sba_planner'])
@@ -54,8 +57,11 @@ function baseRoute(studioId) {
  * (`<studioId>-[cbc-]<subject>-<grade>`, subject may contain hyphens → split on
  * the LAST hyphen) so the studio opens on the right combo and curriculum.
  */
-export function resumeRoute(studioId, draftId) {
+export function resumeRoute(studioId, rawDraftId) {
   const base = baseRoute(studioId)
+  // "~new" marks work kept beside an older draft (see useDraftManager): it opens
+  // in the same place as that draft.
+  const draftId = typeof rawDraftId === 'string' ? rawDraftId.replace(/~new$/, '') : rawDraftId
   if (SBA_COMBO_STUDIOS.has(studioId) && typeof draftId === 'string') {
     const prefix = `${studioId}-`
     if (draftId.startsWith(prefix)) {
@@ -109,6 +115,8 @@ export function summarizeDraft(studioId, payload) {
   const pupils = namedCount(p.pupils)
   if (pupils) return `${pupils} pupil${pupils === 1 ? '' : 's'}`
   if (p.statuses && Object.keys(p.statuses).length) return `${Object.keys(p.statuses).length} tasks planned`
+  const blocks = p.doc?.scheduleBlocks
+  if (Array.isArray(blocks) && blocks.length) return `${blocks.length} lesson${blocks.length === 1 ? '' : 's'} placed`
   if (p.slots && Object.keys(p.slots).length) return `${Object.keys(p.slots).length} lessons placed`
   return ''
 }

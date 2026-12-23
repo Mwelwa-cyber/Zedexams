@@ -20,6 +20,7 @@ import { getPlan } from '../../../config/plans'
 import { PLAN_LIMITS, DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import { isNativePlatform } from '../../../utils/runtime'
+import { clearSignupPlan, rememberSignupPlan } from '../../../utils/signupPlan'
 
 const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ default: m.UpgradeModal })))
 
@@ -371,12 +372,15 @@ export default function Plans() {
   const learnerRungs = LEARNER_RUNGS.filter((rung) => !(native && getPlan(rung.ladderId)?.webOnly))
 
   function handleFreeCta() {
+    if (!currentUser) clearSignupPlan() // they looked at a paid plan, then chose free
     navigate(currentUser ? '/' : '/register')
   }
 
   function handlePaidCta(tier) {
     if (!currentUser) {
-      navigate(`/register?intent=upgrade&tier=${tier}`)
+      // Kept until the new account can buy it (SignupPlanReturn opens it).
+      rememberSignupPlan({ role: 'teacher', planId: `${tier}_${billing === 'annual' ? 'yearly' : 'monthly'}` })
+      navigate(`/register?role=teacher&intent=upgrade&tier=${tier}`)
       return
     }
     setShowUpgrade(tier)
@@ -396,8 +400,12 @@ export default function Plans() {
   function handleLearnerCta(rung) {
     // Carry the chosen rung so the checkout opens on it, not on the default.
     const planId = rung?.ladderId ? getPlan(rung.ladderId)?.checkoutPlanId : null
-    if (currentUser) navigate('/my-subscription', planId ? { state: { planId } } : undefined)
-    else navigate('/register?intent=upgrade&tier=learner')
+    if (currentUser) {
+      navigate('/my-subscription', planId ? { state: { planId } } : undefined)
+      return
+    }
+    rememberSignupPlan({ role: 'learner', planId })
+    navigate('/register?intent=upgrade&tier=learner')
   }
 
   // A signed-in learner is not shopping for the teacher tiers, and the server
