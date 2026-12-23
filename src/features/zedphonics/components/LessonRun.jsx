@@ -67,13 +67,13 @@ function finishedWith({ family, team, blend, magic, spellings, sound, shown = so
  * One lesson, step by step: a sound, or a few words with one ending. `onFinish`
  * returns the sounds now known; `onNext` opens the next lesson, and is null
  * after the last one of the stage, where `onCheck` opens the stage's quick
- * check, or is null once that has been passed.
+ * check, or is null once that has been passed. `from` is a word to start at.
  */
-export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish, leaveText = 'My sounds' }) {
+export default function LessonRun({ lesson, onLeave, onNext, onCheck, onFinish, from, leaveText = 'My sounds' }) {
   const { sound, shown = sound, family, team, blend, magic, spellings } = lesson
   const steps = lessonSteps(lesson)
   const voice = useVoice()
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(() => (from ? Math.max(0, steps.findIndex((s) => s.kind === 'slow' && s.word.text === from)) : 0))
   const [note, setNote] = useState('')
   const [made, setMade] = useState(false)
   const [known, setKnown] = useState([])

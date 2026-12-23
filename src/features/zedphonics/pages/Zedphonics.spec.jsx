@@ -46,6 +46,8 @@ const open = (path) => render(
 )
 const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
 const next = () => press('Next')
+// The front page's five doors: a door hops, then opens.
+const door = (name) => { press(name); wait(700) }
 const arrows = (n) => { for (let i = 0; i < n; i += 1) fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' }) }
 const wait = (ms) => act(() => { vi.advanceTimersByTime(ms) })
 
@@ -111,8 +113,9 @@ describe('a lesson', () => {
     expect(screen.getByRole('heading', { name: 'Well done!' })).toBeTruthy()
     expect(screen.getByText('You know 1 sound')).toBeTruthy()
     press('My sounds')
-    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Letter sounds/ }))
+    expect(screen.getByRole('heading', { name: 'Learn my sounds' })).toBeTruthy()
+    press('All my sounds')
+    press(/^Letter sounds/)
     expect(screen.getByRole('link', { name: 'The sound t, done' })).toBeTruthy()
   })
 
@@ -497,7 +500,9 @@ describe('the birds game', () => {
 
   it('gives a point for each right bird and never takes one away', () => {
     open('/admin/zedphonics')
+    door('Games')
     fireEvent.click(screen.getByRole('link', { name: 'Birds game' }))
+    expect(spoken.splice(0)).toEqual(['Games'])
     expect(screen.getByRole('heading', { name: 'Pick a group' })).toBeTruthy()
     press('Group 1, Letter sounds')
     expect(document.querySelector('.zph-ask b').textContent).toBe('s')
@@ -589,7 +594,7 @@ describe('the birds game', () => {
     press('Group 3, Digraphs, not open yet')
     expect(screen.getByRole('status').textContent).toBe('Group 3 opens after CVC words.')
     press('Leave the birds game')
-    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Games' })).toBeTruthy()
   })
 
   it('sings when a bird is tapped, and says the word after the song', async () => {
@@ -703,7 +708,8 @@ describe('the picture game', () => {
   const match = () => pics().find((b) => b.querySelector('img').src.endsWith(`/${word() === 'sit' ? 'sitting' : word()}.webp`))
 
   it('is shut until a few words were read', () => {
-    open('/admin/zedphonics')
+    open('/admin/zedphonics?door=games')
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['Birds game', 'Picture game', 'mBuild the word'])
     fireEvent.click(screen.getByRole('link', { name: 'Picture game' }))
     press('Group 1, Letter sounds, not open yet')
     expect(screen.getByRole('status').textContent).toBe('Read a few words in Letter sounds first.')
@@ -862,7 +868,7 @@ describe('the quick check', () => {
 
   it('is what comes next once a stage is finished', () => {
     localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(LESSONS.map((l) => l.sound)))
-    open('/admin/zedphonics')
+    open('/admin/zedphonics?door=learn')
     expect(screen.getByRole('heading', { name: 'Quick check' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/check/1')
   })
@@ -875,8 +881,8 @@ describe('the everyday words', () => {
 
   it('shows the five of the day, says each when tapped, and turns them one by one', () => {
     open('/admin/zedphonics')
-    expect(screen.getByText('5 words to practise today')).toBeTruthy()
-    fireEvent.click(screen.getByRole('link', { name: /Everyday words/ }))
+    door('Everyday words')
+    expect(spoken.splice(0)).toEqual(['Everyday words'])
     expect(screen.getByRole('heading', { name: 'Look, tap and say' })).toBeTruthy()
     expect(cards()).toEqual(['Hear is', 'Hear they', 'Hear and', 'Hear she', 'Hear on'])
     press('Hear they')
@@ -931,7 +937,7 @@ describe('the everyday words', () => {
     expect(lists).toEqual(['andsheon', 'isthey'])
     expect(saved()).toMatchObject({ stars: { and: 1, is: 0 }, missed: ['is', 'they'], days: 1 })
     press('My sounds')
-    expect(screen.getByText('Done for today')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
 
     // Tomorrow the two that were missed come first, marked.
     cleanup()
@@ -969,11 +975,10 @@ describe('the short stories', () => {
   it('shows a sentence its picture only once it is read, then fills in the missing words', () => {
     const shown = () => [...document.querySelectorAll('.zph-tale-pic')].map((p) => p.getAttribute('aria-label'))
     open('/admin/zedphonics')
-    fireEvent.click(screen.getByRole('link', { name: 'Short stories' }))
+    door('Stories')
+    expect(spoken.splice(0)).toEqual(['Stories'])
     expect(shown()).toEqual(['A cat plays with a ball of wool.', 'A boy meets a dog in a garden.'])
-    press('Hear: Tap a book to read it!')
-    expect(spoken).toEqual(['Tap a book to read it!'])
-    press('Open the story Sam the cat')
+    fireEvent.click(screen.getByRole('link', { name: 'Open the story Sam the cat' }))
     for (const [n, pic] of [[1, ['A cat sits in a tin.']], [2, ['A tin is on a mat.']], [3, []]]) {
       expect(screen.getByRole('img', { name: `Sentence ${n} of 3` }).querySelectorAll('.is-done')).toHaveLength(n - 1)
       expect(screen.queryByText('Read it again')).toBeNull()
@@ -982,10 +987,9 @@ describe('the short stories', () => {
       expect(shown()).toEqual(pic)
       next()
     }
-    expect(spoken.slice(1)).toEqual(['Sam sat in a tin.', 'The tin is on a mat.', 'Sam can nap.'])
+    expect(spoken).toEqual(['Sam sat in a tin.', 'The tin is on a mat.', 'Sam can nap.'])
     expect(screen.getByText('The whole story')).toBeTruthy()
     expect(shown()).toEqual(['A cat plays with a ball of wool.'])
-    spoken.splice(0, 1)
     next()
 
     // The missing word is never said or shown before it is found.
@@ -1003,8 +1007,8 @@ describe('the short stories', () => {
     expect(screen.getByText('Finish 3 of 3')).toBeTruthy()
     next()
     press('Finish')
-    expect(screen.getByRole('button', { name: 'Open the story Sam the cat, read' })).toBeTruthy()
-    press('Back to my sounds')
+    expect(screen.getByRole('link', { name: 'Open the story Sam the cat, read' })).toBeTruthy()
+    press('Back to the front page')
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
 
@@ -1188,28 +1192,85 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Back to admin' }).textContent).toBe('Back to admin')
     expect(screen.getByRole('link', { name: 'Back to admin' }).getAttribute('href')).toBe('/admin')
     expect(screen.getByRole('link', { name: 'ZedExams home' }).getAttribute('href')).toBe('/dashboard')
-    press(/Letter sounds/)
-    expect(screen.getByRole('button', { name: 'Back to the front page' }).textContent).toBe('Back')
+    door('Learn my sounds')
+    press('All my sounds')
+    press(/^Letter sounds/)
+    expect(screen.getByRole('button', { name: 'Back to all my sounds' }).textContent).toBe('Back')
+    press('Back to all my sounds')
+    press('Back to Learn my sounds')
     press('Back to the front page')
     expect(screen.getByRole('link', { name: 'Back to admin' })).toBeTruthy()
   })
 
+  it('has five doors and nothing else to choose; a door says its name and opens', () => {
+    open('/admin/zedphonics')
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') || b.textContent)).toEqual(expect.arrayContaining(['Stories']))
+    expect(screen.getAllByRole('button')).toHaveLength(5)
+    press('Write it')
+    expect(spoken).toEqual(['Write it'])
+    // Only one door opens, however many are touched.
+    press('Stories')
+    wait(700)
+    expect(screen.getByRole('heading', { name: 'Write it' })).toBeTruthy()
+  })
+
   it('offers the next sound, the alphabet and the stages to come', () => {
     localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(['s', 'a']))
-    open('/admin/zedphonics')
+    open('/admin/zedphonics?door=learn')
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
-    const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words, not open yet', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs'), expect.stringContaining('Other spellings')])
+    // The letter waits for its recording. The device voice never says it.
+    press('Hear today\u2019s sound, t')
+    expect(spoken).toEqual([])
+    expect(screen.getByText(/Sound to come/)).toBeTruthy()
+    press('All my sounds')
+    const stages = within(screen.getByRole('region', { name: 'All my sounds' }))
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'sLetter soundsYou are here', '\u2022\u2022\u2022CVC wordsOpens after Letter sounds', 'shDigraphsOpens after CVC words', 'stBlendsOpens after Digraphs', 'a_eMagic eOpens after Blends',
+      'aiVowel teamsOpens after Magic e', 'arR soundsOpens after Vowel teams', 'ighTrigraphsOpens after R sounds', 'knOther spellingsOpens after Trigraphs',
+    ])
+  })
+
+  it('gives a word the child has met to sound out, and opens its lesson at that word', () => {
+    open('/admin/zedphonics?door=learn')
+    expect(screen.queryByRole('link', { name: 'Sound out a word' })).toBeNull()
+    cleanup()
+
+    localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(['s', 'a', 't']))
+    open('/admin/zedphonics?door=learn')
+    fireEvent.click(screen.getByRole('link', { name: 'Sound out a word' }))
+    expect(screen.getByRole('heading', { name: 'Slide slowly' })).toBeTruthy()
+    press('Leave the lesson')
+    expect(screen.getByRole('heading', { name: 'Learn my sounds' })).toBeTruthy()
+  })
+
+  it('writes any of the 26 letters, group by group, and keeps nothing', () => {
+    const before = JSON.stringify(localStorage)
+    open('/admin/zedphonics?door=write')
+    const letters = () => screen.getAllByRole('button', { name: /^Write .$/ }).map((b) => b.textContent).join('')
+    const all = []
+    for (let n = 0; n < 4; n += 1) { all.push(letters()); press('More letters') }
+    expect(all.join('')).toHaveLength(26)
+    expect(letters()).toBe(all[0])
+    press('Write c')
+    const slider = screen.getByRole('slider', { name: 'Trace the letter c, from number 1' })
+    for (let n = 0; n < 40 && slider.dataset.traced === 'no'; n += 1) fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    expect(slider.dataset.traced).toBe('yes')
+    expect(screen.getByRole('button', { name: 'Write c' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('You traced it!')).toBeTruthy()
+    press('Write it again')
+    expect(screen.getByRole('slider').dataset.traced).toBe('no')
+    expect(JSON.stringify(localStorage)).toBe(before)
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {
     localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify([...LESSONS.map((l) => l.sound), 'at']))
     localStorage.setItem('zedexams:zedphonics:passed:tester', '1')
-    open('/admin/zedphonics')
+    open('/admin/zedphonics?door=learn')
     expect(screen.getByRole('heading', { name: 'Today\u2019s words' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/an')
-    press('CVC words')
+    press('All my sounds')
+    press(/^CVC words/)
     expect(screen.getByText('1 of 20 sets of words done')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Words with at, done' }).querySelector('.zph-pic')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Words with an, next' }).querySelector('.zph-pic')).toBeNull()
