@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  ALPHABET, BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, PICTURES, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
+  ALPHABET, BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, PART_LESSONS, PICTURES, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, findCards, lessonFor, lessonName, lessonSteps, mixedTiles, nextSound, pictureUrl,
   lessonSlot, sentenceWords, soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
 import { RECORDINGS, recordingFor } from './recordings.js'
@@ -58,9 +58,9 @@ assert.equal(soundLabel('y', 'at the end'), 'the sound of y at the end')
 // The sentences a lesson ends with, one step each.
 const reads = ({ sound }) => (SENTENCES[sound] || []).map(() => 'read')
 
-// Stages: nine, all open. Stage 1 holds each letter once.
-assert.equal(STAGES.length, 9)
-assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1, 2, 3, 4, 5, 6, 7, 8, 9])
+// Stages: ten, all open. Stage 1 holds each letter once.
+assert.equal(STAGES.length, 10)
+assert.deepEqual(STAGES.filter((s) => s.groups).map((s) => s.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 assert.ok(STAGES.every((s) => (s.groups ? s.about : s.opens)), 'an open stage says what it is, a shut one when it opens')
 const letters = STAGES[0].groups.flatMap((g) => g.sounds)
 assert.equal([...letters].sort().join(''), 'abcdefghijklmnopqrstuvwxyz')
@@ -126,7 +126,7 @@ assert.equal(lessonFor('nope'), null)
 
 // Three-sound words: every stage 2 tile is a lesson, in order.
 assert.deepEqual(WORD_LESSONS.map((l) => l.sound), STAGES[1].groups.flatMap((g) => g.sounds))
-const every = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS].map((l) => l.sound)
+const every = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS, ...PART_LESSONS].map((l) => l.sound)
 assert.equal(new Set(every).size, every.length, 'two lessons share a name')
 for (const group of STAGES[1].groups) for (const s of group.sounds) assert.equal(s[0], group.name.at(-1), `${s} is in the wrong group`)
 for (const lesson of WORD_LESSONS) {
@@ -144,7 +144,7 @@ for (const lesson of WORD_LESSONS) {
   assert.deepEqual(kinds, ['listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', ...reads(lesson), 'done'])
 }
 assert.deepEqual([lessonName(lessonFor('s')), lessonName(lessonFor('at'))], ['The sound s', 'Words with at'])
-assert.deepEqual([stageOf('q').n, stageOf('at').n, stageOf('sh').n, stageOf('st-end').n, stageOf('u_e-oo').n, stageOf('oo-short').n, stageOf('er-end').n, stageOf('igh').n, stageOf('kn').n], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+assert.deepEqual([stageOf('q').n, stageOf('at').n, stageOf('sh').n, stageOf('st-end').n, stageOf('u_e-oo').n, stageOf('oo-short').n, stageOf('er-end').n, stageOf('igh').n, stageOf('kn').n, stageOf('ing').n], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 
 // Two letters, one sound: every stage 3 tile is a lesson, in order.
 assert.deepEqual(TEAM_LESSONS.map((l) => l.sound), STAGES[2].groups.flatMap((g) => g.sounds))
@@ -337,6 +337,51 @@ assert.deepEqual(partsOf('s-nose', 'nose').map((p) => [p.text, p.slot, Boolean(p
 assert.deepEqual(partsOf('se-horse', 'house').map((p) => p.slot), ['sound:h', 'sound:ow', 'sound:s'])
 assert.deepEqual(partsOf('ch-school', 'school').map((p) => p.slot), ['sound:s', 'sound:k', 'sound:oo', 'sound:l'])
 assert.deepEqual(partsOf('a-baby', 'baby').map((p) => p.slot), ['sound:b', 'sound:a:long', 'sound:b', 'sound:e:long'])
+
+// Word parts: every stage 10 tile is a lesson, in order. Its words are one the child
+// can read by now and one part more, and what the rule page marks is in the new word.
+assert.deepEqual(PART_LESSONS.map((l) => l.sound), STAGES[9].groups.flatMap((g) => g.sounds))
+const beforeParts = every.slice(0, every.indexOf(PART_LESSONS[0].sound))
+const canRead = new Set(beforeParts.flatMap((s) => (lessonFor(s).words || []).map((w) => w.text)))
+const lettersKnown = new Set(beforeParts.flatMap((s) => { const l = lessonFor(s); return l.spellings ? l.spellings.map((x) => x.text) : [l.shown || s] }))
+const SIGHT = ['do', 'what', 'that', 'is', 'I'] // read by sight, not sounded out
+for (const lesson of PART_LESSONS) {
+  const { sound, words, shown, plain, front, pair, rule, called } = lesson
+  const texts = words.map((w) => w.text)
+  assert.ok(texts.length >= 3 && texts.length <= 4 && new Set(texts).size === texts.length, `${sound}: three or four different words`)
+  assert.ok(texts.slice(1).includes(lesson.make), `${sound}: ${lesson.make} is built before it is read`)
+  assert.ok(rule.before !== rule.after && rule.after.includes(rule.mark) && rule.note.endsWith('.'), `${sound}: its rule`)
+  assert.equal(Boolean(called), Boolean(plain), `${sound}: a lesson with no sound says what it is about`)
+  for (const word of words) {
+    const parts = wordParts(word)
+    assert.equal(parts.map((p) => p.text).join(''), word.text)
+    assert.equal(parts.length, 2)
+    assert.equal(parts.filter((p) => p.added).length, pair ? 0 : 1, `${sound}: "${word.text}"`)
+    for (const p of parts) {
+      if (p.added) {
+        assert.ok(plain || p.text === shown, `${sound}: "${word.text}" does not practise it`)
+        assert.equal(p, parts[front ? 0 : 1], `${sound}: "${word.text}" has it at the other end`)
+        assert.match(p.slot, /^sound:/)
+        continue
+      }
+      // The word it is made from says itself, and can be read by now.
+      const from = p.slot.replace('word:', '')
+      assert.match(p.slot, /^word:/)
+      if (canRead.has(from) || SIGHT.includes(from)) continue
+      if (/[^aeiou][aeiou][^aeiou]e$/.test(from)) continue
+      for (const { text } of wordParts({ text: from })) assert.ok(text.length === 1 || lettersKnown.has(text), `${sound}: "${from}" needs ${text}, not taught yet`)
+    }
+  }
+  const kinds = lessonSteps(lesson).map((s) => s.kind)
+  assert.deepEqual(kinds, ['rule', ...(plain ? [] : ['hear', 'say']), 'listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', ...reads(lesson), 'done'])
+}
+assert.deepEqual(partsOf('double', 'hopping').map((p) => [p.text, p.slot]), [['hopp', 'word:hop'], ['ing', 'sound:ing']])
+assert.deepEqual(partsOf('un-happy', 'unlock').map((p) => [p.text, p.tint, p.slot]), [['un', 'yellow', 'sound:un'], ['lock', 'peach', 'word:lock']])
+// The ending ed has three sounds, and each lesson plays its own.
+assert.deepEqual(['ed-t', 'ed-d', 'ed-id'].map((s) => lessonSlot(lessonFor(s))), ['sound:t', 'sound:d', 'sound:ed-id'])
+assert.deepEqual([lessonName(lessonFor('ing')), lessonName(lessonFor('un-happy')), lessonName(lessonFor('double'))], ['The ending ing, as in jumping', 'The beginning un, as in unhappy', 'Write the last letter twice'])
+assert.deepEqual(sentenceWords('I’m in the tent.', lessonFor('short-is')).words[0], { text: 'I’m', from: 1, to: 3 })
+assert.deepEqual(sentenceWords('I can see the ducks.', lessonFor('s-cats')).words[4], { text: 'ducks.', from: 4, to: 5 })
 assert.deepEqual(partsOf('gh', 'guess').map((p) => p.tint), ['blue', 'yellow', 'peach'])
 
 // Sentences: every lesson from stage 2 on ends with one or two, and so does the
@@ -351,11 +396,11 @@ for (const [at, sound] of every.entries()) {
   if (n > 1) assert.ok(own.length === 1 || own.length === 2, `${sound}: one or two sentences`)
   for (const text of own) {
     const list = text.split(' ').map(plainWord)
-    assert.match(text, /^[A-Z][A-Za-z ]*[.?]$/, `${sound}: "${text}" is not one plain sentence`)
+    assert.match(text, /^[A-Z][A-Za-z’ ]*[.?]$/, `${sound}: "${text}" is not one plain sentence`)
     assert.ok(list.length >= 4 && list.length <= 8, `${sound}: "${text}" is too long or too short`)
-    if (n > 1) assert.ok(lesson.words.some((w) => list.includes(w.text)), `${sound}: "${text}" has none of its words`)
+    if (n > 1) assert.ok(lesson.words.some((w) => list.includes(plainWord(w.text))), `${sound}: "${text}" has none of its words`)
     const before = every.slice(0, at + 1)
-    const seen = new Set(before.flatMap((s) => (lessonFor(s).words || []).map((w) => w.text)))
+    const seen = new Set(before.flatMap((s) => (lessonFor(s).words || []).map((w) => plainWord(w.text))))
     for (const word of list) {
       if (seen.has(word) || EVERYDAY.includes(word)) continue
       // A new word: each of its parts is a letter or a spelling met by now, and no quiet e before magic e.
@@ -416,9 +461,9 @@ const allLetters = LESSONS.map((l) => l.sound)
 assert.equal(nextSound(allLetters), null, 'the quick check is due')
 assert.equal(nextSound(allLetters, 1), 'at')
 assert.equal(nextSound([], 1), 'at', 'a child who knows the letters starts at the words')
-assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map((passed) => nextSound([], passed)), ['sh', 'bl', 'a_e', 'e-he', 'ar', 'air', 'kn'])
-assert.equal(nextSound(every.filter((x) => x !== 'igh'), 9), 'igh', 'with every stage passed, whatever is left')
-assert.equal(nextSound(every, 9), 's')
+assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9].map((passed) => nextSound([], passed)), ['sh', 'bl', 'a_e', 'e-he', 'ar', 'air', 'kn', 's-cats'])
+assert.equal(nextSound(every.filter((x) => x !== 'igh'), 10), 'igh', 'with every stage passed, whatever is left')
+assert.equal(nextSound(every, 10), 's')
 
 // Straight on from one letter to the next, in teaching order, to the last one.
 assert.equal(soundAfter('s'), 'a')
@@ -451,7 +496,8 @@ for (const [name, shape] of Object.entries(TRACE_LETTERS)) {
 // and nothing it doesn't, and no bird that could also be right.
 assert.deepEqual(BIRD_GROUPS.map((g) => [g.n, g.name]), STAGES.map((s) => [s.n, s.name]))
 for (const { n, parts } of BIRD_GROUPS) {
-  const own = STAGES[n - 1].groups.flatMap((g) => g.sounds).map(lessonFor)
+  // How words join has no letters of its own to tap.
+  const own = STAGES[n - 1].groups.flatMap((g) => g.sounds).map(lessonFor).filter((l) => !l.plain)
   const taught = n === 2
     ? own.flatMap((l) => l.words.map((w) => w.text))
     : own.flatMap((l) => l.spellings?.map((s) => s.text) || l.shown || l.sound)

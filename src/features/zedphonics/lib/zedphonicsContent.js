@@ -309,11 +309,11 @@ export function soundLabel(letter, kind) {
 }
 
 /**
- * The nine stages, in teaching order. Only a stage with `groups` can be opened;
+ * The ten stages, in teaching order. Only a stage with `groups` can be opened;
  * the others are named so the child sees the road ahead. A group's `sounds` are
  * its lessons: letters in stage 1, word endings in stage 2, two letters with
  * one sound in stage 3, blends in stage 4, a vowel and its magic e in stage 5,
- * one sound with all its spellings from stage 6 on.
+ * one sound with all its spellings from stage 6 on, and in stage 10 a part put on a word.
  */
 export const STAGES = Object.freeze([
   {
@@ -428,6 +428,22 @@ export const STAGES = Object.freeze([
       { name: 'More vowels', sounds: ['al-walk', 'ou-young', 'y-gym'] },
       { name: 'More surprises', sounds: ['gh-laugh', 'wh-who', 'st-listen'] },
       { name: 'More ends of words', sounds: ['ture', 'ti-ci', 'sion', 'ssion'] },
+    ],
+  },
+  {
+    n: 10,
+    name: 'Word parts',
+    icon: 'ing',
+    tint: 'yellow',
+    about: 'Beginnings and endings that change a word',
+    groups: [
+      { name: 'Endings', sounds: ['s-cats', 's-dogs', 'es', 'ing', 'ed-t', 'ed-d', 'ed-id'] },
+      { name: 'More, and the most', sounds: ['er-quick', 'est'] },
+      { name: 'At the front', sounds: ['un-happy', 'two-words'] },
+      { name: 'When the word changes', sounds: ['double', 'drop-e', 'y-to-i'] },
+      { name: 'Endings with a meaning', sounds: ['ly', 'ful', 'less', 'ness', 'ment', 'y-rainy'] },
+      { name: 'More beginnings', sounds: ['re', 'dis', 'mis'] },
+      { name: 'Words made short', sounds: ['short-is', 'short-not'] },
     ],
   },
 ])
@@ -889,13 +905,71 @@ export const R_LESSONS = spelledLessons(R_SOUNDS)
 export const TRIGRAPH_LESSONS = spelledLessons(TRIGRAPHS)
 export const OTHER_LESSONS = spelledLessons(OTHERS)
 
-const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS]
+/**
+ * Stage 10: word parts. The child knows the word by now, so it stays whole and
+ * only the part that is put on it is new: jump, ing. A rule page comes first,
+ * with the word before and after and what the part does to it (`mark` is what
+ * changed). `list` is the word and its part, `hopp=hop` a word written another
+ * way before the part. `slots` says which sound an ending makes when it is not
+ * the one of the lesson. `front` parts go before the word. A `plain` lesson is
+ * about how words join, so it has no sound of its own to say.
+ */
+const PARTS_ADDED = [
+  { sound: 's-cats', shown: 's', slot: soundSlot('s'), rule: { before: 'cat', after: 'cats', note: 's at the end means more than one.' }, list: 'cat+s sock+s duck+s grape+s', make: 'ducks' },
+  { sound: 's-dogs', shown: 's', slot: soundSlot('z'), rule: { before: 'dog', after: 'dogs', note: 'In many words the s at the end says z.' }, list: 'dog+s pen+s hill+s star+s', make: 'pens' },
+  { sound: 'es', rule: { before: 'fox', after: 'foxes', note: 'After ss, sh, ch and x, write es for more than one.' }, list: 'fox+es box+es dish+es lunch+es', make: 'boxes' },
+  { sound: 'ing', rule: { before: 'jump', after: 'jumping', note: 'ing at the end means it is happening.' }, list: 'jump+ing sing+ing play+ing read+ing', make: 'playing' },
+  { sound: 'ed-t', shown: 'ed', slot: soundSlot('t'), rule: { before: 'jump', after: 'jumped', note: 'ed at the end means it has happened. Here it says t.' }, list: 'jump+ed help+ed wash+ed cook+ed', make: 'helped' },
+  { sound: 'ed-d', shown: 'ed', slot: soundSlot('d'), rule: { before: 'play', after: 'played', note: 'The same ending. Here it says d.' }, list: 'play+ed rain+ed call+ed clean+ed', make: 'rained' },
+  { sound: 'ed-id', shown: 'ed', rule: { before: 'want', after: 'wanted', note: 'After t or d you can hear the e: it says id.' }, list: 'want+ed need+ed plant+ed land+ed', make: 'needed' },
+  { sound: 'er-quick', shown: 'er', slot: soundSlot('er-end'), rule: { before: 'quick', after: 'quicker', note: 'er at the end means more.' }, list: 'quick+er tall+er fast+er kind+er', make: 'taller' },
+  { sound: 'est', rule: { before: 'quick', after: 'quickest', note: 'est at the end means the most.' }, list: 'quick+est tall+est fast+est kind+est', make: 'fastest' },
+  { sound: 'un-happy', shown: 'un', slot: soundSlot('un'), front: true, rule: { before: 'happy', after: 'unhappy', note: 'un at the front makes the word say the opposite.' }, list: 'un+happy un+zip un+lock un+kind', make: 'unlock' },
+  { sound: 'two-words', shown: 'sunset', called: 'Two words in one', plain: true, pair: true, rule: { before: 'sun', after: 'sunset', mark: 'set', note: 'Sun and set make one new word.' }, list: 'sun+set bed+room foot+ball rain+bow', make: 'football' },
+  { sound: 'double', shown: 'hopping', called: 'Write the last letter twice', plain: true, slots: { ing: soundSlot('ing') }, rule: { before: 'hop', after: 'hopping', mark: 'pp', note: 'After a short vowel, write the last letter twice, then ing.' }, list: 'hopp=hop+ing runn=run+ing sitt=sit+ing swimm=swim+ing', make: 'running' },
+  { sound: 'drop-e', shown: 'hoping', called: 'The quiet e goes away', plain: true, slots: { ing: soundSlot('ing') }, rule: { before: 'hope', after: 'hoping', mark: 'ing', note: 'The quiet e goes away when ing comes.' }, list: 'hop=hope+ing mak=make+ing rid=ride+ing smil=smile+ing', make: 'making' },
+  { sound: 'y-to-i', shown: 'babies', called: 'y changes to i', plain: true, slots: { es: soundSlot('z'), ed: soundSlot('d') }, rule: { before: 'baby', after: 'babies', mark: 'ies', note: 'Change y to i, then write es or ed.' }, list: 'babi=baby+es puppi=puppy+es fli=fly+es cri=cry+ed', make: 'puppies' },
+  { sound: 'ly', rule: { before: 'slow', after: 'slowly', note: 'ly at the end says how you do it.' }, list: 'slow+ly quick+ly sad+ly kind+ly', make: 'quickly' },
+  { sound: 'ful', rule: { before: 'help', after: 'helpful', note: 'ful at the end means full of it.' }, list: 'help+ful use+ful care+ful play+ful', make: 'careful' },
+  { sound: 'less', rule: { before: 'use', after: 'useless', note: 'less at the end means without it.' }, list: 'use+less care+less end+less help+less', make: 'careless' },
+  { sound: 'ness', rule: { before: 'sad', after: 'sadness', note: 'ness makes a word for how you are.' }, list: 'sad+ness kind+ness dark+ness ill+ness', make: 'darkness' },
+  { sound: 'ment', rule: { before: 'pay', after: 'payment', note: 'ment makes a word for what you do.' }, list: 'pay+ment treat+ment state+ment', make: 'treatment' },
+  { sound: 'y-rainy', shown: 'y', slot: soundSlot('e', 'long'), rule: { before: 'rain', after: 'rainy', note: 'y at the end means there is a lot of it.' }, list: 'rain+y wind+y sand+y luck+y', make: 'windy' },
+  { sound: 're', front: true, rule: { before: 'fill', after: 'refill', note: 're at the front means do it again.' }, list: 're+fill re+tell re+play re+use', make: 'replay' },
+  { sound: 'dis', front: true, rule: { before: 'like', after: 'dislike', note: 'dis at the front means not.' }, list: 'dis+like dis+trust dis+please', make: 'distrust' },
+  { sound: 'mis', front: true, rule: { before: 'spell', after: 'misspell', note: 'mis at the front means you got it wrong.' }, list: 'mis+spell mis+read mis+use mis+place', make: 'misread' },
+  { sound: 'short-is', shown: 'it’s', called: 'Two words made short', plain: true, slots: { '’s': soundSlot('s'), '’m': soundSlot('m') }, rule: { before: 'it is', after: 'it’s', mark: '’', note: 'This mark shows that a letter is left out.' }, list: 'it+’s that+’s what+’s I+’m', make: 'that’s' },
+  { sound: 'short-not', shown: 'don’t', called: 'Short words with not', plain: true, slots: { 'n’t': soundSlot('nt') }, rule: { before: 'is not', after: 'isn’t', mark: '’', note: 'Not is made short. The mark is where the o was.' }, list: 'is+n’t did+n’t do+n’t ca=can+n’t', make: 'didn’t' },
+]
+
+/** "hopp=hop+ing" as a word of two parts: a word the child knows, which says itself, and the part put on it. */
+function grownWord(item, { sound, front, pair, slot, slots }) {
+  const halves = item.split('+')
+  const text = halves.map((half) => half.split('=')[0]).join('')
+  const joined = halves.map((half, i) => {
+    const [written, said = written] = half.split('=')
+    if (!pair && i === (front ? 0 : 1)) return { text: written, tint: 'yellow', slot: slots?.[written] || slot, added: true }
+    return { text: written, tint: i ? 'peach' : 'blue', slot: wordSlot(said) }
+  })
+  const pic = WORD_PICTURES[text] || (PICTURES[text] ? text : '')
+  return { text, sound, joined, ...(pic && { pic }) }
+}
+
+export const PART_LESSONS = Object.freeze(PARTS_ADDED.map(({ list, ...own }) => {
+  const { sound, shown = sound, plain, front, rule } = own
+  const lesson = { slot: soundSlot(sound), ...own, shown, grows: true, rule: { mark: shown, front, ...rule } }
+  const words = list.split(' ').map((item) => grownWord(item, lesson))
+  const word = words[0].text
+  return { ...lesson, words, listen: word, ...(!plain && { like: word, spellings: [{ text: shown, word, at: front ? 0 : word.length - shown.length }] }) }
+}))
+
+const EVERY_LESSON = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS, ...PART_LESSONS]
 
 export const lessonFor = (sound) => EVERY_LESSON.find((l) => l.sound === sound) || null
 
-/** What a lesson is called: "The sound s", "Words with at", "The blend st, as in nest". */
-export const lessonName = ({ sound, shown = sound, family, blend, like }) =>
-  (family ? `Words with ${sound}` : `The ${blend ? 'blend' : 'sound'} ${shown}${like ? `, as in ${like}` : ''}`)
+/** What a lesson is called: "The sound s", "Words with at", "The blend st, as in nest", "The ending ing, as in jumping". */
+export const lessonName = ({ sound, shown = sound, family, blend, like, grows, front, called }) =>
+  called || (family ? `Words with ${sound}` : `The ${blend ? 'blend' : grows ? (front ? 'beginning' : 'ending') : 'sound'} ${shown}${like ? `, as in ${like}` : ''}`)
 
 /** The recording a lesson's sound plays. A blend sounds the same at either end of a word. */
 export const lessonSlot = ({ sound, shown = sound, blend, kind, slot }) => slot || soundSlot(blend ? shown : sound, kind)
@@ -953,10 +1027,13 @@ const partSlot = (part, word) => {
  * says the sound of its own lesson: ow is one sound in cow and another in snow.
  * It is the part in the vowel's colour, also in a word with two beats: sister.
  * The colour says where the sound sits: before the vowel, the vowel, after it.
+ * A word of stage 10 is two parts, a word the child knows and the part put on it.
  */
 export function wordParts(word) {
   const text = String(word?.text ?? word ?? '')
   const lesson = lessonFor(word?.sound)
+  const joined = lesson?.grows && lesson.words.find((w) => w.text === text)?.joined
+  if (joined) return joined
   const [, head, vowel, end] = (lesson?.magic && /^(.*)([aeiou])([^aeiou]+)e$/.exec(text)) || []
   if (vowel) {
     return [
@@ -983,8 +1060,10 @@ export function wordParts(word) {
  */
 export function sentenceWords(text, lesson) {
   const spelled = (lesson.spellings?.map((s) => s.text) || [lesson.shown || lesson.sound]).sort((a, b) => b.length - a.length)
-  const own = text.split(' ').map((word) => lesson.words?.find((w) => w.text === plainWord(word)))
+  const own = text.split(' ').map((word) => lesson.words?.find((w) => plainWord(w.text) === plainWord(word)))
   const words = text.split(' ').map((word, i) => {
+    const part = own[i]?.joined?.findIndex((p) => p.added)
+    if (part >= 0) { const from = part ? own[i].joined[0].text.length : 0; return { text: word, from, to: from + own[i].joined[part].text.length } }
     const mark = own[i] && spelled.find((s) => plainWord(word).includes(s))
     if (!mark) return { text: word }
     const from = plainWord(word).indexOf(mark)
@@ -1015,13 +1094,12 @@ export function findCards({ yes, no }) {
  * the slow and the fast slide of one word share a mark.
  */
 export function lessonSteps(lesson) {
-  const together = lesson.team || lesson.blend || lesson.magic || lesson.vowels
+  const together = lesson.team || lesson.blend || lesson.magic || lesson.vowels || lesson.grows
   const sound = together ? lesson.sound : undefined
   const wordOf = (text) => { const parts = lesson.words.find((w) => w.text === text)?.parts; return parts ? { text, sound, parts } : { text, sound } }
   const steps = lesson.rule ? [{ kind: 'rule' }] : []
-  if (!lesson.family) steps.push({ kind: 'hear' })
-  if (together) steps.push({ kind: 'say' })
-  else if (!lesson.family) steps.push({ kind: 'trace' }, { kind: 'find' })
+  // A few words with one ending, and how words join, have no new sound to hear and say.
+  if (!lesson.family && !lesson.plain) steps.push({ kind: 'hear' }, ...(together ? [{ kind: 'say' }] : [{ kind: 'trace' }, { kind: 'find' }]))
   if (lesson.listen) steps.push({ kind: 'listen', word: wordOf(lesson.listen) })
   for (const [i, word] of (lesson.words || []).entries()) {
     const which = { word, nth: i + 1, of: lesson.words.length }

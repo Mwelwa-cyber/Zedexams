@@ -44,8 +44,8 @@ function Today({ sound, check, voice }) {
       <div className="zph-today-letter zph-reading" style={{ '--ems': wideOf(lesson.shown || sound) }} aria-hidden="true">{lesson.shown || sound}</div>
       <div className="zph-today-go">
         <div className="zph-today-name">
-          <h2>{lesson.family ? 'Today\u2019s words' : lesson.blend ? 'Today\u2019s blend' : 'Today\u2019s sound'}</h2>
-          {!lesson.family && (
+          <h2>{lesson.family ? 'Today\u2019s words' : lesson.blend ? 'Today\u2019s blend' : lesson.grows ? 'Today\u2019s word part' : 'Today\u2019s sound'}</h2>
+          {!lesson.family && !lesson.plain && (
             <button type="button" className="zph-round is-say" aria-label={`Hear today's ${lesson.blend ? 'blend' : 'sound'}, ${lesson.shown || sound}`} onClick={() => voice.sound(lessonSlot(lesson))}>
               <SpeakerIcon />
             </button>
@@ -118,7 +118,7 @@ function useGroup(stage, today, group) {
 
 function countDone(stage, done) {
   const all = stage.groups.flatMap((g) => g.sounds)
-  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${{ 2: 'sets of words', 4: 'blends' }[stage.n] || 'sounds'} done`
+  return `${all.filter((s) => done.includes(s)).length} of ${all.length} ${{ 2: 'sets of words', 4: 'blends', 10: 'word parts' }[stage.n] || 'sounds'} done`
 }
 
 /** What a stage that is not open yet says, and the way in. */
@@ -185,7 +185,7 @@ function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBac
 }
 
 /**
- * The Zedphonics front page: today's sound, the alphabet and the nine stages.
+ * The Zedphonics front page: today's sound, the alphabet and the ten stages.
  * On a phone a stage opens as its own page (`open`); a computer has the room to
  * show one stage opened on the page itself. A stage past `access.openTo` is shut
  * until the quick check of the one before it has been passed.

@@ -45,7 +45,7 @@ import { picturesOn } from '../src/features/zedphonics/lib/worksheets/sheetDraw.
 import { SHEET_TOPICS } from '../src/features/zedphonics/lib/worksheets/sheets.js'
 import { STORIES, storySteps, withGap } from '../src/features/zedphonics/lib/stories.js'
 import { questionsFor } from '../src/features/zedphonics/lib/quickCheck.js'
-import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
+import { BLEND_LESSONS, LESSONS, MAGIC_LESSONS, OTHER_LESSONS, PART_LESSONS, R_LESSONS, STAGES, TEAM_LESSONS, TRIGRAPH_LESSONS, VOWEL_LESSONS, WORD_LESSONS, lessonSteps, soundAfter, wordParts } from '../src/features/zedphonics/lib/zedphonicsContent.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
@@ -244,12 +244,12 @@ async function trace(page, size, letter) {
 
 /**
  * The lessons one size goes through: every letter, and a share of the word,
- * two-letter, blend, magic e, vowel team, r, three-letter and other-spelling lessons. Those differ only in their words, so each is read at
+ * two-letter, blend, magic e, vowel team, r, three-letter, other-spelling and word-part lessons. Those differ only in their words, so each is read at
  * one size, and the ones with the widest words at every size.
  */
 const lessonsFor = (size) => {
   const at = SIZES.indexOf(size)
-  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
+  const share = [...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS, ...PART_LESSONS].filter((l, i) => WIDEST.includes(l.sound) || i % SIZES.length === at)
   return [...LESSONS, ...share]
 }
 const GLIDE = 320
@@ -518,7 +518,7 @@ async function lookAtTeacher(page, size, base) {
 }
 
 const PHOTOS = ['phone-upright', 'computer']
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough', 'rr', 'ch-chef', 'u-music', 'gu-penguin', 'nch', 'ey-they', 'ti-ci', 'sion', 'c-soft', 'g-soft'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut, parrot, machine, music, penguin, branch, weight, patient, decision, and the rules of c and g
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough', 'rr', 'ch-chef', 'u-music', 'gu-penguin', 'nch', 'ey-they', 'ti-ci', 'sion', 'c-soft', 'g-soft', 'est', 'y-to-i', 'ment', 'dis', 'short-not'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut, parrot, machine, music, penguin, branch, weight, patient, decision, and the rules of c and g
 
 /**
  * One share of a size's screens: 'screens', 'teacher', or half of the lessons
@@ -675,9 +675,9 @@ async function run(size, part, browser, base) {
   for (const p of await readStoriesThrough(page, size, { open, look, press, has })) problems.push(p)
 
   // The quick check: one with every question in it, passed; then a short one that isn't.
-  await open('/admin/zedphonics/check/9')
-  for (const [n, q] of questionsFor(9).entries()) {
-    await page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 5000 }, `Question ${n + 1} of ${questionsFor(9).length}`)
+  await open('/admin/zedphonics/check/10')
+  for (const [n, q] of questionsFor(10).entries()) {
+    await page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 5000 }, `Question ${n + 1} of ${questionsFor(10).length}`)
     await look(`check-${n + 1}`)
     await page.evaluate((i) => document.querySelectorAll('.zph-check-picks button')[i].click(), q.opts.indexOf(q.right))
   }
@@ -693,7 +693,7 @@ async function run(size, part, browser, base) {
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), LESSONS.map((l) => l.sound))
   await open('/admin/zedphonics')
   await look('front-check-due')
-  await page.evaluate(() => localStorage.setItem('zedexams:zedphonics:passed:smoke', '9'))
+  await page.evaluate(() => localStorage.setItem('zedexams:zedphonics:passed:smoke', '10'))
 
   // The front page of a child who has done it all: every letter, and words with pictures.
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), [...LESSONS.map((l) => l.sound), ...lessonsFor(size).map((l) => l.sound)])

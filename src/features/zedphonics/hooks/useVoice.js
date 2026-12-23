@@ -6,7 +6,8 @@ import { recordingFor } from '../lib/recordings'
  * Everything Zedphonics says.
  *
  *   sound(slot)       one letter sound. Plays its recording; without one it is
- *                     silent and `waiting` shows the "sound to come" note.
+ *                     silent and `waiting` shows the "sound to come" note. A part
+ *                     that is a whole word, as jump in jumping, is said as one.
  *   words(text, slot) a whole word or an instruction: its recording, or
  *                     the device's own voice, which reads whole words well
  *                     enough. Silent on a device with no voice.
@@ -60,6 +61,8 @@ export default function useVoice() {
     if (!play(slot) && deviceVoiceUsable()) speak(text)
   }, [hush, play, speak])
 
+  const part = useCallback((slot) => (slot?.startsWith('word:') ? words(slot.slice(5), slot) : sound(slot)), [sound, words])
+
   const tell = useCallback((text, slot) => {
     hush()
     if (!deviceVoiceUsable()) { play(slot); return }
@@ -75,5 +78,5 @@ export default function useVoice() {
     hush()
   }, [hush])
 
-  return useMemo(() => ({ sound, words, tell, hush, waiting }), [sound, words, tell, hush, waiting])
+  return useMemo(() => ({ sound: part, words, tell, hush, waiting }), [part, words, tell, hush, waiting])
 }

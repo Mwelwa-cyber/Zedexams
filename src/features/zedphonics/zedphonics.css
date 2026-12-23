@@ -580,7 +580,7 @@
 .zph .zph-side-card b { font-size: 15px; line-height: 1.15; font-weight: 900; }
 .zph .zph-side-card small { font-size: 12px; line-height: 1.2; font-weight: 700; color: var(--muted); }
 .zph .zph-side-card .zph-bird-body { flex: none; width: 60px; height: 44px; }
-.zph .zph-stages > .zph-stage-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.zph .zph-stages > .zph-stage-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .zph .zph-stage-tiles > * { position: relative; min-width: 0; min-height: 0; padding: 2px; border: 3px solid transparent; border-radius: 20px; background: #fff; box-shadow: var(--lift); font-size: 13px; line-height: 1.15; font-weight: 900; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .zph .zph-stage-tiles .zph-chip { height: 40px; }
 .zph .zph-stage-tiles > .is-today { border-color: var(--now); color: var(--ink); }
@@ -644,7 +644,7 @@
 .zph .is-wide .zph-sound .zph-reading { font-size: 52px; }
 .zph .is-wide .zph-sound.is-long .zph-reading.zph-reading { font-size: 40px; }
 .zph .is-wide .zph-sound .zph-pic { width: 76px; height: 76px; }
-.zph .zph-later { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.zph .zph-later { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .zph .zph-later li > * { width: 100%; height: 100%; min-height: 72px; padding: 10px 14px; border-radius: 22px; background: #fff; box-shadow: var(--lift); color: var(--muted); text-align: left; display: flex; align-items: center; gap: 12px; }
 .zph .zph-later li > .is-open { color: var(--ink); }
 .zph .zph-later svg { flex: none; }

@@ -34,6 +34,7 @@ const SOUNDS = [
   sound(7, 'star', 'end', 'ar', 'ar or er'),
   sound(8, 'chair', 'end', 'air', 'igh ore air'),
   sound(9, 'lamb', 'end', 'mb', 'kn tion mb'),
+  sound(10, 'grapes', 'end', 's', 'est ing s'),
 ]
 const WORDS = [
   read(2, 'cat', 'pot cat sun'),
@@ -44,6 +45,7 @@ const WORDS = [
   read(7, 'car', 'cat cake car'),
   read(8, 'light', 'flag light rain'),
   read(9, 'key', 'key car cake'),
+  read(10, 'rainbow', 'rain rainbow boat'),
 ]
 
 export const questionsFor = (stage) => [

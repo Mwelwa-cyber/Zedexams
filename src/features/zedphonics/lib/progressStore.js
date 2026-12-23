@@ -60,7 +60,7 @@ export function markStory(uid, id) {
 const passedKey = (uid) => `zedexams:zedphonics:passed:${uid || 'guest'}`
 const openKey = (uid) => `zedexams:zedphonics:all-open:${uid || 'guest'}`
 
-/** The highest stage whose quick check was passed, 0 to 9. */
+/** The highest stage whose quick check was passed, 0 to 10. */
 export const readPassed = (uid) => Math.min(STAGES.length, readPositiveInt(passedKey(uid)) || 0)
 
 /** Passing a check passes every stage before it too. */

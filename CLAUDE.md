@@ -711,8 +711,10 @@ part of its word with one line under it, so splash is spl, a, sh
 every spelling of it, so ee has tree, sea and chief, after a vowel by itself, he
 and go (`VOWEL_LESSONS`),
 stage 7: a vowel with r, taught the same way (`R_LESSONS`), stage 8: three
-letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), and stage 9: other
-spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`). From
+letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), stage 9: other
+spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`), and
+stage 10: word parts, a word the child knows and a beginning or ending put on it,
+jump-ing (`PART_LESSONS`). From
 stage 2 on a lesson ends with one or two short sentences (`lib/sentences.js`),
 read by sliding a finger under each word on one line that moves along. The
 birds game (`BirdsGame.jsx`) has a group for each stage: birds carry letters

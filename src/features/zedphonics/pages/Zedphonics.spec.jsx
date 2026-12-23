@@ -319,6 +319,32 @@ describe('a lesson', () => {
     expect(document.querySelector('.zph-rule')).toBeNull()
   })
 
+  it('puts an ending on a word the child knows, and says the word but never the letters', () => {
+    open('/admin/zedphonics/lesson/ing')
+    expect(screen.getByRole('main', { name: 'The ending ing, as in jumping' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'See how the word changes' })).toBeTruthy()
+    expect(document.querySelector('.zph-rule p').textContent).toBe('ing at the end means it is happening.')
+    next()
+    expect(screen.getByRole('heading', { name: 'It goes at the end' })).toBeTruthy()
+    next(); next()
+    spoken.length = 0
+    press('Hear jump')
+    press('Hear ing')
+    expect(spoken).toEqual(['jump'])
+    next()
+    expect(screen.getByRole('slider', { name: 'Slide slowly: jumping' }).getAttribute('aria-valuemax')).toBe('2')
+  })
+
+  it('shows how a word is made short, with no sound of its own to say', () => {
+    open('/admin/zedphonics/lesson/short-not')
+    expect(screen.getByRole('main', { name: 'Short words with not' })).toBeTruthy()
+    next()
+    expect(screen.getByRole('heading', { name: 'Listen to the parts' })).toBeTruthy()
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    expect(screen.getByText('You read 4 words')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Quick check' })).toBeTruthy()
+  })
+
   it('teaches three letters with one sound, after the vowel too', () => {
     open('/admin/zedphonics/lesson/dge')
     expect(screen.getByRole('main', { name: 'The sound dge, as in bridge' })).toBeTruthy()
@@ -944,7 +970,7 @@ describe('the front page', () => {
     expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/t')
     expect(screen.getByRole('link', { name: 'The alphabet' })).toBeTruthy()
     const stages = within(screen.getByRole('region', { name: 'My sounds' }))
-    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words, not open yet', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs'), expect.stringContaining('Other spellings')])
+    expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Letter sounds'), 'CVC words, not open yet', expect.stringContaining('Digraphs'), expect.stringContaining('Blends'), expect.stringContaining('Magic e'), expect.stringContaining('Vowel teams'), expect.stringContaining('R sounds'), expect.stringContaining('Trigraphs'), expect.stringContaining('Other spellings'), expect.stringContaining('Word parts')])
   })
 
   it('opens the words, and gives a set its picture only once it has been read', () => {
