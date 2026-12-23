@@ -6,7 +6,7 @@ import { KINDS } from '../lib/doors'
 import { STAGES, lessonFor, lessonName, nextSound, stageOf } from '../lib/zedphonicsContent'
 import { storyAfter } from '../lib/stories'
 import DoorPage from './doors/DoorPage'
-import { KindsPage, LearnPage, SoundPage, StoriesPage, WritePage } from './doors/DoorPages'
+import { GamesPage, KindsPage, LearnPage, StoriesPage, WritePage } from './doors/DoorPages'
 import FrontDoors from './doors/FrontDoors'
 import { BackIcon, BookIcon, LockIcon, NextIcon, TickIcon } from './Icons'
 import Picture from './Picture'
@@ -150,19 +150,19 @@ function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBac
 }
 
 /**
- * The Zedphonics front page: four doors, and the page behind each one (`door`).
+ * The Zedphonics front page: five doors, and the page behind each one (`door`).
  * All nine stages are one page further in, and a stage opens as a page of its
  * own (`open`). A stage past `access.openTo` is shut until the quick check of
  * the one before it has been passed.
  */
-export default function FrontPage({ done, access, door, open, group, practised, read, onDoor, onOpen, onAllOpen }) {
+export default function FrontPage({ done, access, door, open, group, read, onDoor, onOpen, onAllOpen }) {
   const { wide } = useStage()
   const voice = useVoice()
   const [from, setFrom] = useState(door)
   const today = nextSound(done, access.passed)
   const stage = STAGES.find((s) => s.n === open)
   const go = (next) => { if (!next) setFrom(door); onDoor(next) }
-  const behind = { done, today, access, practised, read, voice, onDoor: go }
+  const behind = { done, today, access, read, voice, onDoor: go }
 
   if (stage) {
     const ways = { stage, done, today, group, access, onAllOpen }
@@ -177,7 +177,7 @@ export default function FrontPage({ done, access, door, open, group, practised, 
   switch (door) {
     case 'learn': return <LearnPage {...behind} />
     case 'kinds': return <KindsPage {...behind} onStage={onOpen} />
-    case 'sound': return <SoundPage {...behind} />
+    case 'games': return <GamesPage {...behind} />
     case 'write': return <WritePage {...behind} />
     case 'stories': return <StoriesPage {...behind} />
     default: return <FrontDoors from={from} voice={voice} onOpen={go} />

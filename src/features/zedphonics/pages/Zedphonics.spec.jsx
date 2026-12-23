@@ -46,7 +46,7 @@ const open = (path) => render(
 )
 const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
 const next = () => press('Next')
-// The front page's four doors: a door hops, then opens.
+// The front page's five doors: a door hops, then opens.
 const door = (name) => { press(name); wait(700) }
 const arrows = (n) => { for (let i = 0; i < n; i += 1) fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' }) }
 const wait = (ms) => act(() => { vi.advanceTimersByTime(ms) })
@@ -424,9 +424,9 @@ describe('the birds game', () => {
 
   it('gives a point for each right bird and never takes one away', () => {
     open('/admin/zedphonics')
-    door('Sound it out')
+    door('Games')
     fireEvent.click(screen.getByRole('link', { name: 'Birds game' }))
-    expect(spoken.splice(0)).toEqual(['Sound it out'])
+    expect(spoken.splice(0)).toEqual(['Games'])
     expect(screen.getByRole('heading', { name: 'Pick a group' })).toBeTruthy()
     press('Group 1, Letter sounds')
     expect(document.querySelector('.zph-ask b').textContent).toBe('s')
@@ -518,7 +518,7 @@ describe('the birds game', () => {
     press('Group 3, Digraphs, not open yet')
     expect(screen.getByRole('status').textContent).toBe('Group 3 opens after CVC words.')
     press('Leave the birds game')
-    expect(screen.getByRole('heading', { name: 'Sound it out' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Games' })).toBeTruthy()
   })
 
   it('sings when a bird is tapped, and says the word after the song', async () => {
@@ -632,7 +632,8 @@ describe('the picture game', () => {
   const match = () => pics().find((b) => b.querySelector('img').src.endsWith(`/${word() === 'sit' ? 'sitting' : word()}.webp`))
 
   it('is shut until a few words were read', () => {
-    open('/admin/zedphonics?door=sound')
+    open('/admin/zedphonics?door=games')
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['Birds game', 'Picture game', 'mBuild the word'])
     fireEvent.click(screen.getByRole('link', { name: 'Picture game' }))
     press('Group 1, Letter sounds, not open yet')
     expect(screen.getByRole('status').textContent).toBe('Read a few words in Letter sounds first.')
@@ -803,9 +804,9 @@ describe('the everyday words', () => {
   const saved = () => JSON.parse(localStorage.getItem('zedexams:zedphonics:everyday:tester'))
 
   it('shows the five of the day, says each when tapped, and turns them one by one', () => {
-    open('/admin/zedphonics?door=sound')
-    expect(screen.getByText('5 for today')).toBeTruthy()
-    fireEvent.click(screen.getByRole('link', { name: /Everyday words/ }))
+    open('/admin/zedphonics')
+    door('Everyday words')
+    expect(spoken.splice(0)).toEqual(['Everyday words'])
     expect(screen.getByRole('heading', { name: 'Look, tap and say' })).toBeTruthy()
     expect(cards()).toEqual(['Hear is', 'Hear they', 'Hear and', 'Hear she', 'Hear on'])
     press('Hear they')
@@ -853,7 +854,7 @@ describe('the everyday words', () => {
     expect(lists).toEqual(['andsheon', 'isthey'])
     expect(saved()).toMatchObject({ stars: { and: 1, is: 0 }, missed: ['is', 'they'], days: 1 })
     press('My sounds')
-    expect(screen.getByText('Done for today')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
 
     // Tomorrow the two that were missed come first, marked.
     cleanup()
@@ -924,7 +925,7 @@ describe('the short stories', () => {
     next()
     press('Finish')
     expect(screen.getByRole('link', { name: 'Open the story Sam the cat, read' })).toBeTruthy()
-    press('Back to the four doors')
+    press('Back to the front page')
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
   })
 
@@ -1114,14 +1115,14 @@ describe('the front page', () => {
     expect(screen.getByRole('button', { name: 'Back to all my sounds' }).textContent).toBe('Back')
     press('Back to all my sounds')
     press('Back to Learn my sounds')
-    press('Back to the four doors')
+    press('Back to the front page')
     expect(screen.getByRole('link', { name: 'Back to admin' })).toBeTruthy()
   })
 
-  it('has four doors and nothing else to choose; a door says its name and opens', () => {
+  it('has five doors and nothing else to choose; a door says its name and opens', () => {
     open('/admin/zedphonics')
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') || b.textContent)).toEqual(expect.arrayContaining(['Stories']))
-    expect(screen.getAllByRole('button')).toHaveLength(4)
+    expect(screen.getAllByRole('button')).toHaveLength(5)
     press('Write it')
     expect(spoken).toEqual(['Write it'])
     // Only one door opens, however many are touched.
@@ -1148,19 +1149,16 @@ describe('the front page', () => {
   })
 
   it('gives a word the child has met to sound out, and opens its lesson at that word', () => {
-    open('/admin/zedphonics?door=sound')
-    expect(screen.getByRole('heading', { name: 'First, learn some letters' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Start' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/s')
+    open('/admin/zedphonics?door=learn')
+    expect(screen.queryByRole('link', { name: 'Sound out a word' })).toBeNull()
     cleanup()
 
     localStorage.setItem('zedexams:zedphonics:done:tester', JSON.stringify(['s', 'a', 't']))
-    open('/admin/zedphonics?door=sound')
-    const word = within(screen.getByRole('region', { name: 'Your turn' }))
-    expect(word.getAllByRole('button').map((b) => b.textContent)).toEqual(['s', 'a', 't'])
-    fireEvent.click(word.getByRole('link', { name: 'Start' }))
+    open('/admin/zedphonics?door=learn')
+    fireEvent.click(screen.getByRole('link', { name: 'Sound out a word' }))
     expect(screen.getByRole('heading', { name: 'Slide slowly' })).toBeTruthy()
     press('Leave the lesson')
-    expect(screen.getByRole('heading', { name: 'Sound it out' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Learn my sounds' })).toBeTruthy()
   })
 
   it('writes any of the 26 letters, group by group, and keeps nothing', () => {

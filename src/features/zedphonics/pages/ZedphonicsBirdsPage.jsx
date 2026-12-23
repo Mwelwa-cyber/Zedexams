@@ -46,7 +46,7 @@ export default function ZedphonicsBirdsPage() {
           onGroup={toGroup} onPick={() => toGroup(null)}
         />
       ) : (
-        <BirdGroups done={done} points={points} openTo={openTo} voice={voice} onPick={toGroup} onLeave={() => navigate(doorPath('sound'))} />
+        <BirdGroups done={done} points={points} openTo={openTo} voice={voice} onPick={toGroup} onLeave={() => navigate(doorPath('games'))} />
       )}
     </Stage>
   )

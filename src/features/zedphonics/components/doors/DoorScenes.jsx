@@ -1,9 +1,7 @@
-import { pictureUrl } from '../../lib/zedphonicsContent'
+import FlyingBird from '../FlyingBird'
+import Puppet from './Puppet'
 
-/** The moving pictures on the four doors, drawn by us in the mockup's shapes. */
-const FRIENDS = '/images/characters/zed-zara-reading.webp'
-const TORTOISE = pictureUrl('tortoise')
-const HARE = pictureUrl('hare')
+/* The moving pictures on the five doors, drawn by us in the mockup's shapes. */
 
 /** `zph-go` moves only while its door's turn is on (--run). */
 const go = (name, seconds, after = 0) => ({ animationName: `zph-go-${name}`, animationDuration: `${seconds}s`, ...(after && { animationDelay: `${after}s` }) })
@@ -28,10 +26,10 @@ export const Pencil = ({ scale = 1 }) => (
   </g>
 )
 
-/** An animal or Zed and Zara, standing on the ground of the picture. */
-const Friend = ({ src, className, moves, children }) => (
-  <span className={`zph-door-friend ${className}`} data-moves={moves}>
-    {children(<img src={src} alt="" draggable="false" />)}
+/** An animal or a friend, standing on the ground of the picture. `idle` is how it moves by itself. */
+const Friend = ({ name, moves, idle }) => (
+  <span className={`zph-door-friend is-${name}`} data-moves={moves}>
+    {idle.reduceRight((inside, how) => <span className="zph-go" style={how}>{inside}</span>, <Puppet name={name} />)}
   </span>
 )
 
@@ -45,27 +43,36 @@ export const LearnScene = () => (
         <g key={letter} className="zph-go" style={go('bubble', 7, i * 0.9)}><circle cx={x} cy={y} r={r} fill="#fff" /><Letter x={x} y={y + r * 0.38} size={r * 1.35}>{letter}</Letter></g>
       ))}
     </Scene>
-    <Friend src={TORTOISE} className="is-tortoise" moves="hop">
-      {(img) => <span className="zph-go" style={go('walk', 9)}><span className="zph-go" style={go('step', 1.1)}>{img}</span></span>}
-    </Friend>
+    <Friend name="tortoise" moves="duck" idle={[go('walk', 9), go('step', 1.1)]} />
   </>
 )
 
-export const SoundScene = () => (
+export const WordsScene = () => (
+  <>
+    <Scene>
+      <circle cx="160" cy="6" r="26" fill="#ffd3df" />
+      <ellipse cx="36" cy="300" rx="110" ry="36" fill="#ff9db6" /><path d="M0 300Q100 280 200 300V340H0Z" fill="#f77f9f" />
+      {[['and', 64, 66, 88, -5], ['is', 146, 104, 62, 6], ['on', 46, 134, 66, 4]].map(([word, x, y, w, turn], i) => (
+        <g key={word} transform={`rotate(${turn} ${x} ${y})`}>
+          <g className="zph-go" style={go('tile', 6, i * 0.9)}><rect x={x - w / 2} y={y - 26} width={w} height="52" rx="16" fill="#fff" /><Letter x={x} y={y + 13} size={38}>{word}</Letter></g>
+        </g>
+      ))}
+    </Scene>
+    <Friend name="robot" moves="cheer" idle={[go('sway', 3)]} />
+  </>
+)
+
+export const GamesScene = () => (
   <>
     <Scene>
       <circle cx="100" cy="40" r="30" fill="#fff0b8" />
       <ellipse cx="30" cy="300" rx="100" ry="34" fill="#ffc04f" /><path d="M0 300Q100 280 200 300V340H0Z" fill="#ffae42" />
       {['m', 'a', 't'].map((letter, i) => (
-        <g key={letter} className="zph-go" style={go('tile', 6, i * 0.9)}><rect x={22 + i * 54.5} y="118" width="47" height="56" rx="14" fill="#fff" /><Letter x={45.5 + i * 54.5} y="160" size="42">{letter}</Letter></g>
+        <g key={letter} className="zph-go" style={go('tile', 6, i * 0.9)}><rect x={22 + i * 54.5} y="128" width="47" height="56" rx="14" fill="#fff" /><Letter x={45.5 + i * 54.5} y="170" size="42">{letter}</Letter></g>
       ))}
-      <path d="M25 198H175" stroke="#fff" strokeWidth="10" strokeLinecap="round" />
-      <path className="zph-go" style={{ ...go('fill', 6), transformOrigin: '0 50%' }} d="M25 198H175" stroke="#ff5c39" strokeWidth="10" strokeLinecap="round" />
-      <circle className="zph-go" style={go('knob', 6)} cx="25" cy="198" r="13" fill="#ff5c39" stroke="#fff" strokeWidth="5" />
     </Scene>
-    <Friend src={HARE} className="is-hare" moves="hop">
-      {(img) => <span className="zph-go" style={go('run', 6)}><span className="zph-go" style={go('bound', 0.9)}>{img}</span></span>}
-    </Friend>
+    <span className="zph-door-sky">{[0, 1].map((tint) => <span key={tint} className="zph-go"><FlyingBird tint={tint} /></span>)}</span>
+    <Friend name="hare" moves="leap" idle={[go('run', 6), go('bound', 0.9)]} />
   </>
 )
 
@@ -81,7 +88,7 @@ export const WriteScene = () => (
     </g>
     <path d={BIG_S} stroke="#e9e3ff" strokeWidth="24" strokeLinecap="round" />
     <path className="zph-go" style={{ ...go('ink', 6), animationTimingFunction: 'linear' }} d={BIG_S} pathLength="1" strokeDasharray="1 2" stroke="#ff7a45" strokeWidth="17" strokeLinecap="round" />
-    <g className="zph-go zph-door-pen" style={{ ...go('pen', 6), animationTimingFunction: 'linear' }}><g className="zph-from-point" data-moves="shake"><Pencil scale={1.05} /></g></g>
+    <g className="zph-go zph-door-pen" style={{ ...go('pen', 6), animationTimingFunction: 'linear' }}><g className="zph-from-point" data-moves="twirl"><Pencil scale={1.05} /></g></g>
   </Scene>
 )
 
@@ -95,21 +102,20 @@ export const StoriesScene = () => (
       <path d="M0 300Q100 276 200 300V340H0Z" fill="#25226b" />
       {[['#ff8fb1', 84], ['#6cb2ff', 104], ['#ffc531', 122]].map(([fill, x], i) => <circle key={x} className="zph-go" style={go('rise', 3.6, i * 1.2)} cx={x} cy="232" r="4" fill={fill} />)}
     </Scene>
-    <Friend src={FRIENDS} className="is-friends" moves="shake">
-      {(img) => <span className="zph-go" style={go('sway', 4.5)}>{img}</span>}
-    </Friend>
+    <Friend name="friends" moves="laugh" idle={[go('sway', 4.5)]} />
   </>
 )
 
 /** The friend at the left of the page behind a door. */
+const PALS = { games: ['hare', 'leap', go('bound', 1.1)], stories: ['friends', 'laugh', go('sway', 4.5)] }
 export const Pal = ({ door }) => {
   if (door === 'write') {
     return (
-      <span className="zph-pal-pic" data-moves="hop">
+      <span className="zph-pal-pic" data-moves="twirl">
         <svg viewBox="-20 -92 100 104" fill="none"><g className="zph-go zph-from-point" style={go('wiggle', 1.6)}><Pencil scale={1.02} /></g></svg>
       </span>
     )
   }
-  const [src, how] = { sound: [HARE, go('bound', 1.1)], stories: [FRIENDS, go('sway', 4.5)] }[door] || [TORTOISE, go('step', 1.6)]
-  return <span className="zph-pal-pic" data-moves={door === 'stories' ? 'shake' : 'hop'}><img className="zph-go" style={how} src={src} alt="" draggable="false" /></span>
+  const [name, moves, idle] = PALS[door] || ['tortoise', 'duck', go('step', 1.6)]
+  return <span className={`zph-pal-pic is-${name}`} data-moves={moves}><span className="zph-go" style={idle}><Puppet name={name} /></span></span>
 }

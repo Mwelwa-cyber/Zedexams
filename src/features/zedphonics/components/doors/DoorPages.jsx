@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { STORIES } from '../../lib/stories'
 import { KINDS, doorFor, wordToTry } from '../../lib/doors'
-import { alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, picturesPath, storiesPath, wordsPath } from '../../lib/paths'
+import { alphabetPath, birdsPath, checkPath, lessonPath, picturesPath, storiesPath, wordsPath } from '../../lib/paths'
 import { wideOf } from '../../lib/slideCore'
 import { TRACE_LETTERS } from '../../lib/traceLetters'
-import { STAGES, lessonFor, lessonSlot, wordParts } from '../../lib/zedphonicsContent'
+import { STAGES, lessonFor, lessonSlot } from '../../lib/zedphonicsContent'
 import FlyingBird from '../FlyingBird'
 import { AgainIcon, LockIcon, NextIcon, PictureIcon, PlayIcon, SpeakerIcon, TickIcon } from '../Icons'
 import StoryPicture from '../StoryPicture'
@@ -26,31 +26,33 @@ const Way = ({ to, name, small, children }) => (
 
 const titleOf = (lesson) => (lesson.family ? 'Today\u2019s words' : lesson.blend ? 'Today\u2019s blend' : 'Today\u2019s sound')
 
-/** Learn my sounds: today's lesson, or the quick check once a stage's lessons are all done. */
-export function LearnPage({ today, access, voice, onDoor }) {
+/** Learn my sounds: today's lesson, or the quick check once a stage's lessons are all done, and a word to slide once some letters are known. */
+export function LearnPage({ done, today, access, voice, onDoor }) {
   const lesson = today && lessonFor(today)
   const check = Math.min(STAGES.length, access.passed + 1)
   const text = lesson && (lesson.shown || today)
+  const [turn] = useState(() => wordToTry(done, Math.random()))
   return (
-    <DoorPage door={doorFor('learn')} voice={voice} back={() => onDoor(null)} backTo="Back to the four doors">
-      <section className="zph-door-card zph-today-card" aria-label={lesson ? titleOf(lesson) : 'Quick check'}>
+    <DoorPage door={doorFor('learn')} voice={voice} back={() => onDoor(null)} backTo="Back to the front page">
+      <section className={`zph-door-card zph-today-card ${turn ? 'is-narrow' : ''}`} aria-label={lesson ? titleOf(lesson) : 'Quick check'}>
         <h2>{lesson ? titleOf(lesson) : 'Quick check'}</h2>
         {lesson && !lesson.family ? (
           <Touch className="zph-today-sound" far={130} aria-label={`Hear ${titleOf(lesson).toLowerCase()}, ${text}`} onClick={() => voice.sound(lessonSlot(lesson))}>
             <span className="zph-reading" data-moves="beat" style={{ '--ems': wideOf(text) }}>{text}</span>
-            <span className="zph-today-say"><SpeakerIcon size={26} /></span>
+            <span className="zph-today-say zph-speaks"><SpeakerIcon size={20} /></span>
           </Touch>
         ) : (
           <div className="zph-today-sound" aria-hidden="true">{lesson ? <span className="zph-reading" style={{ '--ems': wideOf(text) }}>{text}</span> : <TickIcon size={96} />}</div>
         )}
         <Start to={lesson ? lessonPath(today) : checkPath(check)} />
       </section>
-      <div className="zph-ways is-tall">
+      <div className={`zph-ways ${turn ? '' : 'is-tall'}`}>
         <Way to={alphabetPath()} name="The alphabet"><span className="zph-abc zph-reading"><i>a</i><i>b</i><i>c</i></span></Way>
         <Touch className="zph-way" onClick={() => onDoor(KINDS.id)}>
           <span className="zph-way-pic zph-nine" data-moves="hop" aria-hidden="true">{STAGES.map((s) => <i key={s.n} className={s.n <= access.passed ? 'is-known' : s.n === check ? 'is-now' : ''} />)}</span>
           <span><b>{KINDS.name}</b></span>
         </Touch>
+        {turn && <Way to={lessonPath(turn.sound, turn.word.text)} name="Sound out a word"><span className="zph-way-try"><i className="zph-go" /></span></Way>}
       </div>
     </DoorPage>
   )
@@ -82,32 +84,11 @@ export function KindsPage({ access, voice, onDoor, onStage }) {
   )
 }
 
-/** Sound it out: a word the child has met, the everyday words and the games. */
-export function SoundPage({ done, today, practised, voice, onDoor }) {
-  const [turn] = useState(() => wordToTry(done, Math.random()))
-  const parts = turn ? wordParts(turn.word) : []
+/** Games: the three games, and nothing else. */
+export function GamesPage({ voice, onDoor }) {
   return (
-    <DoorPage door={doorFor('sound')} voice={voice} back={() => onDoor(null)} backTo="Back to the four doors">
-      <section className="zph-door-card" aria-label="Your turn">
-        <h2>{turn ? 'Your turn' : 'First, learn some letters'}</h2>
-        {turn ? (
-          <>
-            <div className="zph-try" style={{ '--ems': parts.reduce((n, p) => n + wideOf(p.text) + 0.3, 0) }}>
-              {parts.map((p, i) => (
-                <Touch key={`${i}${p.text}`} far={70} style={{ flexGrow: wideOf(p.text) + 0.3 }} aria-label={`Hear ${p.text}`} onClick={() => voice.sound(p.slot)}>
-                  <span className="zph-reading" data-moves="hop">{p.text}</span>
-                </Touch>
-              ))}
-            </div>
-            <span className="zph-try-line" aria-hidden="true"><i className="zph-go" /></span>
-          </>
-        ) : (
-          <div className="zph-today-sound" aria-hidden="true"><span className="zph-reading" style={{ '--ems': 1.8 }}>{today}</span></div>
-        )}
-        <Start to={turn ? lessonPath(turn.sound, turn.word.text) : today ? lessonPath(today) : checkPath(1)} />
-      </section>
-      <div className="zph-ways">
-        <Way to={everydayPath()} name="Everyday words" small={practised ? 'Done for today' : '5 for today'}><span className="zph-way-word zph-reading">and</span></Way>
+    <DoorPage door={doorFor('games')} voice={voice} back={() => onDoor(null)} backTo="Back to the front page">
+      <div className="zph-ways is-tall zph-games">
         <Way to={birdsPath()} name="Birds game">
           <span className="zph-way-sky">{[0, 1, 2].map((tint) => <span key={tint} className="zph-go"><FlyingBird tint={tint} /></span>)}</span>
         </Way>
@@ -132,7 +113,7 @@ export function WritePage({ today, voice, onDoor }) {
   const more = () => { const g = (group + 1) % LETTER_GROUPS.length; setGroup(g); write(LETTER_GROUPS[g][0]) }
   const call = wrote.includes(letter) ? letters.find((l) => !wrote.includes(l)) : null
   return (
-    <DoorPage door={doorFor('write')} voice={voice} note={note} back={() => onDoor(null)} backTo="Back to the four doors">
+    <DoorPage door={doorFor('write')} voice={voice} note={note} back={() => onDoor(null)} backTo="Back to the front page">
       <TraceStep key={`${letter}${turn}`} letter={letter} voice={voice} pencil onNote={setNote} onDone={() => setWrote((w) => [...w, letter])}>
         {({ panel }) => <div className="zph-write">{panel}</div>}
       </TraceStep>
@@ -153,7 +134,7 @@ const COVERS = [['#ffb199', '#f58a6b'], ['#8fdcc0', '#5cc09d'], ['#ffd98a', '#ee
 export function StoriesPage({ read, voice, onDoor }) {
   const longest = Math.max(...STORIES.flatMap((s) => s.title.split(' ')).map(wideOf))
   return (
-    <DoorPage door={doorFor('stories')} voice={voice} back={() => onDoor(null)} backTo="Back to the four doors">
+    <DoorPage door={doorFor('stories')} voice={voice} back={() => onDoor(null)} backTo="Back to the front page">
       <div className="zph-bookrow" style={{ '--many': STORIES.length, '--ems': longest }}>
         {STORIES.map(({ id, title, cover: scene }, i) => {
           const [cover, spine] = COVERS[i % COVERS.length]

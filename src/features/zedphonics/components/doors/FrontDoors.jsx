@@ -4,15 +4,15 @@ import useTimers from '../../hooks/useTimers'
 import { DOORS } from '../../lib/doors'
 import { ZEDPHONICS_EXITS, teacherPath } from '../../lib/paths'
 import { useDoorFit } from './DoorPage'
-import { LearnScene, SoundScene, StoriesScene, WriteScene } from './DoorScenes'
+import { GamesScene, LearnScene, StoriesScene, WordsScene, WriteScene } from './DoorScenes'
 import Touch, { still } from './Touch'
 
-const SCENES = { learn: LearnScene, sound: SoundScene, write: WriteScene, stories: StoriesScene }
+const SCENES = { learn: LearnScene, words: WordsScene, games: GamesScene, write: WriteScene, stories: StoriesScene }
 const TURN = 4200
 const OPENING = 700
 
 /**
- * The front page: four big doors, and nothing else for a child to choose. One
+ * The front page: five big doors, and nothing else for a child to choose. One
  * door moves at a time, left to right, so the page stays calm; a door that is
  * touched answers, says its name and opens.
  */
@@ -37,7 +37,7 @@ export default function FrontDoors({ from, voice, onOpen }) {
   return (
     <div className={`${className} is-front`} style={style}>
       <header className="zph-door-head">
-        <h1>Zedphonics</h1>
+        <h1 aria-label="Zedphonics">{[...'Zedphonics'].map((letter, i) => <span key={i} aria-hidden="true">{letter}</span>)}</h1>
         <nav aria-label="For grown-ups">
           <Link to={teacherPath()}>For teachers</Link>
           {[...ZEDPHONICS_EXITS].reverse().map(({ to, label }) => <Link key={to} to={to}>{label}</Link>)}

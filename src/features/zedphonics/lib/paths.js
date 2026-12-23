@@ -15,7 +15,7 @@ export const ZEDPHONICS_EXITS = [
   { to: '/dashboard', label: 'ZedExams home' },
 ]
 
-/** The front page with one of its four doors open (lib/doors.js). */
+/** The front page with one of its five doors open (lib/doors.js). */
 export const doorPath = (door) => `${ZEDPHONICS_BASE}?door=${door}`
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
 export const birdsPath = (group) => `${ZEDPHONICS_BASE}/birds${group ? `?group=${group}` : ''}`

@@ -43,7 +43,7 @@ export default function ZedphonicsLessonPage() {
     <Stage label={lessonName(lesson)}>
       <LessonRun
         key={sound} lesson={lesson} from={word} onNext={onNext} onCheck={onCheck} onFinish={finish}
-        onLeave={() => navigate(forClass ? soundsPath({ show: true, stage: n }) : child ? classPath(child) : doorPath(word ? 'sound' : 'learn'))}
+        onLeave={() => navigate(forClass ? soundsPath({ show: true, stage: n }) : child ? classPath(child) : doorPath('learn'))}
         leaveText={forClass ? 'All the sounds' : child ? 'Back to teacher' : undefined}
       />
     </Stage>

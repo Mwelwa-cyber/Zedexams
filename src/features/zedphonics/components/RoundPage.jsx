@@ -84,7 +84,7 @@ export default function RoundPage({ game, Game }) {
           onGroup={toGroup} onPick={() => toGroup(null)}
         />
       ) : (
-        <RoundGroups game={game} isShut={isShut} matched={matched} points={points} access={access} voice={voice} onPick={toGroup} onLeave={() => navigate(doorPath('sound'))} />
+        <RoundGroups game={game} isShut={isShut} matched={matched} points={points} access={access} voice={voice} onPick={toGroup} onLeave={() => navigate(doorPath('games'))} />
       )}
     </Stage>
   )
