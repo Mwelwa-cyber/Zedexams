@@ -300,7 +300,8 @@ jobs:
     # merge that breaks the build or a public route.
     name: Build + mobile smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The Zedphonics screens take 10 to 14 minutes of this: every step of every lesson, at seven sizes.
+    timeout-minutes: 25
     permissions:
       contents: read
     # Override the workflow-level skip: this job is the one that DOES need the
