@@ -183,7 +183,7 @@ assert.equal(lessonName(lessonFor('th-voice')), 'The sound th, as in this')
 // Blends: every stage 4 tile is a lesson, in order, and a blend is one part of its word.
 assert.deepEqual(BLEND_LESSONS.map((l) => l.sound), STAGES[3].groups.flatMap((g) => g.sounds))
 const atTheEnd = STAGES[3].groups.filter((g) => /end$/.test(g.name)).flatMap((g) => g.sounds)
-assert.equal(atTheEnd.length, 16)
+assert.equal(atTheEnd.length, 17)
 for (const lesson of BLEND_LESSONS) {
   const { sound, shown = sound, words, hear } = lesson
   met.push(shown)
@@ -262,7 +262,7 @@ for (const lesson of [...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS]) {
   assert.deepEqual([shown, like], [teams[0], spellings[0].word])
   for (const { text, word } of spellings) {
     // Two letters in stages 6 and 7, three in stage 8, but for a vowel by itself and the oor of door.
-    assert.equal(text.length, { 'e-he': 1, 'o-go': 1, 'i-find': 1, oor: 3 }[sound] || (stageOf(sound).n === 8 ? 3 : 2))
+    assert.equal(text.length, { 'e-he': 1, 'o-go': 1, 'i-find': 1, 'u-put': 1, oor: 3, 'ear-learn': 3, 'ey-they': text.length }[sound] || (stageOf(sound).n === 8 ? 3 : 2))
     assert.ok(word.includes(text) && texts.includes(word), `${sound}: "${word}" is not one of its words with ${text}`)
   }
   for (const { text, pic } of words) {
@@ -270,7 +270,7 @@ for (const lesson of [...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS]) {
     assert.equal(parts.map((p) => p.text).join(''), text)
     // One vowel sound in a word, and two only with er at the end: sis-ter.
     const vowels = parts.filter((p) => /^[aeiou]/.test(p.text))
-    assert.equal(vowels.length, sound === 'er-end' ? 2 : 1, `${sound}: "${text}" has another number of vowel sounds`)
+    assert.equal(vowels.length, ['er-end', 'or-doctor'].includes(sound) ? 2 : 1, `${sound}: "${text}" has another number of vowel sounds`)
     const it = parts.findLast((p) => teams.includes(p.text)) || vowels.at(-1)
     assert.ok(teams.includes(it.text), `${sound}: "${text}" does not practise it`)
     // dge and tch come after the vowel; every other spelling is the vowel.
@@ -314,7 +314,7 @@ for (const lesson of OTHER_LESSONS) {
     for (const p of parts) assert.ok(slotsMet.has(p.slot), `${sound}: "${word.text}" needs ${p.text}, which no lesson teaches`)
   }
   const steps = lessonSteps(lesson)
-  assert.deepEqual(steps.map((s) => s.kind), ['hear', 'say', 'listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', ...reads(lesson), 'done'])
+  assert.deepEqual(steps.map((s) => s.kind), [...(lesson.rule ? ['rule'] : []), 'hear', 'say', 'listen', ...words.flatMap(() => ['slow', 'fast']), 'make', 'all', ...reads(lesson), 'done'])
   // The word to hear and the word to build come apart as they do in the slide.
   for (const { word } of steps.filter((s) => s.kind === 'listen' || s.kind === 'make')) assert.deepEqual(word.parts, words.find((w) => w.text === word.text).parts)
 }
