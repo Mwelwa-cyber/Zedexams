@@ -351,13 +351,19 @@
  * above; the tokens resolve within a step of the original values on the
  * light themes and to legible ink on Night. */
 .lps-game .text-\[\#3d3529\],
-.lps-game .hover\:text-\[\#3d3529\]:hover {
+.lps-game .hover\:text-\[\#3d3529\]:hover,
+.lps-game .text-\[\#3d3530\],
+.lps-game .text-\[\#0F1B2D\],
+.lps-game .text-\[\#5c4a3a\] {
   color: var(--zt-text);
 }
 .lps-game .text-\[\#7a6d5d\],
 .lps-game .text-\[\#8a7d6b\],
 .lps-game .text-\[\#8b8271\],
-.lps-game .text-\[\#a39d8e\] {
+.lps-game .text-\[\#a39d8e\],
+.lps-game .text-\[\#4A5A6E\],
+.lps-game .text-\[\#5b5142\],
+.lps-game .text-\[\#6b6452\] {
   color: var(--zt-text-muted);
 }
 /* The half-transparent white wash on the prefill disclosure — a light bar on

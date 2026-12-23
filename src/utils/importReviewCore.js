@@ -15,7 +15,7 @@
  * the queue. There is no threshold above which this module stops asking.
  */
 
-import { compareLearners, findDuplicatePairs } from './learnerDuplicates.js'
+import { compareLearners, findDuplicatePairs, mergeLearners } from './learnerDuplicates.js'
 import { normalizeLearnerStatus } from './learnerStatus.js'
 
 export const REVIEW_BUCKETS = ['ready', 'needs_checking', 'duplicate', 'missing_info']
@@ -159,11 +159,33 @@ export function buildImportReview(proposed, existing = []) {
   }
 }
 
-/** Rows matching one of REVIEW_FILTERS. */
-export function filterReviewRows(rows, filter = 'all') {
+/**
+ * Did a teacher take this row out of the import by hand? A duplicate is not
+ * counted here: its own Merge / Keep both / Skip choice already shows it.
+ */
+export function isRowRemoved(row) {
+  return Boolean(row?.decisionSetByTeacher && row.decision === 'skip' && !row.duplicateOf)
+}
+
+/** Header and filter counts. A removed row is in the total and no group. */
+export function countReviewRows(rows) {
+  const list = Array.isArray(rows) ? rows : []
+  const counts = { total: list.length, ready: 0, needs_checking: 0, duplicate: 0, missing_info: 0, removed: 0 }
+  for (const row of list) counts[isRowRemoved(row) ? 'removed' : row.bucket] += 1
+  return counts
+}
+
+/**
+ * Rows matching one of REVIEW_FILTERS.
+ *
+ * `keepIds` are rows the teacher has changed since choosing the filter. They
+ * stay in view even when the change moved them to another group: re-filtering
+ * on every keystroke took the box away after one character.
+ */
+export function filterReviewRows(rows, filter = 'all', keepIds = null) {
   const list = Array.isArray(rows) ? rows : []
   if (filter === 'all' || !filter) return list
-  return list.filter((r) => r.bucket === filter)
+  return list.filter((r) => keepIds?.has(r.reviewId) || (r.bucket === filter && !isRowRemoved(r)))
 }
 
 /**
@@ -185,6 +207,13 @@ export function applyRowEdit(rows, reviewId, patch) {
       next.confidence = 1
       const info = classifyReviewRow(next, { duplicateOf: next.duplicateOf })
       Object.assign(next, info)
+      // A row with no name starts out skipped because it cannot be saved. Once
+      // it has one, that reason is gone, and leaving it on "skip" would drop a
+      // learner the teacher has just typed in.
+      if (row.blocking && !next.blocking && !next.decisionSetByTeacher
+        && next.duplicateOf?.kind !== 'already_on_list') {
+        next.decision = 'import'
+      }
     }
     return next
   })
@@ -198,34 +227,68 @@ export const ROW_DECISIONS = ['import', 'skip', 'merge']
  * Returns the rows in each outcome rather than counts alone, so the summary
  * shown afterwards is built from the same objects that were written — a
  * summary computed separately from the write is a summary that can be wrong.
+ *
+ * A duplicate INSIDE the import has no saved record to merge into yet, so its
+ * details are folded into the other proposed row (`mergedInImport`) before
+ * anything is written. If that other row is itself going into a saved learner,
+ * so does this one; if it is not being imported at all, this row is added on
+ * its own rather than lost.
  */
 export function planImport(reviewRows, existing = []) {
   const rows = Array.isArray(reviewRows) ? reviewRows : []
   const toAdd = []
   const toMerge = []
   const skipped = []
-  const needsReviewAfter = []
+  const mergedInImport = []
+  // Where each earlier row ended up. A within-import duplicate always points at
+  // a row above it, so its answer is here by the time it is needed.
+  const outcome = new Map()
 
   for (const row of rows) {
     if (row.blocking || row.decision === 'skip') {
       skipped.push({ row, reason: row.blocking ? 'no_name' : 'teacher_skipped' })
+      if (row.duplicateOf?.kind === 'already_on_list') {
+        outcome.set(row.reviewId, { into: row.duplicateOf.other })
+      } else if (row.duplicateOf && outcome.has(row.duplicateOf.otherId)) {
+        // Skipped as a copy of a row above: a third copy goes where that went.
+        outcome.set(row.reviewId, outcome.get(row.duplicateOf.otherId))
+      }
       continue
     }
     if (row.decision === 'merge' && row.duplicateOf) {
-      toMerge.push({ row, into: row.duplicateOf.other, kind: row.duplicateOf.kind })
-      continue
+      const target = row.duplicateOf.kind === 'within_import'
+        ? outcome.get(row.duplicateOf.otherId)
+        : { into: row.duplicateOf.other }
+      if (target?.into) {
+        toMerge.push({ row, into: target.into, kind: row.duplicateOf.kind })
+        outcome.set(row.reviewId, target)
+        continue
+      }
+      if (target) {
+        const kept = toAdd[target.addIndex]
+        const { merged } = mergeLearners(kept, row)
+        toAdd[target.addIndex] = {
+          ...merged,
+          ...classifyReviewRow(merged, { duplicateOf: kept.duplicateOf }),
+        }
+        mergedInImport.push({ row, intoReviewId: kept.reviewId })
+        outcome.set(row.reviewId, target)
+        continue
+      }
     }
+    outcome.set(row.reviewId, { addIndex: toAdd.length })
     toAdd.push(row)
-    if (row.bucket !== 'ready') needsReviewAfter.push(row)
   }
+  const needsReviewAfter = toAdd.filter((row) => row.bucket !== 'ready')
 
   return {
     toAdd,
     toMerge,
+    mergedInImport,
     skipped,
     summary: {
       added: toAdd.length,
-      merged: toMerge.length,
+      merged: toMerge.length + mergedInImport.length,
       skipped: skipped.length,
       // Learners that WILL be saved but still carry an open question. They go
       // onto the class list flagged, not held back — a teacher needs the

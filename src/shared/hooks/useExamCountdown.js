@@ -43,7 +43,8 @@ const TICK_MS = 500
  * }}
  */
 export function useExamCountdown({ endTime, active, onExpire }) {
-  const [timeLeft, setTimeLeft] = useState(0)
+  // The last tick, and the deadline it was measured against.
+  const [ticked, setTicked] = useState(null)
   const timerRef = useRef(null)
   const oneShotRef = useRef(null)
   if (oneShotRef.current === null) oneShotRef.current = createOneShot()
@@ -67,7 +68,7 @@ export function useExamCountdown({ endTime, active, onExpire }) {
 
     const tick = () => {
       const remaining = remainingSeconds(endTime, Date.now())
-      setTimeLeft(remaining)
+      setTicked({ endTime, seconds: remaining })
       if (remaining <= 0) {
         clearInterval(timerRef.current)
         timerRef.current = null
@@ -82,6 +83,14 @@ export function useExamCountdown({ endTime, active, onExpire }) {
 
   // Unmounting mid-attempt must not leave an interval running.
   useEffect(() => stop, [stop])
+
+  // Until the first tick for THIS deadline lands, read the clock directly. A
+  // placeholder 0 here is "time is up" to everything that watches timeLeft.
+  const timeLeft = !endTime
+    ? 0
+    : ticked?.endTime === endTime
+      ? ticked.seconds
+      : remainingSeconds(endTime, Date.now())
 
   return { timeLeft, stop, expireOnce }
 }

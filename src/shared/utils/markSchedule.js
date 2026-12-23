@@ -31,6 +31,17 @@ export function computeTotal(marks, subjects) {
   return subjects.reduce((sum, s) => sum + (Number(marks?.[s.key]) || 0), 0)
 }
 
+/**
+ * Marks that are higher than their subject's maximum: what is left behind when
+ * a maximum is lowered after the marks were typed. The studio points at them
+ * rather than changing a mark by itself.
+ */
+export function marksAboveMax(pupils, subjects) {
+  return pupils.flatMap((p) => subjects
+    .filter((s) => Number(p.marks?.[s.key]) > Number(s.max))
+    .map((s) => ({ pupilId: p.id, subjectKey: s.key, mark: Number(p.marks[s.key]), max: Number(s.max) })))
+}
+
 /** A mark as a whole percentage of its subject maximum. */
 export function percentFor(mark, max) {
   const m = Number(max)

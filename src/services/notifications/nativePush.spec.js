@@ -27,6 +27,7 @@ vi.mock('../../utils/analytics', () => ({ capture: (...args) => h.captureMock(..
 vi.mock('firebase/firestore', () => ({
   doc: (...args) => ({ __doc: args }),
   arrayUnion: (value) => ({ __arrayUnion: value }),
+  arrayRemove: (value) => ({ __arrayRemove: value }),
   serverTimestamp: () => ({ __ts: true }),
   updateDoc: (...args) => h.updateDocMock(...args),
 }))
@@ -41,6 +42,7 @@ function makePlugin({
     requestPermissions: vi.fn(async () => ({ receive: receiveOnRequest })),
     checkPermissions: vi.fn(async () => ({ receive: receiveOnCheck })),
     getToken: vi.fn(async () => ({ token })),
+    deleteToken: vi.fn(async () => {}),
     addListener: vi.fn(async () => ({ remove() {} })),
   }
 }
@@ -57,6 +59,7 @@ describe('nativePush', () => {
     h.updateDocMock.mockClear()
     h.captureMock.mockClear()
     h.state.plugin = null
+    localStorage.clear()
   })
 
   it('registers the native FCM token into fcmTokens on grant', async () => {
@@ -128,6 +131,19 @@ describe('nativePush', () => {
     // FCM rotates the token while nobody is signed in — must NOT persist to A.
     onTokenReceived({ token: 'tok-rotated-while-signed-out' })
     expect(h.updateDocMock).toHaveBeenCalledTimes(1) // still just the initial grant
+  })
+
+  it('sign-out takes the token off the profile and deletes it from the phone', async () => {
+    const plugin = makePlugin({ token: 'tok-A' })
+    h.state.plugin = plugin
+    const mod = await load()
+    await mod.requestNativePushPermission('userA')
+    h.updateDocMock.mockClear()
+
+    await mod.releaseNativePushToken('userA')
+
+    expect(h.updateDocMock.mock.calls[0][1]).toEqual({ fcmTokens: { __arrayRemove: 'tok-A' } })
+    expect(plugin.deleteToken).toHaveBeenCalledTimes(1)
   })
 
   it('primes the sync permission cache the UI reads (default → granted)', async () => {

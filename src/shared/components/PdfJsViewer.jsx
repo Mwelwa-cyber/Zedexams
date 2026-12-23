@@ -212,13 +212,24 @@ export default function PdfJsViewer({ url, blob, title, fill = false, storageKey
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
+    // offsetWidth, not clientWidth: a scrollbar the page itself brings in must
+    // not count as a resize, or fitting to it would take it away again.
+    let lastWidth = el.offsetWidth
+    let timer = null
     const ro = new ResizeObserver(() => {
-      // Bumping zoomIndex through a no-op forces the render effect to
-      // recompute fitScale against the new container width.
-      setZoomIndex((z) => z)
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const width = el.offsetWidth
+        if (!width || width === lastWidth) return
+        lastWidth = width
+        setRenderNonce((n) => n + 1)
+      }, 150)
     })
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => {
+      clearTimeout(timer)
+      ro.disconnect()
+    }
   }, [])
 
   // Tear down PDF.js doc on unmount.
@@ -509,7 +520,8 @@ export default function PdfJsViewer({ url, blob, title, fill = false, storageKey
           // single-finger vertical scrolling, so a swipe that starts on the
           // canvas freezes the page on touch. Keeping `pinch-zoom` preserves
           // pinch-to-zoom. (Same rationale as the sibling PdfScrollViewer.)
-          touchAction: 'pan-y pinch-zoom',
+          // `pan-x` lets a zoomed page be read to the end of its lines.
+          touchAction: 'pan-x pan-y pinch-zoom',
           overscrollBehaviorY: fill ? 'contain' : 'auto',
           // Embedded (`dock`, not fullscreen) renders in normal document flow
           // so the browser/body owns vertical scrolling — no nested vertical

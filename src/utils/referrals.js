@@ -190,7 +190,7 @@ export function buildReferralWhatsAppUrl(code, displayName) {
   const url = buildReferralShareUrl(code)
   if (!url) return null
   const greeting = displayName ? `${displayName} on ZedExams` : 'me on ZedExams'
-  const message = `Join ${greeting} — Zambian CBC quizzes, lessons, and ECZ past papers. Sign up with my code and we both get a free month of Pro: ${url}`
+  const message = `Join ${greeting} — Zambian CBC quizzes, lessons, and ECZ past papers. Sign up with my code. When you go Pro, we both get a free month: ${url}`
   return `https://wa.me/?text=${encodeURIComponent(message)}`
 }
 

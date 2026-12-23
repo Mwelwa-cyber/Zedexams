@@ -7,9 +7,9 @@
  * unit-tested in plain Node (scripts/test-game-progress.mjs) and imported by
  * both the hub and the game engines.
  *
- * "Total points" here means the same figure the games hub already shows — the
- * sum of the player's recent saved scores — so no new Firestore data or
- * migration is needed; progression lights up from existing history.
+ * "Total points" here means the same figure the games hub shows: every score
+ * the player has ever saved (gamesService.getMyTotalPoints). It only grows, so
+ * a level is never lost; no new Firestore data or migration is needed.
  */
 
 /**

@@ -161,6 +161,25 @@ describe('useTeacherUsage', () => {
     expect(result.current).toEqual({ loading: false, data: null, error: boom })
   })
 
+  it('moves to the new month when a screen is left open past the reset', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2027-01-31T12:00:00Z'))
+      setPlan({ teacherPlan: 'free' })
+      const { result } = renderHook(() => useTeacherUsage('t1'))
+      expect(onSnapshot.mock.calls[0][0].path).toBe('usageMeters/t1/periods/202701')
+      act(() => nextCb(snap({ counters: { lesson_plan: 2 } })))
+      expect(result.current.data.used.plans).toBe(2)
+
+      vi.setSystemTime(new Date('2027-02-01T07:00:00Z'))
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(result.current.data.used.plans).toBe(0)
+      expect(onSnapshot.mock.calls.at(-1)[0].path).toBe('usageMeters/t1/periods/202702')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('unsubscribes on unmount', () => {
     setPlan({ teacherPlan: 'free' })
     const { unmount } = renderHook(() => useTeacherUsage('t1'))

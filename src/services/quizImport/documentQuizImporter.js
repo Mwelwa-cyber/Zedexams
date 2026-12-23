@@ -9,7 +9,7 @@ import {
 import { buildDocxTableBlocks } from './documentQuizTableBlocks.js'
 import { reconcileSmartSectionOrder, shouldRunSmartImport } from './documentQuizReconcile.js'
 import { regroupComprehensionSections } from '../../utils/comprehensionGrouping.js'
-import { consolidateOptionImageRuns } from './documentQuizParagraphRuns.js'
+import { assignFiguresToLines, consolidateOptionImageRuns } from './documentQuizParagraphRuns.js'
 import { importMarkupToRichHtml, importMarkupToOptionHtml } from '../../shared/utils/importRichText.js'
 import {
   wrapFormattedPieces,
@@ -739,33 +739,6 @@ async function renderPageAndCropFigures(page, pdfjsLib, pageNumber, bboxes, warn
   return { canvas, viewport, figureAssets }
 }
 
-/**
- * Pick the figure whose center is closest to `lineY` (in PDF user space) and
- * within a reasonable vertical window. Reuses don't fight each other: figures
- * already attached to a line are skipped via `consumed`. Returns null if no
- * figure is within range — the line stays text-only, which is the right
- * call (forced attachment causes more confusion than missing diagrams).
- */
-function pickFigureForLineY(figures, lineY, consumed) {
-  let best = null
-  let bestDistance = Infinity
-  for (let index = 0; index < figures.length; index += 1) {
-    if (consumed.has(index)) continue
-    const figure = figures[index]
-    const distance = Math.abs(figure.pdfY - lineY)
-    // Vertical proximity threshold: the figure must overlap the line's
-    // neighbourhood. Half the figure's height plus a generous 40-pt buffer
-    // covers the typical "diagram immediately above the question stem" case
-    // without grabbing figures from the next question down the page.
-    const reach = figure.pdfHeight / 2 + 40
-    if (distance <= reach && distance < bestDistance) {
-      best = index
-      bestDistance = distance
-    }
-  }
-  return best
-}
-
 // Load a PDF once and hand back both the document and the pdfjs module so
 // callers can reuse them (scanned-detection + extraction) without decoding
 // the file twice.
@@ -876,18 +849,10 @@ export async function extractPdf(file, preloaded = null) {
     // Attach each cropped figure to the text line whose Y sits closest to
     // it (within a vertical window). A figure that doesn't claim any line
     // still appears in imageAssets so it isn't lost.
-    const consumed = new Set()
-    lineRecords.forEach(record => {
-      const figureIndex = figureAssets.length
-        ? pickFigureForLineY(figureAssets, record.y, consumed)
-        : null
-      let lineAsset = null
-      let attachedAssets = []
-      if (figureIndex !== null && figureIndex !== undefined) {
-        consumed.add(figureIndex)
-        lineAsset = figureAssets[figureIndex].asset
-        attachedAssets = [lineAsset]
-      }
+    const figuresByLine = assignFiguresToLines(figureAssets, lineRecords)
+    lineRecords.forEach((record, lineIndex) => {
+      const attachedAssets = figuresByLine[lineIndex].map(figure => figure.asset)
+      const lineAsset = attachedAssets[0] || null
       // `pageAsset` is only set when we fell back to a whole-page snapshot;
       // in that case every line on the page shares it.
       blocks.push({
@@ -902,7 +867,7 @@ export async function extractPdf(file, preloaded = null) {
 
   // Phase 5: same per-option image consolidation we run on DOCX blocks. A
   // PDF line that's just "A." with a figure attached (via Phase 2's Y-proximity
-  // matching in pickFigureForLineY) folds into the preceding question stem
+  // matching in assignFiguresToLines) folds into the preceding question stem
   // with optionAssetsByLetter, so the figures land on the right option's
   // optionMedia slot instead of all bunching onto the question.
   return { blocks: consolidateOptionImageRuns(blocks), imageAssets, warnings }

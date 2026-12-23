@@ -1,11 +1,13 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
 import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
+import { firebaseStorageCaching } from './scripts/lib/swStorageCache.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
+import { JS_BUILD_TARGET } from './scripts/lib/jsBuildTarget.mjs'
 import { SHARED_APP_CHUNK, firstLoadIcons, heroiconKey, sharedAppModules } from './scripts/lib/sharedAppChunk.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
@@ -171,6 +173,27 @@ function firebaseMessagingSwConfig(env) {
 }
 
 /**
+ * Write the neutral app shell to dist/app.html as well as dist/index.html.
+ *
+ * On a deploy, scripts/prerender.mjs overwrites dist/index.html with a snapshot
+ * of the marketing home page. The service worker's navigation fallback (below)
+ * must therefore not be index.html, or every returning visitor opening
+ * /dashboard or /papers is painted the home page first. It is app.html, the
+ * same file Hosting's `**` rewrite serves, and it has to exist here, in
+ * writeBundle, because VitePWA lists the files to precache in closeBundle.
+ */
+function appShellCopy() {
+  return {
+    name: 'app-shell-copy',
+    apply: 'build',
+    writeBundle() {
+      const indexPath = resolve(__dirname, 'dist/index.html')
+      if (existsSync(indexPath)) copyFileSync(indexPath, resolve(__dirname, 'dist/app.html'))
+    },
+  }
+}
+
+/**
  * Per-chunk size budgets. Vite's chunkSizeWarningLimit is one global
  * threshold, but the chunk profile here has a deliberate outlier: `pdfjs`
  * bundles the legacy PDF.js core AND its worker module into one lazy chunk
@@ -252,6 +275,7 @@ export default defineConfig(async ({ mode }) => {
     plugins: [
       react(),
       buildStampMeta(env),
+      appShellCopy(),
       // ── PWA ────────────────────────────────────────────────────────────
       // First half of audit A1 (full PWA + offline). The manifest already
       // ships from public/manifest.webmanifest (#274) so VitePWA is told
@@ -307,13 +331,16 @@ export default defineConfig(async ({ mode }) => {
           // index, react-vendor) all fit under the cache-eligible cap.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           // SPA fallback — any navigation that 404s on the network falls
-          // back to the cached index.html, which then router-handles the
-          // route client-side. Keeps deep links working offline.
-          navigateFallback: '/index.html',
-          // ...except for Firebase's reserved namespace and anything that is
-          // a FILE rather than a route. A browser navigation to /sitemap.xml,
-          // /robots.txt or a bundled PDF is a `navigate` request, so without
-          // this the SW answers it with index.html and the SPA renders its
+          // back to the cached app shell, which then router-handles the
+          // route client-side. Keeps deep links working offline. app.html, not
+          // index.html: the deployed index.html is the prerendered marketing
+          // home page (see appShellCopy above).
+          navigateFallback: '/app.html',
+          // ...except for Firebase's reserved namespace, the addresses a Cloud
+          // Function answers, and anything that is a FILE rather than a route.
+          // A browser navigation to /sitemap.xml, /robots.txt or a bundled PDF
+          // is a `navigate` request, so without this the SW answers it with the
+          // app shell and the SPA renders its
           // 404 for a file that exists in dist/ and that Hosting serves fine.
           // Rules + rationale live in scripts/lib/swNavigateFallback.mjs so
           // they can be unit-tested (npm run test:sw-navigate-fallback).
@@ -365,16 +392,9 @@ export default defineConfig(async ({ mode }) => {
             // Firebase Storage assets (uploaded teacher images, lesson
             // attachments). Cache-first means a learner who's seen a
             // lesson once can re-open it offline without re-downloading
-            // its images.
-            {
-              urlPattern: /^https:\/\/firebasestorage\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'firebase-storage',
-                expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
+            // its images. Only readable (CORS) copies are stored; the rule and
+            // the reason live in scripts/lib/swStorageCache.mjs.
+            firebaseStorageCaching,
             // Same-origin note diagrams (public/notes/*.png). Excluded from the
             // precache so they don't bloat install for everyone; cached on first
             // view so re-opening a study note works offline.
@@ -413,7 +433,8 @@ export default defineConfig(async ({ mode }) => {
         // pdfjs = legacy PDF.js core + its worker, deliberately one lazy
         // chunk (src/utils/pdfjsLoader.js). Headroom is modest on purpose so
         // a pdfjs-dist upgrade that grows it still trips the warning.
-        budgets: { pdfjs: 1_800_000 },
+        // 1.82 MB since the old-WebView JS target (jsBuildTarget.mjs).
+        budgets: { pdfjs: 1_900_000 },
       }),
       // Keep Sentry last: it reads the finished bundle to upload + prune maps.
       ...sentryPlugins,
@@ -428,6 +449,9 @@ export default defineConfig(async ({ mode }) => {
       // them to range syntax (`width<=860px`, Chrome 104+) and every
       // breakpoint silently stops applying on those phones — see the module.
       cssTarget: CSS_BUILD_TARGET,
+      // The same phones must be able to PARSE the JavaScript. Without this,
+      // Vite aims it at Chrome 111 — see the module.
+      target: JS_BUILD_TARGET,
       // 'hidden' source maps ONLY when uploading to Sentry — emitted for the
       // symbol upload, stripped of their sourceMappingURL comment so the shipped
       // JS doesn't reference them, then deleted from dist/ by the Sentry plugin.
@@ -440,7 +464,7 @@ export default defineConfig(async ({ mode }) => {
       // so it's parked just above pdfjs as a backstop — a healthy build emits
       // no size warnings at all, and any warning that does appear (from
       // either mechanism) is a real regression, not known-outlier noise.
-      chunkSizeWarningLimit: 1800,
+      chunkSizeWarningLimit: 1900,
       rollupOptions: {
         output: {
           // Two groups, in order. The npm packages go first, so each keeps its

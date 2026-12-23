@@ -268,6 +268,41 @@ export function retakePage(pages, pageId, replacement) {
 }
 
 /**
+ * Why a batch of pages could not be read, from the error the call threw.
+ *
+ * A dropped connection or a used-up limit says nothing about the photographs,
+ * so those pages must stay ready to send again and the teacher must not be
+ * told to retake them.
+ *
+ * @returns {{ kind: 'connection'|'limit'|'error', message: string }}
+ */
+export function describeReadError(err) {
+  const code = String(err?.code || '').replace(/^functions\//, '')
+  const text = String(err?.message || '').trim()
+  if (code === 'resource-exhausted') {
+    return { kind: 'limit', message: text || 'You have reached today’s limit. Try again tomorrow.' }
+  }
+  // The callable SDK reports a failed request as `internal`, with the bare word
+  // "internal" for a message.
+  if (['unavailable', 'deadline-exceeded', 'internal', 'cancelled', 'unknown', ''].includes(code)) {
+    return {
+      kind: 'connection',
+      message: 'The pages could not be read just now. Check your connection and try again. Your photos are still here.',
+    }
+  }
+  return { kind: 'error', message: text || 'The pages could not be read. Try again.' }
+}
+
+/**
+ * The pages that still need reading. One already read keeps its rows, so
+ * trying again after a dropped connection does not pay for it twice.
+ */
+export function pagesToRead(pages) {
+  return (Array.isArray(pages) ? pages : [])
+    .filter((p) => p.status !== 'extracted' || !(p.rows || []).length)
+}
+
+/**
  * Is this session ready to extract? A teacher must not be able to press
  * "Finish scanning" on nothing, and must be told which page is still working.
  */
@@ -283,7 +318,10 @@ export function captureSessionReadiness(pages) {
     }
   }
   const failed = list.filter((p) => p.status === 'failed')
-  if (failed.length === list.length) {
+  // `readError` marks a page that never reached the reader (see
+  // describeReadError). There is nothing wrong with the photograph, so it may
+  // be sent again as it is.
+  if (failed.length === list.length && !failed.some((p) => p.readError)) {
     return {
       ready: false,
       reason: 'all_failed',

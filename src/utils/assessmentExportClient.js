@@ -18,6 +18,8 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config.js'
+import { SITE_ORIGIN, isNativePlatform } from './runtime.js'
+import { saveBlob } from './saveBlob.js'
 
 const functions = getFunctions(app, 'us-central1')
 const requestExportCallable = httpsCallable(functions, 'requestAssessmentExport')
@@ -39,8 +41,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** Same-origin navigation to the branded download URL — a real navigation so
  * the browser's own download manager names the file from Content-Disposition
- * (works on every browser, including the Android/in-app WebViews that drop
- * blob: filenames). */
+ * (works on every browser, including in-app browsers that drop blob:
+ * filenames). NOT for the Android app: see saveDownloadNatively. */
 function navigateToDownload(downloadPath, ticket) {
   if (typeof document === 'undefined') return
   const url = `${downloadPath}?t=${encodeURIComponent(ticket)}`
@@ -50,6 +52,49 @@ function navigateToDownload(downloadPath, ticket) {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
+}
+
+/** The file name in a Content-Disposition header, or '' when there is none. */
+function filenameFromDisposition(header) {
+  const text = String(header || '')
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(text)
+  if (utf8) {
+    try { return decodeURIComponent(utf8[1].trim()) } catch { /* use the plain one */ }
+  }
+  return (/filename="([^"]+)"/i.exec(text)?.[1] || '').trim()
+}
+
+const NATIVE_FALLBACK_NAMES = {
+  'paper-docx': 'Assessment Paper.docx',
+  'paper-pdf': 'Assessment Paper.pdf',
+  'scheme-docx': 'Assessment Marking Key.docx',
+}
+
+/** The Android app: its WebView has no download manager, and a relative link
+ * there answers with the app's own index.html, so following it only reloaded
+ * the app. Fetch the file from the site and save it to the phone instead.
+ * Any failure is an AssessmentExportError, which sends callers to the in-app
+ * exporter. */
+async function saveDownloadNatively(downloadPath, ticket, exportType) {
+  let blob
+  let name
+  try {
+    // Not apiUrl(): that only re-points `/api/...` paths.
+    const res = await fetch(`${SITE_ORIGIN}${downloadPath}?t=${encodeURIComponent(ticket)}`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    // A web page is never the paper; saving one gives a file that will not open.
+    if (/text\/html/i.test(res.headers.get('Content-Type') || '')) throw new Error('got a web page')
+    blob = await res.blob()
+    name = filenameFromDisposition(res.headers.get('Content-Disposition'))
+  } catch (err) {
+    throw new AssessmentExportError(`The file could not be fetched (${err?.message || err}).`, 'NATIVE_FETCH_FAILED')
+  }
+  await saveBlob(blob, name || NATIVE_FALLBACK_NAMES[exportType] || 'Assessment.docx')
+}
+
+async function deliverDownload(downloadPath, ticket, exportType) {
+  if (isNativePlatform()) await saveDownloadNatively(downloadPath, ticket, exportType)
+  else navigateToDownload(downloadPath, ticket)
 }
 
 /** Error subclass so callers can read the machine failureCode. */
@@ -79,7 +124,7 @@ export async function startBrandedDownload({ assessmentId, exportType, onStatus 
   const first = (await requestExportCallable({ assessmentId, exportType })).data || {}
 
   if (first.status === 'ready') {
-    navigateToDownload(first.downloadPath, first.ticket)
+    await deliverDownload(first.downloadPath, first.ticket, exportType)
     emit({ status: 'ready', cacheHit: Boolean(first.cacheHit) })
     return { status: 'ready', cacheHit: Boolean(first.cacheHit) }
   }
@@ -93,7 +138,7 @@ export async function startBrandedDownload({ assessmentId, exportType, onStatus 
     await sleep(delay)
     const s = (await statusCallable({ assessmentId, exportType })).data || {}
     if (s.status === 'ready') {
-      navigateToDownload(s.downloadPath, s.ticket)
+      await deliverDownload(s.downloadPath, s.ticket, exportType)
       emit({ status: 'ready', cacheHit: Boolean(s.cacheHit) })
       return { status: 'ready', cacheHit: Boolean(s.cacheHit) }
     }

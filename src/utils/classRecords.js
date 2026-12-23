@@ -106,15 +106,18 @@ export async function deleteRecord(classId, recordId) {
   await deleteDoc(recordDoc(classId, recordId))
 }
 
+// SBA sheets run for the whole year, so they are saved with no term.
+const YEAR_LONG_TYPES = new Set(['sba', 'sba_final'])
+
 /**
- * Records in the class's CURRENT term/year that don't yet include a given
- * learner — i.e. the records a newly-added learner could be synced into.
+ * Records in the class's CURRENT term/year (and the year's SBA sheets, which
+ * belong to no term) that don't yet include a given learner — i.e. the records a newly-added learner could be synced into.
  * Used to decide whether to prompt the teacher at all.
  */
 export async function recordsMissingLearner(classId, rosterId, { term, year }) {
   const all = await listRecords(classId)
   return all.filter((r) =>
-    r.term === term
+    (r.term === term || (!r.term && YEAR_LONG_TYPES.has(r.type)))
     && Number(r.year) === Number(year)
     && !(r.rosterSnapshot || []).some((s) => s.rosterId === rosterId),
   )
@@ -125,7 +128,7 @@ export async function recordsMissingLearner(classId, rosterId, { term, year }) {
  * while the current term picks the learner up. The learner is appended to each
  * target record's snapshot (with no marks → counts as zero) and stats recompute.
  *
- *   scope 'all-term'  → every current term+year record missing the learner
+ *   scope 'all-term'  → every current term+year record, and the year's SBA sheets, missing the learner
  *   scope 'this-only' → just `recordId`
  *   scope 'none'      → no-op
  *

@@ -37,6 +37,7 @@ vi.mock('../utils/clientErrorReporting.js', () => ({
   reportClientError: (...a) => reportClientError(...a),
 }))
 
+import { getDocs } from 'firebase/firestore'
 import { useFirestore } from './useFirestore'
 
 function hook() {
@@ -74,5 +75,16 @@ describe('useFirestore — read failures are reported', () => {
     expect(contexts).toContain('firestore.getAllResults')
     // every reported context is namespaced under firestore.*
     expect(contexts.every(c => typeof c === 'string' && c.startsWith('firestore.'))).toBe(true)
+  })
+
+  it('getMyLessons rejects for a screen that asks, also when offline with nothing saved', async () => {
+    const strict = () => hook().getMyLessons('t1', 10, { throwOnError: true })
+    expect(await hook().getMyLessons('t1')).toEqual([])
+    await expect(strict()).rejects.toBe(readError)
+    // Offline, the SDK does not fail: it answers with an empty cached list.
+    getDocs.mockResolvedValueOnce({ docs: [], empty: true, metadata: { fromCache: true } })
+    await expect(strict()).rejects.toMatchObject({ code: 'unavailable' })
+    getDocs.mockResolvedValueOnce({ docs: [], empty: true, metadata: { fromCache: false } })
+    expect(await strict()).toEqual([])
   })
 })

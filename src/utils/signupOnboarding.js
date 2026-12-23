@@ -104,14 +104,23 @@ export function readLockedAgeAnswer(now = Date.now()) {
 }
 
 /**
+ * How the held date was arrived at (typed, year only, from the grade), or null
+ * when there is none, or when it was recorded before the source was kept.
+ */
+export function readLockedAgeSource(now = Date.now()) {
+  if (!readLockedAgeAnswer(now)) return null
+  return readJson(safeLocal(), ANSWER_KEY)?.dobSource || null
+}
+
+/**
  * Record the FIRST age answer. Subsequent calls are ignored while the first
  * is still fresh — that is the whole mechanism, so it lives here rather than
  * at the call site where a later screen could forget to check.
  */
-export function lockAgeAnswer(dob, now = Date.now()) {
+export function lockAgeAnswer(dob, dobSource = null, now = Date.now()) {
   if (typeof dob !== 'string' || !dob.trim()) return
   if (readLockedAgeAnswer(now)) return
-  writeJson(safeLocal(), ANSWER_KEY, { dob, at: now })
+  writeJson(safeLocal(), ANSWER_KEY, { dob, dobSource, at: now })
 }
 
 /**

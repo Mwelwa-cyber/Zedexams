@@ -100,6 +100,19 @@ describe('ActiveAssignmentSync', () => {
     expect(localStorage.getItem(PREP_KEY)).toBe('a1')
   })
 
+  it('follows the other device back to a class it was on before', async () => {
+    localStorage.setItem(PREP_KEY, 'b')
+    fb.getDoc.mockResolvedValue(assignmentSnap({ grade: 'G5', subject: 'mathematics', isActive: true }))
+    render(<ActiveAssignmentSync />)
+    act(() => { fb.fireSnapshot(profileSnap('a')) })
+    await waitFor(() => expect(localStorage.getItem(PREP_KEY)).toBe('a'))
+    // This device picks b (its own echo comes back), then the other picks a again.
+    localStorage.setItem(PREP_KEY, 'b')
+    await act(async () => { fb.fireSnapshot(profileSnap('b')) })
+    await act(async () => { fb.fireSnapshot(profileSnap('a')) })
+    await waitFor(() => expect(localStorage.getItem(PREP_KEY)).toBe('a'))
+  })
+
   it('unsubscribes on unmount (sign-out cleanup path)', () => {
     const { unmount } = render(<ActiveAssignmentSync />)
     expect(fb.onSnapshot).toHaveBeenCalledTimes(1)

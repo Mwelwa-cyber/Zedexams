@@ -681,4 +681,31 @@ console.log('aiPaperToSections')
   ok('an item from any other level carries neither', !('oral' in maths) && !('teacherScript' in maths))
 }
 
+// ── A split "study the diagram" question keeps its answers and its picture ──
+{
+  const paper = (q) => aiAssessmentToStudioBlocks({ sections: [{ title: 'A', questions: [{
+    type: 'short_answer', marks: 2,
+    prompt: 'Study the diagram below and answer the questions that follow. (a) Name the organ marked X. (1) (b) State its function. (1)',
+    ...q,
+  }] }] })
+  const brief = { visual: { kind: 'stem_figure', prompt: 'Human lungs with one lung marked X' } }
+
+  const crammed = paper({ answer: '(a) Lungs (b) Gas exchange', markingGuide: 'One mark each.', topic: 'Breathing', ...brief })
+  const { passage } = crammed.sections[0]
+  assert.deepStrictEqual(passage.questions.map((q) => q.correctAnswer), ['Lungs', 'Gas exchange'])
+  ok('each part gets its own model answer', true)
+  ok('the marking guide and the topic are kept', /One mark each/.test(passage.questions[0].explanation) && passage.questions.every((q) => q.topic === 'Breathing'))
+  ok('the picture to draw is kept and asked for', passage.imageAlt === 'Human lungs with one lung marked X' &&
+    /Diagram needed: Human lungs/.test(passage.questions[0].reviewNotes.join()) && crammed.warnings.some((w) => /Diagram needed/.test(w)))
+
+  const listed = paper({ parts: [{ text: 'x', answer: 'Lungs' }, { text: 'y', answer: 'Gas exchange' }] })
+  assert.deepStrictEqual(listed.sections[0].passage.questions.map((q) => q.correctAnswer), ['Lungs', 'Gas exchange'])
+  ok('answers given as parts are used too', true)
+
+  const whole = paper({ answer: 'Lungs, for gas exchange' })
+  ok('an answer that cannot be split is kept for the teacher, with a warning',
+    /Lungs, for gas exchange/.test(whole.sections[0].passage.questions[0].explanation) && whole.warnings.some((w) => /one answer for all the parts/.test(w)))
+  ok('no answer at all is said out loud', paper({}).warnings.some((w) => /did not give model answers/.test(w)))
+}
+
 console.log(`aiPaperToSections: ${passed} checks passed`)

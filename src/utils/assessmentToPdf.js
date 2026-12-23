@@ -1057,8 +1057,8 @@ function renderQuestion(b) {
   const marks = b.marks ?? 1
   // `showMarks` is the paper's or the section's decision (§4); absent on a block
   // built by a caller that predates it, which then keeps the old behaviour.
-  const qmark = marks > 1 && b.showMarks !== false
-    ? `<em class="qmarks">(${marks}&nbsp;marks)</em>`
+  const qmark = marks >= 1 && b.showMarks !== false
+    ? `<em class="qmarks">(${marks}&nbsp;mark${marks === 1 ? '' : 's'})</em>`
     : ''
   let body = ''
 
@@ -1356,6 +1356,8 @@ function renderSubParts(b) {
           inner += '<span class="subpart-gap"></span>'
         }
       }
+      // No blank typed: the gap goes at the end, as in the preview and Word.
+      if (segs.length === 1) inner += `${inner ? ' ' : ''}<span class="subpart-gap"></span>`
       partBody = `<span>${inner}</span>${marksTag}`
     }
     html += `<div class="subpart-row">

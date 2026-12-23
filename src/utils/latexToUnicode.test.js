@@ -18,6 +18,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   latexToUnicode, latexToSegments, segmentsToUnicode, chemToSegments, isChemistry,
   latexToMathTree, needsEquation,
@@ -95,6 +96,38 @@ test('a script with no Unicode glyph falls back to the caret form', () => {
   assert.equal(latexToUnicode('x^{qz}'), 'x^qz')
 })
 
+/* ── function names and mixed numbers ───────────────────────────────────── */
+
+renders(String.raw`\cos 60°`, 'cos 60°', 'the function name is part of the question')
+renders(String.raw`\tan\theta`, 'tan θ')
+renders(String.raw`2\sin^2 x`, '2 sin² x')
+renders(String.raw`\sin\left(x\right)`, 'sin(x)')
+renders(String.raw`\frac{a}{\sin A}=\frac{b}{\sin B}`, 'a/(sin A)=b/(sin B)', "the editor's Sine rule")
+renders(String.raw`\log_2 8`, 'log₂ 8')
+renders(String.raw`A \subseteq B`, 'A ⊆ B')
+renders(String.raw`2\tfrac{1}{2}`, '2 1/2', 'used to print 21/2')
+renders(String.raw`2\frac{1}{4} + 1\frac{1}{2}`, '2 1/4 + 1 1/2')
+renders(String.raw`\frac{1}{2}x`, '1/2 x')
+renders(String.raw`\displaystyle\frac{1}{2}`, '1/2')
+
+test('the Word equation keeps function names, and bases a script on the whole name', () => {
+  assert.equal(latexToMathTree(String.raw`\frac{a}{\sin A}`)[0].denominator[0].text, 'sin A')
+  assert.deepEqual(latexToMathTree(String.raw`3\log_2 8`)[1].base, [{ type: 'run', text: 'log' }])
+})
+
+test('everything the maths editor offers survives to paper', () => {
+  const modal = readFileSync(new URL('../editor/components/modals/MathModal.jsx', import.meta.url), 'utf8')
+  const offered = [...modal.matchAll(/(?:latex|\bl): '([^']+)'/g)].map((m) => m[1].replaceAll('\\\\', '\\'))
+  assert.ok(offered.length > 80, `found ${offered.length} templates`)
+  for (const tex of offered) {
+    for (const [command] of tex.matchAll(/\\[a-zA-Z]+/g)) {
+      if (/^\\[dt]?frac$|^\\sqrt$/.test(command)) continue
+      assert.notEqual(latexToUnicode(command), '', `${command} (in ${tex}) prints nothing`)
+    }
+    assert.notEqual(latexToUnicode(tex), '', tex)
+  }
+})
+
 /* ── chemistry: the path that did not exist ─────────────────────────────── */
 
 console.log('\n— chemistry (mhchem) —')
@@ -120,6 +153,11 @@ renders(
   'the precipitate marker used to print as the letter "v"',
 )
 renders(String.raw`\ce{CaCO3 -> CaO + CO2 ^}`, 'CaCO₃ → CaO + CO₂↑', 'a gas marker')
+renders(String.raw`\ce{Na+ + Cl- -> NaCl}`, 'Na⁺ + Cl⁻ → NaCl', 'a charge followed by a space is still a charge')
+renders(String.raw`\ce{Ba^2+ + SO4^2- -> BaSO4 v}`, 'Ba²⁺ + SO₄²⁻ → BaSO₄↓')
+renders(String.raw`\ce{Na+(aq)}`, 'Na⁺(aq)')
+renders(String.raw`\ce{[Cu(NH3)4]^2+}`, '[Cu(NH₃)₄]²⁺')
+renders(String.raw`\ce{CH3-CH3}`, 'CH₃-CH₃', 'a bond, not a charge')
 renders(String.raw`\pu{22.4 L/mol}`, '22.4 L/mol', 'units pass through')
 
 test('a coefficient is never mistaken for a subscript', () => {

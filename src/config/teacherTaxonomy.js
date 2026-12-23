@@ -398,7 +398,13 @@ const SUBJECT_GRADE_MAP = {
   biology:           ['G8','G9','G10','G11','G12'],
   agricultural_science: ['G8','G9','G10','G11','G12'],
   chemistry:         ['G10','G11','G12'],
-  physics:           ['G10','G11','G12'],
+  // Physics has its own CBC syllabus from Form 1 (stored as G8); under the
+  // 2013 set it only starts at Grade 10. No separate CBC Chemistry syllabus is
+  // on file, so Chemistry above is left as it is.
+  physics: {
+    cbc:      ['G8','G9','G10','G11','G12'],
+    previous: ['G10','G11','G12'],
+  },
 
   // Humanities — Social Studies covers ECE through junior secondary; in
   // senior secondary it splits into History/Geography/Civic Education.

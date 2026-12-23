@@ -7,6 +7,8 @@
 
 import assert from 'node:assert/strict'
 import {
+  isTerminalServerRefusal,
+  followProcessing,
   stableFingerprint,
   resolveIdempotencyKey,
   buildPendingRecord,
@@ -76,6 +78,34 @@ ok('two different lock keys get two different storage keys',
   const rec = buildPendingRecord({key: 'k1', fingerprint: 'fp1', now: 2000})
   ok('pending record captures key/status/fingerprint/startedAt',
       rec.key === 'k1' && rec.status === 'pending' && rec.fingerprint === 'fp1' && rec.startedAt === 2000)
+}
+
+// ── isTerminalServerRefusal ──────────────────────────────────────────────
+ok('a refused key is dropped, however the studio wrapped the error',
+    isTerminalServerRefusal({code: 'functions/failed-precondition'}) &&
+    isTerminalServerRefusal({response: {ok: false, code: 'functions/failed-precondition'}}))
+for (const code of ['functions/deadline-exceeded', 'functions/resource-exhausted', 'functions/unavailable', 'client-timeout', undefined]) {
+  ok(`${code} keeps the key`, !isTerminalServerRefusal({response: {code}}))
+}
+
+// ── followProcessing ─────────────────────────────────────────────────────
+{
+  const processing = {ok: true, data: {status: 'processing'}}
+  const done = {ok: true, data: {notes: 'x'}}
+  const sleep = async () => {}
+  let asks = 0
+  const out = await followProcessing({first: processing, sleep, ask: async () => (++asks < 3 ? processing : done)})
+  ok('a request in flight is followed until its result exists', out === done && asks === 3)
+  const bare = {status: 'processing'}
+  const text = {text: 'x'}
+  ok('a reply returned without the {ok, data} wrapper is followed too',
+      (await followProcessing({first: bare, sleep, ask: async () => text})) === text)
+  asks = 0
+  ok('a finished request is not asked for again',
+      (await followProcessing({first: done, sleep, ask: async () => { asks += 1 }})) === done && asks === 0)
+  const err = await followProcessing({first: processing, sleep, maxAsks: 2, ask: async () => processing}).catch((e) => e)
+  ok('it gives up with a message the studio can show', err.response?.ok === false && Boolean(err.response.error))
+  ok('… and keeps the key', !isTerminalServerRefusal(err))
 }
 
 console.log(`\n✓ ${passed} aiOperationLockCore assertions passed.`)

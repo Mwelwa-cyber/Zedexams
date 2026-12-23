@@ -21,6 +21,7 @@
  */
 
 import { toProxyImageUrl, hasImageSignature } from './imageProxy.js'
+import { apiUrl } from './runtime.js'
 
 // Per-attempt network budget. A healthy Storage read returns in well under a
 // second, so this only trips on a genuinely stuck request. Kept modest (was
@@ -100,7 +101,8 @@ export async function fetchImageBytes(url, { timeoutMs = DEFAULT_IMAGE_FETCH_TIM
     }
   }
 
-  const proxied = toProxyImageUrl(url)
+  // apiUrl: the Android app is served from https://localhost, which has no /api.
+  const proxied = apiUrl(toProxyImageUrl(url))
   if (proxied) {
     try {
       const res = await timedFetch(proxied, { cache: 'reload' }, timeoutMs)

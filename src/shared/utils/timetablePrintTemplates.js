@@ -84,11 +84,44 @@ export function numberToWords(n) {
 }
 
 /**
+ * What the class is CALLED: 'Form' or 'Grade', and its number.
+ *
+ * The new curriculum's secondary classes are Forms, but the studio stores them
+ * under the grade code the rest of the app uses (Form 1 is 'G8'), so the
+ * number alone names the wrong class. The 2013 syllabus really does have a
+ * Grade 8, so there, and on a timetable saved without a curriculum, only a
+ * class name that says "Form 1" makes it a Form.
+ */
+export function timetableLevel({ grade, className, curriculumId } = {}) {
+  const code = String(grade || '').trim()
+  const form = code.match(/^f(?:orm)?\s*(\d{1,2})/i)
+  if (form) return { kind: 'Form', number: Number(form[1]) }
+  const digits = code.match(/(\d{1,2})/)?.[1]
+  if (!digits) return { kind: '', number: null }
+  const number = Number(digits)
+  const named = String(className || '').match(/\bform\s*(\d{1,2})(?!\d)/i)
+  const formEra = Boolean(curriculumId) && curriculumId !== 'obc-2013'
+  if (number >= 8 && number <= 12 && (formEra || Number(named?.[1]) === number - 7)) {
+    return { kind: 'Form', number: number - 7 }
+  }
+  return { kind: 'Grade', number }
+}
+
+/** "Form 1", "Grade 4", "Reception"; '' with no grade. */
+export function timetableLevelLabel(input = {}) {
+  const { kind, number } = timetableLevel(input)
+  if (kind) return `${kind} ${number}`
+  const code = String(input.grade || '').trim()
+  return { ECE_N: 'Nursery', ECE_R: 'Reception' }[code.toUpperCase()] || code
+}
+
+/**
  * The class/stream token printed after the grade — "A" from "Grade 4 A",
  * "4A" or a plain "A"; "BLUE" from "Grade 5 Blue". Returns '' when the class
- * name carries nothing beyond the grade itself.
+ * name carries nothing beyond the grade itself. `level` is the number the class
+ * is known by when that is not the stored one: Form 1 is stored as G8.
  */
-export function streamFromClassName(className, grade) {
+export function streamFromClassName(className, grade, level = null) {
   const raw = String(className || '').trim()
   if (!raw) return ''
   const gradeDigits = String(grade || '').match(/(\d{1,2})/)?.[1] || ''
@@ -97,10 +130,11 @@ export function streamFromClassName(className, grade) {
     .replace(/\bgrades?\b/gi, ' ')
     .replace(/\bforms?\b/gi, ' ')
     .replace(/\bclass\b/gi, ' ')
-  if (gradeDigits) {
+  for (const digits of new Set([gradeDigits, level ? String(level) : ''])) {
+    if (!digits) continue
     // "4A" → " A"; "Grade 4 A" → " A"
-    rest = rest.replace(new RegExp(`\\b${gradeDigits}\\b`, 'g'), ' ')
-    rest = rest.replace(new RegExp(`\\b${gradeDigits}(?=[A-Za-z])`, 'g'), ' ')
+    rest = rest.replace(new RegExp(`\\b${digits}\\b`, 'g'), ' ')
+    rest = rest.replace(new RegExp(`\\b${digits}(?=[A-Za-z])`, 'g'), ' ')
   }
   const token = rest.replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim().split(/\s+/).filter(Boolean).join(' ')
   return token.toUpperCase()
@@ -111,19 +145,21 @@ export function streamFromClassName(className, grade) {
  *
  *   { grade: 'G4', className: 'Grade 4 A' } → 'GRADE FOUR (4) A TIME TABLE'
  *   { grade: 'G4' }                        → 'GRADE FOUR (4) TIME TABLE'
+ *   { grade: 'G8', className: 'Form 1 A', curriculumId: 'cbc-2023' }
+ *                                          → 'FORM ONE (1) A TIME TABLE'
  *
  * A grade with no numeral (Early Childhood bands) falls back to the class
  * name so the title still names the class rather than printing "GRADE  ()".
  */
-export function officialTimetableTitle({ grade, className } = {}) {
-  const digits = String(grade || '').match(/(\d{1,2})/)?.[1]
-  const stream = streamFromClassName(className, grade)
-  if (!digits) {
+export function officialTimetableTitle({ grade, className, curriculumId } = {}) {
+  const { kind, number } = timetableLevel({ grade, className, curriculumId })
+  const stream = streamFromClassName(className, grade, number)
+  if (!kind) {
     const fallback = String(className || '').trim().toUpperCase()
     return fallback ? `${fallback} TIME TABLE` : 'TIME TABLE'
   }
-  const words = numberToWords(Number(digits))
-  const head = words ? `GRADE ${words} (${digits})` : `GRADE ${digits}`
+  const words = numberToWords(number)
+  const head = `${kind.toUpperCase()} ${words ? `${words} (${number})` : number}`
   return [head, stream, 'TIME TABLE'].filter(Boolean).join(' ')
 }
 

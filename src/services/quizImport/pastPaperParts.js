@@ -13,8 +13,7 @@
  *      the model's optional `parts` array.
  *   2. reconcilePaperNumbering — drop questions numbered OUTSIDE every declared
  *      range (the phantom over-count: 60 → 65), dedupe same-number reads, and
- *      when the surviving count matches the declared total, snap each question's
- *      number to the declared sequence in reading order (repairs mis-reads).
+ *      number an excerpt the model counted from 1 with its declared numbers.
  *   3. assignPartsFromRanges — put each question in the Part whose range
  *      contains its number, and fill an EMPTY stem with that Part's instruction
  *      so a spelling/punctuation item ("Choose the correctly punctuated
@@ -220,13 +219,21 @@ function completenessScore(q) {
   return (Number.isFinite(conf) ? conf : 0.5) * 100 + options * 5 + Math.min(textLen, 200) / 100
 }
 
+// Above this share of the numbers read off the paper (and more than a stray one
+// or two), questions past the declared end mean the declared ranges are
+// incomplete, not that the scanner invented them. Mirrors
+// functions/teacherTools/pastPaperImportReconcile.js.
+const MAX_PHANTOM_SHARE = 0.2
+
 /**
  * Reconcile a merged paper's questions against its declared ranges:
- *   - drop questions whose printed number falls outside EVERY declared range
+ *   - drop questions whose printed number falls past every declared range
  *     (phantom over-count),
  *   - dedupe questions sharing a number (keep the most complete read),
- *   - when the surviving count equals the declared total, snap each question's
- *     number to the declared sequence in reading order (repairs mis-reads).
+ *   - when NO number falls inside the declared ranges but the count matches,
+ *     the model counted the excerpt from 1: give each question its declared
+ *     number in reading order. Otherwise the sections are put in
+ *     printed order and a number is never moved to another question.
  *
  * Returns a NEW `{ sections, droppedOutOfRange, droppedDuplicate, missing,
  * snapped, declaredTotal, expectedNumbers }` — never mutates the input. A paper
@@ -263,16 +270,29 @@ export function reconcilePaperNumbering(sections = [], ranges = []) {
   // "imported 0 questions" failure on a PSLE Section B ordering page. In that
   // case we drop nothing on number and let the count-based snap (step 3)
   // realign the questions to the declared 39–45 sequence instead.
+  //
+  // The declared ranges can also be incomplete — one Part heading read, the
+  // rest missed. A number before the last declared one belongs to a Part we
+  // did not see, and then the end of the paper is unknown too. So numbers past
+  // the end are phantoms only when every earlier one is declared, and not when
+  // too much of the paper lies there.
   const numberedRefs = refs.filter(ref => {
     const n = Number(ref.q.sourceQuestionNumber)
     return Number.isInteger(n) && n > 0
   })
-  const anyInRange = numberedRefs.some(ref => declaredSet.has(Number(ref.q.sourceQuestionNumber)))
+  const readNumbers = [...new Set(numberedRefs.map(ref => Number(ref.q.sourceQuestionNumber)))]
+  const anyInRange = readNumbers.some(n => declaredSet.has(n))
+  const lastDeclared = declared[declared.length - 1]
+  const beyond = readNumbers.filter(n => n > lastDeclared).length
+  if (anyInRange && beyond > 2 && beyond / readNumbers.length > MAX_PHANTOM_SHARE) {
+    return { sections: Array.isArray(sections) ? sections : [], ...empty }
+  }
+  const partMissed = readNumbers.some(n => n < lastDeclared && !declaredSet.has(n))
   let droppedOutOfRange = 0
-  if (anyInRange) {
+  if (anyInRange && !partMissed) {
     refs.forEach(ref => {
       const n = Number(ref.q.sourceQuestionNumber)
-      if (Number.isInteger(n) && n > 0 && !declaredSet.has(n)) {
+      if (Number.isInteger(n) && n > lastDeclared) {
         ref.drop = true
         droppedOutOfRange += 1
       }
@@ -298,13 +318,14 @@ export function reconcilePaperNumbering(sections = [], ranges = []) {
 
   const kept = refs.filter(r => !r.drop)
 
-  // 3. Snap to the declared sequence when the counts line up exactly — the
-  //    reading order IS the paper order, so position i is declared number i.
-  //    Only when every kept question is numbered (no nulls to strand) so we
-  //    never fabricate a number the model never read on a partial extraction.
+  // 3. An excerpt the model counted from 1: the reading order IS the paper
+  //    order, so position i is declared number i. Not when printed numbers were
+  //    read (anyInRange) — they are already right, and renumbering by position
+  //    would hand one question's number to another. Only when every kept
+  //    question is numbered, so we never fabricate a number on a partial read.
   let snapped = false
   const allNumbered = kept.every(r => Number.isInteger(Number(r.q.sourceQuestionNumber)) && Number(r.q.sourceQuestionNumber) > 0)
-  if (kept.length === declared.length && allNumbered) {
+  if (!anyInRange && kept.length === declared.length && allNumbered) {
     kept.forEach((ref, i) => { ref.q.sourceQuestionNumber = declared[i] })
     snapped = true
   }
@@ -327,8 +348,20 @@ export function reconcilePaperNumbering(sections = [], ranges = []) {
     }
   })
 
+  // Printed numbers were read, so put sections picked up late back where their
+  // first question belongs. Skipped when any section opens on an unnumbered one.
+  if (anyInRange) {
+    const firstNumber = (section) => Number(
+      (section?.kind === 'passage' ? section.questions[0] : section?.question)?.sourceQuestionNumber,
+    )
+    if (nextSections.every(s => firstNumber(s) > 0)) {
+      snapped = nextSections.some((s, i) => i > 0 && firstNumber(s) < firstNumber(nextSections[i - 1]))
+      nextSections.sort((a, b) => firstNumber(a) - firstNumber(b))
+    }
+  }
+
   const presentNumbers = new Set(kept.map(r => Number(r.q.sourceQuestionNumber)).filter(Number.isInteger))
-  const missing = snapped ? [] : declared.filter(n => !presentNumbers.has(n))
+  const missing = declared.filter(n => !presentNumbers.has(n))
 
   return {
     sections: nextSections,

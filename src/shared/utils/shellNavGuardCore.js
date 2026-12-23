@@ -14,8 +14,9 @@
  * before letting a navigation proceed. No React, no DOM globals at module load,
  * so the whole thing is node-testable.
  *
- * Only one Class Register detail view is ever mounted at a time, so a single
- * active guard is sufficient; registering replaces any previous one and the
+ * The Assessment Paper Studio registers one too, for a paper with unsaved
+ * changes while autosave is off. Only one guarded page is ever mounted at a
+ * time, so a single active guard is sufficient; registering replaces any previous one and the
  * returned disposer clears it on unmount.
  */
 

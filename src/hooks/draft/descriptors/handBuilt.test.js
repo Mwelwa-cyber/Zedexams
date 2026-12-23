@@ -49,14 +49,18 @@ console.log('\nclassTimetableDescriptor')
   assert(classTimetableDescriptor.isNonEmpty({ slots: {} }) === false, 'no slots is empty')
   assert(classTimetableDescriptor.isNonEmpty({ slots: { 'mon-1': 'Maths' } }) === true, 'a filled slot counts')
   assert(classTimetableDescriptor.isNonEmpty({ slots: { 'mon-1': '' } }) === false, 'blank slot value is empty')
+  const state = { slots: {}, daySchedules: { Fri: 1 }, calendarOverrides: { a: 1 }, languageName: 'Bemba', allocationStrategy: 'spread', entryMode: 'manual' }
+  const saved = classTimetableDescriptor.serialize(state)
+  assert(Object.keys(state).every((key) => saved[key] === state[key]), 'customised days and choices are kept in the draft')
 }
 
 console.log('\nweeklyForecastDescriptor — persists derived grade/subjectLabel')
 {
   const s = weeklyForecastDescriptor.serialize({
-    header: {}, days: [{ topic: 'Verbs' }], timetableId: 't1', generationId: 'g', grade: 'G5', subjectLabel: 'English',
+    header: {}, days: [{ topic: 'Verbs' }], timetableId: 't1', generationId: 'g', grade: 'G5', subjectLabel: 'English', curriculum: 'obc',
   })
   assert(s.grade === 'G5' && s.subjectLabel === 'English', 'derived grade + subjectLabel persisted for selector reseed')
+  assert(s.curriculum === 'obc', 'the curriculum is persisted, so an OBC draft does not come back as CBC')
   assert(weeklyForecastDescriptor.isNonEmpty({ days: [{ topic: 'x' }] }) === true, 'a topic counts')
   assert(weeklyForecastDescriptor.isNonEmpty({ days: [{ learningActivities: ['a'] }] }) === true, 'activities count')
   assert(weeklyForecastDescriptor.isNonEmpty({ days: [{}] }) === false, 'blank days empty')

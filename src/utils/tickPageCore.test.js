@@ -148,4 +148,9 @@ t('older apps still get the page: a tick question carries it as an ordinary figu
   assert.deepEqual(tickFigureFallback({ tickPage: { imageUrl: '', zones } }), {}, 'corrupt: nothing')
 })
 
+t('the source file is kept, so a replaced paper never reuses an old page picture', () => {
+  assert.equal(buildTickPageQuestion({ ...base, sourcePath: 'papers/u/p/assets/a.pdf' }).tickPage.sourcePath, 'papers/u/p/assets/a.pdf')
+  assert.equal('sourcePath' in buildTickPageQuestion(base).tickPage, false, 'older questions stay as they were')
+})
+
 console.log(`tickPageCore: ${checks} checks passed`)

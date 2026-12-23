@@ -125,16 +125,21 @@ export async function pollLencoStatus(paymentId, { intervalMs = 3000, maxAttempt
     if (signal?.aborted) return 'pending'
     let status = 'pending'
     let message = null
+    let needsSupport = false
     try {
-      ;({ status, message = null } = await fetchStatus(paymentId))
+      ;({ status, message = null, needsSupport = false } = await fetchStatus(paymentId))
     } catch {
       status = 'pending'
     }
-    // Third arg carries anything beyond the status itself (currently just
-    // the provider's own instructions for a pay-offline collection) — kept
-    // optional so existing two-arg onTick callers are unaffected.
-    if (onTick) onTick(status, i, { message })
+    // Third arg carries anything beyond the status itself (the provider's own
+    // instructions for a pay-offline collection, or that support must finish
+    // a payment) — kept optional so existing two-arg onTick callers are
+    // unaffected.
+    if (onTick) onTick(status, i, { message, needsSupport })
     if (TERMINAL_STATUSES.includes(status)) return status
+    // The money arrived but the access was withheld. More polling cannot
+    // change that, so stop and let the screen say to contact support.
+    if (needsSupport) return 'pending'
     await new Promise((resolve) => setTimeout(resolve, intervalMs))
   }
   return 'pending'

@@ -128,10 +128,19 @@ export function normalizeStatus(raw) {
  * read as 3 April — the opposite of the JS Date default, which would silently
  * file a third of every class list under the wrong month. Only an unambiguous
  * ISO string (or a first component above 12) is read any other way.
+ *
+ * A bare five-digit number is how Excel stores a real date: days counted from
+ * 30 December 1899, or from 1 January 1904 in a workbook that says so.
  */
-export function normalizeAdmissionDate(raw) {
+export function normalizeAdmissionDate(raw, { date1904 = false } = {}) {
   const s = String(raw ?? '').trim()
   if (!s) return null
+  const serial = /^(\d{5})(?:\.\d+)?$/.exec(s)
+  if (serial) {
+    const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30)
+    const d = new Date(epoch + Number(serial[1]) * 86400000)
+    return isoOrNull(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())
+  }
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)
   if (iso) return isoOrNull(Number(iso[1]), Number(iso[2]), Number(iso[3]))
   const parts = /^(\d{1,4})[/.\-\s](\d{1,2})[/.\-\s](\d{2,4})$/.exec(s)
@@ -243,7 +252,7 @@ function cellAt(cells, idx) {
  * `bareName` = single-column mode, where a leading number is split off the
  * name. Returns { entry, status:'ok'|'warning'|'error', errors[], warnings[] }.
  */
-export function rowToRosterEntry(cells, mapping, { bareName = false } = {}) {
+export function rowToRosterEntry(cells, mapping, { bareName = false, date1904 = false } = {}) {
   const errors = []
   const warnings = []
 
@@ -271,7 +280,7 @@ export function rowToRosterEntry(cells, mapping, { bareName = false } = {}) {
   const admissionNumber = normalizeAdmissionNumber(cellAt(cells, mapping.admissionNumber))
 
   const admissionDateRaw = cellAt(cells, mapping.admissionDate)
-  const admissionDate = normalizeAdmissionDate(admissionDateRaw)
+  const admissionDate = normalizeAdmissionDate(admissionDateRaw, { date1904 })
   // A date we could not read is reported, never guessed at — an admission date
   // is what decides which register days show N/A for this learner.
   if (admissionDateRaw && !admissionDate) {
@@ -298,7 +307,7 @@ export function rowToRosterEntry(cells, mapping, { bareName = false } = {}) {
  * Used by both the text path (parseRosterText) and the .xlsx path
  * (rosterXlsx.js → here) so the mapping + validation live in one place.
  */
-export function rowsToRoster(grid) {
+export function rowsToRoster(grid, { date1904 = false } = {}) {
   const cleaned = (Array.isArray(grid) ? grid : [])
     .map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? '').trim()) : []))
     .filter((r) => r.some((c) => c !== ''))
@@ -324,7 +333,7 @@ export function rowsToRoster(grid) {
   const rows = dataRows.map((cells, i) => ({
     index: i + 1,
     raw: cells,
-    ...rowToRosterEntry(cells, mapping, { bareName }),
+    ...rowToRosterEntry(cells, mapping, { bareName, date1904 }),
   }))
 
   const summary = { total: rows.length, ok: 0, warning: 0, error: 0 }

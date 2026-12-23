@@ -54,6 +54,11 @@ export const classTimetableDescriptor = {
     curriculumId: s.curriculumId, selectedOptions: s.selectedOptions,
     weekMode: s.weekMode, dayCounts: s.dayCounts, activities: s.activities,
     displayPreferences: s.displayPreferences, dayTemplate: s.dayTemplate,
+    // Read back by the studio's onRestore; left out, a restored timetable came
+    // back without its customised days and the next autosave filed it that way.
+    daySchedules: s.daySchedules, calendarOverrides: s.calendarOverrides,
+    languageName: s.languageName, allocationStrategy: s.allocationStrategy,
+    entryMode: s.entryMode,
   }),
   hydrate: identity,
   // Mirrors the studio's `filled > 0` save gate: at least one lesson placed.
@@ -74,6 +79,8 @@ export const weeklyForecastDescriptor = {
     generationId: s.generationId,
     grade: s.grade,
     subjectLabel: s.subjectLabel,
+    // 'cbc' | 'obc': decides the forecast's columns and re-seeds the selector.
+    curriculum: s.curriculum,
   }),
   hydrate: identity,
   isNonEmpty: (p) => (p?.days || []).some((d) => d?.topic?.trim() || (d?.learningActivities || []).length),

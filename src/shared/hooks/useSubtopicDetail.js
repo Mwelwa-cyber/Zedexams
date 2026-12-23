@@ -28,6 +28,9 @@ export function useSubtopicDetail(subject, grade, topic, subtopic, curriculumMod
 
     setLoading(true)
     setError(null)
+    // The row on hand belongs to the previous selection. Keeping it until the
+    // new one arrives offered (and validated) the old subtopic's content.
+    setSubtopicRow(null)
 
     getSubtopicDetail(subject, grade, topic, subtopic, curriculumMode)
       .then((result) => {

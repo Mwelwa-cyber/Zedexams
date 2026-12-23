@@ -1,19 +1,10 @@
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../firebase/config'
+import { mapAiError } from './aiErrorTaxonomy.js'
 import { toFriendlyError } from './friendlyErrors'
 
 const functions = getFunctions(app, 'us-central1')
 
-const explainAnswerCallable = httpsCallable(functions, 'explainAnswer')
-const generateQuizCallable = httpsCallable(functions, 'generateQuizQuestions')
-const structureImportedQuizCallable = httpsCallable(functions, 'structureImportedQuiz')
-const generateStudyPlanCallable = httpsCallable(functions, 'generateStudyPlan')
-const structureScannedQuizCallable = httpsCallable(functions, 'structureScannedQuiz')
-const structureImportedNoteCallable = httpsCallable(functions, 'structureImportedNote')
-const ocrNotePagesCallable = httpsCallable(functions, 'ocrNotePages')
-const suggestQuizAnswersCallable = httpsCallable(functions, 'suggestQuizAnswers')
-const editQuizQuestionCallable = httpsCallable(functions, 'editQuizQuestion')
-const suggestQuestionTopicsCallable = httpsCallable(functions, 'suggestQuestionTopics')
 // Client timeouts are intentionally a bit longer than the matching Cloud
 // Function timeoutSeconds — so the server's own error surfaces rather than
 // the client giving up first. Claude Sonnet can easily take 15–25s on a
@@ -26,6 +17,28 @@ const AI_SCANNED_IMPORT_TIMEOUT_MS = 310000 // server: 300s (vision OCR over a p
 const AI_SUGGEST_ANSWERS_TIMEOUT_MS = 125000 // server: 120s (batch of MCQs in one call)
 const AI_EDIT_TIMEOUT_MS = 50000       // server: 45s (single-question edit)
 const AI_TOPIC_SUGGEST_TIMEOUT_MS = 65000 // server: 60s (topics for up to 30 questions)
+
+// The Functions SDK gives up after 70s unless it is told otherwise, and
+// `withTimeout` below can only shorten that. So a callable allowed longer than
+// 70s has to pass its limit here too.
+const explainAnswerCallable = httpsCallable(functions, 'explainAnswer')
+const generateQuizCallable = httpsCallable(functions, 'generateQuizQuestions')
+const structureImportedQuizCallable = httpsCallable(functions, 'structureImportedQuiz', { timeout: AI_IMPORT_TIMEOUT_MS })
+const generateStudyPlanCallable = httpsCallable(functions, 'generateStudyPlan')
+const structureScannedQuizCallable = httpsCallable(functions, 'structureScannedQuiz', { timeout: AI_SCANNED_IMPORT_TIMEOUT_MS })
+const structureImportedNoteCallable = httpsCallable(functions, 'structureImportedNote', { timeout: AI_IMPORT_TIMEOUT_MS })
+const ocrNotePagesCallable = httpsCallable(functions, 'ocrNotePages', { timeout: AI_SCANNED_IMPORT_TIMEOUT_MS })
+const suggestQuizAnswersCallable = httpsCallable(functions, 'suggestQuizAnswers', { timeout: AI_SUGGEST_ANSWERS_TIMEOUT_MS })
+const editQuizQuestionCallable = httpsCallable(functions, 'editQuizQuestion')
+const suggestQuestionTopicsCallable = httpsCallable(functions, 'suggestQuestionTopics')
+
+// One code, several limits: the daily allowance, the monthly budget, a burst of
+// requests, or a busy provider. Only the first means "tomorrow". The server says
+// which in `details.reason`; without one, its own sentence is the accurate copy.
+function limitMessage(error, rawMessage) {
+  if (!error?.details?.reason && /\s/.test(rawMessage.trim())) return rawMessage
+  return mapAiError(error).userMessage
+}
 
 function messageFromError(error) {
   const code = error?.code || ''
@@ -43,7 +56,7 @@ function messageFromError(error) {
   }
   // Domain-specific copy that beats the generic templates — keep it.
   if (code.includes('resource-exhausted')) {
-    return 'Daily AI limit reached. Please try again tomorrow.'
+    return limitMessage(error, rawMessage)
   }
   if (code.includes('permission-denied')) {
     return 'This AI tool is only available for teachers and admins.'
@@ -375,7 +388,9 @@ export async function structureImportedQuiz(payload) {
       warnings: Array.isArray(response.data?.warnings) ? response.data.warnings : [],
     }
   } catch (error) {
-    throw new Error(messageFromError(error))
+    // The code travels with the message: documentQuizImporter reads it to decide
+    // whether a retry is worth it.
+    throw Object.assign(new Error(messageFromError(error)), { code: error?.code || '' })
   }
 }
 
@@ -441,10 +456,13 @@ export async function structureScannedQuiz(payload) {
       engineVersion: typeof data.engineVersion === 'string' ? data.engineVersion : '',
     }
   } catch (error) {
-    // Keep the original error code alongside the friendly message — the
-    // importer's retry ladder needs it to tell a retryable timeout apart from
-    // a hard failure like the daily AI limit (which must NOT be retried).
-    throw Object.assign(new Error(messageFromError(error)), { code: error?.code || '' })
+    // Keep the original error code and details alongside the friendly message —
+    // the importer's retry ladder needs them to tell a retryable timeout or
+    // burst apart from the daily AI limit (which must NOT be retried).
+    throw Object.assign(new Error(messageFromError(error)), {
+      code: error?.code || '',
+      details: error?.details,
+    })
   }
 }
 
@@ -471,7 +489,8 @@ export async function structureImportedNote(payload) {
 // Note OCR — one batch of scanned PDF page snapshots ({ pageNumber, dataUrl }).
 // The caller batches a long document and calls this once per batch, then
 // concatenates the returned text before passing it to structureImportedNote.
-// Returns { text } — the raw OCR transcript for this batch.
+// Returns { text, warnings } — the raw OCR transcript for this batch, and a
+// warning when part of it could not be returned.
 export async function ocrNotePages(payload) {
   try {
     const response = await withTimeout(
@@ -479,7 +498,10 @@ export async function ocrNotePages(payload) {
       AI_SCANNED_IMPORT_TIMEOUT_MS,
       'OCR is taking too long. Please try a smaller file or try again.',
     )
-    return { text: String(response.data?.text || '') }
+    return {
+      text: String(response.data?.text || ''),
+      warnings: Array.isArray(response.data?.warnings) ? response.data.warnings : [],
+    }
   } catch (error) {
     throw new Error(messageFromError(error))
   }

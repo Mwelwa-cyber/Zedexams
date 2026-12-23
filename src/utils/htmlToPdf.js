@@ -15,6 +15,7 @@
  */
 import { saveBlob } from './saveBlob.js'
 import { toProxyImageUrl } from './imageProxy.js'
+import { apiUrl, isNativePlatform } from './runtime.js'
 
 // 210mm at 96dpi — the CSS pixel width of an A4 page. Rendering at this width
 // makes the rasterised layout line up with the @page A4 print CSS. Landscape
@@ -96,18 +97,43 @@ function collectBreakGeometry(idoc, scale) {
 // bucket's CORS config is missing/misapplied — the same root cause that drops
 // diagrams from the Word download. The proxy serves the bytes same-origin so the
 // canvas read always succeeds. Best-effort: any failure leaves the original src.
-function rewriteImagesToProxy(doc) {
+//
+// In the Android app the page origin is https://localhost, which has no /api,
+// so the live site's address is used there (apiUrl) — the proxy answers any
+// origin. Returns each rewritten image with the src it had, so one the proxy
+// cannot serve (it only serves our Storage bucket) goes back to its own address.
+export function rewriteImagesToProxy(doc) {
+  const originals = new Map()
   try {
     const origin = (typeof window !== 'undefined' && window.location && window.location.origin) || ''
-    if (!origin) return
+    if (!origin) return originals
     for (const img of Array.from(doc.images || [])) {
       const src = img.getAttribute('src') || ''
       const proxied = toProxyImageUrl(src)
-      if (proxied) img.setAttribute('src', `${origin}${proxied}`)
+      if (!proxied) continue
+      originals.set(img, src)
+      img.setAttribute('src', isNativePlatform() ? apiUrl(proxied) : `${origin}${proxied}`)
     }
   } catch {
     // Never let a rewrite hiccup abort the export.
   }
+  return originals
+}
+
+function waitForImages(imgs, timeout) {
+  if (!imgs.length) return Promise.resolve()
+  return Promise.race([
+    Promise.all(
+      imgs.map(
+        (img) =>
+          new Promise((res) => {
+            img.addEventListener('load', res, { once: true })
+            img.addEventListener('error', res, { once: true })
+          }),
+      ),
+    ),
+    delay(timeout),
+  ])
 }
 
 // Don't start rasterising until fonts + images have settled, otherwise the
@@ -118,7 +144,7 @@ function rewriteImagesToProxy(doc) {
 // with no pixel data). Callers thread this out so the studio can warn the
 // teacher that figures are missing — previously a failed image and a loaded
 // one were indistinguishable and the loss was silent.
-async function waitForAssets(doc, timeout = 6000) {
+export async function waitForAssets(doc, { originals = new Map(), timeout = 6000 } = {}) {
   try {
     if (doc.fonts && doc.fonts.ready) {
       await Promise.race([doc.fonts.ready, delay(timeout)])
@@ -126,20 +152,13 @@ async function waitForAssets(doc, timeout = 6000) {
   } catch {
     // fonts.ready can reject in old engines — ignore, we still have the delay
   }
-  const imgs = Array.from(doc.images || []).filter((img) => !img.complete)
-  if (imgs.length) {
-    await Promise.race([
-      Promise.all(
-        imgs.map(
-          (img) =>
-            new Promise((res) => {
-              img.addEventListener('load', res, { once: true })
-              img.addEventListener('error', res, { once: true })
-            }),
-        ),
-      ),
-      delay(timeout),
-    ])
+  await waitForImages(Array.from(doc.images || []).filter((img) => !img.complete), timeout)
+  // Anything the proxy did not deliver gets one try at its own address.
+  const restored = [...originals.keys()].filter((img) => !(img.naturalWidth > 0))
+  if (restored.length) {
+    const settled = waitForImages(restored, timeout)
+    for (const img of restored) img.setAttribute('src', originals.get(img))
+    await settled
   }
   // A broken image is `complete` with zero natural size — covers both the
   // error-event case above and images that were already broken before we
@@ -203,8 +222,8 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
     idoc.write(html)
     idoc.close()
 
-    rewriteImagesToProxy(idoc)
-    const failedImages = await waitForAssets(idoc)
+    const originals = rewriteImagesToProxy(idoc)
+    const failedImages = await waitForAssets(idoc, { originals })
     if (failedImages > 0 && typeof onImageFailures === 'function') {
       try {
         onImageFailures(failedImages)
@@ -303,7 +322,12 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
  * document failed to load before rasterising — the PDF still saves, but with
  * blank figure areas, so callers should surface a warning.
  *
- * @returns {Promise<boolean>} true if a real PDF file was saved.
+ * Throws when neither worked — no fallback was given, or the fallback itself
+ * failed (a blocked pop-up) — so the caller can say so. A silent `false` there
+ * left the teacher with no file and no message.
+ *
+ * @returns {Promise<boolean>} true if a real PDF file was saved, false if the
+ *   print fallback opened instead.
  */
 export async function downloadHtmlAsPdf(html, filename, { onFallback, onImageFailures, orientation } = {}) {
   try {
@@ -316,13 +340,11 @@ export async function downloadHtmlAsPdf(html, filename, { onFallback, onImageFai
     } catch {
       // console may be unavailable
     }
-    if (typeof onFallback === 'function') {
-      try {
-        onFallback()
-      } catch {
-        // fallback is best-effort
-      }
+    // The Android app has no print window, so there is nothing to fall back to.
+    if (typeof onFallback === 'function' && !isNativePlatform()) {
+      onFallback()
+      return false
     }
-    return false
+    throw new Error('Could not create the PDF. Please try again.', { cause: e })
   }
 }

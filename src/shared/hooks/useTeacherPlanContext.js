@@ -48,7 +48,7 @@ export function useTeacherPlanContext(uid) {
 
     ;(async () => {
       try {
-        const rows = await listMyGenerations({ uid, tool: 'weekly_forecast' })
+        const rows = await listMyGenerations({ uid, tool: 'weekly_forecast', max: 20 })
         // listMyGenerations returns newest-first; take the most recent complete
         // forecast that actually carries day rows.
         const forecast = (Array.isArray(rows) ? rows : []).find(

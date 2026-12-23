@@ -14,15 +14,16 @@
  * Every function body is unchanged from `useFirestore`.
  */
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, startAfter, serverTimestamp, writeBatch, Timestamp,
-  getCountFromServer,
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, writeBatch,
+  query, where, orderBy, limit, startAfter, serverTimestamp, Timestamp,
+  getCountFromServer, increment, runTransaction,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { coerceQuiz } from '../../shared/schemas/quiz.js'
 import { coerceResult } from '../../shared/schemas/result.js'
 import { normalizeSubject } from '../../config/curriculum.js'
 import { PLANS } from '../../engines/payment-engine/subscriptionConfig.js'
+import { resolveTermEnd } from '../../engines/payment-engine/subscriptionUpgrade.js'
 import {
   ADMIN_QUERY_LIMIT, ADMIN_RECENT_WINDOW_DAYS, TEACHER_QUERY_LIMIT, reportRead,
 } from './internal.js'
@@ -41,6 +42,22 @@ function teacherTierFields(planId, expiryDate) {
     teacherPlanExpiresAt: expiryDate ? Timestamp.fromDate(expiryDate) : null,
     teacherPlanActivatedAt: serverTimestamp(),
   }
+}
+
+// The payments page must tell "nothing there" from "could not read it", or an
+// admin offline is told there is nobody waiting. A caller that can show a
+// failure passes `{ throwOnError: true }`; every other caller keeps the empty
+// fallback. Offline, Firestore answers a query from the device's own cache
+// instead of failing, so for a strict caller a cached answer is a failure too.
+function liveOnly(snap, { throwOnError = false } = {}) {
+  if (throwOnError && snap.metadata?.fromCache) throw new Error('No connection to the server.')
+  return snap
+}
+
+function readFailed(label, e, fallback, { throwOnError = false } = {}) {
+  reportRead(label, e)
+  if (throwOnError) throw e
+  return fallback
 }
 
 export async function getAllQuizzes(limitCount = ADMIN_QUERY_LIMIT) {
@@ -105,7 +122,7 @@ export async function getResultsForQuiz(quizId, limitCount = ADMIN_QUERY_LIMIT) 
  * failed instead of showing an empty history.
  */
 export async function getLearnerResultsForAdmin(userId, limitCount = ADMIN_QUERY_LIMIT) {
-  const snap = await getDocs(query(collection(db, 'results'), where('userId', '==', userId), orderBy('completedAt', 'desc'), limit(limitCount)))
+  const snap = liveOnly(await getDocs(query(collection(db, 'results'), where('userId', '==', userId), orderBy('completedAt', 'desc'), limit(limitCount))), { throwOnError: true })
   return snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
 }
 
@@ -120,17 +137,20 @@ export async function getAllResults(limitCount = ADMIN_QUERY_LIMIT) {
 // ADMIN_RECENT_WINDOW_DAYS days. Reading 90 days of activity instead of the
 // whole collection is the single biggest read-volume win on the admin
 // dashboard; older results are still reachable via the reports section.
+//
+// It THROWS on failure (after reporting it), so the learners page can say the
+// load failed instead of labelling everyone "No tests".
 export async function getResultsInWindow(limitCount = ADMIN_QUERY_LIMIT, windowDays = ADMIN_RECENT_WINDOW_DAYS) {
   try {
     const since = Timestamp.fromMillis(Date.now() - windowDays * 24 * 60 * 60 * 1000)
-    const snap = await getDocs(query(
+    const snap = liveOnly(await getDocs(query(
       collection(db, 'results'),
       where('completedAt', '>=', since),
       orderBy('completedAt', 'desc'),
       limit(limitCount),
-    ))
+    )), { throwOnError: true })
     return snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
-  } catch (e) { reportRead('getResultsInWindow', e); return [] }
+  } catch (e) { reportRead('getResultsInWindow', e); throw e }
 }
 
 // Cheap dashboard counts via Firestore aggregation. Each call costs
@@ -214,11 +234,11 @@ export async function getRecentResults(limitCount = 8) {
   } catch (e) { reportRead('getRecentResults', e); return [] }
 }
 
-export async function getAllUsers(limitCount = ADMIN_QUERY_LIMIT) {
+export async function getAllUsers(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
-    const snap = await getDocs(query(collection(db, 'users'), limit(limitCount)))
+    const snap = liveOnly(await getDocs(query(collection(db, 'users'), limit(limitCount))), options)
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-  } catch (e) { reportRead('getAllUsers', e); return [] }
+  } catch (e) { return readFailed('getAllUsers', e, [], options) }
 }
 
 // Role-scoped variant of getAllUsers. The Admin Learners page only renders
@@ -325,50 +345,99 @@ export async function submitPaymentRequest(userId, displayName, email, plan, amo
   return ref.id
 }
 
-export async function getPendingPayments(limitCount = ADMIN_QUERY_LIMIT) {
+export async function getPendingPayments(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
     // Oldest-first so the admin works the queue FIFO; the cap bounds the read
     // if a backlog builds. A backlog beyond ADMIN_QUERY_LIMIT is cleared by
-    // processing the oldest and reloading.
-    const snap = await getDocs(query(collection(db, 'payments'), where('status', '==', 'pending'), orderBy('createdAt', 'asc'), limit(limitCount)))
+    // processing the oldest and reloading. A payment held for a wrong amount is
+    // here too: only an admin can finish it, and the buyer is told to wait.
+    const snap = liveOnly(await getDocs(query(collection(db, 'payments'), where('status', 'in', ['pending', 'amount_mismatch']), orderBy('createdAt', 'asc'), limit(limitCount))), options)
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-  } catch (e) { reportRead('getPendingPayments', e); return [] }
+  } catch (e) { return readFailed('getPendingPayments', e, [], options) }
 }
 
-export async function getAllPayments(limitCount = ADMIN_QUERY_LIMIT) {
+export async function getAllPayments(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
-    const snap = await getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(limitCount)))
+    const snap = liveOnly(await getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(limitCount))), options)
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-  } catch (e) { reportRead('getAllPayments', e); return [] }
+  } catch (e) { return readFailed('getAllPayments', e, [], options) }
 }
 
+function toDateValue(value) {
+  if (!value) return null
+  const d = value.toDate?.() ?? new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+const TOPUP_PLAN_ID = 'topup_generation'
+
+// Mirrors preserveLifetime in functions/adminPaymentsCore.js: a lifetime
+// account has no end date, so a dated grant or payment must not write one.
+const TIER_RANK = { pro: 1, max: 2 }
+function preserveLifetime(user, fields) {
+  if (user?.subscriptionLifetime !== true || user.subscriptionExpiry) return fields
+  const out = { ...fields, subscriptionExpiry: null, subscriptionLifetime: true }
+  const endlessTier = user.teacherPlanExpiresAt ? 0 : TIER_RANK[user.teacherPlan] || 0
+  if (fields.teacherPlan && endlessTier >= TIER_RANK[fields.teacherPlan]) {
+    delete out.teacherPlan
+    delete out.teacherPlanExpiresAt
+    delete out.teacherPlanActivatedAt
+  }
+  return out
+}
+
+// The client twin of adminConfirmPayment (functions/adminPayments.js), used
+// only when that function is not deployed. Same rules, and one transaction for
+// the same reason: two confirms at once must not both add a paid period.
 export async function confirmPayment(paymentId, userId, plan, durationDays, adminId) {
-  const expiry = new Date()
-  expiry.setDate(expiry.getDate() + durationDays)
-  const batch = writeBatch(db)
-  batch.update(doc(db, 'users', userId), {
-    plan: 'premium',
-    premium: true,
-    isPremium: true,
-    paymentStatus: 'active',
-    subscriptionStatus: 'active',
-    premiumActivatedAt: serverTimestamp(),
-    subscriptionPlan: plan,
-    subscriptionExpiry: Timestamp.fromDate(expiry),
-    subscriptionActivatedBy: adminId,
-    subscriptionActivatedAt: serverTimestamp(),
-    subscriptionProvider: 'manual_override',
-    subscriptionPaymentId: paymentId,
-    ...teacherTierFields(plan, expiry),
+  const payRef = doc(db, 'payments', paymentId)
+  await runTransaction(db, async (tx) => {
+    const paySnap = await tx.get(payRef)
+    const pay = paySnap.data() || {}
+    if (pay.status === 'successful' || pay.status === 'confirmed') return
+    // Credit the child on a payment a guardian made for one, else the payer.
+    const userRef = doc(db, 'users', String(pay.beneficiaryUid || '').trim() || userId)
+    const userSnap = await tx.get(userRef)
+    const user = userSnap.data() || {}
+
+    if (plan === TOPUP_PLAN_ID) {
+      // A top-up buys one generation, never a plan (functions/plans.js).
+      tx.update(userRef, {
+        generationCredits: increment(1),
+        generationCreditsUpdatedAt: serverTimestamp(),
+        lastTopUpAt: serverTimestamp(),
+      })
+    } else {
+      // Same expiry rule as resolveConfirmExpiry in functions/adminPaymentsCore.js.
+      const current = toDateValue(user.subscriptionExpiry) || toDateValue(user.teacherPlanExpiresAt)
+      const expiry = toDateValue(pay.grantExpiryAt) ||
+        (pay.isUpgrade === true
+          ? toDateValue(pay.intendedExpiry) || current || new Date()
+          : resolveTermEnd({ user, planId: plan, days: durationDays }))
+      tx.update(userRef, preserveLifetime(user, {
+        plan: 'premium',
+        premium: true,
+        isPremium: true,
+        paymentStatus: 'active',
+        subscriptionStatus: 'active',
+        premiumActivatedAt: serverTimestamp(),
+        subscriptionPlan: plan,
+        subscriptionExpiry: Timestamp.fromDate(expiry),
+        subscriptionActivatedBy: adminId,
+        subscriptionActivatedAt: serverTimestamp(),
+        subscriptionProvider: 'manual_override',
+        subscriptionPaymentId: paymentId,
+        ...teacherTierFields(plan, expiry),
+      }))
+    }
+    tx.update(payRef, {
+      status: 'confirmed',
+      mtnStatus: 'MANUAL_OVERRIDE',
+      reason: '',
+      confirmedBy: adminId,
+      confirmedAt: serverTimestamp(),
+    })
   })
-  batch.update(doc(db, 'payments', paymentId), {
-    status: 'confirmed',
-    mtnStatus: 'MANUAL_OVERRIDE',
-    reason: '',
-    confirmedBy: adminId,
-    confirmedAt: serverTimestamp(),
-  })
-  await batch.commit()
 }
 
 export async function rejectPayment(paymentId, adminId) {
@@ -382,9 +451,11 @@ export async function rejectPayment(paymentId, adminId) {
 }
 
 export async function grantPremium(userId, plan, durationDays, adminId) {
-  const expiry = new Date()
-  expiry.setDate(expiry.getDate() + durationDays)
-  await updateDoc(doc(db, 'users', userId), {
+  const userRef = doc(db, 'users', userId)
+  const user = (await getDoc(userRef)).data() || {}
+  // Granted days go on top of the days already held, as on the server.
+  const expiry = durationDays === 0 ? null : resolveTermEnd({ user, planId: plan, days: durationDays })
+  const fields = {
     plan: 'premium',
     premium: true,
     isPremium: true,
@@ -392,7 +463,7 @@ export async function grantPremium(userId, plan, durationDays, adminId) {
     subscriptionStatus: 'active',
     premiumActivatedAt: serverTimestamp(),
     subscriptionPlan: plan,
-    subscriptionExpiry: durationDays === 0 ? null : Timestamp.fromDate(expiry),
+    subscriptionExpiry: expiry ? Timestamp.fromDate(expiry) : null,
     // Explicit lifetime/comp grant marker. hasPremiumAccess() now fails
     // closed on a missing expiry UNLESS this is true, so durationDays === 0
     // (no expiry) must record the intent rather than rely on null meaning
@@ -401,8 +472,9 @@ export async function grantPremium(userId, plan, durationDays, adminId) {
     subscriptionActivatedBy: adminId,
     subscriptionActivatedAt: serverTimestamp(),
     subscriptionProvider: 'manual_grant',
-    ...teacherTierFields(plan, durationDays === 0 ? null : expiry),
-  })
+    ...teacherTierFields(plan, expiry),
+  }
+  await updateDoc(userRef, durationDays === 0 ? fields : preserveLifetime(user, fields))
 }
 
 // Admin "Grant access" flow — looks up a user by email, then activates
@@ -449,21 +521,25 @@ export async function grantAccessByEmail({ email, planId, durationDays, paymentR
   const userDoc = userSnap.docs[0]
   const userId = userDoc.id
   const userData = userDoc.data() || {}
+  // Mirrors grantPlanProblem in functions/adminPaymentsCore.js: the studios
+  // read teacherPlan, which only a Pro or Max plan sets.
+  if (userData.role === 'teacher' && !plan.tier) {
+    throw new Error('This is a teacher account. Choose a Teacher Pro or Max plan.')
+  }
 
   // Stack onto an existing active subscription. A customer who renews
   // early shouldn't lose the days they've already paid for; the old
   // MoMo `markPaymentSuccessful` flow did the same thing. When the
   // current expiry is in the past (or absent), start fresh from
-  // today.
-  const currentExpiry = userData.subscriptionExpiry?.toDate?.() ||
-    (userData.subscriptionExpiry ? new Date(userData.subscriptionExpiry) : null)
-  const baseDate = currentExpiry && currentExpiry > new Date()
-    ? currentExpiry
-    : new Date()
-  const expiry = new Date(baseDate)
-  expiry.setDate(expiry.getDate() + days)
+  // today. A change of teacher tier carries the unused days over at their
+  // value (resolveTermEnd), the same rule a normal payment follows.
+  const expiry = resolveTermEnd({ user: userData, planId, days })
 
-  const paymentRef = await addDoc(collection(db, 'payments'), {
+  // The payment and the plan it pays for are written together: a receipt with no
+  // access, or a retry that files the payment twice, must not be possible.
+  const batch = writeBatch(db)
+  const paymentRef = doc(collection(db, 'payments'))
+  batch.set(paymentRef, {
     userId,
     displayName: userData.displayName || '',
     email: cleanEmail,
@@ -502,7 +578,8 @@ export async function grantAccessByEmail({ email, planId, durationDays, paymentR
   if (cleanPhone) {
     userUpdate.subscriptionPhoneNumber = cleanPhone
   }
-  await updateDoc(doc(db, 'users', userId), userUpdate)
+  batch.update(doc(db, 'users', userId), preserveLifetime(userData, userUpdate))
+  await batch.commit()
 
   return {
     ok: true,
@@ -515,17 +592,19 @@ export async function grantAccessByEmail({ email, planId, durationDays, paymentR
 // Today's revenue + activation count. Counts manual grants and any
 // legacy MoMo successes confirmed since 00:00 local time. Two reads
 // (count + small doc fetch) keeps the dashboard cheap.
-export async function getTodayPaymentStats() {
+function todayPaymentsQuery() {
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  return query(
+    collection(db, 'payments'),
+    where('status', 'in', ['confirmed', 'successful']),
+    where('confirmedAt', '>=', Timestamp.fromDate(startOfToday)),
+  )
+}
+
+export async function getTodayPaymentStats(options) {
   try {
-    const startOfToday = new Date()
-    startOfToday.setHours(0, 0, 0, 0)
-    const cutoff = Timestamp.fromDate(startOfToday)
-    const todayQuery = query(
-      collection(db, 'payments'),
-      where('status', 'in', ['confirmed', 'successful']),
-      where('confirmedAt', '>=', cutoff),
-    )
-    const snap = await getDocs(todayQuery)
+    const snap = liveOnly(await getDocs(todayPaymentsQuery()), options)
     let revenue = 0
     snap.docs.forEach((d) => {
       const data = d.data() || {}
@@ -533,8 +612,19 @@ export async function getTodayPaymentStats() {
     })
     return { activations: snap.size, revenue }
   } catch (e) {
-    reportRead('getTodayPaymentStats', e)
-    return { activations: 0, revenue: 0 }
+    return readFailed('getTodayPaymentStats', e, { activations: 0, revenue: 0 }, options)
+  }
+}
+
+// Every payment behind today's tiles, for the sales export. Always strict: a
+// CSV that is short, or empty because the read failed, is a wrong sales record.
+export async function getTodayConfirmedPayments() {
+  const strict = { throwOnError: true }
+  try {
+    const snap = liveOnly(await getDocs(todayPaymentsQuery()), strict)
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  } catch (e) {
+    return readFailed('getTodayConfirmedPayments', e, [], strict)
   }
 }
 
@@ -542,15 +632,14 @@ export async function getTodayPaymentStats() {
 // overcounts the few users whose expiry passed without a cleanup write
 // — acceptable for a top-of-page stat; the per-user dashboards use the
 // accurate hasPremiumAccess() helper.
-export async function getActivePremiumCount() {
+export async function getActivePremiumCount(options) {
   try {
     const countSnap = await getCountFromServer(
       query(collection(db, 'users'), where('premium', '==', true)),
     )
     return countSnap.data().count
   } catch (e) {
-    reportRead('getActivePremiumCount', e)
-    return 0
+    return readFailed('getActivePremiumCount', e, 0, options)
   }
 }
 
@@ -562,7 +651,7 @@ export async function getActivePremiumCount() {
 // below returns zeroed buckets, and the revenue chart silently reads
 // K0. Cheap at the volume we expect (~tens of payments/day); revisit
 // when daily volume gets into the hundreds.
-export async function getRevenueByDay(days = 7) {
+export async function getRevenueByDay(days = 7, options) {
   const buckets = []
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
@@ -574,11 +663,11 @@ export async function getRevenueByDay(days = 7) {
   const windowStart = new Date(startOfToday)
   windowStart.setDate(windowStart.getDate() - (days - 1))
   try {
-    const snap = await getDocs(query(
+    const snap = liveOnly(await getDocs(query(
       collection(db, 'payments'),
       where('status', 'in', ['confirmed', 'successful']),
       where('confirmedAt', '>=', Timestamp.fromDate(windowStart)),
-    ))
+    )), options)
     snap.docs.forEach((doc) => {
       const data = doc.data() || {}
       const ts = data.confirmedAt?.toDate?.() ?? (data.confirmedAt ? new Date(data.confirmedAt) : null)
@@ -591,23 +680,21 @@ export async function getRevenueByDay(days = 7) {
     })
     return buckets
   } catch (e) {
-    reportRead('getRevenueByDay', e)
-    return buckets
+    return readFailed('getRevenueByDay', e, buckets, options)
   }
 }
 
-export async function getRecentConfirmedPayments(limitCount = 25) {
+export async function getRecentConfirmedPayments(limitCount = 25, options) {
   try {
-    const snap = await getDocs(query(
+    const snap = liveOnly(await getDocs(query(
       collection(db, 'payments'),
       where('status', 'in', ['confirmed', 'successful']),
       orderBy('confirmedAt', 'desc'),
       limit(limitCount),
-    ))
+    )), options)
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
   } catch (e) {
-    reportRead('getRecentConfirmedPayments', e)
-    return []
+    return readFailed('getRecentConfirmedPayments', e, [], options)
   }
 }
 

@@ -16,7 +16,7 @@
  * across the board and every helper short-circuits to a no-op.
  */
 
-import { getToken, onMessage } from 'firebase/messaging'
+import { deleteToken, getToken, onMessage } from 'firebase/messaging'
 import { arrayUnion, doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db, messaging } from '../../firebase/config'
 import { isNativePlatform } from '../../utils/runtime'
@@ -27,13 +27,20 @@ import {
   requestNativePushPermission,
   refreshNativeTokenIfGranted,
   clearNativePushUser,
+  releaseNativePushToken,
 } from './nativePush'
+import { releasePushToken, rememberPushToken, settlePushToken } from './pushDeviceToken'
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY
 
 // One-shot guard so the "VAPID key missing" diagnostic logs once, not on every
 // sign-in / settings toggle.
 let warnedNoVapid = false
+
+async function deleteWebToken() {
+  const m = await messaging
+  if (m) await deleteToken(m)
+}
 
 /**
  * True if this device can mint FCM tokens. On native (Capacitor) that means the
@@ -87,6 +94,7 @@ export async function registerToken(uid) {
   }
   try {
     const m = await messaging
+    await settlePushToken(deleteWebToken, uid)
     const token = await getToken(m, { vapidKey: VAPID_KEY })
     if (!token) {
       capture('push_token_failed', { platform: 'web', reason: 'no_token' })
@@ -96,6 +104,7 @@ export async function registerToken(uid) {
       fcmTokens: arrayUnion(token),
       fcmTokensUpdatedAt: serverTimestamp(),
     })
+    rememberPushToken(uid, token)
     // The key "web push is actually working" signal — fires once per successful
     // mint (sign-in / opt-in). No token value is sent, only the platform.
     capture('push_token_registered', { platform: 'web' })
@@ -156,13 +165,26 @@ export async function refreshTokenIfGranted(uid) {
 }
 
 /**
- * Called on sign-out. On native, forgets the uid the FCM token-rotation
- * listener persists against so a token that rotates while signed out (shared
- * device) isn't re-attributed to the user who just left. No-op on the web,
- * which has no persistent rotation listener.
+ * Called by logout() BEFORE the session ends: takes this device's token off the
+ * account's profile and deletes it, so whoever uses the device next does not
+ * keep getting this person's notifications. Best effort and time-boxed.
+ */
+export function releasePushOnSignOut(uid) {
+  if (isNativePlatform()) return releaseNativePushToken(uid)
+  return releasePushToken(deleteWebToken, uid)
+}
+
+/**
+ * Called once signed out, however that happened. On native, forgets the uid the
+ * FCM token-rotation listener persists against so a token that rotates while
+ * signed out (shared device) isn't re-attributed to the user who just left.
+ * On both platforms, deletes a device token logout() did not get to release (an
+ * expired session, a deleted account). Does nothing on a device that never
+ * registered one.
  */
 export function clearPushUser() {
   if (isNativePlatform()) clearNativePushUser()
+  else releasePushToken(deleteWebToken)
 }
 
 /**

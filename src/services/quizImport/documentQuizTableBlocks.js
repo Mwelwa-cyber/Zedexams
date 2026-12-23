@@ -1,6 +1,8 @@
-const QUESTION_RE = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[).:-]\s*(.+)$/i
+// Same rule as documentQuizParserCore: "12.5 kg" is a number, not question 12.
+const QUESTION_RE = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s*(?:\)|[.:-](?!\d))\s*(.+)$/i
 const QUESTION_NO_PUNCT_RE = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s+(.+\?)$/i
 const QUESTION_NUMBER_ONLY_RE = /^(\d{1,3})[).:]?$/
+const PLAIN_NUMBER_RE = /^[-+]?[\d\s,.]*\d\s*%?$/
 const OPTION_LABEL_ONLY_RE = /^([A-D])(?:[).:]?)$/i
 const OPTION_TEXT_RE = /^(?:\(([A-Da-d])\)|([A-Da-d])\s*[).:-])\s*(.+)$/
 const ANSWER_LABEL_ONLY_RE = /^(?:answer|correct answer|ans|key)$/i
@@ -69,6 +71,8 @@ function buildWideQuestionRow(texts) {
   } else {
     const numberOnly = texts[0].match(QUESTION_NUMBER_ONLY_RE)
     if (!numberOnly || !texts[1]) return null
+    // A row of nothing but numbers is data (x | 1 | 2 | 3 | 4), not a question.
+    if (/^\d+$/.test(texts[0].trim()) && texts.slice(1, 6).every(text => PLAIN_NUMBER_RE.test(cleanText(text)))) return null
     number = numberOnly[1]
     questionText = cleanText(texts[1])
     remainder = texts.slice(2)

@@ -214,18 +214,32 @@ export default function TopicSubtopicPicker({
   // On the FIRST evaluation (initial mount / deep-link / restored draft) we
   // keep whatever value was passed in and only surface an off-syllabus value
   // in "Write my own" — clearing a deep-linked topic on mount would be wrong.
+  //
+  // A draft resumed AFTER mount sets grade, subject, topic and sub-topic in one
+  // go. Those values arrived with the new selection, so they belong to it and
+  // are kept: only a value still held from the previous selection is stale.
   const lastEvalKey = useRef(null)
+  const lastValues = useRef({ topic: '', subtopic: '' })
   useEffect(() => {
-    if (loading || lastEvalKey.current === innerKey) return
+    if (lastEvalKey.current === innerKey) {
+      lastValues.current = { topic, subtopic }
+      return
+    }
+    if (loading) return
+    const previous = lastValues.current
+    const cameWithSelection = (topic && topic !== previous.topic) ||
+      (subtopic && subtopic !== previous.subtopic)
     const isRealChange = lastEvalKey.current !== null
     lastEvalKey.current = innerKey
-    if (isRealChange) {
+    lastValues.current = { topic, subtopic }
+    if (isRealChange && !cameWithSelection) {
       if (topic) onChangeTopic('')
       if (subtopic) onChangeSubtopic('')
       setTopicMode('pick')
       setSubtopicMode('pick')
       return
     }
+    if (isRealChange) { setTopicMode('pick'); setSubtopicMode('pick') }
     if (topic && !topicOptions.includes(topic)) setTopicMode('write')
     if (subtopic && !subtopicOptions.includes(subtopic)) setSubtopicMode('write')
   }, [loading, innerKey, topic, subtopic, topicOptions, subtopicOptions,

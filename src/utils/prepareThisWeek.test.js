@@ -14,6 +14,7 @@ import {
   normGrade,
   gradeLabelOf,
   subjectLabelOf,
+  genYear,
 } from './prepareThisWeek.js'
 import { weeklyTargetForAssignment } from './teachingTargets.js'
 
@@ -352,6 +353,28 @@ check('subjectLabelOf title-cases slug', subjectLabelOf('integrated_science') ==
   check('holiday stage is plan', out.stage === 'plan')
   const active = buildWeekPrep({ generations: gens, calendar: { ...HOLIDAY_CAL, isActiveTermNow: true }, now: NOW })
   check('active term keeps week mode with all five rows', active.mode === 'week' && active.rows.length === 5)
+}
+
+/* ── last year's documents ───────────────────────────────────────── */
+{
+  const CAL_2027 = {
+    year: 2027, termNumber: 1, weekNumber: 1, isActiveTermNow: true,
+    beginning: '2027-01-11', ending: '2027-01-15',
+  }
+  const at = (y, m, d) => new Date(y, m - 1, d, 10).getTime()
+  const scheme = (createdAt, year) => {
+    const g = gen('scheme_of_work', { subject: 'mathematics', grade: 'G5', term: 1, createdAt })
+    if (year) g.inputs.year = year
+    return g
+  }
+  const schemeRow = (g) => buildWeekPrep({
+    generations: [g], calendar: CAL_2027, profileSubject: 'mathematics', now: at(2027, 1, 12),
+  }).rows.find((r) => r.key === 'scheme').status
+  check('last year’s Term 1 scheme does not count this year', schemeRow(scheme(at(2026, 1, 20), 2026)) === 'todo')
+  check('an old scheme with no year goes by when it was saved', schemeRow(scheme(at(2026, 1, 20))) === 'todo')
+  check('a Term 1 scheme made in December is for the coming year', schemeRow(scheme(at(2026, 12, 10))) === 'done')
+  check('the stated year wins over the date it was saved', schemeRow(scheme(at(2026, 1, 20), 2027)) === 'done')
+  check('a document with no year at all still counts', schemeRow(scheme(null)) === 'done' && genYear({}) === null)
 }
 
 console.log(`\nprepareThisWeek: ${passed} checks passed`)

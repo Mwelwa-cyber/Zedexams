@@ -3,12 +3,14 @@
  * Run: node src/offline/offlineSecurity.test.js
  */
 
+import { readFileSync } from 'node:fs'
 import {
   CACHEABLE_TYPES,
   isCacheableType,
   isSensitiveKey,
   assertCacheable,
   stripSensitiveFields,
+  isSensitiveField,
   deviceKeyFrom,
   xorEncode,
   xorDecode,
@@ -64,6 +66,26 @@ console.log('\nstripSensitiveFields — deep removal')
   assert(!('authToken' in cleaned), 'top-level sensitive dropped')
   assert(!('paymentCard' in cleaned.nested) && cleaned.nested.keep === 1, 'nested sensitive dropped, sibling kept')
   assert(!('secret' in cleaned.list[0]) && cleaned.list[0].ok === 2, 'sensitive dropped inside arrays')
+}
+
+console.log('\nstripSensitiveFields — lesson content survives')
+{
+  const note = {
+    title: 'Fractions',
+    authorName: 'ZedExams',
+    blocks: [
+      { type: 'fractionbars', bars: [{ prompt: 'Which is bigger?', cards: ['a'] }] },
+      { type: 'tapexplore', prompt: 'Tap each part of blood.' },
+    ],
+  }
+  assert(JSON.stringify(stripSensitiveFields(note)) === JSON.stringify(note), 'prompt / cards / authorName are content, not secrets')
+  for (const seed of ['grade7Seed.json', 'grade4Seed.json']) {
+    const notes = JSON.parse(readFileSync(new URL(`../features/notes/seed/${seed}`, import.meta.url), 'utf8'))
+    assert(JSON.stringify(stripSensitiveFields(notes)) === JSON.stringify(notes), `${seed} is cached word for word`)
+  }
+  for (const k of ['apiKey', 'api_key', 'VITE_FIREBASE_API_KEY', 'fcmTokens', 'idToken', 'clientSecret', 'password', 'systemPrompt', 'subscription', 'cardNumber', 'sessionId']) {
+    assert(isSensitiveField(k), `${k} is still dropped`)
+  }
 }
 
 console.log('\nxorEncode/xorDecode — reversible obfuscation')

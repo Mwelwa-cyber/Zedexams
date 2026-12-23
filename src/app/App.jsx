@@ -33,6 +33,7 @@ import CookieConsentBanner from '../components/ui/CookieConsentBanner'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
 import NativeBackFallback from './NativeBackFallback'
+import NotificationLinkListener from './NotificationLinkListener'
 import StudyWidgetLink from './StudyWidgetLink'
 import CrashPageLogger from './CrashPageLogger'
 import VisitorTracker from '../components/ui/VisitorTracker'
@@ -204,6 +205,7 @@ const PlanEndingPopup = lazy(() => import('../features/subscription/components/P
 const WinUpgradeHost = lazy(() => import('../features/subscription/components/WinUpgradeHost'))
 const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
+const SignupPlanReturn = lazy(() => import('./SignupPlanReturn'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
 const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
 const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
@@ -680,6 +682,8 @@ export default function App() {
       {/* Android back with no history behind the page: go to the page's
           parent, or ask for a second press before closing the app. */}
       <NativeBackFallback />
+      {/* Web: a tapped push notification opens its page in the open tab. */}
+      <NotificationLinkListener />
       {/* Android home screen widget: opens the page a widget tap asked for,
           and wipes the widget when nobody is signed in. */}
       <StudyWidgetLink />
@@ -696,6 +700,9 @@ export default function App() {
           deployed notes bundle, the same import as Admin › Notes › "Import
           Grade-7 set", whenever the bundle changed (headless; admins only). */}
       <Suspense fallback={null}><NotesSeedAutoSync /></Suspense>
+      {/* A plan chosen on /pricing or /grade-7 before signing up opens once
+          the new account reaches its landing page (headless). */}
+      <Suspense fallback={null}><SignupPlanReturn /></Suspense>
       {/* Announces a My timetable study slot when it starts: a short sound
           and a card, plus a browser notification if the learner turned that
           on. Only while ZedExams is open; learners only. In the Android

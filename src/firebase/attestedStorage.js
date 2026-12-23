@@ -46,13 +46,14 @@ export async function uploadBytes(ref, data, metadata) {
 /**
  * @see uploadBytesResumable in firebase/storage — attested first.
  *
- * NOTE this returns a Promise OF the UploadTask rather than the task itself,
- * because attestation has to settle before the upload starts. Callers that
- * attach `.on('state_changed', …)` must `await` it first.
+ * NOTE this resolves to `{ task }`, not to the task itself. Attestation has to
+ * settle before the upload starts, so the caller must `await`, and an UploadTask
+ * is thenable: awaited bare it waits for the whole upload and hands back a
+ * snapshot, which has no `.on` and no `.snapshot`.
  */
 export async function uploadBytesResumable(ref, data, metadata) {
   await assertStorageWriteAttested()
-  return rawUploadBytesResumable(ref, data, metadata)
+  return { task: rawUploadBytesResumable(ref, data, metadata) }
 }
 
 /** @see uploadString in firebase/storage — attested first. */

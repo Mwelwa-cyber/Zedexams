@@ -61,6 +61,58 @@ export function resolveIdempotencyKey({persisted, fingerprint, now, maxAgeMs = P
   return {key: null, resumed: false}
 }
 
+/**
+ * True when the server has definitely refused this key, so the next press must
+ * mint a fresh one. The generators answer `failed-precondition` for exactly
+ * that: a failure they will not retry, a used-up limit, or a key already spent
+ * on different inputs. Nothing is running under the key in any of those, so a
+ * new key cannot buy a second copy of a generation in progress. Every other
+ * error (a timeout, a dropped connection, a busy provider) keeps the key.
+ *
+ * Studios wrap a failed call as `err.response = {ok: false, code}`.
+ */
+export function isTerminalServerRefusal(error) {
+  const code = String(error?.code || error?.response?.code || '')
+  return code.replace(/^functions\//, '') === 'failed-precondition'
+}
+
+/** A studio call the server answered with "this exact request is still running".
+ * Most studios wrap the reply as `{ok, data}`; the one-question and one-section
+ * edits return it bare. */
+function isStillProcessing(outcome) {
+  return outcome?.status === 'processing' ||
+    (outcome?.ok === true && outcome?.data?.status === 'processing')
+}
+
+/**
+ * Wait for a request the server already has in flight, by asking again with
+ * the same key: that starts nothing new and costs nothing, and returns the
+ * finished document once it exists. Without this the studio kept
+ * "Generating…" on screen for good, because nothing was going to update it.
+ *
+ * 10 s stays inside the generators' per-minute limit; 18 asks is three
+ * minutes. After that it throws in the studios' own error shape, and the key
+ * is kept, so pressing the button again picks the same request up.
+ */
+export async function followProcessing({
+  first, ask, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  intervalMs = 10_000, maxAsks = 18,
+}) {
+  let outcome = first
+  for (let asks = 0; isStillProcessing(outcome); asks += 1) {
+    if (asks >= maxAsks) {
+      const message = 'This is still being made. Please try again in a minute.'
+      const err = new Error(message)
+      err.code = 'still-processing'
+      err.response = {ok: false, error: message}
+      throw err
+    }
+    await sleep(intervalMs)
+    outcome = await ask()
+  }
+  return outcome
+}
+
 export function buildPendingRecord({key, fingerprint, now}) {
   return {key, status: 'pending', fingerprint, startedAt: now}
 }

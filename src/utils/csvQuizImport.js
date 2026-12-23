@@ -235,16 +235,21 @@ function parseCorrectAnswer(type, raw, options) {
   if (!trimmed) return { value: null, error: 'correctAnswer is required' }
 
   if (type === 'mcq') {
-    // Accept either an index (1–4) or a letter (A–D, case-insensitive).
+    // `options` here is the four cells as they stand in the sheet, blanks
+    // included: "C" means the optionC cell, whatever was left empty before it.
+    // Accept either a number (1–4) or a letter (A–D, case-insensitive).
     const asInt = Number(trimmed)
-    if (Number.isInteger(asInt) && asInt >= 1 && asInt <= options.length) {
-      return { value: asInt - 1, error: null }
+    const cell = Number.isInteger(asInt) ? asInt - 1
+      : (trimmed.length === 1 ? 'ABCD'.indexOf(trimmed.toUpperCase()) : -1)
+    if (cell >= 0 && cell < options.length && options[cell]) {
+      // The saved list has no blanks, so count only the filled cells before it.
+      return { value: options.slice(0, cell).filter(Boolean).length, error: null }
     }
-    const letterIndex = 'ABCD'.indexOf(trimmed.toUpperCase())
-    if (letterIndex >= 0 && letterIndex < options.length) {
-      return { value: letterIndex, error: null }
+    if (cell >= 0 && cell < options.length) {
+      return { value: null, error: `correctAnswer is ${'ABCD'[cell]}, but option${'ABCD'[cell]} is blank` }
     }
-    return { value: null, error: `correctAnswer must be 1–${options.length} or A–${'ABCD'[options.length - 1]}` }
+    const last = options.reduce((max, o, i) => (o ? i : max), 0)
+    return { value: null, error: `correctAnswer must be 1–${last + 1} or A–${'ABCD'[last]}` }
   }
 
   if (type === 'tf') {
@@ -297,10 +302,11 @@ export function rowToQuestion(cells) {
   if (!text) errors.push('text (the question itself) is required')
 
   let options = []
+  let optionCells = []
   if (type === 'mcq') {
-    options = [cellByHeader.optionA, cellByHeader.optionB, cellByHeader.optionC, cellByHeader.optionD]
+    optionCells = [cellByHeader.optionA, cellByHeader.optionB, cellByHeader.optionC, cellByHeader.optionD]
       .map(o => String(o ?? '').trim())
-      .filter(Boolean)
+    options = optionCells.filter(Boolean)
     if (options.length < 2) errors.push('mcq needs at least 2 options (optionA + optionB)')
     if (options.length < 4) warnings.push(`mcq has only ${options.length} options; the editor expects 4`)
   } else if (type === 'tf') {
@@ -308,7 +314,7 @@ export function rowToQuestion(cells) {
     // Ignore optionC/D for tf without warning — leaving them blank is normal.
   }
 
-  const { value: correctAnswer, error: correctErr } = parseCorrectAnswer(type, cellByHeader.correctAnswer, options)
+  const { value: correctAnswer, error: correctErr } = parseCorrectAnswer(type, cellByHeader.correctAnswer, optionCells)
   if (correctErr) errors.push(correctErr)
 
   let tolerance = null

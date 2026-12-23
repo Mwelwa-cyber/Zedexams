@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import QuizReviewScreen from './QuizReviewScreen'
 
 const q = (id, extra = {}) => ({ id, type: 'mcq', correctAnswer: 0, ...extra })
@@ -57,6 +57,22 @@ describe('QuizReviewScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /Incorrect \(1\)/ }))
     expect(screen.queryByRole('button', { name: /Question 1: Correct/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Question 2: Incorrect/ })).toBeInTheDocument()
+  })
+
+  it('keeps the chosen filter and focus when the parent re-renders with a new onClose', async () => {
+    const props = { open: true, onFinish: vi.fn(), sections: SECTIONS, answers: { q1: 0 }, flagged: {}, revealed: {}, aiResults: {} }
+    const { rerender } = render(<QuizReviewScreen {...props} onClose={() => {}} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /close/i })).toHaveFocus())
+    const chip = screen.getByRole('button', { name: /Unanswered \(2\)/ })
+    fireEvent.click(chip)
+    chip.focus()
+    const latest = vi.fn()
+    rerender(<QuizReviewScreen {...props} onClose={latest} />)
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(screen.queryByRole('button', { name: /Question 1:/ })).toBeNull()
+    expect(chip).toHaveFocus()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(latest).toHaveBeenCalledTimes(1)
   })
 
   it('filters to unanswered and bookmarked', () => {

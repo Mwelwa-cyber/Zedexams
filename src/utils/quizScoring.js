@@ -37,10 +37,13 @@ export function isTextAnswerType(type) {
  * never be scored as wrong (B3/OBS-005 correctness fix): geminiChecker returns
  * `{ graded: false, pending: true }` in that case instead of a fabricated
  * `correct: false`. A genuine evaluation always carries `correct` (and, going
- * forward, `graded: true`).
+ * forward, `graded: true`). Typed text that carries no verdict at all was never
+ * marked either, so it is pending too.
  */
 export function isAnswerPending(answer) {
-  return answer?.pending === true || answer?.graded === false
+  if (answer?.pending === true || answer?.graded === false) return true
+  return typeof answer?.text === 'string' && answer.text.trim() !== '' &&
+    typeof answer.correct !== 'boolean'
 }
 
 export function isNumericType(type) {

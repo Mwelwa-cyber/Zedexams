@@ -312,3 +312,29 @@ export function getDueReminders(timetable, prefs, nowMs) {
     (a, b) => Date.parse(a.session.start) - Date.parse(b.session.start) || a.fireAt - b.fireAt,
   )
 }
+
+/**
+ * Next year's exam, ESTIMATED from the last published start (the Z-Study
+ * mockup's "Grade 7 exams in about 313 days · estimate, 26 Oct 2027").
+ *
+ * Used only once the published exams are over and the next timetable is not
+ * out: the same day and month, the next year it falls after `nowMs`. Always
+ * shown as an estimate ("about", "estimate"), never as the real date; the
+ * real one replaces it the day the timetable is published.
+ *
+ * @param {Date|string|number|null} lastStart  the last published start
+ * @returns {{ date: Date, days: number } | null}
+ */
+export function estimateNextExam(lastStart, nowMs = Date.now()) {
+  const last = lastStart instanceof Date ? lastStart : (lastStart ? new Date(lastStart) : null)
+  const now = Number(nowMs)
+  if (!last || Number.isNaN(last.getTime()) || !Number.isFinite(now)) return null
+  if (last.getTime() > now) return null // the real date is still ahead
+  const next = new Date(last.getTime())
+  for (let i = 0; i < 5 && next.getTime() <= now; i += 1) {
+    next.setUTCFullYear(next.getUTCFullYear() + 1)
+  }
+  if (next.getTime() <= now) return null
+  const days = Math.ceil((next.getTime() - now) / (24 * 60 * 60 * 1000))
+  return { date: next, days }
+}

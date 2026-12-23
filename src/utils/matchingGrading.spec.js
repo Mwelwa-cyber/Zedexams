@@ -38,6 +38,16 @@ describe('gradeMatching', () => {
     expect(r.allCorrect).toBe(false)
   })
 
+  it('does not mark a skipped row right after the answers were saved and reopened', () => {
+    const firstOption = { ...question, matchingAnswer: [0, 1, 2] }
+    const skipped = []
+    skipped[1] = 1
+    skipped[2] = 2
+    const r = gradeMatching(firstOption, JSON.parse(JSON.stringify(skipped)))
+    expect(r.perRow).toEqual([false, true, true])
+    expect(r.allCorrect).toBe(false)
+  })
+
   it('ignores blank prompt rows (editor padding) in the total', () => {
     const padded = {
       ...question,

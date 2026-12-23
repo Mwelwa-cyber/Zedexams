@@ -15,7 +15,8 @@
  * silently replayed over a newer one when a device comes back online.
  *
  * Every function is best-effort: any failure (offline, rules, quota) is
- * swallowed so the local store remains the source of truth.
+ * swallowed so the local store remains the source of truth. The one exception
+ * is listDraftsRemote, which rejects: "could not look" is not "no drafts".
  */
 
 import {
@@ -121,18 +122,19 @@ export async function loadDraftMerged({ uid, studioId, draftId, descriptor, loca
   return { draft, source, remoteVersions: remoteRecord?.versions || [] }
 }
 
-/** List every cloud draft a teacher owns (powers the future Recovery Centre). */
+/**
+ * List every cloud draft a teacher owns (powers the Recovery Centre). Rejects
+ * when the cloud could not be read. An empty answer from the offline cache
+ * counts as that too: it says nothing about what the server holds.
+ */
 export async function listDraftsRemote({ uid }) {
   if (!uid) return []
-  try {
-    const snap = await getDocs(collection(db, 'drafts', uid, 'items'))
-    return snap.docs.map((d) => {
-      const raw = d.data()
-      let payload = null
-      try { payload = raw?.data ? JSON.parse(raw.data) : null } catch { payload = null }
-      return { draftId: d.id, studioId: raw?.studioId, savedAt: raw?.savedAt, payload }
-    })
-  } catch {
-    return []
-  }
+  const snap = await getDocs(collection(db, 'drafts', uid, 'items'))
+  if (snap.empty && snap.metadata?.fromCache) throw new Error('cloud drafts unavailable')
+  return snap.docs.map((d) => {
+    const raw = d.data()
+    let payload = null
+    try { payload = raw?.data ? JSON.parse(raw.data) : null } catch { payload = null }
+    return { draftId: d.id, studioId: raw?.studioId, savedAt: raw?.savedAt, payload }
+  })
 }

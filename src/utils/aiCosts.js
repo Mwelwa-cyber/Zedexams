@@ -53,16 +53,20 @@ export function groupToolDocs(docs) {
   return rows.sort((a, b) => (Number(b.costUsd) || 0) - (Number(a.costUsd) || 0))
 }
 
-/** Read + merge one date's legacy day doc and its shard subcollection. */
+/**
+ * Read + merge one date's legacy day doc and its shard subcollection. A read
+ * that FAILS rejects: a failed read must never add up to a real-looking $0.
+ * `null` means "read fine, nothing was recorded that day".
+ */
 async function readDayUsage(date) {
   const dayRef = doc(db, COLLECTION, date)
   const [legacySnap, shardsSnap] = await Promise.all([
-    getDoc(dayRef).catch(() => null),
-    getDocs(collection(db, COLLECTION, date, 'shards')).catch(() => null),
+    getDoc(dayRef),
+    getDocs(collection(db, COLLECTION, date, 'shards')),
   ])
   const docs = []
-  if (legacySnap && legacySnap.exists()) docs.push(legacySnap.data())
-  if (shardsSnap) shardsSnap.forEach((s) => docs.push(s.data()))
+  if (legacySnap.exists()) docs.push(legacySnap.data())
+  shardsSnap.forEach((s) => docs.push(s.data()))
   if (docs.length === 0) return null
   return { ...sumUsageDocs(docs, { carry: ['date'] }), date }
 }
@@ -71,7 +75,9 @@ async function readDayUsage(date) {
  * Last `days` days of daily rollups, oldest → newest. Each day is summed
  * from its legacy parent doc (pre-migration) PLUS its `shards` subcollection
  * (the sharded writer). Dates are enumerated locally because the new writer
- * never touches the shared parent doc. Days with no data are dropped.
+ * never touches the shared parent doc. Days with no data are dropped, so the
+ * result can hold fewer than `days` rows: window it by date
+ * (sumRecentDays), never by position.
  */
 export async function listDailyUsage({ days = 30 } = {}) {
   const today = Date.now()
@@ -81,6 +87,12 @@ export async function listDailyUsage({ days = 30 } = {}) {
   }
   const rows = await Promise.all(dates.map((date) => readDayUsage(date)))
   return rows.filter(Boolean)
+}
+
+/** Total spend over the last `days` calendar days (UTC, today included). */
+export function sumRecentDays(rows, days, now = Date.now()) {
+  const from = isoDate(new Date(now - (days - 1) * ONE_DAY_MS))
+  return rows.reduce((sum, d) => (d.date >= from ? sum + (d.totalCostUsd || 0) : sum), 0)
 }
 
 /**
@@ -118,15 +130,16 @@ export async function listTopUsersForDate(date, { limit = 20 } = {}) {
  * Per-tool breakdown for a given day, summed across the flattened tool
  * shards (aiUsage/{date}/toolShards/{tool}__{shard}) plus any legacy
  * per-tool docs (aiUsage/{date}/tools/{tool}). Sorted by cost desc, limited.
+ * Rejects when a read fails, like readDayUsage.
  */
 export async function listToolsForDate(date, { limit = 20 } = {}) {
   const [legacySnap, shardsSnap] = await Promise.all([
-    getDocs(collection(db, COLLECTION, date, 'tools')).catch(() => null),
-    getDocs(collection(db, COLLECTION, date, 'toolShards')).catch(() => null),
+    getDocs(collection(db, COLLECTION, date, 'tools')),
+    getDocs(collection(db, COLLECTION, date, 'toolShards')),
   ])
   const docs = []
-  if (legacySnap) legacySnap.forEach((d) => docs.push({ tool: d.id, ...d.data() }))
-  if (shardsSnap) shardsSnap.forEach((d) => docs.push(d.data()))
+  legacySnap.forEach((d) => docs.push({ tool: d.id, ...d.data() }))
+  shardsSnap.forEach((d) => docs.push(d.data()))
   return groupToolDocs(docs).slice(0, limit)
 }
 

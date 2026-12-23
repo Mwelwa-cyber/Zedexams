@@ -29,6 +29,7 @@
  */
 
 import { toProxyImageUrl } from './imageProxy.js'
+import { apiUrl } from './runtime.js'
 
 // ─── small helpers ───────────────────────────────────────────────────────────
 
@@ -526,7 +527,8 @@ export async function loadCleanableImage(src) {
       res = null
     }
     if (!res || !res.ok) {
-      const proxied = toProxyImageUrl(src)
+      // apiUrl: the Android app is served from https://localhost, which has no /api.
+      const proxied = apiUrl(toProxyImageUrl(src))
       if (proxied) {
         try {
           res = await fetch(proxied, { cache: 'reload' })

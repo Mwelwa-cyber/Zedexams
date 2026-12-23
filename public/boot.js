@@ -204,17 +204,17 @@
   //    starting up — before React's <ErrorBoundary> has mounted — this replaces
   //    the blank #root with a recoverable message. main.jsx sets
   //    window.__ZED_APP_MOUNTED__ once it renders, so a successful (even slow)
-  //    boot never trips it.
+  //    boot never trips it. That flag is the only proof the app started: a
+  //    prerendered page also puts children in #root, before any script ran.
   var HARD_TIMEOUT = 12000; // silent-hang backstop (slow ZM mobile networks)
   var ERROR_GRACE = 2000;   // wait after a boot error in case React still recovers
   var shown = false;
   function appMounted() {
-    if (window.__ZED_APP_MOUNTED__) return true;
-    var root = document.getElementById('root');
-    if (!root) return false;
-    // The inline boot skeleton lives inside #root before React mounts; it must
-    // NOT count as "mounted" or the white-screen guard would never fire on a
-    // genuine hang. Any other child means React has rendered.
+    return !!window.__ZED_APP_MOUNTED__;
+  }
+  // A prerendered page is readable before (and without) the app: anything in
+  // #root other than the inline boot skeleton. It is kept, not replaced.
+  function hasPrerenderedPage(root) {
     for (var i = 0; i < root.children.length; i++) {
       if (root.children[i].id !== 'zed-boot-skeleton') return true;
     }
@@ -246,6 +246,28 @@
     shown = true;
     var root = document.getElementById('root');
     if (!root) return;
+    if (hasPrerenderedPage(root)) showNotice(root);
+    else showCard(root);
+    // Wire the recovery buttons via addEventListener (the inline onclick
+    // handlers these replace are what forced script-src 'unsafe-inline').
+    var reloadBtn = document.getElementById('zed-fallback-reload');
+    if (reloadBtn) reloadBtn.addEventListener('click', function () { location.reload(); });
+    var clearBtn = document.getElementById('zed-fallback-clear');
+    if (clearBtn) clearBtn.addEventListener('click', function () { window.zedClearCacheReload(); });
+  }
+  // Over a prerendered page: a bar at the bottom. It sits inside #root so that
+  // React clears it with the rest if the app does start late.
+  function showNotice(root) {
+    var bar = document.createElement('div');
+    bar.setAttribute('role', 'alert');
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:0.9rem 1rem;background:#FDF6EC;border-top:1px solid #CBD5E1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1A1F2E;text-align:center;';
+    bar.innerHTML =
+      '<p style="margin:0 0 0.6rem;font-weight:700;">We could not finish loading ZedExams</p>' +
+      '<button type="button" id="zed-fallback-reload" style="cursor:pointer;border:0;border-radius:0.625rem;padding:0.7rem 1.25rem;margin:0 0.375rem;font-weight:700;font-size:0.95rem;color:#fff;background:#B95C3A;">Reload</button>' +
+      '<button type="button" id="zed-fallback-clear" style="cursor:pointer;border:1px solid #CBD5E1;border-radius:0.625rem;padding:0.7rem 1.25rem;margin:0 0.375rem;font-weight:700;font-size:0.95rem;color:#1A1F2E;background:#fff;">Clear cache &amp; reload</button>';
+    root.appendChild(bar);
+  }
+  function showCard(root) {
     root.innerHTML =
       '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:#FDF6EC;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1A1F2E;text-align:center;">' +
         '<div style="max-width:480px;">' +
@@ -258,15 +280,13 @@
           '<p style="margin:0;font-size:0.875rem;color:#4B6280;">Still stuck? Email <a href="mailto:support@zedexams.com" style="color:#AA5435;font-weight:700;">support@zedexams.com</a> or WhatsApp <a href="https://wa.me/260977740465" style="color:#AA5435;font-weight:700;">+260 977 740 465</a>.</p>' +
         '</div>' +
       '</div>';
-    // Wire the recovery buttons via addEventListener (the inline onclick
-    // handlers these replace are what forced script-src 'unsafe-inline').
-    var reloadBtn = document.getElementById('zed-fallback-reload');
-    if (reloadBtn) reloadBtn.addEventListener('click', function () { location.reload(); });
-    var clearBtn = document.getElementById('zed-fallback-clear');
-    if (clearBtn) clearBtn.addEventListener('click', function () { window.zedClearCacheReload(); });
   }
-  function onBootError() {
+  function onBootError(event) {
     if (appMounted()) return;
+    // A picture or the Google font that did not load says nothing about the
+    // app. Prerendered pages have both, so this is not rare.
+    var target = event && event.target;
+    if (target && (target.tagName === 'IMG' || target.id === 'zed-fonts')) return;
     setTimeout(function () { if (!appMounted()) showFallback(); }, ERROR_GRACE);
   }
   // Capture-phase catches failed <script>/<link> loads (e.g. a stale-SW

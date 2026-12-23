@@ -680,7 +680,8 @@ export function mergeImportedBlocks(current, imported) {
     const key = linkKey(b)
     if (key && byKey.has(key)) {
       const i = byKey.get(key)
-      out[i] = { ...b, blockId: out[i].blockId } // keep the existing local id
+      // Keep the existing local id and the teacher's own notes.
+      out[i] = { ...b, blockId: out[i].blockId, notes: b.notes || out[i].notes }
     } else {
       out.push(b)
       if (key) byKey.set(key, out.length - 1)

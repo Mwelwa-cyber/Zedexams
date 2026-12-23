@@ -44,13 +44,26 @@ export function splitLines(value) {
  * Forms syllabi under (F1→G8 … F4→G11 — the same fold the server's
  * kbLookupCandidates does). Without this, 'F1' fell through the digits
  * branch and became 'G1', matching Grade 1 topics instead of Form 1's.
+ *
+ * Early-childhood codes (ECE, ECE_N, ECE_R) have no number and stay as they
+ * are: stripping them to digits made Nursery and Reception the same grade.
  */
 export function normalizeGrade(grade) {
   const raw = String(grade ?? '').trim().toUpperCase()
   if (!raw) return ''
   const form = raw.match(/^F(?:ORM)?\s*([1-4])$/)
   if (form) return `G${Number(form[1]) + 7}`
-  return raw.startsWith('G') ? raw : `G${raw.replace(/[^0-9]/g, '')}`
+  if (raw === 'NURSERY') return 'ECE_N'
+  if (raw === 'RECEPTION') return 'ECE_R'
+  if (raw.startsWith('G') || raw.startsWith('ECE')) return raw
+  return `G${raw.replace(/[^0-9]/g, '')}`
+}
+
+// A topic (or a forecast) filed under plain 'ECE' names no age band, so it
+// goes with every band. Nursery and Reception never go with each other.
+function gradesMatch(a, b) {
+  if (a === b) return true
+  return a.startsWith('ECE') && b.startsWith('ECE') && (a === 'ECE' || b === 'ECE')
 }
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -120,7 +133,7 @@ export function buildTopicCatalog(kbTopics, grade, subjectSlug) {
   if (!g || !subj || !Array.isArray(kbTopics)) return []
   const out = []
   for (const t of kbTopics) {
-    if (normalizeGrade(t?.grade) !== g) continue
+    if (!gradesMatch(normalizeGrade(t?.grade), g)) continue
     if (String(t?.subject || '').toLowerCase() !== subj) continue
     const topic = String(t.topic || '').trim()
     if (!topic) continue

@@ -38,6 +38,13 @@ function Host() {
       <button onClick={() => setForm((f) => ({ ...f, grade: 'G1', subject: 'numeracy' }))}>
         switch to G1 numeracy
       </button>
+      <button onClick={() => setForm((f) => ({ ...f, grade: 'G1', subject: 'numeracy', topic: 'Exploring Materials', subtopic: 'My own outcome' }))}>
+        resume draft
+      </button>
+      <button onClick={() => setForm((f) => ({ ...f, grade: 'G4', subject: 'mathematics' }))}>
+        back to G4 mathematics
+      </button>
+      <span data-testid="subtopic">{form.subtopic}</span>
       <TopicSubtopicPicker
         grade={form.grade}
         subject={form.subject}
@@ -66,6 +73,23 @@ describe('TopicSubtopicPicker — off-grade topic guard', () => {
 
     await waitFor(() => expect(screen.getByTestId('topic')).toHaveTextContent(''))
     expect(screen.getByTestId('topic').textContent).toBe('')
+  })
+
+  it('keeps the topic and sub-topic of a draft resumed after mount', async () => {
+    render(<Host />)
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: 'Fractions' })).toBeInTheDocument())
+
+    fireEvent.click(screen.getByText('resume draft'))
+
+    expect(await screen.findByRole('option', { name: 'Exploring Materials' })).toBeInTheDocument()
+    expect(screen.getByTestId('topic').textContent).toBe('Exploring Materials')
+    expect(screen.getByTestId('subtopic').textContent).toBe('My own outcome')
+
+    // Changing the class afterwards still clears what the draft left behind.
+    fireEvent.click(screen.getByText('back to G4 mathematics'))
+    await waitFor(() => expect(screen.getByTestId('topic').textContent).toBe(''))
+    expect(screen.getByTestId('subtopic').textContent).toBe('')
   })
 })
 

@@ -79,6 +79,11 @@ export function normalizeTickPage(raw) {
   }
   const page = Number(raw.page)
   if (Number.isInteger(page) && page >= 1 && page <= 9999) out.page = page
+  // The uploaded file this page picture was drawn from. "Page 3" of a paper
+  // whose file was replaced is a different page, so the picture is reused only
+  // for the same file. Optional: questions saved before it have none.
+  const sourcePath = typeof raw.sourcePath === 'string' ? raw.sourcePath.trim() : ''
+  if (sourcePath && sourcePath.length <= 1000) out.sourcePath = sourcePath
   return out
 }
 
@@ -120,6 +125,7 @@ export function buildTickPageQuestion({
   imageUrl,
   imageAlt = '',
   page = null,
+  sourcePath = '',
   zones,
   zoneSize = TICK_DEFAULT_ZONE_SIZE,
   zoneShape = TICK_DEFAULT_ZONE_SHAPE,
@@ -127,7 +133,7 @@ export function buildTickPageQuestion({
   topic = '',
   marks = 1,
 }) {
-  const tickPage = normalizeTickPage({ imageUrl, imageAlt, page, zones, zoneSize, zoneShape })
+  const tickPage = normalizeTickPage({ imageUrl, imageAlt, page, sourcePath, zones, zoneSize, zoneShape })
   if (!tickPage) throw new Error('A tick-page question needs the page image and at least two circles.')
   const count = tickPage.zones.length
   if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= count) {

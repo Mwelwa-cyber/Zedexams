@@ -29,7 +29,7 @@ import {
   periodsForDay,
 } from './classTimetable.js'
 import { BLOCK_TYPES } from './timetableBlocks.js'
-import { resolveSubjectAbbreviation } from '../../utils/subjectAbbreviations.js'
+import { resolveSubjectAbbreviation, timetableAbbreviations } from '../../utils/subjectAbbreviations.js'
 
 /** "Period 3", "08:15–08:55" or "Period 3 · 08:15–08:55" per the label mode. */
 export function formatPeriodLabel(row, slot, mode = 'period-time') {
@@ -61,7 +61,7 @@ const timeKey = (row) => `${row.start}|${row.end}`
  *     as they always have, and each carries its own time caption.
  *
  * @returns {{
- *   header, days:string[], layout:string, labelMode:string,
+ *   header, curriculumId:string|null, days:string[], layout:string, labelMode:string,
  *   rows:Array<{kind:'lesson'|'break', event?, slot?, id, label, start, end}>,
  *   rowsByDay:Object<string, Array<...>>,
  *   aligned:Object<string, boolean>,
@@ -148,18 +148,19 @@ export function buildTimetableGridModel(timetableRaw, overrides = {}) {
   // every renderer shows the same words. Blocks keep their CANONICAL label
   // as identity — a relabelled language never breaks curriculum accounting.
   const displayLabels = {}
-  const abbreviations = {}
-  for (const s of Array.isArray(t.subjectAllocations) ? t.subjectAllocations : []) {
-    if (!s?.label) continue
+  const allocations = (Array.isArray(t.subjectAllocations) ? t.subjectAllocations : []).filter((s) => s?.label)
+  for (const s of allocations) {
     if (s.displayLabel && s.displayLabel !== s.label) displayLabels[s.label] = s.displayLabel
-    abbreviations[s.label] = resolveSubjectAbbreviation(s)
   }
-  for (const label of subjects) {
-    if (!abbreviations[label]) abbreviations[label] = resolveSubjectAbbreviation({ label })
-  }
+  // Same list, same order as the printed key (buildAbbreviationLegend).
+  const abbreviations = timetableAbbreviations([
+    ...allocations,
+    ...subjects.filter((label) => !allocations.some((s) => s.label === label)).map((label) => ({ label })),
+  ])
 
   return {
     header: t.header,
+    curriculumId: t.curriculumId || null,
     days,
     layout,
     labelMode,

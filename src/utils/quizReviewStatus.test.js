@@ -54,6 +54,17 @@ test('EXAM MODE GUARANTEE: nothing revealed → correctness always null', () => 
   assert.equal(reviewCounts(entries).hasCorrectness, false)
 })
 
+test('practice mode: revealed True/False is marked, in both spellings', () => {
+  for (const type of ['tf', 'truefalse']) {
+    const [entry] = buildReviewEntries({
+      sections: [standalone(q('t1', { type, correctAnswer: 0 }))],
+      answers: { t1: 1 },
+      revealed: { t1: true },
+    })
+    assert.equal(entry.correctness, 'incorrect', type)
+  }
+})
+
 test('practice mode: revealed MCQ gets correct/incorrect from the answer key', () => {
   const entries = buildReviewEntries({
     sections: SECTIONS,

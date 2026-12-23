@@ -19,8 +19,8 @@
 import {
   genGrade,
   genSubject,
-  genTerm,
   gradeLabelOf,
+  isForTerm,
   normGrade,
   normSubject,
   resolveWeekContext,
@@ -52,13 +52,13 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * Grade-less legacy schemes still count for their subject (same leniency the
  * rest of the dashboard applies in prepareThisWeek's `sameSubject`).
  */
-function hasSchemeFor(generations, { subject, grade, termNumber }) {
+function hasSchemeFor(generations, { subject, grade, termNumber, year }) {
   const wantSubject = normSubject(subject)
   if (!wantSubject) return false
   const wantGrade = normGrade(grade)
   return generations.some((g) =>
     g.tool === 'scheme_of_work' &&
-    genTerm(g) === termNumber &&
+    isForTerm(g, termNumber, year) &&
     genSubject(g) === wantSubject &&
     (!wantGrade || !genGrade(g) || genGrade(g) === wantGrade),
   )
@@ -89,7 +89,7 @@ function schemeStudioRoute({ grade, subject, termNumber, curriculum, className }
  * the current term count most, then timetable presence, then the profile
  * subject. Returns [{subject, score}] sorted best-first.
  */
-export function subjectsTaught({ generations = [], profileSubject = '', termNumber = null } = {}) {
+export function subjectsTaught({ generations = [], profileSubject = '', termNumber = null, year = null } = {}) {
   const score = new Map()
   const bump = (s, n) => {
     const key = normSubject(s)
@@ -100,7 +100,7 @@ export function subjectsTaught({ generations = [], profileSubject = '', termNumb
   for (const g of generations) {
     const s = genSubject(g)
     if (!s) continue
-    const inTerm = termNumber != null && genTerm(g) === termNumber
+    const inTerm = termNumber != null && isForTerm(g, termNumber, year)
     bump(s, inTerm ? 3 : 1)
   }
   // Timetable slots hold subject labels — strong evidence of a real class.
@@ -138,6 +138,7 @@ export function buildRecommendations({
 } = {}) {
   const out = []
   const termNumber = calendar?.termNumber ?? null
+  const year = calendar?.year ?? null
   const weekNumber = calendar?.weekNumber ?? null
   const holiday = calendar ? calendar.isActiveTermNow === false : true
   const weekStartMs = parseIsoMs(calendar?.beginning)
@@ -168,7 +169,7 @@ export function buildRecommendations({
     const cardGrade = assignment?.grade
       ? normGrade(assignment.grade)
       : (context ? context.grade : '')
-    if (cardSubject && !hasSchemeFor(generations, { subject: cardSubject, grade: cardGrade, termNumber })) {
+    if (cardSubject && !hasSchemeFor(generations, { subject: cardSubject, grade: cardGrade, termNumber, year })) {
       const subjectName = subjectLabelOf(cardSubject)
       const gradeLabel = cardGrade ? gradeLabelOf(cardGrade) : ''
       const scopeBits = [gradeLabel, subjectName].filter(Boolean).join(' ')
@@ -207,7 +208,7 @@ export function buildRecommendations({
     ).length
     const focus = generations
       .filter((g) =>
-        g.tool === 'weekly_forecast' && genTerm(g) === termNumber &&
+        g.tool === 'weekly_forecast' && isForTerm(g, termNumber, year) &&
         (genSubject(g) === context.subject) &&
         Number(g.output?.header?.weekNumber) === weekNumber)
       .sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt))[0]
@@ -218,7 +219,7 @@ export function buildRecommendations({
     /* 2 ── "Record of Work is behind" — teaching evidence exists this week
            but the record's week entry has no coverage. */
     const record = generations
-      .filter((g) => g.tool === 'record_of_work' && genTerm(g) === termNumber && sameSubject(g))
+      .filter((g) => g.tool === 'record_of_work' && isForTerm(g, termNumber, year) && sameSubject(g))
       .sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt))[0]
     const recordUpdated = Array.isArray(record?.output?.weeks) && record.output.weeks.some((w) =>
       Number(String(w?.week ?? '').match(/\d+/)?.[0]) === weekNumber &&

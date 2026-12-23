@@ -98,8 +98,11 @@ export async function enqueueAction({ kind, naturalKey, payload, version = 0 }) 
  * Attempt to run every due action once. Serialised (no overlapping flushes),
  * so an action can never be submitted twice concurrently — the double-submit
  * guard on top of the idempotency id.
+ * @param {{ requested?: boolean }} [opts] requested: a person pressed Sync now.
+ *   With nothing waiting, everything IS in sync, so the time is stamped. The
+ *   30-second backstop poll is not stamped: it checks nothing.
  */
-export async function flush() {
+export async function flush({ requested = false } = {}) {
   // Claim the mutex synchronously (before any await) so two concurrent flush()
   // calls can never both proceed — the hard double-submit guard.
   if (flushing) return
@@ -108,7 +111,10 @@ export async function flush() {
     await hydrate()
     if (!isOnline()) return
     const due = dueActions(queue, true)
-    if (!due.length) return
+    if (!due.length) {
+      if (requested && pendingCount(queue) === 0) await setMeta('lastSyncAt', Date.now())
+      return
+    }
     emit()
     for (const action of due) {
       const handler = handlers.get(action.kind)

@@ -705,6 +705,57 @@ export function lastLessonEndTime(periods) {
   return lessons.length ? lessons[lessons.length - 1].end : ''
 }
 
+/** The standard assembly / break / lunch / closing rows, all switched off, for
+ * a day that has none: the School day step can only show and tick rows that
+ * exist, and a switched-off row never reaches the grid. */
+export function standardBreaksOff() {
+  return DEFAULT_TIMING.breaks.map((b) => ({ ...b, enabled: false }))
+}
+
+/**
+ * The same day, re-expressed in fit mode, so its knock-off and break times can
+ * be set by the clock. The day editor offers only clock times, and a fixed
+ * timing ignores them: `timingMode` outranks `fitToEndTime`, so both are set.
+ * Everything is read from the BUILT rows, so switching moves nothing until the
+ * teacher changes a time.
+ */
+export function timingAsFit(timing = {}, { day = null } = {}) {
+  const mode = resolveTimingMode(timing)
+  if (mode === 'fit') return { ...timing, timingMode: 'fit', fitToEndTime: true }
+  // A day saved as fixed/custom but flagged to fit: the typed times are what
+  // the teacher asked for, so honour them.
+  if (timing.fitToEndTime) return { ...timing, timingMode: 'fit' }
+  const rows = buildPeriods(timing, { day })
+  const lessons = lessonPeriods(rows)
+  if (!lessons.length) return { ...timing, timingMode: 'fit', fitToEndTime: true }
+  const next = { ...timing, timingMode: 'fit', fitToEndTime: true, endTime: lessons[lessons.length - 1].end }
+  if (mode === 'custom') {
+    const typed = rows.filter((r) => r.kind === 'break').map((r) => ({
+      afterPeriod: r.event === 'closing' ? 'end' : lessons.filter((l) => timeToMinutes(l.start) < timeToMinutes(r.start)).length,
+      time: r.start,
+      minutes: timeToMinutes(r.end) - timeToMinutes(r.start),
+      name: r.label,
+      event: r.event,
+      enabled: true,
+    }))
+    return {
+      ...next,
+      startTime: rows[0].start,
+      lessonPeriods: lessons.length,
+      customRows: [],
+      breaks: [...typed, ...standardBreaksOff().filter((b) => !typed.some((t) => t.event === b.event))],
+    }
+  }
+  return {
+    ...next,
+    breaks: (Array.isArray(timing.breaks) ? timing.breaks : []).map((b) => {
+      const row = rows.find((r) => r.kind === 'break' && r.event === (b.event || 'break')
+        && r.label === String(b.name || 'BREAK').toUpperCase())
+      return row ? { ...b, time: row.start } : { ...b }
+    }),
+  }
+}
+
 /** Just the lesson rows of a period list (the fillable rows). */
 export function lessonPeriods(periods) {
   return (Array.isArray(periods) ? periods : []).filter((p) => p.kind === 'lesson')
@@ -732,10 +783,27 @@ export function defaultPeriodsPerWeek(label = '') {
 }
 
 let subjectSeq = 0
-function makeSubject(label, extra = {}) {
+/** An id no other row has. A bare counter restarts on every page load, so a
+ * subject added to a restored draft took the id of one added before it. */
+function newSubjectId() {
   subjectSeq += 1
+  return `s${subjectSeq}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+}
+
+/** A saved subject list with every row's id its own: drafts saved while the
+ * ids could repeat still hold pairs that are edited and deleted together. */
+export function withUniqueSubjectIds(subjects) {
+  const seen = new Set()
+  return (Array.isArray(subjects) ? subjects : []).map((s) => {
+    const id = s?.id && !seen.has(s.id) ? s.id : newSubjectId()
+    seen.add(id)
+    return s?.id === id ? s : { ...s, id }
+  })
+}
+
+function makeSubject(label, extra = {}) {
   return {
-    id: extra.subjectId || `s${subjectSeq}`,
+    id: extra.subjectId || newSubjectId(),
     subjectId: extra.subjectId || null,
     label,
     // The name printed on the grid when it differs from the canonical

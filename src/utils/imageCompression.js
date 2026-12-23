@@ -9,15 +9,11 @@
  * @param {number} maxWidth  downscale ceiling; never upscales a smaller image
  * @param {number} quality   JPEG quality 0-1
  * @param {string|null} background
- *   Colour painted under the image before drawing. Defaults to null, which
- *   keeps the original behaviour for every existing caller. Pass '#ffffff'
- *   when the source may carry an alpha channel: the output is always JPEG,
- *   which has no transparency, so an unpainted transparent PNG composites
- *   against the canvas's default transparent-black and arrives as a BLACK
- *   background. That is invisible in a preview thumbnail and ruinous on a
- *   scanned page.
+ *   Colour painted under the image before drawing. White unless told otherwise:
+ *   the output is always JPEG, which has no transparency, so an unpainted
+ *   transparent PNG arrives on a BLACK background — black lines on black.
  */
-export function compressImage(file, maxWidth = 1200, quality = 0.85, background = null) {
+export function compressImage(file, maxWidth = 1200, quality = 0.85, background = '#ffffff') {
   return new Promise((resolve, reject) => {
     const image = new Image()
     const objectUrl = URL.createObjectURL(file)

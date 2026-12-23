@@ -53,12 +53,18 @@ function stripQuestionRuntime(question) {
     // The blob is gone after refresh, so drop the reference — the typed
     // text is what we care about preserving.
     imageAssetId: _imageAssetId,
+    // No upload survives a refresh; a stored "uploading" would never end.
+    optionImageUploadingIndex: _optionIndex,
+    optionImageUploadStep: _optionStep,
     ...rest
   } = question
   return {
     ...rest,
     imageUrl: stripBlobUrl(rest.imageUrl),
     optionMedia: stripOptionMediaRuntime(rest.optionMedia),
+    ...(Array.isArray(rest.images)
+      ? { images: rest.images.filter(image => image?.url && !image.url.startsWith('blob:')) }
+      : {}),
   }
 }
 

@@ -232,6 +232,22 @@ console.log('\nB3 — answer space + sub-parts + defaults')
 }
 
 {
+  // An inline sub-part with no typed blank still gets one gap, at the end.
+  const gaps = (text) => (html({}, [makeQ({
+    type: 'short_answer', subParts: [{ text, marks: 1, answerFormat: 'inline' }],
+  })]).match(/<span class="subpart-gap">/g) || []).length
+  ok(gaps('Name the largest organ') === 1, 'inline sub-part with no typed blank: one gap at the end')
+  ok(gaps('The ____ is the largest organ') === 1, 'inline sub-part with a typed blank: that gap only')
+}
+
+{
+  // One mark prints too, as in the preview and Word.
+  ok(html({}, [makeQ({ type: 'short_answer', marks: 1 })]).includes('(1&nbsp;mark)'), 'a one-mark question prints "(1 mark)"')
+  ok(html({}, [makeQ({ type: 'short_answer', marks: 3 })]).includes('(3&nbsp;marks)'), 'a three-mark question prints "(3 marks)"')
+  ok(!html({ showQuestionMarks: false }, [makeQ({ type: 'short_answer', marks: 1 })]).includes('class="qmarks"'), 'marks switched off print nothing')
+}
+
+{
   // Sub-parts scheme mode: answer block shows "(a) answer (b) answer" pairs
   const out = html({}, [makeQ({
     type: 'short_answer',

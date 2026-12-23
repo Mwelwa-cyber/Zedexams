@@ -218,6 +218,23 @@ console.log('\nbuildPaperLayout — stimulus passage emits a total-marks footer'
   assert(passage.title === 'Study the diagram below.' && passage.imageUrl === 'https://x/lungs.png', 'instruction + diagram render before the questions')
 }
 
+console.log('\nbuildPaperLayout — the stimulus total adds the marks that print')
+{
+  const blocks = buildPaperLayout(
+    {
+      ...baseAssessment,
+      parts: [{ id: 's1', title: 'Section A', order: 0, marksMode: 'uniform', marksPerQuestion: 2 }],
+      passages: [{ id: 'p1', order: 1, partId: 's1', title: 'Study the diagram.', passageKind: 'diagram' }],
+    },
+    ['a', 'b', 'c'].map((localId, i) => (
+      { localId, order: i + 1, partId: 's1', passageId: 'p1', type: 'short_answer', marks: 1, text: 'Q' }
+    )),
+  )
+  const printed = blocks.filter(b => b.kind === 'question').reduce((n, b) => n + b.marks, 0)
+  const total = blocks.find(b => b.kind === 'passageTotal')
+  assert(printed === 6 && total?.totalMarks === 6, `a "same marks for every question" section decides the total too (${total?.totalMarks})`)
+}
+
 console.log('\nbuildPaperLayout — comprehension passage has no total footer')
 {
   const blocks = buildPaperLayout(

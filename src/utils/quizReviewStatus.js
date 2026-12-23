@@ -37,9 +37,10 @@ function deriveCorrectness({ question, answer, revealed, aiResult }) {
   if (answer && typeof answer === 'object' && typeof answer.correct === 'boolean') {
     return answer.correct ? 'correct' : 'incorrect'
   }
-  // MCQ: the picked option index against the answer key.
+  // MCQ and True/False (stored as 'tf'; 'truefalse' is the old spelling): the
+  // picked option index against the answer key.
   const type = question?.type || 'mcq'
-  if ((type === 'mcq' || type === 'truefalse') && Number.isInteger(answer)) {
+  if (['mcq', 'tf', 'truefalse'].includes(type) && Number.isInteger(answer)) {
     if (question.correctAnswer === undefined || question.correctAnswer === null) return null
     return answer === question.correctAnswer ? 'correct' : 'incorrect'
   }

@@ -1675,8 +1675,8 @@ export async function runVisionImport({
   // ── Declared-range reconciliation (printed "Questions X–Y" as ground truth) ──
   // ECZ / PSLE papers declare each Part's question range and instruction, so we
   // use them to (a) drop questions numbered outside every declared range — the
-  // phantom over-count (60 → 65) — (b) dedupe same-number reads, (c) snap
-  // mis-read numbers back to the printed sequence when the count lines up, and
+  // phantom over-count (60 → 65) — (b) dedupe same-number reads, (c) give an
+  // excerpt the model counted from 1 its printed numbers, and
   // (d) turn a stem-less spelling/punctuation item into a real question whose
   // stem is the Part instruction and whose options are the four sentences.
   // No-op on a paper that declares no ranges (returned untouched). Runs on the
@@ -1802,7 +1802,7 @@ export async function runVisionImport({
       }
       if (rangeReport.snapped) {
         warnings.push(
-          `Question numbers were re-aligned to the paper's printed 1–${rangeReport.declaredTotal} sequence — ` +
+          'Questions were lined up with the printed numbers on the paper — ' +
           'check a few land where you expect.',
         )
       }

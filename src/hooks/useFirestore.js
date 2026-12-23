@@ -104,6 +104,7 @@ export function useFirestore() {
     revokePremium: admin.revokePremium,
     grantAccessByEmail: admin.grantAccessByEmail,
     getTodayPaymentStats: admin.getTodayPaymentStats,
+    getTodayConfirmedPayments: admin.getTodayConfirmedPayments,
     getActivePremiumCount: admin.getActivePremiumCount,
     getRecentConfirmedPayments: admin.getRecentConfirmedPayments,
     getMyPayments: learner.getMyPayments,

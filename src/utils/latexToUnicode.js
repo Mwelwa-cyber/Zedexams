@@ -65,7 +65,28 @@ const SYMBOLS = {
   bullet: '•', star: '★', square: '□', int: '∫', sum: '∑', partial: '∂',
   subset: '⊂', supset: '⊃', cup: '∪', cap: '∩', in: '∈', notin: '∉',
   emptyset: '∅', forall: '∀', exists: '∃',
+  ll: '≪', gg: '≫', lt: '<', gt: '>', leqslant: '≤', geqslant: '≥',
+  subseteq: '⊆', supseteq: '⊇', iff: '⇔', Leftrightarrow: '⇔', implies: '⇒',
+  uparrow: '↑', downarrow: '↓', prod: '∏', varnothing: '∅', setminus: '∖',
+  epsilon: 'ε', varepsilon: 'ε', eta: 'η', nu: 'ν', psi: 'ψ', chi: 'χ',
+  Theta: 'Θ', Lambda: 'Λ', Pi: 'Π', Gamma: 'Γ', Phi: 'Φ', Psi: 'Ψ',
 }
+
+/**
+ * Commands that print as their own name — sin, log, lim. Dropping these with the
+ * unknown commands turned "sin A" into "A": a different question, not noise.
+ */
+const FUNCTION_NAMES = new Set([
+  'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'cosec', 'arcsin', 'arccos', 'arctan',
+  'sinh', 'cosh', 'tanh', 'log', 'ln', 'lg', 'exp', 'lim', 'max', 'min', 'gcd', 'det',
+])
+const ENDS_WITH_FUNCTION = new RegExp(`(?:${[...FUNCTION_NAMES].sort((a, b) => b.length - a.length).join('|')})$`)
+
+/** Would text placed straight after `prev` run into it — "2" + "1/2" → "21/2"? */
+const runsInto = (prev) => /[\p{L}\p{N})\]°′]$/u.test(prev)
+
+/** The space a function name needs before its argument: "tan θ", but "sin²", "f(x)". */
+const functionGap = (rest) => (/^(?:$|[\s^_([{},.=]|\\left\b)/.test(rest) && !/^\{/.test(rest) ? '' : ' ')
 
 /**
  * Glyphs that separate two operands. LaTeX spaces these itself in maths mode, so
@@ -75,6 +96,7 @@ const SYMBOLS = {
 const OPERATOR_GLYPHS = new Set([
   '×', '÷', '·', '∗', '±', '∓', '≤', '≥', '≠', '≈', '≡', '∝',
   '→', '←', '⇒', '⇐', '↔', '⇌', '∈', '∉', '⊂', '⊃', '∪', '∩', '∥', '≅', '∼',
+  '≪', '≫', '<', '>', '⊆', '⊇', '⇔', '∖',
 ]);
 
 /** Commands that render as a space. */
@@ -83,8 +105,11 @@ const SPACERS = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'thinspace'])
 /** Commands whose braces are pure grouping — the argument passes straight through. */
 const TRANSPARENT = new Set([
   'text', 'mathrm', 'textrm', 'mathbf', 'textbf', 'mathit', 'textit',
-  'operatorname', 'mbox', 'hbox', 'displaystyle', 'textstyle', 'mathord',
+  'operatorname', 'mbox', 'hbox', 'mathord',
 ]);
+
+/** Commands that change how what follows looks or grows, and take no argument. */
+const NO_ARGUMENT = new Set(['left', 'right', 'displaystyle', 'textstyle', 'limits', 'nolimits']);
 
 /* ── Segment helpers ─────────────────────────────────────────────────────── */
 
@@ -101,6 +126,12 @@ function push(segments, text, script = null) {
     return;
   }
   segments.push({ text, script });
+}
+
+/** Put a space between what is already there and a number or word about to follow it. */
+function pushGap(segments) {
+  const last = segments[segments.length - 1];
+  if (last && (last.script || runsInto(last.text))) push(segments, ' ');
 }
 
 /** Render one segment list as a plain Unicode string. */
@@ -220,11 +251,15 @@ export function latexToSegments(tex) {
         i = b.next;
         const num = segmentsToUnicode(latexToSegments(a.value));
         const den = segmentsToUnicode(latexToSegments(b.value));
+        // A mixed number needs its space: "2 1/2" run together is "21/2".
+        pushGap(segments);
         // Bracket only what would otherwise be ambiguous, so "3/4" stays "3/4"
         // while "(-b ± √(b²-4ac))/(2a)" keeps its meaning.
         push(segments, numeratorNeedsBrackets(num) ? `(${num})` : num);
         push(segments, '/');
         push(segments, denominatorNeedsBrackets(den) ? `(${den})` : den);
+        // …and so does whatever follows: "1/2 x" is not "1/2x".
+        if (/^[A-Za-z0-9]/.test(src.slice(i))) push(segments, ' ');
         continue;
       }
       if (name === 'sqrt') {
@@ -238,7 +273,10 @@ export function latexToSegments(tex) {
         i = a.next;
         const inner = segmentsToUnicode(latexToSegments(a.value));
         const root = index === '3' ? '∛' : index === '4' ? '∜' : '√';
-        if (index && root === '√') push(segments, index, 'super');
+        if (index && root === '√') {
+          pushGap(segments);
+          push(segments, index, 'super');
+        }
         push(segments, `${root}(${inner})`);
         continue;
       }
@@ -249,7 +287,12 @@ export function latexToSegments(tex) {
         continue;
       }
       if (SPACERS.has(name)) { push(segments, ' '); continue; }
-      if (name === 'left' || name === 'right') continue;
+      if (FUNCTION_NAMES.has(name)) {
+        pushGap(segments);
+        push(segments, `${name}${functionGap(src.slice(i))}`);
+        continue;
+      }
+      if (NO_ARGUMENT.has(name)) continue;
       if (SYMBOLS[name] !== undefined) {
         const glyph = SYMBOLS[name];
         // An operator carries its own spacing; anything else (a Greek letter, a
@@ -355,12 +398,20 @@ export function chemToSegments(body, segments = []) {
     }
 
     if (ch === '+' || ch === '-' || ch === '−') {
-      // A charge hugs its species ("Na+"); a reaction plus is spaced (" + ").
-      const isCharge = afterSpecies && !/^[+\-−]\s/.test(rest) &&
-        (i + 1 >= src.length || /[\s)]|$/.test(src[i + 1] || ' '));
-      if (isCharge) {
+      // A charge hugs its species ("Na+ + Cl-") or finishes a superscript
+      // ("SO4^2-"); a reaction plus is spaced (" + ").
+      const joinsNext = /^[A-Za-z0-9[{\\]/.test(src.slice(i + 1));
+      const afterScript = segments[segments.length - 1]?.script === 'super';
+      if (afterScript || (afterSpecies && !joinsNext)) {
         push(segments, ch === '-' || ch === '−' ? '−' : '+', 'super');
         i += 1;
+        continue;
+      }
+      if (afterSpecies && ch !== '+') {
+        // Between two groups it is a bond: CH3-CH3.
+        push(segments, '-');
+        i += 1;
+        afterSpecies = false;
         continue;
       }
       push(segments, ` ${ch === '−' ? '−' : ch} `);
@@ -401,8 +452,8 @@ export function chemToSegments(body, segments = []) {
       afterSpecies = false;
       continue;
     }
-    if (ch === ')') {
-      push(segments, ')');
+    if (ch === ')' || ch === ']') {
+      push(segments, ch);
       i += 1;
       // "(g)" is a state symbol and "(OH)2" is a group whose 2 IS a subscript;
       // both follow a closing bracket, and both want the digit small.
@@ -468,8 +519,9 @@ export function latexToMathTree(tex) {
     // "3x + x"), so split the trailing token off rather than raising the whole
     // run into the exponent's base.
     if (last.type === 'run' && last.text.length > 1) {
-      const head = last.text.slice(0, -1);
-      const tail = last.text.slice(-1);
+      // A function name is one symbol too: "log₂" bases on "log", not on "g".
+      const tail = ENDS_WITH_FUNCTION.exec(last.text)?.[0] || last.text.slice(-1);
+      const head = last.text.slice(0, -tail.length);
       if (head) out.push({type: 'run', text: head});
       return [{type: 'run', text: tail}];
     }
@@ -526,7 +578,13 @@ export function latexToMathTree(tex) {
         continue;
       }
       if (SPACERS.has(name)) { out.push({type: 'run', text: ' '}); continue; }
-      if (name === 'left' || name === 'right') continue;
+      if (FUNCTION_NAMES.has(name)) {
+        const last = out[out.length - 1];
+        const before = last && (last.type !== 'run' || runsInto(last.text)) ? ' ' : '';
+        out.push({type: 'run', text: `${before}${name}${functionGap(src.slice(i))}`});
+        continue;
+      }
+      if (NO_ARGUMENT.has(name)) continue;
       if (SYMBOLS[name] !== undefined) {
         const glyph = SYMBOLS[name];
         out.push({type: 'run', text: OPERATOR_GLYPHS.has(glyph) ? ` ${glyph} ` : glyph});

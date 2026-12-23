@@ -505,8 +505,9 @@ export default function PdfPageStream({
         if (syncHash && typeof window !== 'undefined') {
           const nextHash = `#page=${pageNumber}`
           if (window.location.hash !== nextHash) {
+            // Keep the router's own state: back reads its index.
             window.history.replaceState(
-              null,
+              window.history.state,
               '',
               `${window.location.pathname}${window.location.search}${nextHash}`,
             )

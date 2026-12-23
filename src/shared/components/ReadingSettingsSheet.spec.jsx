@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ReadingSettingsSheet from './ReadingSettingsSheet'
 import { DEFAULT_QUIZ_DISPLAY } from '../../utils/quizDisplayPrefs'
 
@@ -53,6 +53,17 @@ describe('ReadingSettingsSheet', () => {
     const props = setup()
     fireEvent.click(screen.getByRole('button', { name: /reset to default/i }))
     expect(props.resetPrefs).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves focus where it is when the parent re-renders with a new onClose', async () => {
+    const props = { open: true, prefs: DEFAULT_QUIZ_DISPLAY, setPref: vi.fn(), resetPrefs: vi.fn() }
+    const { rerender } = render(<ReadingSettingsSheet {...props} onClose={() => {}} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /close reading settings/i })).toHaveFocus())
+    const large = screen.getByRole('button', { name: 'Large' })
+    large.focus()
+    rerender(<ReadingSettingsSheet {...props} onClose={() => {}} />)
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(large).toHaveFocus()
   })
 
   it('Escape closes the sheet', () => {

@@ -64,6 +64,77 @@ function convertStimulusQuestion(sq) {
 }
 
 /**
+ * One answer per lettered part, or null when they cannot be told apart.
+ * The model gives them as `parts`, or crammed into one string the way it
+ * crammed the question ("(a) Lungs (b) Gas exchange").
+ */
+function answersByPart(q, labels) {
+  // Raw strings: the caller converts the maths markup once, with the question.
+  const parts = (Array.isArray(q?.parts) ? q.parts : [])
+    .map((p) => String(p?.answer ?? p?.correctAnswer ?? '').trim())
+  if (parts.length === labels.length && parts.some(Boolean)) return parts
+  const split = splitSubQuestions(q?.answer)
+  if (!split) return null
+  const byLabel = new Map(split.parts.map((p) => [String(p.label).toLowerCase(), p.text]))
+  const answers = labels.map((label) => byLabel.get(String(label).toLowerCase()) || '')
+  return answers.some(Boolean) ? answers : null
+}
+
+/**
+ * Carry onto split-out stimulus questions what the splitter never sees: the
+ * model answers, the marking guide, the syllabus tags and the brief of the
+ * picture to draw. Anything that cannot be placed is left as a review note, so
+ * the teacher is told instead of finding an empty marking key.
+ * Returns { questions, imageAlt, warnings }.
+ */
+function carryStimulusDetails(q, stimulusQuestions) {
+  const labels = (splitSubQuestions(q.prompt)?.parts || []).map((p) => p.label)
+  const answers = labels.length === stimulusQuestions.length ? answersByPart(q, labels) : null
+  const { overrides } = mapAiQuestion(q)
+  const tags = {}
+  for (const key of ['topic', 'bloom', 'activityType', 'difficulty', 'learningOutcome']) {
+    if (overrides[key] !== undefined) tags[key] = overrides[key]
+  }
+
+  const questions = stimulusQuestions.map((sq, i) => ({
+    ...tags, ...sq, correctAnswer: answers?.[i] || sq.correctAnswer,
+  }))
+
+  const notes = []
+  const wholeAnswer = String(q.answer || '').trim()
+  // One guide (or an answer that would not split) covers every part, so it sits
+  // on the first one, where the marking key prints it.
+  const explanation = [
+    !answers && wholeAnswer ? importMarkupToRichHtml(wholeAnswer) : '',
+    overrides.explanation || '',
+  ].filter(Boolean).join('\n')
+  if (explanation) questions[0].explanation = explanation
+  if (!answers) {
+    notes.push(wholeAnswer
+      ? 'The AI gave one answer for all the parts. It is in the explanation here. Copy each part to its question.'
+      : 'AI did not give model answers for these parts. Fill them in for the marking key.')
+  } else if (questions.some((sq) => !sq.correctAnswer)) {
+    notes.push('Some parts have no model answer. Fill them in for the marking key.')
+  }
+
+  const visual = readVisual(q)
+  let imageAlt = ''
+  if (visual && (visual.kind === 'stem_figure' || visual.kind === 'labelled_figure')) {
+    imageAlt = String(visual.prompt || '').trim()
+    if (imageAlt) {
+      const names = (Array.isArray(visual.labels) ? visual.labels : [])
+        .map((l) => String(l?.text ?? l ?? '').trim()).filter(Boolean)
+      notes.push(`Diagram needed: ${imageAlt}${names.length ? ` (labels: ${names.join(', ')})` : ''}. Add it above these questions.`)
+    }
+  }
+  if (notes.length) {
+    questions[0].requiresReview = true
+    questions[0].reviewNotes = notes
+  }
+  return { questions, imageAlt, warnings: notes }
+}
+
+/**
  * Find the correct option index for an AI multiple-choice answer. The
  * model is told to return the full option text, but real outputs also
  * arrive as "B", "B.", or "B. lungs" — accept all of those before
@@ -611,20 +682,24 @@ export function aiAssessmentToStudioBlocks(assessment) {
           : undefined,
       })
       if (stimulus && stimulus.questions.length >= 2) {
+        const carried = carryStimulusDetails(q, stimulus.questions)
         out.sections.push(createPassageSection({
           passageKind: stimulus.passageKind,
           title: stimulus.title,
           imageDiagram: stimulus.imageDiagram,
+          // The brief of a picture still to be drawn, kept as its description.
+          imageAlt: carried.imageAlt,
           partId: part.id,
           // The splitter works on the RAW prompt, so its sub-questions arrive
           // carrying whatever markup the model wrote. Converting here rather
           // than inside the splitter keeps that module about splitting.
-          questions: stimulus.questions.map(convertStimulusQuestion),
+          questions: carried.questions.map(convertStimulusQuestion),
         }))
         out.sections[out.sections.length - 1].partId = part.id
         out.questionCount += stimulus.questions.length
         out.totalMarks += stimulus.questions.reduce((s, sq) => s + (Number(sq.marks) || 0), 0)
         out.warnings.push(`Classified Q"${String(q.prompt).slice(0, 40)}…" as a stimulus question with ${stimulus.questions.length} sub-questions.`)
+        out.warnings.push(...carried.warnings)
         continue
       }
       const { overrides, warnings } = mapAiQuestion(q, { partId: part.id })

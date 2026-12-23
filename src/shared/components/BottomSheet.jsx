@@ -51,6 +51,8 @@ export default function BottomSheet({ open, onClose, title, children }) {
   // Swipe-to-close, armed on the handle/header strip only so the sheet's
   // scrollable content never fights the gesture.
   const onDragStart = (e) => {
+    // A captured mouse sends its click to the strip, so the X would never get it.
+    if (e.target.closest?.('button')) return
     drag.current = { startY: e.clientY, pointerId: e.pointerId }
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }

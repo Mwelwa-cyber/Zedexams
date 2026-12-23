@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {
+  assignFiguresToLines,
   consolidateOptionImageRuns,
   detectParagraphOptionLetter,
   looksLikeQuestionStem,
@@ -136,7 +137,7 @@ assert.deepEqual(consolidateOptionImageRuns(cleanBlocks), cleanBlocks,
 // ─── Phase 5: PDF-shape blocks ─────────────────────────────────────────────
 
 // extractPdf produces one block per text line. When a line is "A." and the
-// nearest figure (by Y) was attached via pickFigureForLineY, the consolidator
+// nearest figure (by Y) was attached via assignFiguresToLines, the consolidator
 // folds it into the preceding question stem — identical behaviour to DOCX.
 // The source field changes; the behaviour shouldn't.
 const pdfBlocks = [
@@ -152,5 +153,26 @@ assert.equal(pdfResult.length, 1,
 assert.equal(pdfResult[0].source, 'pdf', 'PDF source field survives the rewrite')
 assert.equal(pdfResult[0].optionAssetsByLetter.A.id, 'pdf-fig-a')
 assert.equal(pdfResult[0].optionAssetsByLetter.D.id, 'pdf-fig-d')
+
+// ─── Which line a PDF figure belongs to ────────────────────────────────────
+
+{
+  const lines = [
+    { y: 700, text: '4. What is the capital of Zambia?' },
+    { y: 685, text: 'A. Lusaka  B. Ndola  C. Kitwe  D. Kabwe' },
+    { y: 560, text: '5. Name the animal in the picture.' },
+    { y: 545, text: 'A. Goat  B. Cow  C. Hen  D. Dog' },
+  ]
+  const between = { id: 'cow', pdfY: 622, pdfHeight: 100 }
+  assert.deepEqual(assignFiguresToLines([between], lines).map(list => list.map(f => f.id)),
+    [[], [], ['cow'], []], 'a figure above Q5 goes to Q5, not to the first line in reach')
+
+  const optionLines = ['A.', 'B.', 'C.', 'D.'].map((text, i) => ({ y: 500 - i * 50, text }))
+  const optionFigures = optionLines.map((line, i) => ({ id: line.text, pdfY: 498 - i * 50, pdfHeight: 40 }))
+  assert.deepEqual(assignFiguresToLines(optionFigures, optionLines).map(list => list.map(f => f.id)),
+    [['A.'], ['B.'], ['C.'], ['D.']])
+
+  assert.deepEqual(assignFiguresToLines([{ id: 'far', pdfY: 100, pdfHeight: 40 }], lines), [[], [], [], []])
+}
 
 console.log('documentQuizParagraphRuns.test.js — OK')

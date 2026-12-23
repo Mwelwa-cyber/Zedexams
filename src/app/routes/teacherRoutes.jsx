@@ -58,6 +58,7 @@ const AssessmentList = lazyWithPreload(() => import('../../features/assessmentSt
 
 const LessonDashboard = lazyWithPreload(() => import('../../features/lessons/pages/LessonDashboard'))
 const LessonEditor = lazyWithPreload(() => import('../../features/lessons/pages/LessonEditor'))
+const LessonPlayer = lazyWithPreload(() => import('../../features/lessons/pages/LessonPlayer'))
 
 const LessonPlanStudio = lazyWithPreload(() => import('../../features/lessonPlanStudio/pages/LessonPlanStudio'))
 const HomeworkStudio = lazyWithPreload(() => import('../../features/homework/pages/HomeworkStudio'))
@@ -287,6 +288,13 @@ export const TEACHER_ROUTES = [
   page('/teacher/lessons', <LessonDashboard />),
   page('/teacher/lessons/new', <LessonEditor />),
   page('/teacher/lessons/:lessonId/edit', <LessonEditor />),
+  // The learner's own /lessons/:lessonId is closed to teacher accounts.
+  bare(
+    '/teacher/lessons/:lessonId',
+    <ProtectedRoute requiredRole="teacher"><LessonPlayer preview /></ProtectedRoute>,
+    'Full-screen preview of a slide lesson exactly as a learner sees it, with '
+    + 'its own way back to My lessons. Nothing is recorded as learning.',
+  ),
   // Lesson Plan Studio stays open on Free (the one studio every plan can
   // use). Canonical routes: list (library filtered to lesson plans),
   // create, edit-by-id. Behind StudioGate only for the allowance line and
@@ -303,14 +311,16 @@ export const TEACHER_ROUTES = [
   // modules still build and these routes still mount them behind the gate,
   // so an old link lands on the tools list with a notice and bringing a
   // studio back is a one-line change there.
-  studio('/teacher/generate/homework', 'homework', (
-    <FlaggedStudioRoute tool="homework"><HomeworkStudio /></FlaggedStudioRoute>
+  // The availability check sits OUTSIDE the plan gate: the other way round, a
+  // Free teacher was sold a plan for a studio that no longer exists.
+  page('/teacher/generate/homework', (
+    <FlaggedStudioRoute tool="homework"><StudioGate tool="homework"><HomeworkStudio /></StudioGate></FlaggedStudioRoute>
   )),
-  studio('/teacher/generate/worksheet', 'worksheet', (
-    <FlaggedStudioRoute tool="worksheet"><WorksheetGenerator /></FlaggedStudioRoute>
+  page('/teacher/generate/worksheet', (
+    <FlaggedStudioRoute tool="worksheet"><StudioGate tool="worksheet"><WorksheetGenerator /></StudioGate></FlaggedStudioRoute>
   )),
-  studio('/teacher/generate/flashcards', 'flashcards', (
-    <FlaggedStudioRoute tool="flashcards"><FlashcardGenerator /></FlaggedStudioRoute>
+  page('/teacher/generate/flashcards', (
+    <FlaggedStudioRoute tool="flashcards"><StudioGate tool="flashcards"><FlashcardGenerator /></StudioGate></FlaggedStudioRoute>
   )),
   studio('/teacher/generate/scheme-of-work', 'scheme_of_work', <SchemeOfWorkGenerator />),
   studio('/teacher/generate/mark-schedule', 'mark_schedule', <MarkScheduleStudio />),
@@ -322,8 +332,8 @@ export const TEACHER_ROUTES = [
   // Library, read-only; the studio itself is gone and the path is kept only so
   // an old bookmark lands somewhere useful instead of on the SPA fallback.
   redirect('/teacher/generate/rubric', <UnavailableStudioRedirect tool="rubric" />),
-  studio('/teacher/generate/notes', 'notes', (
-    <FlaggedStudioRoute tool="notes"><NotesStudio /></FlaggedStudioRoute>
+  page('/teacher/generate/notes', (
+    <FlaggedStudioRoute tool="notes"><StudioGate tool="notes"><NotesStudio /></StudioGate></FlaggedStudioRoute>
   )),
   studio('/teacher/generate/sba', 'sba_task', <SbaTaskStudio />),
   studio('/teacher/generate/sba-secondary', 'sba_task', <SbaSecondaryStudio />),

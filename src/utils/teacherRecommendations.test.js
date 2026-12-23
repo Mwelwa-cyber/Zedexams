@@ -428,4 +428,13 @@ function ids(args) {
     new Set(list.map((r) => r.id)).size === list.length)
 }
 
+{
+  const old = gen('scheme_of_work', { subject: 'english', grade: 'G4', term: 2, header: { year: '2025' } })
+  const now = gen('scheme_of_work', { subject: 'english', grade: 'G4', term: 2, header: { year: '2026' } })
+  const missing = (generations) => buildRecommendations({
+    generations, calendar: CAL, profileSubject: 'english', profileGrade: 'G4',
+  }).some((r) => r.type === 'missing-scheme')
+  check('9. last year’s scheme for the same term is still "not planned yet"', missing([old]) && !missing([now]))
+}
+
 console.log(`\nteacherRecommendations: ${passed} checks passed`)

@@ -28,7 +28,7 @@ function titleCase(value) {
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/\b([a-z])/g, (_m, c) => c.toUpperCase())
+    .replace(/(^|[^\p{L}\p{N}'’])([a-z])/gu, (_m, before, c) => before + c.toUpperCase())
 }
 
 /**

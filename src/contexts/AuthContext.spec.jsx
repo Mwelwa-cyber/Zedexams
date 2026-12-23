@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   onAuthCb: { current: null },
   snap: { next: null, error: null },
   signOut: vi.fn(() => Promise.resolve()),
+  releasePush: vi.fn(() => Promise.resolve()),
   // One shared callable stand-in: AuthContext binds `bootstrapUserProfile` at
   // module scope, so the deletion tests below need a spy that survives that.
   callable: vi.fn(() => Promise.resolve({ data: {} })),
@@ -88,7 +89,11 @@ vi.mock('../utils/sentry', () => ({
   reportAuthInitFailure: h.reportAuthInitFailure,
 }))
 vi.mock('../utils/analytics', () => ({ capture: vi.fn(), identifyUser: vi.fn(), resetAnalytics: vi.fn() }))
-vi.mock('../services/notifications/fcm', () => ({ refreshTokenIfGranted: () => Promise.resolve(), clearPushUser: () => {} }))
+vi.mock('../services/notifications/fcm', () => ({
+  refreshTokenIfGranted: () => Promise.resolve(),
+  clearPushUser: () => {},
+  releasePushOnSignOut: (...a) => h.releasePush(...a),
+}))
 vi.mock('../utils/referrals', () => ({
   mintAndPersistReferralCode: vi.fn(() => Promise.resolve(null)),
   readPendingReferral: () => null,
@@ -99,6 +104,9 @@ vi.mock('../hooks/useAuthRecovery', () => ({ useAuthRecovery: () => {} }))
 // NOTE: ../engines/payment-engine/subscriptionConfig and ../utils/permissions are deliberately
 // NOT mocked — the real role-resolution logic is what we're testing.
 
+import { createUserWithEmailAndPassword } from 'firebase/auth'
+import { setDoc } from 'firebase/firestore'
+import { auth } from '../firebase/config'
 import { AuthProvider, useAuth } from './AuthContext'
 import { beginAccountDeletion, endAccountDeletion } from '../utils/accountDeletionState'
 
@@ -630,6 +638,73 @@ describe('AuthProvider profile repair during account deletion', () => {
     endAccountDeletion()
     await vanish()
     expect(h.callable).toHaveBeenCalledTimes(1)
+  })
+})
+
+/* ── sign-up and the missing-profile repair ──────────────────────────────────
+   Firebase announces a new account before register() has written its profile.
+   The repair used to answer that with bootstrapUserProfile, which could win the
+   race and leave a teacher with a bare learner account. */
+describe('AuthProvider profile repair during sign-up', () => {
+  const user = { uid: 'new1', email: 't@example.com', emailVerified: false, getIdToken: vi.fn() }
+  let api
+
+  function ApiProbe() {
+    api = useAuth()
+    return null
+  }
+
+  beforeEach(() => {
+    h.onAuthCb.current = null
+    h.snap.next = null
+    h.callable.mockClear()
+    setDoc.mockReset().mockResolvedValue(undefined)
+    createUserWithEmailAndPassword.mockReset().mockImplementation(async () => {
+      auth.currentUser = user
+      h.onAuthCb.current(user)
+      h.snap.next({ exists: () => false }) // nothing written yet
+      return { user }
+    })
+  })
+
+  afterEach(() => { auth.currentUser = null })
+
+  it('leaves the profile to the sign-up, and the chosen role is what is written', async () => {
+    render(<AuthProvider><Probe /><ApiProbe /></AuthProvider>)
+    const calledAtWrite = []
+    setDoc.mockImplementation(async (_ref, record) => {
+      calledAtWrite.push(h.callable.mock.calls.length)
+      h.snap.next({ exists: () => true, data: () => record })
+    })
+
+    await act(async () => { await api.register('t@example.com', 'pw', 'Mrs T', null, 'School', 'teacher') })
+
+    expect(calledAtWrite).toEqual([0])
+    expect(setDoc.mock.calls[0][1].role).toBe('teacher')
+    expect(JSON.parse(screen.getByTestId('flags').textContent).isTeacher).toBe(true)
+  })
+
+  it('still repairs the profile when the sign-up could not write it', async () => {
+    render(<AuthProvider><Probe /><ApiProbe /></AuthProvider>)
+    setDoc.mockRejectedValue(new Error('offline'))
+
+    await act(async () => { await api.register('t@example.com', 'pw', 'Mrs T').catch(() => null) })
+    expect(h.callable).not.toHaveBeenCalled()
+    await act(async () => { h.snap.next({ exists: () => false }) }) // the re-attached listener
+
+    expect(h.callable).toHaveBeenCalledTimes(1)
+  })
+
+  it('logout takes the push token off the account before the session ends', async () => {
+    render(<AuthProvider><Probe /><ApiProbe /></AuthProvider>)
+    auth.currentUser = user
+    h.signOut.mockClear()
+    h.releasePush.mockReset().mockImplementation(async () => { expect(h.signOut).not.toHaveBeenCalled() })
+
+    await act(async () => { await api.logout() })
+
+    expect(h.releasePush).toHaveBeenCalledWith('new1')
+    expect(h.signOut).toHaveBeenCalledTimes(1)
   })
 })
 

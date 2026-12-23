@@ -681,6 +681,27 @@ console.log('\nschoolLogoUrl fetch fails → document still packs, failure count
   assert(failStats.failedImages[0] === 'school logo', 'logo fetch failure → label is "school logo"')
 }
 
+console.log('\nAn option picture that fails to load is counted and marked in the paper')
+for (const [name, options] of [['picture options', ['', '']], ['picture and text options', ['cat', 'dog']]]) {
+  clearImageBytesCache()
+  globalThis.fetch = async () => ({ ok: false, arrayBuffer: async () => new ArrayBuffer(0) })
+  const stats = { failedImages: [] }
+  try {
+    const doc = await buildDocxDocument(
+      { title: 'T', subject: 'Science', showNameField: false },
+      [{ id: 'q1', order: 1, type: 'mcq', text: 'Which one?', marks: 1, options, correctAnswer: 0,
+        optionMedia: [{ imageUrl: 'https://example.com/a.png' }, { imageUrl: 'https://example.com/b.png' }] }],
+      { mode: 'paper', stats },
+    )
+    const body = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(doc)))['word/document.xml'])
+    assert(stats.failedImages.join('|') === 'option A of question 1|option B of question 1', `${name}: both failures are counted`)
+    assert(/figure missing|figure could not be embedded/i.test(body), `${name}: the paper says a picture is missing`)
+  } finally {
+    globalThis.fetch = realFetch
+    clearImageBytesCache()
+  }
+}
+
 console.log('\nNo logo URL → output unchanged (no regression for papers without a logo)')
 // Papers without a schoolLogoUrl must pack identically to before — the logo
 // paragraph must not appear in the header.

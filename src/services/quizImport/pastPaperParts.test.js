@@ -96,24 +96,27 @@ test('reconcile dedupes a number read twice, keeping the more complete card', ()
   assert.equal(two.question.options.length, 4, 'the more complete read of #2 is the survivor')
 })
 
-test('reconcile snaps mis-read numbers to the declared sequence when counts match', () => {
-  // Five questions in reading order, but the model mis-read #3 as #31 and #4 as
-  // #7 — both out of the declared 1–5 range would normally drop them, so this
-  // case models an IN-range mis-order: declared 1..5, read as 1,2,4,3,5.
+test('reconcile puts questions read out of order back in printed order', () => {
+  // Declared 1..5, read as 1,2,4,3,5. Each question keeps its own number:
+  // renumbering by position would give question 4's wording and answer to 3.
   const ranges = [{ start: 1, end: 5 }]
   const sections = [
     buildStandalone(1, { text: 'first' }),
     buildStandalone(2, { text: 'second' }),
-    buildStandalone(4, { text: 'third' }),
-    buildStandalone(3, { text: 'fourth' }),
+    buildStandalone(4, { text: 'fourth' }),
+    buildStandalone(3, { text: 'third' }),
     buildStandalone(5, { text: 'fifth' }),
   ]
   const result = reconcilePaperNumbering(sections, ranges)
-  assert.equal(result.snapped, true, 'counts match the declared total → snap fires')
+  assert.equal(result.snapped, true, 'the order changed')
   assert.deepEqual(
     result.sections.map(s => s.question.sourceQuestionNumber),
     [1, 2, 3, 4, 5],
-    'numbers snap to the declared sequence in reading order (3rd card becomes 3, 4th becomes 4)',
+  )
+  assert.deepEqual(
+    result.sections.map(s => s.question.text),
+    ['first', 'second', 'third', 'fourth', 'fifth'],
+    'wording travels with its printed number',
   )
   assert.deepEqual(result.missing, [], 'nothing missing after a clean snap')
 })
@@ -155,6 +158,14 @@ test('reconcile does NOT snap on a partial extraction; it reports the gap', () =
   assert.equal(result.snapped, false, 'no snap when the count is short of the declared total')
   assert.deepEqual(result.missing, [3], 'the genuinely missing number is reported')
   assert.deepEqual(result.sections.map(s => s.question.sourceQuestionNumber), [1, 2, 4, 5], 'read numbers left intact')
+})
+
+test('one declared range on a longer paper does not delete the rest', () => {
+  const sections = Array.from({ length: 60 }, (_, i) => buildStandalone(i + 1))
+  for (const range of [{ start: 1, end: 10 }, { start: 21, end: 25 }, { start: 46, end: 50 }, { start: 46, end: 60 }]) {
+    const result = reconcilePaperNumbering(sections, [range])
+    assert.equal(result.sections.length, 60, `${range.start}-${range.end}`)
+  }
 })
 
 test('reconcile leaves a paper with no declared ranges untouched', () => {

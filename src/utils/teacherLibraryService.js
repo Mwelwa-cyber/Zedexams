@@ -10,7 +10,7 @@
 
 import {
   addDoc, collection, doc, getDoc, getDocs, getDocsFromCache, deleteDoc, updateDoc,
-  query, where, orderBy, limit, serverTimestamp,
+  query, where, orderBy, limit, startAt, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { resolveTeacherPlan } from '../engines/payment-engine/teacherPlans'
@@ -18,20 +18,32 @@ import { LIBRARY_SECTION_BY_ID, LIBRARY_TYPES } from '../config/library'
 import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary, resolveFiledLibrary } from './libraryClassification'
 import { buildRequestKey } from './requestControl.js'
 import { deduplicatedRequest } from './requestDeduplication.js'
+import { timetableLevelLabel } from '../shared/utils/timetablePrintTemplates.js'
 
-const GENERATIONS_PAGE_SIZE = 60
+// The newest documents, as every surface showing "recent" work reads them. A
+// list this long may have older documents behind it (listOlderGenerations).
+export const GENERATIONS_PAGE_SIZE = 60
+// How many one tap on "Load older documents" brings in.
+const OLDER_PAGE_SIZE = 120
+// A call naming a tool reads that tool's own documents, so a scheme made in
+// week 1 is still found under a term of lesson plans.
+const TOOL_PAGE_SIZE = 150
 
 /**
  * List the current user's generations, newest first. Optional filters.
+ *
+ * Without `tool` this is only the newest GENERATIONS_PAGE_SIZE documents
+ * across every studio.
  *
  * @param {object} opts
  *   uid (required)
  *   tool  (optional) one of "lesson_plan" | "worksheet" | "flashcards"
  *   grade (optional) e.g. "G5"
  *   subject (optional) e.g. "mathematics"
+ *   max (optional) read fewer documents, for a caller that wants the latest one
  */
 export async function listMyGenerations(opts = {}) {
-  const {uid, tool, grade, subject} = opts
+  const {uid, tool, grade, subject, max} = opts
   if (!uid) return []
 
   // Several surfaces call this for the SAME teacher within moments of each
@@ -39,17 +51,61 @@ export async function listMyGenerations(opts = {}) {
   // probe) — share one Firestore round-trip instead of firing one per
   // caller. Scoped by uid (never shared across teachers) + every filter that
   // affects the result.
-  const key = buildRequestKey('teacher-library-generations', uid, tool, grade, subject)
-  return deduplicatedRequest(key, () => fetchMyGenerations(uid, {tool, grade, subject}))
+  const key = buildRequestKey('teacher-library-generations', uid, tool, grade, subject, max)
+  return deduplicatedRequest(key, () => fetchMyGenerations(uid, {tool, grade, subject, max}))
 }
 
-function myGenerationsQuery(uid) {
+function myGenerationsQuery(uid, {tool, max} = {}) {
+  const constraints = [where('ownerUid', '==', uid)]
+  if (tool === 'lesson_plan') {
+    // Older studio plans were saved as 'lesson-plan' (normaliseGeneration).
+    constraints.push(where('tool', 'in', ['lesson_plan', 'lesson-plan']))
+  } else if (tool) {
+    constraints.push(where('tool', '==', tool))
+  }
   return query(
     collection(db, 'aiGenerations'),
-    where('ownerUid', '==', uid),
+    ...constraints,
     orderBy('createdAt', 'desc'),
-    limit(GENERATIONS_PAGE_SIZE),
+    limit(max || (tool ? TOOL_PAGE_SIZE : GENERATIONS_PAGE_SIZE)),
   )
+}
+
+/**
+ * The documents that come after `loaded` (the newest-first list a screen
+ * already holds), so My Library can reach everything a teacher has saved.
+ *
+ * Starts AT the last document's time, not after it, and drops what is already
+ * held: two documents saved in the same instant are otherwise split by the
+ * page edge and one is never listed.
+ *
+ * @returns {Promise<{rows: object[], hasMore: boolean}>}
+ */
+export async function listOlderGenerations(uid, loaded = []) {
+  const from = loaded[loaded.length - 1]?.createdAt
+  if (!uid || !from) return {rows: [], hasMore: false}
+  let snap
+  try {
+    snap = await getDocs(query(
+      collection(db, 'aiGenerations'),
+      where('ownerUid', '==', uid),
+      orderBy('createdAt', 'desc'),
+      startAt(from),
+      limit(OLDER_PAGE_SIZE),
+    ))
+  } catch (err) {
+    console.error('listOlderGenerations query failed', err)
+    throw new Error('Could not load your older documents. Please try again.')
+  }
+  // Offline, a page this device never saved comes back empty, not as an error.
+  if (snap.metadata?.fromCache && snap.docs.length < OLDER_PAGE_SIZE) {
+    throw new Error('Could not load your older documents. Please try again.')
+  }
+  const held = new Set(loaded.map((r) => r.id))
+  const rows = snap.docs
+    .filter((d) => !held.has(d.id))
+    .map((d) => normaliseGeneration({id: d.id, ...d.data()}))
+  return {rows, hasMore: rows.length > 0 && snap.docs.length === OLDER_PAGE_SIZE}
 }
 
 /**
@@ -74,12 +130,11 @@ export async function listMyGenerationsFromDevice(uid) {
   }
 }
 
-async function fetchMyGenerations(uid, {tool, grade, subject}) {
-  // Base query: own generations, newest first. We do tool/grade/subject
-  // filtering client-side for simplicity; server-side indexing would need
-  // a composite index for each combination. With ≤60 recent items this is
-  // cheap and avoids index deploys for every filter combination.
-  const q = myGenerationsQuery(uid)
+async function fetchMyGenerations(uid, {tool, grade, subject, max}) {
+  // The tool is part of the query (index: ownerUid + tool + createdAt); the
+  // grade and subject are filtered here, which avoids an index for every
+  // combination.
+  const q = myGenerationsQuery(uid, {tool, max})
 
   let snap
   try {
@@ -474,7 +529,9 @@ export async function saveClassTimetableGeneration({ uid, existingId, artifact, 
     .some((row) => row && Object.values(row).some(Boolean))
   if (!hasLesson) throw new Error('Fill at least one lesson before saving.')
   const header = artifact.header || {}
-  const cls = header.className || (header.grade ? `Grade ${String(header.grade).replace(/^G/i, '')}` : '')
+  // A new-curriculum Form 1 is stored as G8, so the code alone names the wrong class.
+  const cls = header.className
+    || timetableLevelLabel({ grade: header.grade, curriculumId: artifact.curriculumId })
   // savedAt lives INSIDE the artifact (security rules pin the top-level field
   // set), so sibling conflict checks can tell when another class timetable
   // changed between refreshes. publishState marks a final, conflict-gated save.
@@ -806,7 +863,7 @@ export function titleForGeneration(gen) {
   }
   if (gen.tool === 'class_timetable') {
     const h = out?.header || {}
-    const cls = h.className || (h.grade ? `Grade ${String(h.grade).replace(/^G/i, '')}` : '')
+    const cls = h.className || timetableLevelLabel({ grade: h.grade, curriculumId: out?.curriculumId })
     const t = h.term || gen.inputs?.term || ''
     const y = h.year || ''
     return [cls || 'Class', `Timetable${t ? ` — Term ${t}` : ''}${y ? ` ${y}` : ''}`]
@@ -1039,8 +1096,10 @@ export function formatDate(ts) {
   if (sameDay) {
     return d.toLocaleTimeString('en-ZM', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
   }
-  const diffMs = now - d
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  // Calendar days, not 24-hour periods: yesterday evening is "1d ago" at 07:00.
+  // Rounded because a day with a clock change is not 24 hours long.
+  const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate())
+  const diffDays = Math.round((midnight(now) - midnight(d)) / (1000 * 60 * 60 * 24))
   if (diffDays < 7) return `${diffDays}d ago`
   return d.toLocaleDateString('en-ZM', {year: 'numeric', month: 'short', day: 'numeric'})
 }

@@ -47,7 +47,7 @@ describe('PdfJsViewer — mobile scroll/touch behaviour', () => {
   it('never blocks single-finger vertical scroll on the canvas surface', () => {
     render(<PdfJsViewer url="https://example.test/p.pdf" title="Paper" dock />)
     const surface = surfaceFor('Paper')
-    expect(surface.style.touchAction).toBe('pan-y pinch-zoom')
+    expect(surface.style.touchAction).toBe('pan-x pan-y pinch-zoom')
     expect(surface.style.touchAction).not.toBe('none')
     expect(surface.style.touchAction).not.toBe('pinch-zoom')
   })
@@ -64,7 +64,7 @@ describe('PdfJsViewer — mobile scroll/touch behaviour', () => {
     render(<PdfJsViewer url="https://example.test/p.pdf" title="Paper" />)
     const surface = surfaceFor('Paper')
     expect(surface.style.maxHeight).toBe('85vh')
-    expect(surface.style.touchAction).toBe('pan-y pinch-zoom')
+    expect(surface.style.touchAction).toBe('pan-x pan-y pinch-zoom')
   })
 
   it('fullscreen (fill) keeps its own contained scroll surface with pan-y', () => {
@@ -73,7 +73,7 @@ describe('PdfJsViewer — mobile scroll/touch behaviour', () => {
     // Fullscreen manages its own scroll area (flex-1 min-h-0 overflow-auto),
     // so it does NOT switch to document-flow overflow-y: visible.
     expect(surface.style.overflowY).not.toBe('visible')
-    expect(surface.style.touchAction).toBe('pan-y pinch-zoom')
+    expect(surface.style.touchAction).toBe('pan-x pan-y pinch-zoom')
     expect(surface.style.overscrollBehaviorY).toBe('contain')
   })
 })

@@ -31,7 +31,7 @@
 
 import {
   collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, deleteField, doc, query, where,
-  limit, serverTimestamp, increment, writeBatch,
+  limit, orderBy, serverTimestamp, increment, writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import {
@@ -141,19 +141,14 @@ export async function captureQuestionsToBank(uid, questions, meta = {}, source =
 }
 
 /**
- * Search the teacher's own bank. Avoids a Firestore orderBy (which would need
- * a composite index alongside the ownerId filter) and sorts/filters the
- * bounded result set on the client. Returns { rows, error }.
+ * Search the teacher's own bank: their newest rows, filtered on the client.
+ * Returns { rows, error }.
  */
 export async function searchMyBankQuestions(uid, { term = '', type = '', subject = '' } = {}) {
   if (!uid) return { rows: [], error: null }
   try {
-    const snap = await getDocs(query(
-      collection(db, 'questionBank'),
-      where('ownerId', '==', uid),
-      limit(FETCH_LIMIT),
-    ))
-    let rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const docs = await newestBankRows(where('ownerId', '==', uid), FETCH_LIMIT)
+    let rows = docs.map(d => ({ id: d.id, ...d.data() }))
     if (type) rows = rows.filter(r => r.type === type)
     if (subject) rows = rows.filter(r => !r.subject || r.subject === subject)
     rows = rows.filter(r => bankRowMatches(r, term)).sort(byNewest)
@@ -161,6 +156,22 @@ export async function searchMyBankQuestions(uid, { term = '', type = '', subject
   } catch (err) {
     console.error('searchMyBankQuestions failed', err)
     return { rows: [], error: err?.message || 'Could not load your question bank.' }
+  }
+}
+
+/**
+ * One bounded read of the bank, newest first. Without the order Firestore
+ * returns rows by document id, so past the limit a teacher got an arbitrary
+ * set and a question saved today could be missing from it.
+ */
+async function newestBankRows(filter, max) {
+  const bank = collection(db, 'questionBank')
+  try {
+    return (await getDocs(query(bank, filter, orderBy('createdAt', 'desc'), limit(max)))).docs
+  } catch (err) {
+    // The index can still be building after a deploy. Some rows beat none.
+    if (err?.code !== 'failed-precondition') throw err
+    return (await getDocs(query(bank, filter, limit(max)))).docs
   }
 }
 
@@ -186,29 +197,22 @@ function applyBankFilters(rows, f = {}) {
  * Unified search across the teacher's own bank PLUS the cross-teacher Master
  * Bank (masterEligible === true). De-duplicates by doc id (a teacher's own
  * approved question appears in both queries). `scope` can be 'all' | 'mine' |
- * 'master'. `sort` can be 'newest' | 'mostUsed'.
+ * 'master'. `sort` can be 'newest' | 'mostUsed'. Reads the newest `max` rows of
+ * each; `hasMore` says older ones were left out.
  */
-export async function searchQuestionBank(uid, { scope = 'all', sort = 'newest', ...filters } = {}) {
+export async function searchQuestionBank(uid, { scope = 'all', sort = 'newest', max = FETCH_LIMIT, ...filters } = {}) {
   try {
     const queries = []
     if (uid && scope !== 'master') {
-      queries.push(getDocs(query(
-        collection(db, 'questionBank'),
-        where('ownerId', '==', uid),
-        limit(FETCH_LIMIT),
-      )))
+      queries.push(newestBankRows(where('ownerId', '==', uid), max))
     }
     if (scope !== 'mine') {
-      queries.push(getDocs(query(
-        collection(db, 'questionBank'),
-        where('masterEligible', '==', true),
-        limit(FETCH_LIMIT),
-      )))
+      queries.push(newestBankRows(where('masterEligible', '==', true), max))
     }
-    const snaps = await Promise.all(queries)
+    const reads = await Promise.all(queries)
     const byId = new Map()
-    for (const snap of snaps) {
-      for (const d of snap.docs) {
+    for (const docs of reads) {
+      for (const d of docs) {
         if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() })
       }
     }
@@ -216,10 +220,10 @@ export async function searchQuestionBank(uid, { scope = 'all', sort = 'newest', 
     rows.sort(sort === 'mostUsed'
       ? (a, b) => (Number(b.usageCount) || 0) - (Number(a.usageCount) || 0)
       : byNewest)
-    return { rows, error: null }
+    return { rows, hasMore: reads.some(docs => docs.length >= max), error: null }
   } catch (err) {
     console.error('searchQuestionBank failed', err)
-    return { rows: [], error: err?.message || 'Could not load the question bank.' }
+    return { rows: [], hasMore: false, error: err?.message || 'Could not load the question bank.' }
   }
 }
 
@@ -319,6 +323,8 @@ export async function deleteBankQuestion(id) {
     await deleteDoc(doc(db, 'questionBank', id))
   } catch (err) {
     console.error('deleteBankQuestion failed', err)
+    // Rethrown so the bank never says "Deleted" about a question still there.
+    throw err
   }
 }
 
@@ -336,6 +342,7 @@ export async function toggleFavouriteQuestion(uid, questionId, on, snapshotMeta 
     }
   } catch (err) {
     console.error('toggleFavouriteQuestion failed', err)
+    throw err
   }
   return Boolean(on)
 }

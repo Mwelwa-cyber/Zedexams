@@ -3,6 +3,12 @@
 // Shared MoE Zambia School Calendar 2026–2030
 // Used by: TeacherCalendar, LearnerCalendar,
 //          SchemeOfWork, WeeklyForecast, ZedStudyAssistant
+//
+// A holiday that falls on a Sunday is kept on the Monday after it, listed here as
+// its own "(observed)" row. `workingDays` is weekdays minus these holidays, and
+// scripts/test-moe-calendar-weeks.mjs checks the two agree. Terms 1 and 3 of 2026
+// have no Monday row: their registers were already kept without it.
+// Change this file and functions/attendance/moeTermData.js together.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const MOE_CALENDAR = {
@@ -78,6 +84,7 @@ export const MOE_CALENDAR = {
         holidays: [
           { name: "New Year's Day",     date: "2027-01-01" },
           { name: "Women's Day",        date: "2027-03-08" },
+          { name: "Youth Day",          date: "2027-03-12" },
           { name: "Good Friday",        date: "2027-03-26" },
           { name: "Holy Saturday",      date: "2027-03-27" },
           { name: "Easter Monday",      date: "2027-03-29" },
@@ -106,6 +113,7 @@ export const MOE_CALENDAR = {
           { name: "Teachers' Day",        date: "2027-10-05" },
           { name: "National Prayers Day", date: "2027-10-18" },
           { name: "Independence Day",     date: "2027-10-24" },
+          { name: "Independence Day (observed)", date: "2027-10-25" },
           { name: "Christmas Day",        date: "2027-12-25" },
         ],
       },
@@ -121,6 +129,8 @@ export const MOE_CALENDAR = {
         holidays: [
           { name: "New Year's Day",     date: "2028-01-01" },
           { name: "Women's Day",        date: "2028-03-08" },
+          { name: "Youth Day",          date: "2028-03-12" },
+          { name: "Youth Day (observed)", date: "2028-03-13" },
           { name: "Good Friday",        date: "2028-04-14" },
           { name: "Holy Saturday",      date: "2028-04-15" },
           { name: "Easter Monday",      date: "2028-04-17" },
@@ -164,6 +174,7 @@ export const MOE_CALENDAR = {
         holidays: [
           { name: "New Year's Day",     date: "2029-01-01" },
           { name: "Women's Day",        date: "2029-03-08" },
+          { name: "Youth Day",          date: "2029-03-12" },
           { name: "Good Friday",        date: "2029-03-30" },
           { name: "Holy Saturday",      date: "2029-03-31" },
           { name: "Easter Monday",      date: "2029-04-02" },
@@ -207,6 +218,7 @@ export const MOE_CALENDAR = {
         holidays: [
           { name: "New Year's Day",     date: "2030-01-01" },
           { name: "Women's Day",        date: "2030-03-08" },
+          { name: "Youth Day",          date: "2030-03-12" },
           { name: "Good Friday",        date: "2030-04-19" },
           { name: "Holy Saturday",      date: "2030-04-20" },
           { name: "Easter Monday",      date: "2030-04-22" },
