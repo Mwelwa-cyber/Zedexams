@@ -3,8 +3,8 @@
  *
  * The bug pinned here: `createNote` always writes `isPublished: false`, and
  * only the CREATE path published the note. A note that existed but had never
- * been published — an import that died between the create and the publish, or
- * one an admin unpublished — was invisible to every learner, while each
+ * been published — an import that died between the create and the publish —
+ * was invisible to every learner, while each
  * re-run reported "updated" or "skipped" and looked like it had worked.
  * Nothing on the learner side reads an unpublished note, so the note was
  * missing from the app rather than merely stale: absent from the notes list,
@@ -87,6 +87,29 @@ describe('importGrade7Seed — learner visibility', () => {
     expect(d.publishNote).toHaveBeenCalledWith('note-1')
     expect(summary.updated).toBeGreaterThanOrEqual(1)
     expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'updated', republished: true })
+  })
+
+  it.each([
+    ['unpublished with a button', { unpublishedAt: 1, publishedAt: null }],
+    ['unpublished before the stamp existed', { publishedAt: 1 }],
+  ])('leaves a note an admin %s alone, stale content and broken quiz included', async (_, marks) => {
+    const note = await seededNote(DIGESTION, { isPublished: false, ...marks, blocks: [{ type: 'paragraph', text: 'an older version' }, { type: 'quiz', quizId: 'gone' }] })
+    const d = deps({ [DIGESTION]: note })
+    d.getQuizById = vi.fn(async (id) => ({ isPublished: id !== 'gone' }))
+
+    await importGrade7Seed(d)
+
+    expect(d.publishNote).not.toHaveBeenCalledWith('note-1')
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+    expect(d.getQuizById).not.toHaveBeenCalledWith('gone', expect.anything())
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'kept', reason: 'unpublished' })
+  })
+
+  it('keeps updating a note that was unpublished once and is live again', async () => {
+    const note = await seededNote(DIGESTION, { unpublishedAt: 1, blocks: [{ type: 'paragraph', text: 'an older version' }] })
+    const d = deps({ [DIGESTION]: note })
+    await importGrade7Seed(d)
+    expect(d.updateNote).toHaveBeenCalledWith('note-1', { blocks: expect.any(Array) })
   })
 
   it('leaves an already-published, already-current note completely alone', async () => {

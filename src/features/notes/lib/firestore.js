@@ -277,13 +277,15 @@ export async function publishNote(id) {
   })
 }
 
-/** Move a note back to draft state. */
+/** Move a note back to draft state. `unpublishedAt` tells the notes import that
+ *  an admin did this, so it does not publish the note again (seedImport.js). */
 export async function unpublishNote(id) {
   if (!id) throw new Error('unpublishNote: id is required')
   await updateDoc(doc(db, NOTES, id), {
     status:      NOTE_STATUS.DRAFT,
     isPublished: false,
     publishedAt: null,
+    unpublishedAt: serverTimestamp(),
     updatedAt:   serverTimestamp(),
   })
 }
