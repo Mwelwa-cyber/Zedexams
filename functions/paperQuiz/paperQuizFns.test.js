@@ -171,6 +171,26 @@ async function test(name, fn) {
     assert.equal(topicRow().wrong, 1);
   });
 
+  await test("a marked exam stores its topic marks and paper details, practice does not", async () => {
+    seed();
+    store.set("pastPapers/p1", {...store.get("pastPapers/p1"), title: "2019 Science", source: "ecz"});
+    await submit({q1: 1});
+    const a = store.get("paperQuizAttempts/a1");
+    assert.deepEqual(a.topicScores, {Plants: {correct: 1, total: 2}});
+    assert.deepEqual([a.subject, a.grade, a.paperTitle, a.paperSource, a.paperIsOfficial],
+        ["Science", "7", "2019 Science", "ecz", true]);
+    // The same details come out of Home's own reader.
+    const {paperAttemptResults} = await import("../../src/features/learnerHome/lib/paperResultsCore.js");
+    const [row] = paperAttemptResults([{id: "a1", ...a}]);
+    assert.deepEqual(row.topicScores, a.topicScores);
+    assert.equal(row.quizTitle, "2019 Science");
+    assert.equal(row.subject, "Science");
+
+    seed({mode: "practice", expiresAtMs: null});
+    await submit({q1: 1});
+    assert.equal("topicScores" in store.get("paperQuizAttempts/a1"), false);
+  });
+
   await test("the hand-in says the board points it earned, only when the board wrote them", async () => {
     seed();
     assert.equal((await submit({q1: 1})).boardPoints, 66);
@@ -208,8 +228,12 @@ async function test(name, fn) {
     seed({expiresAtMs: Date.now() - 600000});
     const start = () => startAttemptHandler({auth: {uid: "u1"}, data: {paperId: "p1", mode: "practice"}});
     await Promise.all([start(), start()]);
-    assert.equal(store.get("paperQuizAttempts/a1").status, "expired");
+    const closed = store.get("paperQuizAttempts/a1");
+    assert.equal(closed.status, "expired");
     assert.equal(topicWrites.length, 1);
+    // Only q0 was answered; the blank counts as wrong, as it does in the score.
+    assert.deepEqual(closed.topicScores, {Plants: {correct: 1, total: 2}});
+    assert.equal(closed.subject, "Science");
   });
 
   await test("practice after an exam carries on from the unfinished practice run", async () => {

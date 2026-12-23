@@ -2,8 +2,8 @@
  * Go Premium — the promises this screen makes are the point, so they are
  * pinned: every price is read from the checkout catalogue (never typed
  * here), the "Best value" badge appears only on the cycle it is true of,
- * and the two prototype rows the owner ruled out — "No ads" and the
- * monthly-only read-aloud claim — never come back.
+ * the prototype's "No ads" row the owner ruled out never comes back, and
+ * what Premium gives is the one shared list (LEARNER_BENEFITS).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
@@ -39,6 +39,7 @@ vi.mock('../../subscription', () => ({
 }))
 
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import PremiumPanel from './PremiumPanel'
 
 const section = { id: 'premium', label: 'Premium' }
@@ -75,12 +76,12 @@ describe('PremiumPanel', () => {
     expect(screen.queryByText('Best value')).toBeNull()
   })
 
-  it('never claims "No ads" or a paid read-aloud', () => {
-    // ZedExams shows no ads on any plan, and the reader's Listen button is
-    // free everywhere — both prototype rows were ruled out.
-    render(<PremiumPanel section={section} />)
-    expect(screen.queryByText(/no ads/i)).toBeNull()
-    expect(screen.queryByText(/read aloud/i)).toBeNull()
+  it('lists what Premium gives from the one shared list, and nothing else', () => {
+    const { container } = render(<PremiumPanel section={section} />)
+    const shown = [...container.querySelectorAll('li')].map((li) => li.textContent.replace('✓', '').trim())
+    expect(shown).toEqual([...LEARNER_BENEFITS])
+    // ZedExams shows no ads on any plan, and there is no AI tutor.
+    expect(container.textContent).not.toMatch(/no ads|AI /i)
   })
 
   it('opens the checkout pre-selected on the tapped plan', () => {

@@ -96,7 +96,9 @@ function SubjectsCard({ subjects, term, openTerm }) {
                 <button
                   type="button"
                   className="zs-prog-subject lhx-press"
-                  onClick={() => navigate(openTerm ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)}
+                  // No term when its notes are all in another one: the subject
+                  // page then opens a term that has notes, as from Home.
+                  onClick={() => navigate(openTerm && s.state !== 'notes-elsewhere' ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)}
                 >
                   <span className="zs-prog-subject-ic" aria-hidden="true">
                     <LearnerIcon name={subjectIconName(s.id)} size={20} />

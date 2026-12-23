@@ -304,6 +304,14 @@ describe('TakeQuizPage', () => {
     expect(await screen.findByRole('button', { name: /Decimals/ })).toHaveTextContent('—')
   })
 
+  it('shows a dash when the page loaded but the results did not', async () => {
+    mockDash = { loading: false, error: null, data: { progress: { topicScores: [], scoresFailed: true } } }
+    mount()
+    const decimals = await screen.findByRole('button', { name: /Decimals/ })
+    expect(decimals).toHaveTextContent('—')
+    expect(decimals).not.toHaveTextContent('Not tried yet')
+  })
+
   it('says so when the quizzes cannot be read', async () => {
     getTopicCatalog.mockRejectedValue(new Error('offline'))
     mount()

@@ -169,7 +169,9 @@ export default function TakeQuizPage() {
   const loadedScores = dashboard.data?.progress?.topicScores
   useEffect(() => { setMine([]) }, [loadedScores])
   const scores = useMemo(() => [...(loadedScores || []), ...mine], [loadedScores, mine])
-  const scoresState = dashboard.data ? 'ready' : dashboard.error ? 'failed' : dashboard.loading ? 'loading' : 'ready'
+  // `scoresFailed`: the page loaded, but the learner's results could not be read.
+  const scoresFailed = dashboard.data ? dashboard.data.progress?.scoresFailed === true : Boolean(dashboard.error)
+  const scoresState = scoresFailed ? 'failed' : !dashboard.data && dashboard.loading ? 'loading' : 'ready'
   const grade = userProfile?.grade ? String(userProfile.grade) : ''
   const { saveResult, getQuizzes } = useLearnerFirestore()
 

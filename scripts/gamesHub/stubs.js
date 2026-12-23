@@ -51,6 +51,7 @@ export const STUBS = {
       return { game: f.challenge || null, source: 'rotation', dateId: '2026-08-19', grade }
     }
     export const getMyStreak = async () => (${FIXTURE}).streak || { streak: 0, signedIn: true }
+    export const todaysDateId = () => '2026-08-19'
   `,
   // The permanently-deleted list. Unstubbed, this reaches
   // `src/firebase/config`, which reads `import.meta.env` — a Vite
@@ -116,6 +117,19 @@ export const STUBS = {
     export const whenAppCheckReady = async () => {}
     export const messaging = Promise.resolve(null)
     export default app
+  `,
+  // The learner's alerts (the hub asks for a "you were overtaken" one). The
+  // real hook throws without its provider. Built once, for the same reason as
+  // the auth value above.
+  'src/contexts/NotificationContext': `
+    const VALUE = Object.freeze({ notifications: [], unreadCount: 0, open: false, setOpen: () => {}, markRead: async () => {} })
+    export const useNotifications = () => VALUE
+  `,
+  // Full access, so no row under test wears a padlock.
+  'src/hooks/useSubscription': `
+    const VALUE = Object.freeze({ canAccessFullContent: true })
+    export const useSubscription = () => VALUE
+    export default useSubscription
   `,
   // The live race card's "who is around" counts. The hook reaches
   // `services/duelService`, which calls `getFunctions(app)` as it loads and

@@ -33,7 +33,11 @@
  * activity feed and the weak-topic list, for the Guardian Zone. Both are
  * pure functions of `results` + `noteProgress`, which this hook already
  * loads, so the flag costs CPU and no extra reads — and Home, which shows
- * neither, does not pay even that.
+ * neither, does not pay even that. The one exception is a learner with no
+ * results: `getUserResults` answers a FAILED read with an empty list, so one
+ * more read of a single document tells the two apart
+ * (`data.progress.scoresFailed`). Without it a page says "no score yet" to a
+ * learner whose scores simply did not load.
  *
  * `useLearnerDashboard({ savedFirst: true })` (Home only) draws from the copy
  * already on this phone while the reads above are still out, then replaces it.
@@ -155,6 +159,17 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       return snaps.every((s) => s == null) ? null : snaps.flatMap((s) => rows(s) || [])
     }
 
+    // Did the list of results really come back empty, or did it not load? An
+    // empty answer from this phone's own cache is "did not load" too.
+    const resultsUnread = async () => {
+      try {
+        const snap = await getDocs(query(collection(db, 'results'), where('userId', '==', uid), fsLimit(1)))
+        return snap.docs.length > 0 || Boolean(snap.metadata?.fromCache)
+      } catch {
+        return true
+      }
+    }
+
     const readLive = async () => {
       const [
         results,
@@ -177,6 +192,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       ])
       return {
         results,
+        resultsFailed: extras && results.length === 0 ? await resultsUnread() : false,
         attempts,
         noteProgress: rows(noteProgressSnap),
         materials: gradeMaterials ? gradeMaterials.materials : null,
@@ -528,6 +544,9 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
               at: tsToMs(r.completedAt || r.createdAt),
               pct: Number(r.percentage),
             })),
+          // True when the quiz results could not be read, so an empty
+          // topicScores means "not known" and never "no score yet".
+          scoresFailed: Boolean(inputs.resultsFailed),
           // Every topic's quiz score (Take a quiz shows it beside each topic).
           topicScores: topicScoreTotals(scoredWork).map((t) => ({
             ...t,

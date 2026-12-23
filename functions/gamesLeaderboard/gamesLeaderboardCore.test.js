@@ -201,6 +201,22 @@ test("a new day starts the daily cap again", () => {
   assert.deepEqual(next, {counted: 300, dayPoints: 300, capped: false});
 });
 
+test("a saved full name becomes the public form, and a right one is left alone", () => {
+  const me = {grade: 7};
+  assert.equal(core.scoreRowName({displayName: "Chanda Mwale", profile: me, consented: true}), "Chanda M.");
+  assert.equal(core.scoreRowName({displayName: "Elisha C at zedexams.com", profile: me, consented: true}), "Elisha");
+  ["Chanda M.", "Chanda", "Learner", "", null, undefined].forEach((displayName) =>
+    assert.equal(core.scoreRowName({displayName, profile: me, consented: true}), null));
+});
+
+test("a learner who may not be shown gives no name on the row", () => {
+  const hidden = {grade: 7, learnerSettings: {privacy: {profileVisibility: "private"}}};
+  assert.equal(core.scoreRowName({displayName: "Chanda M.", profile: hidden, consented: true}), "Learner");
+  assert.equal(core.scoreRowName({displayName: "Chanda Mwale", profile: {grade: 7}, consented: false}), "Learner");
+  assert.equal(core.scoreRowName({displayName: "Chanda Mwale", profile: null, consented: true}), "Learner");
+  assert.equal(core.scoreRowName({displayName: "Learner", profile: hidden, consented: false}), null);
+});
+
 test("bad stored day totals never add points", () => {
   const r = core.dailyCappedPoints({
     points: 50, dayKey: "2026-12-16", prevDayKey: "2026-12-16", prevDayPoints: "junk",

@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 
-const net = { release: null, gate: null, fromCache: false, notes: 0, term: null, title: null, results: [], fail: false, list: true, fullReads: 0, attempts: [], stats: null, progress: [] }
+const net = { release: null, gate: null, fromCache: false, notes: 0, term: null, title: null, results: [], fail: false, list: true, fullReads: 0, probes: 0, listFails: false, attempts: [], stats: null, progress: [] }
 const disk = { notes: 0, results: [], reads: 0, list: true }
 
 const noteDocs = (n) => Array.from({ length: n }, (_, i) => ({
@@ -19,7 +19,8 @@ const snapOf = (name, notes, fromCache) => ({
   docs: name === 'lessons' ? noteDocs(notes)
     : name === 'paperQuizAttempts' ? net.attempts.map((a) => ({ id: a.id, data: () => a }))
       : name === 'noteProgress' ? net.progress.map((p) => ({ id: p.noteId, data: () => p }))
-        : [],
+        : name === 'results' ? net.results.map((x) => ({ id: x.id, data: () => x }))
+          : [],
   metadata: { fromCache },
 })
 // notesIndex/{grade}, or a missing document when the server has not built it.
@@ -41,6 +42,7 @@ vi.mock('firebase/firestore', () => ({
   limit: () => null,
   getDocs: async (name) => {
     if (name === 'lessons') net.fullReads += 1
+    if (name === 'results') net.probes += 1
     await net.gate
     if (net.fail) throw new Error('unavailable')
     return snapOf(name, net.notes, net.fromCache)
@@ -68,7 +70,7 @@ const api = {
   getUserResults: async (_uid, _n, { fromCache = false } = {}) => {
     if (fromCache) return disk.results
     await net.gate
-    return net.fail ? [] : net.results
+    return net.fail || net.listFails ? [] : net.results
   },
   getQuizzes: async (_filters, { fromCache = false } = {}) => {
     if (fromCache) return [QUIZ]
@@ -94,7 +96,7 @@ const home = (options) => renderHook(() => useLearnerDashboard({ savedFirst: tru
 
 beforeEach(() => {
   window.localStorage.clear()
-  Object.assign(net, { fromCache: false, notes: 4, term: null, title: null, results: [], fail: false, list: true, fullReads: 0, attempts: [], stats: { xp: 50 }, progress: [] })
+  Object.assign(net, { fromCache: false, notes: 4, term: null, title: null, results: [], fail: false, list: true, fullReads: 0, probes: 0, listFails: false, attempts: [], stats: { xp: 50 }, progress: [] })
   delete auth.canAccessFullContent
   Object.assign(disk, { notes: 3, results: [], reads: 0, list: true })
   hold()
@@ -278,5 +280,52 @@ describe('useLearnerDashboard, what counts as study', () => {
     net.progress = [{ noteId: 'n0', status: 'active', step: 2, maxStep: 6, percent: 33, updatedAt: { toMillis: () => NOW - 60000 } }]
     const data = await loaded()
     expect(data.learningResume?.id).toBe('n0')
+  })
+})
+
+describe('useLearnerDashboard, scores that did not load', () => {
+  const RESULT = { id: 'r1', quizId: 'q1', subject: 'Mathematics', percentage: 80, topicScores: { Fractions: { correct: 8, total: 10 } }, completedAt: '2026-12-15T10:00:00Z' }
+  const progress = async () => {
+    const hook = renderHook(() => useLearnerDashboard({ extras: true }))
+    await answer()
+    await waitFor(() => expect(hook.result.current.loading).toBe(false))
+    return hook.result.current.data.progress
+  }
+
+  it('says so when the read failed', async () => {
+    net.fail = true
+    expect((await progress()).scoresFailed).toBe(true)
+  })
+
+  it('says so with no network, when the phone has nothing saved', async () => {
+    net.fromCache = true
+    expect((await progress()).scoresFailed).toBe(true)
+  })
+
+  it('says so when only the list of results failed', async () => {
+    net.results = [RESULT]
+    net.listFails = true
+    expect((await progress()).scoresFailed).toBe(true)
+  })
+
+  it('a learner with no results yet is not told that anything failed', async () => {
+    const data = await progress()
+    expect(data.scoresFailed).toBe(false)
+    expect(data.topicScores).toEqual([])
+  })
+
+  it('a learner with results costs no extra read', async () => {
+    net.results = [RESULT]
+    const data = await progress()
+    expect(data.scoresFailed).toBe(false)
+    expect(data.topicScores).toHaveLength(1)
+    expect(net.probes).toBe(0)
+  })
+
+  it('Home, which shows no topic scores, never pays for the check', async () => {
+    const { result } = home()
+    await answer()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(net.probes).toBe(0)
   })
 })

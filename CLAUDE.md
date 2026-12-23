@@ -36,7 +36,7 @@ The cheap habit that prevents most of this: **read the whole file you are editin
 
 ## Repo at a glance
 
-ZedExams is a CBC-aligned learning platform for Zambian learners, teachers, and admins, live at zedexams.com. It is a Vite/React 19 SPA backed by Firebase (Auth, Firestore, Storage, Cloud Functions v2 on Node 22). AI runs server-side via Anthropic Claude (Sonnet 4.6 default — `claude-sonnet-4-6`, overridable per-runtime with `ANTHROPIC_MODEL` — for generators; Haiku 4.5 `claude-haiku-4-5-20251001` for quiz verification), OpenAI for short-answer marking, and Firebase AI Logic / Gemini for client-side helpers. **Image generation** (question/passage diagrams, note pictures, visual notes) runs on OpenAI's GPT Image models (`gpt-image-2.5-flare` by default — see the model-ladder note under "Three AI surfaces") — see `generateDiagram` / `generateNotePictures` / `generateVisualNotes`. The Recraft and Kie providers were decommissioned (2026-06 / 2026-07); their style selectors (`recraft` line-art, `kie` colour illustration) now render through the same OpenAI client. Payments run through Lenco (MTN, Airtel, and Zamtel mobile money plus cards, in ZMW) on the web, and through **Google Play Billing** (in-app subscriptions) on the Android build — see `functions/googlePlayBilling.js` + `verifyGooglePlayPurchase`. A Capacitor wrapper produces Android builds.
+ZedExams is a CBC-aligned learning platform for Zambian learners, teachers, and admins, live at zedexams.com. It is a Vite/React 19 SPA backed by Firebase (Auth, Firestore, Storage, Cloud Functions v2 on Node 22). AI runs server-side via Anthropic Claude (Sonnet 4.6 default — `claude-sonnet-4-6`, overridable per-runtime with `ANTHROPIC_MODEL` — for generators; Haiku 4.5 `claude-haiku-4-5-20251001` for quiz verification), OpenAI for short-answer marking, and Firebase AI Logic / Gemini for client-side helpers. **Image generation** (question/passage diagrams, note pictures, visual notes) runs on OpenAI's GPT Image models (`gpt-image-2.5-flare` by default — see the model-ladder note under "Three AI surfaces") — see `generateDiagram` / `generateNotePictures` / `generateVisualNotes`. The Recraft and Kie providers were decommissioned (2026-06 / 2026-07); their style selectors (`recraft` line-art, `kie` colour illustration) now render through the same OpenAI client. Payments run through Lenco (MTN, Airtel and Zamtel mobile money, in ZMW; the checkout offers no card) on the web, and through **Google Play Billing** (in-app subscriptions) on the Android build — see `functions/googlePlayBilling.js` + `verifyGooglePlayPurchase`. A Capacitor wrapper produces Android builds.
 
 The Firebase project id is `examsprepzambia` (see `.firebaserc`).
 
@@ -471,7 +471,8 @@ they never saw. So `resolveLearnerGradeAccess`
 - `OK` — grade is open.
 - `WAITLIST` — a real catalogue grade that has not opened. `LearnerGradeGate`
   renders `GradeWaitlistScreen`, the stored grade is kept, and nothing is
-  written. Two ways out (change grade → the wizard; sign out) because a screen
+  written. The ways out (change grade → the wizard, Zedphonics, the Grade 7 past
+  papers, sign out) are there because a screen
   a child cannot leave is the dead end `LearnerOnlyRoute` was careful about for
   teachers. The copy promises no email, because nothing sends one.
 - `UNKNOWN` — no grade, or nothing the catalogue knows. Passes through to
@@ -1167,14 +1168,16 @@ only on each paper's free run. Questions leaning on a passage, shared
 instruction, tick page or sub-parts are left out; pictures and tables stay,
 because `QuizRunner` draws them.
 
-**The Study Plan links a weak topic to its topic quiz (2026-12).** "Practise"
-on `/study-plan` opens `/topics/:grade/:subject/:topic` when the catalog has
-that exact topic for the learner's grade and subject, and the quiz library
-otherwise (`findTopicQuiz` in `src/shared/utils/topicQuizLinks.js`; the catalog
-read is `src/utils/topicQuizCatalog.js`, below both features). The match is
-exact on the key, never a near match, and a topic locked for a free learner is
-not offered. `topicKey` / `subjectSlug` / `gradeKey` there mirror the server's,
-held by `test:topic-quiz-links`.
+**Every signed-in "Practise" opens Take a quiz on the topic (2026-12-24).** The
+Study Plan, Topics to work on, Today's plan, Holiday revision, a quiz result's
+"Up next" and a paper's weak topics all link `/take-quiz?subject=…&topic=…`
+through `practiceQuizPath` in `src/shared/utils/topicQuizLinks.js`, because a run
+there is saved as the topic's score and a `/topics` run is not. `/topics` stays
+for visitors. A label with and without its section number is one topic
+(`bareTopic`, `sameTopic`); otherwise the match is exact on the key, never a near
+match. `topicKey` / `subjectSlug` / `gradeKey` mirror the server's, held by
+`test:topic-quiz-links`. Weak and strong scores use only the newest results, about
+20 questions a topic (`RECENT_TOPIC_QUESTIONS` in `learnerHomeCore.js`).
 
 **A quiz result names what to do next (2026-12).** When a final result has a
 topic under 70% with at least two questions (`General`, the untagged bucket,
@@ -1195,8 +1198,9 @@ skipping notes the learner has finished and never wrapping back. The rule is
 section number ("4.2 …") is followed by the next number up; a note with no
 number follows the term plan, resolved row by row with the subject screen's own
 `findNoteForRow`. Numbers come first because a subject with no authored plan
-resolves only some of its notes (Social Studies: 13 of 25), so plan order
-would skip from 4.1 to 6.4. A note in neither order gets no card. The card
+resolves only some of its notes, so plan order would skip some
+(`SUBTOPIC_PARTS` in `src/config/gradeTermPlan.js` now gives every shipped Grade 7
+Social Studies note its own row). A note in neither order gets no card. The card
 REPLACES the finished note in history, the reader is keyed on the note id so
 the next note opens as a fresh Learn pass, and a locked preview shows the lock
 and no card. It costs two reads, made only when the end is reached.
@@ -1441,10 +1445,10 @@ claiming a term the calendar disagrees with.
 `buildHolidayRevision` (`features/learnerHome/lib/learnerHomeCore.js`,
 `test:learner-home`) returns a plan only while the calendar's `phase` is
 `holiday`: up to three things from the term that just closed — a quiz topic
-under 60% (opens `/study-plan`), a note started and not finished, a note never
+under 60% (opens Take a quiz on it), a note started and not finished, a note never
 opened — one per subject first, with the days until the next term opens and
-"N of M Term X topics done". With every topic done it offers past papers; with
-nothing known it returns null and no card is drawn. It is built in
+"N of M Term X topics done". Each row carries its own term, null when unknown. With every topic done it offers past papers; with
+nothing recorded it returns null and no card is drawn. It is built in
 `useLearnerDashboard` from what Home already loads (no extra reads) and drawn
 by `sections/HolidayRevisionCard.jsx` above My subjects. Weak topics come from all
 of the learner's quiz results, not only the closed term's.
@@ -1460,7 +1464,11 @@ and grade (`lib/savedHomeCore.js`, `test:saved-home`). `/papers` keeps the light
 **Home reads the list of notes, not the notes (2026-12-23).** `notesIndex/{grade}`
 holds the title, subject, topic, term and format of each published note, plus
 `hasContent` and `slideCount`; `functions/notesIndex.js` rebuilds it on a note's
-write and hourly. `lib/gradeMaterials.js` (Home's hook and `LearnerSubjectPage`)
+write and hourly. The read is `src/utils/notesList.js` (Home, the subject page, the
+Notes hub, Take a quiz, Study a topic and learner search; `lib/gradeMaterials.js`
+re-exports it). For the hub each entry also carries `reader`, minutes, quiz ids,
+picture count, seed key and `words` (separate search words, never sentences); a
+list without `reader` makes the hub read the full notes. It
 reads that one document and falls back to every note in full when it is missing,
 refused or two days old. A page that needs another field of a note adds it to
 `lightNote` in `functions/notesIndexHelpers.js`; `test:notes-index` holds both
@@ -1483,7 +1491,7 @@ one past-paper section), each with a SUGGESTED length (20, 20 and 25 minutes,
 hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 `studyToday`, `studyDaysThisWeek`, `planWeakTopic` and `planStrongTopic`, which
 `useLearnerDashboard` derives from the results and noteProgress it already
-loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
+loads (plus the learner's marked paper exams; a result with `quizType: 'past_paper'` counts as a
 paper). **The plan is picked for each learner (2026-12):** each row carries a
 `why` line written only from what the learner did ("You’re 57% through it,
 last opened yesterday", "Your weakest topic: 48% of 12 marks in your
@@ -1544,6 +1552,48 @@ through `shared/utils/learningMoments.js` → `LearningMomentToasts` (mounted
 once in App.jsx). On the one day a missed day can still be forgiven, Home shows
 `StreakSaveNote` ("You missed yesterday. Finish one thing today…"). A
 provisional quiz result earns the base XP only.
+
+**A finished past-paper exam counts (2026-12-24).** The paper route still writes
+nothing to Firestore, so `PaperQuizPage` publishes
+`shared/utils/paperExamMarked.js` once an exam is marked and
+`LearningMomentToasts` records it (kind `paper`, 25 XP plus the bonus, key
+`paper:{attemptId}`, once). Practice, a blank hand-in and a reopened result
+publish nothing. `useLearnerDashboard` reads the learner's marked
+`paperQuizAttempts` (up to 50; `learnerHome/lib/paperResultsCore.js`): they count
+in the scores chart, days studied, the paper tick, Finished this week and, from
+the `topicScores` the server stores on the attempt, topics. They never count in a
+subject's percentage. "Days studied" and "Finished this week" also count the
+Daily Quiz, game rounds and Focus room sessions, from
+`learnerStats.processedAttempts`, so they cannot disagree with the streak. A free
+learner who has read a locked note's free part is not offered that note again.
+
+**Learner pages, small rules (2026-12-24).**
+- A subject page with no `?term=` opens on a term that has a note
+  (`bestOpenTerm`) and says so; `?term=` is always obeyed. Topics with nothing to
+  open are folded under "Coming soon (N)". The percentage still divides by every row.
+- The learner's paid plan is called **Premium**, the teacher's **Pro**. What
+  Premium opens is ONE list, `src/engines/payment-engine/learnerBenefits.js`
+  (`test:plan-claims`, which also reads `/grade-7` and `/pricing`).
+- The free-trial offer shows on Home only. The learner's guardian approval has one
+  owner, `GuardianConsentBanner` on `/settings/guardian`; `GuardianPendingLine` on
+  Home only links there.
+- Chinyanja is hidden from every language picker until its words exist
+  (`ready: false` in `src/i18n/index.js`).
+- Today's game challenge is free for everyone. Games say "Games level" and
+  "Challenge days", never "Level" or "streak", which are Home's counts. All
+  leaderboard wording comes from `games/lib/boardStanding.js`. `scores.displayName`
+  is the short public name, and the per-game top-10 board is gone.
+  `gameScoreOnCreate` rewrites a row an older app saved with a full name
+  ("Learner" when hidden or unapproved); rows from before are cleaned by
+  `npm run cleanup:score-names:dry`, then `:live` (typed `NAMES`).
+- The server refuses the learner trial for a grade that is not open
+  (`grade-not-open`, from `DAILY_QUIZ_GRADES`). `tierLabel` reads "Premium" for a
+  learner; `planTier` still returns `max`.
+- An empty list of results may be a failed read: `data.progress.scoresFailed`.
+- Words use `--lhx-indigo-text`, never `--lhx-indigo2` (a fill with no Night
+  value): `test:learner-contrast`.
+- On a signed-in device `main.jsx` starts downloading the learner menu and Home
+  before the session is restored (`test:home-first-paint`).
 
 Tests: `test:learner-calendar` (the reported date is asserted directly — every
 day of the 2026 Term 2→3 break resolves as a holiday), `test:learner-home`,
@@ -1687,7 +1737,7 @@ paper row ends in a pill: "Best 68%" (best finished exam attempt), "Question
 For a signed-in account the page makes three owner-only, equality-only reads
 once (`listMyPaperRecord` in `quiz/services/paperQuizHistory.js`: submitted and
 in-progress `paperQuizAttempts`, `practiceProgress`), folded by
-`summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "New".
+`summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "Not started".
 A signed-out visitor makes no read.
 
 **Cover pictures on the computer cards (2026-12-20).** On a computer, a paper
@@ -1812,12 +1862,15 @@ and "How to Study & Exam Tips" / exam-skills notes are not topics. Catalog
 counts join a note topic with the same key; a catalog-only topic stays. A
 topic with enough tagged questions (`topicQuizIndex`, the free set holds)
 draws those via `pickTopicQuestions`. **A notes topic with none tagged, or too
-few free ones, is a MIXED run** (`topicRows` → `mixed: true`, never locked):
+few free ones, first uses its own published practice quiz** (its title's topic key
+matches exactly, at least 5 questions, a Premium quiz only with access) and files
+the score under the topic. **With none it is a MIXED run** (`topicRows` → `mixed: true`, never locked):
 `mixedQuestionsService.js` draws up to the chosen count from that subject's
 published past-paper quizzes for the grade (at most four papers, each paper's
 free set unless premium, self-contained MCQs only by `mixedEligible`), and the
-screen says "Mixed questions from {subject} past papers. Questions on this
-topic are being added." over setup and every question. It reads only what the
+screen says "Mixed questions from {subject} past papers. They cover many
+topics." over setup and every question, and the result says it is not a score on
+the topic. It reads only what the
 paper quiz already reads; nothing is tagged or saved to a paper. Questions
 show in the paper quiz's `QuestionCard` with raised answers and round A–D
 badges. An answer locks at once: Z pops up with what was picked, the right
@@ -1902,7 +1955,8 @@ Two rules override everything else in this area:
   copy, and nothing may be locked without an entry. **`planState.js`** is pure:
   grace is DERIVED (`expired && now < expiresAt + 3 days`, everything unlocked),
   `ageBand` fails closed (a learner is `under18` unless `isMinor === false`), and
-  **every quota must expose a `resetsAt`** — a lock that cannot say when it lifts
+  **every quota that resets must expose a `resetsAt`** (the in-paper free set never
+  resets, so `PaperContinueLock` says what stays free and gives no date) — a lock that cannot say when it lifts
   renders nothing rather than rendering bare.
 - **An under-18 learner checks out like everyone else (2026-10).** There is one
   unlock route. On the **web** the learner picks Weekly (K15) or Monthly (K50) —

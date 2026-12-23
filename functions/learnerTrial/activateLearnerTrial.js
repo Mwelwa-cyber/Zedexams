@@ -25,6 +25,7 @@ const {resolveLearnerTrialActivation} = require("./learnerTrialCore");
 const INELIGIBLE_MESSAGES = {
   "no-profile": "We couldn't find your account. Please refresh and try again.",
   "not-a-learner": "The free trial is for learner accounts.",
+  "grade-not-open": "ZedExams is not open for your grade yet.",
   "trial-already-used": "You've already used your free trial on this account.",
   "previously-paid": "The free trial is for learners who haven't had a ZedExams plan before.",
 };

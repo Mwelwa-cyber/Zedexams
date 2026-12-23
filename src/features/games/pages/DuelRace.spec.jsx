@@ -120,6 +120,7 @@ describe('DuelRace', () => {
     try {
       renderDuel()
       await settleLoad()
+      expect(screen.getByRole('heading', { level: 1, name: 'Race Zed!' })).toBeInTheDocument()
       expect(screen.getByText('🤖 ROBOT COACH')).toBeInTheDocument()
       expect(screen.getByText(/no other players involved/)).toBeInTheDocument()
       expect(screen.getByText(/CHALLENGE MODE · GRADE 4/)).toBeInTheDocument()
@@ -182,6 +183,7 @@ describe('DuelRace', () => {
       await throughCountdown()
       // Perfect run: 20+40+60+80+100 = 300.
       for (let i = 0; i < 5; i += 1) await answerCorrectly()
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
       expect(screen.getByText(/YOU/)).toBeInTheDocument()
       const youCard = screen.getByText('YOU').closest('.lhx-win-stat')
       expect(within(youCard).getByText('300')).toBeInTheDocument()

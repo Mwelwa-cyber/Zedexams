@@ -146,7 +146,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
         <div className="lhx-back-row">
           <LearnerBackButton label="Back to Games" onClick={onBack} />
           <div>
-            <div className="lhx-back-title">🔢 {game.title || 'Number Path'}</div>
+            <h1 className="lhx-back-title">🔢 {game.title || 'Number Path'}</h1>
             <div className="lhx-back-sub">Mathematics{game.grade ? ` · Grade ${game.grade}` : ''}</div>
           </div>
         </div>

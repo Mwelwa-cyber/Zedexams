@@ -280,6 +280,11 @@ async function unfinishedPracticeAnswers(uid, paperId, questions) {
   }
 }
 
+/** The per-topic marks and paper details a marked exam is stored with. */
+function examFields(rows, paper, marking) {
+  return core.examResultFields({paper, topicUpdates: marking.topicStatUpdates(rows)});
+}
+
 /**
  * Finalise an attempt the learner never came back to.
  *
@@ -307,7 +312,10 @@ async function finalizeStale(attempt, nowMs, action, {questions, marking, paper}
         result = marking.markSubmission({questions, answers});
       }
       tx.update(ref, {
-        ...core.staleFinalizeUpdate({attempt: live, action, nowMs, marked: result}),
+        ...core.staleFinalizeUpdate({
+          attempt: live, action, nowMs, marked: result,
+          resultFields: result ? examFields(result.rows, paper, marking) : null,
+        }),
         submittedAt: FieldValue.serverTimestamp(),
       });
       return result;
@@ -446,6 +454,8 @@ exports.submitAttemptHandler = async (request) => {
       score: {right: marked.right, total: marked.total, percent: marked.percent},
       bySection: marked.bySection,
       weakTopics: marked.weakTopics,
+      // Practice is never a result, so it carries none of these.
+      ...(live.mode === "exam" ? examFields(marked.rows, paper, marking) : {}),
     };
     tx.update(ref, update);
     return {live, update, marked};

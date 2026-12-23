@@ -44,18 +44,45 @@ const COLLECTION = "gamesLeaderboards";
  */
 async function mayRank(uid, db) {
   try {
-    // Required LAZILY, inside the function, and that is load-bearing rather
-    // than tidy: `consentGuard.js` pulls in `firebase-functions/v2/https`
-    // for HttpsError, which does not resolve in the plain-node CI job (root
-    // dependencies only). Nothing reaches this line there — the flow test
-    // injects its own resolver — so the cost of the require is paid only by
-    // the deployed function, which has the dependency.
-    const {resolveCallerAccess} = require("../consentGuard");
-    const {access} = await resolveCallerAccess(uid, db);
-    return Boolean(access?.capabilities?.includes("leaderboard"));
+    return await readBoardConsent(uid, db);
   } catch (err) {
     console.warn("[gamesLeaderboard] consent lookup failed:", err?.message || err);
     return false;
+  }
+}
+
+/**
+ * The same answer, but a failed lookup THROWS. For the clean-up script, which
+ * must skip a learner it could not check rather than write over their name.
+ */
+async function readBoardConsent(uid, db) {
+  // Required LAZILY, inside the function, and that is load-bearing rather
+  // than tidy: `consentGuard.js` pulls in `firebase-functions/v2/https`
+  // for HttpsError, which does not resolve in the plain-node CI job (root
+  // dependencies only). Nothing reaches this line there — the flow test
+  // injects its own resolver — so the cost of the require is paid only by
+  // the deployed function, which has the dependency.
+  const {resolveCallerAccess} = require("../consentGuard");
+  const {access} = await resolveCallerAccess(uid, db);
+  return Boolean(access?.capabilities?.includes("leaderboard"));
+}
+
+/**
+ * Put the saved name into its public form (core.scoreRowName). Older app
+ * versions save the learner's full name, and other learners can read the row.
+ *
+ * Best effort: it never stops the points. An UPDATE, so a row deleted in the
+ * meantime is not brought back; and the trigger fires on CREATE only, so this
+ * write cannot start it again. A second delivery writes the same name.
+ */
+async function tidyRowName({scoreRef, row, profile, consented}) {
+  if (!scoreRef) return;
+  const displayName = core.scoreRowName({displayName: row?.displayName, profile, consented});
+  if (displayName === null) return;
+  try {
+    await scoreRef.update({displayName});
+  } catch (err) {
+    console.warn("[gamesLeaderboard] score name not tidied:", err?.message || err);
   }
 }
 
@@ -90,6 +117,9 @@ function weekIdForRound(playedAt) {
  * @param {object} args.row              the `scores` document just created
  * @param {string} [args.scoreId]        the row's document id. Given by the
  *   trigger, whose events can arrive more than once: each id counts once.
+ * @param {object} [args.scoreRef]       the row's own reference. Given by the
+ *   trigger so the saved name can be put into its public form; Spelling Bee
+ *   pays points with no row behind them and leaves it out.
  * @param {Function} args.resolveConsent `(uid, db) => Promise<boolean>`
  * @param {object} args.increment        a field transform factory for points
  * @param {*} args.serverTimestamp
@@ -99,6 +129,7 @@ async function handleScoreCreated({
   db,
   row,
   scoreId = "",
+  scoreRef = null,
   resolveConsent = mayRank,
   increment = FieldValue.increment,
   serverTimestamp = FieldValue.serverTimestamp,
@@ -120,6 +151,10 @@ async function handleScoreCreated({
       console.warn("[gamesLeaderboard] profile read failed:", err?.message || err);
     }
   }
+
+  // Before the verdict: a round that never reaches the board still leaves a
+  // row other learners can read.
+  await tidyRowName({scoreRef, row, profile, consented});
 
   // The grade is the LEARNER's, read from their profile — not `row.grade`,
   // which is the grade of the GAME they played and is client-written. See
@@ -231,4 +266,4 @@ async function handleScoreCreated({
   return {written: true, path, weekId, grade: verdict.grade, points: counted, displayName};
 }
 
-module.exports = {COLLECTION, handleScoreCreated, mayRank, weekIdForRound};
+module.exports = {COLLECTION, handleScoreCreated, mayRank, readBoardConsent, weekIdForRound};

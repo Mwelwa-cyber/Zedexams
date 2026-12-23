@@ -642,7 +642,7 @@ function SubjectListShell({ grade, children }) {
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Home" onClick={goUp} />
         <div>
-          <div className="lhx-back-title">Study notes</div>
+          <h1 className="lhx-back-title">Study notes</h1>
           <div className="lhx-back-sub">Quick revision{grade ? ` · Grade ${grade}` : ''}</div>
         </div>
       </div>

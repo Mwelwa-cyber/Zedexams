@@ -18,16 +18,17 @@
  * NO tick and are not counted in "N of 3 done" or the minutes: a slot is a
  * time the learner planned, and nothing records whether they studied in it.
  * On a phone the closed card shows only the slot that is on now or next.
+ * Each slot opens its own topic, or its subject when that topic has no page.
  *
  * STUDY TOOLS are doors to screens that exist today. The mockup's My
  * timetable and Focus room are their own builds and join this grid when they
  * ship; until then the tools are Study a topic (Notes), Take a quiz, the
  * Study Plan and the exam timetable.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { capture } from '../../../utils/analytics'
-import { formatTime } from '../../studyTimetable'
+import { formatTime, loadSlotTopics, slotPath } from '../../studyTimetable'
 import { SectionSkeleton } from '../components/LearnerPrimitives'
 
 const ArrowIcon = () => (
@@ -64,8 +65,19 @@ function PlanRow({ row, isNext, onStart }) {
   )
 }
 
-function TimetableSlots({ slots, subjectLabel }) {
-  if (!Array.isArray(slots) || slots.length === 0) return null
+function TimetableSlots({ slots, subjectLabel, grade }) {
+  const hasSlots = Array.isArray(slots) && slots.length > 0
+  // Which topics have a page. Read only when there is a slot to link; until
+  // then, and if it cannot be read, a slot opens its subject.
+  const [topicSubjects, setTopicSubjects] = useState([])
+  useEffect(() => {
+    if (!hasSlots || !grade) return undefined
+    let live = true
+    loadSlotTopics(grade).then((t) => { if (live) setTopicSubjects(t) }).catch(() => {})
+    return () => { live = false }
+  }, [hasSlots, grade])
+
+  if (!hasSlots) return null
   return (
     <div className="zs-plan-tt">
       <h3 className="zs-plan-tt-title">From your timetable</h3>
@@ -75,12 +87,18 @@ function TimetableSlots({ slots, subjectLabel }) {
           const time = `${formatTime(slot.start)} to ${formatTime(slot.end)}`
           const marker = slot.when === 'now' ? 'Now' : slot.when === 'next' ? 'Next' : null
           return (
-            <li key={`${slot.id}-${slot.start}`} className={`zs-plan-tt-row is-${slot.when}`}>
-              <span className="zs-plan-tt-time">{time}</span>
-              <span className="zs-plan-tt-subject">
-                {label}{slot.topic ? <span className="zs-plan-tt-topic"> · {slot.topic}</span> : null}
-              </span>
-              {marker && <span className="zs-plan-tt-when">{marker}</span>}
+            <li key={`${slot.id}-${slot.start}`} className={`zs-plan-tt-item is-${slot.when}`}>
+              <Link
+                className={`zs-plan-tt-row is-${slot.when}`}
+                to={slotPath(slot, { topicSubjects, subjectLabel: label })}
+              >
+                <span className="zs-plan-tt-time">{time}</span>
+                <span className="zs-plan-tt-subject">
+                  {label}{slot.topic ? <span className="zs-plan-tt-topic"> · {slot.topic}</span> : null}
+                </span>
+                {marker && <span className="zs-plan-tt-when">{marker}</span>}
+                <span className="zs-plan-tt-chev" aria-hidden="true">›</span>
+              </Link>
             </li>
           )
         })}
@@ -90,7 +108,7 @@ function TimetableSlots({ slots, subjectLabel }) {
   )
 }
 
-export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null, loading = false }) {
+export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null, grade = null, loading = false }) {
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
   const list = Array.isArray(rows) ? rows : []
@@ -106,7 +124,7 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
           <h2 id="zs-plan-title" className="zs-card-title">Today’s plan</h2>
         </div>
         <div style={{ marginTop: 10 }}><SectionSkeleton lines={2} height={34} /></div>
-        <TimetableSlots slots={slots} subjectLabel={subjectLabel} />
+        <TimetableSlots slots={slots} subjectLabel={subjectLabel} grade={grade} />
       </section>
     )
   }
@@ -143,7 +161,7 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
         ))}
       </ul>
       {allDone && <p className="zs-plan-alldone">All {list.length} done today. Well done!</p>}
-      <TimetableSlots slots={slots} subjectLabel={subjectLabel} />
+      <TimetableSlots slots={slots} subjectLabel={subjectLabel} grade={grade} />
     </section>
   )
 }

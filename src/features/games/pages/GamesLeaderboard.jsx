@@ -184,7 +184,9 @@ export default function GamesLeaderboard() {
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Games" onClick={goUp} />
-        <div className="lhx-back-title">Leaderboard</div>
+        {/* The page's one h1, so it is there while loading, signed out and on an
+            error too. The card below repeats the word as plain text. */}
+        <h1 className="lhx-back-title">Leaderboard</h1>
       </div>
 
       {state === BOARD_STATE.SIGNED_OUT && <SignedOutPanel />}
@@ -271,7 +273,7 @@ function Hero({ grade, stats }) {
       <div className="lhx-lb-hero-top">
         <span aria-hidden="true" style={{ fontSize: 22 }}>🏆</span>
         <div style={{ minWidth: 0 }}>
-          <h1 className="lhx-lb-hero-title">Leaderboard</h1>
+          <p className="lhx-lb-hero-title">Leaderboard</p>
           <p className="lhx-lb-hero-sub">Grade {grade} · This week</p>
         </div>
       </div>

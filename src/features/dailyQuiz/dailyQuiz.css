@@ -62,7 +62,7 @@
   color: var(--lhx-indigo-text, #5158d0);
   border-radius: 8px;
   padding: 4px 9px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: .02em;
 }
@@ -173,7 +173,7 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
 }
 .dq-hero.is-done { background: linear-gradient(150deg, #1faa6c, #17925c); }
 .dq-hero-kicker {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -237,7 +237,7 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
 .dq-answer { display: inline; font-weight: 800; }
 .dq-answer p { display: inline; margin: 0; }
 .dq-kicker {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -275,7 +275,7 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
   text-align: center;
 }
 .dq-stat-v { font-size: 20px; font-weight: 900; }
-.dq-stat-l { font-size: 10.5px; color: var(--lhx-muted, #5f6592); font-weight: 800; margin-top: 2px; }
+.dq-stat-l { font-size: 11px; color: var(--lhx-muted, #5f6592); font-weight: 800; margin-top: 2px; }
 
 /* Respect a learner who has asked for less motion. */
 @media (prefers-reduced-motion: reduce) {

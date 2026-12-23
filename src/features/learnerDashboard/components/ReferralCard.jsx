@@ -21,6 +21,7 @@ import {
   buildReferralShareUrl,
   buildReferralWhatsAppUrl,
 } from '../../../utils/referrals'
+import { isLearnerRole } from '../../../utils/permissions'
 
 function WhatsAppIcon({ size = 16 }) {
   return (
@@ -45,7 +46,9 @@ export default function ReferralCard() {
   if (!code) return null
 
   const shareUrl = buildReferralShareUrl(code)
-  const whatsappUrl = buildReferralWhatsAppUrl(code, userProfile.displayName)
+  // A learner's paid plan is Premium; a teacher's is Pro.
+  const planName = isLearnerRole(userProfile) ? 'Premium' : 'Pro'
+  const whatsappUrl = buildReferralWhatsAppUrl(code, userProfile.displayName, planName)
 
   async function handleCopy() {
     try {
@@ -71,7 +74,7 @@ export default function ReferralCard() {
             Invite friends · earn free months
           </p>
           <p className="theme-text-muted text-xs mt-1 max-w-md">
-            Share your code. When a friend signs up and goes Pro, you both get a free month.
+            Share your code. When a friend signs up and goes {planName}, you both get a free month.
             Word-of-mouth in WhatsApp groups is how most ZedExams accounts find us.
           </p>
         </div>
@@ -137,7 +140,7 @@ export default function ReferralCard() {
       </div>
 
       <p className="mt-3 text-[11px] theme-text-muted leading-relaxed">
-        Free-month credit is awarded once your friend completes their first Pro purchase.
+        Free-month credit is awarded once your friend completes their first {planName} purchase.
         Self-referrals don't qualify.
       </p>
     </div>

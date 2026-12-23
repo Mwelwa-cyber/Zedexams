@@ -184,13 +184,14 @@ export function buildReferralShareUrl(code, { baseUrl = 'https://zedexams.com' }
 }
 
 /**
- * Build the WhatsApp deep-link with a pre-filled message.
+ * Build the WhatsApp deep-link with a pre-filled message. `planName` is what
+ * the sender's own plan is called: "Premium" for a learner, "Pro" for a teacher.
  */
-export function buildReferralWhatsAppUrl(code, displayName) {
+export function buildReferralWhatsAppUrl(code, displayName, planName = 'Pro') {
   const url = buildReferralShareUrl(code)
   if (!url) return null
   const greeting = displayName ? `${displayName} on ZedExams` : 'me on ZedExams'
-  const message = `Join ${greeting} — Zambian CBC quizzes, lessons, and ECZ past papers. Sign up with my code. When you go Pro, we both get a free month: ${url}`
+  const message = `Join ${greeting} — Zambian CBC quizzes, lessons, and ECZ past papers. Sign up with my code. When you go ${planName}, we both get a free month: ${url}`
   return `https://wa.me/?text=${encodeURIComponent(message)}`
 }
 

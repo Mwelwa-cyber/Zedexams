@@ -176,12 +176,14 @@ export default function PlayGame() {
         />
         <div className="lhx-page">
           {/* While a round is on the screen its own top bar has the way out
-              and the game's name, so this row steps aside. */}
+              and the game's name, so this row steps aside. The page keeps a
+              heading for a screen reader. */}
+          {quizPlaying && <h1 className="lhx-sr-only">{game.title}</h1>}
           {!quizPlaying && (
             <div className="lhx-back-row">
               <BackToGamesPill />
               <div>
-                <div className="lhx-back-title">⚡ {game.title}</div>
+                <h1 className="lhx-back-title">⚡ {game.title}</h1>
                 <div className="lhx-back-sub">
                   {[subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')}
                 </div>
@@ -234,7 +236,7 @@ function PlayPage({ title, sub, children }) {
         <div className="lhx-back-row">
           <BackToGamesPill />
           <div>
-            <div className="lhx-back-title">{title}</div>
+            <h1 className="lhx-back-title">{title}</h1>
             {sub && <div className="lhx-back-sub">{sub}</div>}
           </div>
         </div>
@@ -278,7 +280,7 @@ function GameHeader({ game, subjectMeta, gradeMeta }) {
           )}
         </div>
         <p className="lhx-gp-with">With {mascot.name}</p>
-        <h1 className="lhx-gp-title">{game.title}</h1>
+        <h2 className="lhx-gp-title">{game.title}</h2>
         {game.description && <p className="lhx-gp-desc">{game.description}</p>}
       </div>
     </header>

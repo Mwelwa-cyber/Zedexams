@@ -23,6 +23,10 @@
  * its own entry document, so the number corrects itself in place rather
  * than needing a refresh.
  *
+ * The same trigger puts the row's saved name into its public form
+ * ("Chanda M."), because app versions from before 2026-12 save the full name
+ * and other learners can read the row.
+ *
  * ── Region ───────────────────────────────────────────────────────────────
  *
  * africa-south1, like every other Firestore trigger in this repo — the
@@ -53,7 +57,12 @@ function createGameScoreOnCreate() {
       async (event) => {
         const snap = event.data;
         if (!snap) return;
-        await handleScoreCreated({db: getFirestore(), row: snap.data() || {}, scoreId: event.params?.scoreId});
+        await handleScoreCreated({
+          db: getFirestore(),
+          row: snap.data() || {},
+          scoreId: event.params?.scoreId,
+          scoreRef: snap.ref,
+        });
       },
   );
 }

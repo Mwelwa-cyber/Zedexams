@@ -138,6 +138,37 @@ function publicLearnerName(raw) {
   return initial ? `${first} ${initial}.` : first;
 }
 
+/** The name for a learner who has asked not to be shown, or may not be. */
+const NEUTRAL_NAME = "Learner";
+
+/**
+ * The name a `scores` row should carry, or null when it is already right.
+ *
+ * Other signed-in learners can read a score row, and app versions from before
+ * 2026-12 save the learner's full name on it. The trigger puts the name into
+ * the public form ("Chanda M."), and `scripts/clean-score-names.mjs` does the
+ * same for the rows saved earlier.
+ *
+ * Built from the ROW's own name, so it can only ever take detail away. A
+ * learner who is hidden from leaderboards, whose guardian has not approved
+ * them, or whose account cannot be read gives no name at all, which is how
+ * the app decides it too (src/features/games/lib/publicScoreName.js).
+ *
+ * @param {object} args
+ * @param {*} args.displayName      the name saved on the row
+ * @param {object|null} args.profile the `users/{uid}` document
+ * @param {boolean} args.consented  as in resolveBoardEligibility
+ * @return {string|null}
+ */
+function scoreRowName({displayName, profile, consented}) {
+  // No name on the row, nothing to take away.
+  if (displayName === undefined || displayName === null || displayName === "") return null;
+  const hidden = !consented || !profile ||
+    profile.learnerSettings?.privacy?.profileVisibility === "private";
+  const name = hidden ? NEUTRAL_NAME : publicLearnerName(displayName);
+  return name === displayName ? null : name;
+}
+
 /**
  * May this round reach the public board?
  *
@@ -250,6 +281,7 @@ module.exports = {
   stripIdentifiers,
   looksLikeIdentifier,
   publicLearnerName,
+  scoreRowName,
   resolveBoardEligibility,
   roundPoints,
 };

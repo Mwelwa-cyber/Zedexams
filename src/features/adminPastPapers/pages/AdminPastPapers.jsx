@@ -519,7 +519,7 @@ export default function AdminPastPapers() {
                     )}
                   </div>
                   <p className="theme-text-muted text-[11px] mt-1">
-                    {p.views || 0} views · {p.downloads || 0} downloads · updated {formatDate(p.updatedAt)}
+                    Updated {formatDate(p.updatedAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">

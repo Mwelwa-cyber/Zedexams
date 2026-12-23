@@ -168,6 +168,15 @@ describe('MyProgressPage', () => {
     expect(screen.getByText('SUBJECT /subjects/science?term=1')).toBeInTheDocument()
   })
 
+  it('names no term when a subject’s notes are in another one, so its page can open that', () => {
+    const data = withProgress({ activeTerm: { term: 3, source: 'holiday' }, subjectsTerm: 1 })
+    data.subjects[0] = { ...data.subjects[0], state: 'notes-elsewhere', notesElsewhereTerms: [2] }
+    mockDash.data = data
+    mount(<MyProgressPage />, '/progress')
+    fireEvent.click(screen.getByRole('button', { name: /Integrated Science/ }))
+    expect(screen.getByText('SUBJECT /subjects/science')).toBeInTheDocument()
+  })
+
   it('never claims minutes, because the app records no time', () => {
     mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')

@@ -32,6 +32,16 @@ ok("a new learner is eligible", resolveLearnerTrialEligibility({role: "learner"}
 ok("the legacy 'student' role is eligible", resolveLearnerTrialEligibility({role: "student"}).eligible === true);
 ok("a teacher is not", resolveLearnerTrialEligibility({role: "teacher"}).reason === "not-a-learner");
 ok("no profile is not", resolveLearnerTrialEligibility(null).reason === "no-profile");
+for (const grade of ["4", "5", "6", 5]) {
+  ok(`a learner in Grade ${JSON.stringify(grade)}, not open yet, is not`,
+      resolveLearnerTrialEligibility({role: "learner", grade}).reason === "grade-not-open");
+}
+ok("Grade 7 is eligible, stored as text or a number",
+    resolveLearnerTrialEligibility({role: "learner", grade: "7"}).eligible === true &&
+    resolveLearnerTrialEligibility({role: "learner", grade: 7}).eligible === true);
+ok("a profile with no grade yet is eligible",
+    resolveLearnerTrialEligibility({role: "learner", grade: ""}).eligible === true &&
+    resolveLearnerTrialEligibility({role: "learner", grade: null}).eligible === true);
 ok("a learner who already started a trial is not",
     resolveLearnerTrialEligibility({role: "learner", learnerTrialStartedAt: ts(NOW.getTime() - 5 * DAY_MS)}).reason === "trial-already-used");
 ok("a learner who has paid before is not",
@@ -45,6 +55,15 @@ ok("a free subscriptionPlan does not count as paid",
   const r = resolveLearnerTrialActivation({role: "learner"}, NOW);
   ok("activation grants a trial ending one day after the tap",
       r.outcome === "granted" && r.learnerTrialEndsAtMs === NOW.getTime() + DAY_MS);
+}
+{
+  const r = resolveLearnerTrialActivation({role: "learner", grade: "5"}, NOW);
+  ok("activation is refused for a grade not open yet", r.outcome === "ineligible" && r.reason === "grade-not-open");
+}
+{
+  const live = {role: "learner", grade: "5", learnerTrialStartedAt: ts(NOW.getTime() - 3600000), learnerTrialEndsAt: ts(NOW.getTime() + 3600000)};
+  ok("a trial already running keeps running, whatever the grade",
+      resolveLearnerTrialActivation(live, NOW).outcome === "already-active");
 }
 {
   const live = {role: "learner", learnerTrialStartedAt: ts(NOW.getTime() - 3600000), learnerTrialEndsAt: ts(NOW.getTime() + 3600000)};

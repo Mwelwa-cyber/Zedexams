@@ -85,6 +85,11 @@ describe('StudyTopicPage', () => {
     expect(await screen.findByRole('link', { name: /Decimals/ })).not.toHaveTextContent('Not tried yet')
     loading.unmount()
     mockDash = { loading: false, error: new Error('offline'), data: null }
+    const failed = mount('/study-topic')
+    expect(await screen.findByRole('link', { name: /Decimals/ })).toHaveTextContent('—')
+    failed.unmount()
+    // The page loaded, only the learner's results did not.
+    mockDash = { loading: false, error: null, data: { progress: { topicScores: [], scoresFailed: true } } }
     mount('/study-topic')
     expect(await screen.findByRole('link', { name: /Decimals/ })).toHaveTextContent('—')
   })

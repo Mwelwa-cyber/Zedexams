@@ -31,7 +31,7 @@ const LEARNER_TOURS = [
   {
     id: 'quizzes',
     title: 'Quizzes tour',
-    description: 'How filters and daily attempts work.',
+    description: 'What is on the All quizzes page.',
     storageKey: 'zedexams:quizzes-onboarded',
     path: '/quizzes/all',
     icon: '✏️',
@@ -39,7 +39,7 @@ const LEARNER_TOURS = [
   {
     id: 'games',
     title: 'Games tour',
-    description: 'Daily challenge, badges, and the global leaderboard.',
+    description: 'Today’s challenge and this week’s leaderboard.',
     storageKey: 'zedexams:games-onboarded',
     path: '/games',
     icon: '🎮',

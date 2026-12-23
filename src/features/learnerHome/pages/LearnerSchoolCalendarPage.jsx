@@ -166,7 +166,7 @@ export default function LearnerSchoolCalendarPage() {
       <div className="lhx-back-row">
         <LearnerBackButton label="Back" onClick={goBack} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="lhx-back-title">School Calendar</div>
+          <h1 className="lhx-back-title">School Calendar</h1>
           <div className="lhx-back-sub">Zambia Ministry of Education</div>
         </div>
         <LearnerIcon name="timetable" size={22} />

@@ -74,7 +74,9 @@ export const ACTION_LABELS = Object.freeze({
   [ACTIONS.CHOOSE_FILE]: 'Choose Another File',
   [ACTIONS.EDIT_REQUEST]: 'Edit Request',
   [ACTIONS.CHOOSE_PAYMENT]: 'Choose Another Payment Method',
-  [ACTIONS.UPGRADE]: 'Upgrade to Pro',
+  // No plan name: this module cannot know the reader's role, and a learner's
+  // plan is Premium while a teacher's is Pro.
+  [ACTIONS.UPGRADE]: 'See plans',
 })
 
 export const SEVERITY = Object.freeze({
@@ -279,7 +281,7 @@ export const TEMPLATES = Object.freeze({
     icon: '⭐',
     title: 'Subscription Expired',
     message:
-      'Your subscription has ended. Renew to continue enjoying Pro features.',
+      'Your subscription has ended. Renew it to get everything back.',
     actions: [ACTIONS.UPGRADE],
   },
 

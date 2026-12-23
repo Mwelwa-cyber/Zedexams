@@ -8,7 +8,7 @@
  * (Games present, Profile absent).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within, fireEvent } from '@testing-library/react'
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -56,13 +56,21 @@ vi.mock('../../../contexts/ThemeContext', () => ({
 // Today's slots from My timetable come through the studyTimetable front
 // door. The read is stubbed; the "today's slots" rule is the real one.
 const mockTimetable = { value: { slots: [], busy: [] } }
+const mockSlotTopics = { value: [] }
 vi.mock('../../studyTimetable', async () => {
   const core = await vi.importActual('../../studyTimetable/lib/studyTimetableCore.js')
+  // Where a slot goes is the real rule too; only the list of topics is stubbed.
+  const { studyTopicLink } = await vi.importActual('../../../shared/utils/notesTopics.js')
   return {
     slotsForToday: core.slotsForToday,
     formatTime: core.formatTime,
     TIMETABLE_CHANGE_EVENT: 'zs:timetable-change',
     loadStudyTimetable: vi.fn(async () => mockTimetable.value),
+    loadSlotTopics: vi.fn(async () => mockSlotTopics.value),
+    slotPath: (slot, { topicSubjects = [], subjectLabel = '' } = {}) => (
+      studyTopicLink(topicSubjects, { subjects: [slot.subject, subjectLabel], topic: slot.topic })
+      || `/subjects/${encodeURIComponent(slot.subject)}`
+    ),
   }
 })
 
@@ -259,6 +267,7 @@ describe('LearnerHomePage', () => {
       ],
       busy: [],
     }
+    mockSlotTopics.value = [{ slug: 'mathematics', subject: 'Mathematics', topics: [{ key: 'fractions', label: 'Fractions' }] }]
     mockDashboard.data = { ...baseData, studyToday: { note: true, quiz: false, paper: false } }
     try {
       renderHome()
@@ -269,6 +278,9 @@ describe('LearnerHomePage', () => {
       expect(rows[0].textContent).toContain('Mathematics')
       expect(within(rows[0]).getByText('Now')).toBeInTheDocument()
       expect(within(rows[1]).getByText('Next')).toBeInTheDocument()
+      // A slot opens its topic; one with no topic opens its subject.
+      await waitFor(() => expect(rows[0]).toHaveAttribute('href', '/study-topic?subject=mathematics&topic=fractions'))
+      expect(rows[1]).toHaveAttribute('href', '/subjects/english')
       // No tick on a slot, and the plan's count and minutes are unchanged.
       expect(block.querySelector('.zs-plan-tick')).toBeNull()
       const plan = block.closest('section')

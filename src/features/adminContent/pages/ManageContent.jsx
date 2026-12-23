@@ -315,7 +315,6 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
     const ms = splitAssetsByRole(item.assets).markScheme.length > 0 || item.markSchemePath
     editTo = id ? `/admin/papers/${id}/edit` : '/admin/content'
     preview = id ? { href: `/papers/${id}`, label: 'Preview' } : null
-    meta = `${item.views || 0} views · ${item.downloads || 0} dl`
     badges = (
       <>
         {item.year && <Pill color="bg-blue-100 text-blue-700">{item.year}</Pill>}

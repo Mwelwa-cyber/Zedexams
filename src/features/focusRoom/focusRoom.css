@@ -65,6 +65,13 @@
 }
 .lhx .zs-focus-modes button[aria-pressed='true'] { background: var(--lhx-card); color: var(--lhx-ink); box-shadow: var(--lhx-shadow-sm); }
 
+/* These three are drawn smaller than a thumb. The invisible part over each
+   makes the area that answers a tap at least 44px high. */
+.lhx .zs-focus :is(.zs-focus-change, .zs-focus-modes button, .zs-focus-switch) { position: relative; }
+.lhx .zs-focus :is(.zs-focus-change, .zs-focus-modes button, .zs-focus-switch)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(44px, 100%); transform: translateY(-50%);
+}
+
 .lhx .zs-focus-ring { position: relative; width: min(240px, 70vw); aspect-ratio: 1; }
 .lhx .zs-focus-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .lhx .zs-focus-ring circle { fill: none; stroke-width: 14; }

@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 // learner's first paint for the sake of one 12-line counter. See
 // ./firestore/attemptLimiter.js. Do not route this back through useFirestore.
 import { checkAndConsumeAttempt } from './firestore/attemptLimiter'
+import { isLearnerRole } from '../utils/permissions'
 import { getActivePlan, getPlanTier, ACCESS_LEVELS } from '../engines/payment-engine/subscriptionConfig'
 
 export function useSubscription() {
@@ -13,10 +14,12 @@ export function useSubscription() {
 
   const plan = getActivePlan(userProfile)
 
-  // Plain tier name for display on the profile: 'Free' | 'Pro' | 'Max'.
-  // Premium learner plans map to 'Max' (see getPlanTier).
+  // Plain tier name for display. A learner's paid plan is always "Premium";
+  // Pro and Max are teacher plan names. (planTier itself still reads 'max' for
+  // a learner plan, see getPlanTier.)
   const planTier = getPlanTier(userProfile)
-  const tierLabel = planTier === 'pro' ? 'Pro' : planTier === 'max' ? 'Max' : 'Free'
+  const paidLabel = isLearnerRole(userProfile) ? 'Premium' : planTier === 'pro' ? 'Pro' : 'Max'
+  const tierLabel = planTier === 'free' ? 'Free' : paidLabel
 
   // Access level: admins, paid teachers, and premium learners get full content.
   const canAccessFullContent = isAdmin || isPaidTeacher || isPremium

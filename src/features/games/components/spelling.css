@@ -322,7 +322,7 @@
   flex: 1; padding: 11px 6px; border-radius: 13px; text-align: center; background: var(--lhx-bg);
 }
 .lhx .lhx-sp-sheet-stats b { display: block; font-size: 18px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .lhx-sp-sheet-stats span { display: block; font-size: 10.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .lhx-sp-sheet-stats span { display: block; font-size: 11px; font-weight: 700; color: var(--lhx-muted); }
 
 .lhx .lhx-sp-sheet-tricky {
   margin: 0 16px 14px; padding: 12px; border-radius: 14px;
@@ -574,7 +574,7 @@
 .lhx .lhx-sp-chunk-n {
   position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
   padding: 0 5px; border-radius: 99px; background: var(--lhx-card);
-  font-size: 10px; font-weight: 800; letter-spacing: 0; color: var(--lhx-muted);
+  font-size: 11px; font-weight: 800; letter-spacing: 0; color: var(--lhx-muted);
 }
 /* The trap is marked by colour AND an underline — colour alone would be the
    whole signal for a learner who cannot see the difference. */

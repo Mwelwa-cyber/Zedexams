@@ -209,7 +209,7 @@ function buildPlanEndingEmail({
   const when = step === STEP.D0 ?
     (ended ? "ended today" : "ends today") :
     step === STEP.D1 ? "ends tomorrow" : `ends in ${daysLeft} days`;
-  const planWord = kind === "teacher" ? (teacherTier === "max" ? "Max" : "Pro") : "Pro";
+  const planWord = kind === "teacher" ? (teacherTier === "max" ? "Max" : "Pro") : "Premium";
 
   const child = firstName(childName);
   const subject = guardianRouted ?

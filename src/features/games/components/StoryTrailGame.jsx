@@ -163,7 +163,7 @@ function ReadScreen({ stage, replay, onBack, onStart }) {
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to the trail" onClick={onBack} />
         <div>
-          <div className="lhx-back-title">📚 Stage {stage.number}{stage.title ? `: ${stage.title}` : ''}</div>
+          <h1 className="lhx-back-title">📚 Stage {stage.number}{stage.title ? `: ${stage.title}` : ''}</h1>
           <div className="lhx-back-sub">Read it first, then answer 5 questions</div>
         </div>
       </div>

@@ -60,6 +60,7 @@ const ZED_RESULT_ART = {
 function VsScreen({ grade, firstName, count }) {
   return (
     <div className="lhx-vs-wrap">
+      <h1 className="lhx-vs-title">Race Zed!</h1>
       <div className="lhx-vs-kicker">CHALLENGE MODE{grade ? ` · GRADE ${grade}` : ''}</div>
       <div className="lhx-vs-avatars">
         <div>
@@ -356,6 +357,7 @@ export default function DuelRace() {
         <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
         <div className="lhx-page">
           <div className="lhx-vs-wrap">
+            <h1 className="lhx-vs-title">Race Zed!</h1>
             <div className="lhx-vs-sub">
               Challenges are switched off for this account. A parent or guardian
               can turn them back on in the Guardian Zone.
@@ -372,15 +374,18 @@ export default function DuelRace() {
     <div className="lhx lhx-bare">
       <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
       <div className="lhx-page">
-        {screen === 'loading' && <div className="lhx-vs-wrap"><div className="lhx-vs-sub">Getting the race ready…</div></div>}
+        {screen === 'loading' && <div className="lhx-vs-wrap"><h1 className="lhx-vs-title">Race Zed!</h1><div className="lhx-vs-sub">Getting the race ready…</div></div>}
         {screen === 'empty' && (
           <div className="lhx-vs-wrap">
+            <h1 className="lhx-vs-title">Race Zed!</h1>
             <div className="lhx-vs-sub">No race can start right now — check back soon!</div>
             <div style={{ height: 18 }} />
             <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
           </div>
         )}
         {screen === 'vs' && <VsScreen grade={source?.game?.grade || grade} firstName={firstName} count={count} />}
+        {/* The race and its result have no room for a title on screen. */}
+        {(screen === 'race' || screen === 'result') && <h1 className="lhx-sr-only">Race Zed!</h1>}
         {screen === 'race' && (
           <RaceScreen
             source={source}

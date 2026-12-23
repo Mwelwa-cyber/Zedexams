@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { SamplePage } from '../components/doors/DoorPages'
 import FrontDoors from '../components/doors/FrontDoors'
@@ -26,8 +27,11 @@ export default function ZedphonicsOpenPage() {
   const setDoor = (id) => setParams(id ? { door: id } : {}, { replace: !id })
   useBackHandler(door !== null, () => setDoor(null))
   return (
-    <Stage label="Zedphonics">
-      <Doors exits={openExits({ isAdmin, isTeacher })} door={door} onDoor={setDoor} />
-    </Stage>
+    <>
+      <SeoHelmet title="Zedphonics" path="/zedphonics" />
+      <Stage label="Zedphonics">
+        <Doors exits={openExits({ isAdmin, isTeacher })} door={door} onDoor={setDoor} />
+      </Stage>
+    </>
   )
 }

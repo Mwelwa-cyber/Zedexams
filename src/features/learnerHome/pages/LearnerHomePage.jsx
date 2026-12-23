@@ -21,6 +21,7 @@
  * empty/loading states.
  */
 import { useEffect, useMemo } from 'react'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerHeader from '../components/LearnerHeader'
 import { ErrorState } from '../components/LearnerPrimitives'
 import SavedCopyNote from '../../../shared/components/SavedCopyNote'
@@ -98,6 +99,7 @@ export default function LearnerHomePage() {
 
   return (
     <div className="zs-home">
+      <SeoHelmet title="Home" path="/dashboard" noIndex />
       <LearnerHeader>
         <ZStudyGreeting
           activeTerm={activeTerm}
@@ -130,7 +132,7 @@ export default function LearnerHomePage() {
             loading={loading}
           />
           <div className="zs-row">
-            <TodayPlanCard rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} loading={loading} />
+            <TodayPlanCard rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} grade={grade} loading={loading} />
             <StudyTools />
           </div>
           {/* Fetches its own state from the one daily-quiz read path — it is

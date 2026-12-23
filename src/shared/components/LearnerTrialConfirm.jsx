@@ -12,27 +12,21 @@ function formatTrialTime(ms) {
   return `${day} at ${time}`
 }
 
-// What the trial opens, in the gates' own words (services/entitlements/gates.js).
-const TRIAL_GIVES = [
-  'Every past paper for your grade',
-  'Exam mode on the clock',
-  'Full marking: see what you got wrong',
-  'Notes for all three terms',
-  'Save papers to read without data',
-  'Challenge a friend',
-]
-
 /**
  * The tap-to-start step of the learner free trial: what the trial opens,
  * when it starts and ends, and the one button that starts it. Shared by the
  * learner shell's trial card and the unlock sheet, so the words a learner
  * agrees to are the same wherever they start it.
  *
+ * `gives` is what the trial opens. The callers pass LEARNER_BENEFITS, the one
+ * list of what Premium adds; shared/ may not import it, and a copy here would
+ * drift, so with no list the box is simply not drawn.
+ *
  * Nothing starts until "Start my free trial" is pressed, which calls `onStart`
  * (the caller passes activateLearnerTrial from services/entitlements). The
  * server decides eligibility and the end time; the end shown is a preview.
  */
-export default function LearnerTrialConfirm({ days = 1, onStart, onStarted, onCancel, onError }) {
+export default function LearnerTrialConfirm({ days = 1, gives = [], onStart, onStarted, onCancel, onError }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [now] = useState(() => Date.now())
@@ -62,19 +56,21 @@ export default function LearnerTrialConfirm({ days = 1, onStart, onStarted, onCa
         <h2 className="text-lg font-black leading-tight theme-text">Start your {length} free trial?</h2>
       </div>
 
-      <div className="rounded-2xl border theme-border theme-card p-3.5">
-        <p className="text-[11px] font-black uppercase tracking-widest text-[#B14F1E] dark:text-[#F0915A]">
-          For {days === 1 ? '1 day' : `${days} days`} you get
-        </p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {TRIAL_GIVES.map((line) => (
-            <li key={line} className="flex items-start gap-2 text-sm font-semibold theme-text">
-              <Icon as={Check} size="sm" strokeWidth={2.4} className="mt-0.5 flex-shrink-0 text-emerald-600 dark:text-emerald-300" />
-              {line}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {gives.length > 0 && (
+        <div className="rounded-2xl border theme-border theme-card p-3.5">
+          <p className="text-[11px] font-black uppercase tracking-widest text-[#B14F1E] dark:text-[#F0915A]">
+            For {days === 1 ? '1 day' : `${days} days`} you get
+          </p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {gives.map((line) => (
+              <li key={line} className="flex items-start gap-2 text-sm font-semibold theme-text">
+                <Icon as={Check} size="sm" strokeWidth={2.4} className="mt-0.5 flex-shrink-0 text-emerald-600 dark:text-emerald-300" />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] p-3.5 dark:border-[#5A3A26] dark:bg-[#2A1E16]">
         <Icon as={Clock} size="sm" className="mt-0.5 flex-shrink-0 text-[#B14F1E] dark:text-[#F0915A]" />

@@ -180,6 +180,34 @@ test("an exam the learner never handed in is MARKED on what it holds, and stays 
   assert.equal("score" in practice, false);
 });
 
+test("a marked exam carries its topic marks and its paper's details", () => {
+  const fields = core.examResultFields({
+    paper: {title: "2019 Science", subject: "Science", grade: "7", source: "ecz"},
+    topicUpdates: [
+      {topicId: "t1", topic: "Plants", seen: 4, wrong: 1},
+      {topicId: "t2", topic: "Plants", seen: 1, wrong: 1},
+      {topicId: "t3", topic: "2.1 Air", seen: 2, wrong: 0},
+      {topicId: "__x__", topic: "__x__", seen: 2, wrong: 0},
+    ],
+  });
+  assert.deepEqual(fields, {
+    topicScores: {"Plants": {correct: 3, total: 5}, "2.1 Air": {correct: 2, total: 2}},
+    subject: "Science", grade: "7", paperTitle: "2019 Science", paperSource: "ecz", paperIsOfficial: true,
+  });
+  assert.equal(core.examResultFields({paper: {source: "prisca"}}).paperIsOfficial, false);
+  // Firestore refuses undefined, so a bare paper must still give real values.
+  Object.values(core.examResultFields({paper: {}})).forEach((v) => assert.notEqual(v, undefined));
+});
+
+test("a run-out exam stores those details only when it is marked", () => {
+  const marked = {right: 1, total: 2, percent: 50, bySection: [], weakTopics: []};
+  const resultFields = {topicScores: {Plants: {correct: 1, total: 2}}};
+  const u = core.staleFinalizeUpdate({attempt: LIVE, action: "expire", nowMs: 200_000, marked, resultFields});
+  assert.deepEqual(u.topicScores, resultFields.topicScores);
+  [{action: "finalize_other", marked}, {action: "expire", marked: null}, {action: "expire", marked, attempt: {...LIVE, mode: "practice"}}]
+      .forEach((over) => assert.equal("topicScores" in core.staleFinalizeUpdate({attempt: LIVE, nowMs: 200_000, resultFields, ...over}), false));
+});
+
 test("the board note is said only for a hand-in that was not the first full try", () => {
   assert.equal(core.boardNoteFor({written: false, reason: "not-first-try"}), "not-first-try");
   ["not-exam", "not-submitted", "unverified-timing", "already-counted", "lookup-failed", "write-failed"].forEach((reason) => {

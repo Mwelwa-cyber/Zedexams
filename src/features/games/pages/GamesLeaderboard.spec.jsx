@@ -76,6 +76,18 @@ describe('GamesLeaderboard', () => {
     expect(screen.queryByText('Grade 7 · This week')).not.toBeInTheDocument()
   })
 
+  it('has one main heading, with a board and without one', async () => {
+    const h1s = () => screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)
+    mocks.board = { entries: [entry('a', 10, 'Chanda M.')], error: null }
+    const { unmount } = renderBoard()
+    await screen.findByText('Grade 7 · This week')
+    expect(h1s()).toEqual(['Leaderboard'])
+    unmount()
+    mocks.user = { currentUser: null, userProfile: null }
+    renderBoard()
+    expect(h1s()).toEqual(['Leaderboard'])
+  })
+
   it('shows the learner’s real rank, points and challenge days in the header', async () => {
     mocks.mine = entry('me', 96, 'Me M.')
     mocks.streak = 3

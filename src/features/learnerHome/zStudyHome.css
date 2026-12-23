@@ -154,15 +154,23 @@
 .lhx .zs-home .zs-plan-tt-title { margin: 0 0 6px; font-size: 13px; font-weight: 900; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-tt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lhx .zs-home .zs-plan-tt-row {
-  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-  padding: 6px 10px; border-radius: 12px; font-size: 14px; color: var(--lhx-ink);
+  display: flex; align-items: center; gap: 2px 10px; flex-wrap: wrap; min-height: 44px;
+  padding: 6px 10px; border-radius: 12px; font-size: 14px; color: var(--lhx-ink); text-decoration: none;
 }
+.lhx .zs-home .zs-plan-tt-row:hover .zs-plan-tt-subject { text-decoration: underline; }
+.lhx .zs-home .zs-plan-tt-row:focus-visible { outline: 3px solid var(--lhx-coral-text); outline-offset: 1px; }
+.lhx .zs-home .zs-plan-tt-chev { color: var(--lhx-muted); font-size: 17px; font-weight: 900; line-height: 1; }
 .lhx .zs-home .zs-plan-tt-row.is-now { background: var(--lhx-coral-soft); }
 .lhx .zs-home .zs-plan-tt-row.is-earlier { color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-tt-time { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lhx .zs-home .zs-plan-tt-subject { flex: 1; min-width: 0; font-weight: 700; }
 .lhx .zs-home .zs-plan-tt-topic { font-weight: 600; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-tt-when { font-size: 12.5px; font-weight: 900; color: var(--lhx-coral-text); }
+/* A phone gives the subject and topic their own line, under the time. */
+@media (max-width: 599px) {
+  .lhx .zs-home .zs-plan-tt-subject { order: 1; flex: 1 0 100%; overflow-wrap: anywhere; }
+  .lhx .zs-home .zs-plan-tt-chev { margin-left: auto; }
+}
 .lhx .zs-home .zs-plan-tt-link {
   display: inline-flex; align-items: center; min-height: 44px;
   font-size: 13.5px; font-weight: 800; color: var(--lhx-link); text-decoration: none;
@@ -183,7 +191,7 @@
 @media (max-width: 1099px) {
   .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-row:not(.is-next) { display: none; }
   .lhx .zs-home .zs-plan.is-all-done:not(.is-open) .zs-plan-list { display: none; }
-  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt-row:not(.is-now):not(.is-next) { display: none; }
+  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt-item:not(.is-now):not(.is-next) { display: none; }
 }
 
 .lhx .zs-home .zs-tools { padding: 0; background: none; box-shadow: none; }

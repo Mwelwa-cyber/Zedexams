@@ -67,6 +67,9 @@ const LEARNER_SURFACES = [
   'src/features/subscription/components/PremiumUpgradeUI.jsx',
   'src/features/subscription/components/PremiumGate.jsx',
   'src/features/subscription/pages/LearnerSubscriptionPage.jsx',
+  'src/features/learnerSettings/panels/PremiumPanel.jsx',
+  'src/features/learnerSettings/components/DashboardCards.jsx',
+  'src/shared/components/LearnerTrialConfirm.jsx',
 ]
 const NOT_FOR_LEARNERS = [
   /worked solutions?/i, /(papers|solutions?) with (full )?solutions/i, /\+ solutions/i,

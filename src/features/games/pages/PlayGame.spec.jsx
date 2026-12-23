@@ -84,7 +84,7 @@ describe('PlayGame — learner look', () => {
   it('shows the Premium lock with one way back and no doubled breadcrumb', async () => {
     const { container } = renderPage()
     expect(await screen.findByText('This game is part of Premium')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Ratio & Percentage' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Ratio & Percentage'])
     expect(screen.getByRole('button', { name: 'Upgrade to play' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back to games' })).toBeInTheDocument()
     expect(screen.queryByText('ZedExams Games')).not.toBeInTheDocument()
@@ -99,6 +99,7 @@ describe('PlayGame — learner look', () => {
     mocks.getTodaysChallenge.mockResolvedValue({ game: RATIO })
     renderPage()
     expect(await screen.findByText('PLAYING Ratio & Percentage')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ratio & Percentage')
     expect(mocks.getTodaysChallenge).toHaveBeenCalledWith({ grade: 7 })
     expect(screen.queryByText('This game is part of Premium')).toBeNull()
   })

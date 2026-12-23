@@ -52,6 +52,7 @@ import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { SUBJECT_MAP, normalizeSubject } from '../../../config/curriculum'
 import { resolveLearnerCalendar, whenPhrase } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { EmptyState, ErrorState, ProgressBar, SectionSkeleton } from '../components/LearnerPrimitives'
 import {
@@ -252,10 +253,11 @@ export default function LearnerSubjectPage() {
 
   return (
     <>
+      <SeoHelmet title={subjectLabel} path={`/subjects/${subjectId}`} noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back" onClick={goBack} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="lhx-back-title">{subjectLabel}</div>
+          <h1 className="lhx-back-title">{subjectLabel}</h1>
           <div className="lhx-back-sub">
             {[
               grade ? `Grade ${grade}` : null,
