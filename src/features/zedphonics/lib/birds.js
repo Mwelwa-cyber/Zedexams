@@ -19,7 +19,7 @@ const PARTS = {
   6: ['e:e-he o:o-go i:i-find', 'ee ea:ee ie:ee ay ai:ay ie | oa oo oi aw', 'oa ow:oa oe:oa oo ue:oo ew:oo oo:oo-short | ai ie oi aw', 'ow ou:ow oi oy:oi aw au:aw ea:ea-short | ew', 'u:u-put ew:ew-new ui:ui-fruit ou:ui-fruit ey:ey-they ea:ey-they eigh:ey-they'],
   7: ['ar or er ur:er ir:er er:er-end | oor our', 'oor our:oor oar:oor | ar er ir', 'ear:ear-learn or:or-doctor ar:or-doctor | oor our ir'],
   8: ['air igh ear dge tch', 'are:air ore eer:ear ure ear:air | igh tch dge', 'ere:ere-there eir:ere-there | igh tch dge'],
-  9: ['kn gn:kn wr mb gh gu:gh ph', 've tion le el:le-more al:le-more il:le-more | mb gh wr', 'ce:c-soft c:c-soft g:g-soft ge:g-soft ey:y-end y:y-fly y:y-end | tion ve', 'ough a:a-ball a:a-want o:o-mother or:or-worm ar:a-ball s:s-treasure | y ge le', 'a:a-baby u:u-music s:s-nose se:s-nose ze:s-nose se:se-horse ch:ch-school ch:ch-chef u:u-penguin | wr mb', 'al:al-walk augh:al-walk ough:al-walk ou:ou-young y:y-gym gh:gh-laugh wh:wh-who st:st-listen sc:st-listen', 'ture ti:ti-ci ci:ti-ci sion sion:ssion ssion | kn wr ge ph'],
+  9: ['kn gn:kn wr mb gh gu:gh ph', 've tion le el:le-more al:le-more il:le-more | mb gh wr', 'ce:c-soft c:c-soft g:g-soft ge:g-soft ey:y-end y:y-fly y:y-end | tion ve', 'ough a:a-ball a:a-want o:o-mother or:or-worm ar:a-ball s:s-treasure | y ge le', 'a:a-baby u:u-music s:s-nose se:s-nose ze:s-nose se:se-horse ch:ch-school ch:ch-chef gu:gu-penguin | wr mb', 'al:al-walk augh:al-walk ough:al-walk ou:ou-young y:y-gym gh:gh-laugh wh:wh-who st:st-listen sc:st-listen', 'ture ti:ti-ci ci:ti-ci sion sion:ssion ssion | kn wr ge ph'],
 }
 
 /** What a group wears on its button. */

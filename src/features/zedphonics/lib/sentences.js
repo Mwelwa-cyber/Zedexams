@@ -168,7 +168,7 @@ export const SENTENCES = Object.freeze({
   'se-horse': ['The horse is near the house.'],
   'ch-school': ['The school is on the hill.'],
   'ch-chef': ['The chef has a big hat.'],
-  'u-penguin': ['The penguin can swim.'],
+  'gu-penguin': ['The penguin can swim.'],
   'al-walk': ['We walk to school.', 'I caught the ball.'],
   'ou-young': ['The young boy has a kite.'],
   'y-gym': ['We play in the gym.'],
@@ -177,7 +177,7 @@ export const SENTENCES = Object.freeze({
   'st-listen': ['We listen to the music.'],
   ture: ['I can draw a picture.'],
   'ti-ci': ['This is a special day.'],
-  sion: ['The television is on.'],
+  sion: ['That is a good decision.'],
   ssion: ['The man is on a mission.'],
 })
 

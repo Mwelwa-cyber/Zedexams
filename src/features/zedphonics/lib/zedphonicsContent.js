@@ -353,7 +353,8 @@ export const STAGES = Object.freeze([
       { name: 'Group 1', sounds: ['sh', 'ch', 'ck', 'ng'] },
       { name: 'Group 2', sounds: ['th', 'th-voice', 'wh'] },
       { name: 'Group 3', sounds: ['ss', 'ff', 'll', 'zz'] },
-      { name: 'Twin letters', sounds: ['bb', 'dd', 'gg', 'mm', 'nn', 'pp', 'rr', 'tt'] },
+      { name: 'Twin letters', sounds: ['bb', 'dd', 'gg', 'mm'] },
+      { name: 'More twin letters', sounds: ['nn', 'pp', 'rr', 'tt'] },
     ],
   },
   {
@@ -423,7 +424,7 @@ export const STAGES = Object.freeze([
       { name: 'Ends of words', sounds: ['tion', 'le', 'le-more'] },
       { name: 'Vowels that change', sounds: ['ough', 'a-ball', 'a-want', 'o-mother', 'or-worm', 's-treasure'] },
       { name: 'More long vowels', sounds: ['a-baby', 'u-music'] },
-      { name: 'More ways to write a sound', sounds: ['s-nose', 'se-horse', 'ch-school', 'ch-chef', 'u-penguin'] },
+      { name: 'More ways to write a sound', sounds: ['s-nose', 'se-horse', 'ch-school', 'ch-chef', 'gu-penguin'] },
       { name: 'More vowels', sounds: ['al-walk', 'ou-young', 'y-gym'] },
       { name: 'More surprises', sounds: ['gh-laugh', 'wh-who', 'st-listen'] },
       { name: 'More ends of words', sounds: ['ture', 'ti-ci', 'sion', 'ssion'] },
@@ -862,18 +863,18 @@ const OTHERS = [
   { sound: 's-nose', slot: soundSlot('z'), spellings: 's:has se:nose ze:freeze', list: 'h-a-s n-o-se r-o-se ch-ee-se fr-ee-ze', make: 'rose' },
   { sound: 'se-horse', slot: soundSlot('s'), spellings: 'se:horse', list: 'h-or-se h-ou-se m-ou-se', make: 'house' },
   { sound: 'ch-school', slot: soundSlot('k'), spellings: 'ch:school', list: 'e-ch-o s-ch-oo-l ch-e-m-i-st', make: 'school' },
-  { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f m-a-ch-i-ne p-a-r-a-ch-u-te', make: 'chef' },
-  // Here u is no vowel: it says w, as it does after q.
-  { sound: 'u-penguin', slot: soundSlot('w'), consonant: true, spellings: 'u:penguin', list: 'p-e-n-g-u-i-n l-a-n-g-u-a-ge', make: 'penguin' },
+  { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f ch-u-te m-a-ch-i-ne', make: 'chute' },
+  // One part that says two sounds, as qu does.
+  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'p-e-n-gu-i-n l-a-n-gu-a-ge', make: 'penguin' },
   { sound: 'al-walk', slot: soundSlot('aw'), spellings: 'al:walk augh:caught ough:bought', list: 'w-al-k t-al-k c-augh-t b-ough-t th-ough-t', make: 'talk' },
   { sound: 'ou-young', slot: soundSlot('u', 'short'), spellings: 'ou:young', list: 't-ou-ch y-ou-ng d-ou-b-le c-ou-s-i-n', make: 'young' },
-  { sound: 'y-gym', slot: soundSlot('i', 'short'), spellings: 'y:gym', list: 'g-y-m c-r-y-st-al p-y-r-a-m-i-d', make: 'gym' },
+  { sound: 'y-gym', slot: soundSlot('i', 'short'), spellings: 'y:gym', list: 'g-y-m m-y-th cr-y-st-al', make: 'gym' },
   { sound: 'gh-laugh', slot: soundSlot('f'), spellings: 'gh:laugh', list: 'c-ou-gh r-ou-gh l-au-gh e-n-ou-gh', make: 'rough' },
   { sound: 'wh-who', slot: soundSlot('h'), spellings: 'wh:who', list: 'wh-o wh-o-se wh-o-le', make: 'whose' },
   { sound: 'st-listen', slot: soundSlot('s'), spellings: 'st:listen sc:scissors', list: 'l-i-st-e-n c-a-st-le wh-i-st-le sc-i-ss-or-s', make: 'listen' },
   { sound: 'ture', spellings: 'ture:picture', list: 'n-a-ture p-i-c-ture f-u-ture', make: 'nature' },
-  { sound: 'ti-ci', slot: soundSlot('sh'), spellings: 'ti:patient ci:special', list: 'sp-e-ci-al p-a-ti-e-nt m-u-s-i-ci-a-n', make: 'special' },
-  { sound: 'sion', spellings: 'sion:vision', list: 'v-i-sion d-e-c-i-sion t-e-l-e-v-i-sion', make: 'vision' },
+  { sound: 'ti-ci', slot: soundSlot('sh'), spellings: 'ti:patient ci:special', list: 's-o-ci-al sp-e-ci-al p-a-ti-e-nt', make: 'special' },
+  { sound: 'sion', spellings: 'sion:vision', list: 'v-i-sion d-i-v-i-sion d-e-c-i-sion', make: 'vision' },
   { sound: 'ssion', slot: soundSlot('tion'), spellings: 'ssion:mission sion:mansion', list: 'm-i-ssion m-a-n-sion p-e-n-sion d-i-sc-u-ssion', make: 'mission' },
 ]
 
@@ -935,7 +936,7 @@ const SAID = {
   they: VOICED, there: VOICED, their: VOICED, double: { le: 'le' }, cousin: { s: 'z' }, gym: { g: 'g-soft' }, crystal: { al: 'le' },
   cough: { ou: 'a-want' }, rough: { ou: 'o-mother' }, enough: { ou: 'o-mother' }, laugh: { au: 'ar' },
   who: { o: 'oo' }, whose: { o: 'oo', se: 'z' }, whole: { o: 'oa', le: 'l' }, scissors: { ss: 'z', s: 'z', or: 'er-end' },
-  nature: LONG_A, future: { u: 'u_e' }, patient: LONG_A, special: { al: 'le' }, musician: { u: 'u_e', s: 'z' }, decision: { c: 'c-soft' },
+  nature: LONG_A, future: { u: 'u_e' }, patient: LONG_A, special: { al: 'le' }, social: { o: 'oa', al: 'le' }, decision: { c: 'c-soft' },
   ice: { i: 'ie' }, city: { y: 'y-end' }, monkey: { ey: 'y-end' }, pencil: { c: 'c-soft' },
 }
 
@@ -966,7 +967,7 @@ export function wordParts(word) {
   }
   const parts = Array.isArray(word?.parts) ? word.parts : text.match(PARTS) || []
   const spelled = (p) => lesson?.spellings?.some((s) => s.text === p)
-  const taught = parts.findIndex((p) => !lesson?.consonant && spelled(p) && /^[aeiouy]/.test(p))
+  const taught = parts.findIndex((p) => spelled(p) && /^[aeiouy]/.test(p))
   const vowelAt = taught < 0 ? parts.findIndex((p) => !/[qg]u$/.test(p) && [...p].some((c) => VOWELS.has(c))) : taught
   return parts.map((part, i) => ({
     text: part,
