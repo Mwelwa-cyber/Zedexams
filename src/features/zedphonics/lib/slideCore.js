@@ -11,13 +11,14 @@ export const freshSlide = () => ({ at: 0, held: false, begun: false, mid: false,
  * Move to `to`.
  *   slow: a big jump moves on by one sound only, so no sound is skipped;
  *   fast: the finger must pass under the middle of the word, so a tap at the
- *         end does not count as reading it.
+ *         end does not count as reading it. One that came down before the
+ *         middle (`from`) and is now past it has gone under it.
  */
-export function slideTo(state, to, { parts, fast }) {
+export function slideTo(state, to, { parts, fast, from = 1 }) {
   if (state.done) return state
   const n = fast ? 1 : parts
   const at = Math.max(0, !fast && to > state.at + 1 ? Math.floor(state.at) + 1 : Math.min(to, n))
-  const mid = state.mid || (at > n * 0.15 && at < n * 0.9)
+  const mid = state.mid || (at > n * 0.15 && at < n * 0.9) || (fast && from < 0.5 && at > 0.5)
   const done = at >= n - 0.08 && (!fast || mid)
   return { at: done ? n : at, held: !done, begun: true, mid, done }
 }

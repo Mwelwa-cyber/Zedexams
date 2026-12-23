@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import useTimers from '../../hooks/useTimers'
 import { PICTURES, pictureUrl, wordParts, wordSlot } from '../../lib/zedphonicsContent'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from '../../lib/slideCore'
-import { spotIn } from '../../lib/stageFitCore'
+import { pathOf, spotIn } from '../../lib/stageFitCore'
 import { TickIcon } from '../Icons'
 import PartText from '../PartText'
 import Picture from '../Picture'
@@ -58,8 +58,10 @@ export default function SlideStep({ word, fast, voice, children }) {
       e.currentTarget.setPointerCapture?.(d.id)
     }
     const row = e.currentTarget.querySelector('[data-row]')
-    const x = spotIn(e, row.getBoundingClientRect(), fit.up).x * (row.offsetWidth || 1)
-    put(slideTo(live.current, partAt(x, d.marks), how))
+    const box = row.getBoundingClientRect()
+    const part = (clientX, clientY) => partAt(spotIn({ clientX, clientY }, box, fit.up).x * (row.offsetWidth || 1), d.marks)
+    const from = part(d.x, d.y)
+    pathOf(e).forEach((p) => put(slideTo(live.current, part(p.clientX, p.clientY), { ...how, from })))
   }
   const up = () => {
     const d = drag.current

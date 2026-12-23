@@ -74,6 +74,8 @@ assert.equal(s.done, true, 'the arrow keys read it too')
 
 // ── Sliding fast: the whole word in one go ─────────────────────────────────
 const fast = { parts: 3, fast: true }
+assert.equal(slideTo(freshSlide(), 1, { ...fast, from: 0 }).done, true, 'a quick finger that went right across has read it')
+assert.equal(slideTo(freshSlide(), 1, { ...fast, from: 0.9 }).done, false)
 assert.equal(slideTo(freshSlide(), 1, fast).done, false, 'a tap at the end is not reading')
 let f = slideTo(slideTo(freshSlide(), 0.4, fast), 1, fast)
 assert.equal(f.done, true)
