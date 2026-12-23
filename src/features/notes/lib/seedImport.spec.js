@@ -242,7 +242,7 @@ describe('importGrade7Seed — rewritten question banks', () => {
     const summary = await importGrade7Seed(d)
 
     expect(d.createQuiz).toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }))
-    expect(d.updateQuiz).toHaveBeenCalledWith('quiz-existing', expect.objectContaining({ isPublished: false, quizType: null }))
+    expect(d.updateQuiz).toHaveBeenCalledWith('quiz-existing', expect.objectContaining({ isPublished: false, quizType: null, replacedByQuizId: 'quiz-new', unpublishedAt: null }))
     expect(d.deleteQuiz).not.toHaveBeenCalled()
     const written = d.updateNote.mock.calls.find((c) => c[0] === 'note-1')[1].blocks.find((b) => b.type === 'quiz')
     expect(written).toMatchObject({ quizId: 'quiz-new', quizRev: 2 })
@@ -393,5 +393,75 @@ describe('importGrade7Seed — never undoes newer or edited work', () => {
     expect(d.getQuizById).toHaveBeenCalledWith('quiz-existing', { strict: true })
     expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
     expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'failed' })
+  })
+})
+
+describe('importGrade7Seed — a quiz an admin unpublished stays off', () => {
+  const GOVERNANCE = 'g7sci_ss_1_1' // its quiz carries quizRev
+  const TITLES = { [DIGESTION]: /^1\.1 .*(Digest|Aliment)/i, [GOVERNANCE]: /Democracy/ }
+  const quizOff = (note, seedKey) => ({ ...deps({ [seedKey]: note }), getQuizById: vi.fn(async () => ({ isPublished: false, questionCount: 10 })), updateQuiz: vi.fn(async () => {}) })
+  const madeQuiz = (d, seedKey) => d.createQuiz.mock.calls.some(([q]) => TITLES[seedKey].test(q.title))
+  const quizOf = (d) => d.updateNote.mock.calls.find((c) => c[0] === 'note-1')[1].blocks.find((b) => b.type === 'quiz')
+
+  it('makes no new quiz, publishes nothing and says why', async () => {
+    const d = quizOff(await seededNote(DIGESTION), DIGESTION)
+    await importGrade7Seed(d)
+    expect(madeQuiz(d, DIGESTION)).toBe(false)
+    expect(d.updateQuiz).not.toHaveBeenCalled()
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'kept', reason: 'quiz-unpublished' })
+  })
+
+  it('still updates the note, and keeps the quiz linked so it can be published again', async () => {
+    const note = await seededNote(DIGESTION)
+    note.blocks = [{ type: 'paragraph', text: 'an older version' }, ...note.blocks.filter((b) => b.type === 'quiz')]
+    const d = quizOff(note, DIGESTION)
+    await importGrade7Seed(d)
+    expect(madeQuiz(d, DIGESTION)).toBe(false)
+    expect(quizOf(d).quizId).toBe('quiz-existing')
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'updated', quizOff: true })
+  })
+
+  it('stays off when its questions were rewritten, and is not marked up to date', async () => {
+    const note = await seededNote(GOVERNANCE)
+    note.blocks = [{ type: 'paragraph', text: 'an older version' }, ...note.blocks.filter((b) => b.type === 'quiz').map(({ quizRev: _, ...b }) => b)]
+    const d = quizOff(note, GOVERNANCE)
+    await importGrade7Seed(d)
+    expect(madeQuiz(d, GOVERNANCE)).toBe(false)
+    expect(quizOf(d)).toMatchObject({ quizId: 'quiz-existing' })
+    expect(quizOf(d)).not.toHaveProperty('quizRev')
+  })
+
+  it('stays off on a note an admin edited', async () => {
+    const d = quizOff(await seededNote(DIGESTION, { seedEditedAt: 1 }), DIGESTION)
+    await importGrade7Seed(d)
+    expect(madeQuiz(d, DIGESTION)).toBe(false)
+    expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
+  })
+
+  it.each([
+    ['is gone', null],
+    ['the one-field-save bug blanked', { isPublished: false, questionCount: 0 }],
+    ['the import itself replaced', { isPublished: false, questionCount: 10, replacedByQuizId: 'q2', unpublishedAt: null }],
+  ])('makes a quiz again when it %s', async (_, live) => {
+    const d = { ...deps({ [DIGESTION]: await seededNote(DIGESTION) }), getQuizById: vi.fn(async () => live) }
+    await importGrade7Seed(d)
+    expect(madeQuiz(d, DIGESTION)).toBe(true)
+    expect(quizOf(d).quizId).toBe('quiz-new')
+  })
+
+  it('stays off when a blanked quiz was unpublished with the button', async () => {
+    const d = { ...quizOff(await seededNote(DIGESTION), DIGESTION), getQuizById: vi.fn(async () => ({ isPublished: false, questionCount: 0, unpublishedAt: 1 })) }
+    await importGrade7Seed(d)
+    expect(madeQuiz(d, DIGESTION)).toBe(false)
+  })
+
+  it('turns a replaced quiz off only once the note links the new one', async () => {
+    const note = await seededNote(GOVERNANCE)
+    for (const b of note.blocks) delete b.quizRev
+    const d = { ...deps({ [GOVERNANCE]: note }), updateQuiz: vi.fn(async () => {}) }
+    d.updateNote = vi.fn(async () => { throw new Error('offline') })
+    await importGrade7Seed(d)
+    expect(d.updateQuiz).not.toHaveBeenCalled()
   })
 })

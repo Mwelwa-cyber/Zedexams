@@ -50,6 +50,15 @@ const importable = (note) => isReaderNote(note?.blocks)
  *  but died before publishing has neither, and is still published. */
 const takenOffByAdmin = (note) => !!note && note.isPublished !== true && !!(note.unpublishedAt || note.publishedAt)
 
+/** An admin turned this quiz off, so it stays off. Import-made quizzes are
+ *  created published, but a person is not the only thing that has turned one
+ *  off. Without the `unpublishedAt` that Manage content stamps, two are ruled
+ *  out: a quiz this import replaced (`replacedByQuizId`), and one the old
+ *  one-field-save bug blanked, which also reset `questionCount` to 0
+ *  (scripts/lib/blankedDocs.mjs). Those are made again. */
+const quizTakenOffByAdmin = (quiz) => !!quiz && !quiz.isPublished
+  && !!(quiz.unpublishedAt || (!quiz.replacedByQuizId && quiz.questionCount > 0))
+
 /** Every bundle the button imports, as one. Quiz banks are keyed by note
  *  title, and no two bundles share a title (test:grade4-seed checks). */
 const seed = {
@@ -135,8 +144,8 @@ function contentFingerprint(blocks) {
  * Run the import. `deps` supplies the write functions (useFirestore + notes lib)
  * and `findBySeedKey(key)` → the existing note doc `{ id, ...data }` or null.
  * `getQuizById(id)` (optional, admin-readable) is used to VERIFY a note's linked
- * quiz is a real, published quiz; if it's missing or unpublished the quiz is
- * re-created from the bank so learners can actually open it.
+ * quiz can be opened; if not, it is re-created from the bank, unless an admin
+ * turned it off (`quizTakenOffByAdmin`), which stays off.
  *
  * Only reader-format notes are walked; old flat notes are counted in
  * `summary.old` and never touched (see `importable`).
@@ -144,17 +153,18 @@ function contentFingerprint(blocks) {
  * Per note (convergent + idempotent — safe to re-run):
  *   - new (no seedKey match)        → create note + quiz, publish        → 'created'
  *   - missing because an admin deleted it (`wasDeleted(key)`) → nothing   → 'kept'
- *   - exists, content differs (e.g. new diagrams) or its quiz link was
- *     broken/unpublished and got re-created → updateNote refreshed blocks → 'updated'
+ *   - exists, content differs (e.g. new diagrams) or its quiz was broken
+ *     and got re-created                   → updateNote refreshed blocks → 'updated'
  *   - exists, content already right but the NOTE was never published, so no
  *     learner could open it                 → publishNote               → 'published'
  *   - exists, but an admin unpublished it   → nothing at all            → 'kept'
+ *   - exists, identical content, but an admin unpublished its quiz        → 'kept'
  *   - exists, identical content + a healthy published quiz               → 'skipped'
  *
- * A healthy existing quiz link is reused (never duplicated); a broken one
- * (missing doc or isPublished:false) is repaired by creating a fresh published
- * quiz and relinking — this is what fixes the Social Studies notes whose linked
- * quizzes never became learner-readable.
+ * A healthy existing quiz is reused (never duplicated); a broken link is
+ * repaired by creating a fresh published quiz and relinking. One an admin
+ * turned off is left off and still linked, so publishing it again brings it
+ * back.
  *
  * A note an admin edited in Notes Studio (`seedEditedAt`, stamped by
  * AdminNoteEditor) keeps its own blocks. Only its quiz link is still looked
@@ -163,7 +173,7 @@ function contentFingerprint(blocks) {
  * and the note is left completely alone, also 'kept'.
  *
  * `getQuizById` is called with `{ strict: true }`: a quiz that could not be
- * READ fails the note for this run. Only one confirmed missing or unpublished
+ * READ fails the note for this run. Only one confirmed missing or broken
  * is made again.
  *
  * A quiz block with a higher `quizRev` than the stored note's (the bank was
@@ -221,6 +231,8 @@ export async function importGrade7Seed({
 
       // Resolve the quiz link: reuse a HEALTHY existing quiz, else (re)create it.
       let createdQuiz = false
+      let quizOff = false // an admin unpublished it
+      let replacedQuizId = ''
       if (quizBlock) {
         const existingQuiz = Array.isArray(existing?.blocks) ? existing.blocks.find((b) => b.type === 'quiz') : null
         const existingQuizId = existingQuiz?.quizId ? String(existingQuiz.quizId).trim() : ''
@@ -230,7 +242,7 @@ export async function importGrade7Seed({
         let healthy = false
         if (existingQuizId) {
           if (!getQuizById) { healthy = true } // no checker → trust it (back-compat)
-          else { const live = await getQuizById(existingQuizId, { strict: true }); healthy = !!(live && live.isPublished) }
+          else { const live = await getQuizById(existingQuizId, { strict: true }); healthy = !!live?.isPublished; quizOff = quizTakenOffByAdmin(live) }
         }
 
         // A rewritten question bank carries a higher `quizRev` in the bundle.
@@ -242,10 +254,13 @@ export async function importGrade7Seed({
         const outdated = !!existingQuizId && wantRev != null && existingQuiz?.quizRev !== wantRev
           && (!editedByAdmin || Number.isInteger(existingQuiz?.quizRev))
 
-        if (existingQuizId && healthy && !outdated) {
+        if (quizOff || (existingQuizId && healthy && !outdated)) {
           quizBlock.quizId = existingQuizId
           quizBlock.quizTitle = existingQuiz.quizTitle || quizBlock.quizTitle || `${note.title} — Practice Quiz`
           if (existingQuiz.questionCount != null) quizBlock.questionCount = existingQuiz.questionCount
+          // Still the old questions: say so, so that a quiz published again is
+          // replaced by the rewritten one.
+          if (outdated) { if (existingQuiz.quizRev == null) delete quizBlock.quizRev; else quizBlock.quizRev = existingQuiz.quizRev }
         } else if (editedByAdmin && !existingQuizId) {
           // The admin took the quiz off this note: do not make another.
           quizBlock.quizId = ''
@@ -257,12 +272,7 @@ export async function importGrade7Seed({
             quizBlock.questionCount = made.count
             summary.quizzes++; createdQuiz = true
             if (outdated && healthy) {
-              // Take the replaced quiz out of the learner quiz list so learners
-              // only meet the new one. It is unpublished, never deleted.
-              summary.replaced++
-              if (updateQuiz) {
-                try { await updateQuiz(existingQuizId, { isPublished: false, status: 'draft', quizType: null, isDailyExam: false, dailyExamDate: null }) } catch { /* the new link stands; the old quiz can be unpublished by hand */ }
-              }
+              replacedQuizId = existingQuizId
             } else if (existingQuizId) summary.repaired++ // had a (broken) link before
           } else {
             quizBlock.quizId = existingQuizId || ''
@@ -305,6 +315,16 @@ export async function importGrade7Seed({
           ...(readingChanged ? { reading } : {}),
         })
       }
+      if (replacedQuizId) {
+        // Take the replaced quiz out of the learner quiz list so learners only
+        // meet the new one. It is unpublished, never deleted, and only now that
+        // the note links the new one, so a failed note write leaves the old
+        // quiz working. `replacedByQuizId` says it was not an admin's choice.
+        summary.replaced++
+        if (updateQuiz) {
+          try { await updateQuiz(replacedQuizId, { isPublished: false, status: 'draft', replacedByQuizId: quizBlock.quizId, unpublishedAt: null, quizType: null, isDailyExam: false, dailyExamDate: null }) } catch { /* the new link stands; the old quiz can be unpublished by hand */ }
+        }
+      }
 
       // …and make sure it is actually LEARNER-VISIBLE. createNote always
       // writes `isPublished: false` and only the create path above published
@@ -322,15 +342,18 @@ export async function importGrade7Seed({
       if (changed) {
         summary.updated++
         if (republished) summary.published++
-        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'updated', republished, quizId: quizBlock?.quizId })
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'updated', republished, quizOff, quizId: quizBlock?.quizId })
       } else if (republished) {
         // Content was already right; what was wrong is that nobody could see
         // it. Reported as its own status so the admin reads what happened.
         summary.published++
-        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'published', republished: true, quizId: quizBlock?.quizId })
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'published', republished: true, quizOff, quizId: quizBlock?.quizId })
       } else if (editedByAdmin) {
         summary.kept++
-        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'edited' })
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'edited', quizOff })
+      } else if (quizOff) {
+        summary.kept++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'quiz-unpublished', quizOff })
       } else {
         summary.skipped++
         onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'skipped' })
