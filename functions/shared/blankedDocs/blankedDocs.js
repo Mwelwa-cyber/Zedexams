@@ -42,25 +42,40 @@ const isEmptyList = (v) => Array.isArray(v) && v.length === 0
 const distinct = (rows, key) => new Set(rows.map((r) => r?.[key]).filter(Boolean)).size
 const marksOf = (q) => (Number.isFinite(q?.marks) && q.marks > 0 ? q.marks : 1)
 
+/**
+ * A passage with nothing in it. The Quiz Editor writes one in place of a lost
+ * passage when a wiped quiz is saved again, which also puts the totals right.
+ */
+function isBlankPassage(p) {
+  const text = String(p?.passageText || '')
+  if (/<(img|table|svg|math)/i.test(text) || text.replace(/<[^>]*>|&nbsp;/g, '').trim()) return false
+  return ![p?.title, p?.instructions, p?.imageUrl, p?.imageAssetId].some((v) => String(v || '').trim()) && !p?.imageDiagram
+}
+const blankPassages = (quiz) => (Array.isArray(quiz?.passages) ? quiz.passages.filter(isBlankPassage).length : 0)
+
 /** Does this quiz need its questions read? Everything else is certainly not blanked. */
 export function quizNeedsQuestions(quiz) {
-  return quiz?.questionCount === 0 || isEmptyList(quiz?.passages) || isEmptyList(quiz?.parts)
+  return quiz?.questionCount === 0 || isEmptyList(quiz?.passages) || isEmptyList(quiz?.parts) ||
+    blankPassages(quiz) > 0
 }
 
 /**
  * @returns null when nothing is wrong, else
- *   { level: 'content' | 'counts', lostPassages, lostParts, questionCount,
+ *   { level: 'content' | 'resaved' | 'counts', lostPassages, lostParts, questionCount,
  *     totalMarks, empty, draft }
  *   'content': passages or Parts are gone; only a backup has them.
+ *   'resaved': a passage is there but blank, as an edit after the wipe leaves it.
  *   'counts':  the totals are wrong; the questions still give the right ones.
  */
 export function judgeQuiz(quiz, questions) {
   const lostPassages = isEmptyList(quiz.passages) ? distinct(questions, 'passageId') : 0
   const lostParts = isEmptyList(quiz.parts) ? distinct(questions, 'partId') : 0
   const countReset = quiz.questionCount === 0 && questions.length > 0
-  if (!lostPassages && !lostParts && !countReset) return null
+  const blank = blankPassages(quiz)
+  if (!lostPassages && !lostParts && !countReset && !blank) return null
   return {
-    level: lostPassages || lostParts ? 'content' : 'counts',
+    level: lostPassages || lostParts ? 'content' : blank ? 'resaved' : 'counts',
+    blankPassages: blank,
     lostPassages,
     lostParts,
     countReset,
@@ -150,6 +165,7 @@ function describeQuiz(v) {
   const out = []
   if (v.lostPassages) out.push(`${plural(v.lostPassages, 'passage')} missing`)
   if (v.lostParts) out.push(`${plural(v.lostParts, 'Part')} missing`)
+  if (v.blankPassages) out.push(`${plural(v.blankPassages, 'passage')} with nothing in it`)
   if (v.countReset) out.push(`count says 0, has ${plural(v.questionCount, 'question')} worth ${plural(v.totalMarks, 'mark')}`)
   if (v.empty.length) out.push(`${v.empty.join(' and ')} empty (may never have been set)`)
   if (v.draft) out.push('is a draft now')
@@ -177,6 +193,7 @@ export const KINDS = {
     row: (d) => ({ type: 'quiz', name: d.title, owner: d.createdBy }),
     levels: {
       content: 'Passages or Parts lost (needs a backup)',
+      resaved: 'Possible: a passage is blank, perhaps wiped and then saved again (needs a backup)',
       counts: 'Only the totals are wrong (can be worked out again)',
     },
   },

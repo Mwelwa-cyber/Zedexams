@@ -1,11 +1,11 @@
 /**
  * WipedDataPage — /admin/wiped-data, Library › Wiped data check.
  *
- * Until 23 December 2026, saving one field of a quiz or class emptied its
+ * Until 23 December 2026 (later in an Android app that has not been updated),
+ * saving one field of a quiz or class emptied its
  * other fields. This lists the ones that were hit. It only reads, and it has
- * no "open the quiz" link on purpose: saving a wiped quiz in the editor writes
- * its questions again without the link to their passage, which is the proof of
- * what was lost.
+ * no "open the quiz" link on purpose: saving a wiped quiz in the editor
+ * replaces the proof of what was lost.
  */
 import { useState } from 'react'
 import { downloadCSV } from '../../../utils/csvExport'
@@ -73,6 +73,7 @@ function KindResult({ kind, state }) {
 export default function WipedDataPage() {
   const [results, setResults] = useState({})
   const running = Object.values(results).some((r) => r.running)
+  const incomplete = KINDS.some((k) => results[k.id]?.error || results[k.id]?.data?.unread)
   const rows = KINDS.flatMap((k) => results[k.id]?.data?.rows || [])
 
   const run = async () => {
@@ -92,18 +93,27 @@ export default function WipedDataPage() {
     <div className="ttg">
       <h1 className="ttg-h1">Wiped data check</h1>
       <p className="ttg-sub">
-        An old bug, fixed on 23 December 2026, could empty the other details of a quiz or class when one thing was changed.
-        This finds the ones that were hit. It changes nothing.
+        An old bug could empty the other details of a quiz or class when one thing was changed. This lists the ones
+        that show signs of it. It changes nothing.
+      </p>
+      <p className="ttg-sub">
+        The website was fixed on 23 December 2026. An Android app that has not been updated since can still do it, so check
+        again after the new app is out.
       </p>
       <p className="ttg-card">
         <strong>Don’t edit and save a listed quiz or class.</strong> Saving can remove what is needed to put it back.
+      </p>
+      <p className="ttg-muted">
+        It can miss some: a quiz that was edited after it was wiped, or an empty class that lost only some of its details.
       </p>
       <div className="ttg-actions">
         <button type="button" className="ttg-btn ttg-btn-primary" onClick={run} disabled={running}>
           {running ? 'Checking…' : Object.keys(results).length ? 'Check again' : 'Check now'}
         </button>
         {rows.length > 0 && !running && (
-          <button type="button" className="ttg-btn" onClick={() => downloadCSV('wiped-data.csv', rows)}>Download the list</button>
+          <button type="button" className="ttg-btn" onClick={() => downloadCSV(incomplete ? 'wiped-data-INCOMPLETE.csv' : 'wiped-data.csv', rows)}>
+            {incomplete ? 'Download the incomplete list' : 'Download the list'}
+          </button>
         )}
       </div>
       {KINDS.map((k) => <KindResult key={k.id} kind={k} state={results[k.id]} />)}

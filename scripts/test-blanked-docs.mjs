@@ -9,6 +9,7 @@ import { rosterEntryWriteSchema } from '../src/shared/schemas/rosterEntry.js'
 import {
   QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, toCsv,
 } from '../functions/shared/blankedDocs/blankedDocs.js'
+import { hydrateQuizSections, serializeQuizSections } from '../src/utils/quizSections.js'
 import { LEARNER_STATUS_VALUES, LEGACY_LEARNER_STATUSES, normalizeLearnerStatus } from '../src/utils/learnerStatus.js'
 
 let passed = 0
@@ -24,7 +25,7 @@ ok('the blank values are the ones the schemas really wrote', () => {
 
 const quiz = {
   title: 'Mock', subject: 'English', grade: '7', createdBy: 'a', term: '1', description: 'x',
-  passages: [{ id: 'p1' }], parts: [{ id: 's1' }], passageCount: 1, questionCount: 3, totalMarks: 4,
+  passages: [{ id: 'p1', passageText: 'Read this.' }], parts: [{ id: 's1' }], passageCount: 1, questionCount: 3, totalMarks: 4,
   isPublished: false, status: 'draft',
 }
 const questions = [{ passageId: 'p1', partId: 's1', marks: 1 }, { passageId: 'p1', partId: 's1', marks: 2 }, { passageId: null, partId: null }]
@@ -44,6 +45,19 @@ ok('a quiz with no passages or Parts loses only its counts', () => {
 })
 ok('lost passages are still seen after a later save put the count right', () => {
   assert.equal(judgeQuiz({ ...quiz, passages: [], parts: [] }, questions).level, 'content')
+})
+ok('a wiped quiz saved again in the editor is caught by its blank passage', () => {
+  const { sections } = hydrateQuizSections(questions.map((q, i) => ({ id: `q${i}`, text: 'x', ...q })), [], [])
+  const { passages } = serializeQuizSections(sections)
+  assert.equal(passages.length, 1, 'the editor puts a blank passage in place of the lost one')
+  const v = judgeQuiz({ ...quiz, passages }, questions)
+  assert.ok(quizNeedsQuestions({ ...quiz, passages }))
+  assert.deepEqual([v.level, v.blankPassages], ['resaved', 1])
+})
+ok('a passage with any content at all is not blank', () => {
+  for (const has of [{ passageText: '<p>Read</p>' }, { passageText: '<p><img src="a"></p>' }, { imageUrl: 'u' }, { title: 'Map' }, { instructions: 'Read' }, { imageDiagram: { libraryKey: 'k' } }]) {
+    assert.equal(judgeQuiz({ ...quiz, passages: [{ id: 'p1', ...has }] }, questions), null, JSON.stringify(has))
+  }
 })
 ok('healthy, empty and never-counted quizzes are left alone', () => {
   assert.equal(quizNeedsQuestions(quiz), false)

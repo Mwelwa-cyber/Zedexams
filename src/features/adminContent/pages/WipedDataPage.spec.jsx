@@ -32,7 +32,7 @@ describe('WipedDataPage', () => {
   it('never shows a failed or partial check as a clean one', async () => {
     h.check.mockImplementation(async (kind) => {
       if (kind === 'classes') throw new Error('deadline-exceeded')
-      return { ...clean(kind), unread: 2 }
+      return { ...clean(kind), rows: [row], unread: 2 }
     })
     render(<WipedDataPage />)
     await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
@@ -40,5 +40,7 @@ describe('WipedDataPage', () => {
     expect(alerts[0]).toHaveTextContent('2 quizzes could not be read, so this result is not complete.')
     expect(alerts[1]).toHaveTextContent('nothing is known about the classes')
     expect(screen.queryByText(/None look wiped/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Download the incomplete list' }))
+    expect(h.download).toHaveBeenCalledWith('wiped-data-INCOMPLETE.csv', [row])
   })
 })

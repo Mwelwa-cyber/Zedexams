@@ -21,8 +21,8 @@
  * happened on or before it. A backup from after the wipe holds the wiped copy.
  *
  * What it cannot see, because nothing is left to compare with:
- *   - a quiz opened and saved in the Quiz Editor after the wipe (its questions
- *     may have been saved again without their passage);
+ *   - a quiz opened and saved in the Quiz Editor after the wipe, unless it was
+ *     left with a blank passage, which is listed as "possible";
  *   - an empty class whose details were wiped, unless every detail is empty,
  *     which is listed as "possible";
  *   - an archived class, or a learner who had left, that was set back to active.
