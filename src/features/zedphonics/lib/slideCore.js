@@ -52,8 +52,8 @@ export const partNow = (state, parts) =>
 // How wide each letter of the reading font is, in ems, so a word can be drawn
 // as large as the space allows without measuring it on the page.
 const WIDE = {
-  a: 0.56, b: 0.6, c: 0.5, d: 0.6, e: 0.56, f: 0.37, g: 0.6, h: 0.6, i: 0.29, j: 0.3, k: 0.56, l: 0.3, m: 0.92,
-  n: 0.6, o: 0.59, p: 0.6, q: 0.6, r: 0.42, s: 0.48, t: 0.41, u: 0.6, v: 0.54, w: 0.8, x: 0.54, y: 0.54, z: 0.5, '’': 0.25,
+  a: 0.62, b: 0.6, c: 0.5, d: 0.62, e: 0.56, f: 0.4, g: 0.6, h: 0.61, i: 0.32, j: 0.33, k: 0.56, l: 0.32, m: 0.92,
+  n: 0.61, o: 0.59, p: 0.61, q: 0.6, r: 0.49, s: 0.51, t: 0.44, u: 0.61, v: 0.54, w: 0.8, x: 0.58, y: 0.54, z: 0.52, '’': 0.4,
 }
 /** How wide `text` is in that font, in ems. */
 export const wideOf = (text) => [...text].reduce((sum, c) => sum + (WIDE[c] || 0.6), 0)
