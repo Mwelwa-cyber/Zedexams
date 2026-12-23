@@ -353,7 +353,8 @@ export const STAGES = Object.freeze([
       { name: 'Group 1', sounds: ['sh', 'ch', 'ck', 'ng'] },
       { name: 'Group 2', sounds: ['th', 'th-voice', 'wh'] },
       { name: 'Group 3', sounds: ['ss', 'ff', 'll', 'zz'] },
-      { name: 'Twin letters', sounds: ['bb', 'dd', 'gg', 'mm', 'nn', 'pp', 'rr', 'tt'] },
+      { name: 'Twin letters', sounds: ['bb', 'dd', 'gg', 'mm'] },
+      { name: 'More twin letters', sounds: ['nn', 'pp', 'rr', 'tt'] },
     ],
   },
   {
@@ -422,7 +423,7 @@ export const STAGES = Object.freeze([
       { name: 'Ends of words', sounds: ['tion', 'le', 'le-more'] },
       { name: 'Vowels that change', sounds: ['ough', 'a-ball', 'a-want', 'o-mother', 'or-worm', 's-treasure'] },
       { name: 'More long vowels', sounds: ['a-baby', 'u-music'] },
-      { name: 'More ways to write a sound', sounds: ['s-nose', 'se-horse', 'ch-school', 'ch-chef', 'u-penguin'] },
+      { name: 'More ways to write a sound', sounds: ['s-nose', 'se-horse', 'ch-school', 'ch-chef', 'gu-penguin'] },
     ],
   },
 ])
@@ -850,9 +851,9 @@ const OTHERS = [
   { sound: 's-nose', slot: soundSlot('z'), spellings: 's:has se:nose ze:freeze', list: 'h-a-s n-o-se r-o-se ch-ee-se fr-ee-ze', make: 'rose' },
   { sound: 'se-horse', slot: soundSlot('s'), spellings: 'se:horse', list: 'h-or-se h-ou-se m-ou-se', make: 'house' },
   { sound: 'ch-school', slot: soundSlot('k'), spellings: 'ch:school', list: 'e-ch-o s-ch-oo-l ch-e-m-i-st', make: 'school' },
-  { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f m-a-ch-i-ne p-a-r-a-ch-u-te', make: 'chef' },
-  // Here u is no vowel: it says w, as it does after q.
-  { sound: 'u-penguin', slot: soundSlot('w'), consonant: true, spellings: 'u:penguin', list: 'p-e-n-g-u-i-n l-a-n-g-u-a-ge', make: 'penguin' },
+  { sound: 'ch-chef', slot: soundSlot('sh'), spellings: 'ch:chef', list: 'ch-e-f ch-u-te m-a-ch-i-ne', make: 'chute' },
+  // One part that says two sounds, as qu does.
+  { sound: 'gu-penguin', slot: soundSlot('gu'), spellings: 'gu:penguin', list: 'p-e-n-gu-i-n l-a-n-gu-a-ge', make: 'penguin' },
 ]
 
 const spelledLessons = (sounds) => Object.freeze(sounds.map(({ list, ...lesson }) => {
@@ -909,7 +910,7 @@ const SAID = {
   face: LONG_A, page: LONG_A, cage: LONG_A, station: LONG_A, nation: LONG_A,
   ghost: LONG_O, phone: LONG_O, lotion: LONG_O, potion: LONG_O,
   baby: { y: 'y-end' }, lady: { y: 'y-end' }, paper: { er: 'er-end' }, music: { s: 'z' }, pupil: { il: 'le' },
-  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, parachute: { u: 'oo' }, language: { ge: 'g-soft' },
+  nose: LONG_O, rose: LONG_O, echo: LONG_O, house: { ou: 'ow' }, mouse: { ou: 'ow' }, machine: { i: 'ee' }, chute: { u: 'oo' }, language: { ge: 'g-soft' },
   ice: { i: 'ie' }, city: { y: 'y-end' }, monkey: { ey: 'y-end' }, pencil: { c: 'c-soft' },
 }
 
@@ -940,7 +941,7 @@ export function wordParts(word) {
   }
   const parts = Array.isArray(word?.parts) ? word.parts : text.match(PARTS) || []
   const spelled = (p) => lesson?.spellings?.some((s) => s.text === p)
-  const taught = parts.findIndex((p) => !lesson?.consonant && spelled(p) && /^[aeiouy]/.test(p))
+  const taught = parts.findIndex((p) => spelled(p) && /^[aeiouy]/.test(p))
   const vowelAt = taught < 0 ? parts.findIndex((p) => !/[qg]u$/.test(p) && [...p].some((c) => VOWELS.has(c))) : taught
   return parts.map((part, i) => ({
     text: part,

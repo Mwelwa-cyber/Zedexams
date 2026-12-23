@@ -160,7 +160,7 @@ export const SENTENCES = Object.freeze({
   'se-horse': ['The horse is near the house.'],
   'ch-school': ['The school is on the hill.'],
   'ch-chef': ['The chef has a big hat.'],
-  'u-penguin': ['The penguin can swim.'],
+  'gu-penguin': ['The penguin can swim.'],
 })
 
 /** "The" and "mat." as the words they are: the, mat. */

@@ -303,7 +303,7 @@ const slotsMet = new Set(every.map((s) => lessonSlot(lessonFor(s))))
 for (const lesson of OTHER_LESSONS) {
   const { sound, words, spellings, shown, like } = lesson
   const texts = words.map((w) => w.text)
-  assert.ok(texts.length >= (lesson.consonant ? 2 : 3) && texts.length <= 5 && new Set(texts).size === texts.length, `${sound}: three to five different words`)
+  assert.ok(texts.length >= (sound === 'gu-penguin' ? 2 : 3) && texts.length <= 5 && new Set(texts).size === texts.length, `${sound}: three to five different words`)
   assert.deepEqual([shown, like], [spellings[0].text, spellings[0].word])
   for (const { text, word } of spellings) assert.ok(words.find((w) => w.text === word)?.parts.includes(text), `${sound}: "${word}" is not one of its words with ${text}`)
   for (const word of words) {
@@ -328,9 +328,11 @@ assert.deepEqual(partsOf('tion', 'station').map((p) => p.slot), ['sound:st', 'so
 assert.deepEqual(partsOf('o-mother', 'mother').map((p) => p.slot), ['sound:m', 'sound:u:short', 'sound:th-voice', 'sound:er-end'])
 assert.deepEqual(partsOf('s-treasure', 'treasure').map((p) => p.slot), ['sound:tr', 'sound:e:short', 'sound:zh', 'sound:er-end'])
 assert.deepEqual(partsOf('le-more', 'pencil').map((p) => p.slot), ['sound:p', 'sound:e:short', 'sound:n', 'sound:s', 'sound:le'])
-assert.deepEqual(partsOf('u-penguin', 'penguin').map((p) => [p.text, p.tint, p.slot]).slice(1, 6), [
-  ['e', 'yellow', 'sound:e:short'], ['n', 'peach', 'sound:n'], ['g', 'peach', 'sound:g:hard'], ['u', 'peach', 'sound:w'], ['i', 'peach', 'sound:i:short'],
+assert.deepEqual(partsOf('gu-penguin', 'penguin').map((p) => [p.text, p.tint, p.slot]).slice(1, 5), [
+  ['e', 'yellow', 'sound:e:short'], ['n', 'peach', 'sound:n'], ['gu', 'peach', 'sound:gu'], ['i', 'peach', 'sound:i:short'],
 ])
+// More than six parts are too small for a finger on a small phone.
+for (const s of every) for (const w of lessonFor(s).words || []) assert.ok(wordParts({ ...w, sound: s }).length <= 6, `${s}: "${w.text}" has too many parts`)
 assert.deepEqual(partsOf('s-nose', 'nose').map((p) => [p.text, p.slot, Boolean(p.quiet)]), [['n', 'sound:n', false], ['o', 'sound:o:long', false], ['se', 'sound:z', true]])
 assert.deepEqual(partsOf('se-horse', 'house').map((p) => p.slot), ['sound:h', 'sound:ow', 'sound:s'])
 assert.deepEqual(partsOf('ch-school', 'school').map((p) => p.slot), ['sound:s', 'sound:k', 'sound:oo', 'sound:l'])
