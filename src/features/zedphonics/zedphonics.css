@@ -658,7 +658,7 @@
 /* My class: each child on a line, with the sound and the level. */
 .zph-desk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .zph-desk-top > div { flex: 1 1 240px; min-width: 0; }
-.zph-desk-top p, .zph-class-name { overflow-wrap: anywhere; }
+.zph-desk-top h1, .zph-desk-top p, .zph-class-name { overflow-wrap: anywhere; }
 .zph-desk header > p, .zph-desk-top p { margin-top: 6px; }
 .zph-class { display: flex; flex-direction: column; gap: 18px; }
 .zph-class-all { display: flex; flex-direction: column; gap: 12px; }
