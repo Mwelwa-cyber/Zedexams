@@ -194,9 +194,8 @@
 .zph .zph-book-pages { position: absolute; inset: 6px 0 0 8px; border-radius: 8px var(--r) var(--r) 8px; background: repeating-linear-gradient(#e4e0d2 0 8px, transparent 8px 24px) 60% 40% / 66% 56px no-repeat, #fff; box-shadow: inset 0 0 0 3px #e7e2d2; }
 .zph .zph-book-cover { position: absolute; inset: 0 5px 4px 0; padding: calc(var(--z) * 10) calc(var(--z) * 12) calc(var(--z) * 10) calc(var(--z) * 28); border-radius: 8px var(--r) var(--r) 8px; background: var(--cover); box-shadow: inset calc(var(--z) * 16) 0 0 var(--spine); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--z) * 12); text-align: center; color: var(--ink); }
 .zph [data-moves='open'] { transform-origin: 0 50%; }
-.zph .zph-book-cover svg { flex: none; width: calc(var(--z) * 56); height: calc(var(--z) * 56); }
+.zph .zph-book-cover .zph-tale-pic { flex: none; width: 100%; }
 .zph .zph-book-cover .zph-reading { font-size: min(calc(var(--z) * 34), calc(((var(--w) - var(--z) * 150) / var(--many) - var(--z) * 60) / var(--ems))); line-height: 1.12; }
-.zph .is-big .zph-book-cover svg { width: calc(var(--z) * 100); height: calc(var(--z) * 100); }
 .zph .is-big .zph-book-cover .zph-reading { font-size: min(calc(var(--z) * 62), calc(((var(--w) - var(--z) * 330) / var(--many) - var(--z) * 100) / var(--ems))); }
 .zph .zph-book .zph-tick { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; }
 

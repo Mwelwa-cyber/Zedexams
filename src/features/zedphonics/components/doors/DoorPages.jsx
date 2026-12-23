@@ -8,9 +8,9 @@ import { TRACE_LETTERS } from '../../lib/traceLetters'
 import { STAGES, lessonFor, lessonSlot, wordParts } from '../../lib/zedphonicsContent'
 import FlyingBird from '../FlyingBird'
 import { AgainIcon, LockIcon, NextIcon, PictureIcon, PlayIcon, SpeakerIcon, TickIcon } from '../Icons'
+import StoryPicture from '../StoryPicture'
 import TraceStep from '../steps/TraceStep'
 import DoorPage from './DoorPage'
-import { Twinkle } from './DoorScenes'
 import KindPic from './KindPic'
 import Touch from './Touch'
 
@@ -147,21 +147,21 @@ export function WritePage({ today, voice, onDoor }) {
   )
 }
 
-const COVERS = [['#ffb199', '#f58a6b', '#fff3c9'], ['#8fdcc0', '#5cc09d', '#fff'], ['#ffd98a', '#eeb02c', '#fff']]
+const COVERS = [['#ffb199', '#f58a6b'], ['#8fdcc0', '#5cc09d'], ['#ffd98a', '#eeb02c']]
 
-/** Stories: the books, side by side. A cover shows no picture: that comes after the reading. */
+/** Stories: the books, side by side. What happens in a story is only seen once it has been read. */
 export function StoriesPage({ read, voice, onDoor }) {
   const longest = Math.max(...STORIES.flatMap((s) => s.title.split(' ')).map(wideOf))
   return (
     <DoorPage door={doorFor('stories')} voice={voice} back={() => onDoor(null)} backTo="Back to the four doors">
       <div className="zph-bookrow" style={{ '--many': STORIES.length, '--ems': longest }}>
-        {STORIES.map(({ id, title }, i) => {
-          const [cover, spine, star] = COVERS[i % COVERS.length]
+        {STORIES.map(({ id, title, cover: scene }, i) => {
+          const [cover, spine] = COVERS[i % COVERS.length]
           return (
             <Touch key={id} as={Link} far={90} className="zph-book" to={storiesPath(id)} aria-label={`Open the story ${title}${read.includes(id) ? ', read' : ''}`}>
               <span className="zph-book-pages" aria-hidden="true" />
               <span className="zph-book-cover" data-moves="open" style={{ '--cover': cover, '--spine': spine }}>
-                <svg viewBox="-24 -24 48 48" aria-hidden="true"><Twinkle x={0} y={0} r={23} fill={star} /></svg>
+                <StoryPicture name={`${id}-cover`} says={scene} />
                 <span className="zph-reading">{title}</span>
               </span>
               {read.includes(id) && <span className="zph-tick"><TickIcon size={18} /></span>}

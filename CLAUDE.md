@@ -719,7 +719,8 @@ across the sky and the child taps the ones asked for. The quick check
 (`CheckRun.jsx`) is a few questions that open the next stage. The everyday
 words (`EverydayPages.jsx`, `EverydayTap.jsx`) are five to practise each day.
 The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
-and 2: read each sentence, see the picture, then find each missing last word.
+and 2: read each sentence, and only then see its picture, then read the whole
+story, then find each missing last word.
 
 - **Hidden.** Fourteen routes under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
@@ -738,7 +739,12 @@ and 2: read each sentence, see the picture, then find each missing last word.
   entry there plus a tracing shape in `traceLetters.js`. The rules in
   `zedphonicsContent.test.js` are the owner's: only sounds already taught, one
   word at a time, easiest first, and no picture of a word before the child has
-  read it (the alphabet is the one exception; a story's cover has none either).
+  read it. The owner's two exceptions: the alphabet, and a story's cover. In a
+  story each sentence shows its picture (`StoryPicture.jsx`) once it is read.
+- **The look.** `look="sky"` or `"peach"` on `Stage` puts slow scenery behind a
+  screen (`components/look/`) and gives its buttons a thick edge. Letters stay on
+  plain white, only transform and opacity move, and nothing moves with reduced
+  motion on. The art is the owner's; words are always written in code.
 - **Tracing stays on the letter.** The child drags a mark along the letter's own
   strokes, in the order of their numbers (`lib/traceCore.js`): no free drawing,
   nothing moves by itself, and a finger put down anywhere else is shown where to

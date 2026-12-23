@@ -167,7 +167,7 @@ function cutOff() {
     const r = el.getBoundingClientRect()
     // A sentence is longer than its card on purpose: the line moves along inside it. Birds fly in and out of theirs,
     // and a door cuts off its own picture.
-    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock, .zph-far-birds, .zph-door-pic, .zph-door-land, .zph-way-sky')) continue
+    if (!r.width || !r.height || el.closest('.zph-runner, .zph-read-line, .zph-flock, .zph-far-birds, .zph-scenery, .zph-door-pic, .zph-door-land, .zph-way-sky')) continue
     if (r.left < -1 || r.right > W + 1 || (!scrolls && (r.top < -1 || r.bottom > H + 1))) out.push(`${name(el)} is cut off`)
   }
   for (const el of document.querySelectorAll('.zph button, .zph a, .zph .zph-chip, .zph .zph-title, .zph .zph-ask')) {
@@ -176,12 +176,18 @@ function cutOff() {
     if (el.scrollHeight > el.clientHeight + 6 && el.clientHeight && !el.querySelector('.zph-reading') && !el.classList.contains('zph-reading')) out.push(`${name(el)} spills ${el.scrollHeight - el.clientHeight}px down`)
   }
   for (const el of document.querySelectorAll('.zph-read.is-done')) if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) out.push('a sentence that was read does not fit its card')
+  // A story's picture keeps its shape and is big enough to see; its page and its book hold all that is in them.
+  for (const el of document.querySelectorAll('.zph-tale-pic')) {
+    const [w, h] = [el.offsetWidth, el.offsetHeight]
+    if (h < 60 || Math.abs(w / h - (el.matches('.is-scene') ? 1.6 : 1.72)) > 0.12) out.push(`a story's picture is ${w} by ${h}`)
+  }
+  for (const el of document.querySelectorAll('.zph-tale-page, .zph-story-book, .zph-tale-foot, .zph-look-top')) if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) out.push(`${name(el)} is too full: ${el.scrollWidth} by ${el.scrollHeight} in ${el.clientWidth} by ${el.clientHeight}`)
   for (const rail of document.querySelectorAll('.zph-rail')) {
     const kids = [...rail.children].map((k) => [k.offsetTop, k.offsetTop + k.offsetHeight])
     if (kids.length && (Math.min(...kids.map((k) => k[0])) < 0 || Math.max(...kids.map((k) => k[1])) > page.offsetHeight + 1)) out.push('a side column is taller than the screen')
   }
   // Nothing sits on top of anything else, and every button is big enough for a small finger.
-  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds, .zph .zph-day, .zph .zph-day-line, .zph .zph-day-words, .zph .zph-marks, .zph .zph-card > .zph-day-stars, .zph .zph-day-back, .zph .zph-tip, .zph .zph-scene, .zph .zph-story-page > .zph-reading, .zph .zph-finish-line > span, .zph .zph-story-end img')]
+  const parts = [...document.querySelectorAll('.zph button, .zph a, .zph h1, .zph h2, .zph .zph-where, .zph .zph-note, .zph .zph-bars, .zph .zph-far, .zph .zph-letter-pics, .zph .zph-letter-pair, .zph .zph-letter-line, .zph .zph-slot, .zph .zph-reveal, .zph .zph-cheer, .zph .zph-friends, .zph .zph-rule p, .zph .zph-magic, .zph .zph-ask, .zph .zph-shut p, .zph .zph-points, .zph .zph-dots, .zph .zph-end-card p, .zph .zph-done-sounds, .zph .zph-day, .zph .zph-day-line, .zph .zph-day-words, .zph .zph-marks, .zph .zph-card > .zph-day-stars, .zph .zph-day-back, .zph .zph-tip, .zph .zph-robot, .zph .zph-name, .zph .zph-tale-pic, .zph .zph-tale-lines, .zph .zph-tale-line > span, .zph .zph-star-bars, .zph .zph-story-book > b, .zph .zph-finish-line > span')]
     .filter((el) => !(el.matches('.zph-note') && !el.textContent) && !el.closest('.zph-read-line, .zph-flock')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width && r.height)
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
@@ -493,9 +499,10 @@ async function readStoriesThrough(page, size, { open, look, press, has }) {
       const what = `story-${story.id}-${n + 1}-${step.kind}`
       await look(what)
       if (step.kind === 'read') {
+        if (await has('.zph-tale-pic')) problems.push(`${what}: a picture shows before the sentence is read`)
         await drag(page, size, ...(await lineEnds(page, '.zph-read')))
-        if (!(await has('.zph-read.is-done'))) problems.push(`${what}: a finger under the words does not read them`)
-        if (await has('.zph-pic')) problems.push(`${what}: the picture shows before the story is read`)
+        if (!(await has('.zph-tale-line'))) problems.push(`${what}: a finger under the words does not read them`)
+        if ((await has('.zph-tale-pic')) !== Boolean(story.pics[step.i])) problems.push(`${what}: not the picture of the sentence that was read`)
         await look(`${what}-read`)
       }
       if (step.kind === 'finish') {
