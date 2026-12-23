@@ -54492,7 +54492,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-4-1-circuit.png",
+          "url": "/notes/g7-tech-4-1-circuit.jpg",
           "caption": "A simple circuit. Follow the red wire with your finger. It comes back to where it started.",
           "size": "small"
         },
@@ -55011,7 +55011,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-tech-4-1-wire.png",
+          "url": "/notes/g7-tech-4-1-wire.jpg",
           "caption": "A connecting wire. The metal carries the current. The plastic keeps the current inside.",
           "size": "small"
         },
@@ -56421,21 +56421,21 @@
             {
               "key": "clip",
               "name": "Paper clip switch",
-              "url": "/notes/g7-tech-4-2-clip.png",
+              "url": "/notes/g7-tech-4-2-clip.jpg",
               "role": "A steel paper clip turns on one drawing pin and touches the other.",
               "parts": "Push two drawing pins into thick cardboard. Put a wire under each pin. Hook the paper clip under the first pin. Turn the clip onto the second pin: ON. Turn it away: OFF. With no pins, simply touch a bare wire end on the clip, as you did in note 4.1."
             },
             {
               "key": "peg",
               "name": "Clothes peg switch",
-              "url": "/notes/g7-tech-4-2-peg.png",
+              "url": "/notes/g7-tech-4-2-peg.jpg",
               "role": "Foil on the two jaws of a peg touches when the peg closes.",
               "parts": "Wrap foil round each jaw of a wooden or plastic peg. Join one wire to each piece of foil. The jaws touch: ON. Squeeze the handles and the jaws open: OFF."
             },
             {
               "key": "press",
               "name": "Press switch",
-              "url": "/notes/g7-tech-4-2-press.png",
+              "url": "/notes/g7-tech-4-2-press.jpg",
               "role": "A folded card with foil inside. It works like a door bell button.",
               "parts": "Fold a piece of card. Stick foil inside the top flap and inside the bottom flap, with one wire to each. Press the card down: the foil touches, ON. Let go: the card springs open, OFF."
             }
@@ -56942,7 +56942,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-4-3-loads.png",
+          "url": "/notes/g7-tech-4-3-loads.jpg",
           "caption": "Four things a circuit can run. Each one changes electrical energy into something we can use.",
           "size": "small"
         },
@@ -57228,7 +57228,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-4-3-wires.png",
+          "url": "/notes/g7-tech-4-3-wires.jpg",
           "caption": "Two kinds of wire. Copper stays cool and carries the current. Nichrome fights the current and gets red hot.",
           "size": "small"
         },
@@ -58098,8 +58098,15 @@
         {
           "id": "img8",
           "type": "image",
-          "url": "/notes/g7-tech-4-3-designfan.png",
+          "url": "/notes/g7-tech-4-3-designfan.jpg",
           "caption": "One way to do it. Yours can look different. Follow the wires: is the circuit complete?",
+          "size": "small"
+        },
+        {
+          "id": "img9",
+          "type": "image",
+          "url": "/notes/g7-tech-4-3-fanphoto.jpg",
+          "caption": "The same fan, made for real: a small motor on a wooden stand, two cells and a paper clip switch.",
           "size": "small"
         },
         {
@@ -58570,7 +58577,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-5-1-grow-3.png",
+          "url": "/notes/g7-tech-5-1-grow-3.jpg",
           "caption": "Networks in Africa, Europe, Asia and America are joined around a globe",
           "size": "small"
         },
@@ -58596,12 +58603,12 @@
               "say": "**One network.** The computers in one school are joined. They can share."
             },
             {
-              "url": "/notes/g7-tech-5-1-grow-2.png",
+              "url": "/notes/g7-tech-5-1-grow-2.jpg",
               "alt": "A school, a clinic, a shop and homes are joined by lines",
               "say": "**Many networks.** The networks of a school, a clinic, a shop and homes in one town are joined to each other."
             },
             {
-              "url": "/notes/g7-tech-5-1-grow-3.png",
+              "url": "/notes/g7-tech-5-1-grow-3.jpg",
               "alt": "Networks in Africa, Europe, Asia and America are joined around a globe",
               "say": "**The Internet.** Networks in every country and on every continent are joined. This network of networks is the Internet."
             }
@@ -58862,7 +58869,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-tech-5-1-server.png",
+          "url": "/notes/g7-tech-5-1-server.jpg",
           "caption": "A server stores information. It sends pages to phones, laptops and tablets that ask for them.",
           "size": "small"
         },
@@ -59440,21 +59447,21 @@
             {
               "key": "device",
               "name": "1. A computer or device",
-              "url": "/notes/g7-tech-5-2-need-device.png",
+              "url": "/notes/g7-tech-5-2-need-device.jpg",
               "role": "A computer, or an Internet-enabled device such as a phone or a tablet.",
               "parts": "You use it to see, read, type and tap."
             },
             {
               "key": "connect",
               "name": "2. A way to connect",
-              "url": "/notes/g7-tech-5-2-need-connect.png",
+              "url": "/notes/g7-tech-5-2-need-connect.jpg",
               "role": "A connectivity device or medium: a modem, wires or optical fibre cables.",
               "parts": "Phones and tablets have it built in. They connect without a cable."
             },
             {
               "key": "isp",
               "name": "3. A service provider",
-              "url": "/notes/g7-tech-5-2-need-isp.png",
+              "url": "/notes/g7-tech-5-2-need-isp.jpg",
               "role": "An Internet Service Provider (ISP) connects you to the Internet for a fee.",
               "parts": "In Zambia: Zamtel, MTN and Airtel."
             },
@@ -59661,7 +59668,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-5-2-wireless.png",
+          "url": "/notes/g7-tech-5-2-wireless.jpg",
           "caption": "Three wireless ways to connect: mobile data, Wi-Fi and satellite.",
           "size": "small"
         },
@@ -60570,7 +60577,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-tech-5-3-ways.png",
+          "url": "/notes/g7-tech-5-3-ways.jpg",
           "caption": "Three ways to communicate: e-mail, instant messaging and social media.",
           "size": "small"
         },
@@ -61632,21 +61639,21 @@
             {
               "key": "fraud",
               "name": "Fraud",
-              "url": "/notes/g7-tech-5-4-fraud.png",
+              "url": "/notes/g7-tech-5-4-fraud.jpg",
               "role": "A criminal sends false information to an Internet user in order to get money.",
               "parts": "The message looks kind or exciting, but it is a lie. In the end it asks for your money or your PIN."
             },
             {
               "key": "traffic",
               "name": "Human trafficking",
-              "url": "/notes/g7-tech-5-4-trafficking.png",
+              "url": "/notes/g7-tech-5-4-trafficking.jpg",
               "role": "People are tricked or forced, moved away from home and made to work or used in other bad ways.",
               "parts": "On the Internet it starts with a false promise from a stranger: a good job, a school place or a new friend far away."
             },
             {
               "key": "terror",
               "name": "Terrorism",
-              "url": "/notes/g7-tech-5-4-terrorism.png",
+              "url": "/notes/g7-tech-5-4-terrorism.jpg",
               "role": "Using violence and threats to frighten people.",
               "parts": "Such groups use the Internet to spread fear and to draw new people in."
             }
@@ -62159,7 +62166,7 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-tech-5-4-malware.png",
+          "url": "/notes/g7-tech-5-4-malware.jpg",
           "caption": "Five kinds of harmful software. Do not open files, links or apps from people you do not know.",
           "size": "small"
         },
@@ -64285,7 +64292,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-tech-6-1-file-folder.png",
+          "url": "/notes/g7-tech-6-1-file-folder.jpg",
           "caption": "A file is like one exercise book. A folder is like the school bag that holds your books.",
           "size": "small"
         },
@@ -65469,42 +65476,42 @@
             {
               "key": "flash",
               "name": "Flash disk",
-              "url": "/notes/g7-tech-6-2-flash.png",
+              "url": "/notes/g7-tech-6-2-flash.jpg",
               "role": "A small device that plugs straight into a USB port, with no cable. It holds many gigabytes and fits in a pocket.",
               "parts": "Other names: memory stick, USB flash drive, pen drive. It is the external storage device that people use most."
             },
             {
               "key": "card",
               "name": "Memory card",
-              "url": "/notes/g7-tech-6-2-card.png",
+              "url": "/notes/g7-tech-6-2-card.jpg",
               "role": "A small, flat card that stores photos, songs and videos in phones and cameras. It is also called an SD card.",
               "parts": "A computer reads it with a memory card reader."
             },
             {
               "key": "cd",
               "name": "CD",
-              "url": "/notes/g7-tech-6-2-cd.png",
+              "url": "/notes/g7-tech-6-2-cd.jpg",
               "role": "Compact Disc. A shiny disc that holds music, pictures or documents.",
               "parts": "A VCD, or Video Compact Disc, looks the same. It holds a film."
             },
             {
               "key": "dvd",
               "name": "DVD",
-              "url": "/notes/g7-tech-6-2-dvd.png",
+              "url": "/notes/g7-tech-6-2-dvd.jpg",
               "role": "Digital Versatile Disc. It looks like a CD but holds much more.",
               "parts": "CDs and DVDs are good for things that you will not change often, such as a set of photos or a film."
             },
             {
               "key": "hdd",
               "name": "External hard disk",
-              "url": "/notes/g7-tech-6-2-harddisk.png",
+              "url": "/notes/g7-tech-6-2-harddisk.jpg",
               "role": "A strong box that plugs in with a USB cable. It holds a very large amount of information.",
               "parts": "It is good for moving large files between computers and for making backups."
             },
             {
               "key": "cloud",
               "name": "Cloud storage",
-              "url": "/notes/g7-tech-6-2-cloud.png",
+              "url": "/notes/g7-tech-6-2-cloud.jpg",
               "role": "Your files are kept on the Internet. You reach them from any phone or computer that has an Internet connection.",
               "parts": "It is not a thing that you can hold. A company keeps the files for you on its own big computers."
             }
