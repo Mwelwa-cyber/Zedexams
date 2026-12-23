@@ -761,7 +761,9 @@ and 2: read each sentence, see the picture, then find each missing last word.
   file. Songs are over in `SONG` ms and the letter's sound or the word comes
   after, so nothing covers it. They follow the site's own mute switch
   (`soundEffects.js`), and the game never waits for them.
-- **A miss in the birds game costs nothing.** `lib/birdsCore.js`: three right
+- **A miss in the birds game costs one of seven bars, never a point** (the owner's
+  ask). Three right taps in a row win a bar back; with none left the part starts
+  again with all seven and the points stay. `lib/birdsCore.js`: three right
   birds a turn out of twelve, a point for each; after two misses the birds slow down, the
   right ones glow, and the sound comes back next turn with fewer birds. What
   they carry is `lib/birds.js`: only the group's own sounds, and never a bird
@@ -819,7 +821,9 @@ and 2: read each sentence, see the picture, then find each missing last word.
 - **For teachers.** `/teacher` leads to the guide (nine short parts,
   `lib/teacher/guideParts.js`), a card on how to teach each sound
   (`soundCards.js`, 132 of them) and the worksheets, and all but the worksheet
-  downloads are free. Nothing a teacher opens is locked. `?for=class` on a
+  downloads are free. The guide also holds 38 phonics notes for a teacher who has
+  never studied phonics (`phonicsNotes.js`, `PhonicsNotes.jsx`, at `?note=`).
+  Nothing a teacher opens is locked. `?for=class` on a
   lesson, the alphabet or the stories shows it to a class: nothing is saved,
   and leaving goes back to the teacher. A long vowel is "its long sound", never
   "its name".

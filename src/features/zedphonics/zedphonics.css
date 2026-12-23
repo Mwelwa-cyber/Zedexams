@@ -290,10 +290,21 @@
 .zph .zph-strip-where { width: 138px; margin-left: auto; display: flex; flex-direction: column; gap: 5px; text-align: center; white-space: nowrap; }
 .zph .zph-strip .zph-bars { flex: none; flex-wrap: nowrap; gap: 3px; }
 .zph .zph-strip .zph-bars span { flex: 1 1 0; height: 8px; }
+.zph .zph-lives { flex: none; height: 38px; padding: 0 8px; border-radius: 14px; background: #fff; box-shadow: var(--lift); display: flex; align-items: center; gap: 3px; --life: #35c46f; }
+.zph .zph-lives span { width: 7px; height: 24px; border-radius: 99px; background: var(--life); transition: background .3s; }
+.zph .zph-lives.is-low { --life: #ffb52e; }
+.zph .zph-lives.is-last { --life: #f0554a; }
+.zph .zph-lives .is-gone { background: #e3e5f2; }
+.zph .zph-lives .is-new { animation: zph-bar-lost .5s ease-out; }
+.zph .zph-lives .is-won { animation: zph-bar-won .6s ease-out; }
+@keyframes zph-bar-won { from { transform: scaleY(0); } 60% { transform: scale(1.5, 1.2); } }
+@keyframes zph-bar-lost { 0% { background: #f0554a; } 25% { transform: translateY(-3px) rotate(-8deg); } 50% { background: #f0554a; transform: translateY(3px) rotate(8deg); } }
 .zph .is-wide .zph-strip { gap: 20px; }
 .zph .is-wide .zph-strip .zph-round { width: 56px; height: 56px; }
 .zph .is-wide .zph-strip .zph-big-say { width: 68px; height: 68px; }
 .zph .is-wide .zph-strip-where { width: 220px; }
+.zph .is-wide .zph-lives { height: 56px; padding: 0 14px; border-radius: 20px; gap: 5px; }
+.zph .is-wide .zph-lives span { width: 11px; height: 36px; }
 .zph .is-wide .zph-strip-where > :first-child { font-size: 17px; }
 .zph .zph-strip .zph-ask { height: 48px; padding: 0 12px; border-radius: 24px; background: #fff; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .zph .zph-strip .zph-ask b { font-size: min(36px, calc(96px / var(--ems))); line-height: 44px; color: var(--read); }
@@ -815,6 +826,18 @@
 .zph-card-ways .is-main { grid-column: 1 / -1; }
 .zph-card-ways .zph-desk-go { min-height: 52px; }
 
+/* The phonics notes: a list in groups, and one note in boxes. */
+.zph-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 14px; }
+.zph-notes ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.zph-notes li + li { border-top: 1px solid var(--zt-line); }
+.zph-notes a { min-height: 48px; padding: 8px 0; color: var(--zt-text); font-size: 16px; line-height: 1.3; font-weight: 600; text-decoration: none; display: flex; align-items: center; }
+.zph-notes a:hover { color: var(--zt-accent-text); }
+.zph-card-facts > section > * + p, .zph-card-facts .zph-guide-step + .zph-guide-step, .zph-note-table { margin-top: 10px; }
+.zph-card-facts > section > h2 + p { margin-top: 0; }
+.zph-card-facts > .is-wide { grid-column: 1 / -1; }
+.zph-note-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.zph-note-table th, .zph-note-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--zt-line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+
 /* My class: each child on a line, with the sound and the level. */
 .zph-desk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .zph-desk-top > div { flex: 1 1 240px; min-width: 0; }
@@ -894,7 +917,7 @@
 @media (prefers-reduced-motion: reduce) {
   .zph .is-nudging, .zph .zph-trace-here { animation: none; }
   /* The birds hang still in three rows, and leave without flying. */
-  .zph .zph-sky *, .zph .zph-sky *::before, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
+  .zph .zph-sky *, .zph .zph-sky *::before, .zph .zph-flap, .zph .zph-points .is-new, .zph .zph-lives span { animation: none; }
   .zph .zph-far-birds, .zph .zph-burst { display: none; }
   .zph .zph-birds-row { padding: 0 2%; display: flex; justify-content: space-evenly; }
   .zph .zph-lane { position: static; width: auto; }

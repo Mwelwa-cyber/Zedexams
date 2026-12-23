@@ -402,6 +402,26 @@ describe('the birds game', () => {
   const find = () => birds().filter((b) => b.getAttribute('aria-label') === asked())
   const catchAll = () => { find().forEach((b) => fireEvent.click(b)); wait(2100) }
 
+  it('takes a bar for a wrong bird, wins one back, and starts the part again when they are gone, points kept', () => {
+    open('/admin/zedphonics/birds?group=1')
+    const wrong = () => fireEvent.click(birds().find((b) => b.getAttribute('aria-label') !== asked()))
+    catchAll()
+    expect(screen.getByRole('img', { name: '7 of 7 bars left' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '3 points' })).toBeTruthy()
+    // Three right ones in a row win a lost bar back.
+    wrong()
+    expect(screen.getByRole('img', { name: '6 of 7 bars left' })).toBeTruthy()
+    catchAll()
+    expect(screen.getByRole('img', { name: '7 of 7 bars left' })).toBeTruthy()
+    for (let left = 6; left >= 0; left -= 1) { wrong(); expect(screen.getByRole('img', { name: `${left} of 7 bars left` })).toBeTruthy() }
+    expect(screen.getByText('Let\u2019s start again!')).toBeTruthy()
+    wait(2600)
+    expect(screen.getByRole('img', { name: '7 of 7 bars left' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Turn 1 of 8' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '6 points' })).toBeTruthy()
+    expect(document.querySelector('.is-glowing')).toBeNull()
+  })
+
   it('gives a point for each right bird and never takes one away', () => {
     open('/admin/zedphonics')
     door('Sound it out')
@@ -1018,6 +1038,24 @@ describe('for teachers', () => {
     expect(tryIt.getByRole('img', { name: 'd, u, ck' })).toBeTruthy()
     tap('See how to teach one sound')
     expect(screen.getByRole('heading', { name: 'Pick a sound to teach' })).toBeTruthy()
+  })
+
+  it('reads the phonics notes, one after another, and comes back to the list', () => {
+    open('/admin/zedphonics/teacher')
+    tap(/Phonics notes/)
+    expect(screen.getAllByRole('list')).toHaveLength(7)
+    tap('Consonant blends')
+    expect(screen.getByRole('heading', { name: 'Consonant blends' })).toBeTruthy()
+    for (const name of ['What it is', 'Examples', 'How to teach it', 'Common mistake']) expect(screen.getByRole('heading', { name })).toBeTruthy()
+    press('Next: Twin letters')
+    expect(screen.getByRole('heading', { name: 'Twin letters' })).toBeTruthy()
+    press('All the notes')
+    tap('What to teach when')
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(13)
+    expect(saved()).toEqual([])
+    cleanup()
+    open('/admin/zedphonics/teacher/guide?note=nope')
+    expect(screen.getByRole('heading', { name: 'Phonics notes' })).toBeTruthy()
   })
 
   it('opens a card for a sound, goes on to the next and back to its stage', () => {

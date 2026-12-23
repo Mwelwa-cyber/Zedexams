@@ -15,7 +15,7 @@
  *   • a word can be read with a finger: slid slowly, slid fast, and built by
  *     dragging, whichever way the phone is held;
  *   • the word's picture stays away until it has been read;
- *   • a finger catches a flying bird, and a miss costs nothing;
+ *   • a finger catches a flying bird, and a miss costs a bar but no point;
  *   • a letter dragged over the boxes goes into the next one, and a picture
  *     that does not match costs nothing;
  *   • a swipe turns the everyday words, whichever way the phone is held.
@@ -343,6 +343,7 @@ async function playBirds(page, size, { open, look, press }) {
     if ((await page.evaluate(() => window.sung)) <= before) problems.push(`birds: a ${right ? 'right' : 'wrong'} bird does not sing`)
   }
   const helped = await said()
+  if (!(await page.evaluate(() => document.querySelector('.zph-lives')?.getAttribute('aria-label') === '5 of 7 bars left'))) problems.push('birds: two wrong taps do not cost two bars')
   if (helped.points !== 1 || helped.glowing !== 2) problems.push(`birds: one right and two wrong taps give ${helped.points} points and ${helped.glowing} glowing birds`)
   await look('birds-help')
   await catchBird(page, size, true)
@@ -560,6 +561,8 @@ async function lookAtTeacher(page, size, base) {
   await visit('teacher/guide?part=break', 'guide-break')
   await page.click('.zph-guide-try .is-main')
   await look('guide-apart')
+  // The list, a plain note, the two with a table and the longest one.
+  for (const id of ['all', 'blending', 'rules', 'order', 'home-language']) await visit(`teacher/guide?note=${id}`, `note-${id}`)
   for (let n = 1; n <= 9; n += 1) await visit(`teacher/sounds?stage=${n}`, `sounds-${n}`)
   await visit('teacher/sounds?show=1&stage=2', 'sounds-show')
   // The cards share one page: the longest of each part shows whether it holds.

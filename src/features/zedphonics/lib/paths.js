@@ -28,6 +28,9 @@ export const storiesPath = (id) => `${ZEDPHONICS_BASE}/stories${id ? `?story=${i
 export const worksheetsPath = () => `${ZEDPHONICS_BASE}/worksheets`
 export const teacherPath = () => `${ZEDPHONICS_BASE}/teacher`
 export const guidePath = (part) => `${ZEDPHONICS_BASE}/teacher/guide${part ? `?part=${part}` : ''}`
+/** The phonics notes, part of the guide: the list, and one of them. */
+export const notesPath = () => `${ZEDPHONICS_BASE}/teacher/guide?note=all`
+export const notePath = (id) => `${ZEDPHONICS_BASE}/teacher/guide?note=${id}`
 export const cardPath = (card) => `${ZEDPHONICS_BASE}/teacher/sounds?card=${card}`
 /** The list of sounds: a tap shows the lesson to the class, or opens how to teach it. */
 export const soundsPath = ({ show = false, stage } = {}) => {
