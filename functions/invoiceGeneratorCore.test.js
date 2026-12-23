@@ -51,16 +51,22 @@ ok("falsy date renders empty string", fmtDate(null) === "" && fmtDate(undefined)
 
 // ── shortInvoiceNumber ──────────────────────────────────────────────────────
 {
-  // Compute the expected UTC date stamp before AND after the call so the
-  // test cannot flake across a UTC midnight boundary.
-  const stamp = (dt) =>
-    `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, "0")}${String(dt.getUTCDate()).padStart(2, "0")}`;
-  const before = stamp(new Date());
-  const n = shortInvoiceNumber("3fa85f64-5717-4562-b3fc-2c963f66afa6");
-  const after = stamp(new Date());
+  // The date is the Zambian one (UTC+2). The clock is fixed on both sides of
+  // midnight in Lusaka: read against the real clock and the UTC date, this
+  // failed every night from 22:00 to 24:00 UTC and blocked each deploy then.
+  const {mock} = require("node:test");
+  const numberAt = (iso) => {
+    mock.timers.enable({apis: ["Date"], now: Date.parse(iso)});
+    try {
+      return shortInvoiceNumber("3fa85f64-5717-4562-b3fc-2c963f66afa6");
+    } finally {
+      mock.timers.reset();
+    }
+  };
+  const n = numberAt("2026-12-23T21:59:00Z");
   ok("shape is ZE-YYYYMMDD-XXXXXX", /^ZE-\d{8}-[0-9A-Z]{6}$/.test(n));
-  const datePart = n.slice(3, 11);
-  ok("date part is today's UTC date", datePart === before || datePart === after);
+  ok("23:59 in Lusaka carries that day", n.startsWith("ZE-20261223-"));
+  ok("00:30 in Lusaka carries the new day", numberAt("2026-12-23T22:30:00Z").startsWith("ZE-20261224-"));
   ok("tail is first 6 hex of the payment id, dashes stripped, uppercased", n.endsWith("-3FA85F"));
 }
 {
