@@ -20,6 +20,7 @@ const { studyBlocksWriteSchema } = await import('../src/features/notes/lib/study
 const { SOLID_KEYS } = await import('../src/features/notes/reader/solidViewsCore.js')
 const { calcLayout, newCalc, pressAll, sumDone } = await import('../src/features/notes/reader/calcCore.js')
 const { rowToQuestion } = await import('../src/utils/csvQuizImport.js')
+const { SUBTOPICS } = await import('../src/config/curriculum.js')
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const bundle = JSON.parse(readFileSync(join(REPO, 'src/features/notes/seed/grade7Seed.json'), 'utf8'))
@@ -39,8 +40,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('92 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 19 Technology Studies), 91 quiz banks', () => {
-  assert(bundle.notes.length === 92, `notes=${bundle.notes.length}`)
+test('105 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 32 Technology Studies), 104 quiz banks', () => {
+  assert(bundle.notes.length === 105, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -53,9 +54,11 @@ test('92 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 19
   // Ratio and Proportion row (Unit 4) on the plan.
   assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
   // Grade 7 Technology Studies: the six notes of 7.1 Drawing, the six
-  // of Construction (7.2 Materials) and the seven of 7.3 Calculator.
-  assert(bySubject['Technology Studies'] === 19, `Technology Studies=${bySubject['Technology Studies']}`)
-  assert(Object.keys(bundle.quizzes).length === 91, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // of Construction (7.2 Materials), the seven of 7.3 Calculator, three of
+  // 7.4 Energy, five of 7.5 The Internet, three of 7.6 Searching and
+  // Retrieving Information and two of 7.8 Entrepreneurship.
+  assert(bySubject['Technology Studies'] === 32, `Technology Studies=${bySubject['Technology Studies']}`)
+  assert(Object.keys(bundle.quizzes).length === 104, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -65,7 +68,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (914 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (1096 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -75,10 +78,10 @@ test('every quiz item converts cleanly — no dropped questions (914 total)', ()
       total++
     }
   }
-  assert(total === 914, `expected 914 questions, got ${total}`)
+  assert(total === 1096, `expected 1096 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (91)', () => {
+test('each quiz-linked note references an existing quiz bank (104)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -88,7 +91,7 @@ test('each quiz-linked note references an existing quiz bank (91)', () => {
       }
     }
   }
-  assert(linked === 91, `expected 91 linked, got ${linked}`)
+  assert(linked === 104, `expected 104 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -402,6 +405,57 @@ for (const [key, title] of [
     for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
       assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
     }
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    assert(n.blocks.find((b) => b.type === 'quiz').quizKey === title, 'the quiz block must point at this note\'s own bank')
+    assert(bundle.quizzes[title].length >= 10, 'expected ten or more quiz questions')
+  })
+}
+
+// Grade 7 Technology Studies 7.4 Energy, 7.5 The Internet, 7.6 Searching and
+// Retrieving Information and 7.8 Entrepreneurship: every title is its topic
+// row's own name, so the row opens the note with no entry in SUBTOPIC_NOTES.
+for (const [key, title] of [
+  ['g7tech_n_4_1', '4.1 Review of a Simple Circuit'],
+  ['g7tech_n_4_2', '4.2 Making a Simple Switch'],
+  ['g7tech_n_4_3', '4.3 Circuits We Use at Home'],
+  ['g7tech_n_5_1', '5.1 Introduction to the Internet'],
+  ['g7tech_n_5_2', '5.2 What You Need to Be Connected to the Internet'],
+  ['g7tech_n_5_3', '5.3 Uses of the Internet'],
+  ['g7tech_n_5_4', '5.4 Risks Associated with the Internet'],
+  ['g7tech_n_5_5', '5.5 Protecting Ourselves from Internet Risks'],
+  ['g7tech_n_6_1', '6.1 Searching for Files and Folders in the Computer'],
+  ['g7tech_n_6_2', '6.2 Retrieving Information from External Storage Devices'],
+  ['g7tech_n_6_3', '6.3 Searching and Retrieving Information from the Internet'],
+  ['g7tech_n_7_1', '7.1 Entrepreneurship Career Options'],
+  ['g7tech_n_7_2', '7.2 Way Forward'],
+]) {
+  test(`Technology Studies ${title} is an interactive reader-format note with checks and a quiz`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled (its topic row opens it by this title)`)
+    assert(n.subject === 'Technology Studies' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('glossary') && types.includes('objectives'), 'expected a glossary and objectives')
+    const ids = n.blocks.map((b) => b.id)
+    assert(new Set(ids).size === ids.length, 'two blocks share an id')
+    const cards = n.blocks.filter((b) => b.type === 'handson' || b.type === 'circuitlab')
+    assert(cards.length >= 2, `expected two or more tap-and-try cards, got ${cards.length}`)
+    for (const b of cards) {
+      // An app that has not updated drops these cards, so a picture, list or table stands in.
+      assert(b.replaces.length > 0, `${b.id} has nothing for older apps`)
+      for (const r of b.replaces) assert(ids.includes(r), `${b.id} replaces missing block ${r}`)
+    }
+    const pictures = n.blocks.flatMap((b) => [b.url, ...(b.frames || []).map((f) => f.url), ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
+    for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
+    for (const q of bundle.quizzes[title]) if (q.image) assert(existsSync(join(REPO, 'public', 'notes', q.image)), `missing quiz picture ${q.image}`)
+    for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
+      assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
+    }
+    // The subtopic row must exist, or the note is reachable only from the notes list.
+    const topic = { 4: 'Energy', 5: 'The Internet', 6: 'Searching and Retrieving Information', 7: 'Entrepreneurship' }[title[0]]
+    assert(SUBTOPICS.technology[7][topic].some((row) => title.endsWith(row)), `no "${topic}" row is named like ${title}`)
     const after = types.slice(types.lastIndexOf('heading') + 1)
     assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
     assert(after.includes('quiz'), 'practice quiz link should close the note')

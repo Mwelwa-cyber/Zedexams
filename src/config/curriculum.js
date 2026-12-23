@@ -583,6 +583,8 @@ export const SUBTOPICS = {
       'Energy': [
         'Review of a Simple Circuit',
         'Making a Simple Switch',
+        // Syllabus 7.4.1.1 (heater, fan, bell). Book 2 teaches it; Book 1 does not.
+        'Circuits We Use at Home',
       ],
       'The Internet': [
         'Introduction to the Internet',

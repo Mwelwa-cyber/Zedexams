@@ -1021,6 +1021,20 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-cl-taskbar button { cursor: pointer; box-shadow: 0 0 0 3px rgba(255, 211, 77, 0.7); }
 .lhx-cl button:focus-visible { outline: 3px solid var(--lhx-indigo2); outline-offset: 2px; }
 
+/* ── Live circuit card (CircuitLab.jsx) ──────────────────────────── */
+.lhx-cc-pic { display: block; width: 100%; max-width: 380px; margin: 0 auto 8px; background: #fff; border: 2px solid var(--lhx-line); border-radius: 14px; overflow: hidden; }
+.lhx-cc-pic svg { display: block; width: 100%; height: auto; }
+.lhx-cc-switch { cursor: pointer; }
+.lhx-cc-state { margin: 0 0 10px; text-align: center; font-size: 14px; font-weight: 800; line-height: 1.45; }
+.lhx-cc-state.is-on { color: #b3401f; }
+.lhx-cc-spin { animation: lhx-cc-spin 0.7s linear infinite; }
+.lhx-cc-ring { animation: lhx-cc-ring 0.16s ease-in-out infinite alternate; }
+.lhx-cc-pulse { animation: lhx-cc-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes lhx-cc-spin { to { transform: rotate(360deg); } }
+@keyframes lhx-cc-ring { from { transform: rotate(0deg); } to { transform: rotate(-24deg); } }
+@keyframes lhx-cc-pulse { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lhx-cc-spin, .lhx-cc-ring, .lhx-cc-pulse { animation: none; } }
+
 /* ── Hands-on cards (HandsOn.jsx) ──────────────────────────────────
    Pictures keep white paper in Midnight too, because the drawings are ink
    on white. */

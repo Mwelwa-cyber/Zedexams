@@ -323,6 +323,7 @@ const MATH_HELP = {
   viewslab: 'mode: explore | angle | build | isobuild | spot | reveal | faces | compare, solid (box, brick, lblock, steps, bridge, slope, fblock, tblock, wedge, tin, hut, house, leanto, house2), angle: first | third, title, lead, ask. For spot: view and options: [{ solid, view, mirror, correct, hint }], correctNote. For faces: front: left | right, asks: [{ q, face: front | end | plan, every, yes }].',
   calclab: 'mode: use | keys | start, look: computer | pocket, start: standard | scientific, title, lead, end. For use: tasks: [{ do: sum | type | copy | paste, q, keys: ["2", "5", "+", …], answer, type, show, yes }] (no tasks = a free calculator), word: the text before the pasted answer. For keys: asks: [{ q, key, also, yes }]. For start: path: old | search.',
   handson: 'mode: steps | sort | order | spot, title, lead, correctNote. steps: frames: [{ url, alt, say }]. sort: groups: [..], items: [{ text, group (0 is the first group), hint }]. order: steps: [..] in the right order. spot: url, alt, spots: [{ name, x, y, hint }] with x and y from 0 to 1, asks: [{ q, spot, yes }].',
+  circuitlab: 'load: bulb | heater | fan | bell, title, lead, end. asks: [{ q, want: on | off, yes }]: the card waits until the switch is that way.',
 }
 
 function MathBlockFields({ block, patch }) {
@@ -362,7 +363,7 @@ function MathBlockFields({ block, patch }) {
 
 /* ───────────────────────── entry point ───────────────────────── */
 
-export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson']
+export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson', 'circuitlab']
 
 export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId, allBlocks }) {
   switch (block.type) {
@@ -380,6 +381,7 @@ export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId
     case 'viewslab': return <MathBlockFields block={block} patch={patch} />
     case 'calclab': return <MathBlockFields block={block} patch={patch} />
     case 'handson': return <MathBlockFields block={block} patch={patch} />
+    case 'circuitlab': return <MathBlockFields block={block} patch={patch} />
     default: return null
   }
 }
