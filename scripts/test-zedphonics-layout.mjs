@@ -70,7 +70,7 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsOpenPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
     <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
