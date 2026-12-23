@@ -462,8 +462,8 @@ assert.deepEqual([again1.stars, again1.missed, again1.days], [kept.stars, ['they
 assert.deepEqual(practise('d2'), ['they', 'is', 'and', 'she', 'on'])
 practise('d3')
 assert.deepEqual([kept.stars.is, kept.stars.they], [KNOWN, 2])
-assert.deepEqual(wordsOn(kept, 'd4'), ['they', 'the', 'he', 'we', 'for'], 'known words make room for the next')
-for (let d = 4; d < 40; d += 1) assert.equal(new Set(practise(`d${d}`)).size, A_DAY)
+assert.deepEqual(wordsOn(kept, 'd4'), ['they', ...EVERYDAY_GROUPS[1].slice(0, 4)], 'known words make room for the next')
+for (let d = 4; d < 100; d += 1) assert.equal(new Set(practise(`d${d}`)).size, A_DAY)
 assert.ok(EVERYDAY_WORDS.every((w) => kept.stars[w] === KNOWN), 'every word gets its turn')
 assert.notDeepEqual(wordsOn(kept, 'x'), wordsOn({ ...kept, days: kept.days + 1 }, 'x'), 'known words take turns')
 
