@@ -740,12 +740,29 @@ and 2: read each sentence, see the picture, then find each missing last word.
   are recorded. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
+- **The birds are small, many, and fly like birds** (the owner's ask).
+  `FlyingBird.jsx` is our own drawing; `flightOf` in `lib/birdsCore.js` gives each bird its own timing, and
+  the climb with beating wings, the glide, the loop after a right tap and the
+  start after a wrong one are CSS transforms in `zedphonics.css`, so a phone
+  only moves layers. The tap area is larger than the bird. With motion turned
+  off on the device the birds hold still. In the game the buttons, what to tap
+  and the points share one thin strip along the top, so the sky takes the whole
+  width (`lib/stripFit.js`; the other screens keep their buttons at the sides). A low sky
+  has two rows of six birds, a taller one three rows of four (`flockFit`).
+- **A tapped bird sings** (the owner's ask): `lib/birdSong.js` makes a happy chirp
+  for a right bird and a soft low coo for another, never a buzzer, with no sound
+  file. Songs are over in `SONG` ms and the letter's sound or the word comes
+  after, so nothing covers it. They follow the site's own mute switch
+  (`soundEffects.js`), and the game never waits for them.
 - **A miss in the birds game costs nothing.** `lib/birdsCore.js`: three right
-  birds a turn, a point for each; after two misses the birds slow down, the
+  birds a turn out of twelve, a point for each; after two misses the birds slow down, the
   right ones glow, and the sound comes back next turn with fewer birds. What
   they carry is `lib/birds.js`: only the group's own sounds, and never a bird
-  that could also be right by ear (`CLOSE`). The letters asked for stay on the
-  screen because the sounds have no recordings yet. A group opens with its stage.
+  that could also be right by ear (`CLOSE`). The children who play cannot
+  read yet, so nothing on the screen has to be read: a voice says "Tap on" and
+  what to find, again every few seconds until it is found. The letters stand
+  beside the button only where nothing can say them: a sound with no recording
+  yet (never the device voice), or a word on a phone with no voice. A group opens with its stage.
 - **A stage opens when the check of the one before it is passed**, and only then
   (`readAccess` in `progressStore.js`). A child may take a check at any time, and
   a harder one passes every stage before it. Each question is in
