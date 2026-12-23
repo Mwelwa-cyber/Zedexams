@@ -720,6 +720,7 @@ async function run(size, part, browser, base) {
   }
   await open('/admin/zedphonics?door=write')
   for (let group = 1; group <= 4; group += 1) { if (group > 1) await press('More letters'); await look(`door-write-${group}`, DOOR) }
+  await press('More letters')
   await press('Write c')
   await settle(DOOR)
   for (const p of await trace(page, size, 'c')) problems.push(`door-write-c: ${p}`)
