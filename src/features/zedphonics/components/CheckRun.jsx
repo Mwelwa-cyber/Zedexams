@@ -6,6 +6,7 @@ import { wideOf } from '../lib/slideCore'
 import { PICTURES, STAGES, wordSlot } from '../lib/zedphonicsContent'
 import { CloseIcon, SpeakerIcon } from './Icons'
 import { NextButton, SoftButton } from './LessonFrame'
+import Robot from './look/Robot'
 import Picture from './Picture'
 
 /** A sound: the word's picture on top, said when tapped, and three to choose from. */
@@ -47,7 +48,7 @@ function CheckEnd({ stage, first, onLeave, leaveText, onStage }) {
       <div className="zph-rail"><SoftButton onClick={onLeave}>{leaveText}</SoftButton></div>
       <div className="zph-mid">
         <div className="zph-card zph-end-card" role="status">
-          <div><img src={first ? '/images/characters/zed-zara-reading.webp' : '/images/characters/poses/zed-celebrate.webp'} alt={first ? 'Zed and Zara reading a book' : 'Zed celebrating'} /></div>
+          <div><img src={first ? '/images/characters/zed-zara-reading.webp' : '/images/zedphonics/look/robot-waving.webp'} alt={first ? 'Zed and Zara reading a book' : 'Zed celebrating'} /></div>
           <div><h1>{first ? 'Good try!' : 'You know these!'}</h1><p>{line}</p></div>
         </div>
       </div>
@@ -96,6 +97,7 @@ export default function CheckRun({ stage, onPass, onLeave, leaveText = 'My sound
         <div className="zph-bars" role="img" aria-label={`Question ${at + 1} of ${questions.length}`}>
           {questions.map((_, i) => <span key={i} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} />)}
         </div>
+        <Robot />
       </div>
       {q.kind === 'read'
         ? <ReadQuestion key={at} q={q} picked={picked} onPick={answer} />

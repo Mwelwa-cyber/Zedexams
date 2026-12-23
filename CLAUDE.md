@@ -749,7 +749,7 @@ story, then find each missing last word.
   screen (`components/look/`) and gives its buttons a thick edge. Letters stay on
   plain white, only transform and opacity move, and nothing moves with reduced
   motion on. The art is the owner's; words are always written in code.
-  The stories and the lessons wear it; layout and letter sizes stay as they were.
+  The stories, the lessons and the quick check wear it; layout and letter sizes stay as they were.
 - **Tracing stays on the letter.** The child drags a mark along the letter's own
   strokes, in the order of their numbers (`lib/traceCore.js`): no free drawing,
   nothing moves by itself, and a finger put down anywhere else is shown where to
