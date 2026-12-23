@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { deviceVoiceUsable } from '../../../utils/deviceVoice'
 import useTimers from '../hooks/useTimers'
 import useVoice from '../hooks/useVoice'
-import { askFor } from '../lib/birds'
 import { SONG, sing, wakeSong } from '../lib/birdSong'
-import { flightOf, flockFit, flockOf, nextTurn, rowOf, skyOf, startPart, tapBird, turnDone } from '../lib/birdsCore'
+import { flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from '../lib/birdsCore'
+import { recordingFor } from '../lib/recordings'
 import { wideOf } from '../lib/slideCore'
+import { underStrip } from '../lib/stripFit'
 import FlyingBird from './FlyingBird'
 import { CloseIcon, SpeakerIcon } from './Icons'
 import { Note } from './LessonFrame'
@@ -12,6 +14,8 @@ import Points from './Points'
 import { useStage } from './stageContext'
 
 const PRAISE = ['Yes!', 'Great job!', 'Super!']
+/** How long after the last tap, or the last time, what to find is said again. */
+const AGAIN = 5000
 
 const Cloud = () => (
   <svg className="zph-cloud" viewBox="0 0 80 36" aria-hidden="true"><path d="M16 34a14 14 0 0 1 2-28 20 20 0 0 1 36 2 13 13 0 0 1 8 26z" fill="#fff" opacity=".75" /></svg>
@@ -53,8 +57,10 @@ function Flyer({ text, tint, mood, flight, onTap }) {
 
 /**
  * One part of the game: birds cross the sky with letters, and the child taps the
- * ones that were asked for. The letters to find stay on the screen, because
- * most sounds have no recording yet. `points` were earned before this part, and
+ * ones that were asked for. A voice says what to find, and says it again until
+ * the birds are found. The letters are written only where nothing can say them:
+ * a sound with no recording yet, a word on a phone with no voice.
+ * `points` were earned before this part, and
  * `where` says which part it is.
  */
 export default function BirdsGame({ part, where, back = 'Back to the groups', points, onPoint, onDone, onLeave }) {
@@ -62,6 +68,7 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
   const voice = useVoice()
   const { later, stop } = useTimers()
   const { later: afterSong, stop: unsay } = useTimers()
+  const { later: afterWait, stop: endWait } = useTimers()
   const sky = useRef(null)
   const [state, setState] = useState(() => startPart(part))
   const [note, setNote] = useState('')
@@ -74,10 +81,31 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
 
   const turn = state.turns[state.at]
   const { t, slot, like, word } = turn
-  const hear = () => (word ? voice.words(t, slot) : voice.sound(slot))
-  // Said once at the start of each turn; after that when the child asks.
-  const { words, sound } = voice
-  useEffect(() => { if (word) words(t, slot); else sound(slot) }, [state.at, t, slot, word, words, sound])
+  const { words, sound, tell, hush } = voice
+  const recorded = Boolean(recordingFor(slot))
+  // Can the child hear what to find? If not, the letters are written beside the button.
+  const heard = recorded || (Boolean(word) && deviceVoiceUsable())
+  /** Only the sound, or the word. */
+  const hear = useCallback(() => { if (word) words(t, slot); else sound(slot) }, [t, slot, word, words, sound])
+  /** The whole ask, at the start of a turn and when the child presses the button. A sound is never put into the device's own voice. */
+  const ask = useCallback(() => {
+    if (recorded) { tell('Tap on', slot); return }
+    if (!word) sound(slot)
+    words(word ? `Tap on ${t}` : `Tap on this one${like ? `, as in ${like}` : ''}`)
+  }, [recorded, t, slot, like, word, words, sound, tell])
+  useEffect(() => { ask() }, [state.at, ask])
+
+  // Said again and again while there is something to find. A tap starts the wait anew.
+  const [taps, setTaps] = useState(0)
+  const found = turnDone(state)
+  useEffect(() => {
+    if (!heard || found) return undefined
+    const again = () => { hear(); afterWait(AGAIN, again) }
+    const wait = () => { endWait(); if (document.hidden) hush(); else afterWait(AGAIN, again) }
+    wait()
+    document.addEventListener('visibilitychange', wait)
+    return () => { endWait(); document.removeEventListener('visibilitychange', wait) }
+  }, [heard, found, taps, state.at, hear, hush, afterWait, endWait])
 
   // A phone may let sound start only as a finger lifts.
   useEffect(() => {
@@ -90,7 +118,7 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
   const answer = (i, right, thenHear) => {
     const cut = voice.hush()
     sing(i + live.current.at, right)
-    if (!thenHear && !cut && !saying.current) return
+    if (!heard || (!thenHear && !cut && !saying.current)) return
     unsay()
     saying.current = true
     afterSong(SONG, () => { saying.current = false; hear() })
@@ -107,6 +135,7 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
     const next = tapBird(before, i)
     if (next === before || leaving) return
     put(next)
+    setTaps((n) => n + 1)
     if (next.points === before.points) {
       answer(i, false, next.misses === 2)
       say(next.misses === 2 ? 'Listen again' : 'Try again', next.misses === 2 ? 2200 : 1400)
@@ -130,15 +159,16 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
   }
 
   const birds = flockOf(state)
-  const room = skyOf(fit)
+  const room = underStrip(fit)
   const { rows, u } = flockFit(room)
   return (
-    <div className="zph-game" style={{ '--strip': `${room.strip}px`, gap: `${room.gap}px` }}>
+    <div className="zph-game" data-find={t} style={{ '--strip': `${room.strip}px`, gap: `${room.gap}px` }}>
       <div className="zph-strip">
         <button type="button" className="zph-round" aria-label={back} onClick={onLeave}><CloseIcon /></button>
         <div className="zph-strip-ask">
-          <button type="button" className="zph-big-say" aria-label="Hear what to tap" onClick={hear}><SpeakerIcon size={28} /></button>
-          <p className="zph-ask">{askFor(turn)} <b className="zph-reading" style={{ '--ems': wideOf(t) }}>{t}</b>{like && <span>as in {like}</span>}</p>
+          <button type="button" className="zph-big-say" aria-label="Hear what to tap" onClick={ask}><SpeakerIcon size={28} /></button>
+          {/* The children who play cannot read yet: no words here, and the letters only where nothing can say them. */}
+          <p className={heard ? 'sr-only' : 'zph-ask'}><span className="sr-only">Tap on </span><b className="zph-reading" style={{ '--ems': wideOf(t) }}>{t}</b></p>
         </div>
         <div className="zph-strip-where">
           {voice.waiting ? <Note text="Sound to come" /> : <span className="zph-where">{where}</span>}

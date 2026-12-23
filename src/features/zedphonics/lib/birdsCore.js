@@ -48,17 +48,6 @@ export const BIRD_W = 104
 export const BIRD_H = 82
 
 /**
- * The sky, under one thin strip that holds the buttons and the points, so the
- * birds get the whole width. `strip` and `gap` are laid out in zedphonics.css.
- */
-export function skyOf({ wide, w, h }) {
-  const [strip, gap] = wide ? [76, 14] : [52, 6]
-  return wide
-    ? { strip, gap, wide, midW: Math.min(w - 64, 1840), midH: h - 64 - strip - gap }
-    : { strip, gap, wide, midW: w - 36, midH: h - 12 - strip - gap }
-}
-
-/**
  * How many rows the flock flies in, and `u`, one unit of a bird in pixels. A
  * bird is as large as the owner liked it, 1.12 on a phone and 1.5 on a
  * computer, as long as it fits: in three rows of four, or in a low, wide sky in

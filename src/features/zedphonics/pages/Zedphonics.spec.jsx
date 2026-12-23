@@ -19,6 +19,10 @@ vi.mock('../lib/class/classStore', () => store)
 const file = vi.hoisted(() => ({ downloadSheet: vi.fn(async () => {}), printSheet: vi.fn() }))
 vi.mock('../lib/worksheets/sheetFile', async (real) => ({ ...(await real()), ...file }))
 
+// No sound is recorded yet; a test may record one.
+const recorded = vi.hoisted(() => ({}))
+vi.mock('../lib/recordings', () => ({ recordingFor: (slot) => recorded[slot] || null }))
+
 const spoken = []
 const open = (path) => render(
   <MemoryRouter initialEntries={[path]}>
@@ -388,7 +392,7 @@ describe('the alphabet', () => {
 describe('the birds game', () => {
   const birds = () => [...document.querySelectorAll('.zph-bird')]
   const sayings = () => birds().map((b) => b.getAttribute('aria-label'))
-  const asked = () => document.querySelector('.zph-ask b').textContent
+  const asked = () => document.querySelector('[data-find]').dataset.find
   const find = () => birds().filter((b) => b.getAttribute('aria-label') === asked())
   const catchAll = () => { find().forEach((b) => fireEvent.click(b)); wait(2100) }
 
@@ -397,7 +401,7 @@ describe('the birds game', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Birds game' }))
     expect(screen.getByRole('heading', { name: 'Pick a group' })).toBeTruthy()
     press('Group 1, Letter sounds')
-    expect(document.querySelector('.zph-ask').textContent).toBe('Tap on the s')
+    expect(document.querySelector('.zph-ask b').textContent).toBe('s')
     expect(sayings()).toHaveLength(12)
     // The letter waits for its recording. The device voice never says it.
     expect(screen.getByText(/Sound to come/)).toBeTruthy()
@@ -429,7 +433,7 @@ describe('the birds game', () => {
     expect([asked(), sayings().length]).toEqual(['s', 6])
     catchAll()
     expect([asked(), sayings().length]).toEqual(['a', 12])
-    expect(spoken).toEqual([])
+    expect(new Set(spoken)).toEqual(new Set(['Tap on this one']))
   })
 
   it('goes on to the next part, then to the next group, and remembers', () => {
@@ -453,11 +457,34 @@ describe('the birds game', () => {
     open('/admin/zedphonics/birds?group=1')
     for (let i = 0; i < 6; i += 1) catchAll()
     press('Hear: Shall we go to group 2?')
-    expect(spoken).toEqual(['Shall we go to group 2?'])
+    expect(spoken.at(-1)).toBe('Shall we go to group 2?')
     press('Go to group 2 mat')
+    const at = spoken.length
     // Whole words are said, at the start of a turn and with each right bird.
-    expect(document.querySelector('.zph-ask').textContent).toBe('Tap the word mat')
-    expect(spoken.at(-1)).toBe('mat')
+    // The voice can say a word, so nothing is written, and it is said again until its birds are found.
+    const since = () => spoken.slice(at - 1)
+    expect(document.querySelector('.zph-ask')).toBeNull()
+    expect(since()).toEqual(['Tap on mat'])
+    wait(4900)
+    expect(since()).toHaveLength(1)
+    wait(100)
+    expect(since()).toEqual(['Tap on mat', 'mat'])
+    // A tap starts the wait anew, and so does coming back to the page.
+    fireEvent.click(find()[0])
+    wait(300)
+    expect(since()).toHaveLength(3)
+    wait(4600)
+    expect(since()).toHaveLength(3)
+    wait(100)
+    expect(since()).toEqual(['Tap on mat', 'mat', 'mat', 'mat'])
+    const turnTo = (hidden) => { Object.defineProperty(document, 'hidden', { configurable: true, value: hidden }); act(() => { document.dispatchEvent(new Event('visibilitychange')) }) }
+    turnTo(true)
+    wait(20000)
+    expect(since()).toHaveLength(4)
+    turnTo(false)
+    delete document.hidden
+    wait(5000)
+    expect(since()).toHaveLength(5)
     press('Back to the groups')
     expect(screen.getByRole('button', { name: 'Group 1, Letter sounds, done' })).toBeTruthy()
     press('Group 3, Digraphs, not open yet')
@@ -517,7 +544,28 @@ describe('the birds game', () => {
   it('says which sound it wants when the letters have two', () => {
     localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 6: 2 }))
     open('/admin/zedphonics/birds?group=6')
-    expect(document.querySelector('.zph-ask').textContent).toBe('Tap on the owas in cow')
+    expect(document.querySelector('.zph-ask b').textContent).toBe('ow')
+    expect(spoken).toEqual(['Tap on this one, as in cow'])
+  })
+
+  it('plays a sound once it is recorded, and no longer writes the letter', () => {
+    const played = []
+    vi.stubGlobal('Audio', class { constructor(url) { this.url = url } play() { played.push(this.url); return Promise.resolve() } pause() {} })
+    recorded['sound:s'] = '/s.mp3'
+    try {
+      open('/admin/zedphonics/birds?group=1')
+      expect(document.querySelector('.zph-ask')).toBeNull()
+      expect([spoken, played]).toEqual([['Tap on'], []])
+      wait(1600)
+      expect(played).toEqual(['/s.mp3'])
+      wait(3400)
+      expect([spoken, played]).toEqual([['Tap on'], ['/s.mp3', '/s.mp3']])
+      press('Hear what to tap')
+      expect(spoken).toEqual(['Tap on', 'Tap on'])
+    } finally {
+      delete recorded['sound:s']
+      vi.unstubAllGlobals()
+    }
   })
 })
 
@@ -654,7 +702,8 @@ describe('the everyday words', () => {
     open('/admin/zedphonics/everyday')
     press('Birds game')
     for (const word of ['is', 'they', 'and', 'she', 'on']) {
-      expect(document.querySelector('.zph-ask').textContent).toBe(`Tap the word ${word}`)
+      expect(document.querySelector('[data-find]').dataset.find).toBe(word)
+      expect([spoken.at(-1), document.querySelector('.zph-ask')]).toEqual([`Tap on ${word}`, null])
       document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === word) fireEvent.click(b) })
       wait(2100)
     }

@@ -259,7 +259,7 @@ async function catchBird(page, size, right) {
   for (let tries = 0; tries < 300; tries += 1) {
     const spot = await page.evaluate((want) => {
       const sky = document.querySelector('.zph-sky').getBoundingClientRect()
-      const ask = document.querySelector('.zph-ask b').textContent
+      const ask = document.querySelector('[data-find]').dataset.find
       for (const el of document.querySelectorAll('.zph-bird:not(:disabled)')) {
         const r = el.getBoundingClientRect()
         if ((el.getAttribute('aria-label') === ask) === want && r.left > sky.left && r.right < sky.right && r.top > sky.top && r.bottom < sky.bottom) return [r.left + r.width / 2, r.top + r.height / 2]
@@ -344,7 +344,7 @@ async function playBirds(page, size, { open, look, press }) {
     if (now.points !== turn * 3) problems.push(`birds: ${now.points} points after ${turn} turns`)
     if (now.birds !== (turn === 1 ? 6 : 12)) problems.push(`birds: ${now.birds} birds in turn ${turn + 1}`)
     await look(`birds-turn-${turn + 1}`)
-    await page.evaluate(() => { const ask = document.querySelector('.zph-ask b').textContent; document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === ask) b.click() }) })
+    await page.evaluate(() => { const ask = document.querySelector('[data-find]').dataset.find; document.querySelectorAll('.zph-bird').forEach((b) => { if (b.getAttribute('aria-label') === ask) b.click() }) })
   }
   await page.waitForSelector('.zph-end-card', { timeout: 8000 })
   await look('birds-end')

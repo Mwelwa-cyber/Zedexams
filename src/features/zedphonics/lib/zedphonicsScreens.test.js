@@ -5,6 +5,7 @@
  * Run: npm run test:zedphonics-screens
  */
 import assert from 'node:assert/strict'
+import { underStrip } from './stripFit.js'
 import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
@@ -17,7 +18,7 @@ import { BIRD_GROUPS } from './birds.js'
 import { SONG, songOf } from './birdSong.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
 import { EVERYDAY_GROUPS, EVERYDAY_WORDS } from './everydayWords.js'
-import { BIRD_H, BIRD_W, RIGHT, flightOf, flockFit, flockOf, nextTurn, rowOf, skyOf, startPart, tapBird, turnDone } from './birdsCore.js'
+import { BIRD_H, BIRD_W, RIGHT, flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from './birdsCore.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
 const near = (a, b, by = 2) => Math.abs(a - b) <= by
@@ -265,7 +266,7 @@ assert.deepEqual([play.help, play.turns.length], [true, 9], 'a sound that came b
 // The flock fits every sky, whatever the birds do in the air, and is never drawn smaller to make room for the buttons.
 for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [1366, 768, { mouse: true, rails: true }], [1920, 1000, { mouse: true, rails: true }], [360, 800], [360, 660]]) {
   const fit = fitStage(w, h, opts)
-  const sky = skyOf(fit)
+  const sky = underStrip(fit)
   const { rows, u } = flockFit(sky)
   // The size the birds had with a column of buttons at each side.
   const before = Math.min(fit.midH / 336, fit.midW / 400, 1.5)
