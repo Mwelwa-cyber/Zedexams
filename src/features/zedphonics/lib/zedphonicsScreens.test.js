@@ -5,11 +5,15 @@
  * Run: npm run test:zedphonics-screens
  */
 import assert from 'node:assert/strict'
+import { PICTURE_GAME } from './pictureGame.js'
+import { cheerFor, choose, goOn, helped, optionsAt, roundOf, startRound } from './roundCore.js'
+import { underStrip } from './stripFit.js'
+import { RUDE, WORD_GAME, askSound, built, glowing, nextBuild, placeTile, startBuild } from './wordGame.js'
 import { fitStage, moveIn, spotIn, stageTransform } from './stageFitCore.js'
 import { freshSlide, partAt, partNow, slideStep, slideTo, slideUp, wordSize } from './slideCore.js'
 import { freshRead, mostOff, readShare, readStep, readTo, readUp, wordAt } from './sentenceCore.js'
 import { ALL_LETTERS, openLetter, openSound, slideLetter, soundDone } from './alphabetCore.js'
-import { ALPHABET } from './zedphonicsContent.js'
+import { ALPHABET, PICTURES } from './zedphonicsContent.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
 import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
@@ -181,7 +185,7 @@ globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k),
 }
 globalThis.window = { localStorage: globalThis.localStorage }
-const { markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen, readEveryday, writeEveryday, markStory, readStories } = await import('./progressStore.js')
+const { markMatched, readMatched, markBirds, markDone, markPassed, readAccess, readBirds, readDone, writeAllOpen, readEveryday, writeEveryday, markStory, readStories } = await import('./progressStore.js')
 assert.deepEqual(readDone('one'), [])
 assert.deepEqual(markDone('one', 's'), ['s'])
 assert.deepEqual(markDone('one', 's'), ['s'], 'once is enough')
@@ -263,6 +267,90 @@ for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [13
     assert.ok(parseFloat(animationDelay) < 0 && -parseFloat(animationDelay) < parseFloat(animationDuration))
   }
 }
+
+// ── The word games ─────────────────────────────────────────────────────────
+for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [1366, 768, { mouse: true, rails: true }]]) {
+  const fit = fitStage(w, h, opts)
+  const { strip, midW, midH } = underStrip(fit)
+  assert.ok(strip <= 76 && midW > fit.w * 0.94 && midH > fit.h * 0.76, `${w}x${h}: a game of ${midW} by ${midH}`)
+}
+const EVERYTHING = { done: [], passed: 0, allOpen: true }
+const NOTHING = { done: [], passed: 0, allOpen: false }
+// Two pictures that one word could fit never stand side by side.
+const ALIKE = ['cup mug', 'house hut night store', 'foot feet leg', 'jet plane', 'bus van', 'pen pencil', 'glass jar bottle cup', 'book page', 'lamp light', 'map world', 'star badge coin', 'ring gem treasure', 'ocean river boat swan', 'face head hair girl', 'farm corn', 'rope knot thread', 'cross plus', 'grass shrub hill', 'moon night', 'bird cage', 'rain drop', 'stone log', 'truck van bus'].map((x) => x.split(' '))
+for (const group of PICTURE_GAME.groups) {
+  assert.ok(group.items.length >= 5 && new Set(group.items.map((w) => w.id)).size === group.items.length, group.name)
+  assert.equal(PICTURE_GAME.known(group, NOTHING).length, 0, 'no word is asked before it was read')
+  assert.equal(PICTURE_GAME.known(group, { ...NOTHING, passed: group.stage }).length, group.items.length)
+  assert.equal(PICTURE_GAME.known(group, EVERYTHING).length, group.items.length)
+  for (const { text, opts } of group.items) {
+    assert.equal(new Set(opts).size, 3, text)
+    // The pictures the owner made, never one of the drawings.
+    for (const p of opts) assert.ok(PICTURES[p]?.file, `${text}: no picture of ${p}`)
+    for (const p of opts.slice(1)) assert.ok(PICTURES[p].say !== text && !ALIKE.some((a) => a.includes(p) && a.includes(opts[0])), `${text}: ${p} could be right too`)
+  }
+}
+{
+  const [first] = PICTURE_GAME.groups
+  assert.deepEqual(PICTURE_GAME.known(first, { ...NOTHING, done: ['i', 'm'] }).map((w) => w.text), ['sit', 'mat', 'map'], 'only words of lessons that are done')
+  let game = startRound(first.items.slice(0, 2))
+  const [right] = game.turns[0].item.opts
+  const places = new Set()
+  for (let at = 0; at < 12; at += 1) places.add(optionsAt({ ...startRound(first.items.slice(0, 12)), at }).indexOf(first.items[at].opts[0]))
+  assert.equal(places.size, 3, 'the right picture moves about')
+  const wrong = optionsAt(game).flatMap((p, i) => (p === right ? [] : [i]))
+  game = choose(game, wrong[0])
+  assert.deepEqual([game.stars, game.tried.length, helped(game), choose(game, wrong[0]) === game], [0, 1, false, true])
+  game = choose(game, wrong[1])
+  assert.deepEqual([helped(game), game.turns.length], [true, 3], 'after two misses it is shown, and comes back at the end')
+  game = choose(game, optionsAt(game).indexOf(right))
+  assert.deepEqual([game.right, game.stars, choose(game, 0) === game], [true, 0, true])
+  game = goOn(game)
+  game = choose(game, optionsAt(game).indexOf(game.turns[1].item.opts[0]))
+  assert.equal(game.stars, 1)
+  game = goOn(game)
+  game = choose(game, optionsAt(game).indexOf(right))
+  assert.deepEqual([game.stars, goOn(game)], [2, null], 'the star waited for it')
+  const ids = first.items.map((w) => w.id)
+  assert.deepEqual(roundOf(first.items, [ids[1], ids[0]]).map((w) => w.id), ids.slice(2, 8), 'new words first')
+  assert.deepEqual(roundOf(first.items.slice(0, 4), [ids[1], ids[0]]).map((w) => w.id), [ids[2], ids[3], ids[1], ids[0]])
+}
+assert.equal(new Set([0, 1, 2, 3, 4, 5].map(cheerFor)).size, 6, 'a different cheer each time')
+for (const group of WORD_GAME.groups) {
+  assert.equal(WORD_GAME.known(group, NOTHING).length, 0)
+  const words = WORD_GAME.known(group, EVERYTHING)
+  assert.equal(words.length, group.items.length)
+  for (const word of words) {
+    const { text, parts, tiles } = word
+    assert.ok(parts.length === 3 && parts.map((p) => p.text).join('') === text, text)
+    assert.equal(tiles.length, 4, `${text}: ${tiles.length} tiles`)
+    assert.ok(!RUDE.test(tiles.map((t) => t.text).join('')), `${text}: ${tiles.map((t) => t.text).join('')}`)
+    assert.deepEqual([askSound(word, 0), askSound(word, 1), askSound(word, 2)], [`What is the first sound in ${text}?`, `What is the next sound in ${text}?`, `What is the last sound in ${text}?`])
+    let game = startBuild([word])
+    for (const { text: want } of parts) game = placeTile(game, tiles.findIndex((t, i) => t.text === want && !game.filled.includes(i)))
+    assert.deepEqual([built(game), game.stars, nextBuild(game)], [true, 1, null], text)
+  }
+}
+{
+  const group = WORD_GAME.groups.at(-1)
+  const back = WORD_GAME.known(group, { ...NOTHING, done: ['ck'], passed: 2 }).find((w) => w.text === 'back')
+  assert.deepEqual(back.parts.map((p) => p.text), ['b', 'a', 'ck'], 'ck is one tile')
+  let game = startBuild([back])
+  const at = (t) => back.tiles.findIndex((x) => x.text === t)
+  assert.equal(glowing(game), -1)
+  game = placeTile(placeTile(game, at('ck')), at('a'))
+  assert.deepEqual([game.filled, glowing(game), game.turns.length], [[], at('b'), 2], 'two misses: the right tile glows, and the word comes back once')
+  for (const t of ['b', 'a', 'ck']) game = placeTile(game, at(t))
+  assert.deepEqual([built(game), game.stars], [true, 0])
+  game = nextBuild(game)
+  for (const t of ['b', 'a', 'ck']) game = placeTile(game, at(t))
+  assert.deepEqual([game.stars, nextBuild(game)], [1, null])
+}
+assert.deepEqual(readMatched('one', PICTURE_GAME), [])
+assert.deepEqual(markMatched('one', PICTURE_GAME, '1:mat'), ['1:mat'])
+assert.deepEqual(markMatched('one', PICTURE_GAME, '1:map'), ['1:mat', '1:map'])
+assert.deepEqual(markMatched('one', PICTURE_GAME, '1:mat'), ['1:map', '1:mat'], 'the latest is last')
+assert.deepEqual([readMatched('one', WORD_GAME), readMatched('two', PICTURE_GAME)], [[], []])
 
 assert.deepEqual([birdsPath(), birdsPath(3)], [`${ZEDPHONICS_BASE}/birds`, `${ZEDPHONICS_BASE}/birds?group=3`])
 assert.deepEqual(readBirds('one'), { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 })

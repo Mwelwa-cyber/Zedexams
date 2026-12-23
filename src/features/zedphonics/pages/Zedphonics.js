@@ -4,6 +4,8 @@
 export { default as ZedphonicsHomePage } from './ZedphonicsHomePage'
 export { default as ZedphonicsAlphabetPage } from './ZedphonicsAlphabetPage'
 export { default as ZedphonicsBirdsPage } from './ZedphonicsBirdsPage'
+export { default as ZedphonicsPicturesPage } from './ZedphonicsPicturesPage'
+export { default as ZedphonicsWordsPage } from './ZedphonicsWordsPage'
 export { default as ZedphonicsCheckPage } from './ZedphonicsCheckPage'
 export { default as ZedphonicsEverydayPage } from './ZedphonicsEverydayPage'
 export { default as ZedphonicsStoriesPage } from './ZedphonicsStoriesPage'
