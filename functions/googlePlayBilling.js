@@ -160,7 +160,7 @@ async function readPlayErrorDetail(res) {
 /**
  * GET purchases.subscriptionsv2 for a purchase token.
  * Returns the response body, or null when Google says the token doesn't
- * exist / is malformed (404 or 400 — a user-supplied garbage token, not an
+ * exist / is malformed / is long gone (404, 400, 410 — a user-supplied garbage token, not an
  * outage). 401/403 mean OUR credentials/linkage are wrong → PlayConfigError.
  */
 async function fetchSubscriptionV2({accessToken, purchaseToken, fetchImpl = fetch}) {
@@ -169,7 +169,8 @@ async function fetchSubscriptionV2({accessToken, purchaseToken, fetchImpl = fetc
   const res = await fetchImpl(url, {
     headers: {Authorization: `Bearer ${accessToken}`},
   });
-  if (res.status === 404 || res.status === 400) return null;
+  // 410: Google has dropped a subscription that expired long ago.
+  if ([400, 404, 410].includes(res.status)) return null;
   if (res.status === 401 || res.status === 403) {
     // 403 → the SA authenticated but Play refused it: not invited in Play
     // Console (needs Manage orders + View financial data) OR the Android
@@ -206,6 +207,47 @@ async function acknowledgeSubscription({accessToken, productId, purchaseToken, f
     body: "{}",
   });
   if (!res.ok) throw new Error(`acknowledge failed (${res.status})`);
+}
+
+/**
+ * Stop Google charging a subscription again. The buyer keeps any period already
+ * paid for and can subscribe again in the app, but cannot restore this one.
+ */
+async function cancelSubscription({accessToken, purchaseToken, fetchImpl = fetch}) {
+  const url = `${API_BASE}/${PLAY_PACKAGE}/purchases/subscriptionsv2/tokens/` +
+    `${encodeURIComponent(purchaseToken)}:cancel`;
+  const res = await fetchImpl(url, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      cancellationContext: {cancellationType: "DEVELOPER_REQUESTED_STOP_PAYMENTS"},
+    }),
+  });
+  if (res.ok) return;
+  const detail = await readPlayErrorDetail(res);
+  if (res.status === 401 || res.status === 403) {
+    throw new PlayConfigError(
+        `Play API rejected our credentials (${res.status})${detail}`, "play-api-rejected");
+  }
+  throw new Error(`cancel failed (${res.status})${detail}`);
+}
+
+/**
+ * A subscription stopped during Google's grace period reads back as CANCELED
+ * with the grace period's FUTURE end, exactly like a paid period the buyer
+ * chose not to renew. Nothing was collected for it, so it is remembered here,
+ * and verifyAndApplyPurchase neither grants it nor reports it as paid twice.
+ * Keyed on the period: if Google did collect, the end date is a different one.
+ */
+function unpaidPeriodRef(firestore, purchaseToken, expiryTimeMs) {
+  return firestore.collection("opsMonitorState").doc(`playUnpaid_${derivePaymentId(purchaseToken, expiryTimeMs)}`);
+}
+
+async function markUnpaidPeriod({firestore, purchaseToken, expiryTimeMs}) {
+  await unpaidPeriodRef(firestore, purchaseToken, expiryTimeMs).set({markedAt: FieldValue.serverTimestamp()});
 }
 
 /**
@@ -581,6 +623,11 @@ async function verifyAndApplyPurchase({
   const expiryIso = parsed.expiryTimeMs ?
     new Date(parsed.expiryTimeMs).toISOString() : null;
 
+  if (decision.action === "activate" && parsed.state === "SUBSCRIPTION_STATE_CANCELED" &&
+      (await unpaidPeriodRef(firestore, purchaseToken, parsed.expiryTimeMs).get()).exists) {
+    return {status: "noop", reason: "unpaid-period", productId: parsed.productId, planId, expiryTime: expiryIso};
+  }
+
   if (decision.action === "activate") {
     // ── Already paying on the other rail? ───────────────────────────
     //
@@ -871,6 +918,8 @@ module.exports = {
   fetchSubscriptionV2,
   fetchProductPurchase,
   acknowledgeSubscription,
+  cancelSubscription,
+  markUnpaidPeriod,
   acknowledgeProduct,
   verifyAndApplyPurchase,
   probePlayConfig,
