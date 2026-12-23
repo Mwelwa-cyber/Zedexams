@@ -1,5 +1,5 @@
 /**
- * Which lessons, birds games, everyday words, stories and quick checks have been finished, kept on this device only and
+ * Which lessons, birds games, word games, everyday words, stories and quick checks have been finished, kept on this device only and
  * apart for each signed-in account. Nothing is written to the database in this first part.
  */
 import { readArray, readJson, readPositiveInt, writeJson } from '../../../shared/utils/safeStorage.js'
@@ -39,6 +39,20 @@ export function markBirds(uid, n, at) {
   const next = { ...saved, [n]: at + 1 }
   writeJson(birdsKey(uid), next)
   return next
+}
+
+const matchedKey = (uid, game) => `zedexams:zedphonics:${game.id}:${uid || 'guest'}`
+
+/** The words of a word game that earned a star, the longest ago first. */
+export function readMatched(uid, game) {
+  const ids = game.groups.flatMap((g) => g.items.map((w) => w.id))
+  return [...new Set(readArray(matchedKey(uid, game)).filter((id) => ids.includes(id)))]
+}
+
+/** Gives a word its star, now the latest, and returns them all. */
+export function markMatched(uid, game, id) {
+  writeJson(matchedKey(uid, game), [...readMatched(uid, game).filter((x) => x !== id), id])
+  return readMatched(uid, game)
 }
 
 const storiesKey = (uid) => `zedexams:zedphonics:stories:${uid || 'guest'}`

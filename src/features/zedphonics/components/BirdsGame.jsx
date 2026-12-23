@@ -3,10 +3,11 @@ import { deviceVoiceUsable } from '../../../utils/deviceVoice'
 import useTimers from '../hooks/useTimers'
 import useVoice from '../hooks/useVoice'
 import { SONG, sing, wakeSong } from '../lib/birdSong'
-import { flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from '../lib/birdsCore'
+import { barsGone, flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from '../lib/birdsCore'
 import { recordingFor } from '../lib/recordings'
 import { wideOf } from '../lib/slideCore'
 import { underStrip } from '../lib/stripFit'
+import BarsLeft from './BarsLeft'
 import FlyingBird from './FlyingBird'
 import { CloseIcon, SpeakerIcon } from './Icons'
 import { Note } from './LessonFrame'
@@ -60,6 +61,7 @@ function Flyer({ text, tint, mood, flight, onTap }) {
  * ones that were asked for. A voice says what to find, and says it again until
  * the birds are found. The letters are written only where nothing can say them:
  * a sound with no recording yet, a word on a phone with no voice.
+ * A wrong tap costs one of the bars in the strip, and three right ones in a row win one back.
  * `points` were earned before this part, and
  * `where` says which part it is.
  */
@@ -93,11 +95,11 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
     if (!word) sound(slot)
     words(word ? `Tap on ${t}` : `Tap on this one${like ? `, as in ${like}` : ''}`)
   }, [recorded, t, slot, like, word, words, sound, tell])
-  useEffect(() => { ask() }, [state.at, ask])
+  useEffect(() => { ask() }, [state.at, state.round, ask])
 
   // Said again and again while there is something to find. A tap starts the wait anew.
   const [taps, setTaps] = useState(0)
-  const found = turnDone(state)
+  const found = turnDone(state) || barsGone(state)
   useEffect(() => {
     if (!heard || found) return undefined
     const again = () => { hear(); afterWait(AGAIN, again) }
@@ -105,7 +107,7 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
     wait()
     document.addEventListener('visibilitychange', wait)
     return () => { endWait(); document.removeEventListener('visibilitychange', wait) }
-  }, [heard, found, taps, state.at, hear, hush, afterWait, endWait])
+  }, [heard, found, taps, state.at, state.round, hear, hush, afterWait, endWait])
 
   // A phone may let sound start only as a finger lifts.
   useEffect(() => {
@@ -136,6 +138,19 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
     if (next === before || leaving) return
     put(next)
     setTaps((n) => n + 1)
+    if (barsGone(next)) {
+      // The last bar is gone: the birds fly off, and the part starts again with every bar back. The points stay.
+      voice.hush()
+      unsay()
+      saying.current = false
+      sing(i + next.at, false)
+      stop()
+      setNote('Let\u2019s start again!')
+      afterSong(SONG, () => words('Let\u2019s start again!'))
+      later(1700, () => setLeaving(true))
+      later(2600, () => { setNote(''); setLeaving(false); put(startPart(part, next.round + 1)) })
+      return
+    }
     if (next.points === before.points) {
       answer(i, false, next.misses === 2)
       say(next.misses === 2 ? 'Listen again' : 'Try again', next.misses === 2 ? 2200 : 1400)
@@ -176,11 +191,12 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
             {state.turns.map((_, i) => <span key={i} className={i < state.at ? 'is-done' : i === state.at ? 'is-now' : ''} />)}
           </div>
         </div>
+        <BarsLeft left={state.bars} won={state.won} />
         <Points points={points} />
       </div>
       <div className="zph-sky" ref={sky} style={{ '--u': `${u}px` }}>
         <Cloud /><Cloud /><FarAway />
-        <div key={state.at} className={`zph-flock ${leaving ? 'is-leaving' : ''}`}>
+        <div key={`${state.round}-${state.at}`} className={`zph-flock ${leaving ? 'is-leaving' : ''}`}>
           {Array.from({ length: rows }, (_, row) => (
             <div key={row} className={`zph-birds-row ${row === 1 ? 'is-left' : ''}`} style={{ '--down': `${(row + 0.5) / rows * 100}%` }}>
               {birds.map((text, i) => {
