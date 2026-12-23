@@ -28,8 +28,8 @@ export const slideHome = (s) => ({ ...s, p: 0, held: false, begun: false })
 export const soundDone = (s) => s.ok.includes(s.n)
 
 /**
- * "Your turn!", said before a child says a sound. Amy's recording is being
- * picked; until its file is in RECORDINGS the device's own voice says it. It is
- * a phrase and never a letter's sound, so that is safe.
+ * "Your turn!", said before a child says a sound: a recording, or the device's
+ * own voice without one. It is a phrase and never a letter's sound, so that is
+ * safe.
  */
 export const YOUR_TURN = 'say:your-turn'

@@ -26,7 +26,7 @@
  * come from the database, are stand-ins. The children's names are made up.
  *
  * Needs a real Chromium and a `dist/` build, so it is NOT a `test:*` script.
- * It runs in the "Build + mobile smoke" CI job. Locally:
+ * CI runs it in three parts, and "Build + mobile smoke" fails unless all three pass. Locally:
  *     npm run build && npm run smoke:zedphonics
  * Set ZEDPHONICS_PICTURES=<folder> to keep a picture of each screen.
  */
@@ -56,6 +56,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'public')
 const ASSETS = join(ROOT, 'dist/assets')
 const PICTURES = process.env.ZEDPHONICS_PICTURES || ''
+// ZEDPHONICS_SHARD=2/3 draws the second third of the windows. CI runs three machines side by side.
+const [SHARD, SHARDS] = (process.env.ZEDPHONICS_SHARD || '1/1').split('/').map(Number)
 
 const SIZES = [
   { name: 'phone-upright', width: 390, height: 844, touch: true, up: true },
@@ -870,13 +872,14 @@ async function main() {
     // Every size at once, and every share of it, each in a window of its own:
     // most of the time is spent waiting for a screen to settle, not drawing it.
     const base = `http://127.0.0.1:${server.address().port}`
-    const results = await Promise.all(SIZES.map(async (size) => {
-      const shares = await Promise.all(['screens', 'teacher', 0, 1].map(async (part) => {
-        const own = await browser.createBrowserContext()
-        try { return await run(size, part, own, base) } catch (err) { return [`${typeof part === 'number' ? 'lessons' : part} stopped: ${err.message}`] }
-      }))
-      return { size, problems: [...new Set(shares.flat())] }
+    const windows = SIZES.flatMap((size) => ['screens', 'teacher', 0, 1].map((part) => ({ size, part }))).filter((_, i) => i % SHARDS === SHARD - 1)
+    if (!windows.length) throw new Error(`ZEDPHONICS_SHARD=${process.env.ZEDPHONICS_SHARD} has nothing to draw`)
+    const seen = await Promise.all(windows.map(async ({ size, part }) => {
+      const own = await browser.createBrowserContext()
+      try { return { size, found: await run(size, part, own, base) } } catch (err) { return { size, found: [`${typeof part === 'number' ? 'lessons' : part} stopped: ${err.message}`] } }
     }))
+    const results = SIZES.filter((size) => seen.some((w) => w.size === size))
+      .map((size) => ({ size, problems: [...new Set(seen.filter((w) => w.size === size).flatMap((w) => w.found))] }))
     for (const { size, problems } of results) {
       if (problems.length) failed += 1
       console[problems.length ? 'error' : 'log'](`[zedphonics] ${size.name} ${size.width}x${size.height} ${problems.length ? `FAIL\n  - ${problems.join('\n  - ')}` : 'ok'}`)
