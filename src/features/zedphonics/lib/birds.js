@@ -80,6 +80,3 @@ export const BIRD_GROUPS = Object.freeze(STAGES.map(({ n, name }) => ({
 })))
 
 export const birdGroup = (n) => BIRD_GROUPS.find((g) => g.n === n) || null
-
-/** "Tap the word", "Tap on the": the start of what the child is asked. */
-export const askFor = ({ word }) => (word ? 'Tap the word' : 'Tap on the')

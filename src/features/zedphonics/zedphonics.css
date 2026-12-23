@@ -368,25 +368,85 @@
 .zph .zph-letters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .zph .zph-letters button { border-radius: 16px; background: #fff; box-shadow: var(--lift); font-size: min(calc(var(--h) * .13), calc(var(--w) * .062)); line-height: 1.1; }
 
+/* ── The strip ─────────────────────────────────────────────────────────── */
+/* A game's buttons and points, in one thin line above it (lib/stripFit.js). */
+.zph .zph-game { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.zph .zph-strip { flex: none; height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.zph .zph-strip-ask { display: flex; align-items: center; gap: 8px; }
+.zph .zph-strip .zph-big-say { width: 48px; height: 48px; margin-bottom: 3px; box-shadow: 0 3px 0 #e04f22, var(--lift); }
+.zph .zph-strip-where { width: 138px; margin-left: auto; display: flex; flex-direction: column; gap: 5px; text-align: center; white-space: nowrap; }
+.zph .zph-strip .zph-bars { flex: none; flex-wrap: nowrap; gap: 3px; }
+.zph .zph-strip .zph-bars span { flex: 1 1 0; height: 8px; }
+.zph .is-wide .zph-strip { gap: 20px; }
+.zph .is-wide .zph-strip .zph-round { width: 56px; height: 56px; }
+.zph .is-wide .zph-strip .zph-big-say { width: 68px; height: 68px; }
+.zph .is-wide .zph-strip-where { width: 220px; }
+.zph .is-wide .zph-strip-where > :first-child { font-size: 17px; }
+.zph .zph-strip .zph-ask { height: 48px; padding: 0 12px; border-radius: 24px; background: #fff; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.zph .zph-strip .zph-ask b { font-size: min(36px, calc(96px / var(--ems))); line-height: 44px; color: var(--read); }
+.zph .is-wide .zph-strip .zph-ask { height: 72px; padding: 0 26px; border-radius: 36px; font-size: 24px; gap: 14px; }
+.zph .is-wide .zph-strip .zph-ask b { font-size: 54px; line-height: 66px; }
+
 /* ── The birds game ────────────────────────────────────────────────────── */
-/* --u is one pixel of the drawing: birdScale in lib/birdsCore.js sets it. */
-.zph .zph-sky { position: relative; display: block; overflow: hidden; border-radius: 28px; background: linear-gradient(180deg, #d9e9ff, #f0faf4); }
-.zph .zph-cloud { position: absolute; left: 8%; top: 4%; width: calc(96 * var(--u)); height: auto; }
-.zph .zph-cloud + .zph-cloud { left: 62%; top: 36%; width: calc(110 * var(--u)); }
-.zph .zph-flock { position: absolute; inset: 0; animation: zph-come 1.3s ease-out; }
-.zph .zph-flock.is-leaving { animation: zph-leave .95s ease-in forwards; }
-.zph .zph-lane { position: absolute; left: 0; top: calc(25% - 19 * var(--u)); width: 100%; pointer-events: none; animation: zph-cross 25s linear infinite; }
-.zph .zph-lane.is-low { top: calc(75% - 19 * var(--u)); }
-.zph .zph-bird { position: relative; pointer-events: auto; touch-action: none; width: calc(116 * var(--u)); height: calc(88 * var(--u)); border: calc(4 * var(--u)) solid transparent; border-radius: calc(26 * var(--u)); background: #fff; box-shadow: 0 8px 24px rgba(90, 100, 200, .12); font-size: min(calc(64 * var(--u)), calc(98 * var(--u) / var(--ems))); line-height: 1; display: flex; align-items: center; justify-content: center; animation: zph-fly 2.2s ease-in-out infinite; }
-.zph .zph-bird:disabled { opacity: 1; }
-.zph .zph-bird-fly { position: absolute; left: calc(20 * var(--u)); top: calc(-48 * var(--u)); width: calc(68 * var(--u)); height: calc(49 * var(--u)); }
-.zph .is-low .zph-bird-fly { transform: scaleX(-1); }
+/* --u is one pixel of the drawing: flockFit in lib/birdsCore.js sets it. */
+.zph .zph-sky { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 28px; background: linear-gradient(180deg, #d9e9ff, #f0faf4); }
+/* The still bird on the ways into the games. */
 .zph .zph-bird-body { display: block; width: 100%; height: 100%; overflow: visible; }
 .zph .zph-flap { transform-box: fill-box; transform-origin: 50% 100%; animation: zph-flap .45s ease-in-out infinite alternate; }
-.zph .zph-bird.is-near { border-color: #ffc542; animation: zph-shake .45s ease-in-out; }
-.zph .zph-bird.is-glowing { box-shadow: 0 0 0 5px rgba(255, 197, 66, .75), 0 0 26px 10px rgba(255, 197, 66, .6); }
-.zph .zph-bird.is-got { border-color: var(--ok); background: #f0faf4; pointer-events: none; animation: zph-away .95s ease-in forwards; }
-.zph .zph-plus { position: absolute; top: calc(-18 * var(--u)); right: calc(-8 * var(--u)); padding: 0 9px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 20px/32px Nunito, system-ui, sans-serif; }
+
+.zph .zph-cloud { position: absolute; left: 6%; top: 4%; width: calc(96 * var(--u)); height: auto; animation: zph-drift 46s ease-in-out infinite alternate; }
+.zph .zph-cloud + .zph-cloud { left: 58%; top: 36%; width: calc(110 * var(--u)); animation-duration: 62s; }
+.zph .zph-far-birds { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+.zph .zph-far-birds svg { position: absolute; top: 9%; left: -8%; width: calc(17 * var(--u)); overflow: visible; animation: zph-far 90s linear -18s infinite; }
+.zph .zph-far-birds svg:nth-child(2) { top: 13%; width: calc(13 * var(--u)); animation-delay: -16s; }
+.zph .zph-far-birds svg:nth-child(3) { top: 58%; width: calc(14 * var(--u)); animation-duration: 115s; animation-delay: -40s; }
+.zph .zph-far-birds path { transform-box: fill-box; transform-origin: 50% 60%; animation: zph-far-beat .7s ease-in-out infinite alternate; }
+.zph .zph-flock { position: absolute; inset: 0; }
+/* A row takes its birds across, and lets the finger through to the row under it. */
+.zph .zph-birds-row { position: absolute; left: 0; top: calc(var(--down) - 41 * var(--u)); width: 100%; pointer-events: none; animation: zph-come 1.4s cubic-bezier(.2, .7, .3, 1); }
+.zph .zph-birds-row { --way: 1; }
+.zph .zph-birds-row.is-left { --way: -1; }
+.zph .is-leaving .zph-birds-row { animation: zph-leave .85s ease-in forwards; }
+.zph .zph-lane { position: absolute; left: 0; top: 0; width: 100%; animation: zph-cross var(--cross) linear var(--wait) infinite; }
+.zph .is-left .zph-lane { animation-direction: reverse; }
+.zph .zph-climb { position: relative; top: var(--shift); width: max-content; animation: zph-climb var(--beat) cubic-bezier(.37, 0, .63, 1) var(--late) infinite; }
+.zph .zph-bird { position: relative; pointer-events: auto; touch-action: none; min-width: calc(76 * var(--u)); height: calc(82 * var(--u)); padding: 0 calc(2 * var(--u)); background: none; display: flex; align-items: flex-end; justify-content: center; }
+/* The finger may land a little beside the bird. */
+.zph .zph-bird::after { content: ''; position: absolute; inset: calc(-8 * var(--u)) calc(-10 * var(--u)); }
+.zph .zph-bird:disabled { opacity: 1; pointer-events: none; }
+.zph .zph-bird-fly, .zph .zph-bird-turn, .zph .zph-bird-tilt { display: block; }
+.zph .zph-bird-fly { position: absolute; left: 50%; top: calc(1 * var(--u)); width: calc(60 * var(--u)); height: calc(47 * var(--u)); margin-left: calc(-30 * var(--u)); transition: transform .12s; }
+.zph .zph-bird:active .zph-bird-fly { transform: scale(1.12, .88); }
+.zph .zph-bird-turn, .zph .zph-bird-tilt { width: 100%; height: 100%; }
+.zph .is-left .zph-bird-turn { transform: scaleX(-1); }
+.zph .zph-bird-tilt { position: relative; animation: zph-tilt var(--beat) linear var(--late) infinite; }
+.zph .zph-bird-tilt > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.zph .zph-wing { transform-origin: 50% 52%; animation: zph-beat var(--beat) linear var(--late) infinite; }
+.zph .zph-bird-tilt > .is-far { left: calc(6 * var(--u)); top: calc(-1 * var(--u)); }
+.zph .zph-bird-eye { transform-box: fill-box; transform-origin: 50% 60%; animation: zph-blink 4.3s step-end var(--late) infinite; }
+/* The letters hang from its feet, and swing a little behind it. */
+.zph .zph-bird-says { position: relative; min-width: calc(46 * var(--u)); height: calc(38 * var(--u)); padding: 0 calc(7 * var(--u)); border: calc(2.5 * var(--u)) solid #fff; border-radius: calc(15 * var(--u)); background: #fff; box-shadow: 0 3px 10px rgba(60, 80, 150, .2); color: var(--ink); font-size: min(calc(30 * var(--u)), calc(84 * var(--u) / var(--ems))); line-height: 1; white-space: nowrap; display: flex; align-items: center; justify-content: center; transform-origin: 50% -20%; animation: zph-swing var(--beat) ease-in-out var(--late) infinite; }
+.zph .is-glowing .zph-bird-says { box-shadow: 0 0 0 4px rgba(255, 197, 66, .85), 0 0 22px 9px rgba(255, 197, 66, .65); }
+/* Not this one: it starts, shakes its head and flies on. */
+.zph .is-near .zph-bird-fly { animation: zph-start .7s ease-out; }
+.zph .is-near .zph-bird-says { border-color: #ffc542; }
+.zph .is-near .zph-bird-eye { animation: none; transform: scale(1.22); }
+/* Yes: it turns a loop for joy and flies off, and leaves its letters in stars. */
+.zph .is-got .zph-bird-fly { animation: zph-away 1.2s linear forwards; }
+.zph .is-got .zph-bird-turn { animation: zph-loop .6s cubic-bezier(.4, 0, .5, 1); }
+.zph .is-got .zph-bird-tilt { animation: none; }
+.zph .is-got .zph-wing { animation: zph-flutter .1s linear infinite alternate; }
+.zph .is-got .zph-bird-says { border-color: var(--ok); background: #f0faf4; animation: zph-let-go .9s ease-out forwards; }
+.zph .zph-burst { position: absolute; left: 50%; bottom: calc(19 * var(--u)); }
+.zph .zph-burst i { position: absolute; width: calc(9 * var(--u)); height: calc(9 * var(--u)); margin: calc(-4.5 * var(--u)); background: #ffc542; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 38%, 37% 36%); animation: zph-burst .8s ease-out forwards; }
+.zph .zph-burst i:nth-child(2n) { background: #ff8fa0; }
+.zph .zph-burst i:nth-child(1) { --x: 42; --y: -12; }
+.zph .zph-burst i:nth-child(2) { --x: 26; --y: 30; }
+.zph .zph-burst i:nth-child(3) { --x: -14; --y: 34; }
+.zph .zph-burst i:nth-child(4) { --x: -42; --y: 8; }
+.zph .zph-burst i:nth-child(5) { --x: -30; --y: -26; }
+.zph .zph-burst i:nth-child(6) { --x: 12; --y: -36; }
+.zph .zph-burst b { position: absolute; transform: translate(-50%, -50%); padding: 0 9px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 20px/32px Nunito, system-ui, sans-serif; animation: zph-plus 1.2s ease-out forwards; }
 .zph .zph-sky-note { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 20px; border-radius: 99px; background: #fff; box-shadow: var(--lift); color: var(--blue); font-size: 20px; line-height: 28px; font-weight: 900; white-space: nowrap; visibility: hidden; pointer-events: none; }
 .zph .zph-sky-note.is-on { visibility: visible; }
 .zph .zph-rail > .zph-big-say { width: 84px; height: 84px; }
@@ -424,13 +484,58 @@
 .zph .zph-birds-ask { display: flex; align-items: center; gap: 10px; }
 .zph .zph-onward { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 16px; }
 .zph .zph-onward b { padding: 3px 9px 7px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 24px; line-height: 1.1; text-shadow: none; white-space: nowrap; }
-@keyframes zph-cross { from { transform: translateX(calc(-134 * var(--u))); } to { transform: translateX(100%); } }
-@keyframes zph-come { from { transform: translateX(-105%); } }
-@keyframes zph-leave { to { transform: translateX(105%); } }
-@keyframes zph-fly { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: translateY(-9px) rotate(1.5deg); } }
+@keyframes zph-cross { from { transform: translateX(calc(-104 * var(--u))); } to { transform: translateX(100%); } }
+@keyframes zph-come { from { transform: translateX(calc(var(--way) * -105%)); } }
+@keyframes zph-leave { to { transform: translateX(calc(var(--way) * 105%)); } }
+/* Small birds fly in waves: they climb while the wings beat, then glide down. */
+@keyframes zph-climb { 0%, 100% { transform: translate(calc(var(--way) * -6 * var(--u)), var(--rise)); } 60% { transform: translate(calc(var(--way) * 6 * var(--u)), calc(-1 * var(--rise))); } }
+@keyframes zph-beat {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 100% { transform: rotate(0deg) scale(1, 1); }
+  4%, 14%, 24%, 34%, 44%, 54% { transform: rotate(0deg) scale(1, -.8); }
+  6.5%, 16.5%, 26.5%, 36.5%, 46.5%, 56.5% { transform: rotate(-12deg) scale(.86, -.1); }
+  67% { transform: rotate(-10deg) scale(1, .38); }
+  80% { transform: rotate(-15deg) scale(1, .3); }
+  93% { transform: rotate(-10deg) scale(1, .42); }
+}
+/* Nose up on the climb, down on the glide, and a small lift with every beat. */
+@keyframes zph-tilt {
+  0%, 100% { transform: rotate(3deg); }
+  4% { transform: rotate(-4deg) translateY(-3%); }
+  10% { transform: rotate(-8deg) translateY(1%); }
+  14% { transform: rotate(-11deg) translateY(-3%); }
+  20% { transform: rotate(-12deg) translateY(1%); }
+  24% { transform: rotate(-13deg) translateY(-3%); }
+  30% { transform: rotate(-13deg) translateY(1%); }
+  34% { transform: rotate(-13deg) translateY(-3%); }
+  40% { transform: rotate(-11deg) translateY(1%); }
+  44% { transform: rotate(-10deg) translateY(-3%); }
+  50% { transform: rotate(-7deg) translateY(1%); }
+  54% { transform: rotate(-5deg) translateY(-3%); }
+  62% { transform: rotate(0deg); }
+  70% { transform: rotate(6deg); }
+  80% { transform: rotate(9deg); }
+  90% { transform: rotate(8deg); }
+}
+@keyframes zph-swing { 0%, 100% { transform: rotate(calc(var(--way) * 3deg)); } 35% { transform: rotate(calc(var(--way) * 5deg)); } 75% { transform: rotate(calc(var(--way) * -4deg)); } }
+@keyframes zph-blink { 0% { transform: none; } 95% { transform: scaleY(.12); } 98% { transform: none; } }
+@keyframes zph-flutter { from { transform: none; } to { transform: scaleY(-.7); } }
+@keyframes zph-start { 18% { transform: translateY(-14%) scale(1.06); } 34% { transform: translate(-7%, -10%) rotate(-7deg); } 50% { transform: translate(7%, -8%) rotate(7deg); } 66% { transform: translate(-5%, -5%) rotate(-5deg); } 82% { transform: translate(3%, -2%) rotate(3deg); } }
+@keyframes zph-loop { from { transform: scaleX(var(--way)) rotate(0deg); } to { transform: scaleX(var(--way)) rotate(-360deg); } }
+@keyframes zph-away {
+  12% { transform: translate(calc(var(--way) * 14 * var(--u)), calc(-2 * var(--u))); }
+  25% { transform: translate(calc(var(--way) * 22 * var(--u)), calc(-20 * var(--u))); }
+  38% { transform: translate(calc(var(--way) * 8 * var(--u)), calc(-30 * var(--u))); }
+  50% { transform: translate(calc(var(--way) * 6 * var(--u)), calc(-12 * var(--u))) rotate(calc(var(--way) * -14deg)); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(calc(var(--way) * 190 * var(--u)), calc(-230 * var(--u))) rotate(calc(var(--way) * -34deg)) scale(.6); opacity: 0; }
+}
+@keyframes zph-let-go { 25% { transform: scale(1.3); opacity: 1; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: translateY(20%) scale(.7); opacity: 0; } }
+@keyframes zph-burst { from { transform: scale(.3); } 60% { opacity: 1; } to { transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(120deg) scale(1.2); opacity: 0; } }
+@keyframes zph-plus { 0%, 45% { transform: translate(-50%, -50%) scale(0); } 62% { transform: translate(-50%, -80%) scale(1.15); } 85% { transform: translate(-50%, -110%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -150%) scale(1); opacity: 0; } }
+@keyframes zph-drift { to { transform: translateX(18%); } }
+@keyframes zph-far { to { transform: translateX(calc(1700 * var(--u))); } }
 @keyframes zph-flap { to { transform: scaleY(.35); } }
-@keyframes zph-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(7px); } }
-@keyframes zph-away { 30% { transform: scale(1.18); } 60% { transform: scale(1.05) translateY(-6px); opacity: 1; } 100% { transform: scale(.5) translateY(-190px); opacity: 0; } }
+@keyframes zph-far-beat { to { transform: scaleY(.3); } }
 @keyframes zph-pop { 40% { transform: scale(1.14) rotate(-4deg); } 70% { transform: scale(.97) rotate(2deg); } }
 
 /* ── The quick check ───────────────────────────────────────────────────── */
@@ -868,12 +973,12 @@
 @media (prefers-reduced-motion: reduce) {
   .zph .is-nudging, .zph .zph-trace-here { animation: none; }
   .zph .zph-fluff, .zph .zph-spark, .zph .zph-bunting, .zph .zph-robot img, .zph .zph-tale-page, .zph.is-look .zph-tick, .zph.is-look .zph-pic, .zph.is-look .zph-stars svg { animation: none !important; }
-  /* The birds sit still in two rows, and leave without flying. */
-  .zph .zph-flock, .zph .zph-lane, .zph .zph-bird, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
-  .zph .zph-flock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; justify-items: center; row-gap: calc(44 * var(--u)); padding-top: calc(44 * var(--u)); }
-  .zph .zph-flock.is-fewer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .zph .zph-fluff, .zph .zph-spark, .zph .zph-bunting, .zph .zph-robot img, .zph .zph-tale-page { animation: none; }
+  /* The birds hang still in three rows, and leave without flying. */
+  .zph .zph-sky *, .zph .zph-sky *::before, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
+  .zph .zph-far-birds, .zph .zph-burst { display: none; }
+  .zph .zph-birds-row { padding: 0 2%; display: flex; justify-content: space-evenly; }
   .zph .zph-lane { position: static; width: auto; }
-  .zph .zph-bird.is-near, .zph .zph-bird.is-got, .zph .zph-flock.is-leaving { animation: none; }
-  .zph .zph-bird.is-got, .zph .zph-flock.is-leaving { visibility: hidden; }
+  .zph .is-leaving, .zph .zph-bird.is-got { visibility: hidden; }
   .zph .zph-fill, .zph .zph-runner, .zph .zph-knob, .zph .zph-read-line, .zph .zph-read-knob { transition: none; }
 }
