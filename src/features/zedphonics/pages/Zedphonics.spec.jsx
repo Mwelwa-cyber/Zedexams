@@ -13,6 +13,9 @@ import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, Zedph
 
 const account = vi.hoisted(() => ({ currentUser: { uid: 'tester' } }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => account }))
+// A child of a teacher’s class is ZedphonicsClass.spec.jsx; nothing here may reach the database.
+const store = vi.hoisted(() => ({ finishLesson: vi.fn(), passCheck: vi.fn(), addClass: vi.fn(), anyLost: vi.fn(), listChildren: vi.fn(), listClasses: vi.fn(), saveChild: vi.fn() }))
+vi.mock('../lib/class/classStore', () => store)
 const file = vi.hoisted(() => ({ downloadSheet: vi.fn(async () => {}), printSheet: vi.fn() }))
 vi.mock('../lib/worksheets/sheetFile', async (real) => ({ ...(await real()), ...file }))
 
@@ -48,6 +51,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  for (const reach of Object.values(store)) expect(reach).not.toHaveBeenCalled()
   vi.useRealTimers()
   delete window.speechSynthesis
   delete window.SpeechSynthesisUtterance

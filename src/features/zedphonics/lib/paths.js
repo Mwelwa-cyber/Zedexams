@@ -37,3 +37,15 @@ export const lessonPath = (sound) => `${ZEDPHONICS_BASE}/lesson/${sound}`
 /** The same screens shown to a class: nothing is marked as done, and leaving goes back to the teacher. */
 export const toClass = (path) => `${path}${path.includes('?') ? '&' : '?'}for=class`
 export const isForClass = (params) => params.get('for') === 'class'
+
+/** My class: one class, or one child in it. The address holds ids, never a name. */
+export const classPath = ({ classId, childId } = {}) => {
+  const q = new URLSearchParams({ ...(classId && { class: classId }), ...(childId && { child: childId }) }).toString()
+  return `${ZEDPHONICS_BASE}/teacher/class${q && `?${q}`}`
+}
+/** A lesson or a quick check done by one child of a class, on the teacher's own phone or computer. */
+export const toChild = (path, { classId, childId }) => `${path}?${new URLSearchParams({ for: 'child', class: classId, child: childId })}`
+export const childIn = (params) => {
+  const [classId, childId] = [params.get('class'), params.get('child')]
+  return params.get('for') === 'child' && classId && childId ? { classId, childId } : null
+}

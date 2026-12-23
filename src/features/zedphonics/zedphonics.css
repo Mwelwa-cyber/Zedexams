@@ -581,7 +581,6 @@
 .zph-desk .zph-desk-note:empty { display: none; }
 .zph-desk .zph-desk-note { position: fixed; left: 50%; bottom: 24px; z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 20px; border-radius: 14px; background: var(--zt-sidebar-bg); color: #fff; }
 .zph-desk h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.3; font-weight: 700; color: var(--zt-text-muted); }
-.zph-desk header > p { margin-top: 6px; }
 .zph-desk .zph-reading { font-family: Andika, Nunito, sans-serif; font-weight: 700; }
 
 /* For teachers: where to go, how to teach reading, and a card for each sound.
@@ -640,7 +639,7 @@
 .zph-pick-stage > span:nth-child(2) { flex: 1; min-width: 0; }
 .zph-pick-stage > svg { flex: none; }
 .zph-pick-tiles { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px; }
-.zph-pick-tiles a { min-height: 76px; padding: 4px 2px; border: 1px solid var(--zt-line); border-radius: 14px; background: #fff2d6; color: #2e2a24; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Andika, Nunito, sans-serif; }
+.zph-pick-tiles a, .zph-pick-tiles button { min-height: 76px; padding: 4px 2px; border: 1px solid var(--zt-line); border-radius: 14px; background: #fff2d6; color: #2e2a24; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Andika, Nunito, sans-serif; }
 .zph-pick-tiles b { font-size: 27px; line-height: 1.15; }
 .zph-pick-tiles small { margin: 0; color: #6a6153; font-weight: 700; }
 
@@ -655,6 +654,68 @@
 .zph-card-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .zph-card-ways .is-main { grid-column: 1 / -1; }
 .zph-card-ways .zph-desk-go { min-height: 52px; }
+
+/* My class: each child on a line, with the sound and the level. */
+.zph-desk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.zph-desk-top > div { flex: 1 1 240px; min-width: 0; }
+.zph-desk-top h1, .zph-desk-top p, .zph-class-name { overflow-wrap: anywhere; }
+.zph-desk header > p, .zph-desk-top p { margin-top: 6px; }
+.zph-class { display: flex; flex-direction: column; gap: 18px; }
+.zph-class-all { display: flex; flex-direction: column; gap: 12px; }
+.zph-class-all > div { padding: 10px; border-radius: 14px; background: #fff2d6; display: flex; align-items: flex-end; justify-content: center; gap: 24px; }
+.zph-class-all img { width: 92px; height: auto; }
+.zph-class-all img + img { width: 80px; }
+.zph-desk .zph-class-all p, .zph-desk .zph-class-do p { color: var(--zt-text); }
+.zph-class-all .zph-desk-go { min-height: 54px; }
+.zph-class-heads { padding: 0 15px; display: flex; gap: 10px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--zt-text-muted); }
+.zph-class-heads > span:first-child, .zph-class-name { flex: 1; min-width: 0; }
+.zph-class-heads > span:nth-child(2) { width: 76px; text-align: center; }
+.zph-class-heads > span:nth-child(3) { width: 76px; text-align: right; }
+.zph-class-list, .zph-class-list > ul { display: flex; flex-direction: column; gap: 8px; }
+.zph-class-list > ul { list-style: none; margin: 0; padding: 0; }
+.zph-class-list li { padding: 8px 14px; border-radius: 16px; display: flex; align-items: center; gap: 10px; }
+.zph-class-name { font-size: 16.5px; line-height: 1.3; font-weight: 600; }
+.zph-class-sound { flex: none; width: 76px; min-height: 64px; padding: 2px 6px 5px; border: 1px solid #e8cf96; border-bottom-width: 4px; border-radius: 14px; background: #fff2d6; color: #2e2a24; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-family: Andika, Nunito, sans-serif; }
+.zph-class-sound b { font-size: 27px; line-height: 1.15; }
+.zph-desk .zph-class-sound small { margin: 0; color: #6a6153; font-weight: 700; line-height: 1.25; }
+.zph-class-level { flex: none; width: 76px; min-height: 64px; color: inherit; text-decoration: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 8px; }
+.zph-desk .zph-class-level b { padding: 4px 10px; border-radius: 99px; background: var(--zt-surface); font-size: 14px; white-space: nowrap; }
+.zph-class-level > span { display: none; }
+.zph-class-level i { width: 18px; height: 7px; border-radius: 99px; background: var(--zt-line); }
+.zph-class-level .is-on { background: var(--zt-accent-deep); }
+.zph-desk .zph-class-tip, .zph-desk .zph-class-note { padding: 11px 14px; border-radius: 12px; background: var(--zt-surface); color: var(--zt-text); }
+.zph-desk .zph-class-note { background: #e3f3e8; color: #0e5c30; font-weight: 600; }
+.zph-desk .zph-class-note.is-bad { background: #ffe1d3; color: #7a2410; }
+.zph-class-none { padding: 26px 20px; border: 2px dashed var(--zt-line); border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.zph-class-none > span { width: 64px; height: 64px; border-radius: 22px; background: var(--zt-card); color: var(--zt-accent-text); display: flex; align-items: center; justify-content: center; }
+.zph-class-none > h2 { font-size: 20px; }
+.zph-class-none > p { max-width: 440px; }
+.zph-class-do { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.zph-class-do > section { display: flex; flex-direction: column; gap: 12px; }
+.zph-class-do > section > p { flex: 1; overflow-wrap: anywhere; }
+.zph-class-do p > .zph-class-sound { float: left; margin: 0 14px 4px 0; }
+.zph-pick-tiles button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--zt-accent-deep); }
+@media (min-width: 1000px) {
+  .zph-class { flex-direction: row; align-items: flex-start; gap: 24px; }
+  .zph-class-all { flex: none; width: 360px; padding: 26px 26px 24px; gap: 18px; }
+  .zph-class-all > div { padding: 20px 10px 14px; gap: 28px; }
+  .zph-class-all img { width: 130px; }
+  .zph-class-all img + img { width: 112px; }
+  .zph-desk .zph-class-all p { font-size: 18px; }
+  .zph-class-all .zph-desk-go { min-height: 58px; font-size: 18px; }
+  .zph-class-list, .zph-class-none { flex: 1; min-width: 0; }
+  .zph-class-none { min-height: 380px; }
+  .zph-class-heads { padding: 0 25px; gap: 24px; font-size: 15px; }
+  .zph-class-heads > span:nth-child(2) { width: 128px; }
+  .zph-class-heads > span:nth-child(3) { width: 212px; text-align: left; }
+  .zph-class-list li { padding: 9px 24px; gap: 24px; }
+  .zph-class-name { font-size: 20px; }
+  .zph-class-list .zph-class-sound { width: 128px; min-height: 74px; }
+  .zph-class-list .zph-class-sound b { font-size: 34px; }
+  .zph-class-level { width: 212px; align-items: flex-start; }
+  .zph-desk .zph-class-level b { padding: 5px 15px; font-size: 17px; }
+  .zph-class-level > span { display: flex; gap: 4px; }
+}
 
 /* On a computer the part being read stands beside the list. */
 @media (min-width: 900px) {

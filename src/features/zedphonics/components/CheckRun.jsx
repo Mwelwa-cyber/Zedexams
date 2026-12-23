@@ -39,12 +39,12 @@ function ReadQuestion({ q, picked, onPick }) {
 }
 
 /** The end of a check: what is open now, or what to practise first. */
-function CheckEnd({ stage, first, onLeave, onStage }) {
+function CheckEnd({ stage, first, onLeave, leaveText, onStage }) {
   const after = STAGES[stage]
   const line = first ? `Let\u2019s practise ${first.name} first.` : after ? `Stage ${after.n}, ${after.name}, is open now.` : 'You know every stage.'
   return (
     <>
-      <div className="zph-rail"><SoftButton onClick={onLeave}>My sounds</SoftButton></div>
+      <div className="zph-rail"><SoftButton onClick={onLeave}>{leaveText}</SoftButton></div>
       <div className="zph-mid">
         <div className="zph-card zph-end-card" role="status">
           <div><img src={first ? '/images/characters/zed-zara-reading.webp' : '/images/characters/poses/zed-celebrate.webp'} alt={first ? 'Zed and Zara reading a book' : 'Zed celebrating'} /></div>
@@ -62,7 +62,7 @@ function CheckEnd({ stage, first, onLeave, onStage }) {
  * The quick check for one stage, question by question. A tap goes straight on;
  * the child is never told a single answer was wrong.
  */
-export default function CheckRun({ stage, onPass, onLeave, onStage }) {
+export default function CheckRun({ stage, onPass, onLeave, leaveText = 'My sounds', onStage }) {
   const voice = useVoice()
   const { later } = useTimers()
   const questions = questionsFor(stage)
@@ -75,7 +75,7 @@ export default function CheckRun({ stage, onPass, onLeave, onStage }) {
   const passed = !q && passes(questions, missed)
   useEffect(() => { if (passed) onPass(stage) }, [passed, onPass, stage])
 
-  if (!q) return <CheckEnd stage={stage} first={passed ? null : practiseFirst(questions, missed)} onLeave={onLeave} onStage={onStage} />
+  if (!q) return <CheckEnd stage={stage} first={passed ? null : practiseFirst(questions, missed)} onLeave={onLeave} leaveText={leaveText} onStage={onStage} />
 
   const answer = (i) => {
     if (picked >= 0) return

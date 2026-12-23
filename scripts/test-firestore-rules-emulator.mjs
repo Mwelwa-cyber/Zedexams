@@ -49,6 +49,7 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  orderBy,
   query,
   where,
   writeBatch,
@@ -1763,6 +1764,34 @@ async function main() {
       teacherUid: TEACHER_B,
       createdAt: serverTimestamp(),
     }))
+  })
+
+  // Zedphonics keeps each child's sound and level in one document beside the
+  // marking records (src/features/zedphonics/lib/class/classStore.js). It adds
+  // no rule of its own, so these pin the ones it stands on.
+  const zedphonicsDoc = (as) => doc(as, 'classRegisters', 'reg_teacher_a', 'records', 'zedphonics')
+  const zedphonicsSave = (uid, learners) => ({ teacherUid: uid, type: 'zedphonics', learners, updatedAt: serverTimestamp() })
+
+  await test('zedphonics: the class teacher can look before anything is saved, then save child by child', async () => {
+    await assertSucceeds(getDoc(zedphonicsDoc(teacherA)))
+    await assertSucceeds(setDoc(zedphonicsDoc(teacherA), zedphonicsSave(TEACHER_A, {}), { merge: true }))
+    await assertSucceeds(setDoc(zedphonicsDoc(teacherA), zedphonicsSave(TEACHER_A, { child1: { sound: 't', level: 1 } }), { merge: true }))
+    await assertSucceeds(setDoc(zedphonicsDoc(teacherA), zedphonicsSave(TEACHER_A, { child2: { sound: 'sh', level: 3 } }), { merge: true }))
+    const { learners } = (await getDoc(zedphonicsDoc(teacherA))).data()
+    if (learners.child1?.sound !== 't' || learners.child2?.level !== 3) throw new Error('saving one child lost another')
+  })
+
+  await test('zedphonics: an admin can read it; another teacher, a learner and a visitor cannot', async () => {
+    await assertSucceeds(getDoc(zedphonicsDoc(admin)))
+    await assertFails(getDoc(zedphonicsDoc(teacherB)))
+    await assertFails(getDoc(zedphonicsDoc(learnerA)))
+    await assertFails(getDoc(zedphonicsDoc(guest)))
+    await assertFails(setDoc(zedphonicsDoc(teacherB), zedphonicsSave(TEACHER_B, { child1: { sound: 's', level: 1 } }), { merge: true }))
+  })
+
+  await test('zedphonics: the register\u2019s list of marking records does not hold it', async () => {
+    const listed = await getDocs(query(collection(teacherA, 'classRegisters', 'reg_teacher_a', 'records'), orderBy('createdAt', 'desc')))
+    if (listed.docs.some((d) => d.id === 'zedphonics')) throw new Error('it is listed as a marking record')
   })
 
   await test('admin can list any roster', async () => {
