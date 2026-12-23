@@ -1,9 +1,16 @@
 /**
- * The black and white pictures on the worksheets: our own outlines on a 100 by
- * 100 square, white inside so a child can colour them. A real picture can take
- * the place of one: give it as a `data:image/png` address, so that the sheet
- * carries it into the file and the print.
+ * The black and white pictures on the worksheets.
+ *
+ * SHEET_PICTURES: our own outlines on a 100 by 100 square, white inside so a
+ * child can colour them.
+ *
+ * SHEET_FILES: words with a finer outline from the owner, black lines on clear,
+ * in public/images/zedphonics/sheets. The sheet shows the file; our outline of
+ * the same word is only the stand-in when the file cannot be fetched. They are
+ * for the sheets alone: a lesson keeps its own colour picture of the word.
  */
+export const SHEET_FILES = Object.freeze(['chick', 'chin', 'duck', 'feet', 'knife', 'leg', 'man', 'mango', 'mat', 'moth', 'nest', 'net', 'nose', 'peach', 'pin', 'quail', 'queen', 'tin', 'vest', 'yarn'])
+
 export const SHEET_PICTURES = Object.freeze({
   ant: '<circle cx="21" cy="46" r="12"/><ellipse cx="46" cy="50" rx="13" ry="9"/><ellipse cx="76" cy="46" rx="18" ry="14"/><path d="M38 58 28 78M46 59v21M54 58l12 20M15 35 8 22M24 34l4-14"/><path d="M17 44v2M13 52q4 3 8 1"/>',
   apple: '<path d="M50 32q-10-8-22-4Q12 34 14 56q3 26 22 34 8 3 14-1 6 4 14 1 19-8 22-34 2-22-14-28-12-4-22 4z"/><path d="M50 32q-1-12 5-20M56 22q8-14 24-10-4 15-24 10z"/><path d="M26 42q-4 6-3 14"/>',

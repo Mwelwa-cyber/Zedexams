@@ -6,6 +6,7 @@ import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { BackIcon, CloseIcon, DownloadIcon, PrintIcon } from '../components/Icons'
 import { teacherPath } from '../lib/paths'
 import { downloadSheet, printSheet, sheetUrl } from '../lib/worksheets/sheetFile'
+import { allHere, fetchPictures } from '../lib/worksheets/sheetPictures'
 import { SHEET_GROUPS, SHEETS, topicFor } from '../lib/worksheets/sheets'
 import '../zedphonics.css'
 
@@ -18,9 +19,19 @@ const Ways = ({ sheet, busy, onDownload, onPrint }) => (
   </div>
 )
 
+const EMPTY = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"/%3E'
+
+/** Blank for the moment it takes to fetch a sheet's outlines. */
 const Paper = ({ sheet }) => {
-  const url = useMemo(() => sheetUrl(sheet), [sheet])
-  return <img className="zph-desk-paper" src={url} alt={`The worksheet ${sheet.name}`} width="794" height="1123" />
+  const [ready, setReady] = useState(() => (allHere(sheet) ? sheet.id : ''))
+  useEffect(() => {
+    let on = true
+    fetchPictures(sheet).finally(() => { if (on) setReady(sheet.id) })
+    return () => { on = false }
+  }, [sheet])
+  const here = ready === sheet.id || allHere(sheet)
+  const url = useMemo(() => (here ? sheetUrl(sheet) : EMPTY), [sheet, here])
+  return <img className="zph-desk-paper" src={url} aria-busy={!here} alt={`The worksheet ${sheet.name}`} width="794" height="1123" />
 }
 
 /** One sheet, as large as the window allows. */

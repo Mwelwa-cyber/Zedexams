@@ -6,8 +6,9 @@
  * Run: npm run test:zedphonics-worksheets
  */
 import assert from 'node:assert/strict'
-import { PAGE, TRACEABLE, drawSheet } from './sheetDraw.js'
-import { SHEET_PICTURES } from './pictures.js'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { PAGE, TRACEABLE, drawSheet, filesIn, picturesOn } from './sheetDraw.js'
+import { SHEET_FILES, SHEET_PICTURES } from './pictures.js'
 import { SHEETS, SHEET_GROUPS, SHEET_TOPICS, topicFor } from './sheets.js'
 
 const GROUPS = ['satpincm', 'odgker', 'hbuflj', 'vwxyzq']
@@ -35,6 +36,21 @@ for (const s of SHEETS) {
 assert.deepEqual(Object.keys(SHEET_PICTURES).filter((p) => !drawnPictures.has(p)), [], 'pictures no sheet uses')
 assert.throws(() => drawSheet({ ...sheet('copy-s'), word: 'xylophone' }), /No picture/)
 assert.throws(() => drawSheet({ ...sheet('copy-s'), title: '\u00e9' }), /No bold letter/)
+
+// The outlines that are files: each is there, is used, and lands in its own square.
+const SHEET_DIR = new URL('../../../../../public/images/zedphonics/sheets/', import.meta.url)
+assert.deepEqual(readdirSync(SHEET_DIR).sort(), SHEET_FILES.map((w) => `${w}.webp`).sort())
+for (const w of SHEET_FILES) {
+  assert.ok(existsSync(new URL(`${w}.webp`, SHEET_DIR)) && readFileSync(new URL(`${w}.webp`, SHEET_DIR)).length < 60_000, `${w}: missing or too heavy`)
+  assert.ok(SHEET_PICTURES[w], `${w}: no drawing to stand in for it`)
+}
+const files = Object.fromEntries(SHEET_FILES.map((w) => [w, `data:image/webp;base64,${w}`]))
+for (const s of SHEETS) {
+  const words = picturesOn(s).filter((w) => files[w]).sort()
+  const placed = filesIn(drawSheet(s, files))
+  assert.deepEqual([...new Set(placed.map((p) => p.href.split(',')[1]))].sort(), words, s.id)
+  for (const { x, y, side } of placed) assert.ok(x >= 50 && y >= 170 && x + side <= 744 && y + side <= 1070, `${s.id}: a picture runs over the edge`)
+}
 
 // Each letter group: a big and a small shape for each letter, pictures that start
 // with it (x ends its words), and words that keep to the letters taught so far.

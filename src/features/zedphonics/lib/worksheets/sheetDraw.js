@@ -1,7 +1,8 @@
 /**
  * Draws a worksheet as one A4 page of SVG, 794 by 1123 (A4 at 96 to the inch).
  * Pure: a sheet's data in (sheets.js), a string out. The preview, the PDF and
- * the print all use the same string, so they always match.
+ * the print all use the same string, so they always match. `files` holds the
+ * outlines that are files, as `data:` addresses by word (sheetPictures.js).
  */
 import { BOLD, REGULAR } from './glyphs.js'
 import { SHEET_PICTURES } from './pictures.js'
@@ -42,10 +43,15 @@ const box = (x, y, w, h, round = 18, width = 2.4) => `<rect x="${r(x)}" y="${r(y
 /** The three lines a child writes on. */
 const writing = (x1, x2, y, gap = 31) => line(x1, y, x2, 1.1) + line(x1, y + gap, x2, 1.1, '7 7') + line(x1, y + gap * 2, x2, 1.6)
 
+// Set for the length of one drawSheet call, which never waits.
+let filesNow = {}
+let used = new Set()
+
 const picture = (name, x, y, scale, width) => {
   const drawn = SHEET_PICTURES[name]
   if (!drawn) throw new Error(`No picture "${name}" for the worksheets`)
-  const inside = drawn.startsWith('data:') ? `<image href="${drawn}" width="100" height="100"/>` : drawn
+  used.add(name)
+  const inside = filesNow[name] ? `<image href="${filesNow[name]}" width="100" height="100"/>` : drawn
   return `<g transform="translate(${r(x)} ${r(y)}) scale(${scale})" fill="#fff" stroke="#000" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${inside}</g>`
 }
 
@@ -279,7 +285,9 @@ const KINDS = {
 }
 
 /** The whole page: the lines for a name, the title, the sheet itself and its foot. */
-export function drawSheet(sheet) {
+export function drawSheet(sheet, files = {}) {
+  filesNow = files
+  used = new Set()
   const head = [['Name', LEFT, 400], ['Class', 418, 560], ['Date', 578, RIGHT]]
     .map(([label, x, end]) => text(label, x, 62, 20) + line(x + widthOf(label, 20) + 8, 65, end, 1.4)).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE.width}" height="${PAGE.height}" viewBox="0 0 ${PAGE.width} ${PAGE.height}">`
@@ -289,3 +297,13 @@ export function drawSheet(sheet) {
     + text('Zedphonics', LEFT, 1092, 13) + text(sheet.foot, RIGHT - widthOf(sheet.foot, 13), 1092, 13)
     + '</svg>'
 }
+
+/** The pictures a sheet shows, by word. */
+export function picturesOn(sheet) {
+  drawSheet(sheet)
+  return [...used]
+}
+
+/** The file pictures in a drawn sheet: what each one is, and the square it fits in. */
+export const filesIn = (svg) => [...svg.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.]+)\)"[^>]*><image href="([^"]+)"/g)]
+  .map(([, x, y, scale, href]) => ({ href, x: Number(x), y: Number(y), side: scale * 100 }))
