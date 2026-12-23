@@ -201,7 +201,8 @@ export default function LessonDashboard() {
     setBusyId(lesson.id)
     try {
       const next = statusOf(lesson) !== 'published'
-      await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft' })
+      // unpublishedAt: the notes import must not publish a note taken off by hand.
+      await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft', ...(next ? {} : { unpublishedAt: new Date() }) })
       show(next ? 'Lesson published.' : 'Lesson unpublished.')
       await loadLessons()
     } catch (error) {

@@ -606,7 +606,8 @@ export default function ManageContent() {
   async function toggleLessonPublish(lesson) {
     const next = !lesson.isPublished
     try {
-      await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft' })
+      // unpublishedAt: the notes import must not publish a note taken off by hand.
+      await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft', ...(next ? {} : { unpublishedAt: new Date() }) })
       setLessons(ls => ls.map(l => l.id === lesson.id ? { ...l, isPublished: next, status: next ? 'published' : 'draft' } : l))
       show(next ? '✅ Lesson published!' : '📦 Lesson unpublished.')
     } catch (err) {

@@ -96,7 +96,7 @@ export function SeedImportPanel() {
               {!result && (
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {summary
-                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''}</>
+                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note you unpublish stays unpublished.</>
                     : 'Loading…'}
                 </p>
               )}
@@ -118,7 +118,7 @@ export function SeedImportPanel() {
                           <span className="text-neutral-800">{e.title}</span>
                           {e.status === 'published' && <span className="block text-xs text-emerald-700">was not published — learners could not open it</span>}
                           {e.status === 'updated' && e.republished && <span className="block text-xs text-emerald-700">also published — learners could not open it</span>}
-                          {e.status === 'kept' && <span className="block text-xs text-neutral-500">{e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
+                          {e.status === 'kept' && <span className="block text-xs text-neutral-500">{e.reason === 'unpublished' ? 'left unpublished — an admin took it off' : e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
                           {e.status === 'failed' && e.error && <span className="block text-xs text-red-600 truncate">{e.error}</span>}
                         </span>
                       </li>
@@ -137,7 +137,7 @@ export function SeedImportPanel() {
                       <Check size={14} className="inline text-emerald-600" /> Done — <strong>{result.created}</strong> created
                       {result.updated ? <>, <strong>{result.updated}</strong> updated</> : ''}
                       {result.published ? <>, <strong>{result.published}</strong> published</> : ''}
-                      {', '}{result.skipped} skipped{result.kept ? <>, {result.kept} kept as edited</> : ''}{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
+                      {', '}{result.skipped} skipped{result.kept ? <>, {result.kept} kept as they are</> : ''}{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
                       {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}{result.replaced ? <> ({result.replaced} replaced older quizzes, now unpublished)</> : ''}</> : ''}.
                     </p>
                   )}

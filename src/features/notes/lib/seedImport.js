@@ -44,6 +44,12 @@ import { fingerprintText } from './seedSyncCore'
  */
 const importable = (note) => isReaderNote(note?.blocks)
 
+/** An admin took this note off, so it stays off. `unpublishedAt` is stamped by
+ *  every unpublish button; a note with a `publishedAt` was live once, which
+ *  covers the ones taken off before that stamp existed. A note an import made
+ *  but died before publishing has neither, and is still published. */
+const takenOffByAdmin = (note) => !!note && note.isPublished !== true && !!(note.unpublishedAt || note.publishedAt)
+
 /** Every bundle the button imports, as one. Quiz banks are keyed by note
  *  title, and no two bundles share a title (test:grade4-seed checks). */
 const seed = {
@@ -139,8 +145,9 @@ function contentFingerprint(blocks) {
  *   - new (no seedKey match)        → create note + quiz, publish        → 'created'
  *   - exists, content differs (e.g. new diagrams) or its quiz link was
  *     broken/unpublished and got re-created → updateNote refreshed blocks → 'updated'
- *   - exists, content already right but the NOTE was unpublished, so no
+ *   - exists, content already right but the NOTE was never published, so no
  *     learner could open it                 → publishNote               → 'published'
+ *   - exists, but an admin unpublished it   → nothing at all            → 'kept'
  *   - exists, identical content + a healthy published quiz               → 'skipped'
  *
  * A healthy existing quiz link is reused (never duplicated); a broken one
@@ -195,6 +202,13 @@ export async function importGrade7Seed({
       if (existing && revOf(existing.blocks) > revOf(blocks)) {
         summary.kept++
         onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'newer' })
+        continue
+      }
+      // Left completely alone, quiz included: making its quiz again would put a
+      // new one in the learner quiz list.
+      if (takenOffByAdmin(existing)) {
+        summary.kept++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'kept', reason: 'unpublished' })
         continue
       }
       const editedByAdmin = !!existing?.seedEditedAt
@@ -288,9 +302,8 @@ export async function importGrade7Seed({
 
       // …and make sure it is actually LEARNER-VISIBLE. createNote always
       // writes `isPublished: false` and only the create path above published
-      // it, so a note that exists but was never published — an import that
-      // died between the create and the publish, or one an admin unpublished
-      // — stayed invisible to every learner while each re-run reported
+      // it, so a note that exists but was never published (an import that died
+      // between the create and the publish) stayed invisible to every learner while each re-run reported
       // "updated"/"skipped" and looked like it had worked. Nothing on the
       // learner side reads an unpublished note: the notes list, the subject
       // page's `where('isPublished','==',true)` query and the term plan's
