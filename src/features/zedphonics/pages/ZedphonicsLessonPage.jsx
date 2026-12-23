@@ -40,7 +40,7 @@ export default function ZedphonicsLessonPage() {
   const due = child ? n < LEVELS : !forClass && n > readPassed(uid)
   const onCheck = !after && due ? () => go(checkPath(n)) : null
   return (
-    <Stage label={lessonName(lesson)}>
+    <Stage look="sky" label={lessonName(lesson)}>
       <LessonRun
         key={sound} lesson={lesson} from={word} onNext={onNext} onCheck={onCheck} onFinish={finish}
         onLeave={() => navigate(forClass ? soundsPath({ show: true, stage: n }) : child ? classPath(child) : doorPath('learn'))}
