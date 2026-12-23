@@ -2,6 +2,7 @@
 // worker can leave it out of every visitor's first download
 // (scripts/lib/swPrecacheIgnores.mjs).
 export { default as ZedphonicsHomePage } from './ZedphonicsHomePage'
+export { default as ZedphonicsOpenPage } from './ZedphonicsOpenPage'
 export { default as ZedphonicsAlphabetPage } from './ZedphonicsAlphabetPage'
 export { default as ZedphonicsBirdsPage } from './ZedphonicsBirdsPage'
 export { default as ZedphonicsPicturesPage } from './ZedphonicsPicturesPage'

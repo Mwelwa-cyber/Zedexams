@@ -729,6 +729,11 @@ story, then find each missing last word.
   may link to it. `lib/paths.js` holds the base path and the ways out
   (`ZEDPHONICS_EXITS`: words on the front page, never an arrow alone), and
   `swPrecacheIgnores.mjs` keeps its chunk and font off every other phone.
+- **What everyone has is `/zedphonics`**: any signed-in teacher or learner, of any
+  grade, opens the alphabet free (`ZedphonicsOpenPage.jsx`), and sees every other
+  part greyed out as "Coming soon". It reads and saves nothing. The way in is
+  `ZedphonicsCard`, on the learner's Home and the teacher's. The whole of
+  Zedphonics stays under `/admin/zedphonics` until the owner opens it.
 - **The front page is five doors** (the owner's ask: a front page with everything
   on it was too much for a child): Learn my sounds, Everyday words, Games (only
   the games), Write it and Stories (`components/doors/`, sizes in

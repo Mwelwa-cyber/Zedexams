@@ -105,6 +105,17 @@
 .zph .zph-door-name b { font-size: calc(var(--z) * 19); line-height: 1.1; font-weight: 900; text-align: center; }
 .zph .is-big .zph-door-name b { font-size: calc(var(--z) * 31); }
 
+/* A part that is not open yet: grey, still, with a small lock. */
+.zph .zph-door.is-soon { filter: grayscale(1); background: #d9dbe6; --ground: #c3c6d6; color: #3b3f63; --run: paused; }
+.zph .zph-door.is-soon > .zph-door-pic { opacity: .45; }
+.zph .zph-soon { padding: 4px 6px; border-radius: 99px; background: #fff; color: #3b3f63; font-size: 12px; line-height: 1.2; font-weight: 900; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.zph .zph-door.is-soon > .zph-soon { position: absolute; left: 50%; bottom: calc(var(--band) + var(--z) * 8); transform: translateX(-50%); }
+.zph .is-big .zph-soon { padding: 6px 13px; font-size: max(14px, calc(var(--z) * 17)); }
+.zph .zph-way.is-soon { background: #e4e6ef; box-shadow: none; color: #3b3f63; }
+.zph .zph-way.is-soon > .zph-way-pic { filter: grayscale(1); opacity: .5; }
+.zph .zph-way.is-soon .zph-way-pic i { background: #a9aec9; }
+.zph .zph-way.is-soon .zph-soon { margin-top: 5px; }
+
 /* ── The page behind a door ────────────────────────────────────────────── */
 .zph .zph-door-land { position: absolute; inset: 0; overflow: hidden; background: #8bd0ff; color: #84d98e; }
 .zph .zph-doors > :not(.zph-door-land) { position: relative; }

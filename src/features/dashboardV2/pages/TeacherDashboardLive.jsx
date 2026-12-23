@@ -6,6 +6,7 @@ import { capture } from '../../../utils/analytics'
 import { accountCreatedMs, isNewAccount } from '../../../shared/utils/welcomeFirstWinCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { UsageReminderBanner, TeacherTrialOfferCard } from '../../subscription'
+import { ZedphonicsCard } from '../../zedphonics'
 import StudioUnavailableNotice from '../components/StudioUnavailableNotice'
 import { resolveGreeting } from '../lib/dashboardV2Core'
 import useTeacherDashboardData from '../hooks/useTeacherDashboardData'
@@ -89,6 +90,7 @@ export default function TeacherDashboardLive() {
             <div className="mb-4">
               <PushPermissionPrompt variant="teacher" />
             </div>
+            <ZedphonicsCard className="mb-4" />
           </>
         )}
         documents={data.documents}

@@ -15,6 +15,21 @@ export const ZEDPHONICS_EXITS = [
   { to: '/dashboard', label: 'ZedExams home' },
 ]
 
+/**
+ * What everyone signed in may open: the alphabet, free, as a taste of the rest.
+ * The front page shows every other part greyed out as "Coming soon". Admins keep
+ * the whole of it under /admin.
+ */
+export const ZEDPHONICS_OPEN = '/zedphonics'
+export const openDoorPath = (door) => `${ZEDPHONICS_OPEN}?door=${door}`
+export const openAlphabetPath = () => `${ZEDPHONICS_OPEN}/alphabet`
+/** Its one way out, to where that person came from. */
+export const openExits = ({ isAdmin, isTeacher } = {}) => [
+  isAdmin ? { to: ZEDPHONICS_BASE, label: 'Admin view' }
+    : isTeacher ? { to: '/teacher', label: 'Teacher home' }
+      : { to: '/dashboard', label: 'ZedExams home' },
+]
+
 /** The front page with one of its five doors open (lib/doors.js). */
 export const doorPath = (door) => `${ZEDPHONICS_BASE}?door=${door}`
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
