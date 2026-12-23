@@ -291,15 +291,132 @@
 .zph .zph-strip-where { width: 138px; margin-left: auto; display: flex; flex-direction: column; gap: 5px; text-align: center; white-space: nowrap; }
 .zph .zph-strip .zph-bars { flex: none; flex-wrap: nowrap; gap: 3px; }
 .zph .zph-strip .zph-bars span { flex: 1 1 0; height: 8px; }
+.zph .zph-lives { flex: none; height: 38px; padding: 0 8px; border-radius: 14px; background: #fff; box-shadow: var(--lift); display: flex; align-items: center; gap: 3px; --life: #35c46f; }
+.zph .zph-lives span { width: 7px; height: 24px; border-radius: 99px; background: var(--life); transition: background .3s; }
+.zph .zph-lives.is-low { --life: #ffb52e; }
+.zph .zph-lives.is-last { --life: #f0554a; }
+.zph .zph-lives .is-gone { background: #e3e5f2; }
+.zph .zph-lives .is-new { animation: zph-bar-lost .5s ease-out; }
+.zph .zph-lives .is-won { animation: zph-bar-won .6s ease-out; }
+@keyframes zph-bar-won { from { transform: scaleY(0); } 60% { transform: scale(1.5, 1.2); } }
+@keyframes zph-bar-lost { 0% { background: #f0554a; } 25% { transform: translateY(-3px) rotate(-8deg); } 50% { background: #f0554a; transform: translateY(3px) rotate(8deg); } }
 .zph .is-wide .zph-strip { gap: 20px; }
 .zph .is-wide .zph-strip .zph-round { width: 56px; height: 56px; }
 .zph .is-wide .zph-strip .zph-big-say { width: 68px; height: 68px; }
 .zph .is-wide .zph-strip-where { width: 220px; }
+.zph .is-wide .zph-lives { height: 56px; padding: 0 14px; border-radius: 20px; gap: 5px; }
+.zph .is-wide .zph-lives span { width: 11px; height: 36px; }
 .zph .is-wide .zph-strip-where > :first-child { font-size: 17px; }
 .zph .zph-strip .zph-ask { height: 48px; padding: 0 12px; border-radius: 24px; background: #fff; font-size: 15px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .zph .zph-strip .zph-ask b { font-size: min(36px, calc(96px / var(--ems))); line-height: 44px; color: var(--read); }
 .zph .is-wide .zph-strip .zph-ask { height: 72px; padding: 0 26px; border-radius: 36px; font-size: 24px; gap: 14px; }
 .zph .is-wide .zph-strip .zph-ask b { font-size: 54px; line-height: 66px; }
+
+/* ── The word games ────────────────────────────────────────────────────── */
+.zph .zph-match { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.zph .zph-map { flex: none; height: 42%; display: flex; align-items: center; justify-content: center; }
+.zph .zph-map .zph-row { gap: 8px; padding-bottom: 0; touch-action: none; cursor: pointer; }
+.zph .zph-map .zph-line-part { gap: 6px; }
+.zph .zph-map .zph-track, .zph .zph-map .zph-fill { height: 10px; }
+.zph .zph-map .zph-fill { transition-duration: .2s; }
+.zph .zph-map.is-right { background: #f0faf4; }
+.zph .zph-map.is-right .zph-fill { background: var(--ok); }
+/* The word is the big thing here: the pictures stay small, with room between them. */
+.zph .zph-match-pics { --side: min(calc(var(--h) * .42), calc(var(--w) * .2)); flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--w) * .07); }
+.zph .zph-match-pics button { flex: none; width: var(--side); height: var(--side); padding: 10px; border: 4px solid transparent; transition: transform .15s, opacity .3s; animation: zph-arrive .35s ease-out backwards; }
+.zph .zph-match-pics button:nth-child(2) { animation-delay: .08s; }
+.zph .zph-match-pics button:nth-child(3) { animation-delay: .16s; }
+.zph .zph-match-pics button:active { transform: scale(.95); }
+.zph .zph-match-pics .is-out { opacity: .28; }
+.zph .zph-match-pics .is-near { border-color: #ffc542; background: #fffaf0; opacity: 1; animation: zph-nope .5s ease-in-out; }
+.zph .zph-match-pics .is-lit { box-shadow: 0 0 0 5px #ffc542, 0 0 26px 10px rgba(255, 197, 66, .55); }
+.zph .zph-match-pics .is-right { border-color: var(--ok); background: #f0faf4; opacity: 1; animation: zph-joy .7s ease-in-out; }
+/* Pick a group: nine calm colours, one for each group, worn by its card and by the game inside it. */
+.zph .is-tint-1 { --from: #e6f0ff; --to: #c5dcff; --edge: #86aee8; }
+.zph .is-tint-2 { --from: #fff6db; --to: #ffe5a3; --edge: #dcae4c; }
+.zph .is-tint-3 { --from: #dff7ea; --to: #b9ead0; --edge: #6cbb91; }
+.zph .is-tint-4 { --from: #ffece2; --to: #ffcfb9; --edge: #e59876; }
+.zph .is-tint-5 { --from: #f0e8ff; --to: #d8c9ff; --edge: #a590de; }
+.zph .is-tint-6 { --from: #ddf7f9; --to: #b3e7ed; --edge: #64b4bf; }
+.zph .is-tint-7 { --from: #ffe8ef; --to: #ffc7d7; --edge: #e18aa4; }
+.zph .is-tint-8 { --from: #eef7d6; --to: #d2e7a1; --edge: #98ba55; }
+.zph .is-tint-9 { --from: #e8ecf8; --to: #c7d1ec; --edge: #8b9bcb; }
+.zph .zph-strip-ask .zph-soft { width: auto; padding: 6px 18px; }
+.zph .zph-group-cards { flex: 1; min-height: 0; padding-bottom: 6px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.zph .zph-group-card { min-width: 0; min-height: 0; padding: calc(var(--h) * .025) 10px; border-radius: 28px; background: linear-gradient(160deg, var(--from), var(--to)); box-shadow: 0 6px 0 var(--edge), 0 12px 20px rgba(90, 100, 200, .16); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; transition: transform .12s, box-shadow .12s; }
+.zph .zph-group-card:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--edge); }
+.zph .zph-group-card.is-shut { --from: #eceefa; --to: #dfe3f5; --edge: #c0c6e6; color: var(--muted); }
+.zph .zph-group-card.is-asked { outline: 4px solid #ffc542; }
+.zph .zph-group-top { display: flex; align-items: center; justify-content: space-between; }
+.zph .zph-group-top b { min-width: 1.6em; border-radius: 99px; background: #fff; font-size: max(20px, calc(var(--h) * .06)); line-height: 1.6; font-weight: 900; text-align: center; }
+.zph .zph-group-stars { display: flex; gap: 2px; }
+.zph .zph-group-stars svg { width: max(20px, calc(var(--h) * .055)); height: auto; }
+.zph .zph-group-sounds { display: flex; justify-content: center; gap: 6px; font-size: min(calc(var(--h) * .085), calc((var(--w) / var(--cols) - 80px) / var(--ems))); line-height: 1.5; }
+.zph .zph-group-sounds span { min-width: 1.35em; padding: 0 6px; border-radius: .38em; background: #fff; text-align: center; white-space: nowrap; }
+.zph .zph-group-card.is-shut .zph-group-sounds span { background: #f6f7fd; }
+.zph .zph-group-card small { font-size: max(13px, calc(var(--h) * .038)); line-height: 1.2; font-weight: 800; text-align: center; }
+
+/* Build the word: chunky tiles over a quiet scene. The scene is soft shapes only,
+   nothing with a name, so it can never give a word away or stand beside a letter. */
+.zph .zph-word-game {
+  --tile: min(calc(var(--h) * .4), calc(var(--w) * .19));
+  flex: 1; min-height: 0; align-items: center; justify-content: space-evenly; gap: 0; border-radius: 32px;
+  background:
+    radial-gradient(circle calc(var(--h) * .17) at 9% 22%, rgba(255, 255, 255, .5) 98%, transparent),
+    radial-gradient(circle calc(var(--h) * .1) at 91% 16%, rgba(255, 255, 255, .55) 97%, transparent),
+    radial-gradient(circle calc(var(--h) * .06) at 85% 38%, rgba(255, 255, 255, .45) 95%, transparent),
+    radial-gradient(ellipse 58% 44% at 14% 108%, rgba(255, 255, 255, .42) 99%, transparent),
+    radial-gradient(ellipse 66% 38% at 80% 112%, rgba(255, 255, 255, .5) 99%, transparent),
+    linear-gradient(var(--from), var(--to));
+}
+.zph .zph-word-game .zph-make-row { flex: none; align-items: center; gap: calc(var(--tile) * .15); }
+.zph .zph-word-game .zph-word-tray { padding: 10px 14px; border-radius: calc(var(--tile) * .22 + 12px); background: rgba(255, 255, 255, .6); }
+.zph .zph-word-game .zph-slot, .zph .zph-word-game .zph-tile-space { flex: none; width: var(--tile); height: var(--tile); font-size: min(calc(var(--tile) * .66), calc(var(--tile) * .84 / var(--ems))); }
+.zph .zph-word-game .zph-slot { border: 3px solid #b7bfea; border-radius: 22%; background: rgba(255, 255, 255, .75); box-shadow: inset 0 5px 0 rgba(79, 86, 189, .1); transition: transform .15s; }
+.zph .zph-word-game .zph-slot:active { transform: scale(.96); }
+.zph .zph-word-game .is-asked { border-color: var(--now); background: #fff; animation: zph-wait 1.6s ease-in-out infinite; }
+/* No colour on the tiles: in the lessons it says where a sound sits, and here that is the question. */
+.zph .zph-word-game .zph-tile-space .zph-part { border-radius: 22%; background: linear-gradient(#fff, #f4f6ff); box-shadow: 0 7px 0 #bcc4ec, 0 14px 18px rgba(60, 66, 150, .2); transition: transform .12s, box-shadow .12s; }
+.zph .zph-word-game .zph-tile-space .zph-part:active { transform: translateY(-6px) scale(1.05); box-shadow: 0 9px 0 #bcc4ec, 0 24px 26px rgba(60, 66, 150, .3); transition: none; }
+.zph .zph-word-game .zph-tile-space .is-hint { box-shadow: 0 0 0 6px #ffc542, 0 0 26px 10px rgba(255, 197, 66, .55); }
+.zph .zph-word-game .zph-part.is-near { box-shadow: 0 0 0 5px #ffc542, 0 7px 0 5px #e0a92f; animation: zph-nope .5s ease-in-out; }
+.zph .zph-word-game .is-full { --side: #7fa8e6; border-color: transparent; box-shadow: 0 7px 0 var(--side), 0 12px 16px rgba(60, 66, 150, .18); animation: zph-snap .38s ease-out; }
+.zph .zph-word-game .is-blue.is-full { background: #d9e9ff; }
+.zph .zph-word-game .is-yellow.is-full { --side: #e0b659; background: #fff2d6; }
+.zph .zph-word-game .is-peach.is-full { --side: #e59d7d; background: #ffe1d3; }
+.zph .zph-word-game .is-sung { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok), 0 0 24px 8px rgba(46, 192, 106, .4); animation: zph-hop .55s ease-in-out; }
+.zph .zph-word-built { position: relative; height: var(--tile); display: flex; align-items: center; justify-content: center; gap: 24px; }
+.zph .zph-word-built .zph-card { width: calc(var(--tile) * 1.15); height: 100%; padding: 8px; animation: zph-arrive .35s ease-out; }
+.zph .zph-word-built .zph-cheer { animation: zph-hop .6s ease-in-out 4; }
+.zph .zph-sparks { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.zph .zph-sparks i { position: absolute; width: 18px; height: 18px; margin: -9px; background: #ffc542; clip-path: polygon(50% 0, 63% 36%, 100% 38%, 71% 61%, 81% 98%, 50% 76%, 19% 98%, 29% 61%, 0 38%, 37% 36%); animation: zph-fly-out .9s ease-out forwards; }
+.zph .zph-sparks i:nth-child(2n) { background: #ff8fa0; }
+.zph .zph-sparks i:nth-child(1) { --x: 96px; --y: -30px; }
+.zph .zph-sparks i:nth-child(2) { --x: 60px; --y: 62px; }
+.zph .zph-sparks i:nth-child(3) { --x: -36px; --y: 74px; }
+.zph .zph-sparks i:nth-child(4) { --x: -98px; --y: 14px; }
+.zph .zph-sparks i:nth-child(5) { --x: -64px; --y: -62px; }
+.zph .zph-sparks i:nth-child(6) { --x: 30px; --y: -78px; }
+.zph .zph-sparks b { position: absolute; transform: translate(-50%, -50%); padding: 0 10px; border-radius: 99px; background: var(--ok-ink); color: #fff; font: 900 22px/34px Nunito, system-ui, sans-serif; animation: zph-one-more 1.3s ease-out forwards; }
+.zph .zph-side-card.is-small { flex: 1 1 0; padding: 4px; gap: 3px; }
+.zph .zph-side-card.is-small b { font-size: 13px; line-height: 1.1; }
+.zph .zph-side-card.is-small > svg { flex: none; color: var(--now); }
+.zph .zph-side-card.is-small .zph-bird-body { width: 44px; height: 32px; }
+.zph .zph-mini-boxes { display: flex; gap: 3px; }
+.zph .zph-mini-boxes i { width: 20px; height: 24px; border: 2px dashed #9aa2dc; border-radius: 6px; font: 700 16px/20px Andika, Nunito, sans-serif; text-align: center; }
+.zph .zph-mini-boxes i:first-child { border-style: solid; border-color: transparent; background: #d9e9ff; }
+@keyframes zph-arrive { from { transform: translateY(14px) scale(.94); opacity: 0; } }
+@keyframes zph-nope { 20%, 60% { transform: translateX(-9px) rotate(-1.5deg); } 40%, 80% { transform: translateX(8px) rotate(1.5deg); } }
+@keyframes zph-joy { 35% { transform: scale(1.07) rotate(-2deg); } 65% { transform: scale(1.03) rotate(2deg); } }
+@keyframes zph-snap { from { transform: translateY(16px) scale(1.14); } 55% { transform: scale(.94); } }
+@keyframes zph-hop { 40% { transform: translateY(-9%) scale(1.04); } 70% { transform: translateY(0) scale(1.03, .96); } }
+@keyframes zph-wait { 50% { box-shadow: 0 0 0 6px rgba(255, 92, 57, .18); } }
+@keyframes zph-fly-out { from { transform: scale(.3); } 60% { opacity: 1; } 99% { transform: translate(var(--x), var(--y)) rotate(120deg) scale(1.2); opacity: 0; } to { transform: scale(0); opacity: 0; } }
+@keyframes zph-one-more { 0%, 35% { transform: translate(-50%, -50%) scale(0); } 55% { transform: translate(-50%, -80%) scale(1.15); } 80% { transform: translate(-50%, -110%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -150%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .zph .zph-match *, .zph .zph-word-game * { animation: none; transition: none; }
+  .zph .zph-sparks { display: none; }
+}
 
 /* ── The birds game ────────────────────────────────────────────────────── */
 /* --u is one pixel of the drawing: flockFit in lib/birdsCore.js sets it. */
@@ -317,8 +434,7 @@
 .zph .zph-far-birds path { transform-box: fill-box; transform-origin: 50% 60%; animation: zph-far-beat .7s ease-in-out infinite alternate; }
 .zph .zph-flock { position: absolute; inset: 0; }
 /* A row takes its birds across, and lets the finger through to the row under it. */
-.zph .zph-birds-row { position: absolute; left: 0; top: calc(var(--down) - 41 * var(--u)); width: 100%; pointer-events: none; animation: zph-come 1.4s cubic-bezier(.2, .7, .3, 1); }
-.zph .zph-birds-row { --way: 1; }
+.zph .zph-birds-row { --way: 1; position: absolute; left: 0; top: calc(var(--down) - 41 * var(--u)); width: 100%; pointer-events: none; animation: zph-come 1.4s cubic-bezier(.2, .7, .3, 1); }
 .zph .zph-birds-row.is-left { --way: -1; }
 .zph .is-leaving .zph-birds-row { animation: zph-leave .85s ease-in forwards; }
 .zph .zph-lane { position: absolute; left: 0; top: 0; width: 100%; animation: zph-cross var(--cross) linear var(--wait) infinite; }
@@ -761,6 +877,18 @@
 .zph-card-ways .is-main { grid-column: 1 / -1; }
 .zph-card-ways .zph-desk-go { min-height: 52px; }
 
+/* The phonics notes: a list in groups, and one note in boxes. */
+.zph-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 14px; }
+.zph-notes ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.zph-notes li + li { border-top: 1px solid var(--zt-line); }
+.zph-notes a { min-height: 48px; padding: 8px 0; color: var(--zt-text); font-size: 16px; line-height: 1.3; font-weight: 600; text-decoration: none; display: flex; align-items: center; }
+.zph-notes a:hover { color: var(--zt-accent-text); }
+.zph-card-facts > section > * + p, .zph-card-facts .zph-guide-step + .zph-guide-step, .zph-note-table { margin-top: 10px; }
+.zph-card-facts > section > h2 + p { margin-top: 0; }
+.zph-card-facts > .is-wide { grid-column: 1 / -1; }
+.zph-note-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.zph-note-table th, .zph-note-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--zt-line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+
 /* My class: each child on a line, with the sound and the level. */
 .zph-desk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .zph-desk-top > div { flex: 1 1 240px; min-width: 0; }
@@ -840,7 +968,7 @@
 @media (prefers-reduced-motion: reduce) {
   .zph .is-nudging, .zph .zph-trace-here { animation: none; }
   /* The birds hang still in three rows, and leave without flying. */
-  .zph .zph-sky *, .zph .zph-sky *::before, .zph .zph-flap, .zph .zph-points .is-new { animation: none; }
+  .zph .zph-sky *, .zph .zph-sky *::before, .zph .zph-flap, .zph .zph-points .is-new, .zph .zph-lives span { animation: none; }
   .zph .zph-far-birds, .zph .zph-burst { display: none; }
   .zph .zph-birds-row { padding: 0 2%; display: flex; justify-content: space-evenly; }
   .zph .zph-lane { position: static; width: auto; }

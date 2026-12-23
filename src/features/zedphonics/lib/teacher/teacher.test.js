@@ -8,6 +8,7 @@ import { LEVELS, afterCheck, afterLesson, faceOf, placeOf, soundsOf, startOf } f
 import { STAGES, lessonFor } from '../zedphonicsContent.js'
 import { GUIDE_PARTS, TRY_WORDS } from './guideParts.js'
 import { partsOf, wordOf } from './parts.js'
+import { NOTES, NOTE_GROUPS, noteAfter, noteFor } from './phonicsNotes.js'
 import { TEACHER_STAGES, lessonOf, stageFor } from './pick.js'
 import { PICKER, SOUND_CARDS, cardFor } from './soundCards.js'
 
@@ -59,6 +60,22 @@ assert.deepEqual(GUIDE_PARTS.filter((p) => p.tryIt).map((p) => p.id), ['break'])
 const groups = GUIDE_PARTS[1].say.filter(([kind]) => kind === 'set').map(([, , words]) => words.split(' ').map(wordOf))
 assert.deepEqual(groups, STAGES[0].groups.map((g) => g.sounds))
 assert.deepEqual(TRY_WORDS.map((w) => [wordOf(w), partsOf(w).length]), [['ship', 3], ['mat', 3], ['duck', 3], ['stop', 4], ['rain', 3], ['fish', 3]])
+
+// The phonics notes: 38 whole notes in seven groups, and none calls a long vowel by its name.
+assert.deepEqual(NOTE_GROUPS.map((g) => g.notes.length), [5, 4, 5, 5, 6, 6, 7])
+assert.equal(new Set(NOTES.map((n) => n.id)).size, 38)
+assert.equal(new Set(NOTES.map((n) => n.title)).size, 38)
+for (const note of NOTES) {
+  const { id, is, examples, points, table, steps, mistake } = note
+  assert.ok(id !== 'all' && noteFor(id) === note)
+  assert.ok(is && mistake && (steps?.length >= 2 || table), `${id}: something is missing`)
+  assert.ok(examples || points || table || steps.length >= 4, `${id}: nothing to look at`)
+  for (const row of table || []) assert.ok(row.length === 3 && row.every(Boolean), `${id}: ${row}`)
+  const all = JSON.stringify(note)
+  assert.doesNotMatch(all, /—|\*\*|https?:|Mahenga|same as the letter’s name|says its name/, id)
+}
+assert.equal(noteFor('nope'), null)
+assert.equal(noteAfter(NOTES.at(-1)), NOTES[0])
 
 // My class. A child nothing was saved for is at the start, and what was saved is never two different things.
 assert.equal(LEVELS, 9)

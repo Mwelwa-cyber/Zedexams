@@ -14,6 +14,7 @@ export const BackIcon = (p) => <Line size={22} {...p}><path d="M19 12H5M11 6l-6 
 export const DownIcon = (p) => <Line size={20} width={2} {...p}><path d="m6 9 6 6 6-6" /></Line>
 export const TickIcon = (p) => <Line size={22} width={3.4} {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Line>
 export const LockIcon = (p) => <Line size={16} {...p}><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Line>
+export const PictureIcon = (p) => <Line size={44} width={2.2} {...p}><path d="M3.5 5h17v14h-17zM4 16.5l5-5.5 4 4 2.5-2.5 4.5 4.5" /><path d="M15.5 9.2h.01" strokeWidth="3.4" /></Line>
 export const BookIcon = (p) => <Line size={44} width={2.4} {...p}><path d="M12 6.5c-2-1.7-5-2-8.5-1.7v13c3.5-.3 6.5 0 8.5 1.7 2-1.7 5-2 8.5-1.7v-13C17 4.5 14 4.8 12 6.5zM12 6.5v13" /></Line>
 export const DownloadIcon = (p) => <Line size={18} width={2} {...p}><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></Line>
 export const PrintIcon = (p) => <Line size={18} width={2} {...p}><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z" /></Line>
