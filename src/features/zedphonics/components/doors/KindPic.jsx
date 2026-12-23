@@ -24,6 +24,8 @@ const PICS = [
   <><path d="M18 31q6 14 14 27M32 27v31M46 31q-6 14-14 27" {...INK} /><ellipse cx="16" cy="21" rx="10" ry="12" fill="#ffc542" {...INK} /><ellipse cx="48" cy="21" rx="10" ry="12" fill="#6cb2ff" {...INK} /><ellipse cx="32" cy="16" rx="10.5" ry="12.5" fill="#ef5a5f" {...INK} /></>,
   // A mask: the same sound, dressed another way.
   <><path d="M5 24c9-7 18-7 27-2 9-5 18-5 27 2 1 12-5 22-14 22-6 0-10-4-13-9-3 5-7 9-13 9C10 46 4 36 5 24z" fill="#a98be8" {...INK} /><ellipse cx="20" cy="32" rx="6" ry="4.5" fill="#fff" {...INK} /><ellipse cx="44" cy="32" rx="6" ry="4.5" fill="#fff" {...INK} /></>,
+  // A young plant: a word grows at its ends.
+  <><path d="M32 46V22" {...INK} /><path d="M32 30C32 19 24 12 12 13c0 11 8 18 20 17z" fill="#8fcf4a" {...INK} /><path d="M32 24C32 13 40 6 52 7c0 11-8 18-20 17z" fill="#2ec06a" {...INK} /><path d="M17 44h30l-4 14H21z" fill="#ff8a3d" {...INK} /></>,
 ]
 
 export default function KindPic({ stage }) {

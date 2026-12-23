@@ -711,8 +711,10 @@ part of its word with one line under it, so splash is spl, a, sh
 every spelling of it, so ee has tree, sea and chief, after a vowel by itself, he
 and go (`VOWEL_LESSONS`),
 stage 7: a vowel with r, taught the same way (`R_LESSONS`), stage 8: three
-letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), and stage 9: other
-spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`). From
+letters with one sound, igh and dge (`TRIGRAPH_LESSONS`), stage 9: other
+spellings, where each word brings its own parts, kn-o-t (`OTHER_LESSONS`), and
+stage 10: word parts, a word the child knows and a beginning or ending put on it,
+jump-ing (`PART_LESSONS`). From
 stage 2 on a lesson ends with one or two short sentences (`lib/sentences.js`),
 read by sliding a finger under each word on one line that moves along. The
 birds game (`BirdsGame.jsx`) has a group for each stage: birds carry letters
@@ -733,7 +735,7 @@ story, then find each missing last word.
   on it was too much for a child): Learn my sounds, Everyday words, Games (only
   the games), Write it and Stories (`components/doors/`, sizes in
   `lib/doors.js`). `?door=` opens the page behind one, except Everyday words,
-  which opens its own page; `?door=kinds` lists the nine stages, and every lesson, game and
+  which opens its own page; `?door=kinds` lists the ten stages, and every lesson, game and
   story goes back to its own door. A new thing for a child goes behind a door,
   never beside them. One door moves at a time, and a touch is answered at once
   (`Touch.jsx`); with motion turned off on the device nothing moves. The animals

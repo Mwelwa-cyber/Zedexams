@@ -325,6 +325,32 @@ describe('a lesson', () => {
     expect(document.querySelector('.zph-rule')).toBeNull()
   })
 
+  it('puts an ending on a word the child knows, and says the word but never the letters', () => {
+    open('/admin/zedphonics/lesson/ing')
+    expect(screen.getByRole('main', { name: 'The ending ing, as in jumping' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'See how the word changes' })).toBeTruthy()
+    expect(document.querySelector('.zph-rule p').textContent).toBe('ing at the end means it is happening.')
+    next()
+    expect(screen.getByRole('heading', { name: 'It goes at the end' })).toBeTruthy()
+    next(); next()
+    spoken.length = 0
+    press('Hear jump')
+    press('Hear ing')
+    expect(spoken).toEqual(['jump'])
+    next()
+    expect(screen.getByRole('slider', { name: 'Slide slowly: jumping' }).getAttribute('aria-valuemax')).toBe('2')
+  })
+
+  it('shows how a word is made short, with no sound of its own to say', () => {
+    open('/admin/zedphonics/lesson/short-not')
+    expect(screen.getByRole('main', { name: 'Short words with not' })).toBeTruthy()
+    next()
+    expect(screen.getByRole('heading', { name: 'Listen to the parts' })).toBeTruthy()
+    while (screen.queryByRole('button', { name: 'Next' })) next()
+    expect(screen.getByText('You read 4 words')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Quick check' })).toBeTruthy()
+  })
+
   it('teaches three letters with one sound, after the vowel too', () => {
     open('/admin/zedphonics/lesson/dge')
     expect(screen.getByRole('main', { name: 'The sound dge, as in bridge' })).toBeTruthy()
@@ -1167,7 +1193,7 @@ describe('the front page', () => {
     const stages = within(screen.getByRole('region', { name: 'All my sounds' }))
     expect(stages.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'sLetter soundsYou are here', '\u2022\u2022\u2022CVC wordsOpens after Letter sounds', 'shDigraphsOpens after CVC words', 'stBlendsOpens after Digraphs', 'a_eMagic eOpens after Blends',
-      'aiVowel teamsOpens after Magic e', 'arR soundsOpens after Vowel teams', 'ighTrigraphsOpens after R sounds', 'knOther spellingsOpens after Trigraphs',
+      'aiVowel teamsOpens after Magic e', 'arR soundsOpens after Vowel teams', 'ighTrigraphsOpens after R sounds', 'knOther spellingsOpens after Trigraphs', 'ingWord partsOpens after Other spellings',
     ])
   })
 

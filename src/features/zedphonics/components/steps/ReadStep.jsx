@@ -3,7 +3,7 @@ import useTimers from '../../hooks/useTimers'
 import { sentenceWords, wordSlot } from '../../lib/zedphonicsContent'
 import { freshRead, readShare, readStep, readTo, readUp, wordAt } from '../../lib/sentenceCore'
 import { plainWord } from '../../lib/sentences'
-import { moveIn, spotIn } from '../../lib/stageFitCore'
+import { moveIn, pathOf, spotIn } from '../../lib/stageFitCore'
 import { NextIcon } from '../Icons'
 import Picture from '../Picture'
 import { useStage } from '../stageContext'
@@ -64,7 +64,7 @@ export default function ReadStep({ text, lesson = {}, bare = false, room, voice,
       const now = d.room.marks[wordAt(live.current.at, d.room.marks)]
       if (now && d.from.off + d.touch >= now.l - 40 && d.from.off + d.touch <= now.r + 20) d.from.knob = d.touch
     }
-    put(readTo(live.current, dx, d.from, d.room))
+    pathOf(e).forEach((p) => put(readTo(live.current, moveIn(p.clientX - d.x, p.clientY - d.y, fit).x, d.from, d.room)))
   }
   const up = () => {
     const d = drag.current

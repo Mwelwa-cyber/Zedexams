@@ -179,7 +179,33 @@ export const SENTENCES = Object.freeze({
   'ti-ci': ['This is a special day.'],
   sion: ['That is a good decision.'],
   ssion: ['The man is on a mission.'],
+  // Stage 10: word parts.
+  's-cats': ['I can see the ducks.'],
+  's-dogs': ['The dogs run on the hill.'],
+  es: ['I put the boxes on the shelf.'],
+  ing: ['The boy is jumping on the bed.'],
+  'ed-t': ['The frog jumped on a log.'],
+  'ed-d': ['We played in the rain.'],
+  'ed-id': ['I wanted to play.'],
+  'er-quick': ['The tree is taller than the hut.'],
+  est: ['My dog is the fastest.'],
+  'un-happy': ['Can you unlock the gate?'],
+  'two-words': ['I can see a rainbow.'],
+  double: ['The rabbit is hopping.'],
+  'drop-e': ['I am making a cake.'],
+  'y-to-i': ['The puppies can run.'],
+  ly: ['The cat ran quickly.'],
+  ful: ['You must be careful.'],
+  less: ['This pen is useless.'],
+  ness: ['We sit in the darkness.'],
+  ment: ['He has the payment.'],
+  'y-rainy': ['It is a rainy day.'],
+  re: ['Can you refill the cup?'],
+  dis: ['I dislike the smell.'],
+  mis: ['Did I misspell the word?'],
+  'short-is': ['It’s a big dog.', 'I’m in the tent.'],
+  'short-not': ['I don’t like the smell.'],
 })
 
-/** "The" and "mat." as the words they are: the, mat. */
-export const plainWord = (word) => word.toLowerCase().replace(/[^a-z]/g, '')
+/** "The" and "mat." as the words they are: the, mat. The mark in it’s stays. */
+export const plainWord = (word) => word.toLowerCase().replace(/[^a-z’]/g, '')

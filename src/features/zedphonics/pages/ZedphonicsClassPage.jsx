@@ -41,7 +41,7 @@ function Children({ list, classId }) {
           )
         })}
       </ul>
-      <p className="zph-class-tip">Tap a sound to open its lesson. There are 9 levels, one for each stage. A child moves up after passing the quick check: tap their level to start it.</p>
+      <p className="zph-class-tip">Tap a sound to open its lesson. There are {LEVELS} levels, one for each stage. A child moves up after passing the quick check: tap their level to start it.</p>
     </section>
   )
 }

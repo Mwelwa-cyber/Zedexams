@@ -1,5 +1,5 @@
 /**
- * Where a child is: the sound they are on and their reading level, 1 to 9, one
+ * Where a child is: the sound they are on and their reading level, 1 to 10, one
  * for each stage. Pure, so the moving up can be tested.
  *
  * Both move only two ways: the teacher sets them, or the child finishes the

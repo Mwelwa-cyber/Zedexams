@@ -1033,7 +1033,7 @@
   .zph-class-list .zph-class-sound b { font-size: 34px; }
   .zph-class-level { width: 212px; align-items: flex-start; }
   .zph-desk .zph-class-level b { padding: 5px 15px; font-size: 17px; }
-  .zph-class-level > span { display: flex; gap: 4px; }
+  .zph-class-level > span { max-width: 100%; display: flex; gap: 4px; }
 }
 
 /* On a computer the part being read stands beside the list. */
