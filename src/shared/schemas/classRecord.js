@@ -9,6 +9,7 @@
  */
 
 import { z } from 'zod'
+import { patchSchema } from './patchSchema.js'
 
 const RECORD_TYPES = ['assessment', 'sba', 'sba_final', 'mark_schedule']
 
@@ -54,7 +55,7 @@ export const classRecordWriteSchema = z
   })
   .passthrough()
 
-export const classRecordUpdateSchema = classRecordWriteSchema.partial()
+export const classRecordUpdateSchema = patchSchema(classRecordWriteSchema.partial())
 
 // ── Read-side coercion ───────────────────────────────────────────
 

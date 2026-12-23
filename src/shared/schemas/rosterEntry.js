@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod'
+import { patchSchema } from './patchSchema.js'
 import { GENDERS } from '../../utils/rosterImport.js'
 import { LEARNER_STATUS_VALUES, normalizeLearnerStatus } from '../../utils/learnerStatus.js'
 import { REVIEW_REASONS } from '../../utils/learnerStatus.js'
@@ -88,7 +89,7 @@ export const rosterEntryWriteSchema = z
   })
   .passthrough()
 
-export const rosterEntryUpdateSchema = rosterEntryWriteSchema.partial()
+export const rosterEntryUpdateSchema = patchSchema(rosterEntryWriteSchema.partial())
 
 // ── Read-side coercion ───────────────────────────────────────────
 
