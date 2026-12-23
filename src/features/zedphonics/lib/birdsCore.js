@@ -5,15 +5,14 @@
  * comes back in the next turn with fewer birds.
  */
 export const RIGHT = 3
-export const ROWS = 3
-// Bird i flies in row i % 3. Every row carries one to find, never one under another.
+// Where the ones to find sit in the flock.
 const SEATS = [[0, 5, 7], [3, 1, 11], [6, 4, 2], [9, 8, 1], [3, 10, 2]]
 
 export const startPart = (part) => ({
   turns: part.map((turn) => ({ ...turn, few: false })), at: 0, found: [], misses: 0, help: false, near: -1, points: 0,
 })
 
-/** What each bird of the turn carries, in three rows: birds 0, 3, 6 and 9 fly on top. */
+/** What each bird of the turn carries. */
 export function flockOf({ turns, at }) {
   const { t, o, few } = turns[at]
   const seats = few ? [0, 4, 5] : SEATS[at % SEATS.length]
@@ -44,15 +43,36 @@ export const nextTurn = (state) => (state.at + 1 < state.turns.length
   ? { ...state, at: state.at + 1, found: [], misses: 0, help: false, near: -1 }
   : null)
 
-/**
- * How large a bird is drawn, 1 to about 1.1 on a phone and 1.5 at most: three
- * rows must fit down the sky, with room to rise and fall, and four birds across.
- */
-export const birdScale = ({ midW, midH }) => Math.min(midH / 336, midW / 400, 1.5)
-
-/** The room a bird takes with its letters, in those sizes: BIRD_W at the widest word. */
+/** The room a bird takes with its letters, in units: BIRD_W at the widest word. */
 export const BIRD_W = 104
 export const BIRD_H = 82
+
+/**
+ * The sky, under one thin strip that holds the buttons and the points, so the
+ * birds get the whole width. `strip` and `gap` are laid out in zedphonics.css.
+ */
+export function skyOf({ wide, w, h }) {
+  const [strip, gap] = wide ? [76, 14] : [52, 6]
+  return wide
+    ? { strip, gap, wide, midW: Math.min(w - 64, 1840), midH: h - 64 - strip - gap }
+    : { strip, gap, wide, midW: w - 36, midH: h - 12 - strip - gap }
+}
+
+/**
+ * How many rows the flock flies in, and `u`, one unit of a bird in pixels. A
+ * bird is as large as the owner liked it, 1.12 on a phone and 1.5 on a
+ * computer, as long as it fits: in three rows of four, or in a low, wide sky in
+ * two rows of six, where it has room to climb and dive.
+ */
+export function flockFit({ midW, midH, wide }) {
+  const at = (rows) => Math.min(midH / rows / 110, midW / ((BIRD_W + 14) * 12 / rows - BIRD_W), wide ? 1.5 : 1.12)
+  const [two, three] = [at(2), at(3)]
+  return three >= two * 0.95 ? { rows: 3, u: three } : { rows: 2, u: two }
+}
+
+// With two rows, bird i's row: both carry one to find in every turn.
+const TWO = [0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0]
+export const rowOf = (i, rows) => (rows === 2 ? TWO[i] : i % 3)
 
 /**
  * How bird i flies, as the variables its animations share (zedphonics.css):
@@ -60,20 +80,25 @@ export const BIRD_H = 82
  * bird catches up with the next; --wait, where in the sky it starts, negative
  * so that the sky is full from the start; --beat, one climb with beating wings
  * and one glide, a little different for each bird so that no two move together;
- * --rise, how far it climbs. The middle row flies the other way.
+ * --rise, how far it climbs; --shift, how far above or below its neighbour it
+ * flies, so that a row is never a straight line. The second row flies the
+ * other way.
  */
-export function flightOf(i, count, fit) {
-  const u = birdScale(fit)
-  const row = i % ROWS
-  const across = count / ROWS
-  const cross = (fit.midW / u + BIRD_W) / [40, 35, 44][row]
-  const room = (fit.midH / u / ROWS - BIRD_H) / 2 - 3
+export function flightOf(i, count, sky) {
+  const { rows, u } = flockFit(sky)
+  const row = rowOf(i, rows)
+  const place = Math.floor(i / rows)
+  const cross = (sky.midW / u + BIRD_W) / [40, 35, 44][row]
+  const room = (sky.midH / u / rows - BIRD_H) / 2 - 3
+  const rise = Math.min(20, room) * (0.7 + ((i * 7) % 4) * 0.1)
+  const shift = Math.min(24, Math.max(0, room - rise - 5)) * (place % 2 ? 1 : -1)
   const beat = 2.5 + ((i * 5) % 12) * 0.11
   return {
     '--cross': `${cross.toFixed(1)}s`,
-    '--wait': `${(-cross * (Math.floor(i / ROWS) + 0.4 + [0, 0.5, 0.25][row]) / across).toFixed(2)}s`,
+    '--wait': `${(-cross * (place + 0.4 + [0, 0.5, 0.25][row]) / (count / rows)).toFixed(2)}s`,
     '--beat': `${beat.toFixed(2)}s`,
     '--late': `${(-beat * ((i * 7) % 12) / 12).toFixed(2)}s`,
-    '--rise': `${(Math.min(24, room) * (0.7 + ((i * 7) % 4) * 0.1) * u).toFixed(1)}px`,
+    '--rise': `${(rise * u).toFixed(1)}px`,
+    '--shift': `${(shift * u).toFixed(1)}px`,
   }
 }

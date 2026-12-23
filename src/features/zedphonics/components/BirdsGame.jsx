@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import useTimers from '../hooks/useTimers'
 import useVoice from '../hooks/useVoice'
 import { askFor } from '../lib/birds'
-import { ROWS, birdScale, flightOf, flockOf, nextTurn, startPart, tapBird, turnDone } from '../lib/birdsCore'
+import { SONG, sing, wakeSong } from '../lib/birdSong'
+import { flightOf, flockFit, flockOf, nextTurn, rowOf, skyOf, startPart, tapBird, turnDone } from '../lib/birdsCore'
 import { wideOf } from '../lib/slideCore'
 import FlyingBird from './FlyingBird'
 import { CloseIcon, SpeakerIcon } from './Icons'
@@ -60,12 +61,15 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
   const fit = useStage()
   const voice = useVoice()
   const { later, stop } = useTimers()
+  const { later: afterSong, stop: unsay } = useTimers()
   const sky = useRef(null)
   const [state, setState] = useState(() => startPart(part))
   const [note, setNote] = useState('')
   const [leaving, setLeaving] = useState(false)
   // The live state for taps, which can come faster than a render.
   const live = useRef(state)
+  // What was asked for is about to be said again, once a bird has sung.
+  const saying = useRef(false)
   const put = (next) => { live.current = next; setState(next) }
 
   const turn = state.turns[state.at]
@@ -74,6 +78,23 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
   // Said once at the start of each turn; after that when the child asks.
   const { words, sound } = voice
   useEffect(() => { if (word) words(t, slot); else sound(slot) }, [state.at, t, slot, word, words, sound])
+
+  // A phone may let sound start only as a finger lifts.
+  useEffect(() => {
+    const lifts = ['pointerup', 'touchend', 'click', 'keydown']
+    lifts.forEach((e) => document.addEventListener(e, wakeSong, true))
+    return () => lifts.forEach((e) => document.removeEventListener(e, wakeSong, true))
+  }, [])
+
+  /** The bird sings and nothing talks over it. What the child must hear comes after, also when the bird cut it short. */
+  const answer = (i, right, thenHear) => {
+    const cut = voice.hush()
+    sing(i + live.current.at, right)
+    if (!thenHear && !cut && !saying.current) return
+    unsay()
+    saying.current = true
+    afterSong(SONG, () => { saying.current = false; hear() })
+  }
 
   const say = (text, ms) => {
     stop()
@@ -87,15 +108,15 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
     if (next === before || leaving) return
     put(next)
     if (next.points === before.points) {
+      answer(i, false, next.misses === 2)
       say(next.misses === 2 ? 'Listen again' : 'Try again', next.misses === 2 ? 2200 : 1400)
       if (next.misses !== 2) return
-      hear()
       // Changing the animation itself would make every bird jump.
       sky.current?.getAnimations?.({ subtree: true }).forEach((a) => { if (a.animationName === 'zph-cross') a.updatePlaybackRate(0.5) })
       return
     }
     onPoint()
-    hear()
+    answer(i, true, true)
     if (!turnDone(next)) return
     stop()
     setNote(PRAISE[next.at % PRAISE.length])
@@ -109,38 +130,40 @@ export default function BirdsGame({ part, where, back = 'Back to the groups', po
   }
 
   const birds = flockOf(state)
-  const size = birdScale(fit)
+  const room = skyOf(fit)
+  const { rows, u } = flockFit(room)
   return (
-    <>
-      <div className="zph-rail">
+    <div className="zph-game" style={{ '--strip': `${room.strip}px`, gap: `${room.gap}px` }}>
+      <div className="zph-strip">
         <button type="button" className="zph-round" aria-label={back} onClick={onLeave}><CloseIcon /></button>
-        <button type="button" className="zph-big-say" aria-label="Hear what to tap" onClick={hear}><SpeakerIcon size={38} /></button>
-        <p className="zph-ask">{askFor(turn)} <b className="zph-reading">{t}</b>{like && <span>as in {like}</span>}</p>
-        <Note waiting={voice.waiting} />
+        <div className="zph-strip-ask">
+          <button type="button" className="zph-big-say" aria-label="Hear what to tap" onClick={hear}><SpeakerIcon size={28} /></button>
+          <p className="zph-ask">{askFor(turn)} <b className="zph-reading">{t}</b>{like && <span>as in {like}</span>}</p>
+        </div>
+        <div className="zph-strip-where">
+          {voice.waiting ? <Note text="Sound to come. Say it!" /> : <span className="zph-where">{where}</span>}
+          <div className="zph-bars" role="img" aria-label={`Turn ${state.at + 1} of ${state.turns.length}`}>
+            {state.turns.map((_, i) => <span key={i} className={i < state.at ? 'is-done' : i === state.at ? 'is-now' : ''} />)}
+          </div>
+        </div>
+        <Points points={points} />
       </div>
-      <div className="zph-mid zph-sky" ref={sky} style={{ '--u': `${size}px` }}>
+      <div className="zph-sky" ref={sky} style={{ '--u': `${u}px` }}>
         <Cloud /><Cloud /><FarAway />
         <div key={state.at} className={`zph-flock ${leaving ? 'is-leaving' : ''}`}>
-          {Array.from({ length: ROWS }, (_, row) => (
-            <div key={row} className={`zph-birds-row ${row === 1 ? 'is-left' : ''}`}>
+          {Array.from({ length: rows }, (_, row) => (
+            <div key={row} className={`zph-birds-row ${row === 1 ? 'is-left' : ''}`} style={{ '--down': `${(row + 0.5) / rows * 100}%` }}>
               {birds.map((text, i) => {
-                if (i % ROWS !== row) return null
+                if (rowOf(i, rows) !== row) return null
                 const mood = state.found.includes(i) ? 'is-got' : state.near === i ? 'is-near' : state.help && text === t ? 'is-glowing' : ''
                 // A bird keeps its place in the flock for the whole turn.
-                return <Flyer key={i} text={text} tint={i + state.at} mood={mood} flight={flightOf(i, birds.length, fit)} onTap={() => tap(i)} />
+                return <Flyer key={i} text={text} tint={i + state.at} mood={mood} flight={flightOf(i, birds.length, room)} onTap={() => tap(i)} />
               })}
             </div>
           ))}
         </div>
         <p className={`zph-sky-note ${note ? 'is-on' : ''}`} role="status">{note}</p>
       </div>
-      <div className="zph-rail">
-        <Points points={points} />
-        <span className="zph-where">{where}</span>
-        <div className="zph-bars" role="img" aria-label={`Turn ${state.at + 1} of ${state.turns.length}`}>
-          {state.turns.map((_, i) => <span key={i} className={i < state.at ? 'is-done' : i === state.at ? 'is-now' : ''} />)}
-        </div>
-      </div>
-    </>
+    </div>
   )
 }

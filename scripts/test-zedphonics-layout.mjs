@@ -282,6 +282,9 @@ async function playBirds(page, size, { open, look, press }) {
   const said = () => page.evaluate(() => ({ points: Number(document.querySelector('.zph-points span').textContent), glowing: document.querySelectorAll('.is-glowing').length, birds: document.querySelectorAll('.zph-bird').length }))
   // Wherever its wave takes it, a bird keeps its letters inside the sky and off the letters of the others.
   const inTheAir = async (what) => {
+    // The buttons keep to one thin strip, and the birds get the rest.
+    const [wide, tall] = await page.evaluate(() => { const [sky, all] = ['.zph-sky', '.zph-page'].map((q) => document.querySelector(q)); return [sky.offsetWidth / all.offsetWidth, sky.offsetHeight / all.offsetHeight] })
+    if (wide < 0.94 || tall < 0.76) problems.push(`${what}: the sky takes ${Math.round(wide * 100)}% of the width and ${Math.round(tall * 100)}% of the height`)
     for (const p of await page.evaluate(() => {
       const sky = document.querySelector('.zph-sky').getBoundingClientRect()
       const up = document.querySelector('.zph-window').dataset.turned === 'yes'
@@ -317,8 +320,18 @@ async function playBirds(page, size, { open, look, press }) {
   const [group, part] = size.name === 'small-phone-with-bars' ? [9, 3] : [3, 1]
   await begin(group, part)
   await settle(1400)
-  for (const right of [true, false, false]) await catchBird(page, size, right)
-  await settle(60)
+  // A bird sings when it is tapped, and only then. The notes are counted as the browser starts them.
+  await page.evaluate(() => {
+    window.sung = 0
+    const { start } = OscillatorNode.prototype
+    OscillatorNode.prototype.start = function count(...at) { window.sung += 1; return start.apply(this, at) }
+  })
+  for (const right of [true, false, false]) {
+    const before = await page.evaluate(() => window.sung)
+    await catchBird(page, size, right)
+    await settle(60)
+    if ((await page.evaluate(() => window.sung)) <= before) problems.push(`birds: a ${right ? 'right' : 'wrong'} bird does not sing`)
+  }
   const helped = await said()
   if (helped.points !== 1 || helped.glowing !== 2) problems.push(`birds: one right and two wrong taps give ${helped.points} points and ${helped.glowing} glowing birds`)
   await look('birds-help')

@@ -10,6 +10,7 @@ import { recordingFor } from '../lib/recordings'
  *   words(text, slot) a whole word or an instruction: its recording, or
  *                     the device's own voice, which reads whole words well
  *                     enough. Silent on a device with no voice.
+ *   hush()            stops it, and answers whether it was still talking.
  */
 export default function useVoice() {
   const clip = useRef(null)
@@ -17,9 +18,11 @@ export default function useVoice() {
   const [waiting, setWaiting] = useState(false)
 
   const hush = useCallback(() => {
+    const talking = Boolean((clip.current && !clip.current.ended) || (deviceVoiceUsable() && window.speechSynthesis.speaking))
     clip.current?.pause()
     clip.current = null
     if (deviceVoiceUsable()) window.speechSynthesis.cancel()
+    return talking
   }, [])
 
   const play = useCallback((slot) => {
@@ -53,5 +56,5 @@ export default function useVoice() {
     hush()
   }, [hush])
 
-  return useMemo(() => ({ sound, words, waiting }), [sound, words, waiting])
+  return useMemo(() => ({ sound, words, hush, waiting }), [sound, words, hush, waiting])
 }

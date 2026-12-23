@@ -745,7 +745,15 @@ and 2: read each sentence, see the picture, then find each missing last word.
   the climb with beating wings, the glide, the loop after a right tap and the
   start after a wrong one are CSS transforms in `zedphonics.css`, so a phone
   only moves layers. The tap area is larger than the bird. With motion turned
-  off on the device the birds hold still.
+  off on the device the birds hold still. In the game the buttons, what to tap
+  and the points share one thin strip along the top, so the sky takes the whole
+  width (`skyOf`; the other screens keep their buttons at the sides). A low sky
+  has two rows of six birds, a taller one three rows of four (`flockFit`).
+- **A tapped bird sings** (the owner's ask): `lib/birdSong.js` makes a happy chirp
+  for a right bird and a soft low coo for another, never a buzzer, with no sound
+  file. Songs are over in `SONG` ms and the letter's sound or the word comes
+  after, so nothing covers it. They follow the site's own mute switch
+  (`soundEffects.js`), and the game never waits for them.
 - **A miss in the birds game costs nothing.** `lib/birdsCore.js`: three right
   birds a turn out of twelve, a point for each; after two misses the birds slow down, the
   right ones glow, and the sound comes back next turn with fewer birds. What

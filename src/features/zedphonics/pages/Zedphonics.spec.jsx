@@ -435,6 +435,8 @@ describe('the birds game', () => {
   it('goes on to the next part, then to the next group, and remembers', () => {
     localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 1: 2 }))
     open('/admin/zedphonics/birds?group=1')
+    // The note about the sound gives its place in the strip back.
+    wait(2600)
     expect(screen.getByText('Group 1, part 3 of 4')).toBeTruthy()
     for (let i = 0; i < 6; i += 1) catchAll()
     expect(screen.getByRole('heading', { name: 'Part 3 done!' })).toBeTruthy()
@@ -462,6 +464,54 @@ describe('the birds game', () => {
     expect(screen.getByRole('status').textContent).toBe('Group 3 opens after CVC words.')
     press('Leave the birds game')
     expect(screen.getByRole('heading', { name: 'Zedphonics' })).toBeTruthy()
+  })
+
+  it('sings when a bird is tapped, and says the word after the song', async () => {
+    const notes = []
+    let state = 'suspended'
+    const param = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }
+    const node = (more) => ({ connect: (to) => to, gain: param, ...more })
+    window.AudioContext = class {
+      get state() { return state }
+      get currentTime() { return 0 }
+      resume() { return lifted ? Promise.resolve().then(() => { state = 'running' }) : new Promise(() => {}) }
+      createGain() { return node() }
+      createOscillator() { return node({ frequency: { ...param, setValueAtTime: (hz) => notes.push(hz) }, start() {}, stop() {} }) }
+    }
+    let lifted = false
+    try {
+      localStorage.setItem('zedexams:zedphonics:passed:tester', '1')
+      open('/admin/zedphonics/birds?group=2')
+      const before = spoken.length
+      const [one, two] = find()
+      expect(notes).toEqual([])
+      // This phone lets sound start only as the finger lifts.
+      fireEvent.pointerDown(one)
+      expect(notes).toEqual([])
+      lifted = true
+      await act(async () => { fireEvent.pointerUp(one) })
+      expect(notes.length).toBeGreaterThan(2)
+      expect(Math.min(...notes)).toBeGreaterThan(1700)
+      expect(spoken).toHaveLength(before)
+      wait(300)
+      expect(spoken.slice(before)).toEqual([asked()])
+
+      notes.length = 0
+      fireEvent.pointerDown(birds().find((b) => b.getAttribute('aria-label') !== asked()))
+      expect(notes.length).toBeGreaterThan(0)
+      expect(Math.max(...notes)).toBeLessThan(1500)
+      wait(300)
+      expect(spoken).toHaveLength(before + 1)
+
+      // Someone who has turned the sounds off plays in silence.
+      notes.length = 0
+      localStorage.setItem('zedexams_sfx_muted', '1')
+      fireEvent.pointerDown(two)
+      expect(screen.getByRole('img', { name: '2 points' })).toBeTruthy()
+      expect(notes).toEqual([])
+    } finally {
+      delete window.AudioContext
+    }
   })
 
   it('says which sound it wants when the letters have two', () => {
