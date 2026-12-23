@@ -51,16 +51,15 @@ ok("falsy date renders empty string", fmtDate(null) === "" && fmtDate(undefined)
 
 // ── shortInvoiceNumber ──────────────────────────────────────────────────────
 {
-  // Compute the expected UTC date stamp before AND after the call so the
-  // test cannot flake across a UTC midnight boundary.
-  const stamp = (dt) =>
-    `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, "0")}${String(dt.getUTCDate()).padStart(2, "0")}`;
+  // The date in Zambia, which is a day ahead of UTC from 00:00 to 02:00 there.
+  // Taken before AND after the call so the test cannot flake across midnight.
+  const stamp = (dt) => dt.toLocaleDateString("en-CA", { timeZone: "Africa/Lusaka" }).replace(/-/g, "");
   const before = stamp(new Date());
   const n = shortInvoiceNumber("3fa85f64-5717-4562-b3fc-2c963f66afa6");
   const after = stamp(new Date());
   ok("shape is ZE-YYYYMMDD-XXXXXX", /^ZE-\d{8}-[0-9A-Z]{6}$/.test(n));
   const datePart = n.slice(3, 11);
-  ok("date part is today's UTC date", datePart === before || datePart === after);
+  ok("date part is today's date in Zambia", datePart === before || datePart === after);
   ok("tail is first 6 hex of the payment id, dashes stripped, uppercased", n.endsWith("-3FA85F"));
 }
 {
