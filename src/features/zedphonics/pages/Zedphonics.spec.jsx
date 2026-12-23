@@ -821,6 +821,13 @@ describe('the everyday words', () => {
 
     press('See all the words')
     expect(document.querySelectorAll('.zph-day-group')).toHaveLength(5)
+    expect(screen.getByText('Groups 1 to 5 of 20')).toBeTruthy()
+    // A word learnt by sight has no marks under it.
+    const marks = (word) => [...document.querySelectorAll('.zph-day-group .zph-marks')].find((m) => m.textContent === word).querySelectorAll('.is-dot, .is-dash').length
+    expect([marks('and'), marks('they'), marks('she')]).toEqual([3, 0, 0])
+    press('More groups')
+    expect(screen.getByText('Groups 6 to 10 of 20')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Group 10' })).toBeTruthy()
     press('Back to today')
     expect(cards()).toHaveLength(5)
   })

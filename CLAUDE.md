@@ -790,8 +790,9 @@ story, then find each missing last word.
   switch for looking around: take it out when Zedphonics opens to learners.
 - **Everyday words come back until they are known.** `lib/everydayCore.js`: five a
   day, last time's misses first; right first time earns a star, one a day, and
-  three stars is known. The groups, and the mark under each sound, are in
-  `lib/everydayWords.js`; group 1 (is they and she on) is the owner's.
+  three stars is known. The hundred words are in `lib/everydayWords.js`; group 1
+  (is they and she on) is the owner's. Only a word that can be sounded out has a
+  mark under each sound; one learnt by sight (they, said) has none.
 - **Sideways.** `stageFitCore.js` turns the layout a quarter on an upright
   phone and scales it to the room left by the browser's bars. Read a finger
   through `spotIn`/`moveIn`, never from `clientX` alone.
