@@ -542,7 +542,7 @@
 [data-zph-talking] .zph .zph-wave + .zph-wave { animation-delay: .15s; }
 @keyframes zph-waves { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
 /* The child's turn: the speaker becomes a mouth, and the button's edge a ring. */
-.zph .zph-rail > .zph-big-say.is-mouth { width: 78px; height: 78px; margin: 0; background: #fff; box-shadow: 0 0 0 5px #ff9057, var(--lift); }
+.zph .zph-rail > .zph-big-say.is-mouth { width: 70px; height: 70px; margin: 5px 0 3px; background: #fff; box-shadow: 0 0 0 5px #ff9057, var(--lift); }
 .zph .zph-mouth { display: block; width: 74%; height: auto; overflow: visible; }
 .zph .zph-mouth-moves { transform-box: fill-box; transform-origin: 50% 50%; }
 .zph .is-mouth .zph-mouth-moves { animation: zph-mouth 1s ease-in-out infinite; }
