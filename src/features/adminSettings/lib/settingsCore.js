@@ -54,9 +54,8 @@ export function buildDefaults(categories = SETTINGS_CATEGORIES) {
 // ── load/save normalisation ────────────────────────────────────────────
 
 /**
- * Merge the raw settings/global doc over registry defaults and derive
- * back-compat values. `registrationMode` supersedes the legacy boolean
- * `registrationOpen`; older docs only carry the boolean.
+ * Merge the raw settings/global doc over registry defaults. Keys the registry
+ * does not know are left out of the form, and a save never touches them.
  */
 export function normalizeSettings(raw = {}, categories = SETTINGS_CATEGORIES) {
   let form = buildDefaults(categories)
@@ -64,35 +63,20 @@ export function normalizeSettings(raw = {}, categories = SETTINGS_CATEGORIES) {
     const v = getPath(raw, field.key)
     if (v !== undefined) form = setPath(form, field.key, v)
   }
-  if (getPath(raw, 'registrationMode') === undefined && raw.registrationOpen !== undefined) {
-    form = setPath(form, 'registrationMode', raw.registrationOpen ? 'open' : 'closed')
-  }
   return form
 }
 
 /**
- * Values written back to settings/global. Keeps the legacy
- * `registrationOpen` boolean in sync so existing consumers keep working.
- */
-export function denormalizeForSave(form) {
-  return {
-    ...form,
-    registrationOpen: form.registrationMode === 'open',
-  }
-}
-
-/**
- * What a save writes: ONLY the fields this admin changed (plus the legacy
- * boolean when registrationMode is one of them). The page loads the doc once,
- * so writing the whole form back would undo whatever another admin changed
- * since. Merge-written, so nested maps keep their other keys.
+ * What a save writes: ONLY the fields this admin changed. The page loads the
+ * doc once, so writing the whole form back would undo whatever another admin
+ * changed since. Merge-written, so nested maps keep their other keys.
  */
 export function buildSavePatch(baseline, form, categories = SETTINGS_CATEGORIES) {
   let patch = {}
   for (const key of diffKeys(baseline, form, categories)) {
     patch = setPath(patch, key, getPath(form, key))
   }
-  return patch.registrationMode === undefined ? patch : denormalizeForSave(patch)
+  return patch
 }
 
 /** Field keys whose values differ between two settings objects. */
@@ -250,9 +234,6 @@ export function deriveInsights(settings = {}, stats = {}) {
 
   if (settings.maintenanceMode) {
     push('maintenance', 'alert', 'Maintenance mode is ON — everyone sees the banner. It does not block sign-ins.', { label: 'Review', category: 'website' })
-  }
-  if (settings.registrationMode && settings.registrationMode !== 'open') {
-    push('registration', 'warn', `Registration is ${settings.registrationMode === 'invite' ? 'invite-only' : 'closed'} in these settings, but sign-up does not read this yet: anyone can still create an account.`, { label: 'Review', category: 'registration' })
   }
 
   const alerts = settings.aiCostAlertsEnabled !== false

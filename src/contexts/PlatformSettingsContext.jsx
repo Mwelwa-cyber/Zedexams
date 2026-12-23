@@ -3,14 +3,9 @@ import { doc, onSnapshot } from 'firebase/firestore'
 import { db } from '../firebase/config'
 
 const DEFAULTS = {
-  siteName: 'ZedExams',
   supportEmail: 'support@zedexams.com',
   maintenanceMode: false,
   maintenanceMessage: 'We are doing some quick maintenance. Please check back shortly.',
-  registrationOpen: true,
-  maxExamAttemptsPerDay: 3,
-  defaultGrade: '7',
-  defaultTheme: 'oatmeal',
   featureFlags: {},
   // Android in-app update nudge — see AndroidUpdateBanner.jsx.
   androidLatestBuild: 0,
@@ -27,7 +22,7 @@ const DEFAULTS = {
  * a client whose subscription died after one successful snapshot kept that
  * snapshot **indefinitely**, and an admin toggle could no longer reach it until
  * the page reloaded. For most settings that is the right behaviour: the last
- * known `siteName` beats reverting to a default over a transient error. For a
+ * known `supportEmail` beats reverting to a default over a transient error. For a
  * FEATURE FLAG it is the opposite, because a flag's whole safety argument is
  * that flipping it off reverts every client within seconds.
  *
