@@ -21,4 +21,9 @@ describe('unpublishing a note', () => {
     expect(calls).toHaveLength(1)
     expect(calls[0]).toContain('unpublishedAt')
   })
+
+  it('is stamped on a quiz by Manage content', () => {
+    const body = readFileSync('src/features/adminContent/pages/ManageContent.jsx', 'utf8').split('async function unassignQuiz')[1].split('\n  }\n')[0]
+    expect(body).toMatch(/updateQuiz\(.*unpublishedAt/)
+  })
 })

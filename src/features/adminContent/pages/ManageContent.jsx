@@ -594,7 +594,8 @@ export default function ManageContent() {
     // as the paper's quiz (shared rule, utils/quizClassification.js).
     const patch = contentUnpublishPatch(quiz)
     try {
-      await updateQuiz(quiz.id, patch)
+      // unpublishedAt: the notes import must not replace a quiz taken off by hand.
+      await updateQuiz(quiz.id, { ...patch, unpublishedAt: new Date() })
       setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
       show('⚠ Quiz unassigned — students can no longer access it.')
     } catch (err) {

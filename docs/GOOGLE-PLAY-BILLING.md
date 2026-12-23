@@ -326,6 +326,12 @@ approved-linked learner.
   purchase is deliberately left UNACKNOWLEDGED — Google auto-refunds it
   after three days. A refused grant logs `DOUBLE PURCHASE … refund owed`
   with the order id; that line is the only record a manual refund is due.
+- **A leftover renewal is stopped (2026-12).** A Play renewal that failed ends
+  the plan here while Google keeps retrying the charge, so the buyer could pay
+  on the website and then be charged by Google too. The hourly payment job
+  (`functions/playRenewalStop.js`, `test:play-renewal-stop`) cancels that Play
+  subscription and tells the buyer. A day pass stops nothing. A failed cancel is
+  retried for 7 days and ops is told once.
 - **Cancel is branched by source.** Play buyers get "Manage in Google
   Play" and no in-app cancel (a Play subscription can only be cancelled in
   Play). Web buyers keep the in-app control. A one-time pass gets neither.

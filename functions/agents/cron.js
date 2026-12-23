@@ -316,8 +316,50 @@ const HOURLY_RECONCILE_OPTS = {
   region: "us-central1",
   timeoutSeconds: 300,
   memory: "256MiB",
-  secrets: opsAlertSecrets([lencoApiKey, emailSmtpUser, emailSmtpPassword]),
+  secrets: opsAlertSecrets([lencoApiKey, googlePlaySaJson, emailSmtpUser, emailSmtpPassword]),
 };
+
+/** Stop a Play subscription the buyer has replaced on the website. Never throws. */
+async function stopReplacedPlayRenewals(db) {
+  try {
+    const play = require("../googlePlayBilling");
+    const {parseSubscriptionV2} = require("../googlePlayBillingCore");
+    const saJson = googlePlaySaJson.value() || process.env.GOOGLE_PLAY_SA_JSON || "";
+    const {createNotification} = require("../notifications/createNotification");
+    const summary = await require("../playRenewalStop").stopLeftoverPlayRenewals({
+      db,
+      now: Date.now(),
+      getSubscription: async (purchaseToken) => parseSubscriptionV2(
+          await play.fetchSubscriptionV2({accessToken: await play.getAccessToken(saJson), purchaseToken})),
+      markUnpaid: (purchaseToken, sub) =>
+        play.markUnpaidPeriod({firestore: db, purchaseToken, expiryTimeMs: sub.expiryTimeMs}),
+      cancel: async (purchaseToken) =>
+        play.cancelSubscription({accessToken: await play.getAccessToken(saJson), purchaseToken}),
+      notify: (uid, paymentId) => createNotification({
+        uid,
+        category: "payments",
+        type: "play_renewal_stopped",
+        title: "Your Google Play renewal is stopped",
+        body: "You now have a plan paid for on the ZedExams website, so we stopped your Google Play " +
+          "subscription. Google Play won't charge you again. If it already charged you after you paid on " +
+          "the website, please contact support.",
+        priority: "medium",
+        icon: "credit-card",
+        action: {label: "View account", url: "/my-subscription"},
+        dedupeKey: `play-renewal-stopped-${paymentId}`,
+        source: "play-renewal-stop",
+      }),
+      sendAlert: (alert) => require("../opsAlert").sendOpsAlert({
+        ...alert,
+        smtpUser: String(emailSmtpUser.value() || "").trim(),
+        smtpPassword: emailSmtpPassword.value(),
+      }),
+    });
+    if (summary.errors.length) console.error("[playRenewalStop]", JSON.stringify(summary.errors));
+  } catch (err) {
+    console.error("[playRenewalStop] failed", err);
+  }
+}
 
 const hourlyRevenueReconcile = onSchedule(HOURLY_RECONCILE_OPTS, async () => {
   const db = getFirestore();
@@ -368,6 +410,8 @@ const hourlyRevenueReconcile = onSchedule(HOURLY_RECONCILE_OPTS, async () => {
 
   await writeAgentRollup(db, FieldValue,
       buildTillRollup({summary, runMs: Date.now() - start}));
+  // After Till, so a payment it has just recovered is covered in the same run.
+  await stopReplacedPlayRenewals(db);
 });
 
 // Echo — support triage every 2 hours. Sweeps new feedback + the invisible

@@ -104,7 +104,7 @@ export function SeedImportPanel() {
               {!result && (
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {summary
-                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note you unpublish stays unpublished, and one you delete stays deleted.</>
+                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note or quiz you unpublish stays unpublished, and a note you delete stays deleted.</>
                     : 'Loading…'}
                 </p>
               )}
@@ -133,7 +133,8 @@ export function SeedImportPanel() {
                           <span className="text-neutral-800">{e.title}</span>
                           {e.status === 'published' && <span className="block text-xs text-emerald-700">was not published — learners could not open it</span>}
                           {e.status === 'updated' && e.republished && <span className="block text-xs text-emerald-700">also published — learners could not open it</span>}
-                          {e.status === 'kept' && <span className="block text-xs text-neutral-500">{e.reason === 'deleted' ? 'left deleted — an admin deleted it' : e.reason === 'unpublished' ? 'left unpublished — an admin took it off' : e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
+                          {e.quizOff && <span className="block text-xs text-neutral-500">its quiz was left unpublished — an admin took it off</span>}
+                          {e.status === 'kept' && e.reason !== 'quiz-unpublished' && <span className="block text-xs text-neutral-500">{e.reason === 'deleted' ? 'left deleted — an admin deleted it' : e.reason === 'unpublished' ? 'left unpublished — an admin took it off' : e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
                           {e.status === 'failed' && e.error && <span className="block text-xs text-red-600 truncate">{e.error}</span>}
                         </span>
                       </li>
