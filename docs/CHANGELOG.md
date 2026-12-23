@@ -5,6 +5,36 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-23
+
+### Changed
+
+- Zedphonics: how to teach reading, and a card for every sound (admin only) (#3348)
+- Zedphonics: 47 worksheets to look at, save and print (admin only) (#3347)
+- Technology Studies: Designing as an eighth Grade 7 topic (#3345)
+- Grade 7 Technology Studies: six Construction notes with hands-on cards (#3344)
+- Grade 7 Technology Studies: the book's units and sub-topics (#3339)
+- Zedphonics: two short stories to read and finish (admin only) (#3343)
+- Zedphonics: 14 more pictures in place of drawings (#3342)
+- Grade 7 Technology Studies: seven Calculator notes with a calculator to press (#3341)
+- Stop every website update making phones download 340 files again (#3340)
+- Zedphonics: everyday words, five to practise each day (admin only) (#3338)
+- Zedphonics: new lesson pictures (admin only) (#3336)
+- Grade 7 Technology Studies: six Drawing notes with solids that turn (#3332)
+- Zedphonics: a quick check opens the next stage (admin only) (#3337)
+- Zedphonics: the birds game (admin only) (#3335)
+- Past papers: say when the list can't load instead of showing sample papers (#3334)
+- Zedphonics: short sentences at the end of a lesson (admin only) (#3333)
+- Zedphonics stage 9: other spellings (admin only) (#3331)
+- Zedphonics: say in words how to leave it (admin only) (#3330)
+- Zedphonics stage 8: three letters, one sound (admin only) (#3329)
+- Zedphonics stage 7: R sounds (admin only) (#3328)
+- Zedphonics stage 6: vowel teams (admin only) (#3327)
+- Zedphonics stage 5: magic e (admin only) (#3326)
+- Zedphonics stage 4: blends (admin only) (#3325)
+- Zedphonics: keep the tracing on the letter (admin only) (#3324)
+- Zedphonics stage 3: two letters, one sound (admin only) (#3323)
+
 ## 2026-12-22
 
 ### Added
