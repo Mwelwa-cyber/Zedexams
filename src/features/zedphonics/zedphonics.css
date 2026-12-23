@@ -798,7 +798,7 @@
 .zph .zph-side-card .zph-bird-body { flex: none; width: 60px; height: 44px; }
 .zph .zph-stages > .zph-stage-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .zph .zph-stage-tiles > * { position: relative; min-width: 0; min-height: 0; padding: 2px 0; border: 3px solid transparent; border-radius: 20px; background: #fff; box-shadow: var(--lift); font-size: 12px; line-height: 1.15; font-weight: 900; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
-.zph .zph-stage-tiles .zph-chip { height: 40px; }
+.zph .zph-stage-tiles .zph-chip { height: 40px; padding: 0 3px; }
 .zph .zph-stage-tiles > .is-today { border-color: var(--now); color: var(--ink); }
 .zph .zph-stage-tiles > .is-open { color: var(--ink); }
 .zph .zph-stage-tiles > .is-shut { background: rgba(255, 255, 255, .55); box-shadow: none; }
@@ -1049,7 +1049,7 @@
   .zph-class-list .zph-class-sound b { font-size: 34px; }
   .zph-class-level { width: 212px; align-items: flex-start; }
   .zph-desk .zph-class-level b { padding: 5px 15px; font-size: 17px; }
-  .zph-class-level > span { display: flex; gap: 4px; }
+  .zph-class-level > span { max-width: 100%; display: flex; gap: 4px; }
 }
 
 /* On a computer the part being read stands beside the list. */
