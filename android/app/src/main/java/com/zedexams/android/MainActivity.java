@@ -1,5 +1,6 @@
 package com.zedexams.android;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -66,6 +67,16 @@ public class MainActivity extends BridgeActivity {
         // clear of the status/navigation bars (Android WebView doesn't report
         // them otherwise).
         EdgeToEdge.enable(this);
+        // Reopened from Recents, or restored after Android closed the app:
+        // the system hands back the intent the app was first launched with, so
+        // an old widget or reminder tap would be followed again. Drop it before
+        // the plugins read it (StudyWidgetPlugin / StudyRemindersPlugin.load).
+        Intent launch = getIntent();
+        if (launch != null && (savedInstanceState != null
+                || (launch.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) {
+            launch.removeExtra(StudyWidgets.EXTRA_ROUTE);
+            launch.removeExtra(StudyReminderScheduler.EXTRA_PATH);
+        }
         super.onCreate(savedInstanceState);
 
         // Dismiss the splash as soon as the WebView reports the page has

@@ -71,6 +71,7 @@ final class StudyReminderScheduler {
     static final String EXTRA_KEY = "zx_study_key";
     static final String EXTRA_PATH = "zx_study_path";
     static final String ACTION_RING = "com.zedexams.android.STUDY_REMINDER";
+    static final String ACTION_STOP = "com.zedexams.android.STUDY_REMINDER_STOP";
 
     static final int REQUEST_BASE = 7300;
     static final int MAX_ENTRIES = 280; // 40 slots x 7 days, the timetable's own limit
@@ -327,12 +328,46 @@ final class StudyReminderScheduler {
                         .setVibrate(new long[] {0, 400, 300, 400});
             }
             Notification notification = builder.build();
-            // Keep ringing until it is tapped or the shade is opened.
-            notification.flags |= Notification.FLAG_INSISTENT;
+            // Keep ringing until it is tapped or the shade is opened. Android 7
+            // has no setTimeoutAfter, so an alarm takes the reminder down
+            // instead; if that alarm cannot be set, it rings once.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || scheduleStop(app, index)) {
+                notification.flags |= Notification.FLAG_INSISTENT;
+            }
             nm.notify(REQUEST_BASE + index, notification);
         } catch (Throwable t) {
             // Includes a SecurityException when notifications are not allowed.
             Log.w(TAG, "Could not ring a study reminder", t);
+        }
+    }
+
+    /** Android 7: take reminder `index` down after RING_TIMEOUT_MS. */
+    private static boolean scheduleStop(Context app, int index) {
+        try {
+            AlarmManager alarms = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+            if (alarms == null) return false;
+            Intent intent = new Intent(app, StudyReminderReceiver.class);
+            intent.setAction(ACTION_STOP);
+            intent.putExtra(EXTRA_INDEX, index);
+            PendingIntent pi = PendingIntent.getBroadcast(app, REQUEST_BASE + index, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            alarms.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + RING_TIMEOUT_MS, pi);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not set the end of a study reminder", t);
+            return false;
+        }
+    }
+
+    /** The ring nobody answered is over (ACTION_STOP). */
+    static void stopRing(Context app, int index) {
+        if (index < 0 || index >= MAX_ENTRIES) return;
+        try {
+            NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(REQUEST_BASE + index);
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not stop a study reminder", t);
         }
     }
 }

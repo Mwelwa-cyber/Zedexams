@@ -142,4 +142,41 @@ await test('signing out wipes the key, and an answer in the app updates the widg
   assert.match(read('src/features/learnerHome/pages/LearnerHomePage.jsx'), /useQuizWidgetKey\(currentUser\?\.uid \|\| null\)/)
 })
 
+await test('an answer is never taken from cut-off words: the fit check measures what the layouts draw', () => {
+  const java = read(`${JAVA}QuizWidgets.java`)
+  assert.match(java, /v\.mode == M_QUESTION && v\.pending < 0 && !fits\(/)
+  const sizes = (file, id) => {
+    const xml = read(`${RES}layout/${file}.xml`)
+    const view = xml.slice(xml.indexOf(`@+id/${id}"`)).split('/>')[0]
+    return [Number(view.match(/textSize="(\d+)sp"/)[1]), Number(view.match(/maxLines="(\d+)"/)[1])]
+  }
+  const [lq, ll] = sizes('zed_quiz_large', 'zq_question')
+  const [sq, sl] = sizes('zed_quiz_small', 'zqs_question')
+  assert.ok(java.includes(`v.question, isLarge ? ${lq} : ${sq}, inner, isLarge ? ${ll} : ${sl})`), 'question size and lines')
+  for (let i = 0; i < 4; i += 1) {
+    const [lo, loLines] = sizes('zed_quiz_large', `zq_opt${i}`)
+    const [so, soLines] = sizes('zed_quiz_small', `zqs_opt${i}`)
+    assert.equal(loLines, soLines)
+    assert.ok(java.includes(`isLarge ? ${lo} : ${so}, optionWidth, ${loLines})`), `answer ${i} size and lines`)
+  }
+  assert.match(read(`${JAVA}QuizWidgetProvider.java`), /onAppWidgetOptionsChanged\(/, 'measured again when resized')
+})
+
+await test('a lost reply never leaves the widget stuck or showing a made-up zero', () => {
+  const java = read(`${JAVA}QuizWidgets.java`)
+  assert.match(java, /if \(needsScore\) fetch\(context\);/)
+  assert.match(java, /if \(missingScore\(quiz\)\) \{/)
+  assert.match(java, /\|\| isPending\(p, nowMs\)\)/, 'a tap is refused only while a check is really running')
+  assert.match(java, /data\.put\("elapsedMs", spent\);/, 'every answer sends the whole quiz\u2019s time')
+})
+
+await test('an old tap is not followed again when the app is reopened from Recents', () => {
+  const main = read(`${JAVA}MainActivity.java`)
+  const drop = main.indexOf('FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY')
+  assert.ok(drop > 0 && drop < main.indexOf('super.onCreate(savedInstanceState);'), 'before the plugins load')
+  assert.match(main, /savedInstanceState != null\s+\|\|/)
+  assert.match(main, /removeExtra\(StudyWidgets\.EXTRA_ROUTE\)/)
+  assert.match(main, /removeExtra\(StudyReminderScheduler\.EXTRA_PATH\)/)
+})
+
 console.log(`\nandroid question of the day widget: ${passed} passed`)
