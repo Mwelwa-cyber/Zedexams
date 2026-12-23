@@ -41,6 +41,7 @@ const {
   PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt,
 } = require("./sbaSecondaryPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow, refundOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 // One model constant for both SBA generators — declared once, in the primary.
@@ -164,12 +165,13 @@ async function runSecondarySbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     return {status: "processing", operationId: idempotencyKey};
   }
 
-  const usage = await assertAndIncrement(uid, "sba_task");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "sba_task"));
 
   // Deterministic doc id (= the idempotency key): a retry re-sets this exact
   // document instead of creating a sibling.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "sba_task", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "sba_task",
     inputs,
@@ -188,7 +190,7 @@ async function runSecondarySbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   const userPrompt = buildUserPrompt(spec, {
     topic: inputs.topic,

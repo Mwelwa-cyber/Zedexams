@@ -33,6 +33,7 @@ const {buildSchemeQualityChecks} = require("./schemeQualityCheck");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./schemeOfWorkPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow, refundOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {FREE_PREVIEW_LIMITS} = require("./teacherPlans");
@@ -282,7 +283,7 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
   // modules folded in) is the authoritative topic list; the context block is
   // the supplemental grounding (and the uploaded-module fallback path).
   const [{contextBlock, kbMatch, kbWarning, kbVersion}, outline, termOutline] =
-    await Promise.all([
+    await failOperationOnThrow(idempotencyKey, Promise.all([
       resolveCbcContext({
         grade: inputs.grade,
         subject: inputs.subject,
@@ -309,7 +310,7 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
           subject: inputs.subject,
           term: inputs.term,
         }),
-    ]);
+    ]));
 
   // Source precedence (per spec): Syllabi Studio is the MAIN source; an
   // uploaded module is the BACKUP, used only where the Syllabi outline is
@@ -357,7 +358,8 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
     moduleGrounded ? termOutline.outlineBlock : "",
   ].filter(Boolean).join("\n\n");
 
-  const usage = await assertAndIncrement(uid, "scheme_of_work");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "scheme_of_work"));
 
   // Free preview (§12–13): a free scheme covers only the first
   // FREE_PREVIEW_LIMITS.schemePreviewWeeks weeks of the term. Clamping the
@@ -377,7 +379,7 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
   // settles onto an auto-id document cannot be resumed, because the retry
   // carries the key but has no way back to what the first attempt wrote.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "scheme_of_work", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "scheme_of_work",
     inputs,
@@ -398,7 +400,7 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   const userPrompt = buildUserPrompt({
     ...inputs,

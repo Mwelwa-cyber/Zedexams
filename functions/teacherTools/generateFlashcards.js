@@ -28,6 +28,7 @@ const {validateFlashcards} = require("./flashcardSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./flashcardPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow, refundOperationOnThrow} = require("./operationPreflight");
 const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
@@ -176,22 +177,23 @@ async function runFlashcards({uid, rawInputs, apiKey, idempotencyKey}) {
   // "created" or "retrying" — exactly one provider call happens below.
   // "failed" and "cancelled" already threw inside the helper.
 
-  const {contextBlock, kbMatch, kbWarning, kbVersion} = await resolveCbcContext({
+  const {contextBlock, kbMatch, kbWarning, kbVersion} = await failOperationOnThrow(idempotencyKey, resolveCbcContext({
     grade: inputs.grade,
     subject: inputs.subject,
     topic: inputs.topic,
     subtopic: inputs.subtopic,
     framework: inputs.framework,
-  });
+  }));
 
-  const usage = await assertAndIncrement(uid, "flashcards");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "flashcards"));
 
   // Deterministic doc id (= the idempotency key), always. The auto-id branch
   // that used to sit here is deleted rather than bypassed: a reservation that
   // settles onto an auto-id document cannot be resumed, because the retry
   // carries the key but has no way back to what the first attempt wrote.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "flashcards", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "flashcards",
     inputs,
@@ -210,7 +212,7 @@ async function runFlashcards({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   const userPrompt = buildUserPrompt(inputs);
   let parsed = null;

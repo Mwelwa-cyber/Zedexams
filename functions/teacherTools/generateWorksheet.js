@@ -33,6 +33,7 @@ const {validateWorksheet} = require("./worksheetSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./worksheetPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {chargeWithLookups} = require("./operationPreflight");
 const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
@@ -293,7 +294,7 @@ async function runWorksheet({uid, rawInputs, apiKey, onProgress, idempotencyKey}
   // "created" or "retrying" — exactly one provider call happens below.
   // "failed" and "cancelled" already threw inside the helper.
 
-  const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await Promise.all([
+  const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await chargeWithLookups({idempotencyKey, uid, tool: "worksheet", refundGeneration}, [
     resolveCbcContext({
       grade: inputs.grade,
       subject: inputs.subject,
@@ -306,8 +307,7 @@ async function runWorksheet({uid, rawInputs, apiKey, onProgress, idempotencyKey}
       framework: inputs.framework,
       ownerUid: uid,
     }),
-    assertAndIncrement(uid, "worksheet"),
-  ]);
+  ], assertAndIncrement(uid, "worksheet"));
 
   if (onProgress) onProgress({phase: "queued"});
 

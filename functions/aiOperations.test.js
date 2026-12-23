@@ -232,8 +232,33 @@ async function main() {
     const r = await reserveAiOperation({
       uid: UID, idempotencyKey: KEY4, operationType: "generate_worksheet", fingerprintInput: {grade: "G9"},
     });
-    // Backoff hasn't elapsed yet (test runs in milliseconds) → treated as still-processing, not re-tried immediately.
-    ok("retryable failure inside the backoff window is not retried immediately", r.status === "processing");
+    // Backoff hasn't elapsed yet (test runs in milliseconds) → not re-tried, and
+    // not called "processing": nothing is running, so a studio told that waits
+    // for a result that never comes.
+    ok("retryable failure inside the backoff window is not retried immediately", r.status === "retry_wait");
+  }
+  await rejects("a retry pressed inside the backoff is told to wait, not that it is running", () =>
+    requireAndReserveAiOperation({
+      userId: UID, idempotencyKey: KEY4, operationType: "generate_worksheet", inputFingerprint: {grade: "G9"},
+    }), (e) => e.code === "resource-exhausted" && e.details.retryable === true);
+
+  // ── Refused before the provider (a used-up limit) ───────────────────────
+  store = {};
+  {
+    const KEY = "3fa85f64-5717-4562-b3fc-2c963f66afb0";
+    const args = {uid: UID, idempotencyKey: KEY, operationType: "generate_homework", fingerprintInput: {grade: "G7"}};
+    await reserveAiOperation(args);
+    for (let i = 0; i < 5; i += 1) {
+      await failAiOperation({
+        idempotencyKey: KEY, preflight: true,
+        err: new HttpsError("failed-precondition", "You have reached your monthly limit."),
+      });
+      const r = await reserveAiOperation(args);
+      ok(`limit refusal ${i + 1} can be tried again at once`, r.status === "retrying");
+    }
+    await failAiOperation({idempotencyKey: KEY, err: new HttpsError("invalid-argument", "bad")});
+    const r = await reserveAiOperation(args);
+    ok("a later real failure is not still read as a preflight one", r.status === "failed");
   }
 
   // ── Different keys are independent operations ───────────────────────────

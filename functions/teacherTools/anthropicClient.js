@@ -206,6 +206,10 @@ async function callClaude(apiKey, opts = {}) {
     toolName,
     toolDescription,
     toolInputSchema,
+    // Tool mode only: hand back a reply cut off by max_tokens (with
+    // stopReason "max_tokens") instead of throwing. For a caller that asks
+    // again for the rest; everyone else would save half a document.
+    allowTruncated = false,
     // Stream-mode params:
     onToken,
     // Optional reasoning controls. Both pass straight to Anthropic when set.
@@ -276,7 +280,7 @@ async function callClaude(apiKey, opts = {}) {
     if (mode === "json") return callClaudeJson(args);
     if (mode === "tool") {
       return callClaudeTool({
-        ...args, toolName, toolDescription, toolInputSchema,
+        ...args, toolName, toolDescription, toolInputSchema, allowTruncated,
       });
     }
     return callClaudeStream({
@@ -374,7 +378,7 @@ async function callClaudeJson({
 async function callClaudeTool({
   apiKey, systemPrompt, cbcContextBlock, formatContextBlock, messages,
   maxTokens, temperature, model, thinking, outputConfig,
-  toolName, toolDescription, toolInputSchema,
+  toolName, toolDescription, toolInputSchema, allowTruncated = false,
 }) {
   const body = {
     model,
@@ -398,7 +402,9 @@ async function callClaudeTool({
   const toolUse = blocks.find(
     (b) => b?.type === "tool_use" && b?.name === toolName,
   );
-  if (data?.stop_reason === "max_tokens") {
+  const usablePartial = allowTruncated && toolUse && toolUse.input &&
+    typeof toolUse.input === "object";
+  if (data?.stop_reason === "max_tokens" && !usablePartial) {
     console.error("Claude tool-use reply truncated by max_tokens", {
       maxTokens, outputTokens: data?.usage?.output_tokens,
     });

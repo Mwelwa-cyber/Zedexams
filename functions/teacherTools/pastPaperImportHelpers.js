@@ -705,6 +705,12 @@ function normaliseImportedQuestion(raw, idx) {
   // description found in the stem is an equally strong signal on papers
   // imported before the structured contract existed.
   const figureBox = sanitiseFigureBox(raw && raw.figureBox);
+  // How sure the model was that it read this question correctly. Left off when
+  // it gave no score, which the review bands count as "review".
+  const rawConfidence = raw && raw.confidence;
+  const confidence = rawConfidence == null || rawConfidence === "" ||
+    !Number.isFinite(Number(rawConfidence)) ?
+    null : Math.max(0, Math.min(1, Number(rawConfidence)));
   const hasFigure = Boolean(raw && raw.hasFigure) || Boolean(figureBox) ||
     Boolean(figureDescription);
 
@@ -720,6 +726,7 @@ function normaliseImportedQuestion(raw, idx) {
     answerKnown,
     order: Number.isInteger(idx) ? idx : 0,
     requiresReview: true,
+    ...(confidence != null ? {confidence} : {}),
     ...(hasFigure ? {hasFigure: true} : {}),
     ...(figureBox ? {figureBox} : {}),
     ...(figureDescription ? {figureDescription} : {}),

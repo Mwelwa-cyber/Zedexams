@@ -18,6 +18,7 @@ const {
   buildCalaAuditRollup,
   buildVigilRollup,
   buildTillRollup,
+  tillMismatchAlert,
   buildEchoRollup,
   isContentGateRunNotable,
   buildContentGateRollup,
@@ -190,6 +191,13 @@ function makeDoc(id, data) {
         buildTillRollup({summary: {recovered: [{}], errors: []}, runMs: 1}).status === "awaiting_approval");
     ok("till errors → awaiting_approval",
         buildTillRollup({summary: {recovered: [], errors: [{}]}, runMs: 1}).status === "awaiting_approval");
+    const short = {recovered: [], errors: [], amountMismatches: [
+      {paymentId: "p1", userId: "u1", reason: "under-collection", charged: 50, collected: 5}]};
+    ok("till paid-but-short → awaiting_approval",
+        buildTillRollup({summary: short, runMs: 1}).status === "awaiting_approval");
+    ok("till paid-but-short alerts ops with the payment and the amounts",
+        /p1.*u1.*charged 50, collected 5/.test(tillMismatchAlert(short).lines[0]));
+    ok("till with nothing short sends no alert", tillMismatchAlert(quiet) === null);
     const r = buildTillRollup({summary: quiet, runMs: 7});
     ok("till rollup shape", r.agentId === "till" && r.department === "revenue" &&
         r.input.runType === "hourly-reconcile" && r.output.till === quiet && r.runMs === 7);

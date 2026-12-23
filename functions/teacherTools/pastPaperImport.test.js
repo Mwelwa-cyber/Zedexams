@@ -1091,6 +1091,16 @@ test('importPastPaperQuestions is admin-only (teacher is self-assignable)', () =
   assert.doesNotMatch(handler, /isAdmin: role === "admin"/, 'superAdmin must count as admin');
 });
 
+test('normaliseImportedQuestion keeps the model confidence, clamped, and omits a missing one', () => {
+  const q = (confidence) => normaliseImportedQuestion({
+    prompt: 'Name the capital of Zambia.', type: 'short_answer', sourceNumber: 1, confidence,
+  }, 0);
+  assert.equal(q(0.4).confidence, 0.4);
+  assert.equal(q(1.7).confidence, 1);
+  assert.ok(!('confidence' in q(undefined)));
+  assert.ok(!('confidence' in q(null)));
+});
+
 // ── Report ──────────────────────────────────────────────────────────────────
 if (failures.length) {
   console.log(`\n✗ ${failures.length} failed of ${pass + failures.length}`);

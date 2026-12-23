@@ -75,16 +75,29 @@ async function run() {
     assert.strictEqual(r.sample[0].uid, "newer");
   });
 
+  await test("a learner with XP or a streak and no exams is still found", async () => {
+    // The daily exam is retired: examsCompleted never grows for them.
+    const r = analyzeRetention([
+      {uid: "xp", lastActivityDate: ago(20), xp: 640, longestStreak: 2},
+      {uid: "streak", lastActivityDate: ago(20), xp: 40, longestStreak: 5},
+      {uid: "tried_once", lastActivityDate: ago(20), xp: 25, longestStreak: 1},
+    ], {nowMs: NOW});
+    assert.deepStrictEqual(r.sample.map((s) => s.uid), ["xp", "streak"]);
+    assert.ok(r.sample[0].nudge.startsWith("Earned 640 XP, kept a 2-day streak and went quiet 20 days ago"));
+    assert.ok(!/0 exams/.test(r.sample[0].nudge));
+  });
+
   // ── the run (date-range query) ──────────────────────────────────────
   await test("runAnchor reads learnerStats and surfaces the cohort", async () => {
     const db = fakeDb([
       {id: "a", data: {lastActivityDate: ago(18), examsCompleted: 5, bestPercentage: 72, longestStreak: 4}},
-      {id: "b", data: {lastActivityDate: ago(33), examsCompleted: 7, bestPercentage: 88, longestStreak: 9}},
+      {id: "b", data: {lastActivityDate: ago(33), examsCompleted: 7, bestPercentage: 88, longestStreak: 9, xp: 300}},
     ]);
     const s = await runAnchor({db, nowMs: NOW});
     assert.strictEqual(s.scanned, 2);
     assert.strictEqual(s.atRisk, 2);
     assert.strictEqual(s.sample[0].uid, "b", "the more engaged learner leads");
+    assert.strictEqual(s.sample[0].xp, 300, "xp is carried through from learnerStats");
     assert.strictEqual(s.errors.length, 0);
   });
 

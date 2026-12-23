@@ -16,8 +16,9 @@
  *   { ok, version, topicsScanned, lessonsWritten, skipped, dryRun }
  *
  * Safety:
- *   - Defaults to dryRun=false (this is a safe idempotent write —
- *     set() with merge:true never deletes existing richer content).
+ *   - Defaults to dryRun=false. A lesson document that already exists only
+ *     has its MISSING or EMPTY fields filled in (lessonFieldsToWrite): richer
+ *     content, a human's verification and its origin are left as they are.
  *   - Hard cap of 3000 topic docs to stay inside the timeout budget.
  *     Narrow by grade/subject if you have more.
  */
@@ -68,12 +69,47 @@ function subtopicName(s) {
   return "";
 }
 
+function isEmptyValue(v) {
+  if (v == null) return true;
+  if (typeof v === "string") return !v.trim();
+  return Array.isArray(v) && v.length === 0;
+}
+
+/**
+ * What to write for one lesson document. New document: everything. Existing
+ * one: only fields it has nothing in, and null when there is nothing to add.
+ * `set(merge: true)` alone would replace whole arrays, so the empty lists in
+ * the base record would wipe authored vocabulary, exercises and activities.
+ */
+function lessonFieldsToWrite(existing, incoming) {
+  if (!existing) return incoming;
+  const out = {};
+  for (const [key, value] of Object.entries(incoming)) {
+    if (key === "updatedAt") continue;
+    // Who verified a lesson, and where it came from, belong to its first author.
+    if (key === "verifiedAt" || key === "verifiedBy" || key === "origin") continue;
+    if (!isEmptyValue(value) && isEmptyValue(existing[key])) out[key] = value;
+  }
+  if (Object.keys(out).length === 0) return null;
+  return {...out, updatedAt: incoming.updatedAt};
+}
+
 async function expandTopicLessons({topicId, topicData, topicsCol, writer, now, dryRun}) {
   const subs = Array.isArray(topicData.subtopics) ? topicData.subtopics : [];
   const competencies = Array.isArray(topicData.keyCompetencies) ?
     topicData.keyCompetencies.filter((s) => typeof s === "string" && s.trim()) :
     (Array.isArray(topicData.competencies) ?
       topicData.competencies.filter((s) => typeof s === "string" && s.trim()) : []);
+
+  // Read what is there first, so nothing already written is replaced. A sub-topic
+  // listed twice shares one document; the later one sees the earlier one's fields.
+  const lessonsCol = topicsCol.doc(topicId).collection("lessons");
+  const existing = new Map();
+  const loadExisting = async () => {
+    const snap = await lessonsCol.get();
+    for (const d of snap.docs) existing.set(d.id, d.data() || {});
+  };
+  let loaded = false;
 
   let written = 0;
   for (const sub of subs) {
@@ -125,10 +161,14 @@ async function expandTopicLessons({topicId, topicData, topicsCol, writer, now, d
     for (const term of [1, 2, 3]) {
       const moduleId = buildModuleId(name, term);
       if (!moduleId) continue;
-      if (!dryRun) {
-        const lessonRef = topicsCol.doc(topicId).collection("lessons").doc(moduleId);
-        await writer.set(lessonRef, {...lessonBase, term}, {merge: true});
+      if (!loaded) {
+        await loadExisting();
+        loaded = true;
       }
+      const fields = lessonFieldsToWrite(existing.get(moduleId), {...lessonBase, term});
+      if (!fields) continue;
+      existing.set(moduleId, {...(existing.get(moduleId) || {}), ...fields});
+      if (!dryRun) await writer.set(lessonsCol.doc(moduleId), fields, {merge: true});
       written++;
     }
   }
@@ -213,3 +253,6 @@ exports.expandKbLessons = onCall(
       };
     },
 );
+
+exports.lessonFieldsToWrite = lessonFieldsToWrite;
+exports.expandTopicLessons = expandTopicLessons;

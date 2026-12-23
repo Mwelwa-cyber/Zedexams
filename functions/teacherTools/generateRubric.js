@@ -28,6 +28,7 @@ const {validateRubric} = require("./rubricSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./rubricPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {failOperationOnThrow, refundOperationOnThrow} = require("./operationPreflight");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 
@@ -178,22 +179,23 @@ async function runRubric({uid, rawInputs, apiKey, idempotencyKey}) {
 
   // Rubrics don't need a curated-topic grounding (they're about assessment
   // not content), but we still provide grade+subject context for style.
-  const {contextBlock, kbMatch, kbWarning, kbVersion} = await resolveCbcContext({
+  const {contextBlock, kbMatch, kbWarning, kbVersion} = await failOperationOnThrow(idempotencyKey, resolveCbcContext({
     grade: inputs.grade,
     subject: inputs.subject,
     topic: `${inputs.taskType} assessment`,
     subtopic: "",
     framework: inputs.framework,
-  });
+  }));
 
-  const usage = await assertAndIncrement(uid, "rubric");
+  const usage = await failOperationOnThrow(
+      idempotencyKey, assertAndIncrement(uid, "rubric"));
 
   // Deterministic doc id (= the idempotency key), always. The auto-id branch
   // that used to sit here is deleted rather than bypassed: a reservation that
   // settles onto an auto-id document cannot be resumed, because the retry
   // carries the key but has no way back to what the first attempt wrote.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "rubric", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "rubric",
     inputs,
@@ -212,7 +214,7 @@ async function runRubric({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   const userPrompt = buildUserPrompt(inputs);
   let parsed = null;

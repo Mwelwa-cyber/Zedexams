@@ -159,7 +159,9 @@ function buildVigilRollup({report, runMs}) {
 function buildTillRollup({summary, runMs}) {
   // Surface notable runs (recovered money or errors needing a human) at the
   // top of the dashboard; quiet "nothing to do" runs are just logged.
-  const notable = summary.recovered.length > 0 || summary.errors.length > 0;
+  const mismatches = summary.amountMismatches || [];
+  const notable = summary.recovered.length > 0 || summary.errors.length > 0 ||
+    mismatches.length > 0;
   return {
     agentId: "till",
     department: "revenue",
@@ -168,6 +170,24 @@ function buildTillRollup({summary, runMs}) {
     output: {till: summary},
     createdBy: "system",
     runMs,
+  };
+}
+
+/** The ops alert for payments Till found paid but short, or null when there are none. */
+function tillMismatchAlert(summary) {
+  const mismatches = (summary && summary.amountMismatches) || [];
+  if (!mismatches.length) return null;
+  return {
+    title: "Lenco payment amount mismatch — activation blocked",
+    severity: "critical",
+    lines: [
+      ...mismatches.map((m) => `Payment: ${m.paymentId} · User: ${m.userId || "(unknown)"} · ` +
+        `Reason: ${m.reason || "amount mismatch"}` +
+        (m.charged != null || m.collected != null
+          ? ` · charged ${m.charged ?? "?"}, collected ${m.collected ?? "?"}` : "")),
+      "Found by the pending-payment check. The buyer was NOT granted access. Verify the " +
+        "collection in Lenco and resolve the payment manually.",
+    ],
   };
 }
 
@@ -307,6 +327,7 @@ module.exports = {
   buildCalaAuditRollup,
   buildVigilRollup,
   buildTillRollup,
+  tillMismatchAlert,
   buildEchoRollup,
   isContentGateRunNotable,
   buildContentGateRollup,

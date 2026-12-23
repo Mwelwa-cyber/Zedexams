@@ -31,6 +31,8 @@ const {
   anonymizeLessonPlan,
   extractTemplateCoords,
   templateDedupeKey,
+  templateLookupKeys,
+  pickExistingTemplate,
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,
@@ -171,7 +173,7 @@ async function processGeneration(genId, gen, apiKey) {
   if (await isPaused()) return;
 
   const content = anonymizeLessonPlan(plan);
-  const coords = extractTemplateCoords(plan, gen.inputs || {}, gen.meta || {});
+  const coords = extractTemplateCoords(plan, gen.inputs || {}, gen.meta || {}, gen.library || {});
   const deterministic = scoreTemplateDeterministic(content);
 
   // Don't pollute the bank with half-finished drafts.
@@ -179,14 +181,16 @@ async function processGeneration(genId, gen, apiKey) {
   if (!coords.subject || !coords.topic) return;
 
   const db = getFirestore();
-  const dedupeKey = templateDedupeKey(coords);
   const curriculumVersion = await getActiveKbVersion().catch(() => "");
 
   const existingSnap = await db.collection(TEMPLATES_COLLECTION)
-    .where("dedupeKey", "==", dedupeKey).limit(1).get();
+    .where("dedupeKey", "in", templateLookupKeys(coords)).limit(10).get();
+  const existing = pickExistingTemplate(
+    existingSnap.docs.map((d) => ({...d.data(), ref: d.ref})), coords,
+  );
 
   // ── New template ──────────────────────────────────────────────────────
-  if (existingSnap.empty) {
+  if (!existing) {
     const review = await runTemplateAiReview(apiKey, {content, coords, deterministic});
     if (review && review.approved === false) return; // AI rejected it outright
 
@@ -214,8 +218,6 @@ async function processGeneration(genId, gen, apiKey) {
   }
 
   // ── Existing template — merge the strongest ideas, or just count it ────
-  const doc = existingSnap.docs[0];
-  const existing = doc.data();
   const existingScore = typeof existing.qualityScore === "number" ? existing.qualityScore : 0;
   const existingContent = existing.content || {};
 
@@ -225,7 +227,7 @@ async function processGeneration(genId, gen, apiKey) {
   if (!shouldMerge(existingScore, deterministic.score, existingContent, content)) {
     // No improvement — record the contribution (provenance + popularity) only.
     if (!alreadyCounted) {
-      await doc.ref.update({
+      await existing.ref.update({
         contributorCount: FieldValue.increment(1),
         sourceGenerationIds: FieldValue.arrayUnion(genId),
         updatedAt: FieldValue.serverTimestamp(),
@@ -252,7 +254,7 @@ async function processGeneration(genId, gen, apiKey) {
     at: new Date().toISOString(),
   });
 
-  await doc.ref.update({
+  await existing.ref.update({
     ...fields,
     version: nextVersion,
     revisionHistory: history,

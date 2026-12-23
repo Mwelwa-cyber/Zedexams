@@ -31,6 +31,7 @@ const {normalizeTopicTree, cleanTopicEntries} = require("./syllabusTopicTree");
 // (Commerce & Principles of Accounts) are cut into their sections so each half
 // grounds generation under its own canonical subject key.
 const {resolveSplitSubjects} = require("./syllabusSubjectSplit");
+const {applySyllabusOverrides} = require("./syllabusOverrideMerge");
 
 // Filenames for each curriculum framework — used by locateDataFile().
 const FRAMEWORK_FILES = {
@@ -353,71 +354,7 @@ async function loadOverrides(version) {
 }
 
 function applyOverridesToRaw(raw, overrides) {
-  if (!overrides || overrides.length === 0) return raw;
-  const clone = JSON.parse(JSON.stringify(raw));
-  for (const ov of overrides) {
-    if (!ov || typeof ov !== "object") continue;
-    const subj = ov.studioSubject;
-    const sheet = ov.sheet;
-    if (!subj || !sheet) continue;
-    if (!clone[subj]) clone[subj] = {};
-    if (!clone[subj][sheet]) {
-      clone[subj][sheet] = {
-        title: sheet,
-        columns: [
-          "TOPIC", "SUB-TOPIC", "SPECIFIC COMPETENCES",
-          "LEARNING ACTIVITIES", "EXPECTED STANDARD",
-        ],
-        rows: [],
-      };
-    }
-    const sheetData = clone[subj][sheet];
-    if (!Array.isArray(sheetData.rows)) sheetData.rows = [];
-
-    if (ov.inserted) {
-      sheetData.rows.push({type: "data", cells: ov.cells || {}});
-      continue;
-    }
-
-    // Updates and deletes match by topic+subtopic (the keys an admin
-    // would visually pick to edit a specific row). Topic may be blank
-    // on continuation rows; we resolve it here using the same forward-
-    // propagation rule the UI uses to display.
-    let lastTopic = "";
-    let matched = false;
-    for (const row of sheetData.rows) {
-      if (row.type !== "data") continue;
-      const cells = row.cells || {};
-      const raw = String(cells.TOPIC || "").trim();
-      if (raw) lastTopic = raw;
-      const effectiveTopic = raw || lastTopic;
-      const sub = String(cells["SUB-TOPIC"] || cells.SUBTOPIC || "").trim();
-      if (
-        effectiveTopic.toLowerCase() === String(ov.topic || "").toLowerCase() &&
-        sub.toLowerCase() === String(ov.subtopic || "").toLowerCase()
-      ) {
-        if (ov.deleted) {
-          row.__deleted = true;
-        } else if (ov.cells) {
-          row.cells = {...row.cells, ...ov.cells};
-        }
-        matched = true;
-        break;
-      }
-    }
-    if (!matched && ov.cells) {
-      sheetData.rows.push({type: "data", cells: ov.cells});
-    }
-  }
-  // Strip tombstoned rows
-  for (const subjData of Object.values(clone)) {
-    for (const sheetData of Object.values(subjData || {})) {
-      if (Array.isArray(sheetData?.rows)) {
-        sheetData.rows = sheetData.rows.filter((r) => !r.__deleted);
-      }
-    }
-  }
-  return clone;
+  return applySyllabusOverrides(raw, overrides);
 }
 
 // ── 2013 schema parser ───────────────────────────────────────────────────

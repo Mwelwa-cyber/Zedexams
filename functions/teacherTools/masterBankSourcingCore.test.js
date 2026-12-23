@@ -7,7 +7,7 @@
 
 const {
   normalizeGrade, normalizeSubject, editorQuestionToQuiz, editorQuestionToAssessment,
-  selectBankQuestions, buildAvoidNote, mergeSourcedIntoSections,
+  bankTopicMatches, refersToPassage, bankRowIsWordsOnly, selectBankQuestions, buildAvoidNote, mergeSourcedIntoSections,
 } = require("./masterBankSourcingCore");
 
 let failures = 0;
@@ -161,6 +161,35 @@ console.log("\nbuildAvoidNote — assessment stems via `prompt`");
 {
   const note = buildAvoidNote([{prompt: "What is osmosis?"}, {question: "Define gravity"}]);
   assert(note.includes("osmosis") && note.includes("gravity"), "reads both prompt (assessment) and question (quiz)");
+}
+
+console.log("\nblank options never move the answer");
+{
+  const base = {type: "mcq", text: "Pick the fruit.", correctAnswer: 2};
+  const gap = {...base, options: ["Stone", "", "Mango", "Chair"]};
+  assert(editorQuestionToQuiz(gap) === null, "a blank before a filled option refuses the question (quiz)");
+  assert(editorQuestionToAssessment(gap) === null, "… and on a paper");
+  const tail = editorQuestionToAssessment({...base, options: ["Stone", "Chair", "Mango", ""]});
+  assert(tail && tail.answer === "Mango" && tail.options.length === 3, "a trailing blank slot is dropped, the key still points at Mango");
+}
+
+console.log("\nwhich bank rows belong on the paper");
+{
+  assert(!bankTopicMatches("", "Fractions"), "a row with no topic is not used for a named topic");
+  assert(bankTopicMatches("", ""), "… but is when no topic was asked for");
+  assert(bankTopicMatches("Fractions", "Fractions, Decimals"), "one of several topics matches");
+  assert(!bankTopicMatches("Plants", "Fractions"), "another topic does not");
+  assert(refersToPassage({text: "<p>According to the passage, who ran?</p>"}), "a stem about a passage is spotted");
+  assert(!refersToPassage({text: "Who wrote a story?"}), "an ordinary stem is not");
+  const mcq = {type: "mcq", text: "Pick the fruit.", options: ["Stone", "Mango", ""], correctAnswer: 1};
+  assert(bankRowIsWordsOnly({}, mcq), "a plain choice question is used");
+  assert(bankRowIsWordsOnly({}, {type: "short_answer", text: "Name the capital of Zambia.", correctAnswer: "Lusaka"}),
+      "… and so is a written answer, which the Daily Quiz would refuse");
+  assert(bankRowIsWordsOnly({}, {type: "tf", text: "The sun is a star.", correctAnswer: "true"}), "… and true/false with no option list");
+  assert(!bankRowIsWordsOnly({hasDiagram: true}, mcq), "a row captured with a diagram is not");
+  assert(!bankRowIsWordsOnly({}, {...mcq, imageUrl: "https://x/y.png"}), "nor one with a picture");
+  assert(!bankRowIsWordsOnly({}, {...mcq, text: "Name the part marked X in the diagram."}), "nor one whose stem points at a diagram");
+  assert(!bankRowIsWordsOnly({}, null), "nor one that cannot be read");
 }
 
 if (failures > 0) {

@@ -57,6 +57,7 @@ function sanitizeFingerprintInput(fingerprintInput) {
  *   - {status:'retrying',  operation}  → a retryable failure is being retried, caller must run the provider call.
  *   - {status:'completed', operation}  → already done, caller must NOT call the provider; return operation.resultDocumentId.
  *   - {status:'processing',operation}  → already in flight (this tab, another tab, or a retry), caller must NOT call the provider.
+ *   - {status:'retry_wait',operation,nextRetryAt} → the last attempt failed and its short backoff has not passed. NOTHING is running, so this must not be reported as 'processing'.
  *   - {status:'cancelled', operation}  → user cancelled a still-queued run.
  *   - {status:'failed',    operation}  → terminal, non-retryable failure; caller must NOT call the provider.
  *
@@ -136,22 +137,25 @@ async function reserveAiOperation({
         return {status: "failed", operation: existing};
 
       case "retry_wait":
-        // Retryable, but backoff hasn't elapsed — treat like "processing"
-        // from the caller's point of view (don't call the provider yet).
-        return {status: "processing", operation: existing, nextRetryAt: decision.nextRetryAt};
+        // Retryable, but backoff hasn't elapsed. Its own status: nothing is
+        // running, and a caller told "processing" waits for a result that
+        // never comes.
+        return {status: "retry_wait", operation: existing, nextRetryAt: decision.nextRetryAt};
 
       case "retry": {
+        const step = decision.countsAsRetry === false ? 0 : 1;
         const updates = {
           status: "processing",
-          retryCount: FieldValue.increment(1),
+          retryCount: FieldValue.increment(step),
           errorCode: null,
+          preflight: false,
           startedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         };
         tx.update(ref, updates);
         return {
           status: "retrying",
-          operation: {...existing, ...updates, retryCount: Number(existing.retryCount || 0) + 1},
+          operation: {...existing, ...updates, retryCount: Number(existing.retryCount || 0) + step},
         };
       }
 
@@ -205,14 +209,17 @@ async function completeAiOperation({
 
 /** Mark a reserved operation as failed. `err` is classified via
  * classifyProviderError so only a structured code/retryable flag — never a
- * raw stack trace or provider payload — lands in the durable record. */
-async function failAiOperation({idempotencyKey, err, usageCharged = 0}) {
+ * raw stack trace or provider payload — lands in the durable record.
+ * `preflight: true` means the request was refused before the provider was
+ * called, so the same key may run again as soon as the teacher presses. */
+async function failAiOperation({idempotencyKey, err, usageCharged = 0, preflight = false}) {
   const classified = classifyProviderError(err);
   await opRef(idempotencyKey).update({
     status: "failed",
     errorCode: classified.code,
     errorMessage: classified.message,
     retryable: classified.retryable,
+    preflight: preflight === true,
     usageCharged,
     updatedAt: FieldValue.serverTimestamp(),
   });
@@ -287,8 +294,8 @@ async function getAiOperation({uid, idempotencyKey}) {
  *    thing that happens, so nothing has been spent when it fires.
  * 2. The reservation is atomic (see `reserveAiOperation`), so a second caller
  *    with the same key cannot also be told to proceed.
- * 3. Terminal outcomes that every caller handles identically — a non-retryable
- *    failure and a cancellation — are converted to HttpsErrors here rather
+ * 3. Outcomes that every caller handles identically — a non-retryable failure,
+ *    a retry pressed too soon and a cancellation — are converted to HttpsErrors here rather
  *    than five times over.
  *
  * What it deliberately does NOT do is decide what "resume" looks like. A
@@ -355,6 +362,13 @@ async function requireAndReserveAiOperation({
           retryable: false,
           operationId: idempotencyKey,
         },
+    );
+  }
+  if (reservation.status === "retry_wait") {
+    throw new HttpsError(
+        "resource-exhausted",
+        "AI is busy. Please wait a moment and try again.",
+        {code: "RETRY_WAIT", retryable: true, operationId: idempotencyKey},
     );
   }
   if (reservation.status === "cancelled") {

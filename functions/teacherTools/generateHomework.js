@@ -24,6 +24,7 @@ const {validateHomework} = require("./homeworkSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./homeworkPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {chargeWithLookups, refundOperationOnThrow} = require("./operationPreflight");
 const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
@@ -187,7 +188,7 @@ async function runHomework({uid, rawInputs, apiKey, idempotencyKey}) {
   // "created" or "retrying" — exactly one provider call happens below.
   // "failed" and "cancelled" already threw inside the helper.
 
-  const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await Promise.all([
+  const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await chargeWithLookups({idempotencyKey, uid, tool: "homework", refundGeneration}, [
     resolveCbcContext({
       grade: inputs.grade,
       subject: inputs.subject,
@@ -200,15 +201,14 @@ async function runHomework({uid, rawInputs, apiKey, idempotencyKey}) {
       framework: inputs.framework,
       ownerUid: uid,
     }),
-    assertAndIncrement(uid, "homework"),
-  ]);
+  ], assertAndIncrement(uid, "homework"));
 
   // Deterministic doc id (= the idempotency key), always. The auto-id branch
   // that used to sit here is deleted rather than bypassed: a reservation that
   // settles onto an auto-id document cannot be resumed, because the retry
   // carries the key but has no way back to what the first attempt wrote.
   const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
-  await genRef.set({
+  await refundOperationOnThrow({idempotencyKey, uid, usage, tool: "homework", refundGeneration}, genRef.set({
     ownerUid: uid,
     tool: "homework",
     inputs,
@@ -227,7 +227,7 @@ async function runHomework({uid, rawInputs, apiKey, idempotencyKey}) {
     teacherEdited: false,
     exportedFormats: [],
     visibility: "private",
-  });
+  }));
 
   const userPrompt = buildUserPrompt(inputs);
 

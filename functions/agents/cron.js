@@ -59,6 +59,7 @@ const {runAnchor} = require("./runners/anchor");
 const {runMarshal} = require("./runners/marshal");
 const {refreshFxRate} = require("../fxRate");
 const {writeAgentRollup} = require("./rollups");
+const {isAgentPaused} = require("./circuitBreaker");
 const {buildPublicStatus} = require("./publicStatusCore");
 const {fetchSessionStatus, fetchBriefing, parseBriefing, isTerminalStatus} = require("./runners/dawn");
 const {
@@ -70,6 +71,7 @@ const {
   buildCalaAuditRollup,
   buildVigilRollup,
   buildTillRollup,
+  tillMismatchAlert,
   buildEchoRollup,
   isContentGateRunNotable,
   buildContentGateRollup,
@@ -117,9 +119,18 @@ const googlePlaySaJson = defineSecret("GOOGLE_PLAY_SA_JSON");
 // The precedence itself lives in functions/opsAlertRecipients.js, which also
 // explains why the recipient list is no longer the admin allowlist.
 const {resolveOpsAlertRecipients} = require("../opsAlertRecipients");
+const {opsAlertSecrets} = require("../opsAlertSecrets");
 
 function getAdminEmails(fallbackSender) {
   return resolveOpsAlertRecipients({fallbackSender}).recipients;
+}
+
+// The Pause button on /admin/agents/<id> writes agentControl/<id>.paused. Every
+// scheduled agent asks here first and skips the whole run while it is set.
+async function pausedByAdmin(db, agentId, opts) {
+  if (!await isAgentPaused(db, agentId, opts)) return false;
+  console.log(`[cron] ${agentId} is paused, skipping this run`);
+  return true;
 }
 
 const NIGHTLY_QA_OPTS = {
@@ -133,6 +144,7 @@ const NIGHTLY_QA_OPTS = {
 
 const nightlyQaSmoke = onSchedule(NIGHTLY_QA_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "quill")) return;
   const start = Date.now();
 
   let report;
@@ -169,6 +181,7 @@ const WEEKLY_AUDIT_OPTS = {
 
 const weeklyCbcAlignmentAudit = onSchedule(WEEKLY_AUDIT_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "cala")) return;
   const start = Date.now();
 
   const snap = await db.collection("aiGenerations")
@@ -217,6 +230,7 @@ const HOURLY_MONITOR_OPTS = {
 
 const hourlyMonitor = onSchedule(HOURLY_MONITOR_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "vigil")) return;
   const start = Date.now();
 
   let report;
@@ -302,11 +316,12 @@ const HOURLY_RECONCILE_OPTS = {
   region: "us-central1",
   timeoutSeconds: 300,
   memory: "256MiB",
-  secrets: [lencoApiKey, emailSmtpUser, emailSmtpPassword],
+  secrets: opsAlertSecrets([lencoApiKey, emailSmtpUser, emailSmtpPassword]),
 };
 
 const hourlyRevenueReconcile = onSchedule(HOURLY_RECONCILE_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "till")) return;
   const start = Date.now();
   const apiKey = (lencoApiKey.value() || process.env.LENCO_API_KEY || "").trim();
 
@@ -339,6 +354,18 @@ const hourlyRevenueReconcile = onSchedule(HOURLY_RECONCILE_OPTS, async () => {
     return;
   }
 
+  // A buyer who paid and was refused access must reach a person now, not
+  // when somebody next opens the agents page.
+  const alert = tillMismatchAlert(summary);
+  if (alert) {
+    const {sendOpsAlert} = require("../opsAlert");
+    await sendOpsAlert({
+      ...alert,
+      smtpUser: String(emailSmtpUser.value() || "").trim(),
+      smtpPassword: emailSmtpPassword.value(),
+    });
+  }
+
   await writeAgentRollup(db, FieldValue,
       buildTillRollup({summary, runMs: Date.now() - start}));
 });
@@ -360,6 +387,7 @@ const SUPPORT_TRIAGE_OPTS = {
 
 const supportTriage = onSchedule(SUPPORT_TRIAGE_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "echo")) return;
   const start = Date.now();
   const apiKey = anthropicApiKey.value() || process.env.ANTHROPIC_API_KEY || "";
 
@@ -424,6 +452,7 @@ const CONTENT_GATE_OPTS = {
 
 const contentAutoPublish = onSchedule(CONTENT_GATE_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "gate", {onError: true})) return;
   const start = Date.now();
 
   let config = {};
@@ -474,6 +503,7 @@ const PRODUCT_SIGNAL_OPTS = {
 
 const weeklyProductSignal = onSchedule(PRODUCT_SIGNAL_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "compass")) return;
   const start = Date.now();
 
   let summary;
@@ -510,6 +540,7 @@ const RETENTION_SCAN_OPTS = {
 
 const weeklyRetentionScan = onSchedule(RETENTION_SCAN_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "anchor")) return;
   const start = Date.now();
 
   let summary;
@@ -687,6 +718,7 @@ const SUPERVISOR_OPTS = {
 
 const hourlyAgentSupervisor = onSchedule(SUPERVISOR_OPTS, async () => {
   const db = getFirestore();
+  if (await pausedByAdmin(db, "marshal")) return;
   const start = Date.now();
 
   let report;

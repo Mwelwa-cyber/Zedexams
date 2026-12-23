@@ -81,12 +81,59 @@ test("dedupes a number read twice, keeping the more complete", () => {
   assert.strictEqual(two.options.length, 4, "kept the fuller read of #2");
 });
 
-test("snaps mis-read numbers to the declared sequence when counts match", () => {
+test("puts questions read out of order back in printed order, each keeping its own number", () => {
   const parts = [{firstNumber: 1, lastNumber: 5, sectionLabel: "SECTION A"}];
   const questions = [1, 2, 4, 3, 5].map((n, i) => q({sourceNumber: n, prompt: `q${i}`}));
   const res = reconcilePastPaper(questions, parts);
   assert.strictEqual(res.snapped, true);
   assert.deepStrictEqual(res.questions.map((x) => x.sourceNumber), [1, 2, 3, 4, 5]);
+  assert.deepStrictEqual(res.questions.map((x) => x.prompt), ["q0", "q1", "q3", "q2", "q4"]);
+});
+
+test("a question picked up late (…20, 22…60, 21) keeps its number and moves to its place", () => {
+  const order = [...Array.from({length: 20}, (_, i) => i + 1), ...Array.from({length: 39}, (_, i) => i + 22), 21];
+  const questions = order.map((n) => q({sourceNumber: n, prompt: `Q${n}`}));
+  for (const count of [60, undefined]) {
+    const res = reconcilePastPaper(questions, [], count);
+    assert.strictEqual(res.snapped, true);
+    assert.strictEqual(res.questions.length, 60);
+    res.questions.forEach((x, i) => {
+      assert.strictEqual(x.sourceNumber, i + 1);
+      assert.strictEqual(x.prompt, `Q${i + 1}`);
+    });
+  }
+});
+
+// ── an incomplete declared structure must not delete the rest of the paper ──
+const paper = (last, over = {}) => Array.from({length: last}, (_, i) => q({sourceNumber: i + 1, prompt: `Q${i + 1}`, ...(over[i + 1] || {})}));
+
+test("a range or count inside a question's own wording is not the paper's structure", () => {
+  const res = reconcilePastPaper(paper(40, {
+    12: {prompt: "Use the table to answer questions 12 to 15."},
+    30: {prompt: "A quiz consists of 5 questions. Find the probability of guessing all of them."},
+  }), []);
+  assert.strictEqual(res.questions.length, 40);
+  assert.deepStrictEqual(res.expectedNumbers, []);
+});
+
+test("only one Part heading read: the other Parts' questions are kept", () => {
+  for (const [first, last] of [[1, 10], [31, 38], [46, 60]]) {
+    const parts = [{firstNumber: first, lastNumber: last, label: "Part"}];
+    assert.strictEqual(reconcilePastPaper(paper(60), parts).questions.length, 60, `${first}-${last}`);
+    const withCover = reconcilePastPaper([...paper(60), q({sourceNumber: 61})], parts, 60);
+    assert.strictEqual(withCover.questions.length, 60, `${first}-${last} + cover`);
+    assert.deepStrictEqual(withCover.droppedNumbers.outOfRange, [61]);
+    assert.strictEqual(withCover.expectedNumbers.length, 60);
+  }
+  // The few questions after the only Part read are the paper's, not extras.
+  assert.strictEqual(reconcilePastPaper(paper(50), [{firstNumber: 41, lastNumber: 45}]).questions.length, 50);
+});
+
+test("a cover total far below what was read removes nothing and leaves the gate to block", () => {
+  const res = reconcilePastPaper(paper(60), [], 6);
+  assert.strictEqual(res.questions.length, 60);
+  assert.strictEqual(res.expectedNumbers.length, 6);
+  assert.ok(res.warnings.some((w) => /nothing was removed/.test(w)));
 });
 
 test("does NOT snap on a partial extraction; reports the gap", () => {

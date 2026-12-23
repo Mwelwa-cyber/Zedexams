@@ -38,7 +38,7 @@ const TOOL_NOUNS = {
   notes: "teacher notes",
   homework: "homework sets",
   lesson_activities: "lesson activity sets",
-  assessment: "test papers",
+  assessment: "assessment papers",
   sba_task: "SBA tasks",
   exam_paper: "exam papers",
   diagram: "diagrams",

@@ -217,7 +217,10 @@ Module._load = function (request, ...rest) {
       // per assertion via `coverageResult` so the "no approved syllabus content"
       // refusal (§3.5) can be exercised; defaults to a covered subject so the
       // existing runs are untouched.
-      resolveGradeSubjectCoverage: async () => coverageResult,
+      resolveGradeSubjectCoverage: async () => {
+        if (coverageResult instanceof Error) throw coverageResult;
+        return coverageResult;
+      },
     };
   }
   if (request === "./usageMeter") {
@@ -515,11 +518,15 @@ async function caught(promise) {
     questions: [
       {type: "multiple_choice", prompt: "Bank Q1", options: ["a", "b", "c", "d"],
         answer: "a", markingGuide: "1 mark", marks: 2},
-      {type: "multiple_choice", prompt: "Bank Q2", options: ["e", "f", "g", "h"],
+      {type: "true_false", prompt: "Bank Q2", options: ["True", "False"],
+        answer: "True", markingGuide: "1 mark", marks: 2},
+      // The plan has one multiple-choice slot, already taken by Bank Q1.
+      {type: "multiple_choice", prompt: "Bank Q3", options: ["e", "f", "g", "h"],
         answer: "e", markingGuide: "1 mark", marks: 2},
     ],
-    fromBank: 2,
-    marks: 4,
+    topics: ["Fractions", "Fractions", "Fractions"],
+    fromBank: 3,
+    marks: 6,
     scanned: 40,
   });
   claudeImpl = async () => ({
@@ -537,6 +544,12 @@ async function caught(promise) {
     mixed.sourcing.marks === 4 && mixed.sourcing.scanned === 40);
   ok("generated count excludes the bank questions",
       mixed.sourcing.generated === prompts.length - 2);
+  ok("a bank question with no slot in the plan is not added on top",
+      !prompts.includes("Bank Q3"));
+  const mixedPrompt = calls.claude[0].opts.messages[0].content;
+  ok("the model is asked for the rest of the plan only, not the whole paper",
+      mixedPrompt.includes("Total: 8 questions, 16 marks") &&
+    genDocs[IDK].blueprint.totalMarks === 20);
   ok("the bank share shrinks the AI marks budget",
       calls.sourced[0].marksBudget === 10); // 50% of the 20 requested marks
   ok("questions are renumbered globally across the merge",
@@ -863,6 +876,17 @@ async function caught(promise) {
       calls.claude.length === 0);
   ok("the teacher is refunded when the curriculum refuses",
       calls.refund.length === 1);
+
+  // A read that fails after the charge and before the model: the slot goes back
+  // and the operation is closed, or the teacher's retry waits on nothing.
+  reset();
+  coverageResult = new Error("syllabus read failed");
+  const eRead = await caught(runAssessment({
+    uid: "t1", rawInputs: {...INPUTS}, apiKey: "k", idempotencyKey: IDK,
+  }));
+  ok("a failed syllabus read reaches the teacher", eRead && eRead.message === "syllabus read failed");
+  ok("… refunds the slot", calls.refund.length === 1);
+  ok("… and closes the operation", calls.fail.length === 1 && calls.fail[0].usageCharged === 0);
   coverageResult = COVERED;
 
   // ── The blueprint constrains the model (§3.1/§3.2) ─────────────────────

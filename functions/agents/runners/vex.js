@@ -303,11 +303,12 @@ function runStructuralChecks(questions) {
     const optionMedia = Array.isArray(q?.optionMedia) ? q.optionMedia : [];
     // A picture-answer option carries its content in an image, not in the
     // option text, so an empty text string is legitimate when the matching
-    // optionMedia slot has an image. Treating these as empty produced false
+    // optionMedia slot has an image or a library shape. Treating these as empty produced false
     // "empty option" blockers on every image-based MCQ.
     const optionHasImage = (idx) => {
       const m = optionMedia[idx];
-      return Boolean(m && typeof m === "object" && (m.imageUrl || m.imageAssetId));
+      return Boolean(m && typeof m === "object" &&
+        (m.imageUrl || m.imageAssetId || m.diagram?.libraryKey));
     };
 
     if (options.length < 2) {
@@ -503,7 +504,9 @@ function buildUserContent({input}) {
     "the question. When a question has optionMedia, the answer choices are",
     "images (attached above, labelled by option letter); an empty option",
     "text string is expected there — judge those options by their picture,",
-    "not by the blank text, and never flag them as missing.",
+    "not by the blank text, and never flag them as missing. An option whose",
+    "optionMedia has a diagram is a drawn shape with no attached image: the",
+    "learner sees the shape named by diagram.libraryKey (alt describes it).",
     JSON.stringify(input.questions || [], null, 2).slice(0, 28000),
   ].join("\n");
 

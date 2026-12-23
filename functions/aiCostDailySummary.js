@@ -25,12 +25,8 @@ const {defineSecret} = require("firebase-functions/params");
 // nodemailer is required lazily in getTransporter() — see the note there.
 const crypto = require("node:crypto");
 
-const {
-  getMonthlyBudgetUsd,
-  getMonthToDateCostUsd,
-  evaluateBudget,
-  monthKeyUtc,
-} = require("./aiCostTracking");
+const {getBudgetStatus, monthKeyUtc} = require("./aiCostTracking");
+const {buildBudgetAlert} = require("./aiBudgetAlertCore");
 const {sumShardDocs, groupToolShards} = require("./shardedCounter");
 
 const REGION = "us-central1";
@@ -174,24 +170,21 @@ function getAdminEmails(fallbackSender) {
 
 /**
  * Email the admin list when month-to-date AI spend approaches (80%) or
- * reaches (100%) the configured monthly ceiling. No-op when the ceiling
- * is unset or spend is comfortably under it. Runs daily, so while spend
- * sits in the warn/over band the admin is nudged once a day.
+ * reaches (100%) the monthly ceiling the gate is enforcing right now: the
+ * revenue-linked one in production, not the fixed AI_MONTHLY_BUDGET_USD. No-op
+ * when no ceiling is armed or spend is comfortably under it. Runs daily, so
+ * while spend sits in the warn/over band the admin is nudged once a day.
  */
 async function maybeSendBudgetAlert() {
-  const budgetUsd = getMonthlyBudgetUsd();
-  if (!budgetUsd) return;
-
-  let monthCostUsd = 0;
+  let alert = null;
   try {
-    monthCostUsd = await getMonthToDateCostUsd();
+    alert = buildBudgetAlert(await getBudgetStatus());
   } catch (err) {
-    console.warn("[aiCostDailySummary] month-to-date read failed", err);
+    console.warn("[aiCostDailySummary] budget status read failed", err);
     return;
   }
-
-  const status = evaluateBudget({monthCostUsd, budgetUsd});
-  if (!status.warning && !status.overBudget) return;
+  if (!alert) return;
+  const {monthCostUsd, budgetUsd, overBudget, pct, headline} = alert;
 
   const transporter = getTransporter();
   const senderEmail = String(emailSmtpUser.value() || "").trim();
@@ -199,29 +192,22 @@ async function maybeSendBudgetAlert() {
   if (!transporter || !senderEmail || adminEmails.length === 0) {
     console.warn(
         "[aiCostDailySummary] budget threshold crossed but email not configured",
-        {monthCostUsd, budgetUsd, overBudget: status.overBudget},
+        {monthCostUsd, budgetUsd, overBudget},
     );
     return;
   }
 
   const month = monthKeyUtc();
-  const pct = Math.round(status.ratio * 100);
   const senderDomain = senderEmail.split("@")[1] || "zedexams.com";
-  const headline = status.overBudget ?
-    "AI monthly budget REACHED — app AI calls are now paused" :
-    "AI monthly budget at " + pct + "% — heads up";
 
   const text = [
     headline + ".",
     "",
     `Month (${month}) so far: ${fmtUsd(monthCostUsd)}`,
-    `Ceiling:                ${fmtUsd(budgetUsd)}`,
+    `Ceiling:                ${fmtUsd(budgetUsd)} (${alert.source})`,
     `Used:                   ${pct}%`,
     "",
-    status.overBudget ?
-      "App-side AI features are paused until next month or until an admin " +
-      "raises AI_MONTHLY_BUDGET_USD." :
-      "No action needed yet — this is an early warning.",
+    alert.action,
     "",
     "Note: this ceiling only covers the app's own Anthropic spend. " +
     "Claude Code / managed-agent (Opus) usage on the same key is governed " +
@@ -235,12 +221,10 @@ async function maybeSendBudgetAlert() {
   const html = `<p><strong>${headline}.</strong></p>
 <table role="presentation" style="border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;">
   <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Month (${month}) so far</td><td style="padding:4px 0;font-weight:bold;">${fmtUsd(monthCostUsd)}</td></tr>
-  <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Ceiling</td><td style="padding:4px 0;font-weight:bold;">${fmtUsd(budgetUsd)}</td></tr>
+  <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Ceiling</td><td style="padding:4px 0;font-weight:bold;">${fmtUsd(budgetUsd)} (${alert.source})</td></tr>
   <tr><td style="padding:4px 12px 4px 0;color:#4B6280;">Used</td><td style="padding:4px 0;font-weight:bold;">${pct}%</td></tr>
 </table>
-<p style="margin-top:16px;">${status.overBudget ?
-    "App-side AI features are <strong>paused</strong> until next month or until an admin raises <code>AI_MONTHLY_BUDGET_USD</code>." :
-    "No action needed yet — this is an early warning."}</p>
+<p style="margin-top:16px;">${alert.action}</p>
 <p style="margin-top:16px;color:#4B6280;font-size:13px;">This ceiling only covers the app's own Anthropic spend. Claude Code / managed-agent (Opus) usage on the same key is governed by the org spend limit in the Anthropic console, not by this alert.</p>
 <p style="margin-top:16px;">Dashboard: <a href="https://zedexams.com/admin/ai-costs">/admin/ai-costs</a></p>
 <p style="color:#4B6280;">— ZedExams ops</p>`;
@@ -251,7 +235,7 @@ async function maybeSendBudgetAlert() {
       sender: senderEmail,
       to: adminEmails.join(", "),
       replyTo: senderEmail,
-      subject: `[ZedExams] ${status.overBudget ? "AI budget reached" : "AI budget at " + pct + "%"} — ${month} (${fmtUsd(monthCostUsd)} / ${fmtUsd(budgetUsd)})`,
+      subject: `[ZedExams] ${overBudget ? "AI budget reached" : "AI budget at " + pct + "%"} — ${month} (${fmtUsd(monthCostUsd)} / ${fmtUsd(budgetUsd)})`,
       text,
       html,
       messageId: `<ai-budget-${month}-${pct}-${crypto.randomUUID()}@${senderDomain}>`,
@@ -355,8 +339,8 @@ const aiCostDailySummary = onSchedule({
 
   // ── Monthly budget ceiling alert ──────────────────────────────
   // Independent of the relative anomaly check: warns at 80% of the
-  // configured ceiling and alarms at 100% (when the gate has begun
-  // pausing app-side AI). No-op unless AI_MONTHLY_BUDGET_USD is set.
+  // enforced ceiling and alarms at 100% (when the gate has begun pausing
+  // app-side AI). No-op unless a ceiling is armed.
   await maybeSendBudgetAlert();
 
   if (!anomaly) return;

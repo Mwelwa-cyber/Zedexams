@@ -97,6 +97,7 @@ async function reconcilePendingPayments({
   const summary = {
     checked: 0, // payments actually queried against Lenco
     recovered: [], // paid-but-stuck buyers this sweep activated
+    amountMismatches: [], // paid a different amount: access NOT granted, needs a human
     failedClosed: [], // pending docs Lenco reports as failed, now closed
     stillPending: 0, // genuinely not resolved yet (otp/offline/pending)
     skippedTooNew: 0, // younger than minAgeMs — live poll owns these
@@ -188,6 +189,17 @@ async function reconcilePendingPayments({
             userId: data.userId || null,
             amountZMW: data.amountZMW != null ? data.amountZMW : null,
             planId: data.planId || null,
+          });
+        } else if (r && r.reason === "amount-mismatch") {
+          // Activation parked the payment as 'amount_mismatch', so no later
+          // sweep sees it again. This is the one chance to say so.
+          const mm = r.amountMismatch || {};
+          summary.amountMismatches.push({
+            paymentId: id,
+            userId: mm.userId || data.userId || null,
+            reason: mm.reason || null,
+            charged: mm.charged != null ? mm.charged : null,
+            collected: mm.collected != null ? mm.collected : null,
           });
         }
       } else if (status === "failed") {

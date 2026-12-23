@@ -324,8 +324,23 @@ function cellString(cell) {
   return String(v).trim();
 }
 
+/**
+ * The number of the last row that holds anything. NOT `actualRowCount`: that is
+ * a COUNT of non-empty rows, so every blank spacer row in a sheet pushed one
+ * real row off the end. `rowCount` alone can be huge when a stray cell far down
+ * was only formatted, so rows with values are what is measured.
+ */
+function lastUsedRow(sheet) {
+  if (typeof sheet.eachRow !== "function") return sheet.rowCount || 0;
+  let last = 0;
+  sheet.eachRow({includeEmpty: false}, (_row, rowNumber) => {
+    last = Math.max(last, rowNumber);
+  });
+  return last;
+}
+
 function detectHeaderRow(sheet, mustContainAny) {
-  const limit = Math.min(sheet.actualRowCount || sheet.rowCount || 0, 20);
+  const limit = Math.min(lastUsedRow(sheet), 20);
   for (let r = 1; r <= limit; r++) {
     const row = sheet.getRow(r);
     const cells = [];
@@ -472,7 +487,7 @@ function parseCompetences(sheet) {
       }),
     );
   if (competenceCol < 0) return [];
-  const lastRow = sheet.actualRowCount || sheet.rowCount || headerRow;
+  const lastRow = lastUsedRow(sheet);
   const out = [];
   for (let r = headerRow + 1; r <= lastRow; r++) {
     const name = cellString(sheet.getRow(r).getCell(competenceCol + 1));
@@ -493,7 +508,7 @@ function parseSyllabusSheet(sheet, ctx) {
   const cStd = findColumn(headers, "standard");
   if (cTopic < 0) return [];
 
-  const lastRow = sheet.actualRowCount || sheet.rowCount || headerRow;
+  const lastRow = lastUsedRow(sheet);
   const docsById = new Map();
   let lastTopic = "";
 
@@ -558,7 +573,7 @@ function parseSchemeOfWork(sheet) {
   const cAids = findColumn(headers, "aids");
   const cRef = findColumn(headers, "ref");
 
-  const lastRow = sheet.actualRowCount || sheet.rowCount || headerRow;
+  const lastRow = lastUsedRow(sheet);
   const out = [];
   for (let r = headerRow + 1; r <= lastRow; r++) {
     const row = sheet.getRow(r);

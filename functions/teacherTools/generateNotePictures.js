@@ -175,10 +175,12 @@ async function runGenerateNotePictures({uid, noteId, openaiKey}) {
       const currentSnap = await noteRef.get();
       const currentBlocks = Array.isArray((currentSnap.data() || {}).blocks) ?
         (currentSnap.data() || {}).blocks : [];
-      const updatedBlocks = currentBlocks.map((b, i) => {
-        if (i === idx) return {...b, url};
-        return b;
-      });
+      // The block may have moved (or gone) since the run started: put the
+      // picture on the block it was made for, never on whatever is at `idx`.
+      const isTarget = (b) => Boolean(b) && b.type === "picture" && !b.url &&
+        (block.id ? b.id === block.id : b.caption === block.caption);
+      const at = isTarget(currentBlocks[idx]) ? idx : currentBlocks.findIndex(isTarget);
+      const updatedBlocks = currentBlocks.map((b, i) => (i === at ? {...b, url} : b));
       await noteRef.update({
         blocks: updatedBlocks,
         updatedAt: FieldValue.serverTimestamp(),

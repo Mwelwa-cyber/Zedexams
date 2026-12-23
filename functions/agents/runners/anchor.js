@@ -22,6 +22,11 @@
 const MIN_INACTIVE_DAYS = 14; // less than this, dailyStreakReminders owns it
 const MAX_INACTIVE_DAYS = 45; // beyond this, treat as churned, not recoverable
 const MIN_ENGAGEMENT = 3; // examsCompleted — worth the effort to win back
+// examsCompleted belongs to the retired daily exam and never grows any more,
+// so a learner who joined since then has none. XP and the longest streak are
+// what every finished note, quiz, game round and Daily Quiz still moves.
+const MIN_STREAK = 3; // longestStreak, in days
+const MIN_XP = 100; // about five finished notes or quizzes
 const SAMPLE_SIZE = 25;
 const MAX_DOCS = 2000;
 
@@ -52,10 +57,23 @@ function bucketFor(days) {
   return "31-45d";
 }
 
+/** What this learner did before they went quiet, in words. */
+function describeEngagement(l) {
+  if (l.examsCompleted > 0) {
+    return `Completed ${l.examsCompleted} exams (best ${l.bestPercentage}%, longest streak ` +
+      `${l.longestStreak})`;
+  }
+  const parts = [];
+  if (l.xp > 0) parts.push(`earned ${l.xp} XP`);
+  if (l.longestStreak > 0) parts.push(`kept a ${l.longestStreak}-day streak`);
+  const text = parts.join(", ") || "was active";
+  return text[0].toUpperCase() + text.slice(1);
+}
+
 /**
  * Identify lapsed-but-recoverable learners from learnerStats records. Pure.
  *
- * @param {Array<{uid, lastActivityDate, examsCompleted, bestPercentage, longestStreak}>} records
+ * @param {Array<{uid, lastActivityDate, examsCompleted, bestPercentage, longestStreak, xp}>} records
  * @param {Object} [opts]
  * @returns {Object} { atRisk, buckets, sample }
  */
@@ -73,7 +91,11 @@ function analyzeRetention(records, opts = {}) {
     const days = (r && typeof r.lastActivityDate === "string") ? daysSince(r.lastActivityDate, nowMs) : null;
     if (days === null || days < minInactiveDays || days > maxInactiveDays) continue;
     const examsCompleted = safeInt(r.examsCompleted, 0);
-    if (examsCompleted < minEngagement) continue;
+    const longestStreak = safeInt(r.longestStreak, 0);
+    const xp = safeInt(r.xp, 0);
+    const engaged = examsCompleted >= minEngagement ||
+      longestStreak >= MIN_STREAK || xp >= MIN_XP;
+    if (!engaged) continue;
 
     atRisk.push({
       uid: (r && r.uid) || null,
@@ -81,18 +103,19 @@ function analyzeRetention(records, opts = {}) {
       daysInactive: days,
       examsCompleted,
       bestPercentage: safeInt(r.bestPercentage, 0),
-      longestStreak: safeInt(r.longestStreak, 0),
+      longestStreak,
+      xp,
     });
     buckets[bucketFor(days)] += 1;
   }
 
   // Win back the most valuable first: more engaged, and more recently lapsed.
-  atRisk.sort((a, b) => b.examsCompleted - a.examsCompleted || a.daysInactive - b.daysInactive);
+  atRisk.sort((a, b) => b.xp - a.xp ||
+    b.examsCompleted - a.examsCompleted || a.daysInactive - b.daysInactive);
 
   const sample = atRisk.slice(0, sampleSize).map((l) => ({
     ...l,
-    nudge: `Completed ${l.examsCompleted} exams (best ${l.bestPercentage}%, longest streak ` +
-      `${l.longestStreak}) and went quiet ${l.daysInactive} days ago — a "we miss you, ` +
+    nudge: `${describeEngagement(l)} and went quiet ${l.daysInactive} days ago — a "we miss you, ` +
       `here's a fresh quiz" nudge could win them back.`,
   }));
 
@@ -143,6 +166,7 @@ async function runAnchor({
         examsCompleted: x.examsCompleted,
         bestPercentage: x.bestPercentage,
         longestStreak: x.longestStreak,
+        xp: x.xp,
       });
     });
   } catch (err) {

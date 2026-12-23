@@ -10,6 +10,8 @@
  * Quiz target only for now (3 types). Assessment/Exam mappers are follow-ups.
  */
 
+const {undrawableReason} = require("../dailyQuiz/pastPaperPoolCore");
+
 /* ----------------------------- normalisation ----------------------------- */
 
 /**
@@ -75,6 +77,50 @@ function plainify(value) {
       .trim();
 }
 
+/**
+ * Option texts, or null when the list is unusable. Empty slots the editor left
+ * at the END are dropped; a blank before a filled option refuses the question,
+ * because closing the gap would move the option the key's index points at.
+ */
+function readOptions(raw) {
+  const options = (Array.isArray(raw) ? raw : []).map((o) => plainify(o));
+  while (options.length && !options[options.length - 1]) options.pop();
+  if (options.length < 2 || options.some((o) => !o)) return null;
+  return options;
+}
+
+/**
+ * Does a bank row belong on a paper about `wantTopic`? Substring either way,
+ * because the stored names drift. A row with no topic matches only a request
+ * with no topic: nothing says what it is about.
+ */
+function bankTopicMatches(rowTopic, wantTopic) {
+  const want = String(wantTopic || "").trim().toLowerCase();
+  if (!want) return true;
+  const have = String(rowTopic || "").trim().toLowerCase();
+  if (!have) return false;
+  return have.includes(want) || want.includes(have);
+}
+
+/** Does the stem point at a passage the bank row does not carry? */
+function refersToPassage(editorQ) {
+  const text = plainify(editorQ && editorQ.text);
+  return /\b(?:the|this|following|above)\s+(?:passage|story|poem|extract|comprehension|dialogue|conversation|paragraph)s?\b/i
+      .test(text);
+}
+
+/**
+ * Can this bank row be used as words alone? The picture, table and passage
+ * rules are the Daily Quiz's (undrawableReason). NOT its bankRowEligibility,
+ * which also refuses every written answer because that runner only taps.
+ */
+function bankRowIsWordsOnly(row, editorQ) {
+  if (!editorQ || typeof editorQ !== "object") return false;
+  if (row && row.hasDiagram === true) return false;
+  if (Array.isArray(editorQ.diagramLabels) && editorQ.diagramLabels.length) return false;
+  return !undrawableReason(editorQ) && !refersToPassage(editorQ);
+}
+
 /* --------------------------- editor → quiz mapper ------------------------- */
 
 // The quiz schema (quizSchema.js) supports exactly these three types.
@@ -104,10 +150,8 @@ function editorQuestionToQuiz(editorQ) {
   const explanation = plainify(editorQ.explanation);
 
   if (type === "multiple_choice") {
-    const options = (Array.isArray(editorQ.options) ? editorQ.options : [])
-      .map((o) => plainify(o))
-      .filter(Boolean);
-    if (options.length < 2) return null;
+    const options = readOptions(editorQ.options);
+    if (!options) return null;
     const ca = editorQ.correctAnswer;
     let correctAnswer = "";
     if (typeof ca === "number" && Number.isInteger(ca) && options[ca] != null) {
@@ -171,10 +215,8 @@ function editorQuestionToAssessment(editorQ) {
   const marks = Math.max(1, Math.min(99, Math.round(Number(editorQ.marks) || 1)));
 
   if (type === "multiple_choice") {
-    const options = (Array.isArray(editorQ.options) ? editorQ.options : [])
-      .map((o) => plainify(o))
-      .filter(Boolean);
-    if (options.length < 2) return null;
+    const options = readOptions(editorQ.options);
+    if (!options) return null;
     const ca = editorQ.correctAnswer;
     let answer = "";
     if (typeof ca === "number" && Number.isInteger(ca) && options[ca] != null) {
@@ -334,6 +376,9 @@ module.exports = {
   normalizeGrade,
   normalizeSubject,
   plainify,
+  bankTopicMatches,
+  refersToPassage,
+  bankRowIsWordsOnly,
   editorQuestionToQuiz,
   editorQuestionToAssessment,
   selectBankQuestions,

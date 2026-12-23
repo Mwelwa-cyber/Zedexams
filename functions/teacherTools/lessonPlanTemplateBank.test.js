@@ -8,6 +8,8 @@ const {
   anonymizeLessonPlan,
   extractTemplateCoords,
   templateDedupeKey,
+  templateLookupKeys,
+  pickExistingTemplate,
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,
@@ -111,6 +113,44 @@ test("templateDedupeKey is stable across code/spacing/case differences", () => {
   variant.header.grade = "G5";
   const b = templateDedupeKey(extractTemplateCoords(variant, {}, {}));
   assert.strictEqual(a, b, "same lesson should dedupe to one key");
+});
+
+// What the Lesson Plan Studio saves: no header on the plan, the raw syllabus
+// key in inputs, the clean name in meta, the curriculum only on `library`.
+const studioCoords = (syllabus) => extractTemplateCoords(
+  {lessonGoal: "Name equivalent fractions"},
+  {grade: "Grade 5", subject: "Mathematics Syllabus (Grades 4-6)", topic: "Fractions", subtopic: "Equivalent"},
+  {subject: "Mathematics"},
+  {syllabus},
+);
+
+test("a studio plan files under its clean subject and its library curriculum", () => {
+  const c = studioCoords("OBC");
+  assert.strictEqual(c.subject, "Mathematics");
+  assert.strictEqual(c.subjectKey, "Mathematics Syllabus (Grades 4-6)");
+  assert.strictEqual(c.curriculum, "OBC");
+});
+
+test("OBC and CBC plans for one topic never share a template", () => {
+  const cbc = studioCoords("CBC");
+  const obc = studioCoords("OBC");
+  assert.notStrictEqual(templateDedupeKey(cbc), templateDedupeKey(obc));
+  assert.strictEqual(templateDedupeKey(cbc), templateDedupeKey({...cbc, curriculum: ""}),
+    "keys CBC templates are already stored under stay valid");
+  const stored = {curriculum: "CBC", subject: "Mathematics", dedupeKey: templateDedupeKey(cbc)};
+  assert.strictEqual(pickExistingTemplate([stored], cbc), stored);
+  assert.strictEqual(pickExistingTemplate([stored], obc), null);
+});
+
+test("templates stored under the older raw-subject key are still found", () => {
+  const cbc = studioCoords("CBC");
+  const oldKey = templateDedupeKey({...cbc, subject: cbc.subjectKey, curriculum: ""});
+  assert.ok(templateLookupKeys(cbc).includes(oldKey));
+  const old = {curriculum: "", subject: cbc.subjectKey, dedupeKey: oldKey};
+  assert.strictEqual(pickExistingTemplate([old], cbc), old);
+  assert.strictEqual(pickExistingTemplate([old], studioCoords("OBC")), old);
+  assert.strictEqual(
+    pickExistingTemplate([{curriculum: "", subject: "Mathematics"}], studioCoords("OBC")), null);
 });
 
 test("extractKeywords returns lowercase content tokens without stopwords", () => {

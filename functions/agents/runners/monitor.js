@@ -167,6 +167,13 @@ function isHttps(u) {
   return typeof u === "string" && u.trim().startsWith("https://");
 }
 
+/** A picture-answer option: its choice is an image or a library shape, not words. */
+function optionHasPicture(q, idx) {
+  const m = Array.isArray(q?.optionMedia) ? q.optionMedia[idx] : null;
+  return Boolean(m && typeof m === "object" &&
+    (m.imageUrl || m.imageAssetId || m.diagram?.libraryKey));
+}
+
 /**
  * Deterministic per-question structural checks. Mirrors Vex's
  * runStructuralChecks (functions/agents/runners/vex.js) so the monitor and
@@ -191,7 +198,7 @@ function runStructuralChecks(questions) {
       problems.push({questionIndex: i, field: "options", message: `Question ${i + 1} has fewer than two options.`});
       return;
     }
-    if (options.some((o) => !extractPlainText(o).trim())) {
+    if (options.some((o, idx) => !extractPlainText(o).trim() && !optionHasPicture(q, idx))) {
       problems.push({questionIndex: i, field: "options", message: `Question ${i + 1} has an empty option.`});
     }
     const seen = new Map();
@@ -810,6 +817,19 @@ function planEscalation(failures, prev, now) {
 }
 
 /**
+ * Undo the "already notified" stamp for failures whose email did not go out,
+ * so the next hourly run tries again instead of staying silent for 24 hours.
+ * A failure that did get a bug issue this run was reported, and keeps its
+ * stamp. Mutates `next`.
+ */
+function releaseUnsentNotifications({next, prev, newlyEscalated, issueKeys = []}) {
+  for (const {key} of newlyEscalated) {
+    if (issueKeys.includes(key)) continue;
+    next[key].lastNotified = Number(prev?.[key]?.lastNotified) || null;
+  }
+}
+
+/**
  * Report failures with de-duplication: a given failure is escalated at most
  * once per 24h, and one marked `escalateAfterRuns` only once it has persisted
  * that many consecutive runs (see planEscalation). Sends one summary email
@@ -817,7 +837,9 @@ function planEscalation(failures, prev, now) {
  * the code/infra ones only, capped per run. Persists de-dup state to Firestore.
  * Every channel degrades gracefully when its secret is missing.
  */
-async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, github = {}}) {
+async function notifyFailures({
+  db, report, smtpUser, smtpPass, adminEmails, github = {}, createTransporter = buildTransporter,
+}) {
   const now = Date.now();
   const stateRef = db.doc(STATE_DOC);
   const prev = (await stateRef.get().catch(() => null))?.data()?.failures || {};
@@ -838,6 +860,7 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
   // are reported in the dashboard + email but not handed to Mendi. Cap the
   // number filed per run, criticals first, so a bad first run can't open a
   // flood of issues (each of which would trigger a Mendi run).
+  const issueKeys = [];
   const mendiCandidates = newlyEscalated
       .filter(({f}) => isMendiEligible(f))
       .sort((a, b) => (a.f.severity === "critical" ? 0 : 1) - (b.f.severity === "critical" ? 0 : 1))
@@ -856,6 +879,7 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
           const num = await fileBugIssue({token: githubToken, repo: github.repo, failure: f, suggestions: report.suggestions});
           if (num) {
             next[key].issueNumber = num;
+            issueKeys.push(key);
             out.issuesFiled.push(num);
           }
         } catch (err) {
@@ -868,7 +892,7 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
   }
 
   // One summary email for this run's newly escalated failures.
-  const transporter = buildTransporter(smtpUser, smtpPass);
+  const transporter = createTransporter(smtpUser, smtpPass);
   if (transporter && smtpUser && adminEmails.length && newlyEscalated.length) {
     const lines = newlyEscalated.map(({f, key, seenRuns}) =>
       `  · [${f.severity}] ${f.message}` +
@@ -897,6 +921,8 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
       out.emailed = true;
     } catch (err) {
       out.skipped.email = String(err?.message || err);
+      console.error("[Vigil] alert email failed; will retry next run", out.skipped.email);
+      releaseUnsentNotifications({next, prev, newlyEscalated, issueKeys});
     }
   } else if (newlyEscalated.length && (!transporter || !adminEmails.length)) {
     out.skipped.email = "SMTP or OPS_ALERT_EMAILS not configured";

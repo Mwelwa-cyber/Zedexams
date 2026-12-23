@@ -179,7 +179,7 @@ function createRebuildTableFromImage(anthropicApiKeySecret) {
   const {onCall, HttpsError} = require("firebase-functions/v2/https");
   const {assertVerifiedAuth} = require("../../authGuard");
   const {getUserRole, isStaffRole} = require("../../aiService");
-  const {assertAndIncrement} = require("../usageMeter");
+  const {assertAndIncrement, refundGeneration} = require("../usageMeter");
 
   return onCall(
     {secrets: [anthropicApiKeySecret], timeoutSeconds: 120, memory: "512MiB"},
@@ -190,6 +190,7 @@ function createRebuildTableFromImage(anthropicApiKeySecret) {
 
       const data = request.data || {};
 
+      let usage = null;
       try {
         const role = await getUserRole(uid);
         if (!isStaffRole(role)) {
@@ -198,7 +199,7 @@ function createRebuildTableFromImage(anthropicApiKeySecret) {
             "Teacher tools are available to approved teachers only.",
           );
         }
-        await assertAndIncrement(uid, "diagram");
+        usage = await assertAndIncrement(uid, "diagram");
 
         const anthropicKey = anthropicApiKeySecret.value() || process.env.ANTHROPIC_API_KEY || "";
         if (!anthropicKey) {
@@ -241,6 +242,13 @@ function createRebuildTableFromImage(anthropicApiKeySecret) {
 
         return await runRebuildTable({detected: data.detected, context: data.context || {}}, deps);
       } catch (err) {
+        // No table reached the teacher, so the slot goes back (a no-op when none
+        // was taken).
+        try {
+          await refundGeneration(uid, usage, "diagram");
+        } catch (refundErr) {
+          console.error("rebuildTableFromImage refund failed", {uid, err: refundErr});
+        }
         if (err instanceof HttpsError) throw err;
         console.error("rebuildTableFromImage unexpected error", {uid, err});
         const detail = err && err.message ? err.message : "unknown error";

@@ -4,6 +4,7 @@ const {AI_ERROR_REASON} = require("./aiErrorReasons");
 const {UNTRUSTED_DATA_NOTICE, fenceUntrusted} = require("./promptInjectionGuard");
 const {resolveCustomSystemPrompt} = require("./aiPromptPolicy");
 const {anthropicFetch} = require("./anthropicFetch");
+const {optionKey, mathsSignature} = require("./quizTextCompare");
 const {MATHS_NOTATION_BLOCK} = require("./teacherTools/notationPromptBlock");
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
@@ -454,6 +455,11 @@ async function callAnthropic(apiKey, {
   model,
   tools,
   toolChoice,
+  // Longest plain-text reply to return. JSON replies have their own cap.
+  textCap = 10000,
+  // Called with `{truncated}` when the reply is in: true when the model ran
+  // out of tokens or the cap below cut the text, so a caller can say so.
+  onReply = null,
 }) {
   const gate = await beginBudgetGate({
     model: model || ANTHROPIC_MODEL, maxTokens, provider: "anthropic", track,
@@ -557,7 +563,10 @@ async function callAnthropic(apiKey, {
   // too early truncates the response mid-array, which is why
   // parseStructuredImport then failed with "The smart import response could
   // not be read."
-  const cap = json ? 150000 : 10000;
+  const cap = json ? 150000 : textCap;
+  if (onReply) {
+    onReply({truncated: data?.stop_reason === "max_tokens" || cleaned.length > cap});
+  }
   if (json && cleaned && !cleaned.startsWith("{") && !cleaned.startsWith("[")) {
     const objMatch = cleaned.match(/\{[\s\S]*\}/);
     if (objMatch) return cleanString(objMatch[0], cap);
@@ -1220,9 +1229,8 @@ function validateQuizQuestion(q, {topic, subject, subtopic}) {
     reasons.push("wrong_option_count");
   }
 
-  const normOptions = options.map(normaliseForCompare);
-  const uniqueNormOptions = new Set(normOptions);
-  if (uniqueNormOptions.size !== options.length) {
+  // Symbols kept: "-8" and "8", or "<" and ">", are different answers.
+  if (new Set(options.map(optionKey)).size !== options.length) {
     reasons.push("duplicate_options");
   }
 
@@ -1245,6 +1253,8 @@ function validateQuizQuestion(q, {topic, subject, subtopic}) {
       const a = optTokens[i];
       const b = optTokens[j];
       if (a.size === 0 || b.size === 0) continue;
+      // Same words around a different number or sign is a different answer.
+      if (mathsSignature(options[i]) !== mathsSignature(options[j])) continue;
       const inter = [...a].filter((t) => b.has(t)).length;
       const union = new Set([...a, ...b]).size;
       if (union > 0 && inter / union >= 0.8) {
@@ -1286,7 +1296,7 @@ function validateQuizQuestion(q, {topic, subject, subtopic}) {
 function dedupeQuestionSet(questions) {
   const seen = new Set();
   return questions.filter((q) => {
-    const key = normaliseForCompare(q.text).slice(0, 120);
+    const key = `${normaliseForCompare(q.text).slice(0, 120)}|${mathsSignature(q.text)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

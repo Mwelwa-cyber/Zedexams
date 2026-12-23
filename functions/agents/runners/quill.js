@@ -45,10 +45,15 @@ async function findStuckJobs(db, now) {
   const snap = await db.collection("agentJobs")
     .where("status", "==", "running")
     .where("createdAt", "<", cutoff)
+    // The deployed (status, createdAt desc) index serves this order only.
+    .orderBy("createdAt", "desc")
     .limit(20)
     .get()
-    .catch(() => null);
-  if (!snap) return [];
+    .catch((err) => {
+      console.error("[Quill] stuck-job query failed", err && err.message);
+      return null;
+    });
+  if (!snap) return null;
   return snap.docs.map((d) => {
     const data = d.data() || {};
     return {
@@ -68,8 +73,11 @@ async function findRecentFailures(db, now) {
     .orderBy("createdAt", "desc")
     .limit(20)
     .get()
-    .catch(() => null);
-  if (!snap) return [];
+    .catch((err) => {
+      console.error("[Quill] recent-failure query failed", err && err.message);
+      return null;
+    });
+  if (!snap) return null;
   return snap.docs.map((d) => {
     const data = d.data() || {};
     return {
@@ -128,7 +136,7 @@ async function kbHealthCheck(db) {
 // db/now are injectable for plain-node tests (sibling-runner pattern);
 // production callers pass nothing and get the live Firestore + clock.
 async function runQuill({db = getFirestore(), now = Date.now()} = {}) {
-  const [statusCounts, stuck, failures, recentGenerations, kb] = await Promise.all([
+  const [statusCounts, stuckRead, failuresRead, recentGenerations, kb] = await Promise.all([
     countByStatus(db),
     findStuckJobs(db, now),
     findRecentFailures(db, now),
@@ -136,7 +144,12 @@ async function runQuill({db = getFirestore(), now = Date.now()} = {}) {
     kbHealthCheck(db),
   ]);
 
+  // A read that failed is reported as unknown, never as "nothing is stuck".
+  const stuck = stuckRead || [];
+  const failures = failuresRead || [];
   const regressions = [];
+  if (!stuckRead) regressions.push("Could not check for stuck jobs (query failed).");
+  if (!failuresRead) regressions.push("Could not check for failed jobs (query failed).");
   if (stuck.length > 0) {
     regressions.push(`${stuck.length} jobs stuck in 'running' for >2h.`);
   }

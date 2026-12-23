@@ -20,7 +20,8 @@ function test(name, fn) {
 
 const NOW = 1_700_000_000_000;
 
-function fakeDb(jobs) {
+// `live` overrides what a job reads as by the time it is approved.
+function fakeDb(jobs, live = {}) {
   const writes = [];
   const q = {
     where() {
@@ -38,7 +39,11 @@ function fakeDb(jobs) {
       }};
     },
     doc(id) {
-      return {async set(obj) {
+      return {id, async get() {
+        const t = jobs.find((x) => x.id === id);
+        const data = live[id] || (t && t.data);
+        return {exists: !!data, data: () => data};
+      }, async set(obj) {
         writes.push({id, obj});
         const t = jobs.find((x) => x.id === id);
         if (t) Object.assign(t.data, obj);
@@ -47,6 +52,11 @@ function fakeDb(jobs) {
   };
   return {writes, collection() {
     return q;
+  }, async runTransaction(fn) {
+    const pending = [];
+    const out = await fn({get: (ref) => ref.get(), set: (ref, obj) => pending.push([ref, obj])});
+    for (const [ref, obj] of pending) await ref.set(obj);
+    return out;
   }};
 }
 
@@ -102,6 +112,16 @@ async function run() {
     assert.strictEqual(w.obj.reviewedBy, "system");
     assert.strictEqual(w.obj.autoApproved, true);
     assert.ok(w.obj.reviewedAt instanceof Date);
+  });
+
+  await test("a job an admin decided while the sweep ran is left alone", async () => {
+    const db = fakeDb(
+        [{id: "g_ok", data: passing()}],
+        {g_ok: {...passing(), status: "rejected"}});
+    const s = await runContentGate({db, config: {autoPublish: true}, now: NOW});
+    assert.strictEqual(s.autoApproved.length, 0);
+    assert.strictEqual(db.writes.length, 0, "a rejected job must not be published");
+    assert.match(s.held[0].reason, /rejected/);
   });
 
   await test("with the flag off, nothing is approved or written", async () => {
