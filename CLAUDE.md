@@ -736,8 +736,11 @@ and 2: read each sentence, see the picture, then find each missing last word.
   strokes, in the order of their numbers (`lib/traceCore.js`): no free drawing,
   nothing moves by itself, and a finger put down anywhere else is shown where to
   start. Stroke order lives in `traceLetters.js`; d goes around, up and down.
-- **Sounds, never letter names.** `lib/recordings.js` is empty until the sounds
-  are recorded. A letter with no recording is silent and the screen says so;
+- **Sounds, never letter names.** `lib/recordings.js` maps a sound's slot to its
+  file in `public/sounds/zedphonics/`. The alphabet's sounds are in (2026-12, the
+  owner's pick clip by clip from two made voices; `hooray.mp3` is there for the
+  games, not played yet); r is left out until the owner's own recording comes, and
+  every later sound is still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).

@@ -8,7 +8,54 @@
  * Until then a single letter sound stays SILENT and the screen says a recording
  * is to come. It must never fall back to the device voice: speech engines read
  * "t" as "tee" and "s" as "ess", which teaches the wrong thing.
+ *
+ * The alphabet's sounds (2026-12) are the owner's own pick, sound by sound,
+ * from two made voices. `sound:r` has no line on purpose: the owner is
+ * recording that one, so r stays silent until the file comes. Where two
+ * letters share a sound they share its file (k and hard c, soft c and s,
+ * soft g and j, the o in monkey and short u, the y in fly and long i).
  */
-export const RECORDINGS = Object.freeze({})
+const at = (name) => `/sounds/zedphonics/${name}.mp3`
+
+export const RECORDINGS = Object.freeze({
+  'sound:s': at('s'),
+  'sound:a:short': at('a'),
+  'sound:t': at('t'),
+  'sound:p': at('p'),
+  'sound:i:short': at('i'),
+  'sound:n': at('n'),
+  'sound:c:hard': at('c'),
+  'sound:k': at('c'),
+  'sound:m': at('m'),
+  'sound:o:short': at('o'),
+  'sound:d': at('d'),
+  'sound:g:hard': at('g'),
+  'sound:e:short': at('e'),
+  'sound:h': at('h'),
+  'sound:b': at('b'),
+  'sound:u:short': at('u'),
+  'sound:f': at('f'),
+  'sound:l': at('l'),
+  'sound:j': at('j'),
+  'sound:v': at('v'),
+  'sound:w': at('w'),
+  'sound:x': at('x'),
+  'sound:y:at-the-start': at('y'),
+  'sound:z': at('z'),
+  'sound:q': at('qu'),
+  // The other sounds the alphabet warm-up shows for a letter.
+  'sound:a:long': at('long-a'),
+  'sound:e:long': at('long-e'),
+  'sound:i:long': at('long-i'),
+  'sound:o:long': at('long-o'),
+  'sound:u:long': at('long-u'),
+  'sound:c:soft': at('s'),
+  'sound:g:soft': at('j'),
+  'sound:o:unusual': at('u'),
+  'sound:y:at-the-end': at('long-i'),
+})
+
+/** The cheer after a right answer, for the games to use. Nothing plays it yet. */
+export const CHEERS = Object.freeze({ hooray: at('hooray') })
 
 export const recordingFor = (slot) => RECORDINGS[slot] || null
