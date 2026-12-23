@@ -570,7 +570,7 @@ describe('the birds game', () => {
   })
 
   it('says which sound it wants when the letters have two', () => {
-    localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 6: 2 }))
+    localStorage.setItem('zedexams:zedphonics:birds:tester', JSON.stringify({ 6: 3 }))
     open('/admin/zedphonics/birds?group=6')
     expect(document.querySelector('.zph-ask b').textContent).toBe('ow')
     expect(spoken).toEqual(['Tap on this one, as in cow'])
@@ -1073,12 +1073,12 @@ describe('for teachers', () => {
   })
 
   it('offers no lesson where there is none yet', () => {
-    open('/admin/zedphonics/teacher/sounds?card=gg')
-    expect(screen.getByRole('heading', { name: 'How to teach gg' })).toBeTruthy()
+    open('/admin/zedphonics/teacher/sounds?card=dw')
+    expect(screen.getByRole('heading', { name: 'How to teach dw' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Show it to the class' })).toBeNull()
     cleanup()
-    open('/admin/zedphonics/teacher/sounds?show=1&stage=3')
-    expect(screen.queryByRole('link', { name: 'Show gg as in egg' })).toBeNull()
+    open('/admin/zedphonics/teacher/sounds?show=1&stage=4')
+    expect(screen.queryByRole('link', { name: 'Show dw as in dwell' })).toBeNull()
   })
 
   it('shows any lesson to the class with nothing locked, saves nothing, and comes back to the list', () => {

@@ -289,6 +289,7 @@
 .zph .zph-make-row { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 14px; }
 .zph .zph-slot, .zph .zph-tile-space { flex: 0 1 calc(var(--h) * .52); min-width: 0; font-size: min(calc(var(--h) * .33), calc(var(--w) * .24)); line-height: 1.2; }
 .zph .has-pair .zph-slot, .zph .has-pair .zph-tile-space { font-size: min(calc(var(--h) * .33), calc(var(--h) * .47 / var(--ems)), calc(var(--w) * .8 / var(--parts) / var(--ems))); }
+.zph .zph-make.is-long .zph-slot, .zph .zph-make.is-long .zph-tile-space { font-size: min(calc(var(--h) * .33), calc((var(--w) - (var(--parts) - 1) * 14px) / var(--parts) * .8 / var(--ems))); }
 .zph .zph-slot { border: 3px dashed #9aa2dc; border-radius: 28px; display: flex; align-items: center; justify-content: center; }
 .zph .zph-slot.is-full { border-style: solid; border-color: transparent; }
 .zph .zph-tile-space .zph-part { position: relative; width: 100%; height: 100%; border-radius: 28px; font-size: inherit; box-shadow: var(--lift); touch-action: none; cursor: grab; }

@@ -18,7 +18,7 @@ assert.equal(partsOf('[c].i.t.y').at(-1).tint, 'vowel', 'and ends city as a vowe
 assert.equal(wordOf('[sh].i.p'), 'ship')
 
 // The cards: whole, one for each sound, in the order of the stages.
-assert.equal(SOUND_CARDS.length, 132)
+assert.equal(SOUND_CARDS.length, 144)
 assert.equal(new Set(SOUND_CARDS.map((c) => c.id)).size, SOUND_CARDS.length, 'one card for a sound')
 SOUND_CARDS.forEach((card, i) => {
   const { id, stage, big, like, say, mouth, slip, game, words } = card
@@ -31,7 +31,7 @@ SOUND_CARDS.forEach((card, i) => {
 })
 
 // A card opens a lesson, but for the few sounds that have none yet.
-assert.deepEqual(SOUND_CARDS.filter((c) => !lessonOf(c)).map((c) => c.id), ['gg', 'dw', 'lk', 'lb'])
+assert.deepEqual(SOUND_CARDS.filter((c) => !lessonOf(c)).map((c) => c.id), ['dw', 'lb'])
 
 // Every lesson can be reached by a teacher, whatever the stage.
 assert.equal(PICKER.length, STAGES.length)

@@ -333,7 +333,7 @@ async function playBirds(page, size, { open, look, press }) {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
 
   // The smallest screen plays the part with the longest letters and hints, the others the shortest part.
-  const [group, part] = size.name === 'small-phone-with-bars' ? [9, 3] : [3, 1]
+  const [group, part] = size.name === 'small-phone-with-bars' ? [9, 3] : [3, BIRD_GROUPS[2].parts.length - 1]
   await begin(group, part)
   await settle(1400)
   // A bird sings when it is tapped, and only then. The notes are counted as the browser starts them.
@@ -607,7 +607,7 @@ async function lookAtTeacher(page, size, base) {
 }
 
 const PHOTOS = ['phone-upright', 'computer']
-const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut
+const WIDEST = ['op', 'wh', 'mp', 'spr', 'squ', 'e_e', 'o_e-more', 'ee', 'aw', 'air', 'ough', 'rr', 'ch-chef', 'u-music', 'gu-penguin'] // mop, which, lamp, sprung, squ itself, them and theme, smoke, three spellings and six words, launch, three spellings of three letters, doughnut, parrot, machine, music, penguin
 
 /**
  * One share of a size's screens: 'screens', 'teacher', or half of the lessons
