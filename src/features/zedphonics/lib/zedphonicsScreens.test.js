@@ -18,7 +18,7 @@ import { BIRD_GROUPS } from './birds.js'
 import { SONG, songOf } from './birdSong.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
 import { EVERYDAY_GROUPS, EVERYDAY_WORDS } from './everydayWords.js'
-import { BIRD_H, BIRD_W, RIGHT, flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from './birdsCore.js'
+import { BARS, BIRD_H, BIRD_W, RIGHT, WIN, barsGone, flightOf, flockFit, flockOf, nextTurn, rowOf, startPart, tapBird, turnDone } from './birdsCore.js'
 
 // ── Fitting ────────────────────────────────────────────────────────────────
 const near = (a, b, by = 2) => Math.abs(a - b) <= by
@@ -253,7 +253,8 @@ play = tapBird(play, yes)
 assert.equal(tapBird(play, yes), play, 'the same bird counts once')
 assert.equal(tapBird(play, 99), play)
 play = tapBird(play, no)
-assert.deepEqual([play.points, play.near, play.help, play.turns.length], [1, no, false, 8], 'a miss costs nothing')
+assert.deepEqual([play.points, play.near, play.help, play.turns.length], [1, no, false, 8], 'a miss costs no points')
+assert.equal(play.bars, BARS - 1, 'but it costs a bar')
 play = tapBird(play, no)
 assert.deepEqual([play.points, play.help, play.turns.length], [1, true, 9], 'two misses bring help, and the sound comes back')
 play = tapBird(play, no)
@@ -262,6 +263,19 @@ play = nextTurn(play)
 assert.deepEqual([play.turns[play.at].t, flockOf(play).length, flockOf(play).filter((text) => text === 's').length, play.help, play.misses], ['s', 6, RIGHT, false, 0], 'with fewer birds')
 play = tapBird(tapBird(play, 1), 1)
 assert.deepEqual([play.help, play.turns.length], [true, 9], 'a sound that came back does not come back again')
+// Seven bars: a right tap leaves them, the seventh wrong one ends the round, and the part starts again with every bar.
+let lives = tapBird(startPart(BIRD_GROUPS[0].parts[0]), yes)
+assert.deepEqual([BARS, lives.bars], [7, 7], 'a right tap costs nothing')
+for (let i = 1; i <= BARS; i += 1) { assert.equal(barsGone(lives), false); lives = tapBird(lives, no); assert.equal(lives.bars, BARS - i) }
+assert.deepEqual([barsGone(lives), lives.points], [true, 1], 'the points stay')
+assert.equal(tapBird(lives, yes), lives, 'no more taps until it starts again')
+assert.equal(nextTurn(tapBird(startPart(BIRD_GROUPS[0].parts[0]), no)).bars, BARS - 1, 'a lost bar stays lost in the next turn')
+// Three right taps in a row win one back, also across two turns, and never more than there were.
+const rightTap = (s) => { const at = flockOf(s).findIndex((text, i) => text === s.turns[s.at].t && !s.found.includes(i)); const next = tapBird(s, at); return turnDone(next) ? nextTurn(next) : next }
+const taps = (s, list) => list.split('').reduce((now, c) => (c === 'r' ? rightTap(now) : tapBird(now, flockOf(now).findIndex((text) => text !== now.turns[now.at].t))), s)
+const fresh = () => startPart(BIRD_GROUPS[0].parts[0])
+assert.equal(WIN, 3)
+assert.deepEqual(['wrr', 'wrrr', 'rrwr', 'rrwrrr', 'wwrrrrr', 'wwrrrrrr', 'rrrrrr'].map((list) => taps(fresh(), list).bars), [6, 7, 6, 7, 6, 7, 7])
 
 // The flock fits every sky, whatever the birds do in the air, and is never drawn smaller to make room for the buttons.
 for (const [w, h, opts] of [[390, 844], [360, 560], [640, 280], [820, 1180], [1366, 768, { mouse: true, rails: true }], [1920, 1000, { mouse: true, rails: true }], [360, 800], [360, 660]]) {
