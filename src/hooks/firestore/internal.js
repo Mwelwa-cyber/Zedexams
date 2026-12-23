@@ -86,6 +86,11 @@ function readStoredSummariesFlag() {
   } catch { return null }
 }
 
+/** The flag as this phone last knew it, with no read: for cache-only lookups. */
+export function rememberedQuizSummaries() {
+  return readStoredSummariesFlag() === true
+}
+
 export function shouldUseQuizSummaries() {
   if (!_useQuizSummariesPromise) {
     // The flag read used to sit in FRONT of the library query, so every cold

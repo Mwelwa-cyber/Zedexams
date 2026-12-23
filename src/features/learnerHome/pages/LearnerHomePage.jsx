@@ -23,6 +23,7 @@
 import { useEffect, useMemo } from 'react'
 import LearnerHeader from '../components/LearnerHeader'
 import { ErrorState } from '../components/LearnerPrimitives'
+import SavedCopyNote from '../../../shared/components/SavedCopyNote'
 import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import ContinueLearningCard from '../sections/ContinueLearningCard'
 import TodaysQuizCard from '../sections/TodaysQuizCard'
@@ -43,7 +44,8 @@ import useQuizWidgetKey from '../hooks/useQuizWidgetKey'
 import '../zStudyHome.css'
 
 export default function LearnerHomePage() {
-  const { loading, error, data, timetables, refresh } = useLearnerDashboard()
+  // Home opens from the copy on this phone while the network is still answering.
+  const { loading, error, data, timetables, refresh, saved } = useLearnerDashboard({ savedFirst: true })
 
   useEffect(() => { capture('learner_dashboard_viewed') }, [])
 
@@ -78,11 +80,11 @@ export default function LearnerHomePage() {
     return (id) => subjects.find((s) => s.id === id)?.label || id
   }, [grade])
   // The Android home screen widget gets a fresh copy of these numbers
-  // (a no-op on the web).
+  // (a no-op on the web), never the saved copy, which may be a day old.
   // The "Question of the day" widget's key, once the learner has placed it.
   useQuizWidgetKey(currentUser?.uid || null)
   useStudyWidgetSync({
-    ready: !loading && !error && Boolean(data),
+    ready: !loading && !error && Boolean(data) && !saved,
     streak: data?.streak ?? 0,
     weekDays: data?.studyDaysThisWeek ?? 0,
     plan,
@@ -112,8 +114,10 @@ export default function LearnerHomePage() {
         </div>
       ) : (
         <>
-          {/* Only on the day a missed day can still be forgiven. */}
-          <StreakSaveNote streak={data?.streak ?? 0} atRisk={Boolean(data?.streakAtRisk)} />
+          <SavedCopyNote state={saved} />
+          {/* Only on the day a missed day can still be forgiven, and only from
+              fresh numbers: the learner may have studied on another phone. */}
+          <StreakSaveNote streak={data?.streak ?? 0} atRisk={Boolean(data?.streakAtRisk) && !saved} />
           <ContinueLearningCard
             resume={data?.learningResume}
             startHere={data?.startHere ?? null}

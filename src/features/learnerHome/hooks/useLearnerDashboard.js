@@ -30,6 +30,13 @@
  * loads, so the flag costs CPU and no extra reads — and Home, which shows
  * neither, does not pay even that.
  *
+ * `useLearnerDashboard({ savedFirst: true })` (Home only) draws from the copy
+ * already on this phone while the reads above are still out, then replaces it.
+ * `saved` says so: 'updating' until the live answer lands, 'kept' when it could
+ * not be fetched, else null. When the cache may be trusted, and what a failed
+ * read falls back to, is in `../lib/savedHomeCore.js`. Today's exams and locks
+ * are never read from the saved copy.
+ *
  * Three reads left with prototype v7's Home: the published-papers index
  * and the learner_profiles doc (both only fed the Past Papers hero's
  * cross-device resume) and today's game challenge (the Daily Game
@@ -39,7 +46,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  collection, doc, getDoc, getDocs, limit as fsLimit, query, where,
+  collection, doc, getDoc, getDocFromCache, getDocs, getDocsFromCache, limit as fsLimit, query, where,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -58,6 +65,7 @@ import {
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
 import { doneToday, studyDaysThisWeek } from '../lib/zStudyHomeCore'
+import { mergeLiveOverSaved, savedHomeKey, savedHomeMarker, savedHomeUsable } from '../lib/savedHomeCore'
 import {
   preferredTermKey, readJson, writeJson, readQuizSessions,
 } from '../lib/learnerLocal'
@@ -79,7 +87,7 @@ function subjectIdOf(value) {
   return hit ? hit.id : null
 }
 
-export default function useLearnerDashboard({ extras = false } = {}) {
+export default function useLearnerDashboard({ extras = false, savedFirst = false } = {}) {
   const { currentUser, userProfile } = useAuth()
   const { getUserResults, getQuizById, getQuizzes } = useLearnerFirestore()
   const uid = currentUser?.uid || null
@@ -87,7 +95,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
 
   const timetables = useExamTimetables(grade ? Number(grade) : null)
 
-  const [state, setState] = useState({ loading: true, error: null, data: null })
+  const [state, setState] = useState({ loading: true, error: null, data: null, saved: null })
   const [reloadNonce, setReloadNonce] = useState(0)
   const refresh = useCallback(() => setReloadNonce((n) => n + 1), [])
 
@@ -110,15 +118,25 @@ export default function useLearnerDashboard({ extras = false } = {}) {
 
   useEffect(() => {
     if (!uid || !grade) {
-      setState({ loading: false, error: null, data: null })
+      setState({ loading: false, error: null, data: null, saved: null })
       return undefined
     }
     let stale = false
-    setState((s) => ({ ...s, loading: true, error: null }))
+    setState((s) => ({ ...s, loading: true, error: null, saved: null }))
 
     const safe = (p, fallback) => p.catch(() => fallback)
 
-    const run = async () => {
+    const progressQuery = () => query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))
+    const materialsQuery = () => query(
+      collection(db, 'lessons'),
+      where('isPublished', '==', true),
+      where('grade', '==', grade),
+      fsLimit(300),
+    )
+    const statsRef = () => doc(db, 'learnerStats', uid)
+    const rows = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : null)
+
+    const readLive = async () => {
       const [
         results,
         noteProgressSnap,
@@ -129,13 +147,8 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         statsSnap,
       ] = await Promise.all([
         safe(getUserResults(uid, 50), []),
-        safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))), null),
-        safe(getDocs(query(
-          collection(db, 'lessons'),
-          where('isPublished', '==', true),
-          where('grade', '==', grade),
-          fsLimit(300),
-        )), null),
+        safe(getDocs(progressQuery()), null),
+        safe(getDocs(materialsQuery()), null),
         // `null` on failure, never []: an unreadable catalogue and an empty
         // one produce the same array and mean opposite things, and My
         // Subjects has to be able to tell them apart before it says
@@ -143,24 +156,60 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         safe(getQuizzes({ grade }), null),
         safe(getTodaysExamsBySubject(grade), []),
         safe(checkTodaysLocks(uid), {}),
-        safe(getDoc(doc(db, 'learnerStats', uid)), null),
+        safe(getDoc(statsRef()), null),
       ])
-      if (stale || !aliveRef.current) return
+      return {
+        results,
+        noteProgress: rows(noteProgressSnap),
+        materials: rows(materialsSnap),
+        quizzes: gradeQuizzes,
+        todaysExams,
+        locks,
+        stats: statsSnap && statsSnap.exists() ? statsSnap.data() : null,
+        statsRead: statsSnap != null,
+        // With no network Firestore answers from the cache instead of failing.
+        fromServer: materialsSnap != null && materialsSnap.metadata?.fromCache !== true,
+      }
+    }
 
-      const noteProgress = noteProgressSnap
-        ? noteProgressSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-        : []
-      const materials = materialsSnap
-        ? materialsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-        : []
+    // The same reads from this phone only, or null when the copy is missing or
+    // no longer complete. Today's exams are left out on purpose.
+    const readSaved = async () => {
+      const marker = readJson(savedHomeKey(uid, grade))
+      if (!marker) return null
+      const [results, noteProgressSnap, materialsSnap, quizzes, statsSnap] = await Promise.all([
+        getUserResults(uid, 50, { fromCache: true }),
+        getDocsFromCache(progressQuery()),
+        getDocsFromCache(materialsQuery()),
+        getQuizzes({ grade }, { fromCache: true }),
+        safe(getDocFromCache(statsRef()), null),
+      ])
+      const saved = {
+        results,
+        noteProgress: rows(noteProgressSnap),
+        materials: rows(materialsSnap),
+        quizzes,
+        todaysExams: [],
+        locks: {},
+        stats: statsSnap && statsSnap.exists() ? statsSnap.data() : null,
+        statsRead: statsSnap != null,
+        fromServer: false,
+      }
+      return savedHomeUsable(marker, saved) ? saved : null
+    }
+
+    const buildData = async (inputs, readQuiz) => {
+      const { results, todaysExams, locks, stats } = inputs
+      const gradeQuizzes = inputs.quizzes
+      const noteProgress = inputs.noteProgress || []
+      const materials = inputs.materials || []
       const notes = materials.filter((m) => m.noteFormat)
       const slideLessons = materials.filter((m) => !m.noteFormat && Array.isArray(m.slides) && m.slides.length > 0)
       const quizzes = Array.isArray(gradeQuizzes) ? gradeQuizzes : []
       // Both catalogue reads failing is the only case where the screen knows
       // nothing about what is published. One of the two surviving is enough to
       // tell an empty subject from an unread one.
-      const materialsKnown = materialsSnap != null || gradeQuizzes != null
-      const stats = statsSnap && statsSnap.exists() ? statsSnap.data() : null
+      const materialsKnown = inputs.materials != null || gradeQuizzes != null
 
       // ── The school calendar, read ONCE ─────────────────────────
       // Two answers come out of this one reading and they are different
@@ -183,8 +232,8 @@ export default function useLearnerDashboard({ extras = false } = {}) {
       const candidates = []
       const quizSession = readQuizSessions(uid)[0] || null
       if (quizSession) {
-        const quiz = await safe(getQuizById(quizSession.quizId), null)
-        if (!stale && quiz && quiz.isPublished !== false) {
+        const quiz = await safe(readQuiz(quizSession.quizId), null)
+        if (quiz && quiz.isPublished !== false) {
           const questionCount = Number(quiz.questionCount) || 0
           candidates.push({
             kind: 'quiz',
@@ -223,7 +272,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           openedAt: tsToMs(np.lastOpenedAt || np.updatedAt),
           // If the grade's materials loaded and this doc isn't among
           // them, it was unpublished/removed — never resume into it.
-          unpublished: materialsSnap != null && !material,
+          unpublished: inputs.materials != null && !material,
           // A note with nothing in it has nothing to continue into.
           empty: Boolean(material) && !noteHasReadableContent(material),
         })
@@ -413,67 +462,97 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         }
       }
 
-      setState({
-        loading: false,
-        error: null,
-        data: {
-          activeTerm,
-          subjectsTerm,
-          calendar,
-          learningResume,
-          startHere,
-          holidayRevision,
-          // Today's plan ticks and the greeting card's numbers (zStudyHomeCore).
-          studyToday: doneToday(studyMarks, studyNow),
-          studyDaysThisWeek: studyDaysThisWeek(studyMarks, studyNow),
-          // The weakest topic, for Today's plan's practise row. Null when the
-          // learner has not answered enough questions on any topic yet.
-          planWeakTopic: weakTopicRows[0]
-            ? {
-              topic: weakTopicRows[0].topic,
-              subjectLabel: weakTopicRows[0].subjectLabel,
-              subjectId: subjectIdOf(weakTopicRows[0].subject),
-              displayTopic: weakTopicRows[0].practice?.displayTopic ?? null,
-              untagged: Boolean(weakTopicRows[0].practice?.untagged),
-              // The score the plan's "why" line quotes, from the same totals.
-              percent: weakTopicRows[0].percent,
-              total: weakTopicRows[0].total,
-            }
-            : null,
-          // The strongest topic, for the past-paper row's "why" line.
-          planStrongTopic: planStrongTopic
-            ? {
-              topic: planStrongTopic.topic,
-              subjectLabel: normalizeSubject(planStrongTopic.subject),
-              subjectId: subjectIdOf(planStrongTopic.subject),
-              percent: planStrongTopic.percent,
-            }
-            : null,
-          recentActivity,
-          weakTopics,
-          progress: progressExtras,
-          todaysExams: { exams: todaysExams, locks },
-          subjects,
-          // The streak as it stands TODAY: a stored count the learner let
-          // lapse reads 0, not the number from the day they stopped.
-          streak: displayStreak(stats, lusakaDayString(new Date())).count,
-          // True on the one day a missed day can still be forgiven: yesterday
-          // was missed, today is not counted yet. Home says so (StreakSaveNote).
-          streakAtRisk: displayStreak(stats, lusakaDayString(new Date())).usingForgiveness,
-          xp: Number(stats?.xp) || 0,
-          notesCount: notes.length,
-          lessonsCount: slideLessons.length,
-        },
-      })
+      return {
+        activeTerm,
+        subjectsTerm,
+        calendar,
+        learningResume,
+        startHere,
+        holidayRevision,
+        // Today's plan ticks and the greeting card's numbers (zStudyHomeCore).
+        studyToday: doneToday(studyMarks, studyNow),
+        studyDaysThisWeek: studyDaysThisWeek(studyMarks, studyNow),
+        // The weakest topic, for Today's plan's practise row. Null when the
+        // learner has not answered enough questions on any topic yet.
+        planWeakTopic: weakTopicRows[0]
+          ? {
+            topic: weakTopicRows[0].topic,
+            subjectLabel: weakTopicRows[0].subjectLabel,
+            subjectId: subjectIdOf(weakTopicRows[0].subject),
+            displayTopic: weakTopicRows[0].practice?.displayTopic ?? null,
+            untagged: Boolean(weakTopicRows[0].practice?.untagged),
+            // The score the plan's "why" line quotes, from the same totals.
+            percent: weakTopicRows[0].percent,
+            total: weakTopicRows[0].total,
+          }
+          : null,
+        // The strongest topic, for the past-paper row's "why" line.
+        planStrongTopic: planStrongTopic
+          ? {
+            topic: planStrongTopic.topic,
+            subjectLabel: normalizeSubject(planStrongTopic.subject),
+            subjectId: subjectIdOf(planStrongTopic.subject),
+            percent: planStrongTopic.percent,
+          }
+          : null,
+        recentActivity,
+        weakTopics,
+        progress: progressExtras,
+        todaysExams: { exams: todaysExams, locks },
+        subjects,
+        // The streak as it stands TODAY: a stored count the learner let
+        // lapse reads 0, not the number from the day they stopped.
+        streak: displayStreak(stats, lusakaDayString(new Date())).count,
+        // True on the one day a missed day can still be forgiven: yesterday
+        // was missed, today is not counted yet. Home says so (StreakSaveNote).
+        streakAtRisk: displayStreak(stats, lusakaDayString(new Date())).usingForgiveness,
+        xp: Number(stats?.xp) || 0,
+        notesCount: notes.length,
+        lessonsCount: slideLessons.length,
+      }
+    }
+
+    const run = async () => {
+      let saved = null
+      let liveDone = false
+      if (savedFirst) {
+        // Not awaited: a slow device store must not hold up the live answer.
+        readSaved()
+          .then(async (found) => {
+            if (!found || liveDone || stale) return
+            const data = await buildData(found, (id) => getQuizById(id, { fromCache: true }))
+            if (liveDone || stale || !aliveRef.current) return
+            saved = found
+            setState({ loading: false, error: null, data, saved: 'updating' })
+          })
+          .catch(() => { /* no saved copy: the live answer is on its way */ })
+      }
+      const live = await readLive()
+      liveDone = true
+      if (stale || !aliveRef.current) return
+      const { inputs, kept } = mergeLiveOverSaved(live, saved)
+      const data = await buildData(inputs, (id) => getQuizById(id))
+      if (stale || !aliveRef.current) return
+      setState({ loading: false, error: null, data, saved: kept ? 'kept' : null })
+      const marker = savedFirst ? savedHomeMarker(live) : null
+      if (marker) writeJson(savedHomeKey(uid, grade), marker)
     }
 
     run().catch((err) => {
       if (stale || !aliveRef.current) return
-      setState({ loading: false, error: err, data: null })
+      setState({ loading: false, error: err, data: null, saved: null })
     })
     return () => { stale = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, grade, savedTerm, reloadNonce, extras, dayKey])
+  }, [uid, grade, savedTerm, reloadNonce, extras, savedFirst, dayKey])
+
+  // Still on the saved copy: fetch the latest when the connection returns.
+  const keptSaved = state.saved === 'kept'
+  useEffect(() => {
+    if (!keptSaved) return undefined
+    window.addEventListener('online', refresh)
+    return () => window.removeEventListener('online', refresh)
+  }, [keptSaved, refresh])
 
   return useMemo(() => ({
     ...state,

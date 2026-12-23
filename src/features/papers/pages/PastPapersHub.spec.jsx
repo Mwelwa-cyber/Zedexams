@@ -41,11 +41,13 @@ const PAPERS = [
   { id: 'e25', grade: '7', subject: 'english', year: 2025, source: 'ecz', paperNumber: 1, quizId: 'q2', quizStatus: 'attached', questionCount: 60 },
   { id: 'm23', grade: '7', subject: 'mathematics', year: 2023, source: 'ecz', paperNumber: 1, quizId: 'q3', quizStatus: 'attached', questionCount: 50 },
 ]
-const mockPapers = { rows: PAPERS, cached: null, error: null }
+const mockPapers = { rows: PAPERS, cached: null, error: null, fromCache: false }
 vi.mock('../../../utils/pastPapers', () => ({
   PAPER_GRADES: ['7'],
   getCachedPublishedPapers: () => mockPapers.cached,
-  loadPublishedPapers: () => (mockPapers.error ? Promise.reject(mockPapers.error) : Promise.resolve(mockPapers.rows)),
+  loadPublishedPapersWithSource: () => (mockPapers.error
+    ? Promise.reject(mockPapers.error)
+    : Promise.resolve({ papers: mockPapers.rows, fromCache: mockPapers.fromCache })),
 }))
 
 const mockRecord = { value: { submitted: [], live: [], practice: [] }, calls: [] }
@@ -95,6 +97,7 @@ beforeEach(() => {
   mockPapers.rows = PAPERS
   mockPapers.cached = null
   mockPapers.error = null
+  mockPapers.fromCache = false
   mockRecord.value = { submitted: [], live: [], practice: [] }
   mockRecord.calls = []
   window.localStorage.clear()
@@ -177,6 +180,46 @@ describe('PastPapersHub when the list cannot be loaded', () => {
     expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(paperLinks().length).toBeGreaterThan(0)
+  })
+})
+
+describe('PastPapersHub opening from the saved list', () => {
+  it('shows the saved papers at once, then the latest, and drops the note', async () => {
+    mockPapers.cached = PAPERS.filter((p) => p.year === 2023)
+    mount()
+    expect(screen.getByRole('heading', { name: '2023' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '2025' })).toBeInTheDocument()
+    expect(screen.queryByText(/saved copy/i)).not.toBeInTheDocument()
+  })
+
+  it('says it is the saved list when the latest cannot be fetched, and tries again when online', async () => {
+    mockPapers.cached = PAPERS.filter((p) => p.year === 2023)
+    mockPapers.error = new Error('client is offline')
+    mount()
+    expect(await screen.findByText(/It updates when your connection is back/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    mockPapers.error = null
+    fireEvent(window, new Event('online'))
+    expect(await screen.findByRole('heading', { name: '2025' })).toBeInTheDocument()
+    expect(screen.queryByText(/saved copy/i)).not.toBeInTheDocument()
+  })
+
+  it('says so too when Firestore answered from this phone', async () => {
+    mockPapers.cached = PAPERS
+    mockPapers.fromCache = true
+    mount()
+    expect(await screen.findByText(/It updates when your connection is back/)).toBeInTheDocument()
+  })
+
+  it('does not call a paper "Not started" before the learner\'s own record has loaded', async () => {
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    mockPapers.cached = PAPERS
+    mount()
+    expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument()
+    expect(screen.queryByText('Not started')).not.toBeInTheDocument()
+    expect((await screen.findAllByText('Not started')).length).toBeGreaterThan(0)
   })
 })
 

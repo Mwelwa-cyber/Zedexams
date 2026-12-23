@@ -158,16 +158,20 @@ export async function findPaperByKey(key, { excludeId = null } = {}) {
 // never renders. The web SDK can't project fields away, so instead we
 // cache the unfiltered list per tab (memory) and across mounts
 // (sessionStorage) and let the hub paint instantly from cache while a
-// background re-read refreshes it. TTL is advisory — cache is shown
+// background re-read refreshes it. The lightweight index list is also kept
+// in localStorage, so opening the page on another day, on a weak connection,
+// shows last time's papers at once instead of waiting for the network. The
+// full collection (the fallback below) is too heavy to keep there. TTL is advisory — cache is shown
 // regardless and always revalidated; the timestamp just lets callers
 // skip a refetch when they want to.
 const PUBLISHED_CACHE_KEY = 'zx_published_papers_v1'
+const PUBLISHED_SAVED_KEY = 'zx_published_papers_saved_v1'
 export const PUBLISHED_CACHE_TTL_MS = 10 * 60 * 1000
 let publishedMemoryCache = null // { at: number, papers: [] }
 
-function readPublishedSessionCache() {
+function readStoredPublished(readRaw) {
   try {
-    const raw = sessionStorage.getItem(PUBLISHED_CACHE_KEY)
+    const raw = readRaw()
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (!parsed || !Array.isArray(parsed.papers) || !parsed.papers.length) return null
@@ -177,7 +181,7 @@ function readPublishedSessionCache() {
   }
 }
 
-function writePublishedCache(papers) {
+function writePublishedCache(papers, { keep = false } = {}) {
   // Only cache a non-empty result. With no connection Firestore answers a list
   // query from its on-device cache, so an empty read usually means the list
   // could not be loaded; caching [] would hide that and re-show empty on revisit.
@@ -189,16 +193,24 @@ function writePublishedCache(papers) {
   } catch {
     /* private mode / quota — the in-memory cache still applies this tab */
   }
+  if (!keep) return
+  try {
+    localStorage.setItem(PUBLISHED_SAVED_KEY, JSON.stringify(entry))
+  } catch {
+    /* private mode / quota — the page then waits for the network, as before */
+  }
 }
 
 /**
  * Synchronously return the cached published-papers list (memory first,
- * then sessionStorage) or null when nothing is cached yet. Lets a
+ * then sessionStorage, then the copy saved on this phone) or null when
+ * nothing is cached yet. Lets a
  * surface paint immediately and revalidate in the background.
  */
 export function getCachedPublishedPapers() {
   if (publishedMemoryCache) return publishedMemoryCache.papers
-  const session = readPublishedSessionCache()
+  const session = readStoredPublished(() => sessionStorage.getItem(PUBLISHED_CACHE_KEY))
+    || readStoredPublished(() => localStorage.getItem(PUBLISHED_SAVED_KEY))
   if (session) {
     publishedMemoryCache = session
     return session.papers
@@ -230,11 +242,18 @@ const INDEX_DOC_PATH = ['pastPapersIndex', 'published']
  * server-side rebuild) so the caller can fall back to a direct query.
  */
 export async function getPublishedPapersIndex() {
+  return (await readPublishedPapersIndex())?.papers ?? null
+}
+
+/** The index list, and whether it came from this phone and not the server. */
+async function readPublishedPapersIndex() {
   try {
     const snap = await getDoc(doc(db, ...INDEX_DOC_PATH))
     if (!snap.exists()) return null
     const papers = snap.data()?.papers
-    return Array.isArray(papers) && papers.length ? papers : null
+    return Array.isArray(papers) && papers.length
+      ? { papers, fromCache: snap.metadata?.fromCache === true }
+      : null
   } catch (err) {
     console.warn('[pastPapers] index read failed', err)
     return null
@@ -248,12 +267,20 @@ export async function getPublishedPapersIndex() {
  * way so a revisit paints instantly.
  */
 export async function loadPublishedPapers() {
-  const fromIndex = await getPublishedPapersIndex()
-  if (fromIndex) {
-    writePublishedCache(fromIndex)
-    return fromIndex
+  return (await loadPublishedPapersWithSource()).papers
+}
+
+/**
+ * The same list with `fromCache`: true when Firestore could not reach the
+ * server and answered with the copy on this phone, so the hub can say so.
+ */
+export async function loadPublishedPapersWithSource() {
+  const index = await readPublishedPapersIndex()
+  if (index) {
+    writePublishedCache(index.papers, { keep: !index.fromCache })
+    return index
   }
-  return listPublishedPapersCached({})
+  return { papers: await listPublishedPapersCached({}), fromCache: false }
 }
 
 /** Admin-side list — includes drafts + archived. Sorted updatedAt desc. */

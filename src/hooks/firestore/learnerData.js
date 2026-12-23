@@ -22,7 +22,7 @@
  * (this module only) — see `../useFirestore.js`.
  */
 import {
-  collection, doc, getDoc, getDocs, setDoc, getDocFromServer, waitForPendingWrites,
+  collection, doc, getDoc, getDocs, getDocFromCache, getDocsFromCache, setDoc, getDocFromServer, waitForPendingWrites,
   query, where, orderBy, limit, serverTimestamp, Timestamp,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
@@ -38,10 +38,13 @@ import { coerceResult } from '../../shared/schemas/result.js'
 import { isMockPaperRecord } from '../../utils/paperProvenance.js'
 import {
   LEARNER_QUIZ_LIMIT, LEARNER_LESSON_LIMIT,
-  reportRead, shouldUseQuizSummaries, canIssueUserRead,
+  reportRead, shouldUseQuizSummaries, rememberedQuizSummaries, canIssueUserRead,
 } from './internal.js'
 
-export async function getQuizzes(filters = {}) {
+// `fromCache`: only what is already on this phone, never the network. A cached
+// list can be incomplete, so the caller decides whether it is enough
+// (learnerHome's savedHomeCore). Nothing to find is not an error worth filing.
+export async function getQuizzes(filters = {}, { fromCache = false } = {}) {
   // Build the constraint list fresh per source so the mirror query and the
   // source-of-truth query stay byte-for-byte identical.
   //
@@ -62,6 +65,11 @@ export async function getQuizzes(filters = {}) {
     c.push(orderBy('createdAt', 'desc'))
     c.push(limit(LEARNER_QUIZ_LIMIT))
     return c
+  }
+  if (fromCache) {
+    const source = rememberedQuizSummaries() ? 'quizSummaries' : 'quizzes'
+    const snap = await getDocsFromCache(query(collection(db, source), ...constraints()))
+    return snap.docs.map(d => coerceQuiz({ id: d.id, ...d.data() })).filter(Boolean)
   }
   // Prefer the lightweight mirror once cut over. coerceQuiz still defaults a
   // missing passages[] to [], so a runner that somehow received a summary
@@ -85,9 +93,13 @@ export async function getQuizzes(filters = {}) {
 
 // `preferCache` (learner screens only — see fastRead.js): once the server has
 // taken a few seconds, use the copy already on this phone.
-export async function getQuizById(quizId, { preferCache = false } = {}) {
+export async function getQuizById(quizId, { preferCache = false, fromCache = false } = {}) {
   try {
     const ref = doc(db, 'quizzes', quizId)
+    if (fromCache) {
+      const saved = await getDocFromCache(ref).catch(() => null)
+      return saved?.exists() ? coerceQuiz({ id: saved.id, ...saved.data() }) : null
+    }
     const snap = await (preferCache ? getDocPreferCache(ref) : getDoc(ref))
     return snap.exists() ? coerceQuiz({ id: snap.id, ...snap.data() }) : null
   } catch (e) { reportRead('getQuizById', e); return null }
@@ -235,13 +247,14 @@ export async function getResultById(resultId, { preferCache = false } = {}) {
   } catch (e) { reportRead('getResultById', e); return null }
 }
 
-export async function getUserResults(userId, limitCount = 20) {
+export async function getUserResults(userId, limitCount = 20, { fromCache = false } = {}) {
   // Never issue this before auth resolves — the denial it earns is invisible
   // (the catch below returns []) and shows the learner an empty history for a
   // full account. See `canIssueUserRead`.
   if (!await canIssueUserRead(userId)) return []
   try {
-    const snap = await getDocs(query(collection(db, 'results'), where('userId', '==', userId), orderBy('completedAt', 'desc'), limit(limitCount)))
+    const read = fromCache ? getDocsFromCache : getDocs
+    const snap = await read(query(collection(db, 'results'), where('userId', '==', userId), orderBy('completedAt', 'desc'), limit(limitCount)))
     return snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
   } catch (e) { reportRead('getUserResults', e); return [] }
 }

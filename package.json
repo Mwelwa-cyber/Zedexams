@@ -247,6 +247,7 @@
     "test:papers-list": "node src/features/papers/lib/papersListCore.test.js",
     "test:paper-attempts": "node src/features/papers/quiz/lib/paperAttempts.test.js",
     "test:papers-rows": "node src/features/papers/lib/papersRowCore.test.js",
+    "test:saved-home": "node src/features/learnerHome/lib/savedHomeCore.test.js",
     "test:papers-looks": "node src/features/papers/lib/papersLooksCore.test.js",
     "test:quiz-up-next": "node scripts/test-quiz-up-next.mjs",
     "test:next-note": "node scripts/test-next-note.mjs",
