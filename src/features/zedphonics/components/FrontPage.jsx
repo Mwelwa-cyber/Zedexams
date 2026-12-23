@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import useVoice from '../hooks/useVoice'
-import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, storiesPath, teacherPath } from '../lib/paths'
+import { ZEDPHONICS_EXITS, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, picturesPath, storiesPath, teacherPath, wordsPath } from '../lib/paths'
 import { EVERYDAY_GROUPS } from '../lib/everydayWords'
 import { ALPHABET, STAGES, lessonFor, lessonName, lessonSlot, nextSound, stageOf } from '../lib/zedphonicsContent'
 import { storyAfter } from '../lib/stories'
 import { wideOf } from '../lib/slideCore'
 import Bird from './Bird'
-import { BackIcon, BookIcon, LockIcon, NextIcon, SpeakerIcon, TickIcon } from './Icons'
+import { BackIcon, BookIcon, LockIcon, NextIcon, PictureIcon, SpeakerIcon, TickIcon } from './Icons'
 import { Note } from './LessonFrame'
 import LetterPair from './LetterPair'
 import Picture from './Picture'
@@ -238,6 +238,16 @@ export default function FrontPage({ done, access, open, group, practised, onOpen
           <span className="zph-row-words"><b>Birds game</b><small>Tap the right letters as they fly past, and earn points</small></span>
           <NextIcon size={24} />
         </Link>
+        <Link className="zph-card zph-row-link" to={picturesPath()}>
+          <span className="zph-chip is-blue" aria-hidden="true"><PictureIcon size={30} /></span>
+          <span className="zph-row-words"><b>Picture game</b><small>Read a word, then tap its picture</small></span>
+          <NextIcon size={24} />
+        </Link>
+        <Link className="zph-card zph-row-link" to={wordsPath()}>
+          <span className="zph-chip zph-reading is-yellow" aria-hidden="true">b</span>
+          <span className="zph-row-words"><b>Build the word</b><small>Hear a word, then find its sounds one by one</small></span>
+          <NextIcon size={24} />
+        </Link>
         <StageCard key={`${shown.n}-${group}`} stage={shown} {...ways} />
         <ul className="zph-later">
           {STAGES.filter((s) => s !== shown).map((s) => {
@@ -294,7 +304,9 @@ export default function FrontPage({ done, access, open, group, practised, onOpen
           <span className="zph-chip zph-reading is-green" aria-hidden="true">and</span>
           <b>Everyday words</b><small>{daily}</small>
         </Link>
-        <Link className="zph-side-card is-sky" to={birdsPath()}><Bird /><b>Birds game</b></Link>
+        <Link className="zph-side-card is-sky is-small" to={birdsPath()}><Bird /><b>Birds game</b></Link>
+        <Link className="zph-side-card is-small" to={picturesPath()}><PictureIcon size={30} /><b>Picture game</b></Link>
+        <Link className="zph-side-card is-small" to={wordsPath()}><span className="zph-mini-boxes" aria-hidden="true"><i>b</i><i /><i /></span><b>Build the word</b></Link>
       </div>
     </>
   )

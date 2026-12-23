@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Desk, { PartWord, PartWords } from '../components/Desk'
 import { DownIcon } from '../components/Icons'
-import { soundsPath, teacherPath } from '../lib/paths'
+import { Note, NoteList } from '../components/PhonicsNotes'
+import { notesPath, soundsPath, teacherPath } from '../lib/paths'
 import { GUIDE_PARTS, TRY_WORDS } from '../lib/teacher/guideParts'
 import { partsOf, wordOf } from '../lib/teacher/parts'
+import { NOTES, noteFor } from '../lib/teacher/phonicsNotes'
 
 function Line({ kind, text, words, n }) {
   switch (kind) {
@@ -38,7 +40,8 @@ function TryIt() {
 
 /**
  * How to teach reading, in nine short parts. One is open at a time: under its
- * own button on a phone, beside the list on a computer.
+ * own button on a phone, beside the list on a computer. The phonics notes are
+ * further in, at ?note=.
  */
 export default function ZedphonicsGuidePage() {
   const [params, setParams] = useSearchParams()
@@ -47,6 +50,10 @@ export default function ZedphonicsGuidePage() {
   const tapped = useRef(false)
   // On a phone the part above closes, so the one just opened would jump off the screen.
   useEffect(() => { if (tapped.current) here.current?.scrollIntoView?.({ block: 'nearest' }) }, [open])
+  if (params.has('note')) {
+    const note = noteFor(params.get('note'))
+    return note ? <Note note={note} /> : <NoteList />
+  }
   return (
     <Desk back="For teachers" backTo={teacherPath()} title="How to teach reading" about="Short help for the teacher. Open a part to read it.">
       <div className="zph-guide">
@@ -70,6 +77,7 @@ export default function ZedphonicsGuidePage() {
         })}
       </div>
       <Link className="zph-desk-go is-main" to={soundsPath()}>See how to teach one sound</Link>
+      <Link className="zph-desk-go" to={notesPath()}>Read the {NOTES.length} phonics notes</Link>
     </Desk>
   )
 }

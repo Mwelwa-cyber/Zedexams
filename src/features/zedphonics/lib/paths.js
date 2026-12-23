@@ -17,12 +17,18 @@ export const ZEDPHONICS_EXITS = [
 
 export const alphabetPath = () => `${ZEDPHONICS_BASE}/alphabet`
 export const birdsPath = (group) => `${ZEDPHONICS_BASE}/birds${group ? `?group=${group}` : ''}`
+/** The picture game and Build the word. */
+export const picturesPath = () => `${ZEDPHONICS_BASE}/pictures`
+export const wordsPath = () => `${ZEDPHONICS_BASE}/words`
 export const everydayPath = () => `${ZEDPHONICS_BASE}/everyday`
 export const storiesPath = (id) => `${ZEDPHONICS_BASE}/stories${id ? `?story=${id}` : ''}`
 /** For a teacher, not a child: the sheets to save and print, and how to teach. */
 export const worksheetsPath = () => `${ZEDPHONICS_BASE}/worksheets`
 export const teacherPath = () => `${ZEDPHONICS_BASE}/teacher`
 export const guidePath = (part) => `${ZEDPHONICS_BASE}/teacher/guide${part ? `?part=${part}` : ''}`
+/** The phonics notes, part of the guide: the list, and one of them. */
+export const notesPath = () => `${ZEDPHONICS_BASE}/teacher/guide?note=all`
+export const notePath = (id) => `${ZEDPHONICS_BASE}/teacher/guide?note=${id}`
 export const cardPath = (card) => `${ZEDPHONICS_BASE}/teacher/sounds?card=${card}`
 /** The list of sounds: a tap shows the lesson to the class, or opens how to teach it. */
 export const soundsPath = ({ show = false, stage } = {}) => {
