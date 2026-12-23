@@ -96,7 +96,7 @@ export function EverydayMeet({ words, day, saved, back, voice, onOpen, onLeave }
               </button>
             ))}
           </div>
-          <p className="zph-day-line">One mark for each sound: a dot for one letter, a dash when letters share a sound. Three stars means the word is known.</p>
+          <p className="zph-day-line">One mark for each sound: a dot for one letter, a dash when letters share a sound. No marks: learn the word by sight. Three stars: it is known.</p>
         </div>
       )}
       <div className="zph-rail">
@@ -117,15 +117,24 @@ export function EverydayMeet({ words, day, saved, back, voice, onOpen, onLeave }
   )
 }
 
-/** Every word there is, in its groups, for the grown-up to see. */
+const PAGE = 5
+const PAGES = Math.ceil(EVERYDAY_GROUPS.length / PAGE)
+
+/** Every word there is, in its groups, five groups a page. It opens where the child has got to. */
 export function EverydayList({ day, saved, voice, onOpen, onLeave }) {
+  const [page, setPage] = useState(() => {
+    const at = EVERYDAY_GROUPS.findIndex((group) => group.some((w) => !(saved.stars[w] >= KNOWN)))
+    return Math.max(0, Math.floor(at / PAGE))
+  })
+  const from = page * PAGE
+  const turn = (by) => setPage((p) => (p + by + PAGES) % PAGES)
   return (
     <>
       <div className="zph-rail"><Head title="Everyday words" day={day} voice={voice} onLeave={onLeave} /></div>
       <div className="zph-mid zph-day-page zph-day-list">
-        {EVERYDAY_GROUPS.map((group, i) => (
+        {EVERYDAY_GROUPS.slice(from, from + PAGE).map((group, i) => (
           <section key={group[0]} className="zph-day-group">
-            <h2>Group {i + 1}</h2>
+            <h2>Group {from + i + 1}</h2>
             <div>
               {group.map((word) => (
                 <span key={word} className={`zph-reading ${EARLY_WORDS.includes(word) ? 'is-early' : ''} ${saved.stars[word] >= KNOWN ? 'is-known' : ''}`}><WordMarks word={word} /></span>
@@ -133,9 +142,16 @@ export function EverydayList({ day, saved, voice, onOpen, onLeave }) {
             </div>
           </section>
         ))}
-        <p className="zph-day-line">A green ring means the child can sound the word out early. The others are learnt by sight at first. Two dashes joined by a line are one sound.</p>
+        <p className="zph-day-line">A green ring means the child can sound the word out early. A word with no marks is learnt by sight. Two dashes joined by a line are one sound.</p>
       </div>
-      <div className="zph-rail"><SoftButton onClick={() => onOpen('')}>Back to today</SoftButton></div>
+      <div className="zph-rail">
+        <span className="zph-where">Groups {from + 1} to {from + PAGE} of {EVERYDAY_GROUPS.length}</span>
+        <div className="zph-day-turn">
+          <button type="button" className="zph-round" aria-label="Groups before" onClick={() => turn(-1)}><BackIcon /></button>
+          <button type="button" className="zph-round" aria-label="More groups" onClick={() => turn(1)}><NextIcon /></button>
+        </div>
+        <SoftButton onClick={() => onOpen('')}>Back to today</SoftButton>
+      </div>
     </>
   )
 }
