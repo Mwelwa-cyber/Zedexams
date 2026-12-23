@@ -302,12 +302,13 @@
 
 /* ── The word games ────────────────────────────────────────────────────── */
 .zph .zph-match { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.zph .zph-match-word { flex: none; height: 32%; font-size: min(calc(var(--h) * .24), calc(var(--w) * .7 / var(--ems))); line-height: 1.1; display: flex; align-items: center; justify-content: center; }
+.zph .zph-match-word { flex: none; height: 45%; font-size: min(calc(var(--h) * .34), calc(var(--w) * .74 / var(--ems))); line-height: 1.1; display: flex; align-items: center; justify-content: center; }
 .zph .zph-match-word:disabled { opacity: 1; }
 .zph .zph-match-word .zph-badge { top: 50%; bottom: auto; margin-top: -24px; }
 .zph .zph-match-word.is-right { background: #f0faf4; color: var(--ok-ink); }
-.zph .zph-match-pics { flex: 1; min-height: 0; display: flex; gap: 10px; }
-.zph .zph-match-pics button { flex: 1 1 0; min-width: 0; padding: 10px; border: 4px solid transparent; transition: transform .15s, opacity .3s; animation: zph-arrive .35s ease-out backwards; }
+/* The word is the big thing here: the pictures stay small, with room between them. */
+.zph .zph-match-pics { --side: min(calc(var(--h) * .42), calc(var(--w) * .2)); flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--w) * .07); }
+.zph .zph-match-pics button { flex: none; width: var(--side); height: var(--side); padding: 10px; border: 4px solid transparent; transition: transform .15s, opacity .3s; animation: zph-arrive .35s ease-out backwards; }
 .zph .zph-match-pics button:nth-child(2) { animation-delay: .08s; }
 .zph .zph-match-pics button:nth-child(3) { animation-delay: .16s; }
 .zph .zph-match-word:active, .zph .zph-match-pics button:active { transform: scale(.95); }
