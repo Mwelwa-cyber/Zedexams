@@ -1014,6 +1014,24 @@ describe('for teachers', () => {
     expect(screen.getByRole('heading', { name: 'Pick a sound to teach' })).toBeTruthy()
   })
 
+  it('reads the phonics notes, one after another, and comes back to the list', () => {
+    open('/admin/zedphonics/teacher')
+    tap(/Phonics notes/)
+    expect(screen.getAllByRole('list')).toHaveLength(7)
+    tap('Consonant blends')
+    expect(screen.getByRole('heading', { name: 'Consonant blends' })).toBeTruthy()
+    for (const name of ['What it is', 'Examples', 'How to teach it', 'Common mistake']) expect(screen.getByRole('heading', { name })).toBeTruthy()
+    press('Next: Twin letters')
+    expect(screen.getByRole('heading', { name: 'Twin letters' })).toBeTruthy()
+    press('All the notes')
+    tap('What to teach when')
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(13)
+    expect(saved()).toEqual([])
+    cleanup()
+    open('/admin/zedphonics/teacher/guide?note=nope')
+    expect(screen.getByRole('heading', { name: 'Phonics notes' })).toBeTruthy()
+  })
+
   it('opens a card for a sound, goes on to the next and back to its stage', () => {
     open('/admin/zedphonics/teacher/sounds')
     press(/Digraphs/)
