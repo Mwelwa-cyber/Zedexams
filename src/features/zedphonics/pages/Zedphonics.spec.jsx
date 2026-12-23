@@ -9,6 +9,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
+import WordMap from '../components/WordMap'
 import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
 
 const account = vi.hoisted(() => ({ currentUser: { uid: 'tester' } }))
@@ -469,8 +470,37 @@ describe('the birds game', () => {
   })
 })
 
+describe('a word on its sounds', () => {
+  const show = (word, props) => render(<WordMap word={word} w={800} h={320} {...props} />)
+  const tiles = () => screen.getAllByRole('button')
+  it('has one line for each sound, as the lessons show it', () => {
+    for (const [word, parts] of [[{ text: 'ship', sound: 'sh' }, 'sh i p'], [{ text: 'night', sound: 'igh' }, 'n igh t'], [{ text: 'gate', sound: 'a_e' }, 'g a te'], [{ text: 'frog', sound: 'fr' }, 'fr o g']]) {
+      show(word, { sound: vi.fn() })
+      expect(tiles().map((b) => b.textContent)).toEqual(parts.split(' '))
+      expect(document.querySelectorAll('.zph-track')).toHaveLength(parts.split(' ').length)
+      cleanup()
+    }
+  })
+  it('lights the sound under a finger and plays that sound, never the word', () => {
+    const sound = vi.fn()
+    show({ text: 'ship', sound: 'sh' }, { sound })
+    const row = document.querySelector('.zph-map .zph-row')
+    row.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 100 })
+    Object.defineProperty(row, 'offsetWidth', { value: 300 });
+    [...row.children].forEach((p, i) => { Object.defineProperty(p, 'offsetLeft', { value: i * 100 }); Object.defineProperty(p, 'offsetWidth', { value: 92 }) })
+    fireEvent.pointerDown(row, { clientX: 20, clientY: 50 })
+    expect(tiles()[0].className).toContain('is-lit')
+    fireEvent.pointerMove(row, { clientX: 60, clientY: 50 })
+    fireEvent.pointerMove(row, { clientX: 150, clientY: 50 })
+    expect(tiles().map((b) => b.className.includes('is-lit'))).toEqual([false, true, false])
+    fireEvent.pointerUp(row)
+    fireEvent.pointerMove(row, { clientX: 250, clientY: 50 })
+    expect(sound.mock.calls).toEqual([['sound:sh'], ['sound:i:short']])
+  })
+})
+
 describe('the picture game', () => {
-  const word = () => document.querySelector('.zph-match-word').firstChild.textContent
+  const word = () => document.querySelector('.zph-map').dataset.word
   const pics = () => [...document.querySelectorAll('.zph-match-pics button')]
   const match = () => pics().find((b) => b.querySelector('img').src.endsWith(`/${word() === 'sit' ? 'sitting' : word()}.webp`))
 

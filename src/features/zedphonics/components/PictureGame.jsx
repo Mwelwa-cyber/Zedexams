@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { deviceVoiceUsable } from '../../../utils/deviceVoice'
 import { playRight, playWrong, unlockOnFirstTap } from '../../../utils/soundEffects'
 import useTimers from '../hooks/useTimers'
 import useVoice from '../hooks/useVoice'
-import { recordingFor } from '../lib/recordings'
 import { cheerFor, choose, goOn, helped, optionsAt, startRound } from '../lib/roundCore'
-import { wideOf } from '../lib/slideCore'
+import { underStrip } from '../lib/stripFit'
 import { PICTURES, pictureUrl } from '../lib/zedphonicsContent'
 import GameFrame, { Stars } from './GameFrame'
-import { SpeakerIcon } from './Icons'
 import Picture from './Picture'
+import { useStage } from './stageContext'
+import WordMap from './WordMap'
 
 const ASK = 'Read the word. Then tap the picture.'
 // The chime, or the soft one, is over by then, and the voice can be heard.
 const AFTER_CUE = 500
 
 /**
- * A word to read and three pictures. The word is not said until the child has
- * tapped a picture, or asks by touching the word: hearing it would be the
- * answer. A miss costs nothing: that picture steps back and the child tries again.
+ * A word to read and three pictures. The word stands on its sounds, and a touch
+ * along them helps the child work it out. It is not said until the child has
+ * found the picture, or missed twice: hearing it would be the answer. A miss costs nothing: that picture steps back and the child tries again.
  */
 export default function PictureGame({ items, where, points, onPoint, onMatch, onDone, onLeave }) {
-  const { words: say } = useVoice()
+  const { words: say, sound } = useVoice()
+  const { midW, midH } = underStrip(useStage())
   const { later, stop } = useTimers()
   const [state, setState] = useState(() => startRound(items))
   const [note, setNote] = useState('')
@@ -35,7 +35,6 @@ export default function PictureGame({ items, where, points, onPoint, onMatch, on
   useEffect(() => { items.flatMap((w) => w.opts).forEach((p) => { new Image().src = pictureUrl(PICTURES[p].file) }) }, [items])
 
   const { item } = state.turns[state.at]
-  const canSay = Boolean(recordingFor(item.slot)) || deviceVoiceUsable()
   const opts = optionsAt(state)
   const help = helped(state)
 
@@ -72,12 +71,7 @@ export default function PictureGame({ items, where, points, onPoint, onMatch, on
   return (
     <GameFrame ask={ASK} say={() => say(ASK)} note={note} where={where} at={state.at} of={state.turns.length} points={points} onLeave={onLeave}>
       <div key={state.at} className="zph-match">
-        <button
-          type="button" className={`zph-card zph-match-word zph-reading ${state.right ? 'is-right' : ''}`} style={{ '--ems': wideOf(item.text) }}
-          aria-label={`Hear the word ${item.text}`} disabled={!canSay} onClick={() => say(item.text, item.slot)}
-        >
-          {item.text}{canSay && <span className="zph-badge"><SpeakerIcon /></span>}
-        </button>
+        <WordMap word={item} w={midW} h={midH} right={state.right} sound={sound} />
         <div className="zph-match-pics">
           {opts.map((name, i) => {
             const isIt = name === item.opts[0]

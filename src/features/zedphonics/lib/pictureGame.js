@@ -31,7 +31,7 @@ function wordOf(line, stage) {
   const [text, others] = line.split(': ')
   for (const sound of STAGES[stage - 1].groups.flatMap((g) => g.sounds)) {
     const word = lessonFor(sound).words?.find((w) => w.text === text)
-    if (word) return { id: `${stage}:${text}`, text, sound, slot: wordSlot(text), opts: [word.pic, ...others.split(' ').map((p) => (p === 'sea' ? 'ocean' : p))] }
+    if (word) return { id: `${stage}:${text}`, text, sound, ...(word.parts && { parts: word.parts }), slot: wordSlot(text), opts: [word.pic, ...others.split(' ').map((p) => (p === 'sea' ? 'ocean' : p))] }
   }
   throw new Error(`${text} is in no lesson of stage ${stage}`)
 }

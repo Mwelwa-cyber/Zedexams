@@ -340,9 +340,18 @@ async function playWords(page, size, { open, look, press, has }) {
     const round = items.slice(0, 6)
     for (const [at, { text, opts }] of round.entries()) {
       await bar(at + 1, at > 1 ? 7 : 6)
-      const said = await page.evaluate(() => document.querySelector('.zph-match-word').firstChild.textContent)
+      const said = await page.evaluate(() => document.querySelector('.zph-map').dataset.word)
       if (said !== text) problems.push(`pictures: ${said} where ${text} should be`)
       const tap = (name) => page.evaluate((file) => [...document.querySelectorAll('.zph-match-pics button')].find((b) => b.querySelector('img').src.endsWith(`/${file}.webp`)).click(), name)
+      if (at === 0) {
+        // A finger along the lines under the word lights each sound in turn.
+        const [from, to] = await page.evaluate(() => { const all = [...document.querySelectorAll('.zph-map .zph-track')].map((el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }); return [all[0], all.at(-1)] })
+        await page.evaluate(() => { window.litParts = new Set(); const row = document.querySelector('.zph-map .zph-row'); new MutationObserver(() => { const b = row.querySelector('.is-lit'); if (b) window.litParts.add([...row.querySelectorAll('button')].indexOf(b)) }).observe(row, { subtree: true, attributes: true }) })
+        await drag(page, size, from, to)
+        const [lit, all] = await page.evaluate(() => [window.litParts.size, document.querySelectorAll('.zph-map button').length])
+        if (lit !== all) problems.push(`pictures: a finger along the word lights ${lit} of its ${all} sounds`)
+        await settle(600)
+      }
       if (at === 1) {
         await tap(opts[1])
         await look('pictures-near', 600)
