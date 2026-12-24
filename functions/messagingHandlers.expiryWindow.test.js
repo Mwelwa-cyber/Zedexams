@@ -32,11 +32,13 @@ const own = renewalMessage({
   recipientName: "Chanda Mwale", planId: "monthly", expiryStr: "28 December 2026", isLapsed: false,
 });
 assert.match(own, /^Hi Chanda! Your ZedExams Monthly plan ends on 28 December 2026\./);
-assert.ok(own.includes("https://zedexams.com/my-subscription"));
+// The only link in the message, whole.
+const links = (message) => message.match(/https?:\/\/\S+/g);
+assert.deepEqual(links(own), ["https://zedexams.com/my-subscription"]);
 assert.doesNotMatch(own, /screenshot|_/);
 const teacher = renewalMessage({planId: "pro_monthly", isTeacher: true, expiryStr: "1 January 2027", isLapsed: true});
 assert.match(teacher, /^Hi there! Your ZedExams Pro · Monthly plan ended on/);
-assert.ok(teacher.includes("https://zedexams.com/teacher/subscription"));
+assert.deepEqual(links(teacher), ["https://zedexams.com/teacher/subscription"]);
 const child = renewalMessage({
   recipientName: "Mary Banda", childName: "Milton Banda", aboutChild: true, planId: "day_pass",
   expiryStr: "1 January 2027", isLapsed: false,
