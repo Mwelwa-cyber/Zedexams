@@ -49,7 +49,7 @@ function renderCover(overrides = {}) {
     bookmarked: false,
     onToggleBookmark: vi.fn(),
     onOpenAnswers: vi.fn(),
-    onBack: vi.fn(),
+    back: { label: 'Back to the paper', go: vi.fn() },
     ...overrides,
   }
   const view = render(<MemoryRouter><PaperQuizCover {...props} /></MemoryRouter>)
@@ -116,6 +116,31 @@ describe('PaperQuizCover', () => {
     expect(screen.queryByText(/weakest part/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /See my answers/ }))
     expect(onOpenAnswers).toHaveBeenCalled()
+  })
+
+  it('names the question a half-done practice run carries on from, and can start again', async () => {
+    const props = renderCover({ mode: QUIZ_MODE.PRACTICE, place: { question: 7, answered: 6 }, onStartAgain: vi.fn(async () => {}) })
+    expect(screen.queryByRole('button', { name: 'Start practising' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Carry on from question 7' }))
+    expect(props.onStart).toHaveBeenCalledTimes(1)
+    // Starting again forgets their answers, so it is asked first.
+    await userEvent.click(screen.getByRole('button', { name: 'Start again from question 1' }))
+    expect(props.onStartAgain).not.toHaveBeenCalled()
+    const ask = screen.getByRole('dialog')
+    await userEvent.click(within(ask).getByRole('button', { name: /^Start again/ }))
+    expect(props.onStartAgain).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('does not offer to start practice again while an exam is running', () => {
+    renderCover({ mode: QUIZ_MODE.PRACTICE, place: { question: 7, answered: 6 }, onStartAgain: vi.fn(), running: { minutesLeft: 5, answered: 1 } })
+    expect(screen.queryByRole('button', { name: 'Start again from question 1' })).not.toBeInTheDocument()
+  })
+
+  it('goes back with the shared button', async () => {
+    const props = renderCover()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the paper' }))
+    expect(props.back.go).toHaveBeenCalledTimes(1)
   })
 
   it('says an exam is still running and offers to carry it on, without starting it', () => {
@@ -189,7 +214,7 @@ describe('PaperQuizCover', () => {
     expect(screen.getByText('Strict order')).toBeInTheDocument()
     // The reload promise survives as a footnote — a child about to give up an
     // hour is told BEFORE they start that a refresh will not take it away.
-    expect(screen.getByText(/open the paper again and tap Carry on the exam\. The clock keeps running/)).toBeInTheDocument()
+    expect(screen.getByText(/You can leave and come back, but the clock keeps running/)).toBeInTheDocument()
   })
 
   it('does not offer exam settings in practice mode', () => {

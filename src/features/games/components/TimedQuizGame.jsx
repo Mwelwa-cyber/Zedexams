@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  BoltIcon,
-  ArrowPathIcon,
-} from '@heroicons/react/24/solid'
+import { BoltIcon } from '@heroicons/react/24/solid'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useAssessmentEngineFlag } from '../../../hooks/useAssessmentEngineFlag'
 import { fromGame, markAttempt, unrenderableTypes } from '../../../engines/assessment-engine'
 import { ChoiceQuestion } from '../../../engines/assessment-engine/render'
 import { reportClientError } from '../../../utils/clientErrorReporting'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { capture } from '../../../utils/analytics'
 import { BUILD_ID } from '../../../utils/buildId'
 import { saveScore, shuffle, readRoundBaseline, readRoundOutcome, reportGameStart } from '../services/gamesService'
@@ -16,22 +13,21 @@ import { evaluateAndAwardGameBadges } from '../../../utils/gameBadgesService'
 import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 import { playCorrect, playWrong, playWin, playStreak, primeSounds } from '../lib/gameSounds'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
-import { boardStanding, isHiddenFromBoards, savedScoreLine, scoreRefused, whyNotOnBoard } from '../lib/boardStanding'
+import { boardStanding, isHiddenFromBoards, scoreRefused, whyNotOnBoard } from '../lib/boardStanding'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { quizReason } from '../lib/questionReasons'
-import BackToGames from './BackToGames'
 import BadgeToast from './BadgeToast'
 import ShareButton from './ShareButton'
 import Confetti from '../../../shared/components/Confetti'
-import MascotCelebration from './MascotCelebration'
 import MascotGreeting from './MascotGreeting'
 import SmartFeedback from './SmartFeedback'
 import ComboPill from './ComboPill'
 import ScorePops, { useScorePops } from './ScorePops'
 import { LevelUpBanner, XpProgressBar, PersonalBestBanner } from './Progress'
 import { comboHeat } from '../lib/gameFeel'
-import { DoneStat, SaveBanner, StreakBanner } from './DoneBanners'
-import { GameTopBar, MissedList, TRY_AGAIN, ZED_POSES, ZSays, showTop, useRoundTop } from './protoGameChrome'
+import { SaveBanner, StreakBanner } from './DoneBanners'
+import { GameTopBar, WinScreen, ZSays, useRoundTop } from './protoGameChrome'
+import { showTop } from '../lib/showTop'
 import GameTools from './GameTools'
 import {
   accuracyPct,
@@ -484,7 +480,6 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
     // Celebrate if they played well
     if (outcome.correct > 0 && shouldCelebrate(outcome.score, accuracy)) {
       playWin()
-      setConfettiKey((k) => k + 1)
     }
     // Snapshot progression (windowed total + all-time best for this game)
     // before saving, so level-up / personal best resolve exactly.
@@ -694,7 +689,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
                 <button
                   type="button"
                   onClick={moveOn}
-                  className="zx-sticker-btn zx-sticker-btn-primary mt-3 rounded-[14px] px-4 py-2.5 text-sm"
+                  className="lhx-btn lhx-btn-primary lhx-btn-block mt-3"
                 >
                   {moveOnLabel(questionNo, roundLength)}
                 </button>
@@ -708,7 +703,7 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
         <button
           type="button"
           onClick={() => finish('ended_early')}
-          className="text-sm font-bold text-slate-500 hover:text-slate-900 underline"
+          className="lhx-btn lhx-btn-quiet"
         >
           End round early
         </button>
@@ -779,8 +774,8 @@ function ReadyCard({ game, roundLength, onStart }) {
       <span className="mx-auto hidden h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-orange-100 text-slate-900 sm:grid">
         <BoltIcon className="h-8 w-8" />
       </span>
-      <h2 className="font-display text-3xl font-bold mb-2 mt-4 text-slate-900">{game.title}</h2>
-      <p className="text-slate-700 max-w-md mx-auto mb-5">
+      {/* No title here: the page's own heading above the card is the game's name. */}
+      <p className="text-slate-700 max-w-md mx-auto mt-4 mb-5">
         {game.description}
       </p>
       {/* START COMES BEFORE THE RULES. It used to be the last thing on the
@@ -790,9 +785,9 @@ function ReadyCard({ game, roundLength, onStart }) {
       <button
         type="button"
         onClick={onStart}
-        className="zx-sticker-btn zx-sticker-btn-primary rounded-[14px] px-5 py-3 text-base"
+        className="lhx-btn lhx-btn-primary lhx-btn-block mx-auto max-w-sm"
       >
-        <BoltIcon className="h-4 w-4" />
+        <BoltIcon className="h-5 w-5" aria-hidden="true" />
         Start round
       </button>
       <ul className="text-sm text-slate-700 max-w-sm mx-auto text-left mt-6 space-y-1.5">
@@ -809,84 +804,39 @@ function ReadyCard({ game, roundLength, onStart }) {
 }
 
 function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResult, newBadges, streakResult, levelChange, personalBest, roundLength, missed, onRestart }) {
-  const { userProfile } = useAuth()
-  const savedLine = savedScoreLine(boardStanding(userProfile))
-  const nothingRight = correct === 0
-  const study = userProfile ? gameStudyLink(game) : null
+  const goUp = useGoUp('/games')
   // Stars out of 3, as on every other game's end screen.
   const stars = quizStars(correct, roundLength)
   const rule = quizStarRule(roundLength)
   return (
-    <div className="space-y-5" ref={showTop}>
-      <div className="zx-card rounded-[22px] bg-white p-8 text-center">
-        {!nothingRight && <MascotCelebration game={game} accuracy={accuracy} score={score} />}
-        <img
-          className="lhx-win-z mx-auto"
-          src={stars >= 2 ? ZED_POSES.ok : ZED_POSES.go}
-          alt=""
-          aria-hidden="true"
-          width="92"
-          height="120"
-        />
-        <div className="lhx-win-stars" role="img" aria-label={`${stars} of 3 stars`}>
-          {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
-        </div>
-        <h2 className="font-display text-3xl font-bold mb-1 text-slate-900">{nothingRight ? TRY_AGAIN.title : 'Round done!'}</h2>
-        <p className="text-slate-600 mb-4">
-          {nothingRight ? (missed.length ? TRY_AGAIN.withAnswers : TRY_AGAIN.sub) : `${correct} of ${roundLength} right`}
-        </p>
-        <div className="lhx-win-points max-w-md mx-auto">
-          <div className="lhx-win-points-n"><b>{score >= 0 ? `+${score}` : score}</b> points</div>
-          {score > 0 && saveResult?.ok && (
-            <div className="lhx-win-points-lab">
-              {savedLine.text}
-              {savedLine.link && <>{' '}<Link className="lhx-win-points-link" to={savedLine.link.to}>{savedLine.link.label}</Link></>}
-            </div>
-          )}
-        </div>
-        {rule && stars < 3 && <p className="lhx-win-rule">{rule}</p>}
-        <div className="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6">
-          <DoneStat label="Correct" value={correct} tone="emerald" />
-          <DoneStat label="Accuracy" value={`${accuracy}%`} tone="amber" />
-          <DoneStat label="Best streak" value={bestStreak} tone="rose" />
-        </div>
-        <SaveBanner saveResult={saveResult} />
-        {levelChange?.after && (
-          <div className="mt-4"><XpProgressBar progress={levelChange.after} gained={score} /></div>
-        )}
-        <div className="mt-6 flex flex-wrap gap-3 justify-center">
-          <button
-            type="button"
-            onClick={onRestart}
-            className="zx-sticker-btn zx-sticker-btn-primary rounded-[14px] px-4 py-2.5 text-sm"
-          >
-            <ArrowPathIcon className="h-4 w-4" />
-            Play again
-          </button>
-          <ShareButton game={game} score={score} accuracy={accuracy} bestStreak={bestStreak} />
-          <BackToGames className="zx-sticker-btn zx-sticker-btn-secondary rounded-[14px] px-4 py-2.5 text-sm">
-            More games
-          </BackToGames>
-        </div>
-        {study && (
-          <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-more" to={study.to}>{study.label}</Link>
-        )}
-        <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-more" to="/games/leaderboard">
-          See the leaderboard
-        </Link>
-        <MissedList missed={missed} />
-        <SmartFeedback
-          game={game}
-          result={{ score, accuracy, correct, wrong, bestStreak }}
-          saveResult={saveResult}
-        />
-      </div>
-
-      {/* Under the score card, so the score is the first thing on the screen. */}
+    <div className="space-y-5">
+      <WinScreen
+        saved={!!saveResult?.ok}
+        stars={stars}
+        percent={(correct / roundLength) * 100}
+        title="Round done!"
+        sub={`${correct} of ${roundLength} right`}
+        score={score}
+        onPlayAgain={onRestart}
+        onExit={goUp}
+        nothingRight={correct === 0}
+        missed={missed}
+        study={gameStudyLink(game)}
+        action={<ShareButton game={game} score={score} accuracy={accuracy} bestStreak={bestStreak} />}
+        extra={rule && stars < 3 ? <p className="lhx-win-rule">{rule}</p> : null}
+      />
+      {/* A saved score is said on the points line; this is for one that was not. */}
+      {saveResult && !saveResult.ok && <SaveBanner saveResult={saveResult} />}
+      {newBadges?.length > 0 && <BadgeToast badges={newBadges} />}
       {streakResult?.isDaily && <StreakBanner result={streakResult} />}
       {personalBest?.isBest && <PersonalBestBanner personalBest={personalBest} />}
       {levelChange?.leveledUp && <LevelUpBanner change={levelChange} />}
-      {newBadges?.length > 0 && <BadgeToast badges={newBadges} />}
+      {levelChange?.after && <XpProgressBar progress={levelChange.after} gained={score} />}
+      <SmartFeedback
+        game={game}
+        result={{ score, accuracy, correct, wrong, bestStreak }}
+        saveResult={saveResult}
+      />
     </div>
   )
 }

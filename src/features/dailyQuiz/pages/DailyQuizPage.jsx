@@ -29,7 +29,7 @@
  *    result to show — and the Android back button asks before it leaves.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { getTodaysQuiz, answerDailyQuizQuestion, warmDailyQuizMarker } from '../services/dailyQuizService'
 import { buildPips, buildResultSummary, canPlay, resumePoint } from '../lib/dailyQuizCore'
 import { optionLabel } from '../../../utils/mcqChoices'
@@ -51,9 +51,13 @@ import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import SoundToggle from '../../../shared/components/SoundToggle'
 import useSoundEffects from '../../../hooks/useSoundEffects'
 import { streakCue } from '../../../utils/soundEffects'
-import useBackHandler from '../../../shared/hooks/useBackHandler'
-import { useGoUp } from '../../../shared/hooks/useGoBack'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
+import useTapGuard from '../../../shared/hooks/useTapGuard'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import QuizTopBar from '../../../shared/components/QuizTopBar'
+import FinishCard from '../../../shared/components/FinishCard'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { normalizeSubject } from '../../../config/curriculum'
 import { isTopicNote } from '../../../shared/utils/notesTopics.js'
@@ -70,17 +74,18 @@ const TODAYS_QUIZ_REUSE_MS = 2 * 60 * 1000
 
 /**
  * The page around every state: the learner colours (light and Night), the
- * learner page's side space and a way back. The route sits outside the learner
- * shell on purpose, so there is no bottom menu under a question.
+ * learner page's side space and the top. `top` is the running quiz's own bar;
+ * every other state has the way back. The route sits outside the learner shell
+ * on purpose, so there is no bottom menu under a question.
  */
-function Frame({ onBack, children }) {
+function Frame({ back, top, children }) {
   return (
     <div className="lhx lhx-bare">
       <SeoHelmet title="Today’s Quiz" path="/daily" noIndex />
       <main className="lhx-page dq-page">
         <div className="dq">
-          <div className="lhx-back-row dq-back">
-            <LearnerBackButton label="Back to Home" onClick={onBack} />
+          <div className="dq-top">
+            {top || <LearnerPageTop back={back} title="Today’s Quiz" />}
           </div>
           {children}
         </div>
@@ -89,9 +94,14 @@ function Frame({ onBack, children }) {
   )
 }
 
+function firstName(profile) {
+  const name = typeof profile?.displayName === 'string' ? profile.displayName.trim() : ''
+  return name ? name.split(/\s+/)[0] : ''
+}
+
 export default function DailyQuizPage() {
-  const { currentUser } = useAuth()
-  const navigate = useNavigate()
+  const { currentUser, userProfile } = useAuth()
+  const offBoard = userProfile?.learnerSettings?.privacy?.profileVisibility === 'private'
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -152,15 +162,30 @@ export default function DailyQuizPage() {
   useEffect(() => { capture('daily_quiz_opened') }, [])
 
   const questions = useMemo(() => payload?.questions || [], [payload])
-  const summary = useMemo(() => buildResultSummary(result), [result])
+  const summary = useMemo(() => buildResultSummary(result, { offBoard }), [result, offBoard])
   const resume = useMemo(() => resumePoint(payload), [payload])
 
-  // Android back in the middle of the five asks first. Nothing is lost by
-  // leaving a ranked quiz — the answers given are already on the server —
-  // so the question is only whether the learner meant to go.
+  // The phone's Back in the middle of the five asks first, as the cross does.
+  // Nothing is lost by leaving a ranked quiz — the answers given are already on
+  // the server — so the question is only whether the learner meant to go.
   const [showLeave, setShowLeave] = useState(false)
-  const goHome = useGoUp('/dashboard')
-  useBackHandler(started && !result, () => { setShowLeave(true) })
+  const back = useBackTo('/dashboard')
+  useBackHandler(started && !result && !showLeave, () => { setShowLeave(true) }, { web: true })
+  useBackClosesPopup(showLeave)
+
+  // A double tap on "Start" must not answer question 1, nor one on an answer
+  // skip its verdict. Counted from each new thing under the finger.
+  const ready = useTapGuard(result ? 'result' : started ? `${questions[index]?.id}:${Boolean(feedback)}` : 'intro')
+
+  // The verdict and Next come in under the answers: show them, whatever the
+  // height of the phone, and let a keyboard carry straight on.
+  const nextRef = useRef(null)
+  useEffect(() => {
+    if (!feedback) return
+    nextRef.current?.focus?.({ preventScroll: true })
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    nextRef.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
+  }, [feedback])
 
   const begin = () => {
     startedAt.current = Date.now()
@@ -192,7 +217,7 @@ export default function DailyQuizPage() {
   const choose = async (question, optionIndex) => {
     // One answer per question, and it is final — the same contract the
     // server enforces. Re-answering would let a learner walk the options.
-    if (feedback || busy) return
+    if (!ready() || feedback || busy) return
     // Start the audio inside this tap: the verdict arrives after an await,
     // which on iPhone is too late to start it.
     primeSounds()
@@ -276,36 +301,35 @@ export default function DailyQuizPage() {
   }
 
   const advance = () => {
+    if (!ready()) return
     playCue('ding')
     setFeedback(null)
     if (index < questions.length - 1) setIndex((i) => i + 1)
+    window.scrollTo?.({ top: 0 })
   }
 
   if (loading) {
-    return <Frame onBack={goHome}><div className="dq-card" role="status">Loading today’s quiz…</div></Frame>
+    return <Frame back={back}><LearnerLoading label="Loading today’s quiz…" onRetry={load} /></Frame>
   }
 
   if (result && summary) {
-    return <ResultView summary={summary} result={result} questions={questions} goHome={goHome} navigate={navigate} />
+    return <ResultView summary={summary} result={result} questions={questions} name={firstName(userProfile)} back={back} ready={ready} />
   }
 
   // An honest failure, with a way out. Never "no quiz today".
   if (error && !started) {
     return (
-      <Frame onBack={goHome}>
-        <div className="dq-card">
-          <h1 className="dq-kicker">Today’s Quiz</h1>
-          <p style={{ margin: '0 0 4px', fontWeight: 800 }}>We couldn’t load it just now.</p>
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--lhx-muted)' }}>
-            Check your connection and try again.
-          </p>
-          <button type="button" className="dq-btn dq-btn-indigo" onClick={load}>Try again</button>
+      <Frame back={back}>
+        <div className="dq-card dq-say">
+          <h2>We couldn’t load it just now.</h2>
+          <p>Check your connection and try again.</p>
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={load}>Try again</button>
         </div>
       </Frame>
     )
   }
 
-  if (!started) return <IntroView payload={payload} resume={resume} newDay={newDay} onStart={begin} goHome={goHome} navigate={navigate} />
+  if (!started) return <IntroView payload={payload} resume={resume} newDay={newDay} onStart={begin} back={back} />
 
   const q = questions[index]
   const picked = chosen[q.id]
@@ -313,19 +337,27 @@ export default function DailyQuizPage() {
   const isLast = index === questions.length - 1
 
   return (
-    <Frame onBack={() => setShowLeave(true)}>
-      <h1 className="sr-only">Today’s Quiz</h1>
-      <div className="dq-pips" aria-hidden="true">
-        {buildPips(questions.length, marks, index).map((state, i) => (
-          <span key={i} className={`dq-pip is-${state}`} />
-        ))}
-      </div>
-
+    <Frame
+      top={(
+        <QuizTopBar
+          current={index + 1}
+          total={questions.length}
+          onLeave={() => setShowLeave(true)}
+          track={(
+            <div className="dq-pips" aria-hidden="true">
+              {buildPips(questions.length, marks, index).map((state, i) => (
+                <span key={i} className={`dq-pip is-${state}`} />
+              ))}
+            </div>
+          )}
+        >
+          <SoundToggle className="dq-sound" />
+        </QuizTopBar>
+      )}
+    >
       <div className="dq-card">
         <div className="dq-qhead">
           <span className="dq-subject">{q.subject}</span>
-          <span className="dq-qnum">Question {index + 1} of {questions.length}</span>
-          <SoundToggle className="dq-sound" />
           {/* A past-paper question's id is `pp~{quizId}~{questionId}`; any
               other id is a question-bank question. */}
           <ReportMistakeButton
@@ -396,7 +428,7 @@ export default function DailyQuizPage() {
           </div>
         )}
         {feedback?.practice && (
-          <div className="dq-fb is-correct" role="status">
+          <div className="dq-fb is-note" role="status">
             <div className="dq-fb-title">Answer saved</div>
             Practice questions aren’t marked — they don’t count towards the board.
           </div>
@@ -404,15 +436,17 @@ export default function DailyQuizPage() {
       </div>
 
       {feedback && !isLast && (
-        <button type="button" className="dq-btn dq-btn-primary" onClick={advance}>
+        <button ref={nextRef} type="button" className="lhx-btn lhx-btn-primary lhx-btn-block dq-next" onClick={advance}>
           Next question
         </button>
       )}
       {feedback && isLast && !result && (
         <button
+          ref={nextRef}
           type="button"
-          className="dq-btn dq-btn-primary"
+          className="lhx-btn lhx-btn-primary lhx-btn-block dq-next"
           onClick={() => {
+            if (!ready()) return
             recordLearning({ kind: 'daily_quiz' })
             // A ranked quiz was marked on the server: its result is read back,
             // never made up here as a practice one.
@@ -425,18 +459,21 @@ export default function DailyQuizPage() {
           See your result
         </button>
       )}
-      {busy && <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--lhx-muted)' }}>Marking…</p>}
+      {busy && <p className="dq-marking" role="status">Marking…</p>}
 
       <ConfirmDialog
         open={showLeave}
+        emphasis="cancel"
         variant="primary"
         title="Leave today’s quiz?"
         message={payload?.ranked
-          ? 'Your answers so far are kept. You can finish the other questions any time today.'
+          ? marks.length || answered
+            ? 'Your answers so far are kept. You can finish the other questions any time today.'
+            : 'You can come back and start it any time today.'
           : 'Practice answers are not saved, so you would start again.'}
         confirmLabel="Leave"
         cancelLabel="Keep going"
-        onConfirm={() => { setShowLeave(false); goHome() }}
+        onConfirm={() => { setShowLeave(false); back.go() }}
         onCancel={() => setShowLeave(false)}
       />
     </Frame>
@@ -460,19 +497,20 @@ function hasRichText(value) {
  * shown — a wrong answer with no right answer beside it teaches nothing.
  */
 function optionClass(feedback, picked, i) {
-  if (!feedback || feedback.practice) return picked === i ? ' is-correct' : ''
+  // Not marked (yet, or ever): the pick is shown as a pick, never as right.
+  if (!feedback || feedback.practice) return picked === i ? ' is-picked' : ''
   if (feedback.correctAnswer != null && Number(feedback.correctAnswer) === i) return ' is-correct'
   if (picked === i) return ' is-wrong'
   return ''
 }
 
 /** The intro card — the mockup's hero. */
-function IntroView({ payload, resume, newDay, onStart, goHome, navigate }) {
+function IntroView({ payload, resume, newDay, onStart, back }) {
   const total = payload?.questions?.length || 0
   const playable = canPlay(payload)
 
   return (
-    <Frame onBack={goHome}>
+    <Frame back={back}>
       {newDay && (
         <div className="dq-practice-note" role="status">
           It’s past midnight, so yesterday’s quiz has closed. Here is today’s.
@@ -485,80 +523,99 @@ function IntroView({ payload, resume, newDay, onStart, goHome, navigate }) {
         </div>
       )}
 
-      <div className="dq-hero">
-        <div className="dq-hero-kicker">{payload?.ranked ? 'Today’s Quiz' : 'Practice'}</div>
-        <h1>{total} questions. Once a day.</h1>
-        <p>
-          {payload?.ranked
-            ? `Every Grade ${payload.grade} learner gets these same ${total} today.`
-            : 'These are just for practice — take as long as you like.'}
-        </p>
-        {resume && (
-          <p>
-            You have answered {resume.answered} of {resume.total}. Carry on from
-            question {resume.index + 1}.
-          </p>
-        )}
-      </div>
-
       {playable ? (
-        <button type="button" className="dq-btn dq-btn-primary" onClick={onStart}>
-          {resume
-            ? 'Continue today’s quiz'
-            : payload?.ranked ? 'Start today’s quiz' : `Practise ${total} anyway`}
-        </button>
+        <>
+          <div className="dq-hero">
+            <h2>{payload?.ranked ? `${total} questions. Once a day.` : `${total} questions to practise`}</h2>
+            <p>
+              {payload?.ranked
+                ? `Every Grade ${payload.grade} learner gets these same ${total} today.`
+                : 'These are just for practice — take as long as you like.'}
+            </p>
+            {resume && (
+              <p>
+                You have answered {resume.answered} of {resume.total}. Carry on from
+                question {resume.index + 1}.
+              </p>
+            )}
+          </div>
+          <div className="lhx-btn-stack">
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onStart}>
+              {resume
+                ? 'Continue today’s quiz'
+                : payload?.ranked ? 'Start today’s quiz' : `Practise ${total} anyway`}
+            </button>
+            {payload?.ranked && (
+              <Link to="/daily/leaderboard" className="lhx-btn lhx-btn-second lhx-btn-block">This week’s leaderboard</Link>
+            )}
+          </div>
+        </>
       ) : (
         // The bank has nothing at all for this grade. Say so plainly and
         // still offer somewhere real to go — never a card with no action.
-        <div className="dq-card">
-          <p style={{ margin: '0 0 4px', fontWeight: 800 }}>Nothing to practise yet</p>
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--lhx-muted)' }}>
-            We’re still writing questions for your grade. Try a quiz from the library in the
-            meantime.
-          </p>
-          <button type="button" className="dq-btn dq-btn-indigo" onClick={() => navigate('/quizzes')}>
-            Browse quizzes
-          </button>
+        <div className="dq-card dq-say">
+          <h2>Nothing to practise yet</h2>
+          <p>We’re still writing questions for your grade. Try a quiz from the library in the meantime.</p>
+          <Link to="/quizzes" className="lhx-btn lhx-btn-primary lhx-btn-block">Browse quizzes</Link>
         </div>
-      )}
-
-      {payload?.ranked && (
-        <button
-          type="button"
-          className="dq-btn dq-btn-ghost"
-          onClick={() => navigate('/daily/leaderboard')}
-        >
-          This week’s leaderboard
-        </button>
       )}
     </Frame>
   )
 }
 
+/** The practice link for a missed question, where an admin has named its topic. */
+function practiceFor(row, q) {
+  if (row.correct || row.voided || !isTopicNote({ title: q?.topic })) return null
+  return {
+    topic: bareTopic(q.topic),
+    to: practiceQuizPath({ subject: normalizeSubject(row.subject || q.subject), topic: q.topic }),
+  }
+}
+
 /** The result + review screen. Every number comes from the server. */
-function ResultView({ summary, result, questions, goHome, navigate }) {
+function ResultView({ summary, result, questions, name, back, ready }) {
   const byId = new Map(questions.map((q) => [q.id, q]))
+  const { marked } = summary
+  // The next step: the first missed topic there is something to practise on.
+  const practise = marked
+    ? (result.perQuestion || []).map((row) => practiceFor(row, byId.get(row.questionId))).find(Boolean)
+    : null
+  // The second tap of a double tap on the last answer must not leave the page.
+  const link = (label, to) => ({ label, to, onClick: (event) => { if (!ready()) event.preventDefault() } })
+  const board = marked && link('See the leaderboard', '/daily/leaderboard')
+  const another = link('Take another quiz', '/take-quiz')
+  const choices = practise
+    ? [link(`Practise ${practise.topic}`, practise.to), board]
+    : summary.onBoard ? [board, another] : [another, board]
 
   return (
-    <Frame onBack={goHome}>
-      <div className="dq-card">
-        <div className="dq-result">
-          <div className="dq-result-emoji" aria-hidden="true">{summary.emoji}</div>
-          <h1>{summary.headline}</h1>
-          <p>{summary.pointsLine}</p>
-          {summary.bonus && <div className="dq-badge">✨ All five · +10 bonus</div>}
-          {result.rankHidden && (
-            // The /child-safety promise, said warmly rather than as a refusal.
-            <p style={{ marginTop: 10, fontSize: 12.5 }}>
-              Your score is saved. You’ll appear on the leaderboard once your parent or guardian
-              says it’s OK.
-            </p>
-          )}
-        </div>
-      </div>
+    <Frame back={back}>
+      <FinishCard
+        focusTitle
+        className="dq-finish"
+        name={name}
+        percent={summary.percent}
+        seed={Number(result.correct) || 0}
+        title={marked ? undefined : 'Practice done'}
+        result={summary.headline}
+        line={summary.line}
+        facts={[summary.bonus && 'All five right: +10 bonus']}
+        next={choices[0]}
+        more={choices.slice(1)}
+      >
+        {/* Only a marked set has a result worth sending; practice has none. */}
+        {marked && (
+          <ShareWithParent
+            label="Send to my parent"
+            message={buildResultMessage({ correct: result.credited, total: result.total })}
+            className="lhx-btn lhx-btn-second lhx-btn-block dq-share"
+          />
+        )}
+        <p className="dq-tomorrow">The next quiz opens at midnight 🌙</p>
+      </FinishCard>
 
       <div className="dq-card">
-        <div className="dq-kicker">Your answers</div>
+        <h2 className="dq-kicker">Your answers</h2>
         {(result.perQuestion || []).map((row, i) => {
           const q = byId.get(row.questionId)
           // A bare index with no question left to resolve it against is not an
@@ -567,31 +624,32 @@ function ResultView({ summary, result, questions, goHome, navigate }) {
           const correctText = q && Number.isInteger(row.correctAnswer)
             ? q.options?.[row.correctAnswer]
             : row.correctAnswer
+          const own = practiceFor(row, q)
           return (
             <div key={row.questionId || i} className="dq-review-row">
               {/* Practice is never marked: a ❌ on every row would tell a
                   child they got everything wrong. Show what they chose. */}
-              <span aria-hidden="true">{!result.ranked ? '📝' : row.voided ? '➖' : row.correct ? '✅' : '❌'}</span>
+              <span aria-hidden="true">{!marked ? '📝' : row.voided ? '➖' : row.correct ? '✅' : '❌'}</span>
               <div>
                 <b>{row.subject || q?.subject}</b>
                 {row.voided ? (
                   // A voided question was removed after the fact and everyone
                   // was credited. Say that, rather than showing it as correct.
-                  <div style={{ fontSize: 12.5, color: 'var(--lhx-muted)' }}>
+                  <div className="dq-row-small">
                     This question was removed — everyone got the points.
                   </div>
                 ) : (
                   <>
-                    <div style={{ fontSize: 13 }}>
+                    <div className="dq-row-text">
                       <RichContent value={q?.text} fallback={<span />} />
                     </div>
-                    {!result.ranked && q && Number.isInteger(row.chosen) && hasRichText(q.options?.[row.chosen]) && (
-                      <div style={{ fontSize: 12.8, marginTop: 2 }}>
+                    {!marked && q && Number.isInteger(row.chosen) && hasRichText(q.options?.[row.chosen]) && (
+                      <div className="dq-row-text">
                         You chose: <RichContent value={q.options[row.chosen]} className="dq-answer" fallback={<span />} />
                       </div>
                     )}
-                    {result.ranked && !row.correct && hasRichText(correctText) && (
-                      <div style={{ fontSize: 12.8, marginTop: 2 }}>
+                    {marked && !row.correct && hasRichText(correctText) && (
+                      <div className="dq-row-text">
                         {/* The bold sits on RichContent's own element rather than
                             wrapping it: a rendered rich value is a <div>, and a
                             block inside <b> is invalid nesting that breaks the
@@ -600,14 +658,14 @@ function ResultView({ summary, result, questions, goHome, navigate }) {
                       </div>
                     )}
                     {hasRichText(row.explanation) && (
-                      <div style={{ fontSize: 12.5, color: 'var(--lhx-muted)', marginTop: 2 }}>
+                      <div className="dq-row-small">
                         <RichContent value={row.explanation} fallback={<span />} />
                       </div>
                     )}
                     {/* The topic is an admin's tag, so many questions have none. */}
-                    {result.ranked && !row.correct && isTopicNote({ title: q?.topic }) && (
-                      <Link className="dq-practise" to={practiceQuizPath({ subject: normalizeSubject(row.subject || q.subject), topic: q.topic })}>
-                        Practise {bareTopic(q.topic)}
+                    {marked && own && own.to !== practise?.to && (
+                      <Link className="lhx-btn lhx-btn-second lhx-btn-sm dq-practise" to={own.to}>
+                        Practise {own.topic}
                       </Link>
                     )}
                   </>
@@ -617,31 +675,6 @@ function ResultView({ summary, result, questions, goHome, navigate }) {
           )
         })}
       </div>
-
-      {/* Only a scored set has a result worth sending; practice has none. */}
-      {summary.ranked && (
-        <ShareWithParent
-          message={buildResultMessage({ correct: result.credited, total: result.total })}
-          className="dq-btn"
-          style={{ background: '#15803d', color: '#fff', textDecoration: 'none' }}
-        />
-      )}
-
-      {summary.ranked && (
-        <button
-          type="button"
-          className="dq-btn dq-btn-indigo"
-          onClick={() => navigate('/daily/leaderboard')}
-        >
-          See the leaderboard
-        </button>
-      )}
-      <button type="button" className="dq-btn dq-btn-ghost" onClick={goHome}>
-        Back to Home
-      </button>
-      <p style={{ textAlign: 'center', margin: '14px 0 0', fontSize: 13, color: 'var(--lhx-muted)', fontWeight: 800 }}>
-        Next quiz unlocks at midnight 🌙
-      </p>
     </Frame>
   )
 }

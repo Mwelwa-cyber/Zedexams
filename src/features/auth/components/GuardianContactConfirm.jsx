@@ -1,4 +1,5 @@
 import Button from '../../../shared/components/Button'
+import { AUTH_TEXT_LINK } from './AuthShell'
 
 /**
  * Check this is right — the screen between typing a contact and sending to it.
@@ -88,7 +89,7 @@ export default function GuardianContactConfirm({
         type="button"
         onClick={onChange}
         disabled={busy}
-        className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#C5613F] font-bold py-2.5 text-[13.5px] disabled:opacity-60"
+        className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#C5613F] font-bold min-h-[48px] py-2.5 text-[14px] disabled:opacity-60"
       >
         ← Change the {isWhatsApp ? 'number' : 'address'}
       </button>
@@ -100,7 +101,7 @@ export default function GuardianContactConfirm({
           type="button"
           onClick={onLater}
           disabled={busy}
-          className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#1A1F2E] font-bold py-2.5 text-[13.5px] disabled:opacity-60"
+          className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#1A1F2E] font-bold min-h-[48px] py-2.5 text-[14px] disabled:opacity-60"
         >
           Carry on, I&apos;ll send it later
         </button>
@@ -113,7 +114,7 @@ export default function GuardianContactConfirm({
         <button
           type="button"
           onClick={onNoContact}
-          className="text-[#C5613F] font-bold underline bg-transparent shadow-none p-0"
+          className={`${AUTH_TEXT_LINK} text-[#C5613F]`}
         >
           Tell us and we&apos;ll help
         </button>

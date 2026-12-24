@@ -73,10 +73,10 @@ beforeEach(() => {
 })
 
 describe('PlayGame — learner look', () => {
-  it('shows the loading card on the learner page, not the old games header', () => {
+  it('shows the loading card on the learner page, not the old games header', async () => {
     mocks.getGame.mockReturnValue(new Promise(() => {}))
     const { container } = renderPage()
-    expect(screen.getByText('Setting up your game…')).toBeInTheDocument()
+    expect(await screen.findByText('Getting your game ready…')).toBeInTheDocument()
     expect(container.querySelector('.lhx')).not.toBeNull()
     expect(screen.queryByText('ZedExams Games')).not.toBeInTheDocument()
   })
@@ -86,11 +86,12 @@ describe('PlayGame — learner look', () => {
     expect(await screen.findByText('This game is part of Premium')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Ratio & Percentage'])
     expect(screen.getByRole('button', { name: 'Upgrade to play' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Back to games' })).toBeInTheDocument()
+    // One way back, at the top: the lock card used to repeat it.
+    expect(screen.getAllByRole('button', { name: /Back to/ }).map((b) => b.textContent)).toEqual(['Back to Games'])
     expect(screen.queryByText('ZedExams Games')).not.toBeInTheDocument()
     expect(screen.queryByText('Play • Learn • Level up')).not.toBeInTheDocument()
     // The old breadcrumb's "Games" link to /games appeared twice; now only
-    // the back control and the lock's button lead there.
+    // the back control leads there.
     expect(container.querySelector('.lhx .lhx-gp-note')).not.toBeNull()
     expect(container.querySelector('.border-slate-900')).toBeNull()
   })

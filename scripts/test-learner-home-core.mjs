@@ -669,6 +669,23 @@ test('countThisWeek counts only rows dated within the last 7 days', () => {
     assert.ok(!plan.items.some((i) => i.to === '/notes/n-Ratio'))
   })
 
+  test('what Today’s plan already offers is left out, and the next thing takes its place', () => {
+    const inPlan = { noteId: 'n-Ratio', topics: [{ topic: 'tenses', subject: 'English' }] }
+    const plan = buildHolidayRevision({ calendar: holiday, term: 3, subjects, weakTopics: weak, inPlan })
+    assert.deepEqual(plan.items.map((i) => `${i.kind}:${i.title}`), ['read:Sets', 'read:Forces'])
+    // The same topic name in another subject is a different topic.
+    const other = buildHolidayRevision({ calendar: holiday, term: 3, subjects, weakTopics: weak, inPlan: { topics: [{ topic: 'Tenses', subject: 'Mathematics' }] } })
+    assert.equal(other.items[0].title, 'Tenses')
+  })
+
+  test('when the plan holds the only thing left, the list keeps it rather than going empty', () => {
+    const plan = buildHolidayRevision({
+      calendar: holiday, term: 3, subjects: [], weakTopics: weak, inPlan: { topics: [{ topic: 'Tenses', subject: 'english' }] },
+    })
+    assert.deepEqual(plan.items.map((i) => i.title), ['Tenses'])
+    assert.equal(plan.allDone, false)
+  })
+
   test('one subject only: the list still fills to three, in order', () => {
     const plan = buildHolidayRevision({ calendar: holiday, term: 3, subjects: [subjects[0]], weakTopics: [] })
     assert.deepEqual(plan.items.map((i) => `${i.kind}:${i.title}`), ['finish:Ratio', 'read:Sets'])

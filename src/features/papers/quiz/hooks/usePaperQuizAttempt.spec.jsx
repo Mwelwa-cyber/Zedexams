@@ -300,3 +300,46 @@ describe('leaving an exam with "don\'t count this" while offline', () => {
     expect(svc.abandonAttempt).not.toHaveBeenCalled()
   })
 })
+
+describe('leaving an exam for now', () => {
+  it('sends the last tap, ends nothing, and hands back what the cover shows', async () => {
+    const { result } = await startHook('exam', served())
+    act(() => { result.current.choose({ question: QUESTIONS[0], index: 0 }) })
+    let run
+    act(() => { run = result.current.leaveForNow() })
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q1: 0 }, flags: undefined })
+    expect(svc.abandonAttempt).not.toHaveBeenCalled()
+    expect(run).toMatchObject({ id: 'a1', answered: 1 })
+    expect(run.expiresAtMs).toBeGreaterThan(Date.now())
+  })
+})
+
+describe('practice again from question 1', () => {
+  const options = { strictForward: false, questions: QUESTIONS, freeSet: null, unlocked: true }
+
+  it('empties the account copy and closes its open run before starting afresh', async () => {
+    const { result } = await startHook('practice', served({ mode: 'practice', answers: { q1: 0 } }))
+    svc.startAttempt
+      .mockResolvedValueOnce(served({ mode: 'practice', answers: { q1: 0 }, resumed: true }))
+      .mockResolvedValueOnce(served({ mode: 'practice', attemptId: 'a2' }))
+    let out
+    await act(async () => { out = await result.current.startAgain(options) })
+    expect(svc.savePracticeProgress).toHaveBeenCalledWith({ paperId: 'p1', lastQuestionN: 0, answered: {}, replace: true, finished: false })
+    expect(svc.abandonAttempt).toHaveBeenCalledWith({ attemptId: 'a1' })
+    expect(out.ok).toBe(true)
+    expect(result.current.answers).toEqual({})
+    expect(result.current.currentIndex).toBe(0)
+  })
+
+  it('changes nothing on the device when the server cannot be reached', async () => {
+    const { result } = await startHook('practice', served({ mode: 'practice', answers: { q1: 0 } }))
+    const before = result.current.practicePlace({ questions: QUESTIONS, freeSet: null, unlocked: true })
+    expect(before).toEqual({ question: 2, answered: 1 })
+    svc.savePracticeProgress.mockResolvedValueOnce({ ok: false, reason: 'offline' })
+    let out
+    await act(async () => { out = await result.current.startAgain(options) })
+    expect(out.ok).toBe(false)
+    expect(result.current.startError).toMatch(/You can still carry on/)
+    expect(result.current.practicePlace({ questions: QUESTIONS, freeSet: null, unlocked: true })).toEqual(before)
+  })
+})

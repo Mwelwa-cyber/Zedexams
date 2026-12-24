@@ -11,6 +11,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import useFocusTrap from '../../../hooks/useFocusTrap'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import AdultUnlockSheet from './AdultUnlockSheet'
 
 /**
@@ -25,6 +26,7 @@ export default function ContextualUnlockSheet({ gate, route, context = {}, onClo
   const panelRef = useRef(null)
   const [checkingOut, setCheckingOut] = useState(false)
   useFocusTrap(panelRef, { active: !checkingOut, onEscape: onClose })
+  useBackClosesPopup(Boolean(gate))
 
   useEffect(() => {
     const prev = document.body.style.overflow

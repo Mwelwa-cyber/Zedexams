@@ -21,7 +21,7 @@
  * now?" first, because the run ends for good.
  *
  * Layout:
- *   - Top bar: paper title + the clock (hideable) + Finish button
+ *   - Top bar: Leave + the clock (hideable) + Finish, the paper's title under
  *   - Body: PDF.js viewer (re-uses #319) so the paper stays
  *     scrollable + zoomable
  *   - On submit / time-up: brief reflection prompt + "Save" → toast
@@ -36,7 +36,9 @@
  */
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import '../../../shared/styles/learnerTheme.css'
 import '../papersTheme.css'
+import '../zStudyPaperPage.css'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import {
@@ -50,12 +52,13 @@ import { getPaperFileUrl } from '../lib/paperOfflineStore'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { resolveExamSpec } from '../../../utils/paperExamSpec'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Logo from '../../../shared/components/Logo'
-import Skeleton from '../../../shared/components/Skeleton'
+import FinishCard from '../../../shared/components/FinishCard'
+import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import PaperOutline from '../components/viewer/PaperOutline'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
-import { useGoBack } from '../../../shared/hooks/useGoBack'
+import { useBackTo, useGoBack } from '../../../shared/hooks/useGoBack'
 
 // Timed practice reads the paper the same way the viewer does: one
 // continuous vertical stack, whatever the file format.
@@ -111,7 +114,8 @@ export default function PastPaperPractice() {
   // The paper's own file could not be reached: shown with a Try again.
   const [filesError, setFilesError] = useState(false)
   const [filesAttempt, setFilesAttempt] = useState(0)
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [loadTry, setLoadTry] = useState(0)
 
   const [attemptId, setAttemptId] = useState(null)
   const [startedAtMs, setStartedAtMs] = useState(null)
@@ -143,22 +147,23 @@ export default function PastPaperPractice() {
   useEffect(() => {
     if (!paperId) return
     let cancelled = false
+    setLoadError('')
     ;(async () => {
       try {
         const row = await getPaper(paperId)
         if (cancelled) return
         if (!row || row.status !== 'published') {
-          setLoadError(true)
+          setLoadError('gone')
           return
         }
         setPaper(row)
       } catch (err) {
         console.warn('[PastPaperPractice] load failed', err)
-        if (!cancelled) setLoadError(true)
+        if (!cancelled) setLoadError('failed')
       }
     })()
     return () => { cancelled = true }
-  }, [paperId])
+  }, [paperId, loadTry])
 
   const previewSource = useMemo(() => pickPreviewSource(paper), [paper])
 
@@ -252,13 +257,14 @@ export default function PastPaperPractice() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [startedAtMs, done])
 
-  // ── Android back while the clock runs asks first ───────────────
-  // The run has no exit button, so back is the only way out, and leaving
-  // ends it: the unmount below files the attempt as abandoned. The web's
-  // equivalent is the beforeunload guard above.
+  // ── Back while the clock runs asks first ───────────────────────
+  // Leaving ends the run: the unmount below files the attempt as abandoned.
+  // The Leave button, the phone's Back and the browser's Back all ask the same
+  // question; closing the tab is the beforeunload guard above.
   const [showLeave, setShowLeave] = useState(false)
   const leaveRun = useGoBack(paperId ? `/papers/${paperId}` : '/papers')
-  useBackHandler(Boolean(startedAtMs) && !done && !submitting, () => { setShowLeave(true) })
+  useBackHandler(Boolean(startedAtMs) && !done && !submitting, () => { setShowLeave(true) }, { web: true })
+  const back = useBackTo(paperId ? `/papers/${paperId}` : '/papers')
 
   // ── Best-effort abandon on unmount before submit ───────────────
   useEffect(() => () => {
@@ -333,146 +339,141 @@ export default function PastPaperPractice() {
     return <Navigate to={`/login?next=/papers/${paperId}/practice`} replace />
   }
 
-  if (loadError) {
-    return (
-      <div className="papers-proto min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
-        <div className="text-5xl mb-3">📄</div>
-        <h1 className="theme-text font-black text-xl">Paper not available</h1>
-        <p className="theme-text-muted text-sm mt-2 max-w-sm">
-          This paper may have been moved or unpublished.
-        </p>
-        <Link
-          to="/papers"
-          className="mt-6 theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-sm font-black"
-        >
-          ← Back to archive
-        </Link>
-      </div>
-    )
-  }
+  const topRow = (
+    <div className="flex items-center justify-between gap-3">
+      <LearnerBackButton label={back.label} onClick={back.go} />
+      <HomeButton to="/" />
+    </div>
+  )
 
-  if (!paper) {
+  if (loadError || !paper) {
     return (
-      <div className="papers-proto min-h-screen theme-bg p-6 max-w-3xl mx-auto space-y-4">
-        <Skeleton className="h-10 w-2/3 rounded-md" />
-        <Skeleton className="h-12 rounded-md" />
-        <Skeleton className="h-96 rounded-radius-md" />
-      </div>
-    )
-  }
-
-  // Done state: success card with link back to mark scheme + papers list.
-  if (done) {
-    return (
-      <div className="papers-proto min-h-screen theme-bg flex flex-col items-center px-4 py-12">
-        <SeoHelmet title="Practice complete" path={`/papers/${paperId}/practice`} noIndex />
-        <div className="w-full max-w-md theme-card border theme-border rounded-radius-md p-6 text-center">
-          <div className="text-5xl mb-2">🎯</div>
-          <h1 className="theme-text font-display font-black text-2xl">Time recorded</h1>
-          <p className="theme-text-muted text-sm mt-1">
-            {paper.title}
-          </p>
-          <p className="theme-text font-black text-3xl tabular-nums mt-4">
-            {fmtClock(elapsedSeconds)}
-          </p>
-          <p className="theme-text-muted text-xs">
-            {examSpec.exact ? '' : 'about '}{durationMinutes} min target · {Math.round((elapsedSeconds / 60) * 10) / 10} min taken
-          </p>
-          {paperQuizIsAttached(paper) && (
-            <p className="theme-text text-sm font-bold mt-4">
-              Want your answers marked? Take the quiz for this paper.
-            </p>
+      <div className="papers-proto zs-paper min-h-screen theme-bg">
+        <div className="max-w-3xl mx-auto px-4 py-3">
+          {topRow}
+          {!loadError ? (
+            <LearnerLoading className="pt-5" label="Opening the paper…" onRetry={() => setLoadTry((n) => n + 1)} />
+          ) : (
+            <div className="zs-paper-gone">
+              <h1>{loadError === 'gone' ? 'Paper not available' : "Couldn't load this paper"}</h1>
+              <p>
+                {loadError === 'gone'
+                  ? 'This paper may have been moved or unpublished.'
+                  : 'Check your connection and try again.'}
+              </p>
+              <div className="lhx-btn-stack">
+                {loadError === 'failed' && (
+                  <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => setLoadTry((n) => n + 1)}>
+                    Try again
+                  </button>
+                )}
+                <Link to="/papers" replace className={`lhx-btn ${loadError === 'gone' ? 'lhx-btn-primary' : 'lhx-btn-second'} lhx-btn-block`}>
+                  See all past papers
+                </Link>
+              </div>
+            </div>
           )}
-          <div className="mt-6 flex flex-col gap-2">
-            {paperQuizIsAttached(paper) && (
-              <Link
-                to={`/papers/${paperId}/quiz`}
-                className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center text-sm font-black hover:opacity-90"
-              >
-                Take the quiz
-              </Link>
-            )}
-            {paper.markSchemePath && (
-              <button
-                type="button"
-                onClick={async () => {
-                  const url = await resolvePaperUrl(paper.markSchemePath)
-                  if (url) window.open(url, '_blank', 'noopener,noreferrer')
-                }}
-                className="theme-card border theme-border theme-text rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:theme-bg-subtle"
-              >
-                Open mark scheme
-              </button>
-            )}
-            <Link
-              to={`/papers/${paperId}`}
-              className="theme-card border theme-border rounded-full px-5 py-2.5 text-sm font-black hover:theme-bg-subtle"
-            >
-              Back to this paper
-            </Link>
-            <Link
-              to="/papers"
-              className="text-xs font-bold theme-text-muted hover:theme-text mt-1"
-            >
-              Browse more papers
-            </Link>
-          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Done: the time, then the way to have the answers marked.
+  if (done) {
+    const quiz = paperQuizIsAttached(paper) ? { label: 'Take the quiz', to: `/papers/${paperId}/quiz`, replace: true } : null
+    const toPaper = { label: 'Read this paper', onClick: leaveRun }
+    const answers = paper.markSchemePath
+      ? {
+        label: 'See the answers',
+        onClick: async () => {
+          const url = await resolvePaperUrl(paper.markSchemePath)
+          if (url) window.open(url, '_blank', 'noopener,noreferrer')
+        },
+      }
+      : null
+    const choices = [quiz, answers, toPaper].filter(Boolean)
+    return (
+      <div className="papers-proto zs-paper min-h-screen theme-bg">
+        <SeoHelmet title="Practice complete" path={`/papers/${paperId}/practice`} noIndex />
+        <div className="max-w-xl mx-auto px-4 py-3">
+          {topRow}
+          <FinishCard
+            className="mt-5"
+            headingLevel={1}
+            focusTitle
+            title="Time recorded"
+            result={fmtClock(elapsedSeconds)}
+            line={`You finished ${paper.title}.`}
+            facts={[`The paper gives ${examSpec.exact ? '' : 'about '}${durationMinutes} min`]}
+            next={choices[0]}
+            more={choices.slice(1)}
+            home={{ label: 'See all past papers', to: '/papers', replace: true }}
+          >
+            {quiz && <p className="zs-paper-card-p mt-3">The quiz marks your answers for this paper.</p>}
+          </FinishCard>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="papers-proto min-h-screen theme-bg flex flex-col">
+    <div className="papers-proto zs-paper min-h-screen theme-bg flex flex-col">
       <SeoHelmet title={`${paper.title} — practice`} path={`/papers/${paperId}/practice`} noIndex />
 
       {/* Top bar — fixed so the timer + Finish are always visible while
           the learner scrolls through the paper. */}
       <header
         ref={headerRef}
-        className="fixed top-0 inset-x-0 z-30 theme-card border-b theme-border px-4 py-2 flex items-center gap-3 shadow-elev-sm"
+        className="fixed top-0 inset-x-0 z-30 theme-card border-b theme-border px-3 py-1.5 shadow-elev-sm"
       >
-        <Logo className="h-5 w-auto flex-shrink-0" />
-        <div className="flex-1 min-w-0">
-          <p className="theme-text font-black text-sm truncate">{paper.title}</p>
-          <p className="theme-text-muted text-[11px]">
-            Grade {paper.grade} · {paper.year} · {examSpec.exact ? '' : 'about '}{durationMinutes} min target
-          </p>
-        </div>
-        {/* Calm, and hideable. The low-time state is amber rather than a
-            pulsing red: a learner who panics in the last five minutes loses
-            the marks the clock was meant to protect. */}
-        {!startedAtMs ? null : showClock ? (
-          <button
-            type="button"
-            onClick={() => setShowClock(false)}
-            aria-live="polite"
-            aria-label={`${fmtClock(remainingSeconds)} left — hide the clock`}
-            title="Hide the clock"
-            className={`tabular-nums font-black text-2xl px-3 py-1 rounded-xl flex-shrink-0 ${
-              lowTime ? 'bg-amber-100 text-amber-900' : 'theme-bg-subtle theme-text'
-            }`}
-          >
-            {fmtClock(remainingSeconds)}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setShowClock(true)}
-            aria-label="Show the clock"
-            className="theme-bg-subtle theme-text-muted rounded-xl px-3 py-1.5 text-xs font-black flex-shrink-0"
-          >
-            Show clock
-          </button>
+        {!startedAtMs ? topRow : (
+          <>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLeave(true)}
+                disabled={submitting}
+                className="lhx-btn lhx-btn-second lhx-btn-sm mr-auto"
+              >
+                Leave
+              </button>
+              {/* Calm, and hideable. The low-time state is amber rather than a
+                  pulsing red: a learner who panics in the last five minutes
+                  loses the marks the clock was meant to protect. */}
+              {showClock ? (
+                <button
+                  type="button"
+                  onClick={() => setShowClock(false)}
+                  aria-label={`${fmtClock(remainingSeconds)} left — hide the clock`}
+                  title="Hide the clock"
+                  className={`min-h-[44px] tabular-nums font-black text-2xl px-3 rounded-xl flex-shrink-0 ${
+                    lowTime ? 'bg-amber-100 text-amber-900' : 'theme-bg-subtle theme-text'
+                  }`}
+                >
+                  {fmtClock(remainingSeconds)}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowClock(true)}
+                  className="min-h-[44px] theme-bg-subtle theme-text rounded-xl px-3 text-[13px] font-black flex-shrink-0"
+                >
+                  Show clock
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setAskFinish(true)}
+                disabled={submitting || !attemptId}
+                aria-busy={submitting || undefined}
+                className="lhx-btn lhx-btn-primary lhx-btn-sm"
+              >
+                {submitting ? 'Saving…' : 'Finish'}
+              </button>
+            </div>
+            <p className="theme-text font-black text-[13px] truncate pt-1">{paper.title}</p>
+          </>
         )}
-        {startedAtMs && <button
-          type="button"
-          onClick={() => setAskFinish(true)}
-          disabled={submitting || !attemptId}
-          className="theme-accent-fill theme-on-accent rounded-full px-3 py-1.5 text-xs font-black hover:opacity-90 disabled:opacity-50 flex-shrink-0"
-        >
-          {submitting ? 'Saving…' : 'Finish'}
-        </button>}
       </header>
 
       {/* Spacer reserving the fixed header's height so the content below
@@ -489,6 +490,7 @@ export default function PastPaperPractice() {
         <section className="w-full max-w-md mx-auto px-4 py-10">
           <div className="theme-card border theme-border rounded-radius-md p-6 text-center">
             <h1 className="theme-text font-black text-xl">Do this paper with a timer</h1>
+            <p className="theme-text-muted text-sm font-bold mt-1">{paper.title}</p>
             <p className="theme-text text-sm font-bold mt-3">
               {`You have ${examSpec.exact ? '' : 'about '}${durationMinutes} minutes. The clock starts when you tap Start.`}
             </p>
@@ -499,13 +501,14 @@ export default function PastPaperPractice() {
               type="button"
               onClick={startRun}
               disabled={starting}
-              className="mt-5 w-full min-h-[48px] theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-base font-black hover:opacity-90 disabled:opacity-60"
+              aria-busy={starting || undefined}
+              className="lhx-btn lhx-btn-primary lhx-btn-block mt-5"
             >
               {starting ? 'Starting…' : 'Start'}
             </button>
-            <Link to={`/papers/${paperId}`} className="mt-3 min-h-[44px] inline-flex items-center justify-center text-sm font-black theme-accent-text">
+            <button type="button" onClick={leaveRun} className="lhx-btn lhx-btn-quiet lhx-btn-block mt-2">
               Read it without the timer
-            </Link>
+            </button>
           </div>
         </section>
       ) : (<>
@@ -513,14 +516,14 @@ export default function PastPaperPractice() {
           so the learner can jot down "the trapezium question hurt"
           without leaving the runner. */}
       {startedAtMs && <div className="px-4 pt-3">
-        <label className="block text-[11px] font-black theme-text-muted uppercase tracking-widest mb-1.5">
+        <label className="block text-[13px] font-black theme-text-muted mb-1.5">
           Anything to remember? <span className="font-normal opacity-70 normal-case">(optional)</span>
         </label>
         <input
           type="text"
           value={reflection}
           onChange={(e) => setReflection(e.target.value)}
-          placeholder='e.g. "Section B was hard — review fractions before next attempt"'
+          placeholder="For example: Section B was hard"
           maxLength={1000}
           className="w-full rounded-xl border-2 theme-border theme-input px-3 py-2 text-sm"
         />
@@ -564,6 +567,7 @@ export default function PastPaperPractice() {
       <ConfirmDialog
         open={showLeave}
         variant="primary"
+        emphasis="cancel"
         title="Leave this practice run?"
         message="The timer stops and this run is recorded as left early. You can start a new one any time."
         confirmLabel="Leave"
@@ -594,7 +598,7 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle, error,
         <button
           type="button"
           onClick={onRetry}
-          className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
+          className="lhx-btn lhx-btn-primary"
         >
           Try again
         </button>

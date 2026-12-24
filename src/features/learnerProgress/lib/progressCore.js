@@ -269,3 +269,21 @@ export function weeklyScoreAverages(scores, kind, now = Date.now(), weeks = 6) {
     start, label, count: n, avg: n > 0 ? Math.round(sum / n) : null,
   }))
 }
+
+/**
+ * Has this learner finished anything at all yet? My progress shows one "Your
+ * progress starts here" card until they have, instead of four empty ones.
+ *
+ * True (keep the full page) whenever the results could not be read, or when
+ * anything at all was recorded: games, the Daily Quiz and the Focus room count
+ * too. A streak or a best streak means a day of learning was recorded.
+ */
+export function hasFinishedSomething(data) {
+  const progress = data?.progress
+  if (!progress || progress.scoresFailed === true) return true
+  const some = (list) => Array.isArray(list) && list.length > 0
+  return some(progress.finishedMarks) || some(progress.scoreMarks) || some(progress.strongTopics)
+    || some(data.weakTopics) || Number(progress.bestStreak) > 0 || Number(data.streak) > 0
+    || Number(data.studyDaysThisWeek) > 0
+    || (Array.isArray(data.subjects) && data.subjects.some((s) => Number(s?.done) > 0))
+}

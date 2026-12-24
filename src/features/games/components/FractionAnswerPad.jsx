@@ -238,7 +238,7 @@ export default function FractionAnswerPad({
 
       <button
         type="button"
-        className="lhx-fl-check"
+        className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check"
         onClick={onCheck}
         disabled={disabled || !entryReady(entry, shape)}
       >

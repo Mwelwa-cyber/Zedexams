@@ -250,9 +250,9 @@ describe('DuelLive', () => {
     await raceToEnd()
     const done = { ...MATCH, state: 'done', scores: { me: 20, them: 10 }, winner: 'me', draw: false }
     act(() => { svc.onMatchChange(done) })
-    expect(screen.getByText('You won! 🏆')).toBeInTheDocument()
+    expect(screen.getByText('You won!')).toBeInTheDocument()
     await act(async () => { reply({ done: false, score: 20 }) })
-    expect(screen.getByText('You won! 🏆')).toBeInTheDocument()
+    expect(screen.getByText('You won!')).toBeInTheDocument()
   })
 
   it('a failed hand-in keeps the answers and sends the same ones again', async () => {

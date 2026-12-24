@@ -291,7 +291,7 @@ describe('NumberTargetGame', () => {
         await act(async () => { vi.advanceTimersByTime(350) })
       }
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeEnabled()
     } finally {
@@ -368,7 +368,7 @@ describe('NumberTargetGame', () => {
 
       // Continue returns to the path with level 1 cleared and 2 unlocked…
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       // A clean run: all 8 targets hit without going over is three stars.
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeEnabled()
@@ -398,7 +398,7 @@ describe('NumberTargetGame', () => {
       expect(saveScore.mock.calls[0][0]).toMatchObject({ correct: LEVEL_TARGETS, wrong: 3 })
 
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 1 of 3 stars. Play again' })).toBeInTheDocument()
       expect(screen.getByText('⭐ 1 of 24')).toBeInTheDocument()
@@ -427,7 +427,7 @@ describe('NumberTargetGame', () => {
       await playLevel({ slips: 3 })
       expect(saveScore).toHaveBeenCalledTimes(1)
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
 
       // The cleared node is a real way back into the level.
@@ -442,7 +442,7 @@ describe('NumberTargetGame', () => {
       expect(screen.getByText(/Your best for Level 1 is 3 of 3 stars\./)).toBeInTheDocument()
 
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
@@ -487,7 +487,7 @@ describe('NumberTargetGame', () => {
 
       // The first play of the NEXT level is saved as before.
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
       startLevel('Start level 2', 2)
@@ -514,7 +514,7 @@ describe('NumberTargetGame', () => {
       expect(screen.getByLabelText('1 of 3 stars')).toBeInTheDocument()
       expect(screen.getByText(/Your best for Level 1 is 3 of 3 stars\./)).toBeInTheDocument()
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Level 2 done, 2 of 3 stars. Play again' })).toBeInTheDocument()
@@ -534,7 +534,7 @@ describe('NumberTargetGame', () => {
       await playLevel()
       await vi.waitFor(() => expect(screen.getByText('Score not saved. Check your connection and play again.')).toBeInTheDocument())
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       // Cleared — level 2 is open — but not paid.
       expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
@@ -563,7 +563,7 @@ describe('NumberTargetGame', () => {
       await act(async () => {})
       expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })
       expect(JSON.parse(window.localStorage.getItem(DEVICE_KEY)).completed).toBe(1)
 
@@ -660,6 +660,21 @@ describe('Number Path sizes', () => {
     const lift = px(rule('.lhx-start-bubble'), /calc\(-100% - (\d+)px\)/)
     const room = px(rule('.lhx-path-wrap'), /margin-top: (\d+)px/)
     expect(60 - lift - 30 - 6 + room).toBeGreaterThanOrEqual(0)
+  })
+
+  it('keeps the start sheet\u2019s Start button on screen while the rest scrolls', () => {
+    // At 320 by 640 the button sat below the sheet's edge, with nothing to say
+    // there was more. It sticks to the bottom, on the sheet's own colour.
+    const sheet = readFileSync('src/features/games/components/spelling.css', 'utf8')
+    const go = /\.lhx \.lhx-sp-go \{([^}]*)\}/.exec(sheet)?.[1] || ''
+    expect(go).toMatch(/position: sticky; bottom: -\d+px;/)
+    expect(go).toMatch(/background: var\(--lhx-card\);/)
+    // The offset is the padding under the pop-up's body.
+    const popup = readFileSync('src/shared/styles/learnerSheet.css', 'utf8')
+    expect(px(go, /bottom: -(\d+)px/)).toBe(px(popup, /\.lhx-popup-body \{[^}]*padding: 4px 20px calc\((\d+)px \+/))
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Start level 1' }).closest('.lhx-sp-go')).not.toBeNull()
   })
 
   it('gives the desktop tile board a real width, so it is not shrunk to its numbers', () => {

@@ -43,13 +43,13 @@ export default function ShareButton({ game, score, accuracy, bestStreak }) {
   }
 
   return (
-    <div className="relative inline-block">
+    <div className="relative">
       <button
         type="button"
         onClick={handleShare}
-        className="zx-sticker-btn zx-sticker-btn-secondary rounded-[14px] px-4 py-2.5 text-sm"
+        className="lhx-btn lhx-btn-second lhx-btn-block"
       >
-        <ShareIcon className="h-4 w-4" />
+        <ShareIcon className="h-5 w-5" aria-hidden="true" />
         <span>Challenge a friend</span>
       </button>
       {copied && (

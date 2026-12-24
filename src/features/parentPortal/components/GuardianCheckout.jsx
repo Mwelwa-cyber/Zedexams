@@ -251,7 +251,7 @@ export default function GuardianCheckout({
         </button>
         <button
           type="button"
-          className="lhx-btn lhx-btn-soft lhx-btn-block"
+          className="lhx-btn lhx-btn-second lhx-btn-block"
           onClick={() => { setStage('idle'); setMessage(''); setPayment(null) }}
           disabled={checking}
         >

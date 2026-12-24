@@ -8,18 +8,22 @@
 // in notifications/{uid}/feed (server-written only), the one app-wide
 // listener lives in NotificationProvider, and read-state mutations go
 // through the context's markRead; "Clear all" goes through removeAll.
+// A message that opens a page is a button with an arrow. One that opens nothing
+// is a plain card: it marks itself read once it has been on screen.
 // The overlay
 // NotificationCenter remains for the teacher/admin shells.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import '../../../shared/styles/learnerTheme.css'
+import '../learnerNotifications.css'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { relativeTime } from '../lib/notificationIcons'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Skeleton from '../../../shared/components/Skeleton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 
 // Per-category tile: emoji + the mockup's soft radial gradients.
 const CATEGORY_TILE = {
@@ -46,23 +50,40 @@ function toMillis(ts) {
   return 0
 }
 
+/** The page a message opens, or null. */
+function linkOf(n) {
+  const url = n?.action?.url
+  return typeof url === 'string' && url.startsWith('/') ? url : null
+}
+
+// Long enough to have been seen, and for the "new" mark to have been noticed.
+const SEEN_MS = 3000
+
 function NotifCard({ n, onOpen }) {
   const tile = tileFor(n.category)
-  return (
-    <button type="button" className={`lhx-notif-item ${n.read ? '' : 'is-unread'}`} onClick={() => onOpen(n)}>
+  const cls = `lhx-notif-item ${n.read ? '' : 'is-unread'}`
+  const inside = (
+    <>
       <span className={`lhx-notif-ic ${tile.cls}`} aria-hidden="true">{tile.emoji}</span>
       <span className="lhx-notif-body">
         <span className="lhx-notif-title" style={{ display: 'block' }}>{n.title}</span>
         {n.body && <span className="lhx-notif-text" style={{ display: 'block' }}>{n.body}</span>}
         <span className="lhx-notif-time" style={{ display: 'block' }}>{relativeTime(n.createdAt)}</span>
       </span>
+    </>
+  )
+  if (!linkOf(n)) return <div className={`${cls} is-plain`}>{inside}</div>
+  return (
+    <button type="button" className={cls} onClick={() => onOpen(n)}>
+      {inside}
+      <ChevronRight className="lhx-notif-go" size={20} aria-hidden="true" />
     </button>
   )
 }
 
 export default function LearnerNotificationsPage() {
   const navigate = useNavigate()
-  const goUp = useGoUp('/dashboard')
+  const back = useBackTo('/dashboard')
   const {
     notifications, loading, feedError, hasMore, loadMore, markRead, removeAll,
   } = useNotifications()
@@ -94,7 +115,7 @@ export default function LearnerNotificationsPage() {
   // — which would drop keyboard focus the moment the label changes to
   // "Tap again to clear", i.e. exactly when focus matters most.
   const clearAllButton = () => (
-    <button type="button" className="lhx-notif-mark" onClick={clearAll}>
+    <button type="button" className={`lhx-btn lhx-btn-sm ${confirming ? 'lhx-btn-danger' : 'lhx-btn-quiet'}`} onClick={clearAll}>
       {confirming ? 'Tap again to clear' : 'Clear all'}
     </button>
   )
@@ -111,26 +132,29 @@ export default function LearnerNotificationsPage() {
 
   function openNotification(n) {
     if (!n.read) markRead(n.id)
-    const url = n?.action?.url
-    if (url && typeof url === 'string' && url.startsWith('/')) navigate(url)
+    const url = linkOf(n)
+    if (url) navigate(url)
   }
+
+  // Nothing to tap on a plain card, so being shown is what marks it read.
+  const seenKey = (notifications || []).filter((n) => !n.read && !linkOf(n)).map((n) => n.id).join('|')
+  const markReadRef = useRef(markRead)
+  useEffect(() => { markReadRef.current = markRead })
+  useEffect(() => {
+    if (!seenKey) return undefined
+    const id = setTimeout(() => seenKey.split('|').forEach((one) => markReadRef.current(one)), SEEN_MS)
+    return () => clearTimeout(id)
+  }, [seenKey])
 
   const empty = !loading && (notifications || []).length === 0
 
   return (
     <div className="lhx-stack">
       <SeoHelmet title="Notifications" path="/notifications" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <h1 className="lhx-back-title">Notifications</h1>
-      </div>
+      <LearnerPageTop back={back} title="Notifications" />
 
       {loading ? (
-        <div style={{ display: 'grid', gap: 10 }}>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} height={76} className="lhx-skel" style={{ borderRadius: 24 }} />
-          ))}
-        </div>
+        <LearnerLoading shape="list" label="Loading your messages…" />
       ) : empty && feedError ? (
         // A feed that failed to load is not an empty one — never tell a
         // learner they are "all caught up" when we simply couldn't look.
@@ -180,8 +204,7 @@ export default function LearnerNotificationsPage() {
           {hasMore && (
             <button
               type="button"
-              className="lhx-btn lhx-btn-block"
-              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
+              className="lhx-btn lhx-btn-second lhx-btn-block"
               onClick={loadMore}
             >
               Show earlier notifications

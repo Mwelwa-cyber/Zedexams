@@ -41,7 +41,7 @@ import '../gamesLeaderboard.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getMyStreak } from '../../../utils/dailyChallengeService'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
-import { boardStanding, whyNotOnBoard } from '../lib/boardStanding'
+import { STANDING, boardStanding, whyNotOnBoard } from '../lib/boardStanding'
 import {
   subscribeToWeeklyBoard,
   subscribeToMyWeekEntry,
@@ -58,8 +58,6 @@ import {
   describeRow,
   formatPoints,
   labelFor,
-  medalFor,
-  podiumLayout,
   previousWeekId,
   rankEntries,
   resolveBoardState,
@@ -68,11 +66,13 @@ import {
   weekIdFor,
 } from '../lib/gamesLeaderboardCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBoardRow, { LearnerBoardStats, LearnerPodium } from '../../../shared/components/LearnerBoardRow'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 
 export default function GamesLeaderboard() {
-  const goUp = useGoUp('/games')
+  const back = useBackTo('/games')
   const { currentUser, userProfile } = useAuth()
   const uid = currentUser?.uid || null
   const grade = resolveLearnerGrade(userProfile)
@@ -173,29 +173,28 @@ export default function GamesLeaderboard() {
 
   const stats = buildHeaderStats({ viewerEntry: mine, viewerRank: myRank, streak })
   const pinned = buildPinnedCard({ viewerEntry: mine, viewerRank: myRank, inList: !!ranked.viewer })
+  const pinnedRow = pinned && { uid, rank: pinned.rank, points: pinned.points, isViewer: true }
   // Why this learner has no place here, from the profile alone. Not shown to
   // one who does have a row (they were on the board before it changed).
   const offBoard = mine ? null : whyNotOnBoard(boardStanding(userProfile))
   const footer = buildFooterNote(grade)
+  // Free places on the podium are an invitation, so only for a learner the
+  // server really would put there, and only while they are not on the board.
+  const canJoin = !mine && !ranked.viewer && boardStanding(userProfile) === STANDING.SHOWN
 
   return (
     <div className="lhx-lb">
       <SeoHelmet title="Leaderboard" path="/games/leaderboard" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Games" onClick={goUp} />
-        {/* The page's one h1, so it is there while loading, signed out and on an
-            error too. The card below repeats the word as plain text. */}
-        <h1 className="lhx-back-title">Leaderboard</h1>
-      </div>
+      <LearnerPageTop back={back} title="Games leaderboard" sub={uid ? `Grade ${grade} · This week` : null} />
 
       {state === BOARD_STATE.SIGNED_OUT && <SignedOutPanel />}
       {state === BOARD_STATE.ERROR && <ErrorPanel onRetry={retry} />}
-      {state === BOARD_STATE.LOADING && <BoardSkeleton />}
+      {state === BOARD_STATE.LOADING && <LearnerLoading shape="board" label="Loading the board…" onRetry={retry} />}
 
       {(state === BOARD_STATE.READY || state === BOARD_STATE.EMPTY) && (
         <>
-          <Hero grade={grade} stats={stats} />
+          <LearnerBoardStats stats={stats} />
 
           {offBoard && (
             <p className="lhx-lb-why">
@@ -224,19 +223,17 @@ export default function GamesLeaderboard() {
           </div>
 
           {state === BOARD_STATE.EMPTY ? (
-            <EmptyPanel canJoin={!offBoard} />
+            <EmptyPanel canJoin={canJoin} />
           ) : (
             <>
-              <Podium rows={podium} />
+              <LearnerPodium label="Top three this week" places={podiumPlaces(podium, canJoin)} />
 
               {rest.length > 0 && (
                 <>
                   <h2 className="lhx-lb-h2">Everyone else</h2>
-                  <ul className="lhx-lb-list">
-                    {rest.map((row, index) => (
-                      <Row key={row.uid} row={row} emphatic index={index} />
-                    ))}
-                  </ul>
+                  <ol className="lhx-rank-list">
+                    {rest.map((row) => <LearnerBoardRow key={row.uid} {...placeOf(row)} />)}
+                  </ol>
                 </>
               )}
 
@@ -250,13 +247,9 @@ export default function GamesLeaderboard() {
 
           {pinned && (
             <div className="lhx-lb-pinned">
-              <ul className="lhx-lb-list">
-                <Row
-                  row={{ uid, rank: pinned.rank, points: pinned.points, isViewer: true }}
-                  rankLabel={pinned.rankLabel}
-                  pinned
-                />
-              </ul>
+              <ol className="lhx-rank-list">
+                <LearnerBoardRow {...placeOf(pinnedRow)} rank={pinned.rankLabel} spoken={`Your position. ${describeRow(pinnedRow)}`} />
+              </ol>
             </div>
           )}
         </>
@@ -267,91 +260,24 @@ export default function GamesLeaderboard() {
 
 /* ── pieces ────────────────────────────────────────────────────────── */
 
-function Hero({ grade, stats }) {
-  return (
-    <header className="lhx-lb-hero">
-      <div className="lhx-lb-hero-top">
-        <span aria-hidden="true" style={{ fontSize: 22 }}>🏆</span>
-        <div style={{ minWidth: 0 }}>
-          <p className="lhx-lb-hero-title">Leaderboard</p>
-          <p className="lhx-lb-hero-sub">Grade {grade} · This week</p>
-        </div>
-      </div>
-      <div className="lhx-lb-stats">
-        {stats.map((stat) => (
-          <div className="lhx-lb-stat" key={stat.key}>
-            <div className="lhx-lb-stat-v">
-              {/* The flame is decoration; the number is the fact. Reading
-                  "fire 3" aloud is not a streak. */}
-              {stat.emoji && <span aria-hidden="true">{stat.emoji} </span>}
-              {stat.value}
-            </div>
-            <div className="lhx-lb-stat-l">{stat.label}</div>
-          </div>
-        ))}
-      </div>
-    </header>
-  )
+/** One ranked row as the shared board parts take it. */
+function placeOf(row) {
+  return {
+    rank: row.rank,
+    name: labelFor(row, { emphatic: row.isViewer }),
+    initial: avatarFor({ uid: row.uid, displayName: labelFor(row) }).letter,
+    points: formatPoints(row.points),
+    isMe: Boolean(row.isViewer),
+    spoken: describeRow(row),
+  }
 }
 
-function Avatar({ row }) {
-  const { letter, tone } = avatarFor(row)
-  return (
-    <span className={`lhx-lb-avatar lhx-lb-avatar-${tone}`} aria-hidden="true">
-      {row?.isViewer ? '⭐' : letter}
-    </span>
-  )
-}
-
-function Podium({ rows }) {
-  const layout = podiumLayout(rows)
-  if (!layout.length) return null
-  return (
-    // A list, not a row of divs: three ranked people in an order that
-    // matters. `aria-label` says what the order IS, because the visual
-    // order (2 · 1 · 3) is not the ranking order.
-    <ol className="lhx-lb-podium" aria-label="Top three this week">
-      {layout.map((row) => {
-        const medal = medalFor(row.rank)
-        return (
-          <li
-            key={row.uid}
-            className={`lhx-lb-pod lhx-lb-pod-${row.rank}${row.isViewer ? ' is-viewer' : ''}`}
-          >
-            <Avatar row={row} />
-            <span className="lhx-lb-pod-name">{labelFor(row)}</span>
-            <span className="lhx-lb-pod-pts">{formatPoints(row.points)}</span>
-            <span className="lhx-lb-pod-block">
-              <span aria-hidden="true">{medal ? medal.emoji : row.rank}</span>
-            </span>
-            <span className="lhx-sr-only">{describeRow(row)}</span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-function Row({ row, rankLabel, emphatic = false, pinned = false, index = 0 }) {
-  return (
-    <li
-      className={`lhx-lb-row${row.isViewer ? ' is-viewer' : ''}`}
-      // Staggered entrance, capped so row 40 is not a two-second wait.
-      style={{ animationDelay: `${Math.min(index, 8) * 26}ms` }}
-    >
-      <span className="lhx-lb-rank" aria-hidden="true">{rankLabel ?? row.rank}</span>
-      <Avatar row={row} />
-      <span className="lhx-lb-name" aria-hidden="true">
-        {labelFor(row, { emphatic: emphatic && row.isViewer })}
-      </span>
-      <span className="lhx-lb-pts" aria-hidden="true">{formatPoints(row.points)}</span>
-      {/* One string for a screen reader instead of three boxes whose reading
-          order is a layout accident. */}
-      <span className="lhx-sr-only">
-        {pinned ? `Your position. ${describeRow(row)}` : describeRow(row)}
-      </span>
-    </li>
-  )
+/** The top three, and the free places when this learner could take one. */
+function podiumPlaces(rows, canJoin) {
+  const places = rows.map((row) => ({ ...placeOf(row), name: labelFor(row) }))
+  if (!canJoin) return places
+  while (places.length < 3) places.push({ key: `open-${places.length}`, open: true, name: 'This could be you' })
+  return places
 }
 
 /* ── states ────────────────────────────────────────────────────────── */
@@ -362,7 +288,7 @@ function EmptyPanel({ canJoin }) {
       <div className="lhx-lb-panel-em" aria-hidden="true">🏆</div>
       <h2>The leaderboard is waiting for its first scores</h2>
       <p>{canJoin ? 'Play today’s challenge to start the week. Your points will show here.' : 'Nobody in your grade has points this week yet.'}</p>
-      <Link to="/games/daily" className="lhx-btn lhx-btn-primary">
+      <Link to="/games/daily" className="lhx-btn lhx-btn-primary lhx-btn-block">
         Play today’s challenge
       </Link>
     </div>
@@ -378,7 +304,7 @@ function ErrorPanel({ onRetry }) {
       <div className="lhx-lb-panel-em" aria-hidden="true">📡</div>
       <h2>We couldn’t load the board</h2>
       <p>Check your connection and try again — your points are safe.</p>
-      <button type="button" className="lhx-btn lhx-btn-primary" onClick={onRetry}>
+      <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onRetry}>
         Try again
       </button>
     </div>
@@ -391,32 +317,9 @@ function SignedOutPanel() {
       <div className="lhx-lb-panel-em" aria-hidden="true">🏆</div>
       <h2>Sign in to see your grade’s board</h2>
       <p>The leaderboard ranks everyone in your grade for the week, so it needs to know yours.</p>
-      <Link to="/login?redirect=/games/leaderboard" className="lhx-btn lhx-btn-primary">
+      <Link to="/login?redirect=/games/leaderboard" className="lhx-btn lhx-btn-primary lhx-btn-block">
         Sign in
       </Link>
-    </div>
-  )
-}
-
-/* Sized to the real board so nothing jumps when the data lands. */
-function BoardSkeleton() {
-  return (
-    <div className="lhx-lb" aria-busy="true" aria-label="Loading the leaderboard">
-      <div className="lhx-lb-skel lhx-lb-skel-hero" />
-      <div className="lhx-lb-meta">
-        <div className="lhx-lb-skel lhx-lb-skel-meta" />
-        <div className="lhx-lb-skel lhx-lb-skel-meta" />
-      </div>
-      <div className="lhx-lb-podium">
-        <div className="lhx-lb-skel lhx-lb-skel-pod" />
-        <div className="lhx-lb-skel lhx-lb-skel-pod lhx-lb-skel-pod-1" />
-        <div className="lhx-lb-skel lhx-lb-skel-pod" />
-      </div>
-      <div className="lhx-lb-list">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="lhx-lb-skel lhx-lb-skel-row" />
-        ))}
-      </div>
     </div>
   )
 }

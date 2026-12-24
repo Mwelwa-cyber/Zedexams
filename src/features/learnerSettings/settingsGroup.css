@@ -3,3 +3,31 @@
    around them is set here. */
 .lhx .lhx-set-sec > .lhx-set-head { margin: 0 4px 8px; }
 .lhx .lhx-set-sec > .lhx-set-group { margin-bottom: 0; }
+/* What went wrong with a switch, under it. Always in the page, so it is read out. */
+.lhx .lhx-set-note { display: block; font-size: var(--lhx-fs-small); font-weight: 800; line-height: 1.4; color: var(--lhx-red-ink); }
+.lhx .lhx-set-note:not(:empty) { margin-top: 4px; }
+a.lhx-set-row { color: inherit; text-decoration: none; }
+
+/* Name & avatar: what was saved, what went wrong and the Save button, held above
+   the phone's menu bar (10px from the edge, about 66px tall). */
+.lhx .lset-dock {
+  position: sticky; bottom: 24px; z-index: 30;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.lhx .lset-dock > * { pointer-events: auto; }
+.lhx .lset-dock-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 48px; margin: 0; padding: 6px 8px 6px 16px;
+  border-radius: var(--lhx-corner-control); border: 2px solid var(--lhx-green-dark);
+  background: var(--lhx-card); color: var(--lhx-ink); box-shadow: var(--lhx-shadow-float);
+  font-size: var(--lhx-fs-body); font-weight: 800; line-height: 1.35;
+}
+.lhx .lset-dock-note.is-error { padding: 10px 16px; border-color: var(--lhx-red-ink); color: var(--lhx-red-ink); }
+.lhx .lset-dock-save { border-radius: var(--lhx-corner-control); box-shadow: var(--lhx-shadow-float); }
+@media (max-width: 999px) {
+  .lhx .lset-dock { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+.lhx .lhx-av-segbtn { min-height: 44px; }
+.lhx .lhx-av-clear { min-height: 44px; margin-top: 2px; font-size: var(--lhx-fs-small); }
+.lhx .lhx-av-input { scroll-margin-bottom: 170px; font-size: 16px; }
+.lhx .lhx-del-safe :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--lhx-fs-small); }

@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { useOptionalTheme } from '../../../contexts/ThemeContext'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { READING_FONTS, READING_PAGES, READING_SIZES } from './readingPrefsCore'
 
 function Choices({ label, options, value, onPick, render }) {
@@ -38,15 +39,21 @@ const SIZE_GLYPH = { s: 13, m: 16, l: 19, xl: 22 }
 export default function ReadingSettings({ prefs, onChange }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef(null)
+  const triggerRef = useRef(null)
   const panelId = useId()
   const themeCtx = useOptionalTheme()
+  useBackClosesPopup(open)
 
   useEffect(() => {
     if (!open) return undefined
     const onDown = (e) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
     }
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      triggerRef.current?.focus({ preventScroll: true })
+    }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('touchstart', onDown)
     document.addEventListener('keydown', onKey)
@@ -63,9 +70,11 @@ export default function ReadingSettings({ prefs, onChange }) {
   return (
     <div className="lhx-rs" ref={wrapRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="lhx-rs-trigger"
         aria-label="Reading settings"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((o) => !o)}

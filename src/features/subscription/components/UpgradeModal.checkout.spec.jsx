@@ -98,7 +98,7 @@ function openCheckout() {
       onClose={vi.fn()}
     />,
   )
-  fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
 }
 
 const phoneInput = () => screen.getByPlaceholderText('0977 740 465')
@@ -327,7 +327,7 @@ describe('Lenco checkout step', () => {
     render(
       <UpgradeModal portal="teacher" planIds={['pro_monthly']} defaultPlanId="pro_monthly" onClose={onClose} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
     await waitFor(() => expect(screen.getByText(/until 12 August 2026/)).toBeInTheDocument())
     fireEvent.change(phoneInput(), { target: { value: '0977740465' } })
     fireEvent.click(payButton())
@@ -365,7 +365,7 @@ describe('Lenco checkout step', () => {
     render(
       <UpgradeModal portal="teacher" planIds={['pro_monthly']} defaultPlanId="pro_monthly" onClose={onClose} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
     await waitFor(() => expect(screen.getByText(/until 12 August 2026/)).toBeInTheDocument())
     fireEvent.change(phoneInput(), { target: { value: '0977740465' } })
     fireEvent.click(payButton())
@@ -389,7 +389,7 @@ describe('Lenco checkout step', () => {
     render(
       <UpgradeModal portal="teacher" planIds={['pro_monthly']} defaultPlanId="pro_monthly" onClose={onClose} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
     await waitFor(() => expect(screen.getByText(/until 12 August 2026/)).toBeInTheDocument())
     fireEvent.change(phoneInput(), { target: { value: '0977740465' } })
     fireEvent.click(payButton())
@@ -441,7 +441,7 @@ describe('Lenco checkout step — an under-18 learner pays with a parent\'s numb
         onClose={vi.fn()}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
     // An under-18 learner meets the parent step before the payment form.
     const here = screen.queryByRole('button', { name: /parent or guardian is here/i })
     if (here) fireEvent.click(here)
@@ -470,7 +470,7 @@ describe('Lenco checkout step — an under-18 learner pays with a parent\'s numb
     render(
       <UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={vi.fn()} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
     expect(screen.getByText(/Ask your parent or guardian to help you complete this payment/i)).toBeInTheDocument()
     expect(screen.getByText('K50')).toBeInTheDocument()
     // No number field and no quote request yet: nothing can be charged from here.
@@ -478,6 +478,52 @@ describe('Lenco checkout step — an under-18 learner pays with a parent\'s numb
     expect(getUpgradeQuote).not.toHaveBeenCalled()
     // A click-through is a prompt, not verification — it is never described as proof.
     expect(screen.queryByText(/verified/i)).toBeNull()
+  })
+
+  it('names the picked plan on the one button, and shows which plan is picked', () => {
+    render(<UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Continue with Monthly, K50' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /^Weekly/ }))
+    expect(screen.getByRole('button', { name: /^Weekly/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Continue with Weekly, K15' })).toBeEnabled()
+  })
+
+  it('Escape goes one step back, and closes only from the first step', async () => {
+    const onClose = vi.fn()
+    render(<UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={onClose} />)
+    const escape = () => fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
+    fireEvent.click(screen.getByRole('button', { name: /parent or guardian is here/i }))
+    expect(phoneInput()).toBeInTheDocument()
+    escape()
+    expect(screen.getByText('Ask a parent or guardian')).toBeInTheDocument()
+    escape()
+    expect(screen.getByRole('button', { name: /^Continue with / })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    escape()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('the phone’s Back does the same, one press at a time', () => {
+    const onClose = vi.fn()
+    render(<UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={onClose} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
+    fireEvent.click(screen.getByRole('button', { name: /parent or guardian is here/i }))
+    act(() => { handleBackPress() })
+    expect(screen.getByText('Ask a parent or guardian')).toBeInTheDocument()
+    act(() => { handleBackPress() })
+    expect(screen.getByRole('button', { name: /^Continue with / })).toBeInTheDocument()
+    act(() => { handleBackPress() })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('a day pass is 24 hours, never "1 days"', async () => {
+    render(<UpgradeModal portal="learner" planIds={['day_pass', 'monthly']} defaultPlanId="day_pass" onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
+    expect(screen.getByText('24 hours')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /parent or guardian is here/i }))
+    expect(screen.getByText(/24 hours of full access/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/1 days/)
   })
 
   it('says the number is the parent\'s and that the parent approves the prompt', async () => {
@@ -610,7 +656,7 @@ describe('Escape and Android back', () => {
     initiateLencoPayment.mockResolvedValue({ paymentId: 'p1', status: 'pending' })
     pollLencoStatus.mockImplementation(() => new Promise(() => {}))
     const onClose = open()
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Payment/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
     fireEvent.change(phoneInput(), { target: { value: '0977740465' } })
     fireEvent.click(payButton())
     await screen.findByText('Check your phone')

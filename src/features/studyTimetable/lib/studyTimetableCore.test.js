@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import { subjectScores } from './subjectScores.js'
 import {
   formatTime, normalizeSlot, normalizeBusy, normalizeTimetable, toStoredTimetable, newId,
   clashesFor, clashText, dayRows, studySlotsOn, weekRangeLabel, withSlot, withoutSlot,
   withBusy, withoutBusy, daysLabel, busyName, MAX_SLOTS,
   hourChoices, minuteChoices, withHour, dueReminders, reminderKey, reminderText, slotsForToday, REMINDER_WINDOW,
-  withoutSlotDay, firstFreeStart, nextSubjectFor,
+  withoutSlotDay, firstFreeStart, nextSubjectFor, WEEK_TIMES, makeWeek, weakestFirst,
 } from './studyTimetableCore.js'
 
 let passed = 0
@@ -182,6 +183,62 @@ test('a new slot takes a subject the week does not have, else the one it has lea
   assert.equal(nextSubjectFor(t, ['mathematics', 'english']), 'english')
   assert.equal(nextSubjectFor(null, ['english', 'mathematics']), 'english')
   assert.equal(nextSubjectFor(t, []), '')
+})
+
+test('weakest subject first; one with no scores sits between the weak and the strong', () => {
+  assert.deepEqual(weakestFirst(['a', 'b', 'c', 'd', 'e'], { a: 90, c: 30, d: 55 }), ['c', 'd', 'b', 'e', 'a'])
+  assert.deepEqual(weakestFirst(['a', 'b']), ['a', 'b'])
+  assert.deepEqual(weakestFirst(null), [])
+})
+
+test('subject scores are the average of the results read, by id or by name', () => {
+  assert.deepEqual(subjectScores([
+    { subject: 'mathematics', percentage: 40 }, { subject: 'Mathematics', percentage: 60 },
+    { subject: 'english', percentage: 80 }, { subject: 'english' }, { subject: 'nothing real', percentage: 10 },
+  ]), { mathematics: 50, english: 80 })
+  assert.deepEqual(subjectScores(null), {})
+})
+
+let made = 0
+const makeId = () => { made += 1; return `m${made}` }
+const ids = ['science', 'mathematics', 'english']
+
+test('"Make a week": Monday to Friday, one 45-minute slot a day, subjects in turn', () => {
+  for (const time of WEEK_TIMES) {
+    const week = makeWeek(null, { when: time.id, subjectIds: ids, makeId })
+    assert.equal(week.added, 5)
+    assert.deepEqual(week.skipped, [])
+    assert.deepEqual(week.timetable.slots.map((s) => s.days), [[0], [1], [2], [3], [4]])
+    assert.deepEqual(week.timetable.slots.map((s) => s.subject), ['science', 'mathematics', 'english', 'science', 'mathematics'])
+    assert.ok(week.timetable.slots.every((s) => s.len === 45 && s.start === time.from && s.start + s.len <= time.until))
+    assert.equal(new Set(week.timetable.slots.map((s) => s.id)).size, 5)
+    // What would be saved is a valid timetable, unchanged by the cleaning.
+    assert.deepEqual(normalizeTimetable(week.timetable), week.timetable)
+  }
+})
+
+test('a week never lands on a busy time: later that day, else that day is left out', () => {
+  const busy = [
+    { id: 'b1', kind: 'chores', start: 960, end: 1000, days: [0] },
+    { id: 'b2', kind: 'sport', start: 900, end: 1080, days: [2] },
+  ]
+  const week = makeWeek({ slots: [], busy }, { when: 'after', subjectIds: ids, makeId })
+  assert.equal(week.timetable.slots[0].start, 1005) // 16:45, after the chores
+  assert.deepEqual(week.skipped, [2])
+  assert.equal(week.added, 4)
+  // The day left out does not use up a subject.
+  assert.deepEqual(week.timetable.slots.map((s) => s.subject), ['science', 'mathematics', 'english', 'science'])
+  for (const s of week.timetable.slots) assert.deepEqual(clashesFor(s, week.timetable), [])
+  assert.deepEqual(week.timetable.busy, busy)
+})
+
+test('a week adds nothing past the most slots a timetable holds, or with nothing to go on', () => {
+  const slots = Array.from({ length: MAX_SLOTS - 1 }, (_, i) => ({ ...maths, id: `x${i}`, days: [6] }))
+  const week = makeWeek({ slots, busy: [] }, { when: 'evening', subjectIds: ids, makeId })
+  assert.equal(week.timetable.slots.length, MAX_SLOTS)
+  assert.deepEqual(week.skipped, [1, 2, 3, 4])
+  assert.equal(makeWeek(null, { when: 'midnight', subjectIds: ids }).added, 0)
+  assert.equal(makeWeek(null, { when: 'after', subjectIds: [] }).added, 0)
 })
 
 console.log(`study-timetable-core: ${passed} tests passed`)

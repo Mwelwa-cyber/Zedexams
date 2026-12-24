@@ -6,6 +6,7 @@
  * into `history.state` and keeps it across replace. If a router upgrade ever
  * drops that, every arrow silently degrades to "replace" — these fail instead.
  */
+import { Suspense, lazy, useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom'
@@ -14,9 +15,13 @@ vi.mock('../../../hooks/useHideOnScroll', () => ({ default: () => false }))
 
 import ScrollToTop from '../../../shared/components/ScrollToTop'
 import LearnerBottomNav from './LearnerBottomNav'
-import { useGoUp } from '../../../shared/hooks/useGoBack'
+import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
+import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
+import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
+import BottomSheet from '../../../shared/components/BottomSheet'
 import {
   readHistoryIdx, resetNavHistory, resetScrollMemory, declaredPageParent, resetPageParents,
+  installPopGuard, resetPopGuards,
 } from '../../../shared/utils/navHistoryCore'
 
 function Where() {
@@ -68,6 +73,7 @@ beforeEach(() => {
   resetNavHistory()
   resetScrollMemory()
   resetPageParents()
+  resetPopGuards()
   window.history.replaceState(null, '', '/dashboard')
 })
 
@@ -194,5 +200,171 @@ describe('back, against the real router', () => {
     // Inside waitFor: jsdom delivers popstate outside act(), so the path can
     // be on screen a tick before ScrollToTop's effect has run.
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: 'instant' }))
+  })
+})
+
+// ── useBackTo, and the website's Back ───────────────────────────────────────
+
+const leave = vi.fn()
+function Topic() {
+  const back = useBackTo('/study-topic')
+  return (
+    <>
+      <LearnerBackButton label={back.label} onClick={back.go} />
+      <HomeButton />
+      <Link to="/quiz/q1">start-quiz</Link>
+    </>
+  )
+}
+function Quiz() {
+  const [asking, setAsking] = useState(false)
+  useBackHandler(!asking, () => setAsking(true), { web: true })
+  useBackClosesPopup(asking)
+  const back = useBackTo('/quizzes')
+  return (
+    <>
+      <LearnerBackButton label={back.label} onClick={back.go} />
+      <BottomSheet look="learner" open={asking} onClose={() => setAsking(false)} title="Leave this quiz?">
+        <button type="button" onClick={() => { leave(); back.go() }}>Leave</button>
+      </BottomSheet>
+    </>
+  )
+}
+function Site({ pages = null }) {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Where />
+      <Routes>
+        <Route path="/progress" element={<><Link to="/study-topic?topic=a">weak-topic</Link><Link to="/quiz/q1">start-quiz</Link></>} />
+        <Route path="/study-topic" element={<Topic />} />
+        <Route path="/quiz/:id" element={<Quiz />} />
+        {pages}
+        <Route path="*" element={null} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+describe('useBackTo: the button goes where it says', () => {
+  it('back to the page the learner came from, by its name', async () => {
+    window.history.replaceState(null, '', '/progress')
+    render(<Site />)
+    const start = readHistoryIdx()
+    fireEvent.click(screen.getByText('weak-topic'))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to My progress' }))
+    await waitFor(() => expect(where()).toBe('/progress'))
+    expect(readHistoryIdx()).toBe(start) // popped: the same place the phone's Back gives
+  })
+
+  it('opened with nothing behind, it names and opens the fallback', async () => {
+    window.history.replaceState(null, '', '/study-topic?topic=a')
+    render(<Site />)
+    const back = screen.getByRole('button', { name: 'Back to topics' })
+    expect(declaredPageParent()).toBe('/study-topic')
+    fireEvent.click(back)
+    await waitFor(() => expect(window.location.search).toBe(''))
+  })
+
+  it('two quick taps go back one page, not two', async () => {
+    window.history.replaceState(null, '', '/dashboard')
+    render(<App />)
+    tapTab('Study notes')
+    fireEvent.click(screen.getByText('open-note'))
+    const up = screen.getByText('up-to-notes')
+    fireEvent.click(up); fireEvent.click(up)
+    await waitFor(() => expect(where()).toBe('/notes'))
+    await act(() => new Promise((done) => { setTimeout(done, 50) }))
+    expect(where()).toBe('/notes') // a second step would be Home by now
+  })
+
+  it('HomeButton is a real link to Home, and does not add a second Home', async () => {
+    render(<Site pages={<Route path="/dashboard" element={<Link to="/study-topic?topic=a">topic</Link>} />} />)
+    const start = readHistoryIdx()
+    fireEvent.click(screen.getByText('topic'))
+    const home = screen.getByRole('link', { name: 'Home' })
+    expect(home).toHaveAttribute('href', '/dashboard')
+    fireEvent.click(home)
+    await waitFor(() => expect(where()).toBe('/dashboard'))
+    expect(readHistoryIdx()).toBe(start)
+  })
+})
+
+describe('the website’s own Back button', () => {
+  // main app order: the guard hears a press before the router does.
+  const mount = () => {
+    window.history.replaceState(null, '', '/progress')
+    const remove = installPopGuard()
+    const view = render(<Site />)
+    fireEvent.click(screen.getByText('start-quiz'))
+    return () => { view.unmount(); remove() }
+  }
+
+  it('asks before leaving, closes the question on the next press, and never traps', async () => {
+    const done = mount()
+    leave.mockClear()
+    const inQuiz = readHistoryIdx()
+    await back()
+    const title = { name: 'Leave this quiz?' }
+    await screen.findByRole('dialog', title)
+    expect(where()).toBe('/quiz/q1')
+    expect(readHistoryIdx()).toBe(inQuiz)
+    await back()
+    await waitFor(() => expect(screen.queryByRole('dialog', title)).toBeNull())
+    expect(where()).toBe('/quiz/q1')
+    await back()
+    await screen.findByRole('dialog', title)
+    fireEvent.click(screen.getByText('Leave'))
+    await waitFor(() => expect(where()).toBe('/progress'))
+    expect(leave).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', title)).toBeNull()
+    done()
+  })
+
+  it('a page that asks for nothing keeps the browser’s Back exactly as it was', async () => {
+    window.history.replaceState(null, '', '/progress')
+    const remove = installPopGuard()
+    const { unmount } = render(<Site />)
+    fireEvent.click(screen.getByText('weak-topic'))
+    await back()
+    await waitFor(() => expect(where()).toBe('/progress'))
+    unmount(); remove()
+  })
+})
+
+// ── The menu answers a tap at once ──────────────────────────────────────────
+
+describe('the bottom menu', () => {
+  const tabs = () => Object.fromEntries(screen.getAllByRole('link').map((a) => [a.getAttribute('aria-label'), a.className]))
+  const Never = lazy(() => new Promise(() => {}))
+  const Menu = ({ path }) => {
+    window.history.replaceState(null, '', path)
+    return (
+      <BrowserRouter>
+        <Suspense fallback={<p>outline</p>}>
+          <Routes>
+            <Route path="/papers" element={<Never />} />
+            <Route path="*" element={<p>page</p>} />
+          </Routes>
+        </Suspense>
+        <LearnerBottomNav homePath="/dashboard" learnerRoutesOpen />
+      </BrowserRouter>
+    )
+  }
+
+  it('lights the tapped tab while its page is still loading', () => {
+    render(<Menu path="/dashboard" />)
+    expect(tabs().Home).toContain('is-active')
+    fireEvent.click(screen.getByRole('link', { name: 'Papers' }))
+    expect(tabs().Papers).toContain('is-active')
+    expect(tabs().Home).not.toContain('is-active')
+  })
+
+  it('an inner page lights the tab it belongs to, without claiming to be it', () => {
+    render(<Menu path="/study-plan" />)
+    expect(tabs()['My progress']).toContain('is-owner')
+    expect(tabs()['My progress']).not.toContain('is-active')
+    expect(screen.getByRole('link', { name: 'My progress' })).not.toHaveAttribute('aria-current')
+    expect(Object.values(tabs()).filter((c) => /is-(owner|active)/.test(c))).toHaveLength(1)
   })
 })

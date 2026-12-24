@@ -4,7 +4,7 @@
 // data source:
 //   • xl screens  → a fixed rail in the left gutter ("On this page")
 //   • < xl        → a floating "Contents" pill that opens a slide-over drawer
-// Active section is highlighted (driven by useActiveSection). Hidden entirely
+// Active section is highlighted (`activeKey`). Hidden entirely
 // for notes with fewer than 2 sections. Pure presentational + local open state.
 
 import { useEffect, useRef, useState } from 'react'

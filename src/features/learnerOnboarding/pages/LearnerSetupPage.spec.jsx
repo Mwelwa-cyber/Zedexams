@@ -245,4 +245,15 @@ describe('LearnerSetupPage', () => {
     expect(patch.notificationPrefs.categories.learning).toBe(true)
     expect(patch.notificationPrefs.channels.push).toBe(false)
   })
+
+  it('offers a way out only to a learner who already has a grade', () => {
+    const first = mount()
+    expect(screen.queryByRole('button', { name: /^back/i })).toBeNull()
+    first.unmount()
+    mockProfile = { id: 'l1', role: 'learner', grade: '5' }
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
+    expect(screen.getByText('HOME')).toBeInTheDocument()
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
 })

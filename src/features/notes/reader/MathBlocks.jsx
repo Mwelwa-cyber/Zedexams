@@ -219,7 +219,7 @@ export function FractionBars({ block, onWord, revealed = false }) {
         {button && !revealed && (
           <button
             type="button"
-            className="lhx-fb-go"
+            className="lhx-btn lhx-btn-second lhx-btn-sm"
             disabled={!allShaded && !currentDone}
             onClick={button.go}
           >
@@ -227,10 +227,10 @@ export function FractionBars({ block, onWord, revealed = false }) {
           </button>
         )}
         {!button && !allShaded && !revealed && (
-          <button type="button" className="lhx-fb-go" disabled>Next</button>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" disabled>Next</button>
         )}
         {finished && !revealed && (
-          <button type="button" className="lhx-fb-again" onClick={() => setState(initialFractionBarsState(block, false))}>
+          <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setState(initialFractionBarsState(block, false))}>
             Start again
           </button>
         )}
@@ -278,7 +278,7 @@ function GuessStep({ step, index, total, open, onOpen, onWord }) {
       </div>
       {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} /></p>}
       {!open && (
-        <button type="button" className="lhx-gs-skip" onClick={() => { setFb(null); onOpen() }}>
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm lhx-gs-skip" onClick={() => { setFb(null); onOpen() }}>
           Just show me
         </button>
       )}
@@ -392,7 +392,7 @@ function TryTyped({ block, onWord, onAnswer }) {
           <hr />
           <input className="lhx-ty-in" inputMode="numeric" aria-label="Denominator (bottom number)" value={vals.d} onChange={set('d')} onKeyDown={onKey} />
         </span>
-        <button type="button" className="lhx-fb-go" onClick={run}>Check</button>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={run}>Check</button>
       </div>
       {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} onWord={onWord} /></p>}
     </>
@@ -430,7 +430,7 @@ function TryNumber({ block, onWord, onAnswer }) {
           onKeyDown={onKey}
         />
         {ans.unit ? <span className="lhx-ty-unit" aria-hidden="true">{ans.unit}</span> : null}
-        <button type="button" className="lhx-fb-go" onClick={run}>Check</button>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={run}>Check</button>
       </div>
       {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} onWord={onWord} /></p>}
     </>

@@ -6,8 +6,9 @@
  * "open", so the next race started with it already covering the questions.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { useLeaveSheet } from './LeaveSheet'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore.js'
 
 function Race({ ask, onLeave }) {
   const { requestLeave, sheet } = useLeaveSheet({ ask, onLeave, title: 'Leave this race?' })
@@ -26,6 +27,26 @@ describe('useLeaveSheet', () => {
     rerender(<Race ask onLeave={onLeave} />)
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('staying is the bright button, and Escape or the phone’s Back stays too', async () => {
+    const onLeave = vi.fn()
+    render(<Race ask onLeave={onLeave} />)
+    const exit = screen.getByRole('button', { name: 'Exit' })
+    // The phone's Back asks first instead of leaving.
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.getByRole('alertdialog', { name: 'Leave this race?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    fireEvent.click(exit)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(onLeave).not.toHaveBeenCalled()
+
+    fireEvent.click(exit)
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(onLeave).toHaveBeenCalledTimes(1)
   })
 
   it('with nothing to lose, leaves without asking', () => {

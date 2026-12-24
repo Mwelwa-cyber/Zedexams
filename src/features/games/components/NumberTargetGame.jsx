@@ -50,6 +50,7 @@ import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { showTop } from '../lib/showTop'
 import GameStartSheet from './GameStartSheet'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
@@ -77,7 +78,7 @@ import {
   streakText,
   totalStars,
 } from '../lib/numberPathCore'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import GameMapFrame from './GameMapFrame'
 
 // The path mascot is the prototype's ZED_GO — the "let's go" pose from
@@ -142,14 +143,12 @@ function PathScreen({ game, progress, onBack, onStart }) {
 
   return (
     <>
-      <div className="lhx-path-head">
-        <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Games" onClick={onBack} />
-          <div>
-            <h1 className="lhx-back-title">🔢 {game.title || 'Number Path'}</h1>
-            <div className="lhx-back-sub">Mathematics{game.grade ? ` · Grade ${game.grade}` : ''}</div>
-          </div>
-        </div>
+      <div className="lhx-path-head" ref={showTop}>
+        <LearnerPageTop
+          back={{ label: 'Back to Games', go: onBack }}
+          title={game.title || 'Number Path'}
+          sub={`Mathematics${game.grade ? ` · Grade ${game.grade}` : ''}`}
+        />
         <div className="lhx-path-stats">
           <div className="lhx-stat-box"><div className="lhx-stat-num">{p.completed} of {TOTAL_LEVELS}</div><div className="lhx-stat-lab">LEVELS DONE</div></div>
           <div className="lhx-stat-box"><div className="lhx-stat-num">{p.best}</div><div className="lhx-stat-lab">BEST SCORE</div></div>
@@ -237,7 +236,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
       </ul>
 
       <div className="lhx-path-next">
-        <button type="button" className="lhx-path-play" onClick={() => onStart(current)}>
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => onStart(current)}>
           {allDone ? `Play level ${current} again` : `Play level ${current}`} ▸
         </button>
       </div>
@@ -492,7 +491,6 @@ export default function NumberTargetGame({ game }) {
         )}
         {screen === 'path' && pendingLevel !== null && (
           <GameStartSheet
-            label={`Level ${pendingLevel}`}
             title={`Level ${pendingLevel}`}
             sub="Number Path · Mathematics"
             facts={[`${LEVEL_TARGETS} numbers to make`, 'About 3 min']}

@@ -1181,17 +1181,17 @@ match. `topicKey` / `subjectSlug` / `gradeKey` mirror the server's, held by
 
 **A quiz result names what to do next (2026-12).** When a final result has a
 topic under 70% with at least two questions (`General`, the untagged bucket,
-never counts), `QuizResultsV2` shows an "Up next" card: "Read the note" when a
+never counts), the main button on the finish card is "Read the note" when a
 published note for that grade and subject has that topic as its title (or its
-`topic` field), and "Practise past-paper questions" when the catalog has the
+`topic` field), and "Practise <topic>" when the catalog has the
 topic's quiz. Rule: `src/features/quiz/lib/upNextCore.js` (`test:quiz-up-next`).
-Exact key match only; no match means no card and the two general buttons stay.
+Exact key match only; no match leaves the general buttons.
 It costs two reads, made only for a weak, non-provisional result: the catalog
 and `fetchLearnerNotesForSubject` (one subject's notes, through the notes
 front door).
 
-**A finished note names the next one (2026-12).** At the end of a note the
-reader's footer shows "Up next: <title>" (`features/notes/components/NextNoteCard.jsx`),
+**A finished note names the next one (2026-12).** The card that ends a note
+(`features/notes/reader/NoteEnd.jsx`) has a button to the next one (`hooks/useNextNote.js`),
 skipping notes the learner has finished and never wrapping back. The rule is
 `nextSubjectNote` in `features/learnerHome/lib/subjectProgressCore.js`
 (`test:next-note`, run against the shipped Grade 7 seed): a note filed under a
@@ -1292,8 +1292,7 @@ public board after their account is destroyed.
 **The page moved shells.** It renders inside `LearnerLayout` with `/games` and
 `/games/daily` now, in the `.lhx` design system; it used to mount the legacy
 `GamesShell` chrome, which is why it looked like a different application from
-the Daily Challenge screen that links to it. `GamesShell` stays — `PlayGame`
-uses it.
+the Daily Challenge screen that links to it. No page mounts `GamesShell` any more.
 
 Tests: `test:games-leaderboard` (view logic), `test:games-leaderboard-core`
 (rollup decisions), `test:games-leaderboard-mirror` (week + name + bound
@@ -1481,7 +1480,7 @@ the Grade · Term chip, the exam countdown, now a chip from
 `ExamCountdownCard.jsx`, which after the exams and before the next timetable
 shows next year's date as an estimate, "Grade 7 exams in about 313 days ·
 estimate, 26 Oct 2027" (`estimateNextExam`: the same day next year), and three numbers: Today's plan done, the streak, days
-studied this Monday-to-Sunday week), the slim orange Continue row, Today's plan
+studied this Monday-to-Sunday week), the orange Continue card (the whole card is one tap), the trial offer, Today's plan
 beside the Study tools (`sections/ZStudySections.jsx`), Today's Quiz, Holiday
 revision (between terms) and My subjects as tiles (a swipe row on a phone, with
 "Term N, X% done" and a See my progress link). Explore left Home: Papers, Notes
@@ -1615,6 +1614,32 @@ learner who has read a locked note's free part is not offered that note again.
   (`grade-not-open`, from `DAILY_QUIZ_GRADES`). `tierLabel` reads "Premium" for a
   learner; `planTier` still returns `max`.
 - An empty list of results may be a failed read: `data.progress.scoresFailed`.
+- **Learner buttons and Back.** One button family in `learnerTheme.css`:
+  `lhx-btn` with `-primary` (one per screen, the next step), `-second`, `-quiet`
+  or `-danger`; `-sm` is 44px. Colours are tokens on `:root` (`--lhx-action`).
+  White words never sit on bright orange; the counts in `test:learner-contrast`
+  only go down. A learner page's back button is `useBackTo(fallback)`: its words
+  and its action come together. It returns to the page behind when that page is
+  in `BACK_PAGES` (`navHistoryCore.js`), else to the fallback, so a new page a
+  child can come back to needs a row there. The app's own step back is
+  `stepBack(navigate)`, never a bare `navigate(-1)`. On the website a page asks
+  before Back with `useBackHandler(active, fn, { web: true })`, and a pop-up
+  closes with `useBackClosesPopup(open)`; keep the guard on while its question is
+  open. `installPopGuard()` is called once, in `App.jsx`. A new page inside the
+  learner shell belongs to a tab: add it to `OWNED_PATHS` in `learnerTabs.js`.
+- **Shared learner parts** (`src/shared/components`): `LearnerPageTop`,
+  `HomeButton` (`to="/"` on a page open to visitors), `LearnerLoading`,
+  `QuizTopBar`, `FinishCard` (the end of a quiz, paper, note or game),
+  `LearnerBoardRow`, `BottomSheet look="learner"` (a tap outside closes on `click`, never
+  `pointerdown`, or the tap lands on the answer behind it), and `ConfirmDialog
+  emphasis="cancel"` for "Leave?" (staying is the bright button). `useTapGuard`
+  stops a double tap from answering or skipping. A screen that must not be
+  interrupted declares `useActivity(...)`; race invites and timetable reminders
+  wait for it.
+- Leaving a paper exam offers "Leave for now"; its clock keeps running and the
+  cover offers to carry on. Only "End the exam with no score" or switching to
+  practice ends it.
+- "Make a week for me" on an empty timetable saves nothing until "Use this week".
 - Words use `--lhx-indigo-text`, never `--lhx-indigo2` (a fill with no Night
   value): `test:learner-contrast`.
 - On a signed-in device `main.jsx` starts downloading the learner menu and Home
@@ -1751,8 +1776,8 @@ Z-Study mockup's "Past papers, shorter path": the papers show on the first
 screen, grouped by year (newest first), one row per subject ("3 papers · ECZ
 and PRISCA mock") that opens to its papers, each with its source tag and
 "50 questions · 90 min" or "Read only, quiz coming soon". Above the list:
-Carry on (the paper last opened on this device), one search box, a Year
-picker, a "Papers from" switch (All, ECZ, then each mock publisher) and the
+Carry on (the paper last opened on this device), one search box, a row
+of year chips, a "Papers from" switch (All, ECZ, then each mock publisher) and the
 subject chips, with a "Saved" chip for papers bookmarked in the viewer. My
 attempts, the ECZ exam timetable (only for an account that can open
 `/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
@@ -2236,11 +2261,9 @@ over each printed option letter; the learner taps a ring.
   ring, draws and resizes a crop box, and reads the cropped PNG's pixels back.
   Its first run found three bugs jsdom could not: one finger never drew a crop
   box, a small box's corner handle resized one side only, and **a ring reached
-  with Tab jumped off its letter** — `index.css` gives a keyboard-focused
-  button `position: relative`, which out-ranks a single class such as
-  `.absolute`. A focusable element positioned by one class needs its position
-  restated (inline, or `:focus-visible` in its own sheet). Other absolutely
-  positioned buttons in the app have not been checked for this.
+  with Tab jumped off its letter** — `index.css` gave a keyboard-focused
+  button `position: relative`, which out-ranked `.absolute`. That rule now sits
+  in `:where()` and weighs nothing; keep it there.
 
 ### Three AI surfaces, each on a different model
 
@@ -2360,7 +2383,7 @@ Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
   `initiateLencoPayment` looks for the earlier payment before comparing the
   price or charging (`test:payment-check-again`).
 - **Leaving with unsaved changes asks**, for menus, the arrow and the browser's
-  Back (`setPopGuard` in `navHistoryCore.js`, installed in `main.jsx` before the
+  Back (`setPopGuard` in `navHistoryCore.js`, installed in `App.jsx` before the
   router). The question must stay answerable while a save waits for the
   internet, and a slow save must not overwrite newer typing. The teacher dock
   follows the learners' `tabNavAction` rule.
@@ -3790,7 +3813,7 @@ Every quiz screen (past-paper `QuizRunner` for papers and topic quizzes, `QuizRu
 - **Backend code uses firebase-admin's MODULAR imports, never the namespace API** (migrated 2026-09, #2666 → #2668 → #2670, then the v14 bump). firebase-admin 14 deletes `admin.firestore()` / `admin.auth()` / `admin.storage()` / `admin.messaging()`, the statics on them (`admin.firestore.FieldValue`, `.Timestamp`, `.FieldPath`) and `admin.apps`; on 14 those are `undefined is not a function` at RUNTIME, which neither lint nor most tests would see. Write `const {getFirestore, FieldValue} = require("firebase-admin/firestore")` (and `firebase-admin/auth`, `/storage`, `/messaging`, `/app-check`, `/app` for `initializeApp`/`getApps`). **Every file in `functions/` is now on the modular API** and `test:firebase-admin-modular` is a plain ban (its `LEGACY` list is empty). The handler builders `index.js` wires through `batch2HandlerDeps` / `batch3HandlerDeps` (`paymentHandlers`, `messagingHandlers`, `agentOpsHandlers`, `httpSurfaceHandlers`, `visualAiHandlers`) receive `getFirestore` / `FieldValue` / `Timestamp` / `getAuth` / `getStorage` by injection — never an `admin` namespace — so a test injects `getFirestore: () => fakeDb`. A test that fakes the SDK in the legacy `{firestore: fn, …}` shape serves the modular paths from the same fake via `functions/testFixtures/modularAdminStub.js`, which resolves at CALL time and hands out `FieldValue`-style statics as forwarding proxies, because production code destructures them at load while tests swap fakes per case. `functions/` is on **firebase-admin 14** (stage 4); the unused `firebase-functions-test` devDependency was removed for it, since its peer range stops at admin 13 — do not re-add it without checking that range. v14 also stops exporting `firebase-admin/package.json`, so nothing may `require` it for a version string. The repo-root `firebase-admin` (used by the `scripts/` operations and migration scripts) is a separate install, and it is on **14** too (2026-09). Scripts load the SDK through `scripts/lib/adminSdk.mjs` — `const admin = await loadAdminSdk()`, then `admin.getFirestore()`, `admin.FieldValue`, `admin.getApps()`, `admin.getAuth()`, `admin.getStorage()` — a lazy import of the four modular entry points, so dry runs and fixture modes still load nothing. `test:firebase-admin-modular` scans `scripts/` as well and also bans `admin.default.firestore()`, `admin.apps` and `admin.credential` there. Those scripts are run by hand against production and no CI job executes them, so the guard is the only thing between a namespace call and a script failing mid-run.
 - **A scheduled function declares `maxInstances`; so do the admin-only callables** (2026-09). Every function here runs on 1 vCPU and, uncapped, may scale to 100 instances — so each can claim up to 100 vCPUs of the project's Cloud Run CPU quota in its region, and that quota is what failed functions deploys #811, #813 and #815 (`Quota exceeded for total allowable CPU per project per region`). A cron runs once per tick and one instance serves 80 concurrent requests, so all 39 `onSchedule` functions are `maxInstances: 1`; the 23 admin tools in `ADMIN_CAPPED` are `2` (including the three built by factories in `agents/platformHealth.js` — `function createX() { return onCall(` — which the guard did not see until deploy #852 failed on uncapped `initializeAgentPipeline`). `test:function-instance-caps` fails on an `onSchedule` without a cap (inline, via a named options constant, or via a spread) and on an admin cap that disappears. User-facing callables, webhooks and Firestore triggers are deliberately left at the default — capping a hot path turns a traffic spike into refused requests. The real headroom is a quota increase in the GCP console (Cloud Run Admin API → "Total CPU allocation" in us-central1); the caps only stop idle surfaces from counting against it.
 - **Router is fully lazy.** Adding a new route in `App.jsx` means `lazy(() => import('...'))` + a `<Suspense fallback={<PageLoader />}>` if it's a new top-level branch. Don't import page components eagerly.
-- **Learner "back" has one set of rules — `src/shared/utils/navHistoryCore.js`** (2026-12). An on-screen "‹" never pushes its destination: use `useGoUp('/parent')` (pops when the parent is the page behind, otherwise REPLACES with it) or `useGoBack('/fallback')` from `src/shared/hooks/useGoBack.js`. A pushed arrow is how Notes → a note → "‹" → Android back landed back inside the note. The bottom tabs do not pile up in history (`tabNavAction`: Home → tab pushes once, tab → tab replaces, tab → Home pops), so back from any tab goes Home and then out. Tapping the tab already showing scrolls to the top and adds no history (with a query on the URL it replaces the entry with the tab's plain screen instead). `ScrollToTop` opens a NEW page at the top and RESTORES the position on back. All of it reads the router's own `history.state.idx`; `learnerBack.spec.jsx` runs the real `BrowserRouter` and fails if a router upgrade stops writing it. **The Android back button is offered to `src/shared/utils/backHandlerCore.js` before history moves** (`nativeShell.js` calls `handleBackPress()`): an overlay handler first, then an open pop-up menu, then the topmost `[aria-modal="true"]` dialog — sent a synthetic Escape, so a new dialog needs `aria-modal="true"` and an Escape handler and no other wiring — then a page handler (`useBackHandler(active, fn)`), then history. `QuizRunnerV2` asks "Leave this quiz?" and the paper quiz opens its exit sheet in an exam; a pop-up Escape cannot close registers `{ overlay: true }` (the exit sheet: back means Stay). A dialog that ignores Escape is skipped on the next press so back is never dead. **A page opened with nothing behind it (a notification, a cold start) no longer closes the app on the first press.** `src/app/NativeBackFallback.jsx` is a page handler registered at app start, so it is asked last; with no history (`idx === 0`) it follows `noHistoryBackAction`: go to the page's declared parent, else "Press back again to exit" and leave only on a second press within two seconds. The parent is whatever the page's arrow names — `useGoUp` / `useGoBack` publish it through `declarePageParent` while mounted, and `LearnerBottomNav` declares Home for the other tab roots — so there is no second table of parents; a page with no arrow gets the exit prompt. It calls `exitApp()` itself rather than declining, because the WebView can hold history from an earlier document that the shell would step back into. Android app only — the browser's own back button does not go through any of this. Timed paper practice ("Leave this practice run?") and the Daily Quiz ("Leave today’s quiz?") ask too. An open pop-up MENU is closed first of all after overlays: the registry finds it by its trigger carrying both `aria-haspopup` and `aria-expanded="true"` and sends the same Escape, so a new menu needs those two attributes and an Escape handler (`aria-expanded` alone is an accordion and is left alone). Not covered: a pop-up whose trigger has neither attribute. Tests: `test:nav-history-core`, `test:back-handler-core`, `test:scroll-to-top`, `learnerBack.spec.jsx`, `backHandler.spec.jsx`, `NativeBackFallback.spec.jsx`.
+- **Learner "back" has one set of rules — `src/shared/utils/navHistoryCore.js`** (2026-12). An on-screen "‹" never pushes its destination: use `useGoUp('/parent')` (pops when the parent is the page behind, otherwise REPLACES with it) or `useGoBack('/fallback')` from `src/shared/hooks/useGoBack.js`. A pushed arrow is how Notes → a note → "‹" → Android back landed back inside the note. The bottom tabs do not pile up in history (`tabNavAction`: Home → tab pushes once, tab → tab replaces, tab → Home pops), so back from any tab goes Home and then out. Tapping the tab already showing scrolls to the top and adds no history (with a query on the URL it replaces the entry with the tab's plain screen instead). `ScrollToTop` opens a NEW page at the top and RESTORES the position on back. All of it reads the router's own `history.state.idx`; `learnerBack.spec.jsx` runs the real `BrowserRouter` and fails if a router upgrade stops writing it. **The Android back button is offered to `src/shared/utils/backHandlerCore.js` before history moves** (`nativeShell.js` calls `handleBackPress()`): an overlay handler first, then an open pop-up menu, then the topmost `[aria-modal="true"]` dialog — sent a synthetic Escape, so a new dialog needs `aria-modal="true"` and an Escape handler and no other wiring — then a page handler (`useBackHandler(active, fn)`), then history. `QuizRunnerV2` asks "Leave this quiz?" and the paper quiz opens its exit sheet in an exam; a pop-up Escape cannot close registers `{ overlay: true }` (the exit sheet: back means Stay). A dialog that ignores Escape is skipped on the next press so back is never dead. **A page opened with nothing behind it (a notification, a cold start) no longer closes the app on the first press.** `src/app/NativeBackFallback.jsx` is a page handler registered at app start, so it is asked last; with no history (`idx === 0`) it follows `noHistoryBackAction`: go to the page's declared parent, else "Press back again to exit" and leave only on a second press within two seconds. The parent is whatever the page's arrow names — `useGoUp` / `useGoBack` publish it through `declarePageParent` while mounted, and `LearnerBottomNav` declares Home for the other tab roots — so there is no second table of parents; a page with no arrow gets the exit prompt. It calls `exitApp()` itself rather than declining, because the WebView can hold history from an earlier document that the shell would step back into. `NativeBackFallback` is for the Android app; on the website the browser's own Back is only stopped where a page asks for it (see "Learner buttons and Back"). Timed paper practice ("Leave this practice run?") and the Daily Quiz ("Leave today’s quiz?") ask too. An open pop-up MENU is closed first of all after overlays: the registry finds it by its trigger carrying both `aria-haspopup` and `aria-expanded="true"` and sends the same Escape, so a new menu needs those two attributes and an Escape handler (`aria-expanded` alone is an accordion and is left alone). Not covered: a pop-up whose trigger has neither attribute. Tests: `test:nav-history-core`, `test:back-handler-core`, `test:scroll-to-top`, `learnerBack.spec.jsx`, `backHandler.spec.jsx`, `NativeBackFallback.spec.jsx`.
 - **`<NavLink>` / `Navigate` use `getRoleLandingPath`** (`src/utils/navigation.js`) to send each role to the right landing page after auth.
 - **The saved reading theme applies on every route, public pages included** (the old `PUBLIC_THEME_PATHS` pin was removed 2026-08 — it reset Midnight readers to the light brand default on /login, /papers, /pricing, …). Only the two internal review previews stay pinned (`isBrandPinnedPath` in `App.jsx`). Public/marketing surfaces must therefore stay Midnight-capable; `npm run contrast:routes` gates the key routes at WCAG AA in both dark themes.
 - **A light reading palette VETOES the workspace dark seed — and a dark one imposes nothing.** The two palette systems are bridged one way: `html[data-theme='night'] body` in `index.css` restates every reading token in dark, and that selector beats `body.theme-<id>`, so whatever `data-theme` says wins. Both used to seed themselves from `prefers-color-scheme` independently, which meant that on any browser with neither key written and a dark OS (a second browser, Incognito, a fresh profile) the workspace attribute came up `night` for **learners too** — and a learner's only theme control writes the READING theme, so the Night toggle flipped the body class while the bridge kept overriding it: the page stayed dark with the toggle reading "day". **The rule is deliberately not symmetric, and #2524 → #2535 is why.** The first fix made an unchosen workspace theme *follow* the reading palette in both directions; that shipped, and because `<ReadingThemeSync>` syncs the reading palette to the ACCOUNT, anyone whose profile had ever recorded Midnight got a dark workspace on every browser whatever their OS said — teachers included. So `readingThemeCore.seededWorkspaceDarkness` can only ever turn a dark seed OFF: a light reading palette forces the workspace seed light; a dark one leaves the OS to decide exactly as it always did. A reading palette is a statement about the page a learner reads on, not a request to repaint the teacher workspace. `teacherThemeStore.syncSeededTeacherTheme` applies it on every reading-theme change and no-ops the moment a workspace theme is actually chosen — a teacher who picked Night keeps Night, which is what the bridge is for. The seed is never written to `localStorage`, so it keeps following rather than freezing. `boot.js` mirrors the same expression pre-paint. Tests: `test:reading-theme-core`, `test:teacher-theme-mirror`, `themeSeedLink.spec.jsx`.

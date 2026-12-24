@@ -22,3 +22,8 @@
   }
   .studio-page-header__icon svg { width: 19px; height: 19px; }
 }
+/* On the narrowest phones the title needs the icon's room: beside a button the
+   icon covered the end of the title's longest word. */
+@media (max-width: 359px) {
+  .studio-theme .studio-page-header.studio-page-header .studio-page-header__icon { display: none; }
+}

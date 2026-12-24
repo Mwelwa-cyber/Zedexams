@@ -165,7 +165,7 @@
 /* ── What the quiz says after a checked answer (AnswerFeedback) ────
  * The character sits beside the words, never over the choices. The scroll
  * margins keep the box clear of the fixed bars when it is brought into view. */
-.quiz-proto .quiz-feedback { scroll-margin-top: 84px; scroll-margin-bottom: 170px; }
+.quiz-proto .quiz-feedback { scroll-margin-top: 84px; scroll-margin-bottom: 110px; }
 .quiz-proto .quiz-feedback-char { float: left; width: 72px; height: 72px; margin: -4px 10px 2px -4px; }
 .quiz-proto .quiz-feedback::after { content: ''; display: block; clear: both; }
 .quiz-proto .quiz-feedback .rich-option { display: inline; }
@@ -175,18 +175,6 @@
    "flagged" is neither the accent nor a verdict — it is a bookmark, and
    it was `bg-amber-300`, which inverts in no look. */
 .quiz-proto .quiz-flagged { background: var(--warning-bg); color: var(--warning-fg); }
-
-/* ── Results page back row (2026-12-20) ───────────────────────────
- * The results page left the legacy Navbar, so it carries its own way back,
- * drawn like the learner shell's back pill: a white rounded chip. */
-.quiz-proto .quiz-results-back-row { display: flex; }
-.quiz-proto .quiz-results-back {
-  display: inline-flex; align-items: center; gap: 4px;
-  min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px;
-  background: var(--card); color: var(--accent-fg);
-  border: 1px solid var(--border); box-shadow: var(--shadow-sm);
-  font-size: 14px; font-weight: 800;
-}
 
 /* ── Quiz question look (2026-12-20) ──────────────────────────────
  * The learner pages mockup's quiz runner: a calm top bar with a way out,
@@ -205,61 +193,49 @@
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
-.quiz-proto .quiz-leave {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  flex-shrink: 0; min-width: 40px; height: 40px; padding: 0 11px;
-  border-radius: 999px; border: 1.5px solid var(--border);
+/* The whole quiz as one button under the count: a piece for each page, and
+   the words that say what a tap does. */
+.quiz-proto .quiz-strip-row { display: flex; align-items: center; gap: 10px; margin-top: -4px; }
+.quiz-proto .quiz-strip {
+  display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 44px;
+  padding: 0; border: 0; background: none; color: var(--lhx-second-ink, #4f56bd);
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.quiz-proto .quiz-strip:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; border-radius: 10px; }
+.quiz-proto .quiz-strip-track { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.quiz-proto .quiz-strip-track > i {
+  flex: 1; min-width: 0; height: 10px; border-radius: 99px; overflow: hidden;
+  background: var(--lhx-line, var(--border));
+}
+.quiz-proto .quiz-strip-track > .is-done { background: var(--success); }
+.quiz-proto .quiz-strip-track > .is-flagged { background: #e2a400; }
+.quiz-proto .quiz-strip-track > .is-now { background: var(--lhx-coral1, #f06122); }
+.quiz-proto .quiz-strip-track b { display: block; height: 100%; border-radius: inherit; background: var(--lhx-coral1, #f06122); }
+.quiz-proto .quiz-strip-words { flex: none; text-decoration: underline; text-underline-offset: 3px; }
+.quiz-proto .quiz-topbar .lhx-qbar-count { color: var(--text); }
+/* The small tools: one size, one look. */
+.quiz-proto .quiz-topbar .quiz-tool {
+  display: inline-flex; align-items: center; justify-content: center; width: 48px; min-width: 48px; height: 48px;
+  padding: 0; border-radius: 50%; border: 1.5px solid var(--border); box-shadow: none;
   background: var(--card); color: var(--text);
-  font-size: 14px; font-weight: 800; box-shadow: none;
 }
-.quiz-proto .quiz-leave-label { display: none; }
-@media (min-width: 640px) {
-  .quiz-proto .quiz-leave { padding: 0 16px 0 12px; }
-  .quiz-proto .quiz-leave-label { display: inline; }
+.quiz-proto .quiz-topbar .quiz-tool:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.quiz-proto .quiz-topbar .rth-trigger { border: 1.5px solid var(--border); box-shadow: none; min-height: 48px; }
+/* What this quiz is. It scrolls away: the bar keeps to what is needed. */
+.quiz-proto .quiz-about {
+  display: flex; align-items: center; gap: 8px; width: 100%; max-width: 52rem; margin: 0 auto 10px;
+  font-size: 13px; font-weight: 700; color: var(--text-muted);
 }
-.quiz-proto .quiz-top-count {
-  margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--text-muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.quiz-proto .quiz-top-track {
-  height: 8px; border-radius: 999px; overflow: hidden; background: var(--bg-subtle);
-}
-.quiz-proto .quiz-top-fill {
-  height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, #ff9057, #ff5c39);
-  transition: width 400ms ease;
-}
-/* On a phone the four tool buttons leave too little room beside the count,
-   so "Question 3 of 10" and its line drop to a full-width row of their own. */
-@media (max-width: 639px) {
-  .quiz-proto .quiz-top-row { flex-wrap: wrap; row-gap: 10px; }
-  .quiz-proto .quiz-top-tools { margin-left: auto; }
-  .quiz-proto .quiz-top-progress { order: 3; flex: 1 0 100%; }
-}
-/* The reading-theme and reading-settings buttons in the bar drop their
-   near-black edge and hard shadow too. */
-.quiz-proto .quiz-topbar .quiz-top-tools button { box-shadow: none; }
-.quiz-proto .quiz-topbar .quiz-top-tools .border-slate-900 { border-color: var(--border); }
-.quiz-proto .quiz-topbar .quiz-top-tools .border-2 { border-width: 1.5px; }
-.quiz-proto .quiz-topbar .quiz-top-tools .rth-trigger { border: 1.5px solid var(--border); box-shadow: none; }
-.quiz-proto .quiz-top-meta { font-size: 12px; }
-.quiz-proto .quiz-subject-chip,
 .quiz-proto .quiz-mode-chip {
   display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
   border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
 }
-.quiz-proto .quiz-subject-chip { background: var(--info-bg); color: var(--info-fg); }
 .quiz-proto .quiz-mode-chip { background: var(--success-bg); color: var(--success-fg); }
-.quiz-proto .quiz-top-title { font-weight: 700; color: var(--text-muted); }
-/* A phone turned sideways keeps every pixel for the question. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .quiz-proto .quiz-top-meta { display: none; }
-}
 
 /* The timer chip in the top bar, without the hard edge. */
 .quiz-proto .quiz-topbar .zx-timer {
   background: var(--card); color: var(--text);
-  border: 1.5px solid var(--border); box-shadow: none;
+  border: 1.5px solid var(--border); box-shadow: none; min-height: 44px;
 }
 .quiz-proto .quiz-topbar .zx-timer.zx-timer-warn {
   background: var(--warning-bg); color: var(--warning-fg); border-color: var(--warning);
@@ -332,23 +308,11 @@
   font-size: 14px; font-weight: 700; line-height: 1.4;
 }
 
-/* Bottom bar: soft buttons in place of the hard-edged ones. */
-.quiz-proto .zx-quiz-bottom .zx-sb {
-  border: 1.5px solid var(--border); box-shadow: none; border-radius: 16px;
-  min-height: 46px; background: var(--card); color: var(--text); white-space: nowrap;
-}
-.quiz-proto .zx-quiz-bottom .zx-sb:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-sm); }
-.quiz-proto .zx-quiz-bottom .zx-sb:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
-.quiz-proto .zx-quiz-bottom .zx-sb:disabled { box-shadow: none; }
-.quiz-proto .zx-quiz-bottom .zx-sb.zx-sb-primary {
-  background: linear-gradient(135deg, #ff9057, #ff5c39); color: #fff; border-color: transparent;
-}
-.quiz-proto .zx-quiz-bottom .zx-sb.zx-sb-amber {
-  background: #5158d0; color: #fff; border-color: transparent;
-}
-.quiz-proto .zx-quiz-bottom .zx-pill-dark {
-  background: var(--bg-subtle); color: var(--text-muted); border: 0; box-shadow: none;
-}
+/* Bottom bar: the main button is the wide one and never moves; the way back
+   to the question before is the narrow one, and is not there on question 1. */
+.quiz-proto .quiz-go { display: flex; gap: 12px; }
+.quiz-proto .quiz-go-prev { flex: 0 1 auto; }
+.quiz-proto .quiz-go-main { flex: 1 1 60%; }
 
 /* ── Game look (2026-12-20) ───────────────────────────────────────
  * The quiz now looks like the game quizzes (TimedQuizGame, e.g. "Zambia:
@@ -367,7 +331,7 @@
 .quiz-proto .quiz-qbadge {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   min-width: 40px; height: 30px; padding: 0 9px; margin-top: 2px; border-radius: 10px;
-  background: linear-gradient(135deg, #ff9057, #ff5c39); color: #fff;
+  background: var(--lhx-action-fill, #c2410c); color: #fff;
   font-size: 14px; font-weight: 900; letter-spacing: 0.2px; line-height: 1;
 }
 .quiz-proto .quiz-qline { gap: 12px; }
@@ -428,4 +392,72 @@
   }
   .quiz-proto .quiz-qbadge { min-width: 46px; height: 34px; font-size: 15px; margin-top: 4px; }
   .quiz-proto[data-quiz-theme] .zx-opt { min-height: 66px; padding: 16px 18px; }
+}
+
+/* ── The start card, and the pages around a quiz ──────────────────── */
+.quiz-cover-card { background: var(--lhx-card); border-radius: var(--lhx-corner-card, 20px); box-shadow: var(--lhx-shadow); padding: 20px; }
+.quiz-cover-head { display: flex; align-items: center; gap: 14px; }
+.quiz-cover-pic { width: 64px; height: 64px; flex: none; }
+.quiz-cover-size { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; color: var(--lhx-ink); }
+.quiz-cover-about { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+.quiz-cover-modes { display: grid; gap: 12px; margin: 20px 0; }
+.quiz-cover-mode {
+  position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 72px; padding: 14px 52px 14px 16px;
+  border: 2px solid var(--lhx-line); border-radius: var(--lhx-corner-control, 16px); background: var(--lhx-card);
+  color: var(--lhx-ink); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.quiz-cover-mode:active { background: var(--lhx-second-press); }
+.quiz-cover-mode:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+.quiz-cover-mode-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 17px; font-weight: 900; }
+.quiz-cover-mode-sub { font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
+.quiz-cover-lock { padding: 3px 10px; border-radius: 99px; background: var(--lhx-second-press); color: var(--lhx-second-ink); font-size: 13px; font-weight: 900; }
+/* Picked or not: a ring round the card and a tick in the dot, never colour alone. */
+.quiz-cover-dot {
+  position: absolute; right: 16px; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px;
+  box-sizing: border-box; border: 2px solid var(--lhx-second-line, #b9bff0); border-radius: 50%; color: #fff; font-size: 14px; font-weight: 900; line-height: 1;
+}
+.quiz-cover-mode.is-on { border-color: var(--lhx-ring); box-shadow: inset 0 0 0 1px var(--lhx-ring); }
+.quiz-cover-mode.is-on .quiz-cover-dot { border-color: transparent; background: var(--lhx-indigo2, #5158d0); }
+.quiz-cover-mode.is-on .quiz-cover-dot::after { content: '✓'; }
+.quiz-cover-empty h2 { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
+.quiz-cover-empty p { margin: 4px 0 16px; font-size: 15px; font-weight: 700; color: var(--lhx-muted); }
+
+/* ── The result ───────────────────────────────────────────────────── */
+.quiz-results-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quiz-share { margin-top: 12px; }
+.quiz-saved { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.quiz-note { padding: 12px 16px; border-radius: 16px; background: var(--lhx-card); color: var(--lhx-ink); font-size: 14px; font-weight: 700; line-height: 1.45; }
+.quiz-note.is-warn { background: var(--warning-bg); color: var(--warning-fg); }
+.quiz-topics h2 { margin: 0 0 12px; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
+.quiz-topics ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.quiz-topics li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 14px; font-weight: 700; }
+.quiz-topics li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.quiz-topics li > i { flex: 1 0 100%; height: 10px; border-radius: 99px; overflow: hidden; background: var(--lhx-line); }
+.quiz-topics li > i > i { display: block; height: 100%; border-radius: inherit; background: var(--lhx-coral1, #f06122); }
+.quiz-topics li > i > .is-good { background: var(--success); }
+.quiz-notfound { text-align: center; }
+.quiz-notfound img { margin: 0 auto 8px; width: 96px; height: auto; }
+.quiz-notfound h1 { margin: 0; font-size: var(--lhx-fs-title, 22px); font-weight: 900; line-height: 1.2; }
+.quiz-notfound p { margin: 6px 0 18px; font-size: 15px; font-weight: 700; color: var(--lhx-muted); }
+/* Each choice in "Review answers", readable in light and Night. */
+.quiz-ans.is-right { background: var(--success-bg); color: var(--success-fg); font-weight: 800; }
+.quiz-ans.is-wrong { background: var(--danger-bg); color: var(--danger-fg); text-decoration: line-through; }
+.quiz-ans-text { color: var(--success-fg); }
+
+/* The result, its topics and its answers share one width on a computer. */
+.quiz-proto .lhx-page.quiz-results { max-width: 620px; }
+.quiz-proto .lhx-page.quiz-results .quiz-finish { width: 100%; max-width: none; }
+
+/* The reading colours button, round and quiet like the two beside it. */
+.quiz-proto .quiz-topbar button[aria-label^='Reading theme'] {
+  width: 48px; height: 48px; padding: 0; border-radius: 50%;
+  display: inline-grid; place-items: center; background: transparent;
+  color: var(--text); border: 1.5px solid var(--border); box-shadow: none;
+}
+
+/* The narrowest phones: the count stays on one line beside two tools. */
+@media (max-width: 350px) {
+  .quiz-proto .lhx-qbar-row { gap: 8px; }
+  .quiz-proto .lhx-qbar-tools { gap: 4px; }
+  .quiz-proto .lhx-qbar-count { font-size: 14px; white-space: nowrap; letter-spacing: -0.02em; }
 }

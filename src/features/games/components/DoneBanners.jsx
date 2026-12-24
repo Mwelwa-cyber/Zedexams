@@ -100,26 +100,6 @@ export function StreakBanner({ result }) {
   return null
 }
 
-/**
- * Small stat tile used inside done cards across engines.
- */
-export function DoneStat({ label, value, tone = 'slate' }) {
-  const TONE = {
-    emerald: 'bg-emerald-100 text-emerald-900',
-    amber:   'bg-amber-100 text-amber-900',
-    rose:    'bg-rose-100 text-rose-900',
-    sky:     'bg-sky-100 text-sky-900',
-    slate:   'bg-slate-100 text-slate-900',
-  }
-
-  return (
-    <div className={`zx-card rounded-[14px] px-1.5 py-4 sm:px-4 ${TONE[tone] || TONE.slate}`}>
-      <div className="text-[10px] font-extrabold uppercase tracking-normal sm:tracking-[0.16em] opacity-70">{label}</div>
-      <div className="font-display mt-2 text-2xl font-bold leading-none">{value}</div>
-    </div>
-  )
-}
-
 function Banner({ icon, title, description, tone = 'slate' }) {
   const Icon = icon
   const toneClass = {

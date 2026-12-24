@@ -25,9 +25,9 @@ import '../focusRoom.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useLearnerDashboard } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import { writeJson } from '../../../shared/utils/safeStorage'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { buildStudyMessage } from '../../../shared/utils/parentShare.js'
@@ -52,7 +52,7 @@ const RING_R = 102
 const RING_C = 2 * Math.PI * RING_R
 
 export default function FocusRoomPage() {
-  const goUp = useGoUp('/dashboard')
+  const back = useBackTo('/dashboard')
   const { currentUser, userProfile } = useAuth() || {}
   const uid = currentUser?.uid || null
   const { data, loading } = useLearnerDashboard()
@@ -192,10 +192,7 @@ export default function FocusRoomPage() {
   return (
     <div className="zs-focus">
       <SeoHelmet title="Focus room" path="/focus" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <h1 className="zs-focus-h1 zs-bg-safe">Focus room</h1>
-      </div>
+      <LearnerPageTop back={back} title="Focus room" />
 
       <div className="zs-focus-toast" role="status" aria-live="polite">
         {toast && <span className={`zs-focus-toast-in is-${toast}`}>{CUE_TEXT[toast]}</span>}
@@ -261,14 +258,14 @@ export default function FocusRoomPage() {
             <div className="zs-focus-confirm" role="group" aria-labelledby="zs-focus-confirm-q">
               <p id="zs-focus-confirm-q" className="zs-focus-confirm-q">Stop the timer? The time so far won’t count.</p>
               <div className="zs-focus-actions">
-                <button type="button" className="zs-focus-go" onClick={() => setConfirm(null)}>Keep going</button>
-                <button type="button" className="zs-focus-reset" onClick={() => stop(confirm)}>Stop</button>
+                <button type="button" className="lhx-btn lhx-btn-primary" onClick={() => setConfirm(null)}>Keep going</button>
+                <button type="button" className="lhx-btn lhx-btn-second" onClick={() => stop(confirm)}>Stop</button>
               </div>
             </div>
           ) : (
             <div className="zs-focus-actions">
-              <button type="button" className="zs-focus-go" onClick={press}>{startLabel(timer)}</button>
-              <button type="button" className="zs-focus-reset" onClick={() => askOrDo('reset')}>Reset</button>
+              <button type="button" className="lhx-btn lhx-btn-primary" onClick={press}>{startLabel(timer)}</button>
+              <button type="button" className="lhx-btn lhx-btn-second" onClick={() => askOrDo('reset')}>Reset</button>
             </div>
           )}
           <p className="zs-focus-sessions">{sessionsLine(sessions)}</p>

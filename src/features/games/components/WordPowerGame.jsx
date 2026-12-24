@@ -210,7 +210,7 @@ function PlayScreen({ gameId, words, onExit, onAnswer, onEnd }) {
                 ▶ Hear the sentence
               </button>
             )}
-            <button type="button" className="lhx-wp-next" onClick={next}>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-wp-next" onClick={next}>
               {index + 1 >= words.length ? 'See my score' : 'Next word'}
             </button>
           </div>
@@ -289,9 +289,10 @@ export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () =
             stars={starsForScore(outcome.correct, total)}
             title="Word Power done!"
             sub={`You knew ${outcome.correct} of ${total} words.`}
+            percent={(outcome.correct / total) * 100}
             score={outcome.correct * 15}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={goUp}
+            onExit={goUp}
             onPlayAgain={playAgain}
             nothingRight={outcome.correct === 0}
             study={gameStudyLink(game)}

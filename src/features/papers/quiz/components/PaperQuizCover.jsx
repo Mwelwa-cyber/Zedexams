@@ -33,10 +33,11 @@ import {
 } from '../lib/quizModes'
 import { EXAM_ACCESS_COPY } from '../lib/examAccess'
 import { useTheme } from '../../../../contexts/ThemeContext'
+import LearnerBackButton from '../../../../shared/components/LearnerBackButton'
 import ProgressRing from './ProgressRing'
-import { EndExamSheet } from './QuizSheets'
+import { EndExamSheet, StartAgainSheet } from './QuizSheets'
 import {
-  IconAa, IconBack, IconBolt, IconBookmark, IconClock, IconInfo, IconLock, IconMoon,
+  IconAa, IconBolt, IconBookmark, IconClock, IconInfo, IconLock, IconMoon,
   IconNext, IconRefresh, IconSun, IconTarget, IconWarn,
 } from './QuizIcons'
 
@@ -178,6 +179,10 @@ export default function PaperQuizCover({
   history,
   // The learner's exam still on the clock: { minutesLeft, answered }, or null.
   running = null,
+  // Their half-done practice run: { question, answered }, or null. Start then
+  // carries it on; `onStartAgain` clears it and opens question 1.
+  place = null,
+  onStartAgain,
   // One line the page needs to say above the choices, or ''.
   notice = '',
   // What Practice does for THIS paper (quizModes.modeFeatures).
@@ -200,10 +205,12 @@ export default function PaperQuizCover({
   bookmarked,
   onToggleBookmark,
   onOpenAnswers,
-  onBack,
+  // The shared back button's words and action (useBackTo).
+  back,
 }) {
   const [fontStep, setFontStep] = useState(0)
   const [askEndExam, setAskEndExam] = useState(false)
+  const [askStartAgain, setAskStartAgain] = useState(false)
   const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 
   const examLocked = !examAccess.allowed
@@ -236,10 +243,7 @@ export default function PaperQuizCover({
       {/* 1 · Top bar. Full width, so the back button sits where a back button
           sits whatever the card's width is. */}
       <header className="pq-setup-bar">
-        <button type="button" className="pq-back" onClick={onBack} aria-label="Back to the paper">
-          <IconBack size={18} />
-          <span>Back</span>
-        </button>
+        <LearnerBackButton label={back.label} onClick={back.go} />
         <span className="pq-setup-bar-title">
           {paper?.grade ? `Grade ${paper.grade} ` : ''}Quiz Setup
         </span>
@@ -380,28 +384,38 @@ export default function PaperQuizCover({
             <p className="pq-note">
               <IconInfo size={19} />
               <span>
-                <b>Leaving early means this attempt is not counted.</b>
-                {' If this page closes, open the paper again and tap Carry on the exam. The clock keeps running.'}
+                <b>You can leave and come back, but the clock keeps running.</b>
+                {' Just open the paper again and tap Carry on the exam. If you end the exam yourself, you get no score.'}
               </span>
             </p>
           )}
 
-          {/* 7 · Start — coloured as the mode chosen, so the button and the card
-              above it agree. */}
-          <button
-            type="button"
-            className={`pq-cta ${isExam ? 'is-exam' : ''}`}
-            onClick={wouldEndExam ? () => setAskEndExam(true) : onStart}
-            disabled={starting || (isExam && examLocked)}
-          >
-            {starting
-              ? 'Getting your paper…'
-              : isExam ? (running ? 'Carry on the exam' : 'Start the exam') : 'Start practising'}
-            {!starting && <IconNext size={18} />}
-          </button>
+          {/* 7 · Start. It says what the tap will really do: a run they are
+              half way through is carried on, never opened as if it were new. */}
+          <div className="lhx-btn-stack pq-start">
+            <button
+              type="button"
+              className="lhx-btn lhx-btn-primary lhx-btn-block"
+              onClick={wouldEndExam ? () => setAskEndExam(true) : onStart}
+              disabled={starting || (isExam && examLocked)}
+              aria-busy={starting || undefined}
+            >
+              {starting
+                ? 'Getting your paper…'
+                : isExam
+                  ? (running ? 'Carry on the exam' : 'Start the exam')
+                  : (place ? `Carry on from question ${place.question}` : 'Start practising')}
+              {!starting && <IconNext size={18} />}
+            </button>
+            {!isExam && place && !running && onStartAgain && (
+              <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={() => setAskStartAgain(true)} disabled={starting}>
+                Start again from question 1
+              </button>
+            )}
+          </div>
 
           {startError && (
-            <div className="pq-warn is-danger" style={{ marginTop: 12 }}>
+            <div className="pq-warn is-danger" role="alert" style={{ marginTop: 12 }}>
               <IconRefresh size={19} />
               <p>{startError}</p>
             </div>
@@ -417,6 +431,15 @@ export default function PaperQuizCover({
           onCarryOn={() => { setAskEndExam(false); onCarryOnExam() }}
           onPractise={() => { setAskEndExam(false); onStart() }}
           onClose={() => setAskEndExam(false)}
+        />
+      )}
+      {askStartAgain && place && (
+        <StartAgainSheet
+          question={place.question}
+          busy={starting}
+          onCarryOn={() => { setAskStartAgain(false); onStart() }}
+          onStartAgain={async () => { await onStartAgain(); setAskStartAgain(false) }}
+          onClose={() => setAskStartAgain(false)}
         />
       )}
     </div>

@@ -5,6 +5,7 @@
  * locks with Z saying whether it was right and naming the right answer, Next
  * only forward, and the results with what to look at again.
  */
+import { activeContexts } from '../../../services/entitlements/activity'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -16,6 +17,8 @@ const fetchLearnerNotes = vi.fn()
 const loadMixedQuestions = vi.fn()
 const saveResult = vi.fn()
 const loadPracticeQuestions = vi.fn()
+const loadMixedSubjects = vi.fn()
+const requestUnlock = vi.fn()
 // One object for the whole run, as the real hook returns.
 const firestoreApi = { saveResult: (...a) => saveResult(...a), getQuizzes: vi.fn() }
 let mockUser = null
@@ -28,6 +31,7 @@ vi.mock('../topics/topicQuizService', () => ({
 vi.mock('../../notes', () => ({ fetchLearnerNotes: (...a) => fetchLearnerNotes(...a) }))
 vi.mock('./mixedQuestionsService', () => ({
   loadMixedQuestions: (...a) => loadMixedQuestions(...a),
+  loadMixedSubjects: (...a) => loadMixedSubjects(...a),
   loadPracticeQuestions: (...a) => loadPracticeQuestions(...a),
   paperSubjectSlug: (s) => String(s || '').toLowerCase().replace(/ /g, '-'),
 }))
@@ -37,6 +41,7 @@ vi.mock('../../../hooks/useLearnerFirestore', () => ({
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: mockUser, userProfile: { grade: 7, displayName: 'Chanda Phiri' } }),
 }))
+vi.mock('../../../services/entitlements', () => ({ useUnlockFlow: () => ({ requestUnlock }) }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/quizReaction/QuizReaction', () => ({ default: () => null }))
@@ -49,6 +54,7 @@ vi.mock('../../learnerHome', () => ({
 }))
 
 import TakeQuizPage from './TakeQuizPage'
+import { tapClock } from '../../../shared/hooks/useTapGuard'
 
 const catalog = {
   grades: [{
@@ -87,7 +93,20 @@ function mount(path = '/take-quiz') {
   return render(<MemoryRouter initialEntries={[path]}><TakeQuizPage /></MemoryRouter>)
 }
 
+// Every look at the clock is a second later, so a test's taps are never a
+// double tap. `freeze()` stops it, to make one.
+let clock = 0
+let step = 1000
+const freeze = () => { step = 0 }
+const wait = () => { clock += 1000 }
+
 beforeEach(() => {
+  step = 1000
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += step; return clock })
+  localStorage.clear()
+  requestUnlock.mockReset()
+  // No "Mix of everything" unless a test asks for it.
+  loadMixedSubjects.mockReset().mockResolvedValue(new Set())
   getTopicCatalog.mockReset().mockResolvedValue(catalog)
   getTopicIndex.mockReset().mockResolvedValue({ topics: [{ key: 'fractions', label: 'Fractions', refs }] })
   // Numbered by position, so the test knows which question it is on.
@@ -166,15 +185,137 @@ describe('TakeQuizPage', () => {
     }
 
     expect(screen.getByText('80%')).toBeInTheDocument()
-    expect(screen.getByText('Good work, Chanda!')).toBeInTheDocument()
-    expect(screen.getByText('4 right')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Great work, Chanda!' })).toHaveFocus()
+    expect(screen.getByText('4 of 5 on Fractions')).toBeInTheDocument()
     expect(screen.getByText('1 to look at again')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/dashboard')
     expect(screen.getByText('What is question 1?')).toBeInTheDocument()
     // A weak topic with a quiz is offered to practise.
     expect(screen.getByRole('link', { name: /Practise/ })).toHaveAttribute('href', '/take-quiz?subject=english&topic=verbs')
 
     fireEvent.click(screen.getByRole('button', { name: 'Try another quiz' }))
     expect(screen.getByText('1. Pick a subject')).toBeInTheDocument()
+  })
+
+  const start = async (topic = /Fractions/) => {
+    fireEvent.click(await screen.findByRole('button', { name: topic }))
+    fireEvent.click(screen.getByRole('button', { name: '5 questions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
+  }
+
+  it('a double tap never answers a question or skips one', async () => {
+    mount()
+    await start()
+    freeze()
+    // The second tap of a double tap on an answer's place, straight after Next.
+    wait()
+    fireEvent.click(screen.getByRole('button', { name: /^A\. Two/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('Question 1 of 5')).toBeInTheDocument()
+    wait()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    fireEvent.click(screen.getByRole('button', { name: /^A\. Two/ }))
+    expect(screen.getByText('Question 2 of 5')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+    wait()
+    fireEvent.click(screen.getByRole('button', { name: /^A\. Two/ }))
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
+  })
+
+  it('the cross leaves at once with nothing answered, and asks after an answer', async () => {
+    mount()
+    await start()
+    // The menu is put away while a question is up, and there is one way out.
+    expect(document.body).toHaveClass('zs-tq-running')
+    // No race invite, reminder or offer may open over a question.
+    expect(activeContexts()).toContain('quiz_active')
+    expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this quiz' }))
+    expect(screen.getByText('1. Pick a subject')).toBeInTheDocument()
+    expect(document.body).not.toHaveClass('zs-tq-running')
+    expect(activeContexts()).toEqual([])
+
+    await start()
+    fireEvent.click(screen.getByRole('button', { name: /^B\. Three/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this quiz' }))
+    const ask = screen.getByRole('alertdialog', { name: 'Leave this quiz?' })
+    expect(ask).toHaveTextContent('Your answers so far will not be saved.')
+    fireEvent.click(within(ask).getByRole('button', { name: 'Keep going' }))
+    expect(screen.getByText('Question 1 of 5')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this quiz' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(screen.getByText('1. Pick a subject')).toBeInTheDocument()
+    expect(saveResult).not.toHaveBeenCalled()
+  })
+
+  it('under 70% reading the note leads, and the same topic can be done again', async () => {
+    mockUser = { uid: 'u1' }
+    fetchLearnerNotes.mockResolvedValue([{ id: 'n-frac', title: '2.1 Fractions', subject: 'Mathematics', grade: '7' }])
+    mount()
+    await start()
+    for (let n = 1; n <= 5; n += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /^A\. Two/ }))
+      fireEvent.click(screen.getByRole('button', { name: n === 5 ? 'See my score' : 'Next' }))
+    }
+    const read = screen.getByRole('link', { name: 'Read the note on Fractions' })
+    expect(read).toHaveClass('lhx-btn-primary')
+    expect(read).toHaveAttribute('href', '/notes/n-frac')
+    const share = decodeURIComponent(screen.getByTestId('share-with-parent').getAttribute('href'))
+    expect(share).toContain('0 out of 5 in Mathematics')
+    expect(share).toContain('I want to practise more: Fractions.')
+    fireEvent.click(screen.getByRole('button', { name: 'Practise this topic again' }))
+    expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
+    expect(loadTopicQuestions).toHaveBeenCalledTimes(2)
+  })
+
+  it('Mix of everything is picked to begin with, and changes no topic score', async () => {
+    mockUser = { uid: 'u1' }
+    loadMixedSubjects.mockResolvedValue(new Set(['mathematics']))
+    mount()
+    const mix = await screen.findByRole('button', { name: /Mix of everything/ })
+    expect(mix).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: '5 questions' }))
+    expect(screen.getByText('5 mixed Mathematics questions · about 6 min')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
+    for (let n = 1; n <= 5; n += 1) {
+      fireEvent.click(screen.getByRole('button', { name: /^A\. Two/ }))
+      fireEvent.click(screen.getByRole('button', { name: n === 5 ? 'See my score' : 'Next' }))
+    }
+    expect(screen.getByText(/will not change your topic scores/)).toBeInTheDocument()
+    expect(decodeURIComponent(screen.getByTestId('share-with-parent').getAttribute('href'))).not.toContain('practise more')
+    await waitFor(() => expect(saveResult).toHaveBeenCalledTimes(1))
+    expect(saveResult.mock.calls[0][0]).toMatchObject({ quizTitle: 'Mixed Mathematics questions', topicScores: {} })
+    // The subject and number are remembered on this phone.
+    expect(JSON.parse(localStorage.getItem('zs:tq:last'))).toEqual({ slug: 'mathematics', count: 5 })
+  })
+
+  it('a topic in the link is never replaced by the mix', async () => {
+    loadMixedSubjects.mockResolvedValue(new Set(['english', 'mathematics']))
+    mount('/take-quiz?subject=english&topic=verbs')
+    expect(await screen.findByRole('button', { name: /Mix of everything/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /Verbs/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opens on the subject and number picked last time', async () => {
+    localStorage.setItem('zs:tq:last', JSON.stringify({ slug: 'english', count: 5 }))
+    mount()
+    expect(await screen.findByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Mathematics' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Fractions/ }))
+    expect(screen.getByRole('button', { name: '5 questions' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('a locked topic says Premium and opens the unlock sheet', async () => {
+    getTopicCatalog.mockResolvedValue({
+      grades: [{ grade: '7', subjects: [{ slug: 'english', subject: 'English', topics: [{ key: 'verbs', label: 'Verbs', count: 9, freeCount: 1, papers: 3 }] }] }],
+    })
+    mount()
+    const verbs = await screen.findByRole('button', { name: /Verbs/ })
+    expect(verbs).toHaveTextContent('Premium')
+    fireEvent.click(verbs)
+    expect(requestUnlock).toHaveBeenCalledWith('FULL_ACCESS', { screen: 'take-quiz' })
   })
 
   it('opens on the subject and topic a link names', async () => {

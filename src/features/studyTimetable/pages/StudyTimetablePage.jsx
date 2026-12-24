@@ -28,6 +28,9 @@
  *
  * The add/edit form opens inside the card of the day that was tapped, the
  * time picker jumps by hour and quarter, and the page opens on today's card.
+ * With no study slots it opens at the top instead, on "Make a week for me":
+ * one question, then the week drawn as a preview, saved in one write only when
+ * the learner says "Use this week" (lib/studyTimetableCore `makeWeek`).
  *
  * WHAT THE MOCKUP HAS AND THIS DOES NOT: the ringtone choice and the
  * break-length setting; the break is the mockup's default 15 minutes.
@@ -38,19 +41,22 @@ import '../../../shared/styles/learnerTheme.css'
 import '../studyTimetable.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { lusakaDayString, lusakaParts, shiftDayKey } from '../../../shared/utils/lusakaWeek.js'
 import { getGradeSubjects, getTopics } from '../../../config/curriculum'
 import {
-  BUSY_KINDS, DAY_LONG, DAY_SHORT, DAY_TWO, LENGTHS, MAX_BUSY, MAX_SLOTS,
+  BUSY_KINDS, WEEK_TIMES, DAY_LONG, DAY_SHORT, DAY_TWO, LENGTHS, MAX_BUSY, MAX_SLOTS,
   busyName, clashesFor, clashText, dayRows, daysLabel, formatTime, newId,
-  firstFreeStart, nextSubjectFor,
+  firstFreeStart, makeWeek, nextSubjectFor, weakestFirst,
   weekRangeLabel, withBusy, withSlot, withoutBusy, withoutSlot, withoutSlotDay,
   hourChoices, minuteChoices, withHour,
 } from '../lib/studyTimetableCore'
 import { loadStudyTimetable, saveStudyTimetable } from '../lib/studyTimetableService'
 import { loadSlotTopics, slotPath } from '../lib/slotTopics'
+import { subjectScores } from '../lib/subjectScores'
 import { topicsOfSubject } from '../../../shared/utils/notesTopics.js'
 import { topicKey } from '../../../shared/utils/topicQuizLinks.js'
 import { readReminderPrefs, writeReminderPrefs } from '../lib/reminderPrefs'
@@ -65,6 +71,8 @@ const LENGTH = 45
 const SLOW_MS = 5000
 const NOTE_MS = 5000
 const UNDO_MS = 10000
+// How long "Make a week for me" waits for the learner's scores.
+const SCORES_MS = 4000
 const EARLIEST = 5 * 60
 const LATEST = 22 * 60 + 45
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -249,18 +257,18 @@ function SlotEditor({ draft, day, isNew, subjects, grade, topicSubjects, timetab
         <div className="zs-tt-ask" role="group" aria-labelledby="zs-tt-ask-q">
           <p id="zs-tt-ask-q" className="zs-tt-ask-q">Delete this slot from which days?</p>
           <div className="zs-tt-actions">
-            <button type="button" className="zs-tt-danger" autoFocus onClick={() => onDelete({ day })}>Only {DAY_LONG[day]}</button>
-            <button type="button" className="zs-tt-danger" onClick={() => onDelete({})}>Every day it repeats ({daysLabel(draft.days)})</button>
-            <button type="button" className="zs-tt-plain" onClick={() => setAskDays(false)}>Keep it</button>
+            <button type="button" className="lhx-btn lhx-btn-danger" autoFocus onClick={() => onDelete({ day })}>Only {DAY_LONG[day]}</button>
+            <button type="button" className="lhx-btn lhx-btn-danger" onClick={() => onDelete({})}>Every day it repeats ({daysLabel(draft.days)})</button>
+            <button type="button" className="lhx-btn lhx-btn-second" onClick={() => setAskDays(false)}>Keep it</button>
           </div>
         </div>
       ) : (
         <div className="zs-tt-actions">
-          <button type="button" className="zs-tt-primary" disabled={!ready} onClick={() => onSave(slot)}>Save slot</button>
-          <button type="button" className="zs-tt-plain" onClick={onCancel}>Cancel</button>
+          <button type="button" className="lhx-btn lhx-btn-primary" disabled={!ready} onClick={() => onSave(slot)}>Save slot</button>
+          <button type="button" className="lhx-btn lhx-btn-second" onClick={onCancel}>Cancel</button>
           {!isNew && (
             // One record holds every day a slot repeats on, so ask which.
-            <button type="button" className="zs-tt-danger" onClick={() => (draft.days.length > 1 ? setAskDays(true) : onDelete({}))}>Delete slot</button>
+            <button type="button" className="lhx-btn lhx-btn-danger" onClick={() => (draft.days.length > 1 ? setAskDays(true) : onDelete({}))}>Delete slot</button>
           )}
         </div>
       )}
@@ -268,7 +276,7 @@ function SlotEditor({ draft, day, isNew, subjects, grade, topicSubjects, timetab
   )
 }
 
-function BusyCard({ timetable, onAdd, onRemove }) {
+function BusyCard({ timetable, onOpen, onAdd, onRemove }) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState({ kind: 'chores', start: 19 * 60, end: 20 * 60, days: [0, 1, 2, 3, 4] })
   const full = timetable.busy.length >= MAX_BUSY
@@ -288,7 +296,7 @@ function BusyCard({ timetable, onAdd, onRemove }) {
                 <span className="zs-tt-busy-name">{busyName(b.kind)} · {formatTime(b.start)} to {formatTime(b.end)}</span>
                 <span className="zs-tt-busy-days">{daysLabel(b.days)}</span>
               </span>
-              <button type="button" className="zs-tt-link" onClick={() => onRemove(b.id)} aria-label={`Remove ${busyName(b.kind)}, ${daysLabel(b.days)}`}>Remove</button>
+              <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-quiet" onClick={() => onRemove(b.id)} aria-label={`Remove ${busyName(b.kind)}, ${daysLabel(b.days)}`}>Remove</button>
             </li>
           ))}
         </ul>
@@ -317,12 +325,12 @@ function BusyCard({ timetable, onAdd, onRemove }) {
           </div>
           {!ok && <p className="zs-tt-clash" role="alert">{problem}</p>}
           <div className="zs-tt-actions">
-            <button type="button" className="zs-tt-primary" disabled={!ok} onClick={() => { onAdd({ ...draft, id: newId('b') }); setAdding(false) }}>Add busy time</button>
-            <button type="button" className="zs-tt-plain" onClick={() => setAdding(false)}>Cancel</button>
+            <button type="button" className="lhx-btn lhx-btn-primary" disabled={!ok} onClick={() => { onAdd({ ...draft, id: newId('b') }); setAdding(false) }}>Add busy time</button>
+            <button type="button" className="lhx-btn lhx-btn-second" onClick={() => setAdding(false)}>Cancel</button>
           </div>
         </div>
       ) : (
-        <button type="button" className="zs-tt-add" disabled={full} onClick={() => setAdding(true)}>+ Add busy time</button>
+        <button type="button" className="zs-tt-add" disabled={full} onClick={() => { onOpen(); setAdding(true) }}>+ Add busy time</button>
       )}
     </section>
   )
@@ -430,7 +438,7 @@ function RemindersCard() {
               <span className="zs-tt-rem-label">
                 To ring right on time, allow “Alarms &amp; reminders” for ZedExams. Without it, Android can hold a reminder back by up to an hour.
               </span>
-              <button type="button" className="zs-tt-rem-btn" onClick={() => openOnTimeSettings()}>Allow</button>
+              <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-second" onClick={() => openOnTimeSettings()}>Allow</button>
             </div>
           )}
           {prefs.ring && (
@@ -456,14 +464,72 @@ function RemindersCard() {
       )}
       {note && <p className="zs-tt-clash" role="status">{note}</p>}
       {blocked && (
-        <button type="button" className="zs-tt-rem-btn" onClick={() => openPhoneNotificationSettings()}>Open phone settings</button>
+        <button type="button" className="lhx-btn lhx-btn-second zs-tt-rem-open" onClick={() => openPhoneNotificationSettings()}>Open phone settings</button>
       )}
     </section>
   )
 }
 
+/**
+ * The empty timetable, at the top of the page. "Make a week for me" asks one
+ * thing; each answer is one tap and draws the week below as a preview.
+ */
+function EmptyWeek({ asking, busy, tried, onAsk, onPick, onAdd }) {
+  const question = useRef(null)
+  useEffect(() => { if (asking) question.current?.focus({ preventScroll: true }) }, [asking])
+  if (asking) {
+    return (
+      <section className="zs-tt-card zs-tt-empty" aria-labelledby="zs-tt-when">
+        <h2 id="zs-tt-when" className="zs-tt-title" tabIndex={-1} ref={question}>When do you like to study?</h2>
+        <div className="zs-tt-when">
+          {WEEK_TIMES.map((t) => (
+            <button key={t.id} type="button" className="lhx-btn lhx-btn-second" disabled={busy !== ''} aria-busy={busy === t.id || undefined} onClick={() => onPick(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tried && <p className="zs-tt-clash" role="alert">You are busy then on every school day. Pick another time.</p>}
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={onAdd}>I’ll add my own times</button>
+      </section>
+    )
+  }
+  return (
+    <section className="zs-tt-card zs-tt-empty" aria-labelledby="zs-tt-plan">
+      <h2 id="zs-tt-plan" className="zs-tt-title">Plan your study week</h2>
+      <p>Pick when you like to study and we fill in Monday to Friday. You can change any of it.</p>
+      <div className="lhx-btn-stack">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onAsk}>Make a week for me</button>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={onAdd}>Add my first study time</button>
+      </div>
+    </section>
+  )
+}
+
+/** The week drawn below is only an offer until "Use this week". */
+function WeekOffer({ offer, onUse, onChange, onCancel }) {
+  const title = useRef(null)
+  useEffect(() => { title.current?.focus({ preventScroll: true }) }, [offer])
+  return (
+    <section className="zs-tt-card zs-tt-empty" aria-labelledby="zs-tt-offer">
+      <h2 id="zs-tt-offer" className="zs-tt-title" tabIndex={-1} ref={title}>Here is your week</h2>
+      <p>One subject a day, 45 minutes. It repeats every week, and you can change any day later. It is not saved yet.</p>
+      {offer.skipped.length > 0 && (
+        <p className="zs-tt-cap">You are busy then on {offer.skipped.map((d) => DAY_LONG[d]).join(' and ')}, so nothing is added there.</p>
+      )}
+      <div className="lhx-btn-stack">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onUse}>Use this week</button>
+        <div className="lhx-btn-row">
+          <button type="button" className="lhx-btn lhx-btn-second" onClick={onChange}>Pick another time</button>
+          <button type="button" className="lhx-btn lhx-btn-quiet" onClick={onCancel}>Not now</button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function StudyTimetablePage() {
-  const goUp = useGoUp('/dashboard')
+  const back = useBackTo('/dashboard')
+  const { getUserResults } = useLearnerFirestore()
   const { currentUser, userProfile } = useAuth()
   const uid = currentUser?.uid || null
   const grade = userProfile?.grade ? Number(userProfile.grade) : null
@@ -479,6 +545,11 @@ export default function StudyTimetablePage() {
   // null | { state: 'saving'|'saved'|'phone'|'error', done, undo, retry }
   const [note, setNote] = useState(null)
   const [editing, setEditing] = useState(null) // { draft, isNew, day }
+  const [loadTry, setLoadTry] = useState(0)
+  const [asking, setAsking] = useState(false)
+  const [making, setMaking] = useState('') // the answer being worked on
+  const [noRoom, setNoRoom] = useState(false)
+  const [offer, setOffer] = useState(null) // makeWeek's answer, not saved
 
   useEffect(() => {
     let live = true
@@ -488,7 +559,7 @@ export default function StudyTimetablePage() {
       .catch((e) => { if (live) setLoadError(e) })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [uid])
+  }, [uid, loadTry])
 
   // Which topics can be opened. Late or missing, a slot opens its subject.
   useEffect(() => {
@@ -565,8 +636,9 @@ export default function StudyTimetablePage() {
   useEffect(() => {
     if (loading || loadError || openedOnToday.current) return
     openedOnToday.current = true
-    if (todayIndex > 0) dayRefs.current[todayIndex]?.scrollIntoView?.({ block: 'start' })
-  }, [loading, loadError, todayIndex])
+    // An empty week opens at the top, where the button that fills it is.
+    if (todayIndex > 0 && timetable.slots.length > 0) dayRefs.current[todayIndex]?.scrollIntoView?.({ block: 'start' })
+  }, [loading, loadError, todayIndex, timetable.slots.length])
 
   // The form is taller than the row it leaves behind: when it closes, keep the
   // day that was being changed on screen.
@@ -575,6 +647,46 @@ export default function StudyTimetablePage() {
     setEditing(null)
     setTimeout(() => card?.scrollIntoView?.({ block: 'nearest' }), 0)
   }
+
+  const toTop = () => window.scrollTo?.({ top: 0, behavior: 'auto' })
+
+  // The scores only choose the order, so a slow or failed read never holds the
+  // week back: the subjects then come in their usual order.
+  const askedFor = useRef(0)
+  const offerWeek = async (when) => {
+    const turn = askedFor.current + 1
+    askedFor.current = turn
+    setMaking(when)
+    setNoRoom(false)
+    const results = await Promise.race([
+      Promise.resolve().then(() => getUserResults(uid, 50)).catch(() => []),
+      new Promise((resolve) => { setTimeout(() => resolve([]), SCORES_MS) }),
+    ])
+    if (askedFor.current !== turn) return
+    setMaking('')
+    const made = makeWeek(timetable, { when, subjectIds: weakestFirst(subjects.map((s) => s.id), subjectScores(results)) })
+    if (made.added === 0) { setNoRoom(true); return }
+    setOffer(made)
+    toTop()
+  }
+  const dropWeek = () => { askedFor.current += 1; setOffer(null); setMaking(''); setNoRoom(false) }
+  const closeOffer = (next) => { dropWeek(); setAsking(next) }
+  // A week, offered or still being made, was built from the timetable at the
+  // tap, and "Use this week" saves over all of it. So any change since then (a
+  // saved slot, an Undo, a refused save), or a form opened to make one, drops it.
+  useEffect(dropWeek, [timetable, editing])
+  const acceptWeek = () => {
+    persist(offer.timetable, { done: 'Your week is ready' })
+    closeOffer(false)
+    const card = dayRefs.current[todayIndex]
+    setTimeout(() => {
+      card?.querySelector('.zs-tt-day-h')?.focus({ preventScroll: true })
+      card?.scrollIntoView?.({ block: 'start' })
+    }, 0)
+  }
+  const addFirst = () => { closeOffer(false); addSlot(todayIndex) }
+  // While a week is offered, the days show it.
+  const shown = offer ? offer.timetable : timetable
 
   const renderEditor = () => (
     <SlotEditor
@@ -599,13 +711,7 @@ export default function StudyTimetablePage() {
   return (
     <div className="zs-tt">
       <SeoHelmet title="My timetable" path="/study-timetable" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <div>
-          <h1 className="zs-tt-h1">My timetable</h1>
-          <div className="zs-tt-sub">{weekRangeLabel(monday)}</div>
-        </div>
-      </div>
+      <LearnerPageTop back={back} title="My timetable" sub={weekRangeLabel(monday)} />
 
       <SaveStrip
         note={note}
@@ -615,9 +721,12 @@ export default function StudyTimetablePage() {
       />
 
       {loadError ? (
-        <div className="zs-tt-card"><p className="zs-tt-cap">We couldn’t load your timetable. Check your connection and open this page again.</p></div>
+        <div className="zs-tt-card zs-tt-empty" role="alert">
+          <p>We couldn’t load your timetable. Check your internet and try again.</p>
+          <button type="button" className="lhx-btn lhx-btn-second" disabled={loading} aria-busy={loading || undefined} onClick={() => setLoadTry((n) => n + 1)}>Try again</button>
+        </div>
       ) : loading ? (
-        <div className="zs-tt-card"><p className="zs-tt-cap">Loading your timetable…</p></div>
+        <LearnerLoading shape="cards" label="Loading your timetable…" onRetry={() => setLoadTry((n) => n + 1)} />
       ) : (
         <>
           <nav className="zs-tt-strip" aria-label="Days this week">
@@ -625,7 +734,7 @@ export default function StudyTimetablePage() {
               <button
                 key={key}
                 type="button"
-                className={`zs-tt-strip-day${i === todayIndex ? ' is-today' : ''}`}
+                className={`zs-tt-strip-day${i === todayIndex ? ' is-today' : i < todayIndex ? ' is-past' : ''}`}
                 aria-current={i === todayIndex ? 'date' : undefined}
                 onClick={() => dayRefs.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               >
@@ -635,24 +744,36 @@ export default function StudyTimetablePage() {
             ))}
           </nav>
 
-          {timetable.slots.length === 0 && (
-            <div className="zs-tt-card zs-tt-empty">
-              <p>Your timetable is empty. Add a study slot to any day below, and it repeats every week on the days you pick.</p>
-            </div>
+          {offer ? (
+            <WeekOffer offer={offer} onUse={acceptWeek} onChange={() => closeOffer(true)} onCancel={() => closeOffer(false)} />
+          ) : timetable.slots.length === 0 && !editing && subjects.length > 0 && (
+            <EmptyWeek
+              asking={asking}
+              busy={making}
+              tried={noRoom}
+              onAsk={() => setAsking(true)}
+              onPick={offerWeek}
+              onAdd={addFirst}
+            />
           )}
 
           {dayKeys.map((key, i) => {
-            const rows = dayRows(timetable, i)
+            const rows = dayRows(shown, i)
             const [, m, d] = key.split('-').map(Number)
+            const past = i < todayIndex
+            const nextKey = past ? shiftDayKey(key, 7).split('-').map(Number) : null
             const heading = `${i === todayIndex ? 'Today, ' : ''}${DAY_LONG[i]} ${d} ${MONTHS[m - 1]}`
             return (
               <section
                 key={key}
                 ref={(el) => { dayRefs.current[i] = el }}
-                className={`zs-tt-card zs-tt-day${i === todayIndex ? ' is-today' : ''}`}
+                className={`zs-tt-card zs-tt-day${i === todayIndex ? ' is-today' : past ? ' is-past' : ''}`}
                 aria-label={heading}
               >
-                <h2 className="zs-tt-day-h">{heading}</h2>
+                <h2 className="zs-tt-day-h" tabIndex={-1}>
+                  {heading}
+                  {past && <span className="zs-tt-day-next">Next: {DAY_SHORT[i]} {nextKey[2]} {MONTHS[nextKey[1] - 1]}</span>}
+                </h2>
                 {rows.length === 0 ? (
                   <p className="zs-tt-cap">Nothing planned.</p>
                 ) : (
@@ -668,7 +789,9 @@ export default function StudyTimetablePage() {
                             <>
                               <span className="zs-tt-what-t">{r.slot.topic || subjectLabel(r.slot.subject)}</span>
                               <span className="zs-tt-what-s">
-                                {subjectLabel(r.slot.subject)} · <Link to={slotPath(r.slot, { topicSubjects, subjectLabel: subjectLabel(r.slot.subject) })}>Study ›</Link>
+                                {offer ? `${r.slot.len} min` : (
+                                  <>{subjectLabel(r.slot.subject)} · <Link to={slotPath(r.slot, { topicSubjects, subjectLabel: subjectLabel(r.slot.subject) })}>Study ›</Link></>
+                                )}
                               </span>
                             </>
                           )}
@@ -685,10 +808,10 @@ export default function StudyTimetablePage() {
                             </>
                           )}
                         </span>
-                        {r.type === 'study' && (
+                        {r.type === 'study' && !offer && (
                           <button
                             type="button"
-                            className="zs-tt-edit"
+                            className="lhx-btn lhx-btn-sm lhx-btn-second"
                             aria-label={`Edit ${r.slot.topic || subjectLabel(r.slot.subject)}, ${DAY_LONG[i]} ${formatTime(r.start)}`}
                             onClick={() => setEditing({ isNew: false, day: i, draft: r.slot })}
                           >
@@ -699,7 +822,7 @@ export default function StudyTimetablePage() {
                     ))}
                   </ul>
                 )}
-                {editing && editing.day === i ? renderEditor() : (
+                {offer ? null : editing && editing.day === i ? renderEditor() : (
                   <button
                     type="button"
                     className="zs-tt-add"
@@ -713,13 +836,17 @@ export default function StudyTimetablePage() {
             )
           })}
 
-          <BusyCard
-            timetable={timetable}
-            onAdd={(b) => persist(withBusy(timetable, b))}
-            onRemove={(id) => persist(withoutBusy(timetable, id), { done: 'Busy time removed' })}
-          />
-
-          <RemindersCard />
+          {!offer && (
+            <>
+              <BusyCard
+                timetable={timetable}
+                onOpen={dropWeek}
+                onAdd={(b) => persist(withBusy(timetable, b))}
+                onRemove={(id) => persist(withoutBusy(timetable, id), { done: 'Busy time removed' })}
+              />
+              <RemindersCard />
+            </>
+          )}
         </>
       )}
     </div>

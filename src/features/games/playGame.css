@@ -6,8 +6,7 @@
  * <title>", and neo-brutalist zx cards with near-black edges) for three
  * screens: while the game loads, when a game is part of Premium, and for a
  * retired or unknown game type. Every game reaches the first two, so every
- * game had an old page. These classes draw them in the `.lhx` look, with
- * the same back row the playable screens use.
+ * game had an old page. These classes draw them in the `.lhx` look.
  */
 .lhx .lhx-gp { display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin: 0 auto; width: 100%; }
 
@@ -47,7 +46,7 @@
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx .lhx-gp-note-icon svg { width: 28px; height: 28px; }
-.lhx .lhx-gp-note-icon.is-lock { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff; }
+.lhx .lhx-gp-note-icon.is-lock { background: var(--lhx-action-fill); color: var(--lhx-action-ink); }
 .lhx .lhx-gp-note h2 { margin: 14px 0 0; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .lhx-gp-note p { margin: 8px auto 0; max-width: 460px; font-size: 14px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
 .lhx .lhx-gp-actions { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -63,9 +62,3 @@
 }
 .lhx .lhx-gp-free b { min-width: 0; font-size: 14px; font-weight: 900; }
 .lhx .lhx-gp-free span { flex: none; font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .lhx-gp-bob { display: inline-block; animation: lhx-gp-bob 1.6s ease-in-out infinite; }
-@keyframes lhx-gp-bob {
-  0%, 100% { transform: translateY(0) rotate(-4deg); }
-  50% { transform: translateY(-5px) rotate(4deg); }
-}
-@media (prefers-reduced-motion: reduce) { .lhx .lhx-gp-bob { animation: none; } }

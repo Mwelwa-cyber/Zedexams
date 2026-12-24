@@ -20,6 +20,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
@@ -44,6 +45,7 @@ import {
   unplacedItems,
 } from '../lib/labelItCore'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
+import { showTop } from '../lib/showTop'
 import GameTools from './GameTools'
 import { learnerProgressKey } from '../lib/learnerProgressStore'
 
@@ -506,7 +508,7 @@ function QuestionScreen({ gameId, diagram, mapData, onExit, scoreSoFar, onEnd })
           <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
             <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : `Not quite. The answer is ${q.answer}.`}</div>
             <p className="lhx-wp-meaning">{q.why}</p>
-            <button type="button" className="lhx-wp-next" onClick={next}>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-wp-next" onClick={next}>
               {index + 1 >= questions.length ? 'See my score' : 'Next question'}
             </button>
           </div>
@@ -522,14 +524,8 @@ function ChooseScreen({ diagrams, done, onPick, onExit }) {
   const progress = chooserProgress(diagrams, done)
   return (
     <>
-      <div className="lhx-nt-head">
-        <div className="lhx-nt-top">
-          <button type="button" className="lhx-nt-x" aria-label="Back to games" onClick={onExit}>✕</button>
-        </div>
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">LABEL IT</div>
-        </div>
-        <div className="lhx-nt-best">Pick a picture to label.</div>
+      <div className="lhx-nt-head" ref={showTop}>
+        <LearnerPageTop back={{ label: 'Back to Games', go: onExit }} title="Label It" sub="Pick a picture to label." />
       </div>
 
       {/* How far the learner is through the pictures, and how to play. */}
@@ -698,17 +694,15 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
             sub={`You got ${outcome.correct} of ${outcome.total} right first time.`}
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            continueLabel="LABEL ANOTHER ▸"
+            percent={(outcome.correct / outcome.total) * 100}
+            continueLabel="Label another picture"
             onContinue={backToChoose}
             onPlayAgain={() => pick(diagram.id)}
             nothingRight={outcome.correct === 0}
             missed={outcome.missed}
             study={gameStudyLink({ ...game, subject: diagram.subject || game?.subject })}
-          >
-            <button type="button" className="lhx-li-later" onClick={goUp}>
-              Back to games
-            </button>
-          </WinScreen>
+            onExit={goUp}
+          />
         )}
       </div>
       <BadgePop badges={newBadges} />

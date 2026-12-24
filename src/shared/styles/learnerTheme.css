@@ -26,6 +26,71 @@
  */
 :root { --lhx-nav-h: 76px; }
 
+/*
+ * THE SHARED LOOK (2026-12): button colours, text sizes, corners.
+ *
+ * On :root and not on `.lhx`, because a finished quiz, a paper and the
+ * "Leave?" question are drawn outside `.lhx` and must look the same there.
+ *
+ * TO PUT THE OLD ORANGE BACK, change the four --lhx-action values here:
+ * --lhx-action #f06122, -press #d94f14, -edge #b93f0c, -fill
+ * linear-gradient(135deg, #ff9057, #ff5c39). Then `--accent` in
+ * learnerPalette.css (it was #c94418). test:learner-contrast will fail, because
+ * white words on that orange are only 3.2 to 1; that is why it was changed.
+ *
+ * --lhx-action is the ONE colour behind the main button's words (white on it
+ * is 5.2 to 1). --lhx-action-fill is the same orange as a gradient, for a card
+ * or badge with white words. Bright orange (--lhx-coral1/2, --lhx-orange) is
+ * for rings, bars and pictures, never behind words.
+ */
+:root, .lhx-day {
+  --lhx-action: #c2410c;
+  --lhx-action-press: #a83608;
+  --lhx-action-edge: #872b06;
+  --lhx-action-fill: linear-gradient(135deg, #d2470f, #c2410c);
+  --lhx-action-ink: #ffffff;
+  --lhx-second-bg: #ffffff;
+  --lhx-second-press: #e6e9ff;
+  --lhx-second-line: #b9bff0;
+  --lhx-second-ink: #4f56bd;
+  --lhx-danger-line: #e5a5a4;
+  --lhx-danger-press: #fdecec;
+  --lhx-danger-ink: #b8353b;
+  /* Switched off: a solid grey with readable words, never faded. */
+  --lhx-off-bg: #e3e5f2;
+  --lhx-off-ink: #565b7d;
+  --lhx-ring: #4f56bd;
+}
+:is(body.theme-midnight, html[data-theme='night'] body) {
+  --lhx-second-bg: #333336;
+  --lhx-second-press: #45454a;
+  --lhx-second-line: #64646c;
+  --lhx-second-ink: #b9c2ff;
+  --lhx-danger-line: #7d4147;
+  --lhx-danger-press: #4a2a2e;
+  --lhx-danger-ink: #ff9a9e;
+  --lhx-off-bg: #3a3a3d;
+  --lhx-off-ink: #b9bac6;
+  --lhx-ring: #b9c2ff;
+}
+:root {
+  /* Text sizes. `tiny` is for the words in the menu bar only. */
+  --lhx-fs-title: 22px;
+  --lhx-fs-big: 24px;
+  --lhx-fs-section: 17px;
+  --lhx-fs-btn: 16px;
+  --lhx-fs-body: 15px;
+  --lhx-fs-small: 13px;
+  --lhx-fs-label: 12px;
+  --lhx-fs-tiny: 11px;
+  /* Corners: a card, a thing you press or type in, a pill. */
+  --lhx-corner-card: 20px;
+  --lhx-corner-control: 16px;
+  --lhx-corner-pill: 999px;
+  /* Shadows are the three further down: --lhx-shadow-sm (chip),
+     --lhx-shadow (card), --lhx-shadow-float (something above the page). */
+}
+
 .lhx {
   /* ── Prototype tokens ─────────────────────────────────────────── */
   --lhx-bg: #edeffd;
@@ -307,10 +372,26 @@
  * can never out-rank a single-class component rule below.
  */
 .lhx *, .lhx *::before, .lhx *::after { box-sizing: border-box; }
-:where(.lhx) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:where(.lhx) :where(button) { font: inherit; color: inherit; background: none; border-width: 0; padding: 0; cursor: pointer; }
 :where(.lhx) :where(a) { color: inherit; text-decoration: none; }
 :where(.lhx) :where(h1, h2, h3, p) { margin: 0; }
 :where(.lhx) :where(img) { max-width: 100%; display: block; }
+
+/*
+ * Every tap answers. The phone's own tap flash is switched off above, so a
+ * button whose page forgot an :active rule gave no sign it was pressed. All of
+ * it sits inside :where(), so it weighs nothing and any page's own rule wins.
+ * Only a <button> shrinks: an SVG part with role="button" is placed by its own
+ * transform, and a scale here would make it jump.
+ */
+:where(.lhx, .papers-proto, .quiz-proto, .pq) :where(button, a[href], [role='button']) {
+  touch-action: manipulation;
+  transition: transform 0.08s ease-out, opacity 0.08s ease-out;
+}
+:where(.lhx, .papers-proto, .quiz-proto, .pq) :where(button:not(:disabled):not([aria-disabled='true']), a[href], [role='button']:not([aria-disabled='true'])):where(:active) { opacity: 0.72; }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.lhx, .papers-proto, .quiz-proto, .pq) :where(button:not(:disabled):not([aria-disabled='true'])):where(:active) { transform: scale(0.98); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .lhx *, .lhx *::before, .lhx *::after {
@@ -387,27 +468,28 @@
 
 .lhx-section { display: flex; flex-direction: column; gap: 12px; }
 .lhx-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.lhx-section-title { font-size: 17px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink); }
+.lhx-section-title { font-size: var(--lhx-fs-section); font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink); }
 .lhx-see-all { font-size: 12.5px; font-weight: 800; color: var(--lhx-link); flex-shrink: 0; }
 
-/* The prototype's coral Play pill. It lives here rather than in
+/* The Play pill: the main button's look, small, inside a card that is itself
+   the tap target. It lives here rather than in
    gamesProto.css because Home's Today's Quiz card carries one and that
    stylesheet only loads on /games. */
 .lhx-play-pill {
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: #fff; font-weight: 900;
-  border-radius: 14px; padding: 11px 22px; font-size: 14px;
-  box-shadow: 0 4px 0 var(--lhx-coral-shadow);
+  background: var(--lhx-action);
+  color: var(--lhx-action-ink); font-weight: 900;
+  border-radius: var(--lhx-corner-control); padding: 11px 22px; font-size: var(--lhx-fs-body);
+  box-shadow: 0 3px 0 var(--lhx-action-edge);
   position: relative; z-index: 2; flex-shrink: 0;
 }
-.lhx-play-pill:active { transform: scale(0.96); }
+.lhx-play-pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--lhx-action-edge); }
 .lhx-view-all {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 12.5px; font-weight: 800; color: var(--lhx-link);
   min-height: 44px; padding: 0 4px; border-radius: 10px;
 }
 .lhx-view-all:focus-visible, .lhx :is(a, button):focus-visible {
-  outline: 2px solid var(--lhx-indigo2);
+  outline: 3px solid var(--lhx-ring);
   outline-offset: 2px;
 }
 
@@ -426,40 +508,81 @@
   .lhx-press:hover { box-shadow: var(--lhx-shadow-float); }
 }
 
-/* ── Buttons (prototype .btn) ──────────────────────────────────── */
-
+/* ── Buttons: one family of four (2026-12) ─────────────────────────
+ *
+ *   lhx-btn lhx-btn-primary   MAIN    exactly one on a screen: the next step
+ *   lhx-btn lhx-btn-second    SECOND  the other things you can do
+ *   lhx-btn lhx-btn-quiet     QUIET   words only: Home, Not now, Leave
+ *   lhx-btn lhx-btn-danger    DANGER  deletes or ends something for good
+ *
+ * Add `lhx-btn-sm` for a button inside a row (44px, not 48) and
+ * `lhx-btn-block` for full width. Lay several out with `lhx-btn-stack` (one
+ * under the other) or `lhx-btn-row` (side by side, wrapping).
+ * Loading: `disabled aria-busy="true"`. It keeps its colour, shows a spinner and cannot
+ * be pressed. Switched off: `disabled`, or aria-disabled="true" on a link.
+ *
+ * `-white`, `-soft` and `-ghost` are the old names for SECOND. New code uses
+ * `lhx-btn-second`. Every colour is a token at the top of this file. These
+ * work outside `.lhx` too, wherever this stylesheet is loaded.
+ */
 .lhx-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 0 18px;
-  border-radius: 18px;
-  font-size: 15px; font-weight: 900;
-  transition: transform 0.1s var(--lhx-ease), background 0.15s var(--lhx-ease), opacity 0.15s;
+  box-sizing: border-box; min-height: 48px; padding: 8px 18px;
+  border: 0; border-radius: var(--lhx-corner-control);
+  font-family: inherit; font-size: var(--lhx-fs-btn); font-weight: 900; line-height: 1.2;
+  text-align: center; text-decoration: none; cursor: pointer;
+  /* A double click must not mark the button's words blue. */
+  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s ease-out, box-shadow 0.06s ease-out, background-color 0.06s ease-out;
 }
-.lhx-btn:active { transform: scale(0.97); }
-.lhx-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-.lhx-btn-sm { min-height: 44px; font-size: 13.5px; padding: 0 14px; border-radius: 14px; }
-.lhx-btn-primary {
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: #fff;
-  box-shadow: 0 4px 0 var(--lhx-coral-shadow);
-}
-.lhx-btn-green {
-  background: var(--lhx-green-btn);
-  color: #fff;
-  box-shadow: 0 4px 0 #0a5c2f;
-}
-.lhx-btn-ghost { background: transparent; border: 1.5px solid currentColor; }
-.lhx-btn-soft { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
-.lhx-btn-white {
-  background: var(--lhx-card); color: var(--lhx-indigo-text);
-  box-shadow: var(--lhx-shadow);
-}
-.lhx-btn-outline-white { background: rgba(255, 255, 255, 0.14); color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.55); }
-.lhx-btn-outline-white:hover { background: rgba(255, 255, 255, 0.2); }
+.lhx-btn:active { opacity: 1; transform: translateY(2px); }
+.lhx-btn:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 3px; }
+.lhx-btn-sm { min-height: 44px; font-size: var(--lhx-fs-body); padding: 6px 14px; }
 .lhx-btn-block { width: 100%; }
-@media (max-width: 419px) {
-  .lhx-btn { padding: 0 12px; font-size: 13.5px; gap: 6px; }
-  .lhx-btn-sm { padding: 0 10px; font-size: 13px; }
+
+.lhx-btn-primary {
+  background: var(--lhx-action); color: var(--lhx-action-ink);
+  box-shadow: 0 3px 0 var(--lhx-action-edge);
+}
+.lhx-btn-primary:active { background: var(--lhx-action-press); box-shadow: 0 1px 0 var(--lhx-action-edge); }
+
+.lhx-btn-second, .lhx-btn-white, .lhx-btn-soft, .lhx-btn-ghost {
+  background: var(--lhx-second-bg); color: var(--lhx-second-ink);
+  border: 2px solid var(--lhx-second-line);
+}
+.lhx-btn-second:active, .lhx-btn-white:active, .lhx-btn-soft:active, .lhx-btn-ghost:active { background: var(--lhx-second-press); }
+
+.lhx-btn-quiet { background: transparent; color: var(--lhx-second-ink); }
+.lhx-btn-quiet:active { background: var(--lhx-second-press); }
+
+.lhx-btn-danger {
+  background: var(--lhx-second-bg); color: var(--lhx-danger-ink);
+  border: 2px solid var(--lhx-danger-line);
+}
+.lhx-btn-danger:active { background: var(--lhx-danger-press); }
+
+.lhx-btn:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+  background: var(--lhx-off-bg); color: var(--lhx-off-ink);
+  border-color: transparent; box-shadow: none; transform: none; cursor: not-allowed;
+}
+.lhx-btn-quiet:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) { background: transparent; }
+
+.lhx-btn[aria-busy='true'] { cursor: progress; pointer-events: none; }
+.lhx-btn[aria-busy='true']::before {
+  content: ''; width: 18px; height: 18px; flex-shrink: 0; box-sizing: border-box;
+  border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: lhx-btn-spin 0.9s linear infinite;
+}
+@keyframes lhx-btn-spin { to { transform: rotate(360deg); } }
+
+.lhx-btn-stack { display: flex; flex-direction: column; gap: 12px; }
+.lhx-btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.lhx-btn-row > .lhx-btn { flex: 1 1 130px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lhx-btn, .lhx-btn:active, .lhx-play-pill:active { transform: none; transition: none; }
+  .lhx-btn[aria-busy='true']::before { animation: none !important; }
 }
 
 /* ── Chips (prototype .chip / .streak) ─────────────────────────── */
@@ -577,10 +700,10 @@
 .lhx-saved-note { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
 .lhx-pill-count {
   position: absolute; top: -3px; right: -3px;
-  min-width: 17px; height: 17px; padding: 0 4px;
+  min-width: 20px; height: 20px; padding: 0 4px;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 999px; background: var(--lhx-red); color: #fff;
-  font-size: 10px; font-weight: 800; line-height: 1;
+  font-size: 12px; font-weight: 800; line-height: 1;
   border: 2px solid var(--lhx-card);
 }
 .lhx-avatar-btn {
@@ -661,7 +784,7 @@
 /* ── Continue Learning ─────────────────────────────────────────── */
 
 .lhx-continue { display: flex; flex-direction: column; gap: 12px; }
-.lhx-kicker { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--lhx-muted); }
+.lhx-kicker { font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--lhx-muted); }
 
 /* The prototype .continue-card: a sun-flare gradient with the two
    floating emoji. Both flares are drawn on ::before/::after behind the
@@ -686,7 +809,7 @@
 }
 .lhx-cc-emoji { position: absolute; right: 14px; top: 14px; font-size: 44px; transform: rotate(8deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2)); }
 .lhx-cc-emoji2 { position: absolute; right: 64px; top: 44px; font-size: 22px; transform: rotate(-12deg); }
-.lhx-cc-label { font-size: 11px; font-weight: 900; letter-spacing: 0.13em; opacity: 0.85; margin-bottom: 8px; }
+.lhx-cc-label { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.13em; opacity: 0.85; margin-bottom: 8px; }
 .lhx-cc-title { font-size: 19px; font-weight: 900; line-height: 1.25; margin-bottom: 4px; max-width: 75%; }
 .lhx-cc-sub { font-size: 13px; font-weight: 700; opacity: 0.85; margin-bottom: 14px; }
 .lhx-cc-progress { height: 8px; background: rgba(255, 255, 255, 0.28); border-radius: 99px; margin-bottom: 16px; overflow: hidden; }
@@ -705,8 +828,8 @@
 .lhx-ds-icon img { width: 40px; height: 40px; object-fit: contain; }
 .lhx-ds-body { flex: 1; min-width: 0; }
 .lhx-ds-title { display: block; font-weight: 900; font-size: 15px; }
-.lhx-ds-sub { display: block; font-size: 12px; color: var(--lhx-muted); font-weight: 700; margin-top: 1px; }
-.lhx-play-pill-sm { padding: 9px 18px; font-size: 13px; flex-shrink: 0; }
+.lhx-ds-sub { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 1px; }
+.lhx-play-pill-sm { min-height: 44px; box-sizing: border-box; padding: 9px 18px; font-size: 14px; flex-shrink: 0; }
 
 /* ── Explore (prototype .big-grid / .big-tile) ─────────────────── */
 
@@ -784,15 +907,15 @@
   background: rgba(255, 255, 255, 0.2);
 }
 .lhx-exam-body { flex: 1; min-width: 0; }
-.lhx-exam-label { display: block; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
+.lhx-exam-label { display: block; font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
 .lhx-exam-title { display: block; font-size: 15px; font-weight: 900; margin-top: 1px; }
-.lhx-exam-sub { display: block; font-size: 11.5px; font-weight: 800; opacity: 0.92; margin-top: 2px; }
+.lhx-exam-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 800; opacity: 0.92; margin-top: 2px; }
 .lhx-exam-days {
   flex-shrink: 0; text-align: center; min-width: 52px;
   background: rgba(255, 255, 255, 0.22); border-radius: 15px; padding: 7px 12px;
 }
 .lhx-exam-days b { display: block; font-size: 21px; font-weight: 900; line-height: 1; }
-.lhx-exam-days span { font-size: 11px; font-weight: 900; letter-spacing: 0.05em; opacity: 0.92; }
+.lhx-exam-days span { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.05em; opacity: 0.92; }
 
 /* Tint chips — prototype subject-icon radial gradients. */
 .lhx-tint-purple { background: radial-gradient(circle at 30% 30%, #ded2ff, #a68bf5); color: #fff; box-shadow: 0 6px 14px rgba(166, 139, 245, 0.35); }
@@ -918,7 +1041,7 @@
   border-radius: 16px; padding: 11px 4px;
 }
 .lhx-count-num { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.lhx-count-unit { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.85); margin-top: 5px; }
+.lhx-count-unit { font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.85); margin-top: 5px; }
 .lhx-countdown-status { font-size: 13.5px; font-weight: 800; margin-top: 10px; }
 .lhx-countdown .lhx-view-all { color: #fff; }
 .lhx-countdown .lhx-empty { color: rgba(255, 255, 255, 0.85); }
@@ -932,7 +1055,7 @@
 .lhx-activity-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lhx-activity-main { flex: 1; min-width: 0; }
 .lhx-activity-title { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhx-activity-meta { font-size: 12px; font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
+.lhx-activity-meta { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
 .lhx-activity-score { font-size: 13.5px; font-weight: 900; color: var(--lhx-green-dark); flex-shrink: 0; }
 
 /* ── Empty / error / skeleton states ───────────────────────────── */
@@ -954,6 +1077,16 @@
   animation: lhx-shimmer var(--load-tempo, 1.6s) var(--load-ease, linear) infinite;
 }
 @keyframes lhx-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* LearnerLoading: the one waiting shape. */
+.lhx-stack > .lhx-loading-words { font-size: var(--lhx-fs-body); font-weight: 800; color: var(--lhx-muted); }
+.lhx-loading-rows { display: flex; flex-direction: column; gap: 10px; }
+.lhx-loading-row {
+  display: flex; align-items: center; gap: 12px; padding: 14px;
+  background: var(--lhx-card); border-radius: var(--lhx-corner-card);
+}
+.lhx-loading-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.lhx-loading-retry { align-self: flex-start; }
 
 .lhx-offline {
   display: flex; align-items: center; gap: 8px; justify-content: center;
@@ -1064,7 +1197,7 @@
      L-26 asked for 11–12px). #2561's pairing wins because it is measured
      against the COMPOSITED GLASS the bar is now painted on, which the
      card-measured token it replaced could not have accounted for. */
-  font-size: 11px; font-weight: 800; letter-spacing: 0.01em; color: var(--lhx-nav-ink);
+  font-size: var(--lhx-fs-tiny); font-weight: 800; letter-spacing: 0.01em; color: var(--lhx-nav-ink);
   min-height: 44px; width: 64px; position: relative;
   border-radius: 16px;
   transition: color 0.18s var(--lhx-ease), background-color 0.18s var(--lhx-ease);
@@ -1224,7 +1357,7 @@
 }
 .lhx-menu-title {
   padding: 6px 10px 4px;
-  font-size: 11px; font-weight: 900; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase;
   letter-spacing: 0.07em; color: var(--lhx-muted);
 }
 .lhx-menu-item {
@@ -1242,7 +1375,7 @@
 .lhx-menu-swatch {
   display: grid; place-items: center;
   width: 26px; height: 20px; border-radius: 6px; flex-shrink: 0;
-  font-size: 10px; font-weight: 800; line-height: 1;
+  font-size: 12px; font-weight: 800; line-height: 1;
   background: var(--bg); color: var(--text);
   box-shadow: 0 0 0 1px var(--lhx-line);
 }
@@ -1255,7 +1388,7 @@
 .lhx-iconbtn {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border-radius: 14px;
+  width: 44px; height: 44px; border-radius: 14px;
   background: var(--lhx-card);
   color: var(--lhx-indigo-text); box-shadow: var(--lhx-shadow);
   font-weight: 900;
@@ -1269,7 +1402,7 @@
 }
 .lhx-term-tab, .lhx-seg-btn {
   flex: 1; min-height: 44px; border-radius: 13px;
-  font-size: 13.5px; font-weight: 900; color: var(--lhx-link);
+  font-size: 13.5px; font-weight: 900; color: var(--lhx-indigo-text);
   transition: background 0.15s var(--lhx-ease), color 0.15s var(--lhx-ease);
 }
 .lhx-term-tab[aria-selected='true'], .lhx-seg-btn[aria-selected='true'] {
@@ -1292,8 +1425,7 @@
 .lhx-topic-head { display: flex; gap: 12px; align-items: flex-start; }
 .lhx-topic-num {
   width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
-  box-shadow: 0 3px 8px rgba(255, 92, 57, 0.4);
+  background: var(--lhx-action-fill); color: #fff;
   display: flex; align-items: center; justify-content: center;
   font-size: 13.5px; font-weight: 900;
 }
@@ -1310,18 +1442,18 @@
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx-topic-action:active { transform: scale(0.97); }
-.lhx-topic-action[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.lhx-topic-action[aria-disabled='true'], .lhx-topic-action[aria-disabled='true'][class*='tone-'] { background: var(--lhx-off-bg); color: var(--lhx-off-ink); cursor: not-allowed; }
 .lhx-topic-action.tone-purple { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 .lhx-topic-action.tone-green { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
 .lhx-topic-action.tone-blue { background: var(--lhx-blue-soft); color: var(--lhx-blue-deep); }
 .lhx-topic-action.tone-orange { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
-.lhx-soon-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: #eef0fc; color: var(--lhx-muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+.lhx-soon-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--lhx-track); color: var(--lhx-muted); font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
 
 .lhx-resources { display: flex; flex-direction: column; }
 .lhx-resource-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; width: 100%; text-align: left; }
 .lhx-resource-row + .lhx-resource-row { border-top: 1px solid var(--lhx-line); }
 .lhx-resource-title { font-size: 14px; font-weight: 800; }
-.lhx-resource-sub { font-size: 12px; font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
+.lhx-resource-sub { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
 
 /* ── Learn / Practice hub pages ────────────────────────────────── */
 
@@ -1334,8 +1466,13 @@
 }
 .lhx-list-row:active { transform: scale(0.98); }
 .lhx-list-rows { display: flex; flex-direction: column; gap: 10px; }
-.lhx-page-title { font-size: 24px; font-weight: 900; letter-spacing: -0.01em; }
-.lhx-page-sub { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 3px; }
+/* The top of a page (LearnerPageTop): Back on its own line, then the title,
+   one line under it, and room on the right for one action. One title size. */
+.lhx-page-top { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.lhx-page-top-row { display: flex; align-items: center; gap: 12px; width: 100%; }
+.lhx-page-top-main { flex: 1; min-width: 0; }
+.lhx-page-title { font-size: var(--lhx-fs-title); font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.lhx-page-sub { font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.4; color: var(--lhx-muted); margin-top: 3px; }
 
 /* ── Back rows (prototype .back-row) ───────────────────────────── */
 
@@ -1361,7 +1498,7 @@
 
 .lhx-back-row { display: flex; align-items: center; gap: 10px; }
 .lhx-back-btn {
-  width: 40px; height: 40px; border-radius: 14px; flex-shrink: 0;
+  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
   background: var(--lhx-card);
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 18px; color: var(--lhx-indigo-text);
@@ -1370,7 +1507,7 @@
 .lhx-back-btn:active { transform: scale(0.94); }
 .lhx-back-title { font-size: 18px; font-weight: 900; }
 /* As the page's own heading it is the same size as every other page title. */
-h1.lhx-back-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spacing: -0.01em; }
 .lhx-back-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; }
 
 /* Back button (2026-12): LearnerBackButton renders `.lhx-back-pill` — a
@@ -1392,7 +1529,7 @@ h1.lhx-back-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; 
 .lhx-back-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lhx-back-pill-ic { flex-shrink: 0; }
 .lhx-back-pill:active { transform: scale(0.96); }
-.lhx-back-pill:focus-visible { outline: 3px solid var(--lhx-indigo2); outline-offset: 2px; }
+.lhx-back-pill:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx-back-row:has(> .lhx-back-pill):has(> :not(.lhx-back-pill)) { flex-wrap: wrap; row-gap: 12px; }
 .lhx-back-row:has(> .lhx-back-pill):has(> :not(.lhx-back-pill))::after { content: ''; order: 0; flex-basis: 100%; height: 0; }
 .lhx-back-row > .lhx-back-pill { order: -1; }
@@ -1412,13 +1549,13 @@ h1.lhx-back-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; 
   right: -46px; top: -52px; width: 186px; height: 186px;
   border-radius: 50%; background: rgba(255, 255, 255, 0.13);
 }
-.lhx-tt-lab { font-size: 11px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.lhx-tt-lab { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
 .lhx-tt-next { font-size: 22px; font-weight: 900; margin-top: 6px; line-height: 1.2; }
 .lhx-tt-when { font-size: 13px; font-weight: 800; opacity: 0.9; margin-top: 4px; }
 .lhx-tt-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 17px; }
 .lhx-tt-cell { background: rgba(255, 255, 255, 0.17); border-radius: 16px; padding: 11px 4px; text-align: center; }
 .lhx-tt-num { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.lhx-tt-unit { font-size: 11px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; opacity: 0.85; margin-top: 5px; }
+.lhx-tt-unit { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; opacity: 0.85; margin-top: 5px; }
 .lhx-tt-remaining { font-size: 32px; font-weight: 900; margin-top: 8px; font-variant-numeric: tabular-nums; }
 
 .lhx-tt-span {
@@ -1437,31 +1574,31 @@ h1.lhx-back-title { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; 
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx-tt-dnum .d { font-size: 17px; font-weight: 900; }
-.lhx-tt-dnum .m { font-size: 11px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; margin-top: 2px; }
-.lhx-tt-dnum.is-next { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff; }
+.lhx-tt-dnum .m { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; margin-top: 2px; }
+.lhx-tt-dnum.is-next { background: var(--lhx-action-fill); color: #fff; }
 .lhx-tt-dname { font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-tt-dmeta { font-size: 12px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-tt-dmeta { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-tt-badge {
-  margin-left: auto; font-size: 11px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
+  margin-left: auto; font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
   padding: 5px 10px; border-radius: 999px; background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
 }
 .lhx-tt-badge.is-done { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
 .lhx-tt-sess { display: flex; gap: 11px; padding: 13px 16px; }
 .lhx-tt-sess + .lhx-tt-sess { border-top: 1px solid var(--lhx-line); }
 .lhx-tt-time {
-  width: 62px; flex: none; font-size: 12px; font-weight: 900; color: var(--lhx-indigo-text);
+  width: 62px; flex: none; font-size: var(--lhx-fs-label); font-weight: 900; color: var(--lhx-indigo-text);
   background: var(--lhx-indigo-soft); border-radius: 11px; padding: 8px 4px; text-align: center; line-height: 1.35;
   align-self: flex-start;
 }
 .lhx-tt-paper { font-size: 14px; font-weight: 900; line-height: 1.35; color: var(--lhx-ink); }
-.lhx-tt-pmeta { font-size: 12px; font-weight: 800; color: var(--lhx-muted); margin-top: 3px; }
+.lhx-tt-pmeta { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-top: 3px; }
 .lhx-tt-alt {
   margin-top: 8px; border-left: 3px solid var(--lhx-yellow); background: #fff8e6; border-radius: 0 12px 12px 0;
-  padding: 9px 11px; font-size: 12px; font-weight: 800; color: #8a6a1e; line-height: 1.5;
+  padding: 9px 11px; font-size: var(--lhx-fs-label); font-weight: 800; color: #8a6a1e; line-height: 1.5;
 }
 .lhx-tt-altlist { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx-tt-altpill {
-  font-size: 12px; font-weight: 900; background: #fff; border-radius: 999px; padding: 5px 10px; color: #8a6a1e;
+  font-size: var(--lhx-fs-label); font-weight: 900; background: #fff; border-radius: 999px; padding: 5px 10px; color: #8a6a1e;
 }
 /* The pills that can be tapped are full tap targets; the others are labels. */
 button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
@@ -1492,10 +1629,10 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-gz-wrong { color: var(--lhx-red) !important; font-size: 12.5px; font-weight: 800; margin-top: 10px; }
 .lhx-gz-go { display: flex; width: 100%; max-width: 200px; margin: 16px auto 0; }
-.lhx-gz-note { margin-top: 16px; font-size: 11.5px; }
+.lhx-gz-note { margin-top: 16px; font-size: var(--lhx-fs-label); }
 
 .lhx-gz-tag {
-  font-size: 11px; font-weight: 800; color: var(--lhx-green-dark);
+  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-green-dark);
   background: var(--lhx-green-soft); padding: 5px 11px; border-radius: 999px; flex-shrink: 0;
 }
 .lhx-gz-hero {
@@ -1517,11 +1654,11 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font-weight: 900; font-size: 22px; border: 3px solid rgba(255, 255, 255, 0.4);
 }
 .lhx-gz-cname { font-size: 18px; font-weight: 900; }
-.lhx-gz-csub { font-size: 12px; opacity: 0.92; font-weight: 700; margin-top: 1px; }
+.lhx-gz-csub { font-size: var(--lhx-fs-label); opacity: 0.92; font-weight: 700; margin-top: 1px; }
 .lhx-gz-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .lhx-gz-mtile { background: rgba(255, 255, 255, 0.16); border-radius: 14px; padding: 9px 6px; text-align: center; }
 .lhx-gz-mtile b { display: block; font-size: 15.5px; font-weight: 900; }
-.lhx-gz-mtile span { display: block; font-size: 11px; font-weight: 800; line-height: 1.25; }
+.lhx-gz-mtile span { display: block; font-size: var(--lhx-fs-label); font-weight: 800; line-height: 1.25; }
 
 .lhx-gz-pad { padding: 6px 15px; }
 .lhx-gz-empty { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; padding: 10px 0; }
@@ -1530,14 +1667,14 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-gz-sicon { width: 34px; height: 34px; font-size: 15px; }
 .lhx-gz-lab { flex: 1; min-width: 0; font-weight: 800; font-size: 13.5px; }
 .lhx-gz-bar { width: 112px; flex-shrink: 0; }
-.lhx-gz-pct { font-size: 12px; font-weight: 900; color: var(--lhx-green-dark); width: 34px; text-align: right; flex-shrink: 0; }
+.lhx-gz-pct { font-size: var(--lhx-fs-label); font-weight: 900; color: var(--lhx-green-dark); width: 34px; text-align: right; flex-shrink: 0; }
 
 .lhx-gz-weak { padding: 14px 16px; margin-bottom: 16px; }
 .lhx-gz-weak-lead { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin-bottom: 10px; }
 .lhx-gz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .lhx-gz-chip {
   background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
-  border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 800;
+  border-radius: 999px; padding: 7px 13px; font-size: var(--lhx-fs-label); font-weight: 800;
 }
 
 .lhx-gz-act { display: flex; align-items: center; gap: 11px; padding: 11px 0; }
@@ -1548,9 +1685,9 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx-gz-atxt { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; }
-.lhx-gz-atime { font-size: 11px; color: var(--lhx-muted); font-weight: 800; flex-shrink: 0; }
+.lhx-gz-atime { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 800; flex-shrink: 0; }
 .lhx-gz-fineprint {
-  font-size: 11.5px; font-weight: 700; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted);
   line-height: 1.5; margin: -8px 4px 16px;
 }
 .lhx-gz-none { padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.55; color: var(--lhx-muted); }
@@ -1558,7 +1695,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 /* ── Settings rows (prototype .set-head / .set-group / .set-row) ── */
 
 .lhx-set-head {
-  font-size: 12px; font-weight: 900; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-label); font-weight: 900; color: var(--lhx-muted);
   letter-spacing: 0.05em; text-transform: uppercase; margin: 6px 4px 8px;
 }
 .lhx-set-group {
@@ -1578,11 +1715,11 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-set-txt { flex: 1; min-width: 0; }
 .lhx-set-title { display: block; font-weight: 800; font-size: 14px; }
-.lhx-set-desc { display: block; font-size: 11.5px; color: var(--lhx-muted); font-weight: 700; margin-top: 1px; line-height: 1.35; }
+.lhx-set-desc { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 1px; line-height: 1.35; }
 .lhx-set-val { font-size: 12.5px; color: var(--lhx-muted); font-weight: 800; flex-shrink: 0; }
 .lhx-set-chev { color: var(--lhx-faint); font-size: 18px; font-weight: 900; flex-shrink: 0; }
-.lhx-set-danger .lhx-set-title { color: var(--lhx-red); }
-.lhx-set-footer { text-align: center; font-size: 11.5px; color: var(--lhx-muted); font-weight: 700; padding: 4px 0 24px; }
+.lhx-set-danger .lhx-set-title { color: var(--lhx-red-ink); }
+.lhx-set-footer { text-align: center; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; padding: 4px 0 24px; }
 
 .lhx-switch {
   position: relative; width: 46px; height: 28px; border-radius: 999px; flex-shrink: 0;
@@ -1628,15 +1765,15 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font-size: 20px;
 }
 .lhx-topic-name { font-weight: 900; font-size: 14.5px; color: var(--lhx-ink); }
-.lhx-topic-sub { font-size: 11.5px; color: var(--lhx-muted); font-weight: 700; }
+.lhx-topic-sub { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; }
 .lhx-topic-st {
   width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 900;
 }
 .lhx-st-done { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
-.lhx-st-now { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff; box-shadow: 0 3px 8px rgba(255, 92, 57, 0.4); }
-.lhx-st-todo { background: #eef0fc; color: #b6bce0; }
+.lhx-st-now { background: var(--lhx-action-fill); color: #fff; }
+.lhx-st-todo { background: var(--lhx-line); color: var(--lhx-muted); }
 
 /* ── Topbar bell unread dot (prototype-v6 .notif-dot) ──────────── */
 .lhx-notif-dot {
@@ -1647,7 +1784,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 
 /* ── Profile (prototype-v6 .prof-*) ────────────────────────────── */
 .lhx-prof-hero {
-  background: linear-gradient(140deg, #7c8bf5, #5b63dd);
+  background: linear-gradient(140deg, #5f69da, var(--lhx-indigo-deep));
   border-radius: 26px; padding: 24px 20px; color: #fff; text-align: center;
   position: relative; overflow: hidden;
   box-shadow: 0 14px 30px rgba(81, 88, 208, 0.4);
@@ -1665,11 +1802,11 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   position: relative; z-index: 2;
 }
 .lhx-prof-name { font-size: 20px; font-weight: 900; position: relative; z-index: 2; }
-.lhx-prof-sub { font-size: 12.5px; opacity: 0.92; font-weight: 700; margin-top: 2px; position: relative; z-index: 2; }
+.lhx-prof-sub { font-size: 13px; font-weight: 700; margin-top: 2px; position: relative; z-index: 2; }
 .lhx-prof-verify {
   display: inline-flex; align-items: center; gap: 5px;
-  background: rgba(255, 255, 255, 0.2); border-radius: 99px;
-  padding: 5px 12px; font-size: 11px; font-weight: 800; margin-top: 10px;
+  background: rgba(20, 24, 90, 0.35); border-radius: 99px;
+  padding: 5px 12px; font-size: var(--lhx-fs-label); font-weight: 800; margin-top: 10px;
   position: relative; z-index: 2;
 }
 .lhx-prof-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -1678,31 +1815,17 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   text-align: center; box-shadow: var(--lhx-shadow);
 }
 .lhx-prof-stat b { display: block; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-prof-stat span { font-size: 11px; font-weight: 800; color: var(--lhx-muted); }
+.lhx-prof-stat span { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); }
 .lhx-prof-xp { background: var(--lhx-card); border-radius: 18px; padding: 16px; box-shadow: var(--lhx-shadow); }
 .lhx-prof-xp-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-bottom: 8px; }
-.lhx-prof-xp-bar { height: 10px; background: #eef0fc; border-radius: 99px; overflow: hidden; }
+.lhx-prof-xp-bar { height: 10px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
 .lhx-prof-xp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7c8bf5, #5b63dd); }
 .lhx-badge-shelf { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; }
 .lhx-badge-chip { flex-shrink: 0; width: 72px; text-align: center; }
-.lhx-badge-medal {
-  width: 56px; height: 56px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 26px; margin: 0 auto 5px;
-  background: radial-gradient(circle at 30% 30%, #ffe9b8, #ffc242);
-  box-shadow: 0 6px 14px rgba(255, 194, 66, 0.4);
-}
-.lhx-badge-medal.is-locked { background: #e7eaf6; filter: grayscale(1); opacity: 0.55; box-shadow: none; }
-.lhx-badge-name { font-size: 11px; font-weight: 800; color: var(--lhx-muted); line-height: 1.2; }
+.lhx-badge-name { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); line-height: 1.2; }
 
 /* ── Notifications page (prototype-v6 .notif-*) ────────────────── */
 .lhx-notif-head-row { display: flex; align-items: center; justify-content: space-between; }
-.lhx-notif-mark {
-  position: relative; background: none; border: none; color: var(--lhx-indigo-text);
-  font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer;
-}
-/* A 44px tap area around the small words. */
-.lhx-notif-mark::before { content: ''; position: absolute; inset: -13px -12px; }
 .lhx-notif-item {
   display: flex; gap: 12px; padding: 14px; cursor: pointer;
   background: var(--lhx-card); border-radius: var(--lhx-radius-lg);
@@ -1725,13 +1848,12 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-notif-body { flex: 1; min-width: 0; }
 .lhx-notif-title { font-weight: 900; font-size: 14px; color: var(--lhx-ink); }
 .lhx-notif-text { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin-top: 2px; line-height: 1.4; }
-.lhx-notif-time { font-size: 11px; color: var(--lhx-muted); font-weight: 800; margin-top: 4px; }
+.lhx-notif-time { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 800; margin-top: 4px; }
 
 /* ══ Night mode — component cases (prototype `#phone.night …`) ═══ */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-notif-dot { border-color: #1C1C1E; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-set-ic { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-prof-xp-bar { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-badge-medal.is-locked { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline { color: #b9c2ff; border-color: #48484b; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline img { background: #424242; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-alt { background: #332c18; color: #e6c473; }
@@ -1769,202 +1891,17 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   margin-top: 3px;
   padding: 2px 8px;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: var(--lhx-fs-label);
   font-weight: 900;
   letter-spacing: 0.4px;
   text-transform: uppercase;
   background: var(--lhx-indigo-soft);
   color: var(--lhx-indigo-text);
 }
-.lhx-sd-speak  { background: var(--lhx-pink-soft);   color: var(--lhx-pink); }
+.lhx-sd-speak  { background: var(--lhx-pink-soft);   color: var(--lhx-pink-deep); }
 .lhx-sd-read   { background: var(--lhx-green-soft);  color: var(--lhx-green-dark); }
 .lhx-sd-write  { background: var(--lhx-coral-soft);  color: var(--lhx-coral-soft-text); }
 .lhx-sd-struct { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
-
-/* ── Weekly leaderboard (prototype v23 `#view-board`) ─────────────────
- * The daily-quiz board: an indigo header carrying the learner's own
- * rank/points/streak, two context chips, a top-3 podium, the ranked
- * list from #4, and a sticky "you" row for anyone below the podium.
- *
- * Every colour is a token, so Night mode is the single flip at the top
- * of this file — the podium medal blocks are the one exception and are
- * overridden explicitly at the foot of this block, because their
- * gold/silver/bronze IS the meaning and must not invert. */
-.lhx-lb-head {
-  position: relative;
-  overflow: hidden;
-  padding: 18px 18px 20px;
-  border-radius: 0 0 var(--lhx-radius-lg) var(--lhx-radius-lg);
-  background: linear-gradient(140deg, var(--lhx-indigo1), var(--lhx-indigo2));
-  color: #fff;
-  box-shadow: var(--lhx-shadow-float);
-}
-/* The soft disc the prototype bleeds off the top-right corner. */
-.lhx-lb-head::before {
-  content: '';
-  position: absolute;
-  right: -40px;
-  top: -46px;
-  width: 152px;
-  height: 152px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-}
-.lhx-lb-head .lhx-back-row { position: relative; z-index: 2; margin-bottom: 0; }
-.lhx-lb-head .lhx-back-title { color: #fff; }
-.lhx-lb-head .lhx-back-btn { background: rgba(255, 255, 255, 0.2); color: #fff; }
-.lhx-lb-head .lhx-back-pill { background: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: none; }
-.lhx-lb-sub { font-size: 12px; font-weight: 700; opacity: 0.85; }
-
-.lhx-lb-stats {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-}
-.lhx-lb-stat {
-  flex: 1;
-  padding: 10px 6px;
-  text-align: center;
-  border-radius: var(--lhx-radius-sm);
-  background: rgba(255, 255, 255, 0.18);
-}
-.lhx-lb-stat-num { font-size: 19px; font-weight: 900; line-height: 1.1; }
-.lhx-lb-stat-lab { margin-top: 2px; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; opacity: 0.95; }
-
-/* The reset countdown + last week's champion. */
-.lhx-lb-strip { display: flex; gap: 10px; margin: 18px 0 16px; }
-.lhx-lb-chip {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 12px;
-  border-radius: var(--lhx-radius-sm);
-  background: var(--lhx-card);
-  box-shadow: var(--lhx-shadow-sm);
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--lhx-muted);
-}
-.lhx-lb-chip b { color: var(--lhx-ink); }
-
-/* Podium — rendered in display order (2nd · 1st · 3rd), so the DOM
- * order is the visual order and no CSS reordering is needed. */
-.lhx-podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-bottom: 18px; }
-.lhx-pod { flex: 1; max-width: 104px; text-align: center; }
-.lhx-pod-av {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 3px solid var(--lhx-card);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 900;
-}
-.lhx-pod-name {
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lhx-pod-pts { font-size: 11px; font-weight: 800; color: var(--lhx-muted); }
-.lhx-pod-bar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  margin-top: 8px;
-  padding-top: 7px;
-  border-radius: 12px 12px 0 0;
-  font-size: 19px;
-}
-.lhx-pod-1 .lhx-pod-av { width: 60px; height: 60px; font-size: 21px; }
-.lhx-pod-1 .lhx-pod-bar { height: 72px; background: linear-gradient(135deg, #ffd25f, #ffb43a); }
-.lhx-pod-2 .lhx-pod-bar { height: 54px; background: linear-gradient(135deg, #cdd4e6, #aab2c8); }
-.lhx-pod-3 .lhx-pod-bar { height: 42px; background: linear-gradient(135deg, #ffbf9a, #ff9868); }
-
-/* The ranked list from #4 down. */
-.lhx-board-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  border-radius: var(--lhx-radius-md);
-  background: var(--lhx-card);
-  box-shadow: var(--lhx-shadow-sm);
-}
-.lhx-board-rank { width: 32px; flex-shrink: 0; text-align: center; font-size: 15px; font-weight: 900; color: var(--lhx-muted); }
-.lhx-board-av {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 900;
-}
-.lhx-board-name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lhx-board-pts { flex-shrink: 0; font-size: 14px; font-weight: 900; color: var(--lhx-indigo-text); }
-.lhx-board-row.is-me {
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  box-shadow: 0 10px 22px rgba(255, 92, 57, 0.4);
-}
-.lhx-board-row.is-me .lhx-board-rank,
-.lhx-board-row.is-me .lhx-board-name,
-.lhx-board-row.is-me .lhx-board-pts { color: #fff; }
-
-.lhx-board-note {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.6;
-  color: var(--lhx-muted);
-}
-
-/* The sticky "you" row. `position: sticky` keeps it in the normal flow,
- * so it settles above the note at the end of the list instead of
- * covering it the way a fixed bar would. `bottom` clears the tab nav. */
-.lhx-lb-pin {
-  position: sticky;
-  bottom: calc(var(--lhx-nav-h) + 12px);
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 12px 15px;
-  border-radius: var(--lhx-radius-md);
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  box-shadow: 0 12px 26px rgba(255, 92, 57, 0.45);
-  color: #fff;
-}
-.lhx-lb-pin-rank { flex-shrink: 0; font-size: 15px; font-weight: 900; }
-.lhx-lb-pin-name { flex: 1; font-size: 14px; font-weight: 900; }
-.lhx-lb-pin-pts { flex-shrink: 0; font-size: 14px; font-weight: 900; }
-
-/* Desktop: the sidebar carries navigation, so the pin clears the page
- * edge rather than a bottom bar that is not mounted at this width. */
-@media (min-width: 1000px) {
-  .lhx-lb-pin { bottom: 16px; }
-}
-
-/* Night mode. The podium blocks keep their metal colours — gold, silver
- * and bronze are the RANK, not decoration — so only the avatar ring,
- * which reads as a cut-out of the page, follows the surface token. */
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-pod-av { border-color: var(--lhx-card); }
 
 /* ── /settings/profile — Name & avatar ───────────────────────────────
  *
@@ -1986,7 +1923,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   box-shadow: 0 10px 24px rgba(81, 88, 208, 0.28);
 }
 .lhx-av-preview-label {
-  font-size: 11px; font-weight: 900; letter-spacing: 0.09em;
+  font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.09em;
   text-transform: uppercase; opacity: 0.82; margin-bottom: 10px;
 }
 .lhx-av-preview-row {
@@ -2000,7 +1937,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   display: block; font-weight: 900; font-size: 15px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.lhx-av-preview-text small { display: block; font-size: 11.5px; opacity: 0.85; font-weight: 700; }
+.lhx-av-preview-text small { display: block; font-size: var(--lhx-fs-label); opacity: 0.85; font-weight: 700; }
 
 /* A card that matches .lhx-set-group but takes its own padding. */
 .lhx-av-card {
@@ -2017,10 +1954,10 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-av-bigrow { display: flex; align-items: center; gap: 14px; }
 .lhx-av-bigtext { flex: 1; min-width: 0; }
 .lhx-av-bigname { font-weight: 900; font-size: 15px; color: var(--lhx-ink); }
-.lhx-av-bigsub { font-size: 12px; color: var(--lhx-muted); font-weight: 700; margin-top: 2px; }
+.lhx-av-bigsub { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 2px; }
 .lhx-av-upload { margin-top: 10px; cursor: pointer; }
 .lhx-av-clear {
-  display: block; margin-top: 8px; font-size: 12px; font-weight: 800;
+  display: block; margin-top: 8px; font-size: var(--lhx-fs-label); font-weight: 800;
   color: var(--lhx-muted); text-decoration: underline;
 }
 
@@ -2049,7 +1986,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-av-tile-img { width: 100%; max-width: 74px; aspect-ratio: 1; border-radius: 50%; display: block; }
 .lhx-av-tile span {
-  font-size: 11px; font-weight: 800; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted);
   line-height: 1.25; text-align: center;
 }
 .lhx-av-tile.is-on { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); }
@@ -2058,12 +1995,12 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   content: '\2713'; position: absolute; top: 5px; right: 5px;
   width: 19px; height: 19px; border-radius: 50%;
   background: var(--lhx-indigo2); color: #fff;
-  font-size: 11px; font-weight: 900; display: grid; place-items: center;
+  font-size: var(--lhx-fs-label); font-weight: 900; display: grid; place-items: center;
 }
 .lhx-av-hint {
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   border-radius: 13px; padding: 11px 12px; margin: 12px 0 0;
-  font-size: 12px; font-weight: 700; line-height: 1.5;
+  font-size: var(--lhx-fs-label); font-weight: 700; line-height: 1.5;
 }
 
 /* Two fields, and only two. */
@@ -2077,23 +2014,10 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font: inherit; font-size: 15px; font-weight: 700;
 }
 .lhx-av-input:focus { outline: 2px solid var(--lhx-indigo2); outline-offset: 1px; }
-.lhx-av-fhint { display: block; font-size: 11.5px; color: var(--lhx-muted); font-weight: 700; margin-top: 5px; }
+.lhx-av-fhint { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 5px; }
 
 .lhx-av-error { color: var(--lhx-red); font-size: 12.5px; font-weight: 800; margin: 10px 4px 0; }
 .lhx-av-toast { color: var(--lhx-green-dark); font-size: 12.5px; font-weight: 800; margin: 10px 4px 0; }
-
-/* Sticky save. Always visible — an SPA navigation from the shell's nav is
- * not interceptable here, so a bar that hid on scroll would let a child
- * leave unsaved work behind with nothing on screen to warn them. */
-.lhx-av-savebar {
-  position: sticky; bottom: 0; z-index: 4;
-  padding: 14px 0 8px;
-  /* A solid surface token, not a fade to a literal: the page background
-     changes in Night mode, and a gradient anchored to the light value
-     draws a pale band across a dark page. */
-  background: var(--lhx-bg);
-  box-shadow: 0 -10px 14px -6px var(--lhx-bg);
-}
 
 /* ── /settings/delete — the child's side ─────────────────────────────
  *
@@ -2114,20 +2038,20 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   padding: 13px 14px; margin-bottom: 12px;
   font-size: 13px; line-height: 1.6;
 }
-.lhx-del-list b {
+.lhx-del-list > b {
   display: block; margin-bottom: 6px;
-  font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); letter-spacing: 0.05em; text-transform: uppercase;
 }
 .lhx-del-list ul { margin: 0; padding-left: 18px; }
 .lhx-del-list li { margin-bottom: 3px; }
 .lhx-del-list--gone { background: var(--lhx-red-wash); border: 1px solid var(--lhx-red-line); }
-.lhx-del-list--gone b { color: var(--lhx-red-ink); }
+.lhx-del-list--gone > b { color: var(--lhx-red-ink); }
 .lhx-del-list--kept { background: var(--lhx-green-wash); border: 1px solid var(--lhx-green-soft); }
-.lhx-del-list--kept b { color: var(--lhx-green-dark); }
+.lhx-del-list--kept > b { color: var(--lhx-green-dark); }
 .lhx-del-list--warn { background: var(--lhx-amber-wash); border: 1px solid var(--lhx-amber-line); }
-.lhx-del-list--warn b { color: var(--lhx-amber-ink); }
+.lhx-del-list--warn > b { color: var(--lhx-amber-ink); }
 .lhx-del-list--info { background: var(--lhx-indigo-soft); border: 1px solid var(--lhx-line); }
-.lhx-del-list--info b { color: var(--lhx-indigo-text); }
+.lhx-del-list--info > b { color: var(--lhx-indigo-text); }
 
 /* "Still want to delete?" — separated from the off-ramps above it, but
    never hidden. The real action stays visible and one tap away. */
@@ -2140,19 +2064,24 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-del-danger-title { font-weight: 900; font-size: 15px; color: var(--lhx-red-ink); }
 .lhx-del-danger-body { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin: 5px 0 13px; }
-.lhx-del-btn { background: var(--lhx-red-btn); color: #fff; margin-bottom: 9px; }
+/* The danger look: it must not shout louder than "Keep my account". */
+.lhx-del-btn {
+  background: var(--lhx-second-bg); color: var(--lhx-danger-ink);
+  border: 2px solid var(--lhx-danger-line); margin-bottom: 9px;
+}
+.lhx-del-btn:active { background: var(--lhx-danger-press); }
 
 .lhx-del-pill {
   display: inline-block; margin-bottom: 9px;
   background: var(--lhx-amber-wash); color: var(--lhx-amber-ink);
   border: 1px solid var(--lhx-amber-line); border-radius: 999px;
-  padding: 3px 11px; font-size: 11px; font-weight: 900; letter-spacing: 0.04em;
+  padding: 3px 11px; font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.04em;
 }
 
 /* The escape hatch. Quiet, present on every step, and never a dead end. */
 .lhx-del-safe {
   margin-top: 18px; text-align: center;
-  font-size: 12px; line-height: 1.8; color: var(--lhx-muted); font-weight: 700;
+  font-size: var(--lhx-fs-label); line-height: 1.8; color: var(--lhx-muted); font-weight: 700;
 }
 .lhx-del-safe a, .lhx-del-link {
   color: var(--lhx-indigo-text); font-weight: 800; text-decoration: underline;
@@ -2171,11 +2100,11 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-del-banner-ic { font-size: 19px; flex-shrink: 0; }
 .lhx-del-banner-txt { flex: 1; min-width: 0; }
 .lhx-del-banner-title { display: block; font-weight: 900; font-size: 13.5px; color: var(--lhx-amber-ink); }
-.lhx-del-banner-sub { display: block; font-size: 11.5px; font-weight: 700; color: var(--lhx-amber-ink); opacity: 0.85; }
+.lhx-del-banner-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-amber-ink); opacity: 0.85; }
 .lhx-del-banner-btn {
   flex-shrink: 0; background: var(--lhx-card); color: var(--lhx-indigo-text);
   border: 1.5px solid var(--lhx-line); border-radius: 999px;
-  padding: 7px 13px; font-size: 12px; font-weight: 900; min-height: 40px;
+  padding: 7px 13px; font-size: var(--lhx-fs-label); font-weight: 900; min-height: 40px;
 }
 
 /* The plan reminder: expired / grace / free. Drawn in the page column so the
@@ -2200,19 +2129,19 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-plan-reminder-ic { font-size: 19px; flex-shrink: 0; }
 .lhx-plan-reminder-txt { flex: 1; min-width: 0; }
 .lhx-plan-reminder-title { display: block; font-weight: 900; font-size: 13.5px; color: var(--lhx-ink); }
-.lhx-plan-reminder-sub { display: block; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx-plan-reminder-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
 .lhx-plan-reminder-btn {
   flex-shrink: 0;
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: #fff; border: 0; border-radius: 999px;
-  padding: 7px 15px; font-size: 12.5px; font-weight: 900; min-height: 40px;
+  background: var(--lhx-action);
+  color: var(--lhx-action-ink); border: 0; border-radius: var(--lhx-corner-control);
+  padding: 7px 15px; font-size: 14px; font-weight: 900; min-height: 44px;
   box-shadow: none;
 }
 .lhx-plan-reminder.is-free .lhx-plan-reminder-btn {
   background: var(--lhx-card); color: var(--lhx-indigo-text); border: 1.5px solid var(--lhx-line);
 }
 .lhx-plan-reminder-x {
-  flex-shrink: 0; width: 40px; min-height: 40px; padding: 0;
+  flex-shrink: 0; width: 44px; min-height: 44px; padding: 0;
   background: transparent; border: 0; box-shadow: none;
   color: var(--lhx-muted); font-size: 22px; line-height: 1;
 }
@@ -2233,13 +2162,13 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
    (the same family the countdown card uses). A holiday is not a warning,
    so neither is red. */
 .lhx-cal-now.is-open { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); }
-.lhx-cal-now.is-closed { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); }
+.lhx-cal-now.is-closed { background: var(--lhx-action-fill); }
 .lhx-cal-now-kicker {
-  display: block; font-size: 11px; font-weight: 900;
-  text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.9;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 900;
+  text-transform: uppercase; letter-spacing: 0.12em;
 }
 .lhx-cal-now-title { font-size: 20px; font-weight: 900; line-height: 1.25; margin-top: 6px; }
-.lhx-cal-now-sub { font-size: 13px; font-weight: 700; opacity: 0.9; margin-top: 4px; }
+.lhx-cal-now-sub { font-size: 13px; font-weight: 700; margin-top: 4px; }
 .lhx-cal-now-why {
   font-size: 12.5px; font-weight: 700; line-height: 1.5;
   margin-top: 12px; padding-top: 12px;
@@ -2284,12 +2213,12 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-cal-term-id { flex: 1; min-width: 0; }
 .lhx-cal-term-name { display: block; font-weight: 900; font-size: 15px; color: var(--lhx-ink); }
-.lhx-cal-term-dates { display: block; font-size: 12px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-cal-term-dates { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-cal-term-note { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 10px; }
 
 .lhx-cal-badge {
   flex-shrink: 0; border-radius: 999px; padding: 4px 10px;
-  font-size: 11px; font-weight: 900; letter-spacing: 0.04em;
+  font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .lhx-cal-badge.is-now { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
@@ -2299,7 +2228,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-week { margin-top: 12px; }
 .lhx-cal-week-line {
   display: flex; justify-content: space-between; gap: 10px;
-  font-size: 12px; font-weight: 800; color: var(--lhx-muted); margin-bottom: 6px;
+  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-bottom: 6px;
 }
 .lhx-cal-week-track { height: 8px; border-radius: 99px; background: var(--lhx-line); overflow: hidden; }
 .lhx-cal-week-fill { height: 100%; border-radius: 99px; background: var(--lhx-indigo2); }
@@ -2335,7 +2264,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-break-icon { font-size: 21px; flex-shrink: 0; }
 .lhx-cal-break-txt { flex: 1; min-width: 0; }
 .lhx-cal-break-title { display: block; font-weight: 900; font-size: 13.5px; color: var(--lhx-amber-ink); }
-.lhx-cal-break-sub { display: block; font-size: 12px; font-weight: 700; color: var(--lhx-amber-ink); opacity: 0.85; }
+.lhx-cal-break-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-amber-ink); opacity: 0.85; }
 
 .lhx-cal-soon { display: flex; flex-direction: column; gap: 10px; }
 .lhx-cal-soon-row { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; font-weight: 700; }
@@ -2343,7 +2272,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-soon-name { flex: 1; min-width: 0; color: var(--lhx-ink); }
 .lhx-cal-soon-date { flex-shrink: 0; color: var(--lhx-muted); }
 
-.lhx-cal-foot { font-size: 11.5px; line-height: 1.6; font-weight: 700; color: var(--lhx-muted); }
+.lhx-cal-foot { font-size: var(--lhx-fs-label); line-height: 1.6; font-weight: 700; color: var(--lhx-muted); }
 
 /* The Grade · Term chip is a button now (it opens this screen), so it
    needs a tap target and an affordance the plain text never had. */
@@ -2464,7 +2393,6 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   }
   .lhx-prof-main .lhx-badge-chip { width: auto; }
   .lhx-prof-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .lhx-prof-links > div { display: none; }
   .lhx-prof-links .lhx-btn { padding: 0 10px; white-space: nowrap; }
 }
 @media (min-width: 1500px) {

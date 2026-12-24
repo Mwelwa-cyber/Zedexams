@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import {
   ALL, sourceKey, sourceOptions, paperMeta, subjectLine, countLine,
   narrowPapers, groupPapers, subjectChips, carryOnPaper,
-  summarizeMyPapers, paperStatus,
+  summarizeMyPapers, paperStatus, readListChoices, writeListChoices,
 } from './papersListCore.js'
 
 let failures = 0
@@ -153,6 +153,21 @@ test('the pill: best wins, then a run in progress, then new; no quiz is read onl
   assert.deepEqual(paperStatus(P[1], mine), { kind: 'new', text: 'New' })
   assert.deepEqual(paperStatus(P[2], mine), { kind: 'read', text: 'Read only' })
   assert.deepEqual(paperStatus(P[1]), { kind: 'new', text: 'New' })
+})
+
+test('the choices in the address: read back as written, and nonsense is "all"', () => {
+  const none = { year: 'all', source: 'all', subject: 'all', saved: false, query: '' }
+  assert.deepEqual(readListChoices(new URLSearchParams('')), { ...none, year: ALL, source: ALL, subject: ALL })
+  const kept = writeListChoices(new URLSearchParams('grade=12&carryOn=1'), { year: 2024, source: 'prisca', subject: 'english', saved: true, query: ' maths ' })
+  assert.equal(kept.get('grade'), '12')
+  assert.equal(kept.get('carryOn'), '1')
+  assert.deepEqual(readListChoices(kept, { sources: ['prisca'], subjects: ['english'] }),
+    { year: 2024, source: 'prisca', subject: 'english', saved: true, query: 'maths' })
+  // Not offered here (another grade, an old link): all, not an empty list.
+  assert.equal(readListChoices(kept, { sources: ['ecz'], subjects: [] }).source, ALL)
+  assert.equal(readListChoices(kept, { sources: ['ecz'], subjects: [] }).subject, ALL)
+  assert.equal(readListChoices(new URLSearchParams('year=20')).year, ALL)
+  assert.equal(writeListChoices(kept, { year: ALL, source: ALL, subject: ALL, saved: false, query: '' }).toString(), 'grade=12&carryOn=1')
 })
 
 if (failures) {

@@ -11,13 +11,17 @@
  * they are known they are a grey bar, and a dash when they could not be read:
  * a learner on a slow phone is never shown 0 days for work they have done.
  *
+ * It is a slim strip on a phone, because the next thing to do comes first on
+ * Home. Each number answers a tap: Today's goal opens the whole plan further
+ * down the page, the streak and this week open My progress.
+ *
  * The Grade · Term chip is a BUTTON: it states where the school year has
  * actually got to (the calendar's answer, holiday included) and opens the
  * School Calendar. A term printed with nowhere to check it is exactly how
  * "Term 1" sat on Home through an August holiday without anyone being able
  * to see why.
  */
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { gradeTermChip } from '../../../utils/learnerCalendar'
@@ -40,6 +44,10 @@ const Icon = ({ children }) => (
   </svg>
 )
 
+const Chevron = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+)
+
 /** One of the three numbers: the value, a grey bar while loading, or a dash. */
 function Stat({ known, loading, children }) {
   if (known) return children
@@ -52,9 +60,11 @@ function Stat({ known, loading, children }) {
  * @param {{done: number, total: number}|null} props.plan  null until known,
  *   as are `streak` and `weekDays`
  * @param {boolean} props.loading  the numbers are still on their way
+ * @param {() => void} props.onOpenPlan  shows the whole of Today's plan
  */
 export default function ZStudyGreeting({
   activeTerm, calendar = null, timetables, plan = null, streak = null, weekDays = null, loading = false,
+  onOpenPlan,
 }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
@@ -64,6 +74,8 @@ export default function ZStudyGreeting({
   const planDone = plan?.done ?? 0
   const planTotal = plan?.total ?? 0
   const line = loading && !plan ? 'Getting your plan ready.' : planLine(plan)
+  const streakText = `${streakDays} ${streakDays === 1 ? 'day' : 'days'}`
+  const toProgress = (from) => () => capture('progress_opened', { from })
   const planPct = planTotal > 0 ? Math.round((planDone / planTotal) * 100) : 0
 
   return (
@@ -101,6 +113,7 @@ export default function ZStudyGreeting({
                 <span className="zs-stat-long">{planDone} of {planTotal} done</span>
                 <span className="zs-stat-short">{planDone}/{planTotal}</span>
               </Stat>
+              <button type="button" className="zs-stat-go" onClick={onOpenPlan} aria-label="Open today’s plan"><Chevron /></button>
             </dd>
             {plan != null && (
               <span
@@ -123,7 +136,8 @@ export default function ZStudyGreeting({
           <div className="zs-stat-body">
             <dt>Study streak</dt>
             <dd className="is-coral">
-              <Stat known={streak != null} loading={loading}>{streakDays} {streakDays === 1 ? 'day' : 'days'}</Stat>
+              <Stat known={streak != null} loading={loading}>{streakText}</Stat>
+              <Link to="/progress" className="zs-stat-go" onClick={toProgress('home_streak')} aria-label="Study streak: open My progress"><Chevron /></Link>
             </dd>
           </div>
         </div>
@@ -138,6 +152,7 @@ export default function ZStudyGreeting({
                 <span className="zs-stat-long">{weekDays} of 7 days</span>
                 <span className="zs-stat-short">{weekDays}/7 days</span>
               </Stat>
+              <Link to="/progress" className="zs-stat-go" onClick={toProgress('home_week')} aria-label="This week: open My progress"><Chevron /></Link>
             </dd>
           </div>
         </div>

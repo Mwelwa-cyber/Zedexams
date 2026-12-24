@@ -32,6 +32,8 @@ import {
   SETUP_STEP, SETUP_STEPS, resolveSetupStep, stepIndex, nextStep, prevStep,
   canAdvance, buildSetupPatch, initialSetupGrade, normalizeGrade, SCHOOL_NAME_MAX_LENGTH,
 } from '../lib/setupWizardCore'
+import { previousPathFor, readHistoryIdx, stepBack } from '../../../shared/utils/navHistoryCore.js'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 // Grades we know but have not opened to learners yet. A learner in one of them
@@ -60,11 +62,11 @@ export default function LearnerSetupPage() {
   // flow: a deep link, a refresh and the back button all go through one rule.
   const step = resolveSetupStep({ requested: params.get('step'), grade })
 
-  const goto = useCallback((next) => {
+  const goto = useCallback((next, options) => {
     if (!next) return
     const p = new URLSearchParams(params)
     p.set('step', next)
-    setParams(p)
+    setParams(p, options)
   }, [params, setParams])
 
   // Subject chips come from the grade the learner just picked, so the list
@@ -130,15 +132,28 @@ export default function LearnerSetupPage() {
 
   const back = prevStep(step)
   const index = stepIndex(step)
+  // Each step is its own history entry, so the arrow steps back through them as
+  // the phone's Back does. Pushing the step before would make Back go forward.
+  // Somebody who only came to change their grade can also change their mind. A
+  // learner with no grade yet has nowhere else to go, so gets no way out here.
+  const leave = useBackTo('/dashboard')
+  const canLeave = Boolean(userProfile?.grade)
+  const goBack = () => {
+    const behind = previousPathFor(readHistoryIdx())
+    if (behind?.startsWith('/setup') && behind.includes(`step=${back}`)) stepBack(navigate)
+    else goto(back, { replace: true })
+  }
 
   return (
     <div className="lhx">
       <SeoHelmet title="Set up your account" path="/setup" noIndex />
       <div className="lhx-ob">
         <div className="lhx-ob-body">
-          {back && (
+          {(back || canLeave) && (
             <div className="lhx-back-row">
-              <LearnerBackButton label="Back" onClick={() => goto(back)} />
+              {back
+                ? <LearnerBackButton label="Back" onClick={goBack} />
+                : <LearnerBackButton label={leave.label} onClick={leave.go} />}
               <div className="lhx-back-title">Set up</div>
             </div>
           )}
@@ -240,7 +255,7 @@ export default function LearnerSetupPage() {
               <div className="lhx-ob-hero">
                 <img src="/images/characters/poses/zed-waving.webp" alt="" width="118" height="118" />
               </div>
-              <h1 className="lhx-ob-title" style={{ textAlign: 'center' }}>Meet Zed 👋</h1>
+              <h1 className="lhx-ob-title" style={{ textAlign: 'center' }}>Meet Zed</h1>
               <p className="lhx-ob-sub" style={{ textAlign: 'center' }}>
                 I’m your study buddy! I host your daily quiz, cheer you on, and show you
                 why an answer is right after every question.
@@ -264,11 +279,13 @@ export default function LearnerSetupPage() {
 
         {/* The footer is the only place the wizard moves forward from, so the
             enabled/disabled state has exactly one source. */}
+        <div className="lhx-ob-foot">
         {step === SETUP_STEP.NOTIFICATIONS ? (
-          <div>
+          <div className="lhx-btn-stack">
             <button
               type="button"
-              className="lhx-ob-btn lhx-ob-btn-primary"
+              className="lhx-btn lhx-btn-primary lhx-btn-block"
+              aria-busy={saving || undefined}
               disabled={saving}
               onClick={() => finish(true)}
             >
@@ -276,7 +293,7 @@ export default function LearnerSetupPage() {
             </button>
             <button
               type="button"
-              className="lhx-ob-btn lhx-ob-btn-ghost"
+              className="lhx-btn lhx-btn-second lhx-btn-block"
               disabled={saving}
               onClick={() => finish(false)}
             >
@@ -286,7 +303,8 @@ export default function LearnerSetupPage() {
         ) : step === SETUP_STEP.GRADE && otherGrade !== null ? (
           <button
             type="button"
-            className="lhx-ob-btn lhx-ob-btn-primary"
+            className="lhx-btn lhx-btn-primary lhx-btn-block"
+            aria-busy={saving || undefined}
             disabled={saving}
             onClick={saveOtherGrade}
           >
@@ -295,13 +313,14 @@ export default function LearnerSetupPage() {
         ) : (
           <button
             type="button"
-            className="lhx-ob-btn lhx-ob-btn-primary"
+            className="lhx-btn lhx-btn-primary lhx-btn-block"
             disabled={!canAdvance(step, { grade })}
             onClick={() => goto(nextStep(step))}
           >
             {step === SETUP_STEP.ZED ? 'Nice to meet you!' : 'Continue'}
           </button>
         )}
+        </div>
       </div>
     </div>
   )

@@ -65,7 +65,7 @@ export default function NotFound() {
     : userProfile?.role === 'teacher'
       ? 'Back to Teacher Home'
       : userProfile
-        ? 'Back to Dashboard'
+        ? 'Go to Home'
         : 'Go to Sign In'
 
   return (
@@ -96,7 +96,7 @@ export default function NotFound() {
           to={homePath}
           className="inline-flex items-center gap-2 theme-accent-fill theme-on-accent font-black text-sm px-5 py-3 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
         >
-          ← {homeLabel}
+          {homeLabel}
         </Link>
       </div>
     </div>

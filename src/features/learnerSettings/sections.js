@@ -18,6 +18,10 @@ import {
   ShieldCheck,
   Info,
 } from '../../shared/components/icons'
+import { CAN_CHOOSE_LANGUAGE } from '../../i18n'
+
+/** The learning screen's name: its row on Settings and its own title say the same. */
+export const LEARNING_LABEL = CAN_CHOOSE_LANGUAGE ? 'Grade, subjects & language' : 'Grade & subjects'
 
 export const LEARNER_SETTINGS_SECTIONS = [
   {
@@ -30,7 +34,7 @@ export const LEARNER_SETTINGS_SECTIONS = [
   },
   {
     id: 'learning',
-    label: 'Learning Preferences',
+    label: LEARNING_LABEL,
     desc: 'Your grade, your subjects and sound',
     icon: BookOpen,
     tone: 'purple',

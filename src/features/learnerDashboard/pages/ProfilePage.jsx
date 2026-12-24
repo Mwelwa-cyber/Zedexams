@@ -12,6 +12,7 @@
  */
 import { useState, useEffect } from 'react'
 import { useNavigate }         from 'react-router-dom'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app                     from '../../../firebase/config'
 import { useAuth }             from '../../../contexts/AuthContext'
@@ -113,6 +114,7 @@ export default function ProfilePage() {
   const isAdmin   = isSuperAdmin(userProfile)
   const daysLeft  = daysUntilExpiry(userProfile)
   const homePath = getRoleLandingPath(userProfile)
+  const goHome = useGoUp(homePath)
   const homeLabel = isAdmin
     ? 'Back to Admin'
     : userProfile?.role === 'teacher'
@@ -194,8 +196,8 @@ export default function ProfilePage() {
       <div className="theme-hero px-4 pt-8 pb-16" data-bg-gradient="true">
         <div className="max-w-lg mx-auto">
           <button
-            onClick={() => navigate(homePath)}
-            className="flex items-center gap-1.5 text-white/70 text-sm font-bold mb-5 hover:text-white transition-colors min-h-0 p-0 bg-transparent shadow-none"
+            onClick={goHome}
+            className="flex items-center gap-1.5 text-white text-sm font-bold mb-3 transition-colors min-h-[44px] p-0 bg-transparent shadow-none"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />

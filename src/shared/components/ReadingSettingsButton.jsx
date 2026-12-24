@@ -10,10 +10,10 @@ export default function ReadingSettingsButton({ onClick, className = '' }) {
       onClick={onClick}
       aria-label="Open reading settings"
       title="Reading settings"
-      className={`inline-flex h-9 min-w-[44px] items-center justify-center gap-1 rounded-full border-2 border-slate-900 bg-white px-3 text-slate-900 shadow-[0_2px_0_#0F1B2D] transition-transform active:translate-y-0.5 ${className}`}
+      className={`theme-card theme-border theme-text inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border px-3 ${className}`}
     >
       <span aria-hidden="true" className="text-sm font-black leading-none">
-        A<span className="text-[11px]">a</span>
+        A<span className="text-[12px]">a</span>
       </span>
     </button>
   )

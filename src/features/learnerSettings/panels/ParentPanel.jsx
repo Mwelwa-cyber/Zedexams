@@ -14,7 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import { useSettingsSave } from '../components/SaveContext'
-import { Panel, Section, Field, TextInput, SelectField, LinkRow } from '../components/ui'
+import { Panel, Section, Field, TextInput, SelectField, LinkRow, Btn } from '../components/ui'
 import { ShieldCheck } from '../../../shared/components/icons'
 import { GuardianConsentBanner } from '../../auth'
 import { FamilyCodePanel, GuardianLinkPanel } from '../../parentPortal'
@@ -30,6 +30,9 @@ export function ParentBody() {
   const pc = normalizeParentContact(profile?.learnerSettings?.parent)
 
   const [form, setForm] = useState({ name: '', phone: '', email: '' })
+  // Four optional boxes, folded away: nothing on this page waits for them.
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const savedDetails = [pc.name, pc.phone, pc.email].filter(Boolean).join(' · ')
 
   // Seed the free-text fields once the profile arrives (keyed on uid so our own
   // save round-trips don't clobber in-progress typing) and again after an Undo.
@@ -72,10 +75,19 @@ export function ParentBody() {
       )}
 
       {/* Both panels carry their own heading and card. */}
-      <div className="lset-slot"><GuardianLinkPanel /></div>
+      <div className="lset-slot"><GuardianLinkPanel approved={approved} /></div>
       <div className="lset-slot"><FamilyCodePanel allowNewCode={false} /></div>
 
       <Section title="Parent details" hint="So we can reach them if you need help. Filling this in does not send them a message.">
+        {!detailsOpen && (
+          <>
+            {savedDetails && <p className="lset-saved-details">{savedDetails}</p>}
+            <Btn variant="ghost" onClick={() => setDetailsOpen(true)}>
+              {savedDetails ? 'Change their details' : 'Add their details'}
+            </Btn>
+          </>
+        )}
+        {detailsOpen && (
         <div className="lset-grid">
           <Field label="Parent / guardian name" htmlFor="lset-parent-name">
             <TextInput
@@ -113,6 +125,7 @@ export function ParentBody() {
             />
           </Field>
         </div>
+        )}
       </Section>
     </>
   )

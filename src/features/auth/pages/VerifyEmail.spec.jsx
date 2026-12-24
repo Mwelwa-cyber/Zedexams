@@ -14,7 +14,7 @@
  *   4. "Use a different email" and "Sign out" both end the session.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -51,8 +51,8 @@ function FromProbe() {
   return <div data-testid="from-page">{location.pathname}</div>
 }
 
-function renderPage({ state } = {}) {
-  return render(
+function page(state) {
+  return (
     <MemoryRouter initialEntries={[{ pathname: '/verify-email', state }]}>
       <Routes>
         <Route path="/verify-email" element={<VerifyEmail />} />
@@ -61,8 +61,12 @@ function renderPage({ state } = {}) {
         <Route path="/dashboard" element={<LandingProbe />} />
         <Route path="/teacher/quiz-studio" element={<FromProbe />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+}
+
+function renderPage({ state } = {}) {
+  return render(page(state))
 }
 
 beforeEach(() => {
@@ -158,6 +162,8 @@ describe('VerifyEmail — actions', () => {
     setAuth()
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: /start again with a different email/i }))
+    expect(mockLogout).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Start again' }))
     await waitFor(() => expect(mockLogout).toHaveBeenCalled())
     // findBy, not getBy: the redirect renders AFTER logout resolves, so a
     // synchronous assertion here is a race that only loses under load — it
@@ -166,10 +172,33 @@ describe('VerifyEmail — actions', () => {
     expect(await screen.findByTestId('register-page')).toBeInTheDocument()
   })
 
+  // The real order: the session is gone, and the page redrawn without it,
+  // before logout() returns. That redraw used to send them to sign in.
+  it('"Start again" lands on /register even when the page redraws signed out first', async () => {
+    setAuth()
+    const { rerender } = renderPage()
+    let finish
+    mockLogout.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    fireEvent.click(screen.getByRole('button', { name: /start again with a different email/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Start again' }))
+    await waitFor(() => expect(mockLogout).toHaveBeenCalled())
+    setAuth({ currentUser: null, userProfile: null, emailVerified: null })
+    rerender(page())
+    expect(screen.getByTestId('register-page')).toBeInTheDocument()
+    await act(async () => finish())
+    expect(screen.getByTestId('register-page')).toBeInTheDocument()
+  })
+
   it('"Sign out" signs out and goes to /login', async () => {
     setAuth()
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: /^sign out$/i }))
+    // It asks first, and Stay signed in changes nothing.
+    fireEvent.click(await screen.findByRole('button', { name: 'Stay signed in' }))
+    expect(mockLogout).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /^sign out$/i }))
+    const ask = await screen.findByRole('alertdialog')
+    fireEvent.click(within(ask).getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(mockLogout).toHaveBeenCalled())
     // findBy, not getBy: the redirect renders AFTER logout resolves, so a
     // synchronous assertion here is a race that only loses under load — it

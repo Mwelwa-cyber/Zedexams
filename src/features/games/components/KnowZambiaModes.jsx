@@ -62,7 +62,7 @@ function Feedback({ feedback, onNext = null, nextLabel = 'Next question' }) {
           </div>
           <div className="lhx-kz-fb-body">{feedback.body}</div>
           {onNext && (
-            <button type="button" className="lhx-wp-next lhx-kz-next" onClick={onNext}>{nextLabel}</button>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-wp-next lhx-kz-next" onClick={onNext}>{nextLabel}</button>
           )}
         </div>
       </ZSays>

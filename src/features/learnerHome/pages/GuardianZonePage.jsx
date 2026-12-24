@@ -48,14 +48,15 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { GuardianConsentBanner } from '../../auth'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import { HomeButton } from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 const CHILDLINE = '116'
 
 /* ── The adult check ────────────────────────────────────────────── */
 
-function GuardianGate({ onPass, onBack }) {
+function GuardianGate({ onPass, back }) {
   const [question, setQuestion] = useState(() => buildGateQuestion())
   const [value, setValue] = useState('')
   const [wrong, setWrong] = useState(false)
@@ -76,10 +77,7 @@ function GuardianGate({ onPass, onBack }) {
 
   return (
     <>
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Settings" onClick={onBack} />
-        <h1 className="lhx-back-title">Guardian Zone</h1>
-      </div>
+      <LearnerPageTop back={back} title="Guardian Zone" action={<HomeButton />} />
       <form className="lhx-gz-gate" onSubmit={submit}>
         <div className="lhx-gz-lock" aria-hidden="true">🔒</div>
         <h2>Ask a grown-up</h2>
@@ -172,11 +170,11 @@ function GuardianDashboard({ onExit }) {
 
   return (
     <>
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to the app" onClick={onExit} />
-        <h1 className="lhx-back-title" style={{ flex: 1 }}>Guardian Zone</h1>
-        <span className="lhx-gz-tag">👤 Parent</span>
-      </div>
+      <LearnerPageTop
+        back={{ label: 'Back to the app', go: onExit }}
+        title="Guardian Zone"
+        action={<span className="lhx-gz-tag">👤 Parent</span>}
+      />
 
       <section className="lhx-gz-hero" aria-label={`${childName}'s summary`}>
         <div className="lhx-gz-child">
@@ -313,7 +311,7 @@ function GuardianDashboard({ onExit }) {
         </button>
       </div>
 
-      <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={onExit}>
+      <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={onExit}>
         ←&nbsp; Back to {firstName}’s app
       </button>
       <div style={{ height: 20 }} />
@@ -326,7 +324,7 @@ function GuardianDashboard({ onExit }) {
 export default function GuardianZonePage() {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
-  const goUp = useGoUp('/settings')
+  const back = useBackTo('/settings')
   const [passedAt, setPassedAt] = useState(null)
 
   // The zone opens only where there IS a guardian: the same test the
@@ -349,10 +347,7 @@ export default function GuardianZonePage() {
         <SeoHelmet title="Guardian Zone" path="/guardian" noIndex />
         {!guardianApproved ? (
           <>
-            <div className="lhx-back-row">
-              <LearnerBackButton label="Back to Settings" onClick={goUp} />
-              <h1 className="lhx-back-title">Guardian Zone</h1>
-            </div>
+            <LearnerPageTop back={back} title="Guardian Zone" action={<HomeButton />} />
             <div className="lhx-card lhx-gz-none">
               <p>
                 This account has no approved parent or guardian yet, so there is no
@@ -368,7 +363,7 @@ export default function GuardianZonePage() {
         ) : open ? (
           <GuardianDashboard onExit={() => navigate('/dashboard')} />
         ) : (
-          <GuardianGate onPass={() => setPassedAt(Date.now())} onBack={goUp} />
+          <GuardianGate onPass={() => setPassedAt(Date.now())} back={back} />
         )}
       </div>
     </div>

@@ -81,11 +81,11 @@ describe('GamesLeaderboard', () => {
     mocks.board = { entries: [entry('a', 10, 'Chanda M.')], error: null }
     const { unmount } = renderBoard()
     await screen.findByText('Grade 7 · This week')
-    expect(h1s()).toEqual(['Leaderboard'])
+    expect(h1s()).toEqual(['Games leaderboard'])
     unmount()
     mocks.user = { currentUser: null, userProfile: null }
     renderBoard()
-    expect(h1s()).toEqual(['Leaderboard'])
+    expect(h1s()).toEqual(['Games leaderboard'])
   })
 
   it('shows the learner’s real rank, points and challenge days in the header', async () => {
@@ -97,8 +97,8 @@ describe('GamesLeaderboard', () => {
     }
     const { container } = renderBoard()
     await screen.findByText('Your rank')
-    const hero = container.querySelector('.lhx-lb-hero')
-    const stats = [...hero.querySelectorAll('.lhx-lb-stat-v')].map((n) => n.textContent.trim())
+    const hero = container.querySelector('.lhx-rank-stats')
+    const stats = [...hero.querySelectorAll('dd')].map((n) => n.textContent.trim())
     expect(stats).toEqual(['#3', '96', '📅 3'])
     // Never "streak": Home's streak is a different count.
     expect(hero.textContent).toContain('Challenge days')
@@ -159,7 +159,7 @@ describe('GamesLeaderboard', () => {
     expect(screen.getByText(/Rank 5, Mapalo C\., 151 points/)).toBeInTheDocument()
   })
 
-  it('draws first place taller than second and third, so rank survives without colour', async () => {
+  it('stands first place in the middle and tallest, so rank survives without colour', async () => {
     mocks.board = {
       entries: [entry('a', 198, 'Chanda M.'), entry('b', 186, 'Taonga B.'), entry('c', 172, 'Mutale K.')],
       error: null,
@@ -167,11 +167,11 @@ describe('GamesLeaderboard', () => {
     const { container } = renderBoard()
     await screen.findByRole('list', { name: 'Top three this week' })
     // Visual order is 2 · 1 · 3, and the tall block is the middle one.
-    const blocks = [...container.querySelectorAll('.lhx-lb-pod')]
+    const blocks = [...container.querySelectorAll('.lhx-rank-step')]
     expect(blocks.map((b) => b.className)).toEqual([
-      expect.stringContaining('lhx-lb-pod-2'),
-      expect.stringContaining('lhx-lb-pod-1'),
-      expect.stringContaining('lhx-lb-pod-3'),
+      expect.stringContaining('is-step2'),
+      expect.stringContaining('is-step1'),
+      expect.stringContaining('is-step3'),
     ])
   })
 
@@ -186,7 +186,7 @@ describe('GamesLeaderboard', () => {
     }
     const { container } = renderBoard()
     await screen.findByText('Everyone else')
-    const viewerRows = container.querySelectorAll('.lhx-lb-row.is-viewer')
+    const viewerRows = container.querySelectorAll('.lhx-rank-row.is-me')
     expect(viewerRows.length).toBeGreaterThan(0)
     expect(screen.getByText('You — that’s you!')).toBeInTheDocument()
     // The page never renders the viewer's own display name back at them.
@@ -206,7 +206,7 @@ describe('GamesLeaderboard', () => {
     const { container } = renderBoard()
     await waitFor(() => expect(container.querySelector('.lhx-lb-pinned')).toBeTruthy())
     expect(screen.getByText(/Your position\. Rank 47, You, 24 points/)).toBeInTheDocument()
-    expect(container.querySelectorAll('.lhx-lb-row').length).toBeLessThan(10)
+    expect(container.querySelectorAll('.lhx-rank-row').length).toBeLessThan(10)
   })
 
   it('shows last week’s winner when there is one', async () => {
@@ -260,11 +260,11 @@ describe('GamesLeaderboard', () => {
     expect(await screen.findByText(/Sign in to see your grade’s board/)).toBeInTheDocument()
   })
 
-  it('shows a skeleton, not a blank page, while the board loads', () => {
+  it('shows a skeleton, not a blank page, while the board loads', async () => {
     mocks.board = { entries: null, error: null }
     const { container } = renderBoard()
+    expect(await screen.findByText('Loading the board…')).toBeInTheDocument()
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy()
-    expect(container.querySelectorAll('.lhx-lb-skel').length).toBeGreaterThan(3)
   })
 
   it('carries none of the old board’s per-row metadata', async () => {
@@ -296,8 +296,49 @@ describe('GamesLeaderboard', () => {
     mocks.board = { entries: [entry('a', 10, 'Chanda M.')], error: null }
     const { container } = renderBoard()
     await screen.findByRole('list', { name: 'Top three this week' })
-    expect(container.querySelectorAll('.lhx-lb-pod').length).toBe(1)
+    expect(container.querySelectorAll('.lhx-rank-step').length).toBe(1)
     expect(screen.queryByText('Everyone else')).not.toBeInTheDocument()
+  })
+
+  it('offers the free podium places only to a learner who may join and is not on the board', async () => {
+    const approved = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: true } } }
+    const open = () => screen.queryAllByText('This could be you').length
+    mocks.board = { entries: [entry('a', 10, 'Chanda M.')], error: null }
+    mocks.user = { currentUser: { uid: 'me' }, userProfile: approved }
+    const first = renderBoard()
+    await screen.findByRole('list', { name: 'Top three this week' })
+    expect(open()).toBe(2)
+    first.unmount()
+
+    // Already on it: nothing left to invite them to.
+    mocks.mine = entry('me', 5, 'Me M.')
+    mocks.board = { entries: [entry('a', 10, 'Chanda M.'), entry('me', 5, 'Me M.')], error: null }
+    const second = renderBoard()
+    await screen.findByRole('list', { name: 'Top three this week' })
+    expect(open()).toBe(0)
+    second.unmount()
+
+    // Waiting for a parent, hidden by choice, or staff: the server would not add them.
+    mocks.mine = null
+    mocks.board = { entries: [entry('a', 10, 'Chanda M.')], error: null }
+    for (const userProfile of [
+      { ...approved, guardian: { effective: { approved: false } } },
+      { ...approved, learnerSettings: { privacy: { profileVisibility: 'private' } } },
+      { role: 'admin', grade: 7 },
+    ]) {
+      mocks.user = { currentUser: { uid: 'me' }, userProfile }
+      const view = renderBoard()
+      await screen.findByRole('list', { name: 'Top three this week' })
+      expect(open()).toBe(0)
+      view.unmount()
+    }
+  })
+
+  it('two learners with equal points share a rank on the podium', async () => {
+    mocks.board = { entries: [entry('a', 90, 'Chanda M.'), entry('b', 90, 'Taonga B.'), entry('c', 40, 'Mutale K.')], error: null }
+    const { container } = renderBoard()
+    await screen.findByRole('list', { name: 'Top three this week' })
+    expect([...container.querySelectorAll('.lhx-rank-medal')].map((m) => m.textContent)).toEqual(['1', '1', '3'])
   })
 
   it('goes back to the games hub', async () => {

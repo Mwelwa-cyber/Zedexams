@@ -4,6 +4,8 @@ import { db } from '../../../firebase/config'
 import { sendOrQueue } from '../../../shared/utils/sendOrQueue.js'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
+import useFocusTrap from '../../../hooks/useFocusTrap'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { XMarkIcon, CheckCircleIcon, AlertTriangle } from '../../../shared/components/icons'
 
 const ROLES = [
@@ -14,6 +16,10 @@ const ROLES = [
   { value: 'other',   label: 'Other' },
 ]
 
+// A learner's form wears the learner buttons: 48px, one orange (learnerTheme.css).
+const LEARNER_BTN = '!min-h-[48px] !text-base !rounded-2xl'
+const LEARNER_MAIN = { background: 'var(--lhx-action, var(--accent))', color: 'var(--lhx-action-ink, var(--accent-text, #fff))' }
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
@@ -22,6 +28,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * A signed-in page may pass `sender` ({ name, email, role }). When both name
  * and email are known the form asks for neither, nor who they are, and shows
  * the address the reply goes to. Without it the form is as it always was.
+ *
+ * With `role: 'learner'` it asks a child for as little as it can: the message,
+ * and an email only when the account has none to write back to. Never a phone
+ * number.
  */
 export default function ContactDialog({
   open,
@@ -35,10 +45,13 @@ export default function ContactDialog({
   const senderEmail = String(sender?.email || '').trim()
   const senderRole = ROLES.some((r) => r.value === sender?.role) ? sender.role : 'parent'
   const knowsSender = Boolean(senderName) && EMAIL_RE.test(senderEmail)
+  const isLearner = sender?.role === 'learner'
+  const asksName = isLearner ? !senderName : !knowsSender
+  const mainBtn = isLearner ? { className: LEARNER_BTN, style: LEARNER_MAIN } : {}
+  const firstField = asksName ? 'name' : knowsSender ? 'message' : 'email'
 
   const panelRef = useRef(null)
   const firstFieldRef = useRef(null)
-  const previouslyFocused = useRef(null)
 
   const [name, setName] = useState(senderName)
   const [email, setEmail] = useState(senderEmail)
@@ -51,17 +64,15 @@ export default function ContactDialog({
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
 
-  // Reset state on open, restore focus on close
+  // A fresh form each time it opens. Focus in, Tab, Escape and focus back are
+  // useFocusTrap's; the phone's or browser's Back closes it like Escape does.
   useEffect(() => {
-    if (open) {
-      previouslyFocused.current = document.activeElement
-      requestAnimationFrame(() => firstFieldRef.current?.focus())
-      setError('')
-      setDone(false)
-    } else if (previouslyFocused.current instanceof HTMLElement) {
-      previouslyFocused.current.focus()
-    }
+    if (!open) return
+    setError('')
+    setDone(false)
   }, [open])
+  useFocusTrap(panelRef, { active: open, initialFocusRef: firstFieldRef, onEscape: onClose })
+  useBackClosesPopup(open)
 
   // The account can finish loading after the form is mounted. Only an empty box
   // is filled, so nothing typed is replaced.
@@ -79,16 +90,6 @@ export default function ContactDialog({
     root.style.overflow = 'hidden'
     return () => { root.style.overflow = before }
   }, [open])
-
-  // Escape closes
-  useEffect(() => {
-    if (!open) return
-    function onKey(e) {
-      if (e.key === 'Escape') onClose?.()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
 
   if (!open) return null
 
@@ -165,7 +166,7 @@ export default function ContactDialog({
             type="button"
             onClick={() => onClose?.()}
             aria-label="Close"
-            className="rounded-full p-2 theme-text-muted hover:theme-bg-subtle hover:theme-text disabled:opacity-50"
+            className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full theme-text-muted hover:theme-bg-subtle hover:theme-text disabled:opacity-50"
           >
             <Icon as={XMarkIcon} size="md" />
           </button>
@@ -185,13 +186,13 @@ export default function ContactDialog({
                 ? 'It will send when you are back online.'
                 : "Thanks for reaching out — we'll get back to you by email."}
             </p>
-            <Button variant="primary" onClick={() => onClose?.()} fullWidth>
+            <Button variant="primary" onClick={() => onClose?.()} fullWidth {...mainBtn}>
               Close
             </Button>
           </div>
         ) : (
           <form className="px-6 pb-6 pt-2 space-y-4" onSubmit={handleSubmit} noValidate>
-            {!knowsSender && (
+            {asksName && (
             <div>
               <label htmlFor="contact-name" className="block text-sm font-black theme-text mb-1.5">
                 Your name
@@ -210,13 +211,15 @@ export default function ContactDialog({
             </div>
             )}
 
-            <div className={`grid grid-cols-1 gap-3 ${knowsSender ? '' : 'sm:grid-cols-2'}`}>
+            {!(knowsSender && isLearner) && (
+            <div className={`grid grid-cols-1 gap-3 ${knowsSender || isLearner ? '' : 'sm:grid-cols-2'}`}>
               {!knowsSender && (
               <div>
                 <label htmlFor="contact-email" className="block text-sm font-black theme-text mb-1.5">
                   Email
                 </label>
                 <input
+                  ref={firstField === 'email' ? firstFieldRef : undefined}
                   id="contact-email"
                   type="email"
                   value={email}
@@ -226,8 +229,12 @@ export default function ContactDialog({
                   className="w-full rounded-xl border theme-border theme-card px-4 py-2.5 text-sm theme-text outline-none focus:border-[color:var(--accent)]"
                   placeholder="you@example.com"
                 />
+                {isLearner && (
+                  <p className="mt-1 text-xs theme-text-muted">So we can write back. Your parent&rsquo;s email is fine.</p>
+                )}
               </div>
               )}
+              {!isLearner && (
               <div>
                 <label htmlFor="contact-phone" className="block text-sm font-black theme-text mb-1.5">
                   Phone <span className="theme-text-muted font-normal">(optional)</span>
@@ -242,9 +249,11 @@ export default function ContactDialog({
                   placeholder="+260 ..."
                 />
               </div>
+              )}
             </div>
+            )}
 
-            {!knowsSender && (
+            {!knowsSender && !isLearner && (
             <div>
               <label htmlFor="contact-role" className="block text-sm font-black theme-text mb-1.5">
                 I'm a…
@@ -267,7 +276,7 @@ export default function ContactDialog({
                 Message
               </label>
               <textarea
-                ref={knowsSender ? firstFieldRef : undefined}
+                ref={firstField === 'message' ? firstFieldRef : undefined}
                 id="contact-message"
                 rows={4}
                 value={message}
@@ -283,7 +292,7 @@ export default function ContactDialog({
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl bg-danger-subtle text-danger px-3 py-2 text-sm border" style={{ borderColor: 'var(--danger-fg)' }}>
+              <div role="alert" className="flex items-start gap-2 rounded-xl bg-danger-subtle text-danger px-3 py-2 text-sm border" style={{ borderColor: 'var(--danger-fg)' }}>
                 <Icon as={AlertTriangle} size="sm" className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -294,10 +303,11 @@ export default function ContactDialog({
                 type="button"
                 variant="secondary"
                 onClick={() => onClose?.()}
+                className={isLearner ? LEARNER_BTN : ''}
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" loading={submitting}>
+              <Button type="submit" variant="primary" loading={submitting} {...mainBtn}>
                 Send message
               </Button>
             </div>

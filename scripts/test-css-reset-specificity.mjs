@@ -171,7 +171,7 @@ for (const { root, file } of SYSTEMS) {
 
 /**
  * And the surfaces the bug actually removed are still asked for by name. If a
- * later cleanup deletes `.pq-cta { background }` instead of restoring the
+ * later cleanup deletes `.pq-opt { background }` instead of restoring the
  * cascade, the reset guard above would still pass and the button would still
  * be invisible.
  */
@@ -185,16 +185,26 @@ postcss.parse(pq).walkRules((rule) => {
   }
 })
 for (const [sel, prop] of [
-  ['.pq-cta', 'background'],       // "Start the exam"
   ['.pq-opt', 'background'],       // an answer option's card
   ['.pq-opt', 'border'],           // and its outline, which the chosen state colours
   ['.pq-mode', 'background'],      // Exam / Practice
   ['.pq-icon-btn', 'background'],
   ['.pq-flag-btn', 'background'],
-  ['.pq-nav-btn', 'background'],   // Back, beside the primary that never broke
   ['.pq-cell', 'background'],      // the review grid
 ]) {
   assert.ok(painted[sel]?.has(prop), `paperQuiz.css: ${sel} must still declare a ${prop}`)
+  checks += 1
+}
+
+// "Start the exam", Back and Next are the shared learner buttons since 2026-12:
+// one class each, so the zero-weight reset above still loses to them.
+const lhx = fs.readFileSync(path.join(ROOT, 'src/shared/styles/learnerTheme.css'), 'utf8')
+const sharedPaint = new Set()
+postcss.parse(lhx).walkRules((rule) => {
+  rule.walkDecls(/^background/, () => rule.selectors.forEach((sel) => sharedPaint.add(sel)))
+})
+for (const sel of ['.lhx-btn-primary', '.lhx-btn-second']) {
+  assert.ok(sharedPaint.has(sel), `learnerTheme.css: ${sel} must still declare a background of its own`)
   checks += 1
 }
 

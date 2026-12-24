@@ -24,6 +24,9 @@
 /** A learner without premium needs this many free questions for a quiz. */
 export const MIN_FREE_FOR_TOPIC_QUIZ = 5
 
+/** Under this score a topic needs work, on every list of topics. */
+export const NEEDS_WORK_BELOW = 60
+
 /** "Plants ", "plants" → "plants". Empty for a blank topic. */
 export function topicKey(label) {
   return String(label ?? '')

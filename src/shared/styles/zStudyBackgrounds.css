@@ -64,7 +64,7 @@
   background-image: linear-gradient(var(--zs-bg-wash, transparent), var(--zs-bg-wash, transparent)), var(--zs-bg-pat);
 }
 /* Words straight on the page: the page colour behind them, a little wider. */
-.lhx.zs-bg:not(.zs-bg-plain) :is(.zs-on-page, .lhx-set-head, .zs-bg-safe, .lhx-back-title) {
+.lhx.zs-bg:not(.zs-bg-plain) :is(.zs-on-page, .lhx-set-head, .zs-bg-safe, .lhx-back-title, .lhx-page-title, .lhx-page-sub) {
   background-color: var(--zs-bg-base, var(--lhx-bg));
   box-shadow: 0 0 0 5px var(--zs-bg-base, var(--lhx-bg));
   border-radius: 8px;
@@ -90,7 +90,7 @@
   background-size: 180px auto; border: 1px solid var(--lhx-line);
 }
 .lhx .zs-bgp-name { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-bgp-desc { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx .zs-bgp-desc { font-size: 12px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
 .lhx .zs-bgp-tick {
   position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
   background: #f06122; color: #fff; font-size: 13px; font-weight: 900;

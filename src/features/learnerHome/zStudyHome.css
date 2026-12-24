@@ -14,10 +14,6 @@
  */
 
 .lhx .zs-home {
-  --zs-orange1: #ff8a3d;
-  --zs-orange2: #f06122;
-  --zs-orange3: #e2531a;
-  --zs-orange-ink: #c2410c;
   --zs-outline: #e2ddf7;
   --zs-lift: 0 4px 12px rgba(90, 100, 200, 0.1);
   --zs-blue-wash: #e0ecfc;
@@ -39,11 +35,20 @@
 .lhx .zs-home .zs-card-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.01em; }
 
 /* ── 1. Greeting card ───────────────────────────────────────────── */
-.lhx .zs-home .zs-greet { display: flex; flex-direction: column; gap: 12px; }
+/* A slim strip on a phone: the Continue card under it is the first big thing. */
+.lhx .zs-home .zs-greet { display: flex; flex-direction: column; gap: 10px; }
 .lhx .zs-home .zs-greet-title { margin: 0; font-size: 21px; font-weight: 900; color: var(--lhx-ink); line-height: 1.2; }
 .lhx .zs-home .zs-greet-line { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
-.lhx .zs-home .zs-greet-chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lhx .zs-home .zs-greet-chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px 8px; align-items: center; }
 .lhx .zs-home .zs-greet-chips .lhx-term-chip { margin: 0; }
+@media (max-width: 639px) {
+  .lhx .zs-home .zs-greet.zs-card { padding: 12px 14px; }
+  .lhx .zs-home .zs-greet-title { font-size: 19px; }
+  /* Said by Today's goal below, so a phone gives the line to the Continue card. */
+  .lhx .zs-home .zs-greet-line { display: none; }
+  .lhx .zs-home .zs-greet-chips .lhx-term-chip { position: relative; min-height: 34px; padding-block: 0; }
+  .lhx .zs-home .zs-greet-chips .lhx-term-chip::before { content: ''; position: absolute; inset: -5px 0; }
+}
 
 .lhx .zs-home .zs-exam-chip {
   position: relative; display: inline-flex; align-items: center; gap: 6px;
@@ -65,46 +70,69 @@
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--lhx-line); border-radius: 16px; overflow: hidden;
 }
-.lhx .zs-home .zs-stat { display: flex; align-items: center; justify-content: center; padding: 10px 6px; text-align: center; }
+.lhx .zs-home .zs-stat { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px; text-align: center; }
+/* The whole box is the tap area; the arrow is what says so. */
+.lhx .zs-home .zs-stat-go,
+.lhx .zs-home .zs-stat-go:focus-visible {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px;
+  border: 0; border-radius: 0; background: none; color: var(--lhx-muted); cursor: pointer;
+}
+.lhx .zs-home .zs-stat-go:focus-visible { box-shadow: none; outline: 3px solid var(--lhx-ring); outline-offset: -3px; border-radius: 14px; }
+.lhx .zs-home .zs-stat-go:active { background: var(--lhx-second-press); opacity: 0.45; }
+@media (max-width: 639px) { .lhx .zs-home .zs-stat-go svg { display: none; } }
 .lhx .zs-home .zs-stat + .zs-stat { border-left: 1px solid var(--lhx-line); }
 .lhx .zs-home .zs-stat-ic { display: none; }
 .lhx .zs-home .zs-stat-body { display: flex; flex-direction: column-reverse; min-width: 0; }
-.lhx .zs-home .zs-stat dt { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .zs-home .zs-stat dd { margin: 0; font-size: 18px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-home .zs-stat dt { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-home .zs-stat dd { margin: 0; font-size: 16px; line-height: 1.2; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-home .zs-stat dd.is-coral { color: var(--lhx-coral-text); }
 .lhx .zs-home .zs-stat-long { display: none; }
 .lhx .zs-home .zs-stat-bar { display: none; }
 
-/* ── 2. Continue learning ───────────────────────────────────────── */
+/* ── 2. Continue learning: the big card ─────────────────────────── */
+/* The one button's tap area is the whole card: `inset: 0` on its ::after,
+   measured from the card. So the button itself must never become the box that
+   ::after is measured from: no `position: relative` (index.css gives one to
+   every keyboard-focused button) and no `transform` while it is pressed. The
+   card moves instead. The plan's rows below work the same way. */
+.lhx .zs-home :is(.zs-continue, .zs-plan-row:not(.is-done)) { position: relative; cursor: pointer; }
+.lhx .zs-home :is(.zs-continue-btn, .zs-plan-start),
+.lhx .zs-home :is(.zs-continue-btn, .zs-plan-start):focus-visible { position: static; }
+.lhx .zs-home :is(.zs-continue-btn, .zs-plan-start):active { transform: none; }
+.lhx .zs-home :is(.zs-continue-btn, .zs-plan-start)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.lhx .zs-home :is(.zs-continue, .zs-plan-row:not(.is-done)) { transition: transform 0.08s ease-out; }
+.lhx .zs-home :is(.zs-continue, .zs-plan-row:not(.is-done)):active { transform: scale(0.985); }
+
 .lhx .zs-home .zs-continue {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px; border-radius: 20px; color: #fff;
-  background: linear-gradient(120deg, var(--zs-orange1) 0%, var(--zs-orange2) 60%, var(--zs-orange3) 100%);
-  box-shadow: 0 10px 22px rgba(240, 97, 34, 0.35);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px;
+  padding: 16px; border-radius: 24px; color: #fff;
+  background: var(--lhx-action-fill);
+  box-shadow: var(--lhx-shadow);
 }
 .lhx .zs-home .zs-continue-ic {
-  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+  width: 52px; height: 52px; border-radius: 15px; flex-shrink: 0; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
   background: rgba(255, 255, 255, 0.2);
 }
-.lhx .zs-home .zs-continue-main { flex: 1; min-width: 0; }
-.lhx .zs-home .zs-continue-kicker { margin: 0; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
-.lhx .zs-home .zs-continue-title { margin: 0; font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhx .zs-home .zs-continue-subject { font-weight: 900; }
-.lhx .zs-home .zs-continue-topic { font-weight: 700; }
-.lhx .zs-home .zs-continue-sub { margin: 1px 0 0; font-size: 12px; font-weight: 700; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhx .zs-home .zs-continue-progress { display: none; align-items: center; gap: 8px; }
-.lhx .zs-home .zs-continue-bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+.lhx .zs-home .zs-continue-ic img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.lhx .zs-home .zs-continue-main { min-width: 0; }
+.lhx .zs-home .zs-continue-kicker { margin: 0; font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.lhx .zs-home .zs-continue-title {
+  margin: 2px 0 0; font-size: 19px; font-weight: 900; line-height: 1.22; letter-spacing: -0.01em; color: inherit;
+  overflow-wrap: anywhere;
+}
+.lhx .zs-home .zs-continue-sub { margin: 3px 0 0; font-size: var(--lhx-fs-small); font-weight: 700; }
+.lhx .zs-home .zs-continue-progress { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.lhx .zs-home .zs-continue-bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
 .lhx .zs-home .zs-continue-bar > i { display: block; height: 100%; border-radius: 99px; background: #fff; }
 .lhx .zs-home .zs-continue-pct { font-size: 13.5px; font-weight: 900; }
 .lhx .zs-home .zs-continue-btn {
-  flex-shrink: 0; width: 46px; height: 46px; border: 0; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  background: #fff; color: var(--zs-orange-ink);
-  font: inherit; font-size: 15.5px; font-weight: 900; cursor: pointer;
+  grid-column: 1 / -1; min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--lhx-corner-control);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: #fff; color: var(--lhx-action);
+  font: inherit; font-size: var(--lhx-fs-btn); font-weight: 900; cursor: pointer;
 }
-.lhx .zs-home .zs-continue-btn-text { display: none; }
-.lhx .zs-home .zs-continue-btn:active { transform: scale(0.96); }
+.lhx .zs-home .zs-continue-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ── 3. Today's plan + Study tools ──────────────────────────────── */
 .lhx .zs-home .zs-row { display: flex; flex-direction: column; gap: 18px; }
@@ -134,14 +162,13 @@
 .lhx .zs-home .zs-plan-why { margin-top: 2px; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-row.is-done .zs-plan-why { display: none; }
 .lhx .zs-home .zs-plan-note { margin: 4px 0 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
-.lhx .zs-home .zs-plan-done { padding: 0 8px; font-size: 14px; font-weight: 900; color: var(--lhx-green-dark); }
-.lhx .zs-home .zs-plan-start {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px;
-  background: var(--lhx-coral-soft); color: var(--lhx-coral-text);
-  font: inherit; font-size: 14px; font-weight: 900; cursor: pointer;
+.lhx .zs-home .zs-plan-end { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+.lhx .zs-home .zs-plan-done { font-size: 14px; font-weight: 900; color: var(--lhx-green-dark); }
+.lhx .zs-home .zs-plan-again {
+  display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0; padding: 0 6px;
+  font-size: var(--lhx-fs-small); font-weight: 800; color: var(--lhx-link); text-decoration: underline; text-underline-offset: 3px;
 }
-.lhx .zs-home .zs-plan-start:active { transform: scale(0.97); }
+.lhx .zs-home .zs-plan-start { flex-shrink: 0; }
 .lhx .zs-home .zs-plan-alldone {
   margin: 8px 0 0; padding: 12px; border-radius: 16px;
   background: var(--lhx-green-soft); color: var(--lhx-green-dark);
@@ -182,8 +209,8 @@
   .lhx .zs-home .zs-plan-mark { width: 24px; }
   .lhx .zs-home .zs-plan-start { padding: 0 10px; }
   .lhx .zs-home .zs-plan-start svg { display: none; }
-  .lhx .zs-home .zs-stat { padding: 10px 3px; }
-  .lhx .zs-home .zs-stat dd { font-size: 16px; white-space: nowrap; }
+  .lhx .zs-home .zs-stat { padding: 4px 2px; }
+  .lhx .zs-home .zs-stat dd { font-size: 15px; white-space: nowrap; }
 }
 
 /* Phone, closed: only the next row not yet done; all done, only the line.
@@ -219,7 +246,7 @@
 /* Phone: one row to swipe, each subject a small upright tile. */
 .lhx .zs-home .zs-subjects {
   display: flex; gap: 10px; overflow-x: auto;
-  scroll-snap-type: x mandatory; scrollbar-width: none;
+  scroll-snap-type: x mandatory; scroll-padding-inline: var(--lhx-page-pad); scrollbar-width: none;
   margin: 0 calc(-1 * var(--lhx-page-pad)); padding: 2px var(--lhx-page-pad) 12px;
 }
 .lhx .zs-home .zs-subjects::-webkit-scrollbar { display: none; }
@@ -246,15 +273,20 @@
 .lhx .zs-home .zs-subject-progress .lhx-track { flex: 1; min-width: 0; height: 7px; }
 .lhx .zs-home .zs-subject-pct { font-size: 12.5px; font-weight: 900; color: var(--lhx-sub-ink, var(--lhx-coral-text)); background: none; padding: 0; }
 .lhx .zs-home .zs-subject-status { margin: 0; padding: 3px 10px; font-size: 12px; align-self: flex-start; }
-.lhx .zs-home .zs-subject-meta { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-home .zs-subject-meta { margin: 0; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); }
 
 /* Text that sits straight on the page, not on a card. */
 .lhx .zs-home .zs-on-page { position: relative; }
 
 /* ── Tablet ─────────────────────────────────────────────────────── */
 @media (min-width: 640px) {
-  .lhx .zs-home .zs-continue-btn { width: auto; height: auto; min-height: 44px; padding: 0 18px; border-radius: 14px; }
-  .lhx .zs-home .zs-continue-btn-text { display: inline; }
+  /* One line: picture, words, how far, button. */
+  .lhx .zs-home .zs-continue { display: flex; gap: 16px; padding: 18px; }
+  .lhx .zs-home .zs-continue-ic { width: 60px; height: 60px; border-radius: 17px; }
+  .lhx .zs-home .zs-continue-main { flex: 1 1 260px; }
+  .lhx .zs-home .zs-continue-title { font-size: 21px; }
+  .lhx .zs-home .zs-continue-progress { flex: 0 1 130px; }
+  .lhx .zs-home .zs-continue-btn { flex-shrink: 0; }
   .lhx .zs-home .zs-exam-sub { display: inline; }
   .lhx .zs-home .zs-subjects {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px;
@@ -275,14 +307,14 @@
 
   .lhx .zs-home .zs-greet {
     flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 18px 28px; padding: 22px 26px;
+    gap: 12px 28px; padding: 14px 20px;
   }
   .lhx .zs-home .zs-greet-main { flex: 1 1 300px; min-width: 0; }
-  .lhx .zs-home .zs-greet-title { font-size: 26px; }
-  .lhx .zs-home .zs-greet-line { font-size: 15.5px; margin-top: 6px; }
+  .lhx .zs-home .zs-greet-title { font-size: 22px; }
+  .lhx .zs-home .zs-greet-line { font-size: var(--lhx-fs-body); margin-top: 2px; }
   .lhx .zs-home .zs-exam-chip { font-size: 13px; }
   .lhx .zs-home .zs-stats { flex: 0 1 auto; display: flex; flex-wrap: wrap; border-radius: 18px; }
-  .lhx .zs-home .zs-stat { justify-content: flex-start; gap: 12px; padding: 12px 18px; text-align: left; }
+  .lhx .zs-home .zs-stat { justify-content: flex-start; gap: 12px; padding: 10px 30px 10px 14px; text-align: left; }
   .lhx .zs-home .zs-stat:first-child { min-width: 170px; }
   .lhx .zs-home .zs-stat-ic {
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -299,13 +331,11 @@
   .lhx .zs-home .zs-stat-bar { display: block; margin-top: 5px; height: 6px; border-radius: 99px; background: var(--lhx-track); overflow: hidden; }
   .lhx .zs-home .zs-stat-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--zs-blue-bar); }
 
-  .lhx .zs-home .zs-continue { flex-wrap: wrap; gap: 16px; padding: 14px 16px 14px 14px; border-radius: 22px; }
-  .lhx .zs-home .zs-continue-ic { width: 52px; height: 52px; border-radius: 16px; }
-  .lhx .zs-home .zs-continue-main { flex: 1 1 260px; }
-  .lhx .zs-home .zs-continue-kicker { font-size: 11.5px; }
-  .lhx .zs-home .zs-continue-title { font-size: 18px; }
-  .lhx .zs-home .zs-continue-topic { font-weight: 700; opacity: 0.92; }
-  .lhx .zs-home .zs-continue-progress { display: flex; flex: 0 1 220px; }
+  .lhx .zs-home .zs-continue { gap: 20px; padding: 24px 26px; border-radius: 26px; }
+  .lhx .zs-home .zs-continue-ic { width: 72px; height: 72px; border-radius: 20px; }
+  .lhx .zs-home .zs-continue-title { font-size: 24px; }
+  .lhx .zs-home .zs-continue-sub { font-size: var(--lhx-fs-body); }
+  .lhx .zs-home .zs-continue-progress { flex: 0 1 220px; }
 
   .lhx .zs-home .zs-row { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 22px; }
   .lhx .zs-home .zs-plan { flex: 2 1 460px; min-width: 0; }
@@ -315,7 +345,6 @@
   .lhx .zs-home .zs-plan-row { gap: 14px; padding: 12px 14px; }
   .lhx .zs-home .zs-plan-title { font-size: 16px; }
   .lhx .zs-home .zs-plan-detail { font-size: 14px; }
-  .lhx .zs-home .zs-plan-start { padding: 0 18px; font-size: 15px; }
 
   .lhx .zs-home .zs-tools {
     flex: 1 1 280px; background: var(--lhx-card); box-shadow: var(--lhx-shadow);
@@ -336,6 +365,10 @@
   .lhx .zs-home .zs-subject:hover { transform: translateY(-2px); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .lhx .zs-home :is(.zs-continue, .zs-plan-row:not(.is-done)):active { transform: none; opacity: 0.9; }
+}
+
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-home {
   --zs-outline: rgba(255, 255, 255, 0.16);
@@ -344,3 +377,8 @@
   --zs-blue-ink: #93c5fd;
   --zs-blue-bar: #6cb2ff;
 }
+
+/* Opened from Home's free trial offer: clear of the bar above and the menu below. */
+.lhx .zs-home .zs-trial-confirm { scroll-margin: 88px 0 120px; }
+.lhx .zs-home .zs-plan { scroll-margin-top: 88px; }
+.lhx .zs-home .zs-card-title[tabindex='-1']:focus { outline: none; box-shadow: none; }

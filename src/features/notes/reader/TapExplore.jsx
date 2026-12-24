@@ -21,6 +21,7 @@ import { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
 import { clipKey } from './noteReadings'
 import { plainInline } from './readerCore'
 import { InlineText } from './ReaderBlock'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 
 export default function TapExplore({ block }) {
   const items = Array.isArray(block?.items) ? block.items : []
@@ -43,6 +44,8 @@ export default function TapExplore({ block }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [openIndex, close])
+
+  useBackClosesPopup(openIndex != null)
 
   // Listen has reached this card's words: open it, as if tapped.
   const readFocus = useContext(ReadFocusContext)
@@ -107,7 +110,7 @@ export default function TapExplore({ block }) {
                 InlineText so the learner sees bold, not the stars. */}
             <p className="lhx-organ-role"><InlineText text={active.role} /></p>
             {active.parts && <p className="lhx-organ-parts"><InlineText text={active.parts} /></p>}
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={close}>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={close}>
               Got it
             </button>
           </div>

@@ -34,6 +34,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useFocusTrap from '../../../hooks/useFocusTrap'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import Icon from '../../../shared/components/Icon'
 import { Clock, X } from '../../../shared/components/icons'
 import { TIER, interruptionBudget } from '../../../services/entitlements'
@@ -123,6 +124,7 @@ export default function PlanEndingPopup() {
   }
 
   useFocusTrap(panelRef, { active: open, onEscape: open ? handleLater : undefined })
+  useBackClosesPopup(open)
 
   if (!open || !reminder) return null
   const copy = planEndingCopy(reminder, { native: isNativePlatform() })
@@ -144,7 +146,7 @@ export default function PlanEndingPopup() {
           // The focus rule in index.css sets position: relative on a focused
           // button, which moved this one onto the clock as the pop-up opened.
           style={{ position: 'absolute' }}
-          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
+          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
         >
           <Icon as={X} size="sm" />
         </button>
@@ -166,14 +168,16 @@ export default function PlanEndingPopup() {
         <button
           type="button"
           onClick={handleRenew}
-          className="mt-5 w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white"
+          className={reminder.audience === 'teacher'
+            ? 'mt-5 min-h-[48px] w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white'
+            : 'lhx-btn lhx-btn-primary lhx-btn-block mt-5'}
         >
           {copy.primary}
         </button>
         <button
           type="button"
           onClick={handleLater}
-          className="mt-1 w-full bg-transparent px-4 py-2 text-sm font-bold theme-text-muted shadow-none"
+          className="mt-1 min-h-[44px] w-full bg-transparent px-4 py-2 text-sm font-bold theme-text-muted shadow-none"
         >
           {copy.secondary}
         </button>

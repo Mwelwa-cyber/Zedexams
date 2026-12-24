@@ -8,7 +8,13 @@
  * (`planNote`) that says so and why the rows are shorter in the evening.
  * A row shows Done only when
  * something of its kind was finished today; the learner cannot tick one by
- * hand. On a phone the card shows the next row not yet done, with "See all 3"
+ * hand. The whole of a row that is not done answers a tap (its one Start
+ * button is stretched over it), and a done row keeps a quiet way back in.
+ * A row for the note the Continue card already shows says "the note above"
+ * instead of its title again, and is not the row a closed card shows while
+ * another is left.
+ *
+ * On a phone the card shows the next row not yet done, with "See all 3"
  * to open the rest, so the plan never pushes Home past two screens. Until the
  * learner's work has loaded (`loading`) the rows are grey bars: "0 of 3 done"
  * over a generic plan would be untrue, and then change under their finger.
@@ -38,7 +44,8 @@ const TickIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
 )
 
-function PlanRow({ row, isNext, onStart }) {
+function PlanRow({ row, isNext, above, onStart }) {
+  const detail = above ? 'Read the note above' : row.detail
   return (
     <li className={`zs-plan-row${row.done ? ' is-done' : ''}${isNext ? ' is-next' : ''}`}>
       <span className="zs-plan-mark" aria-hidden="true">
@@ -46,15 +53,18 @@ function PlanRow({ row, isNext, onStart }) {
       </span>
       <span className="zs-plan-text">
         <span className="zs-plan-title">{row.title}</span>
-        <span className="zs-plan-detail">{row.mins ? `${row.detail} · ${row.mins} min` : row.detail}</span>
+        <span className="zs-plan-detail">{row.mins ? `${detail} · ${row.mins} min` : detail}</span>
         {row.why && <span className="zs-plan-why">{row.why}</span>}
       </span>
       {row.done ? (
-        <span className="zs-plan-done">Done</span>
+        <span className="zs-plan-end">
+          <span className="zs-plan-done">Done</span>
+          <Link className="zs-plan-again" to={row.to} aria-label={`Open again: ${row.detail}`}>Open again</Link>
+        </span>
       ) : (
         <button
           type="button"
-          className="zs-plan-start"
+          className={`lhx-btn lhx-btn-sm ${isNext ? 'lhx-btn-primary' : 'lhx-btn-second'} zs-plan-start`}
           onClick={() => onStart(row)}
           aria-label={`Start: ${row.detail}`}
         >
@@ -108,13 +118,13 @@ function TimetableSlots({ slots, subjectLabel, grade }) {
   )
 }
 
-export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null, grade = null, loading = false }) {
+export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = null, grade = null, loading = false, continueTo = null, showAll = false, onShowAll }) {
   const navigate = useNavigate()
-  const [showAll, setShowAll] = useState(false)
   const list = Array.isArray(rows) ? rows : []
   const done = list.filter((r) => r.done).length
   const allDone = list.length > 0 && done === list.length
-  const nextKey = list.find((r) => !r.done)?.key ?? null
+  const isAbove = (r) => !r.done && continueTo != null && r.to === continueTo
+  const nextKey = (list.find((r) => !r.done && !isAbove(r)) || list.find((r) => !r.done))?.key ?? null
   const mins = list.reduce((sum, r) => sum + (Number(r?.mins) || 0), 0)
 
   if (loading) {
@@ -140,7 +150,7 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
       aria-labelledby="zs-plan-title"
     >
       <div className="zs-card-head">
-        <h2 id="zs-plan-title" className="zs-card-title">Today’s plan</h2>
+        <h2 id="zs-plan-title" className="zs-card-title" tabIndex={-1}>Today’s plan</h2>
         <span className="zs-plan-count">{done} of {list.length} done{mins ? ` · ${mins} min` : ''}</span>
         {/* Phone only (CSS): the closed card shows the next row that is not
             done yet; this opens the rest. */}
@@ -149,7 +159,7 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
           className="zs-plan-toggle"
           aria-expanded={showAll}
           aria-controls="zs-plan-list"
-          onClick={() => setShowAll((v) => !v)}
+          onClick={() => onShowAll?.(!showAll)}
         >
           {showAll ? 'Show less' : `See all ${list.length}`}
         </button>
@@ -157,7 +167,7 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
       {note && <p className="zs-plan-note">{note}</p>}
       <ul id="zs-plan-list" className="zs-plan-list">
         {list.map((row) => (
-          <PlanRow key={row.key} row={row} isNext={row.key === nextKey} onStart={start} />
+          <PlanRow key={row.key} row={row} isNext={row.key === nextKey} above={isAbove(row)} onStart={start} />
         ))}
       </ul>
       {allDone && <p className="zs-plan-alldone">All {list.length} done today. Well done!</p>}

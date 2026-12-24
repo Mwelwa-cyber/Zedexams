@@ -1,8 +1,11 @@
 /**
- * ContinueLearningCard — since the Z-Study Home (2026-12) the mockup's slim
- * orange row: a book tile, "CONTINUE LEARNING", the subject and topic, the
- * term, a white progress bar and one Continue button. On a phone the button
- * shrinks to a round play button (CSS only; its name stays the same).
+ * ContinueLearningCard — the first big thing on Home: the orange card that
+ * says what to do now. The subject's picture, "CONTINUE LEARNING · ENGLISH",
+ * the note's full title (two lines when it needs them), the term, how far the
+ * learner got, and one Continue button.
+ *
+ * The whole card answers a tap. There is still ONE button, for a screen
+ * reader: its tap area is stretched over the card by CSS (zStudyHome.css).
  *
  * One intelligent resume drives it (pickLearningResume: a note or lesson
  * the learner actually read, recently). With nothing to resume it becomes
@@ -10,13 +13,12 @@
  * content). Hidden values are never faked: with neither, the card invites
  * the learner to pick a subject from the list below.
  *
- * The second "Open Notes" button the old card carried is gone — the
- * mockup's card has exactly one action, and Notes is a tab plus an
- * Explore tile, so nothing became unreachable.
+ * One action only: Notes is a tab, so there is no second button here.
  */
 import { useNavigate } from 'react-router-dom'
 import { EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
 import { capture } from '../../../utils/analytics'
+import { subjectPictureUrl } from '../lib/subjectPictures'
 
 const PlayIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
@@ -27,17 +29,19 @@ const BookIcon = () => (
   </svg>
 )
 
-/** The slim orange row (mockup "CONTINUE LEARNING"). */
-function ContinueRow({ kicker, subject, title, sub, percent = 0, action, ariaAction, onGo }) {
+function ContinueRow({ kicker, subject, subjectId, title, sub, percent = 0, action, ariaAction, onGo }) {
+  const picture = subjectPictureUrl(subjectId)
   return (
     <section className="zs-continue" aria-labelledby="lhx-continue-title">
-      <span className="zs-continue-ic"><BookIcon /></span>
+      <span className="zs-continue-ic" aria-hidden="true">
+        {picture ? <img src={picture} alt="" width="52" height="52" decoding="async" /> : <BookIcon />}
+      </span>
       <div className="zs-continue-main">
-        <p id="lhx-continue-title" className="zs-continue-kicker">{kicker}</p>
-        <p className="zs-continue-title">
-          {subject && <span className="zs-continue-subject">{subject} </span>}
-          <span className="zs-continue-topic">{subject ? '· ' : ''}{title}</span>
+        <p id="lhx-continue-title" className="zs-continue-kicker">
+          {kicker}
+          {subject && <span className="zs-continue-subject"> · {subject}</span>}
         </p>
+        <h2 className="zs-continue-title">{title}</h2>
         {sub && <p className="zs-continue-sub">{sub}</p>}
       </div>
       {/* The bar is drawn only when there is real progress to draw — a
@@ -96,6 +100,7 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
       <ContinueRow
         kicker={kicker}
         subject={startHere.subjectLabel}
+        subjectId={startHere.subjectId}
         title={startHere.title}
         sub={subLine}
         action="Start"
@@ -137,6 +142,7 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
     <ContinueRow
       kicker="CONTINUE LEARNING"
       subject={resume.subjectLabel}
+      subjectId={resume.subject}
       title={resume.title}
       sub={subLine}
       percent={percent}

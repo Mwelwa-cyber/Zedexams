@@ -18,6 +18,8 @@ import {
   PAPER_QUIZ_STATE, PAPER_QUIZ_STATE_COPY, paperTimeLabel,
 } from '../../lib/paperQuizReady'
 import { carryOnHref } from '../../lib/carryOnCore'
+import { quizPath } from '../../lib/paperNav'
+import { subjectMeta } from '../../lib/paperVisuals'
 import { answersPath } from '../../quiz/lib/pastAnswers'
 import { QUIZ_MODE } from '../../quiz/lib/quizModes'
 import InfoRow from './InfoRow'
@@ -46,7 +48,7 @@ export function paperExamSpec(paper, quizCheck) {
  * "Carry on quiz" and opens the quiz in that run's mode, where Start picks the
  * run up. Without it the button is "Start quiz", as before.
  */
-export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCheck, carryOnMode = null }) {
+export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCheck, carryOnMode = null, instead = null }) {
   const examSpec = paperExamSpec(paper, quizCheck)
   const questionCount = quizCheck?.questionCount || examSpec.declaredQuestionCount || null
   const time = paperTimeLabel(examSpec)
@@ -74,7 +76,7 @@ export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCh
             </div>
           ) : null}
         </dl>
-        <Link to={carryOnMode ? carryOnHref(paperId, carryOnMode) : `/papers/${paperId}/quiz`} className="zs-paper-start">
+        <Link to={carryOnMode ? carryOnHref(paperId, carryOnMode) : `/papers/${paperId}/quiz`} className="lhx-btn lhx-btn-primary lhx-btn-block zs-paper-gap">
           <PencilLine size={18} strokeWidth={2.4} /> {carryOnMode ? 'Carry on quiz' : 'Start quiz'}
         </Link>
       </section>
@@ -104,16 +106,22 @@ export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCh
       </div>
       <p className="zs-paper-card-p">{copy.body}</p>
       {quizState === PAPER_QUIZ_STATE.UNKNOWN && onRetryCheck ? (
-        <button type="button" className="zs-paper-ghost" onClick={onRetryCheck}>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap" onClick={onRetryCheck}>
           Try again
         </button>
+      ) : null}
+      {/* Not a dead end: the newest paper in this subject that has a quiz. */}
+      {instead ? (
+        <Link to={quizPath(instead.id)} className="lhx-btn lhx-btn-primary lhx-btn-block zs-paper-gap">
+          {`Practise ${subjectMeta(instead.subject).label} ${instead.year} instead`}
+        </Link>
       ) : null}
     </section>
   )
 }
 
 function PaperPanels({
-  paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true, carryOnMode = null,
+  paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true, carryOnMode = null, instead = null,
   subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizRecord = null,
 }) {
   const examSpec = paperExamSpec(paper, quizCheck)
@@ -128,6 +136,7 @@ function PaperPanels({
           quizCheck={quizCheck}
           onRetryCheck={onRetryCheck}
           carryOnMode={carryOnMode}
+          instead={instead}
         />
       )}
 
@@ -170,7 +179,7 @@ function PaperPanels({
                 <dd>{`${Math.round(quizRecord.best.percent)}%`}</dd>
               </div>
             </dl>
-            <Link to={answersPath(paperId, QUIZ_MODE.EXAM)} className="zs-paper-ghost">
+            <Link to={answersPath(paperId, QUIZ_MODE.EXAM)} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
               See my answers
             </Link>
           </>
@@ -202,11 +211,11 @@ function PaperPanels({
           </p>
         )}
         {timedExamAvailable ? (
-          <Link to={`/papers/${paperId}/practice`} className="zs-paper-ghost">
+          <Link to={`/papers/${paperId}/practice`} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
             {attemptCount > 0 ? 'Do timed practice again' : 'Timed practice'}
           </Link>
         ) : (
-          <Link to={`/login?next=/papers/${paperId}`} className="zs-paper-ghost">
+          <Link to={`/login?next=/papers/${paperId}`} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
             Sign in to practise
           </Link>
         )}

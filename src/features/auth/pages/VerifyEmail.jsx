@@ -5,6 +5,8 @@ import { resolvePostAuthPath } from '../../../utils/navigation'
 import { friendlyVerificationError } from '../../../utils/verification'
 import Logo from '../../../shared/components/Logo'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { AUTH_TEXT_LINK } from '../components/AuthShell'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
 
@@ -29,6 +31,11 @@ export default function VerifyEmail() {
 
   const [checking, setChecking] = useState(false)
   const [resending, setResending] = useState(false)
+  // Which question is open: 'email' or 'signout'. Both end the session.
+  const [asking, setAsking] = useState('')
+  // Where the page goes once nobody is signed in. Signing out redraws this page
+  // before `logout` returns, so the way on has to be known by then.
+  const [afterSignOut, setAfterSignOut] = useState('/login')
   const [cooldown, setCooldown] = useState(0)
   const [feedback, setFeedback] = useState(null) // { kind: 'ok'|'err'|'info', text }
   const lastAutoCheckRef = useRef(0)
@@ -67,7 +74,7 @@ export default function VerifyEmail() {
   if (!authReady || loading || (currentUser && emailVerified === null)) {
     return <FullScreenLoader label="Restoring your session…" />
   }
-  if (!currentUser) return <Navigate to="/login" replace />
+  if (!currentUser) return <Navigate to={afterSignOut} replace />
   if (emailVerified) {
     // Same rule as Login: the stashed page is honoured only when this account
     // can actually open it, so verifying never lands a teacher on a learner
@@ -123,11 +130,13 @@ export default function VerifyEmail() {
     // An unverified account can't prove it owns the old address, so the safe
     // "change email" is: sign out and register again with the right one.
     // (In-place verifyBeforeUpdateEmail is a possible future enhancement.)
+    setAfterSignOut('/register')
     await logout()
     navigate('/register', { replace: true })
   }
 
   async function handleSignOut() {
+    setAfterSignOut('/login')
     await logout()
     navigate('/login', { replace: true })
   }
@@ -226,21 +235,21 @@ export default function VerifyEmail() {
           </Button>
         </div>
 
-        <div className="flex items-center justify-center gap-4 mt-6 text-[12.5px]">
+        <div className="flex items-center justify-center gap-3 mt-4 text-[14px]">
           <button
             type="button"
-            onClick={handleChangeEmail}
+            onClick={() => setAsking('email')}
             disabled={busy}
-            className="text-[var(--accent)] font-semibold hover:underline bg-transparent shadow-none p-0 min-h-0 disabled:opacity-50"
+            className={`${AUTH_TEXT_LINK} text-[var(--accent)] disabled:opacity-50`}
           >
             Start again with a different email
           </button>
           <span aria-hidden="true" className="text-[#ddd]">|</span>
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => setAsking('signout')}
             disabled={busy}
-            className="text-[#6E7280] font-semibold hover:underline bg-transparent shadow-none p-0 min-h-0 disabled:opacity-50"
+            className={`${AUTH_TEXT_LINK} text-[#6E7280] disabled:opacity-50`}
           >
             Sign out
           </button>
@@ -257,6 +266,23 @@ export default function VerifyEmail() {
           Starting again makes a new account. This one stays unverified and
           unused.
         </p>
+        <ConfirmDialog
+          open={!!asking}
+          emphasis="cancel"
+          title={asking === 'email' ? 'Start again with a different email?' : 'Sign out of ZedExams?'}
+          message={asking === 'email'
+            ? 'You will be signed out and make a new account.'
+            : 'You will need to sign in again to come back.'}
+          cancelLabel={asking === 'email' ? 'Stay here' : 'Stay signed in'}
+          confirmLabel={asking === 'email' ? 'Start again' : 'Sign out'}
+          onCancel={() => setAsking('')}
+          onConfirm={() => {
+            const which = asking
+            setAsking('')
+            if (which === 'email') handleChangeEmail()
+            else handleSignOut()
+          }}
+        />
       </div>
     </div>
   )

@@ -17,18 +17,19 @@
  */
 import { trickyRecords } from '../lib/spellingStagesCore'
 import { TRICKY_STAGE_WORDS } from '../lib/spellingMapCore'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { showTop } from '../lib/showTop'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 export default function TrickyWordsPanel({ pool = {}, onTakeOn, onBack }) {
   const records = trickyRecords(pool)
 
   return (
-    <div className="lhx-sp-tricky">
-      <header className="lhx-sp-map-head">
-        <LearnerBackButton label="Back to Stages" onClick={onBack} />
-        <h1 className="lhx-sp-map-title">Tricky words</h1>
-        <span className="lhx-sp-starchip">📌 {records.length}</span>
-      </header>
+    <div className="lhx-sp-tricky" ref={showTop}>
+      <LearnerPageTop
+        back={{ label: 'Back to Stages', go: onBack }}
+        title="Tricky words"
+        action={<span className="lhx-sp-starchip">📌 {records.length}</span>}
+      />
 
       <section className="lhx-sp-tricky-hero">
         <span className="lhx-sp-tricky-badge" aria-hidden="true">📌</span>
@@ -61,11 +62,11 @@ export default function TrickyWordsPanel({ pool = {}, onTakeOn, onBack }) {
       )}
 
       {records.length > 0 && (
-        <button type="button" className="lhx-sp-cta" onClick={onTakeOn}>
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-cta" onClick={onTakeOn}>
           Take them on{records.length > TRICKY_STAGE_WORDS ? ` — ${TRICKY_STAGE_WORDS} at a time` : ''}
         </button>
       )}
-      <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onBack}>Back to the map</button>
+      <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onBack}>Back to the map</button>
     </div>
   )
 }

@@ -32,15 +32,13 @@
 }
 /* The runner has no bottom bar to leave room for. */
 .lhx-page.dq-page { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-.dq-back { margin-bottom: 14px; }
-.dq-title { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.01em; }
-.dq-title-sub { margin: 3px 0 14px; font-size: 14px; font-weight: 700; color: var(--lhx-muted, #5f6592); }
+.dq-top { margin-bottom: 14px; }
 
 /* ── progress pips ────────────────────────────────────────────────── */
-.dq-pips { display: flex; gap: 5px; margin: 0 0 14px; }
+.dq-pips { display: flex; gap: 5px; }
 .dq-pip {
   flex: 1;
-  height: 6px;
+  height: 10px;
   border-radius: 99px;
   background: var(--lhx-line, #e4e7fb);
   transition: background .18s ease;
@@ -56,24 +54,22 @@
   padding: 16px;
   margin-bottom: 10px;
 }
-.dq-qhead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.dq-qhead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .dq-subject {
   background: var(--lhx-indigo-soft, #ececfb);
   color: var(--lhx-indigo-text, #5158d0);
   border-radius: 8px;
   padding: 4px 9px;
-  font-size: 11px;
+  font-size: var(--lhx-fs-label, 12px);
   font-weight: 900;
   letter-spacing: .02em;
 }
-.dq-qnum { margin-left: auto; font-size: 11.5px; color: var(--lhx-muted, #5f6592); font-weight: 800; }
-/* The speaker button (SoundToggle): a 36px circle beside the question count,
-   big enough to hit with a thumb without crowding the header. */
+/* The speaker button (SoundToggle), in the bar beside the question count. */
 .dq-sound {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: 999px;
   border: 2px solid var(--lhx-line, #e4e7fb);
@@ -82,9 +78,9 @@
   cursor: pointer;
 }
 .dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #5f6592); }
-.dq-sound:focus-visible { outline: 3px solid var(--lhx-indigo2, #5158d0); outline-offset: 2px; }
-.dq-source { margin: -4px 0 8px; font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #5f6592); }
-.dq-stem { font-size: 16px; font-weight: 800; line-height: 1.42; }
+.dq-sound:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.dq-source { margin: -4px 0 8px; font-size: var(--lhx-fs-label, 12px); font-weight: 800; color: var(--lhx-muted, #5f6592); }
+.dq-stem { font-size: 18px; font-weight: 800; line-height: 1.42; }
 
 /* ── options ──────────────────────────────────────────────────────── */
 .dq-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -95,7 +91,8 @@
   width: 100%;
   text-align: left;
   font: inherit;
-  font-size: 15px;
+  min-height: 52px;
+  font-size: 16px;
   font-weight: 800;
   color: inherit;
   background: var(--lhx-card, #fff);
@@ -108,20 +105,24 @@
   box-shadow: 0 2px 0 var(--lhx-line, #ccd2e6);
 }
 .dq-opt:active { transform: translateY(2px); box-shadow: none; }
-.dq-opt:focus-visible { outline: 3px solid var(--lhx-indigo2, #5158d0); outline-offset: 2px; }
+.dq-opt:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
 .dq-opt-letter {
-  width: 24px; height: 24px;
+  width: 30px; height: 30px;
   flex: 0 0 auto;
   border-radius: 8px;
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 900;
   background: var(--lhx-bg, #edeffd);
   color: var(--lhx-muted, #5f6592);
 }
 /* `min-width: 0` is what lets a long option wrap instead of forcing the flex
    row wider than the card — a flex item's default min-width is its content. */
 .dq-opt-text { flex: 1 1 auto; min-width: 0; }
+/* Tapped, and not marked: waiting for the verdict, or practice. */
+.dq-opt.is-picked { border-color: var(--lhx-ring, #4f56bd); background: var(--lhx-indigo-soft, #ececfb); }
+.dq-opt.is-picked .dq-opt-letter { background: var(--lhx-indigo2, #5158d0); color: #fff; }
 .dq-opt.is-correct { border-color: var(--dq-ok); background: var(--dq-ok-soft); }
 .dq-opt.is-correct .dq-opt-letter { background: var(--dq-ok); color: #fff; }
 .dq-opt.is-wrong { border-color: var(--dq-bad); background: var(--dq-bad-soft); }
@@ -129,39 +130,25 @@
 .dq-opt[disabled] { cursor: default; }
 /* Dim only the options that were neither chosen nor correct, so the two
    that carry the lesson stay at full contrast after the answer lands. */
-.dq-opt[disabled]:not(.is-correct):not(.is-wrong) { opacity: .55; }
+.dq-opt[disabled]:not(.is-correct):not(.is-wrong):not(.is-picked) { opacity: .55; }
 
 /* ── feedback ─────────────────────────────────────────────────────── */
-.dq-fb { border-radius: 13px; padding: 13px; margin-top: 11px; font-size: 13.5px; line-height: 1.55; }
-.dq-fb-title { font-weight: 900; font-size: 14px; margin-bottom: 3px; }
+.dq-fb { border-radius: 13px; padding: 13px; margin-top: 11px; font-size: 14px; line-height: 1.55; }
+.dq-fb-title { font-weight: 900; font-size: 16px; margin-bottom: 3px; }
 /* The reaction character (Zed, Chipo or Madam Mwila) sits at the start of the verdict. */
 .dq-fb-char { float: left; width: 72px; height: 72px; margin: -6px 8px 2px -6px; }
 .dq-fb::after { content: ''; display: block; clear: both; }
 .dq-fb.is-correct { background: var(--dq-ok-soft); border: 1px solid var(--dq-ok-line); color: var(--dq-ok-ink); }
+/* Neither right nor wrong: a practice answer was taken. */
+.dq-fb.is-note { background: var(--lhx-indigo-soft, #ececfb); color: var(--lhx-ink, #2b2d51); }
 .dq-fb.is-wrong { background: var(--dq-bad-soft); border: 1px solid var(--dq-bad-line); color: var(--dq-bad-ink); }
 
-/* ── buttons ──────────────────────────────────────────────────────── */
-.dq-btn {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 14px;
-  font: inherit;
-  font-weight: 800;
-  font-size: 15px;
-  cursor: pointer;
-  margin-top: 10px;
-}
-/* The Send to my parent link is a .dq-btn too, but an anchor. */
-a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; }
-.dq-btn-primary { background: linear-gradient(180deg, #ff7a4d, #f4592c); color: #fff; }
-.dq-btn-indigo { background: var(--lhx-indigo2, #5158d0); color: #fff; }
-.dq-btn-ghost {
-  background: var(--lhx-card, #fff);
-  color: var(--lhx-indigo-text, #5158d0);
-  border: 2px solid var(--lhx-line, #e4e7fb);
-}
-.dq-btn[disabled] { opacity: .6; cursor: default; }
+.dq-next { scroll-margin-bottom: 16px; }
+.dq-marking { margin: 0; text-align: center; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #5f6592); }
+
+/* A short message with one button: nothing loaded, nothing to play. */
+.dq-say h2 { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
+.dq-say p { margin: 4px 0 14px; font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--lhx-muted, #5f6592); }
 
 /* ── the hero / intro ─────────────────────────────────────────────── */
 .dq-hero {
@@ -171,16 +158,8 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
   color: #fff;
   margin-bottom: 12px;
 }
-.dq-hero.is-done { background: linear-gradient(150deg, #1faa6c, #17925c); }
-.dq-hero-kicker {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  opacity: .85;
-}
-.dq-hero h1 { margin: 6px 0 4px; font-size: 20px; font-weight: 800; }
-.dq-hero p { margin: 0; font-size: 13px; opacity: .92; line-height: 1.5; }
+.dq-hero h2 { margin: 0 0 4px; font-size: var(--lhx-fs-title, 22px); font-weight: 900; line-height: 1.2; }
+.dq-hero p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
 
 /* The practice banner. Deliberately loud: a practice set that looks ranked
    is worse than no quiz, because the child plays it believing it counts. */
@@ -190,29 +169,16 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
   color: var(--dq-note-ink);
   border-radius: 14px;
   padding: 12px 14px;
-  font-size: 12.8px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.55;
   margin-bottom: 10px;
 }
 
 /* ── results ──────────────────────────────────────────────────────── */
-.dq-result { text-align: center; padding: 16px 6px; }
-.dq-result-emoji { font-size: 46px; line-height: 1; }
-/* The headline is the page's h1. */
-.dq-result h1 { margin: 10px 0 4px; font-size: 24px; font-weight: 800; }
-.dq-result p { margin: 0; color: var(--lhx-muted, #5f6592); font-size: 13.5px; }
-.dq-badge {
-  display: inline-block;
-  background: var(--dq-note-soft);
-  color: var(--dq-note-ink);
-  border: 1px solid var(--dq-note-line);
-  border-radius: 999px;
-  padding: 6px 13px;
-  font-size: 11.5px;
-  font-weight: 900;
-  margin-top: 10px;
-}
+.dq-finish { margin-bottom: 14px; }
+.dq-share { margin-top: 12px; }
+.dq-tomorrow { margin: 14px 0 0; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #5f6592); }
 .dq-review-row {
   display: flex;
   gap: 9px;
@@ -223,21 +189,16 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
   line-height: 1.45;
 }
 .dq-review-row:last-child { border-bottom: none; }
-.dq-practise {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 13.5px;
-  font-weight: 900;
-  color: var(--lhx-link, #5a61c9);
-  text-decoration: underline;
-}
+.dq-row-text { font-size: 14px; font-weight: 600; line-height: 1.5; margin-top: 2px; }
+.dq-row-small { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--lhx-muted, #5f6592); }
+.dq-practise { margin: 8px 0 4px; }
 /* "Answer: 700₈" is one sentence, so the answer stays inline even when the
    stored value renders as a paragraph. */
 .dq-answer { display: inline; font-weight: 800; }
 .dq-answer p { display: inline; margin: 0; }
 .dq-kicker {
-  font-size: 11px;
+  margin-top: 0;
+  font-size: var(--lhx-fs-label, 12px);
   font-weight: 800;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -246,24 +207,8 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
 }
 
 /* ── the weekly board ─────────────────────────────────────────────── */
-.dq-lb-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--lhx-line, #e4e7fb);
-  font-size: 13.5px;
-}
-.dq-lb-row:last-child { border-bottom: none; }
-.dq-lb-pos { width: 26px; font-weight: 900; color: var(--lhx-muted, #5f6592); font-size: 12.5px; }
-.dq-lb-name { font-weight: 800; }
-.dq-lb-points { margin-left: auto; font-weight: 900; color: var(--lhx-indigo-text, #5158d0); }
-.dq-lb-row.is-viewer {
-  background: var(--lhx-indigo-soft, #ececfb);
-  border-radius: 11px;
-  border-bottom: none;
-  padding: 10px 8px;
-}
+/* The podium and the rows are shared (LearnerBoardRow). */
+.dq-lb-rest { margin-top: 14px; }
 
 /* ── stats strip ──────────────────────────────────────────────────── */
 .dq-stats { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -275,7 +220,7 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
   text-align: center;
 }
 .dq-stat-v { font-size: 20px; font-weight: 900; }
-.dq-stat-l { font-size: 11px; color: var(--lhx-muted, #5f6592); font-weight: 800; margin-top: 2px; }
+.dq-stat-l { font-size: var(--lhx-fs-label, 12px); color: var(--lhx-muted, #5f6592); font-weight: 800; margin-top: 2px; }
 
 /* Respect a learner who has asked for less motion. */
 @media (prefers-reduced-motion: reduce) {
@@ -297,3 +242,5 @@ a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px
   --dq-note-line: #5a4d2a;
   --dq-note-ink: #ffcf8a;
 }
+/* The result title takes focus so a screen reader starts there; it is not a
+   button, so it never wears the ring. */

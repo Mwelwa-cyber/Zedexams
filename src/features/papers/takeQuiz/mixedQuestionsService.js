@@ -80,6 +80,21 @@ async function paperRefs(entry, { unlocked }) {
 }
 
 /**
+ * The subjects with a past paper to draw mixed questions from, as a Set of
+ * slugs. "Mix of everything" is offered only for these. Empty on failure.
+ */
+export async function loadMixedSubjects({ grade } = {}) {
+  try {
+    const index = await loadPublishedPapers()
+    const slugs = new Set((Array.isArray(index) ? index : []).map((p) => paperSubjectSlug(p?.subject)))
+    return new Set([...slugs].filter((slug) => mixedPapers(index, { grade, slug, slugOf: paperSubjectSlug }).length))
+  } catch (err) {
+    console.warn('take a quiz: papers list unreadable', err?.code || err)
+    return new Set()
+  }
+}
+
+/**
  * Up to `count` mixed questions from the subject's published past papers for
  * the grade, ready for the runner. Returns [] when there are none.
  */

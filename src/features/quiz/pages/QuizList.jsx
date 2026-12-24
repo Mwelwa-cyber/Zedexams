@@ -5,9 +5,12 @@
  * Z-Study look (2026-12): it renders inside the learner shell (LearnerLayout)
  * and paints itself from the .lhx tokens in ../quizList.css, so it follows the
  * learner's light or Night theme like Take a quiz does. It used to mount the
- * legacy Navbar and a pinned light palette (`.force-light-theme`). What it
- * does is unchanged: grade and term filters, search, a card per subject that
- * opens to its quizzes, demo locks and the upgrade sheet.
+ * legacy Navbar and a pinned light palette (`.force-light-theme`).
+ *
+ * Search, a grade and (when the quizzes carry one) a term, then a card per
+ * subject that opens to its quizzes. For a free learner the lock is said once,
+ * at the top, with the free way on; every lock opens the same unlock sheet as
+ * the rest of the app.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
@@ -18,9 +21,7 @@ import {
   Clock,
   Lock,
   PencilLine,
-  Play,
   Search,
-  Sparkles,
   StarIcon,
   X,
 } from '../../../shared/components/icons'
@@ -28,14 +29,15 @@ import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useSubscription } from '../../../hooks/useSubscription'
 import { useAuth } from '../../../contexts/AuthContext'
-import UpgradeModal from '../../../components/subscription/UpgradeModal'
+import { useUnlockFlow } from '../../../services/entitlements'
+import { subjectIdOf, subjectPictureUrl } from '../../learnerHome'
 import ComingSoon from '../../../shared/components/ComingSoon'
 import Icon from '../../../shared/components/Icon'
-import Skeleton from '../../../shared/components/Skeleton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import { QuizzesHubTour } from '../../../shared/components/learnerTours'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
@@ -43,6 +45,7 @@ import { buildLibrarySubjects } from '../lib/quizLibrarySubjects.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import '../../../shared/styles/learnerTheme.css'
+import { shortQuizTitle, topicRepeatsTitle } from '../lib/quizTitle'
 import '../quizList.css'
 
 // ── Config ────────────────────────────────────────────────────────────────
@@ -53,21 +56,15 @@ const TERMS  = ['1', '2', '3']
 // Every subject the quiz editor offers gets a tile; see quizLibrarySubjects.
 const SUBJECTS = buildLibrarySubjects(PAPER_SUBJECTS)
 
-// Process-lived cache of fetched quiz lists, keyed by `grade|term`. The library
-// is read on every mount of this page — and learners bounce in and out of it
-// constantly (open a quiz, take it, come back). Without a cache each return trip
-// re-downloads the whole grade's catalogue and shows a spinner again. We keep
-// the last result per filter and render it instantly on revisit, then refresh in
-// the background (stale-while-revalidate) so the list still picks up new quizzes.
+// Process-lived cache of fetched quiz lists, keyed by grade. The library is read
+// on every mount of this page — and learners bounce in and out of it constantly
+// (open a quiz, take it, come back). Without a cache each return trip downloads
+// the whole grade's catalogue again behind a grey page. We keep the last list
+// per grade and draw it at once on a return, then refresh in the background
+// (stale-while-revalidate) so new quizzes still turn up.
 // Module scope (not a ref) so it survives unmount; harmless to leak — it's small
-// metadata and naturally bounded by the grade/term filter combinations.
+// metadata and naturally bounded by the grades.
 const quizListCache = new Map()
-
-function difficultyClass(count = 0) {
-  if (count > 30) return 'is-long'
-  if (count > 15) return 'is-mid'
-  return 'is-short'
-}
 
 function resolveDefaultGrade(profileGrade) {
   const value = profileGrade == null ? '' : String(profileGrade)
@@ -85,27 +82,30 @@ function resolveAllowedGrades(profileGrade) {
 }
 
 // ── Inline quiz row (revealed inside an expanded subject card) ─────────────
-function QuizRow({ quiz, locked, onStart }) {
+function QuizRow({ quiz, locked, free, onStart }) {
+  const title = shortQuizTitle(quiz.title)
   return (
     <button
       type="button"
       onClick={() => onStart(quiz.id, locked)}
-      aria-label={locked ? `Unlock ${quiz.title}` : `Start ${quiz.title}`}
+      aria-label={locked ? `Unlock ${title}` : `Start ${title}`}
       className={`zs-ql-quiz${locked ? ' is-locked' : ''}`}
     >
-      <span className="zs-ql-quiz-icon" aria-hidden="true">
-        <Icon as={locked ? Lock : Play} size="sm" />
-      </span>
+      {locked && (
+        <span className="zs-ql-quiz-icon" aria-hidden="true">
+          <Icon as={Lock} size="sm" />
+        </span>
+      )}
       <span className="zs-ql-quiz-main">
         <span className="zs-ql-quiz-title">
-          <span className="zs-ql-quiz-name">{quiz.title}</span>
-          {quiz.isDemo && <span className="zs-ql-tag is-demo">Demo</span>}
+          <span className="zs-ql-quiz-name">{title}</span>
+          {free && <span className="zs-ql-tag is-free">Free</span>}
         </span>
-        {quiz.topic && <span className="zs-ql-quiz-topic">{quiz.topic}</span>}
+        {quiz.topic && !topicRepeatsTitle(quiz.topic, title) && <span className="zs-ql-quiz-topic">{quiz.topic}</span>}
         <span className="zs-ql-quiz-meta">
           {/* Only what the quiz really has: many carry no length or term. */}
           {quiz.questionCount > 0 && (
-            <span className={`zs-ql-meta ${difficultyClass(quiz.questionCount)}`}>
+            <span className="zs-ql-meta">
               <Icon as={ClipboardList} size="xs" /> {quiz.questionCount} {quiz.questionCount === 1 ? 'question' : 'questions'}
             </span>
           )}
@@ -115,7 +115,7 @@ function QuizRow({ quiz, locked, onStart }) {
             </span>
           )}
           {quiz.term && <span className="zs-ql-tag">Term {quiz.term}</span>}
-          {quiz.totalMarks > 0 && (
+          {quiz.totalMarks > 0 && quiz.totalMarks !== quiz.questionCount && (
             <span className="zs-ql-meta">
               <Icon as={StarIcon} size="xs" /> {quiz.totalMarks} {quiz.totalMarks === 1 ? 'mark' : 'marks'}
             </span>
@@ -124,16 +124,18 @@ function QuizRow({ quiz, locked, onStart }) {
       </span>
       <span className="zs-ql-go">
         {locked ? 'Unlock' : 'Start'}
-        <Icon as={locked ? Lock : ChevronRight} size="xs" />
+        {!locked && <Icon as={ChevronRight} size="xs" />}
       </span>
     </button>
   )
 }
 
-// ── Subject card (mascot tile that expands inline to reveal its quizzes) ───
-function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }) {
-  const total = quizzes.length
-  const demoCount = quizzes.filter(q => q.isDemo).length
+// ── Subject card (opens in place to its quizzes) ───────────────────────────
+function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked, showFree }) {
+  const [noPicture, setNoPicture] = useState(false)
+  // The same picture Home and the menu show; a subject without one keeps its
+  // own character.
+  const picture = subjectPictureUrl(subjectIdOf(subject.id))
 
   return (
     <div className={`zs-ql-subject${expanded ? ' is-open' : ''}`}>
@@ -144,16 +146,12 @@ function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }
         aria-controls={`quizzes-${subject.slug}`}
         className="zs-ql-subject-head"
       >
-        <span className={`zs-ql-mascot ${subject.tile}`} aria-hidden="true">{subject.mascot}</span>
+        {picture && !noPicture
+          ? <img src={picture} alt="" width="52" height="52" loading="lazy" className="zs-ql-picture" onError={() => setNoPicture(true)} />
+          : <span className={`zs-ql-mascot ${subject.tile}`} aria-hidden="true">{subject.mascot}</span>}
         <span className="zs-ql-subject-main">
           <span className="zs-ql-subject-name">{subject.id}</span>
-          <span className="zs-ql-subject-sub">{subject.mascotName}</span>
-          <span className="zs-ql-subject-tags">
-            <span className="zs-ql-count">{total} {total === 1 ? 'quiz' : 'quizzes'}</span>
-            {demoCount > 0 && (
-              <span className="zs-ql-tag is-demo"><Icon as={Sparkles} size="xs" /> {demoCount} demo</span>
-            )}
-          </span>
+          <span className="zs-ql-subject-sub">{quizzes.length} {quizzes.length === 1 ? 'quiz' : 'quizzes'}</span>
         </span>
         <span className={`zs-ql-chev${expanded ? ' is-open' : ''}`} aria-hidden="true">
           <Icon as={ChevronDown} size="sm" />
@@ -167,6 +165,7 @@ function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }
               key={quiz.id}
               quiz={quiz}
               locked={isLocked(quiz)}
+              free={showFree && quiz.isDemo}
               onStart={onStart}
             />
           ))}
@@ -176,49 +175,15 @@ function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }
   )
 }
 
-// ── Skeletons ──────────────────────────────────────────────────────────────
-function SubjectSkeleton() {
-  return (
-    <div className="zs-ql-subject">
-      <div className="zs-ql-subject-head">
-        <Skeleton shape="circle" size={56} />
-        <div className="zs-ql-skel">
-          <Skeleton height={16} width="55%" />
-          <Skeleton height={12} width="35%" />
-          <Skeleton height={20} width={80} className="rounded-full" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ── Locked banner (premium nudge) ──────────────────────────────────────────
-function LockedBanner({ onUpgrade, hasDemos }) {
-  return (
-    <section className="zs-ql-card zs-ql-locked">
-      <span className="zs-ql-locked-icon" aria-hidden="true"><Icon as={Lock} size="lg" /></span>
-      <p className="zs-ql-locked-title">Full library locked</p>
-      <p className="zs-ql-locked-text">
-        {hasDemos
-          ? "You're viewing demo quizzes only. Upgrade to unlock every quiz across all subjects and grades."
-          : 'Upgrade to unlock every quiz across all subjects and grades — CBC aligned and ready to practise.'}
-      </p>
-      <button type="button" className="zs-ql-upgrade" onClick={onUpgrade}>
-        <Icon as={Sparkles} size="sm" /> Upgrade now <Icon as={ChevronRight} size="sm" />
-      </button>
-      <Link to="/take-quiz" className="zs-ql-free">Take a quiz has free questions</Link>
-    </section>
-  )
-}
-
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function QuizList() {
   const { getQuizzes } = useLearnerFirestore()
-  const { isDemoOnly, accessBadge } = useSubscription()
+  const { isDemoOnly } = useSubscription()
+  const { requestUnlock } = useUnlockFlow()
   const { userProfile, isAdmin, isTeacher } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const goUp = useGoUp('/take-quiz')
+  const back = useBackTo('/take-quiz')
 
   const profileGrade = userProfile?.grade
   // Admins and teachers manage/preview content across the whole curriculum,
@@ -243,15 +208,13 @@ export default function QuizList() {
   const [expandedSubject, setExpanded]  = useState(null)
   // Seed from cache (if this grade/term was viewed before) so a return visit
   // paints the library immediately instead of flashing a skeleton.
-  const initialKey = `${resolveDefaultGrade(profileGrade)}|`
+  const initialKey = resolveDefaultGrade(profileGrade)
   const [quizzes, setQuizzes]           = useState(() => quizListCache.get(initialKey) || [])
   const [loading, setLoading]           = useState(() => !quizListCache.has(initialKey))
   // A Firestore read failure must never masquerade as "no quizzes yet" or hang
   // on the skeleton forever — track it so we can show a retryable error card.
   const [loadError, setLoadError]       = useState(false)
   const [reloadNonce, setReloadNonce]   = useState(0)
-  const [showUpgrade, setShowUpgrade]   = useState(false)
-  const [blockedToast, setBlockedToast] = useState(location.state?.blocked || false)
 
   // Sync the chip when the user's profile grade loads/changes after mount.
   // If the current selection is no longer allowed (e.g. a stale Grade 7 chip
@@ -264,23 +227,23 @@ export default function QuizList() {
 
   useEffect(() => {
     let cancelled = false
-    const key = `${gradeF}|${termF}`
+    const key = gradeF
     const cached = quizListCache.get(key)
     async function load() {
-      // Stale-while-revalidate: if we already have this filter's list, show it
+      // Stale-while-revalidate: if we already have this grade's list, show it
       // now (no spinner) and refresh quietly in the background. Otherwise show
       // the skeleton until the first fetch lands.
       if (cached) {
         setQuizzes(cached)
         setLoading(false)
       } else {
-        // Never leave another grade's or term's quizzes under this filter.
+        // Never leave another grade's quizzes under this one.
         setQuizzes([])
         setLoading(true)
       }
       setLoadError(false)
       try {
-        const data = await getQuizzes({ grade: gradeF, term: termF }, { throwOnError: true })
+        const data = await getQuizzes({ grade: gradeF }, { throwOnError: true })
         quizListCache.set(key, data)
         if (!cancelled) {
           setQuizzes(data)
@@ -300,27 +263,25 @@ export default function QuizList() {
     }
     load()
     return () => { cancelled = true }
-  }, [gradeF, termF, getQuizzes, reloadNonce])
+  }, [gradeF, getQuizzes, reloadNonce])
 
-  // Auto-dismiss the "blocked" toast that the upgrade flow forwards in.
-  useEffect(() => {
-    if (!blockedToast) return
-    const t = setTimeout(() => setBlockedToast(false), 4000)
-    return () => clearTimeout(t)
-  }, [blockedToast])
+  // A term is offered only when a quiz in this list really carries it: most
+  // carry none, and a chip that always finds nothing is a dead end.
+  const terms = useMemo(() => TERMS.filter(t => quizzes.some(q => String(q?.term ?? '') === t)), [quizzes])
 
   const debouncedSearch = useDebouncedValue(search, 200)
 
   const filteredQuizzes = useMemo(() => {
     const needle = debouncedSearch.trim().toLowerCase()
-    if (!needle) return quizzes
-    return quizzes.filter(q =>
+    const inTerm = termF ? quizzes.filter(q => String(q?.term ?? '') === termF) : quizzes
+    if (!needle) return inTerm
+    return inTerm.filter(q =>
       q && (
         (q.title ?? '').toLowerCase().includes(needle) ||
         (q.topic ?? '').toLowerCase().includes(needle)
       )
     )
-  }, [quizzes, debouncedSearch])
+  }, [quizzes, termF, debouncedSearch])
 
   // Group filtered quizzes by subject. A subject with nothing to open gets no
   // tile: with no filter on, the empty ones are named in one line at the foot.
@@ -358,8 +319,12 @@ export default function QuizList() {
     setExpanded(prev => (prev === subjectId ? null : subjectId))
   }
 
+  function unlock() {
+    requestUnlock('FULL_ACCESS', { screen: 'quiz-library' })
+  }
+
   function handleStart(quizId, locked) {
-    if (locked) { setShowUpgrade(true); return }
+    if (locked) { unlock(); return }
     navigate(`/quiz/${quizId}`)
   }
 
@@ -377,57 +342,36 @@ export default function QuizList() {
   const filtering = Boolean(termF || debouncedSearch.trim())
   const noMatch = !loading && !loadError && filtering && filteredQuizzes.length === 0
 
-  const totalForGrade = filteredQuizzes.length
-  const demoForGrade  = filteredQuizzes.filter(q => q.isDemo).length
+  const freeCount = quizzes.filter(q => q?.isDemo).length
 
   return (
     <div className="zs-ql">
       <SeoHelmet title="Quizzes" path="/quizzes/all" noIndex />
       <QuizzesHubTour />
-      {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
 
-      {blockedToast && (
-        <div className="zs-ql-toast" role="status">
-          <Icon as={Lock} size="sm" /> Upgrade required to access that quiz
-          <button type="button" onClick={() => setBlockedToast(false)} aria-label="Dismiss">×</button>
-        </div>
+      <LearnerPageTop back={back} title="All quizzes" />
+
+      {/* The lock, said once, with a free way on as the main button. */}
+      {isDemoOnly && (
+        <section className="zs-ql-card zs-ql-locked" aria-labelledby="zs-ql-locked">
+          <h2 id="zs-ql-locked" className="zs-ql-step">
+            {location.state?.blocked ? 'That quiz comes with Premium' : 'These quizzes come with Premium'}
+          </h2>
+          <p>
+            {freeCount > 0 ? `${freeCount} here ${freeCount === 1 ? 'is' : 'are'} free to try. ` : ''}
+            Take a quiz has free questions.
+          </p>
+          <div className="lhx-btn-row">
+            <Link to="/take-quiz" className="lhx-btn lhx-btn-primary">Take a quiz</Link>
+            <button type="button" className="lhx-btn lhx-btn-second" onClick={unlock}>
+              <Icon as={Lock} size="sm" /> Unlock all quizzes
+            </button>
+          </div>
+        </section>
       )}
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Take a quiz" onClick={goUp} />
-        <h1 className="zs-ql-h1">All quizzes</h1>
-      </div>
-
-      {/* Hero: the count and the search */}
-      <section className="zs-ql-card zs-ql-hero">
-        <div className="zs-ql-hero-top">
-          <div>
-            <p className="zs-ql-hero-title">Test your knowledge</p>
-            <p className="zs-ql-hero-line">
-              {isDemoOnly
-                ? demoForGrade > 0
-                  ? `${demoForGrade} demo quiz${demoForGrade === 1 ? '' : 'zes'} for Grade ${gradeF} · Upgrade for full access`
-                  : `Unlock every Grade ${gradeF} quiz · Upgrade for full access`
-                : `${totalForGrade} quiz${totalForGrade === 1 ? '' : 'zes'} for Grade ${gradeF} · CBC aligned`}
-            </p>
-            <span className={`zs-ql-access is-${accessBadge.color || 'gray'}`}>
-              <Icon as={Sparkles} size="xs" /> {accessBadge.label}
-            </span>
-          </div>
-          <div className="zs-ql-total">
-            {isDemoOnly && demoForGrade === 0 ? (
-              <>
-                <span className="zs-ql-total-n" aria-hidden="true"><Icon as={Lock} size="md" /></span>
-                <span className="zs-ql-total-k">Locked</span>
-              </>
-            ) : (
-              <>
-                <span className="zs-ql-total-n">{isDemoOnly ? demoForGrade : totalForGrade}</span>
-                <span className="zs-ql-total-k">{isDemoOnly ? 'Demo' : 'Quizzes'}</span>
-              </>
-            )}
-          </div>
-        </div>
+      {/* Find one: search, grade, term */}
+      <section className="zs-ql-card zs-ql-filters">
         <label className="zs-ql-search">
           <span className="sr-only">Search quizzes</span>
           <span className="zs-ql-search-icon" aria-hidden="true"><Icon as={Search} size="sm" /></span>
@@ -435,7 +379,7 @@ export default function QuizList() {
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search by title or topic…"
+            placeholder="Search a topic"
           />
           {search && (
             <button type="button" className="zs-ql-search-clear" onClick={() => setSearch('')} aria-label="Clear search">
@@ -443,15 +387,7 @@ export default function QuizList() {
             </button>
           )}
         </label>
-      </section>
-
-      {/* Locked banner for demo-only learners */}
-      {isDemoOnly && <LockedBanner onUpgrade={() => setShowUpgrade(true)} hasDemos={demoForGrade > 0} />}
-
-      {/* Grade and term */}
-      <section className="zs-ql-card zs-ql-filters">
-        <div>
-          <h2 className="zs-ql-step">Grade {gradeF}</h2>
+        {allowedGrades.length > 1 && (
           <div className="zs-ql-chips" role="group" aria-label="Pick your grade">
             {allowedGrades.map(g => {
               const active = gradeF === g
@@ -459,7 +395,7 @@ export default function QuizList() {
                 <button
                   key={g}
                   type="button"
-                  onClick={() => { setGradeF(g); setExpanded(null) }}
+                  onClick={() => { setGradeF(g); setTermF(''); setExpanded(null) }}
                   aria-pressed={active}
                   className={`zs-ql-chip${active ? ' is-on' : ''}`}
                 >
@@ -468,17 +404,14 @@ export default function QuizList() {
               )
             })}
           </div>
-        </div>
-        <div>
-          <h2 className="zs-ql-step">Filter by term</h2>
-          <div className="zs-ql-chips" role="group" aria-label="Filter by term">
-            {[{ id: '', label: 'All terms' }, ...TERMS.map(t => ({
+        )}
+        {(terms.length > 0 || termF) && (
+          <div className="zs-ql-chips" role="group" aria-label="Pick a term">
+            {/* The DEFAULT stays "All terms" on purpose — starting on the
+                current term would hide the rest from a learner who came here to
+                revise, which is most of them. */}
+            {[{ id: '', label: 'All terms' }, ...terms.map(t => ({
               id: t,
-              // The calendar says which term the school year is actually in;
-              // marking it is the whole intelligence this filter needs. The
-              // DEFAULT stays "All terms" on purpose — seeding the filter to
-              // the current term would hide the rest of the catalogue from a
-              // learner who came here to revise, which is most of them.
               label: t === currentTermId ? `Term ${t} · now` : `Term ${t}`,
             }))].map(opt => {
               const active = termF === opt.id
@@ -494,13 +427,8 @@ export default function QuizList() {
                 </button>
               )
             })}
-            {(termF || search) && (
-              <button type="button" onClick={handleClearSearch} className="zs-ql-clear">
-                <Icon as={X} size="xs" /> Clear
-              </button>
-            )}
           </div>
-        </div>
+        )}
       </section>
 
       {/* Subjects (tap to expand inline) */}
@@ -508,7 +436,7 @@ export default function QuizList() {
         <div className="zs-ql-subjects-head">
           <h2 id="zs-ql-subjects" className="zs-ql-step">Pick a subject</h2>
           <p className="zs-ql-matches">
-            {loading ? 'Loading…' : `${filteredQuizzes.length} match${filteredQuizzes.length === 1 ? '' : 'es'}`}
+            {loading || loadError ? '' : `${filteredQuizzes.length} ${filteredQuizzes.length === 1 ? 'quiz' : 'quizzes'} for Grade ${gradeF}`}
           </p>
         </div>
 
@@ -519,9 +447,7 @@ export default function QuizList() {
             onRetry={() => { setLoadError(false); setReloadNonce(n => n + 1) }}
           />
         ) : loading ? (
-          <div className="zs-ql-subjects">
-            {Array.from({ length: 4 }).map((_, i) => <SubjectSkeleton key={i} />)}
-          </div>
+          <LearnerLoading shape="list" label="Loading quizzes…" onRetry={() => setReloadNonce(n => n + 1)} />
         ) : noMatch ? null : quizzes.length === 0 ? (
           <ComingSoon
             title="Quizzes Coming Soon"
@@ -540,6 +466,7 @@ export default function QuizList() {
                 onToggle={handleToggle}
                 onStart={handleStart}
                 isLocked={isLocked}
+                showFree={isDemoOnly}
               />
             ))}
           </div>
@@ -553,12 +480,10 @@ export default function QuizList() {
           <div className="zs-ql-card zs-ql-nomatch" role="status">
             <Icon as={Search} size="xl" className="zs-ql-nomatch-icon" />
             <p className="zs-ql-nomatch-title">
-              {debouncedSearch.trim() ? 'No quiz matches your search' : `No quiz is marked for Term ${termF} yet`}
+              No quiz matches your search
             </p>
-            <p className="zs-ql-nomatch-text">
-              {debouncedSearch.trim() ? 'Check the spelling, or try a shorter word.' : 'Show all quizzes to see the ones for every term.'}
-            </p>
-            <button type="button" onClick={handleClearSearch} className="zs-ql-clear-all">
+            <p className="zs-ql-nomatch-text">Check the spelling, or try a shorter word.</p>
+            <button type="button" onClick={handleClearSearch} className="lhx-btn lhx-btn-second">
               Show all quizzes
             </button>
           </div>

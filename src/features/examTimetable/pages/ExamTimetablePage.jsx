@@ -37,7 +37,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import useExamTimetables from '../../../hooks/useExamTimetables'
 import { isNativePlatform } from '../../../utils/runtime'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Skeleton from '../../../shared/components/Skeleton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import {
   PHASE,
   STATUS,
@@ -56,8 +56,8 @@ import {
   lusakaDateString,
   estimateNextExam,
 } from '../../../utils/examTimetableLogic'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 // localStorage guards — a blocked or full storage (Safari private mode)
 // must never break the page.
@@ -247,7 +247,7 @@ function SeasonOverCard({ timetable, nowMs }) {
       )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
         {SEASON_OVER_LINKS(timetable.grade).map((l) => (
-          <Link key={l.label} to={l.to} className="lhx-btn lhx-btn-sm lhx-btn-soft" style={{ justifyContent: 'flex-start' }}>
+          <Link key={l.label} to={l.to} className="lhx-btn lhx-btn-second lhx-btn-block">
             {l.label}
           </Link>
         ))}
@@ -396,7 +396,7 @@ function ReminderBanners({ reminders, onDismiss }) {
           <span aria-hidden="true">⏰</span>
           <p style={{ flex: 1, minWidth: 0, margin: 0 }}>
             <b>{sessionLabel(r.session)}</b> — {fmtWhen(r.session.start)}
-            <span style={{ marginLeft: 4, fontSize: 11, fontWeight: 900, textTransform: 'uppercase', color: '#b3600c' }}>
+            <span style={{ marginLeft: 4, fontSize: 'var(--lhx-fs-label)', fontWeight: 900 }}>
               ({r.offsetLabel})
             </span>
           </p>
@@ -404,7 +404,7 @@ function ReminderBanners({ reminders, onDismiss }) {
             type="button"
             onClick={() => onDismiss(r.key)}
             aria-label="Dismiss reminder"
-            style={{ flexShrink: 0, fontWeight: 900 }}
+            className="lhx-btn lhx-btn-sm lhx-btn-quiet"
           >
             ✕
           </button>
@@ -475,7 +475,7 @@ function OfficialPdfRows({ pdfUrl }) {
       {/* Android WebView can't run a browser download; the in-app viewer
           at /timetable/pdf covers reading it there. */}
       {!isNativePlatform() && pdfUrl && (
-        <a href={pdfUrl} download className="lhx-btn lhx-btn-sm lhx-btn-soft lhx-btn-block">
+        <a href={pdfUrl} download className="lhx-btn lhx-btn-second lhx-btn-block">
           💾 Download official PDF
         </a>
       )}
@@ -522,7 +522,7 @@ function PastTimetables({ archived, nowMs }) {
 // ── Page ───────────────────────────────────────────────────────────
 
 export default function ExamTimetablePage() {
-  const goUp = useGoUp('/papers')
+  const back = useBackTo('/papers')
   const { currentUser, userProfile } = useAuth()
   // Grade-agnostic page; learners without a grade set get the Grade-7
   // PSLE timetable, matching the Home chip's gate.
@@ -578,26 +578,19 @@ export default function ExamTimetablePage() {
   return (
     <>
       <SeoHelmet title="Exam Timetable" path="/timetable" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Papers" onClick={goUp} />
-        <div>
-          <h1 className="lhx-back-title">Exam Timetable</h1>
-          {active && <p className="lhx-back-sub">Grade {active.grade} · {active.board} {active.year}</p>}
-        </div>
-      </div>
+      <LearnerPageTop
+        back={back}
+        title="Exam Timetable"
+        sub={active ? `Grade ${active.grade} · ${active.board} ${active.year}` : ''}
+      />
 
       {loading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* .lhx-skel keeps the skeleton on the shell's palette */}
-          {[150, 46, 110, 110].map((h, i) => (
-            <Skeleton key={i} height={h} className="lhx-skel !rounded-[20px]" />
-          ))}
-        </div>
+        <LearnerLoading shape="cards" label="Loading the timetable…" />
       ) : error && !active ? (
         <div className="lhx-card" style={{ textAlign: 'center' }}>
           <p style={{ fontWeight: 900, fontSize: 14 }}>We could not load the exam timetable.</p>
           <p className="lhx-back-sub" style={{ marginTop: 4 }}>Check your connection and try again.</p>
-          <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-primary" style={{ marginTop: 12 }} onClick={() => window.location.reload()}>
+          <button type="button" className="lhx-btn lhx-btn-primary" style={{ marginTop: 12 }} onClick={() => window.location.reload()}>
             Try again
           </button>
         </div>

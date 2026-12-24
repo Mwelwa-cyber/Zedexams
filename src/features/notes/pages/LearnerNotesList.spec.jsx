@@ -170,6 +170,27 @@ describe('LearnerNotesList — the revision hub', () => {
     expect(screen.queryByRole('button', { name: /^1\.1 The Digestive System/ })).not.toBeInTheDocument()
   })
 
+  it('a search that finds nothing offers the nearest topic, a clear button and the subjects', () => {
+    notes = [
+      readerNote({ id: 'm1', title: 'Addition of Fractions', subject: 'mathematics' }),
+      readerNote({ id: 'e1', title: '1.4 Nouns', subject: 'english' }),
+    ]
+    renderHub()
+    const box = screen.getByRole('searchbox', { name: 'Search notes' })
+    fireEvent.change(box, { target: { value: 'fracton' } })
+    expect(screen.getByRole('status')).toHaveTextContent('No note matches “fracton”. Did you mean fractions?')
+    expect(screen.getByRole('button', { name: /^Mathematics/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Search for fractions' }))
+    expect(box).toHaveValue('fractions')
+    expect(screen.getByRole('button', { name: /^Addition of Fractions/ })).toBeInTheDocument()
+
+    fireEvent.change(box, { target: { value: 'volcano' } })
+    expect(screen.getByRole('status')).toHaveTextContent(/^No note matches “volcano”\.$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(box).toHaveValue('')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('shows the Conjunctions demo under English Term 2 while no real English note exists', async () => {
     notes = [readerNote({ id: 'sci-1', title: 'The Digestive System', subject: 'science' })]
     renderHub('/notes?subject=english&term=2')

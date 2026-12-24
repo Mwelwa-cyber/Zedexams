@@ -12,7 +12,8 @@
 //   web there is no store page to send anyone to.
 
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../../contexts/AuthContext'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { isNativePlatform } from '../../../utils/runtime'
 import { ContactDialog } from '../../marketing'
@@ -66,6 +67,13 @@ export const FAQS = [
   },
 ]
 
+/** The form's title and hint for the row that opened it, by its `source`. */
+const FORMS = {
+  'settings-contact': { title: 'Ask us something', messagePlaceholder: 'Type your question here.' },
+  'settings-report': { title: 'What went wrong?', messagePlaceholder: 'Tell us which page you were on and what happened.' },
+  'settings-feature': { title: 'What is your idea?', messagePlaceholder: 'Tell us what you would like ZedExams to do.' },
+}
+
 /** Case-insensitive AND-match of whitespace tokens over question + answer. */
 export function filterFaqs(query, faqs = FAQS) {
   const tokens = String(query || '').toLowerCase().split(/\s+/).filter(Boolean)
@@ -80,16 +88,46 @@ export default function HelpPanel({ section }) {
   const navigate = useNavigate()
   const { settings } = usePlatformSettings()
   const supportEmail = settings?.supportEmail || 'support@zedexams.com'
-  const [contact, setContact] = useState(null) // null | source string
+  const { currentUser, userProfile } = useAuth()
+  // `?report=1` is the "Report a problem" row on Settings: the form opens at once.
+  const [params, setParams] = useSearchParams()
+  const [contact, setContact] = useState(() => (params.get('report') ? 'settings-report' : null)) // a key of FORMS
+  const closeContact = () => {
+    setContact(null)
+    if (!params.has('report')) return
+    const next = new URLSearchParams(params)
+    next.delete('report')
+    setParams(next, { replace: true })
+  }
   const [query, setQuery] = useState('')
 
   const faqs = useMemo(() => filterFaqs(query), [query])
 
   return (
+    <>
     <Panel section={section}>
+      <Section title="Get help now" hint="If something is worrying you, you can always talk to someone.">
+        <div className="lset-linklist">
+          <LinkRow
+            icon={Smartphone}
+            title="Childline Zambia"
+            hint="Call 116 — free and private"
+            href="tel:116"
+          />
+        </div>
+      </Section>
+
+      <Section title="Ask our team">
+        <div className="lset-linklist">
+          <LinkRow icon={Mail} title="Message support" hint="We usually reply within a day" onClick={() => setContact('settings-contact')} />
+          <LinkRow icon={AlertTriangle} title="Report a problem" hint="Tell us what went wrong" onClick={() => setContact('settings-report')} />
+          <LinkRow icon={Lightbulb} title="Suggest a feature" hint="Share an idea" onClick={() => setContact('settings-feature')} />
+        </div>
+      </Section>
+
       <Note tone="accent">
-        We're here to help. Reach us in-app below, or email{' '}
-        <strong><a className="lset-link" href={`mailto:${supportEmail}`}>{supportEmail}</a></strong> any time.
+        You can also email us at{' '}
+        <strong><a className="lset-link" href={`mailto:${supportEmail}`}>{supportEmail}</a></strong>.
       </Note>
 
       <Section title="Popular questions">
@@ -105,7 +143,7 @@ export default function HelpPanel({ section }) {
         </div>
         {faqs.length === 0 ? (
           <Note>
-            No answers match that — try another word, or message support below and
+            No answers match that — try another word, or message support above and
             we'll help directly.
           </Note>
         ) : (
@@ -116,25 +154,6 @@ export default function HelpPanel({ section }) {
             </details>
           ))
         )}
-      </Section>
-
-      <Section title="Still need help?">
-        <div className="lset-linklist">
-          <LinkRow icon={Mail} title="Message support" hint="We usually reply within a day" onClick={() => setContact('settings-contact')} />
-          <LinkRow icon={AlertTriangle} title="Report a problem" hint="Tell us what went wrong" onClick={() => setContact('settings-report')} />
-          <LinkRow icon={Lightbulb} title="Suggest a feature" hint="Share an idea" onClick={() => setContact('settings-feature')} />
-        </div>
-      </Section>
-
-      <Section title="Get help now" hint="If something is worrying you, you can always talk to someone.">
-        <div className="lset-linklist">
-          <LinkRow
-            icon={Smartphone}
-            title="Childline Zambia"
-            hint="Call 116 — free and private"
-            href="tel:116"
-          />
-        </div>
       </Section>
 
       {isNativePlatform() && (
@@ -157,8 +176,15 @@ export default function HelpPanel({ section }) {
           <LinkRow icon={DocumentTextIcon} title="Terms & Conditions" onClick={() => navigate('/terms')} />
         </div>
       </Section>
-
-      <ContactDialog open={!!contact} source={contact || 'settings-help'} onClose={() => setContact(null)} />
     </Panel>
+    {/* Outside the panel: its slide-in would carry a form that opens with it. */}
+    <ContactDialog
+      open={!!contact}
+      source={contact || 'settings-help'}
+      onClose={closeContact}
+      sender={{ name: userProfile?.displayName, email: currentUser?.email, role: 'learner' }}
+      {...FORMS[contact]}
+    />
+    </>
   )
 }

@@ -184,8 +184,7 @@ describe('DuelRace', () => {
       // Perfect run: 20+40+60+80+100 = 300.
       for (let i = 0; i < 5; i += 1) await answerCorrectly()
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-      expect(screen.getByText(/YOU/)).toBeInTheDocument()
-      const youCard = screen.getByText('YOU').closest('.lhx-win-stat')
+      const youCard = screen.getByText('You').closest('.lhx-duel-end-box')
       expect(within(youCard).getByText('300')).toBeInTheDocument()
       expect(screen.getByText(/This was a practice race with Zed\./)).toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
@@ -203,7 +202,7 @@ describe('DuelRace', () => {
       renderDuel()
       await throughCountdown()
       for (let i = 0; i < 5; i += 1) await answerCorrectly()
-      fireEvent.click(screen.getByRole('button', { name: /REMATCH/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Race again' }))
       expect(screen.getByText('🤖 ROBOT COACH')).toBeInTheDocument()
       for (let i = 0; i < 6; i += 1) {
         await act(async () => { vi.advanceTimersByTime(900) })
@@ -214,6 +213,13 @@ describe('DuelRace', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('has a way out from the first moment of the countdown, and asks nothing yet', async () => {
+    renderDuel()
+    await screen.findByText('🤖 ROBOT COACH')
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the race' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('with no quiz able to field a race, says so instead of inventing content', async () => {

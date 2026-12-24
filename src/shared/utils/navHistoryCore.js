@@ -23,12 +23,20 @@
  *      parent, so hardware back does not return into the page just left.
  *      It never leaves the app: with no in-app history it replaces too.
  *
+ *   3. LEARNER PAGES ({@link backTo}, through `useBackTo`). When the page
+ *      behind is one a child browses (Home, a subject, My progress…), go back
+ *      to it and say its name, so the button on the page and the phone's own
+ *      Back button go to the same place. Anything else behind (a quiz run, a
+ *      result, sign-in, another note) is never returned to: the page's
+ *      fallback takes its place, as in rule 2.
+ *
  * "In-app history" is read from the router's own `history.state.idx`, which
  * React Router writes on every entry it creates and preserves on replace.
  * `location.key !== 'default'` is NOT used: a redirect replaces the first
  * entry and changes its key while there is still nothing behind it.
  *
- * The path log is in memory only. After a reload it is empty, and every rule
+ * The path log is in memory, and each history entry also carries the path
+ * behind it (`history.state.behind`), so a reload does not lose it. Every rule
  * here treats "unknown previous page" as "not the parent" — the safe side.
  *
  * Pure: no React, no DOM at module load.
@@ -51,16 +59,42 @@ export function hasInAppHistory(state) {
   return idx != null && idx > 0
 }
 
-/** Record which path lives at a history index. Called on every navigation. */
-export function recordHistoryEntry(idx, pathname) {
-  if (!Number.isInteger(idx) || idx < 0 || typeof pathname !== 'string') return
-  pathsByIdx.set(idx, pathname)
+/**
+ * The path behind the entry on screen, as written on the entry itself. `of`
+ * says which entry it was written for: a page that pushes a copy of its own
+ * state (PaperReaderOverlay) must not pass the note on.
+ */
+function storedBehind(idx) {
+  const state = typeof window !== 'undefined' ? window.history?.state : null
+  const behind = state?.idx === idx ? state.behind : null
+  return behind?.of === idx && typeof behind.path === 'string' ? behind.path : null
+}
+
+/**
+ * Record which path (query included) lives at a history index. Called on every
+ * navigation.
+ */
+export function recordHistoryEntry(idx, path) {
+  if (!Number.isInteger(idx) || idx < 0 || typeof path !== 'string') return
+  pathsByIdx.set(idx, path)
+  // A guard protects the page on screen, whatever entry that page is now on.
+  popGuards.forEach((guard) => { guard.idx = idx })
+  if (idx === 0) return
+  const stored = storedBehind(idx)
+  const behind = pathsByIdx.get(idx - 1)
+  if (!behind) { if (stored) pathsByIdx.set(idx - 1, stored); return }
+  if (behind === stored) return
+  try {
+    const state = typeof window !== 'undefined' ? window.history?.state : null
+    // The router's own fields are kept; it ignores ones it does not know.
+    if (state?.idx === idx) window.history.replaceState({ ...state, behind: { of: idx, path: behind } }, '')
+  } catch { /* history blocked: the in-memory log still answers */ }
 }
 
 /** The path one step behind `idx`, or null when it was never observed. */
 export function previousPathFor(idx) {
   if (!Number.isInteger(idx) || idx <= 0) return null
-  return pathsByIdx.get(idx - 1) ?? null
+  return pathsByIdx.get(idx - 1) ?? storedBehind(idx)
 }
 
 /** Test seam. */
@@ -68,11 +102,14 @@ export function resetNavHistory() {
   pathsByIdx.clear()
 }
 
-const samePath = (a, b) => {
-  if (typeof a !== 'string' || typeof b !== 'string') return false
-  const strip = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p)
-  return strip(a.split(/[?#]/)[0]) === strip(b.split(/[?#]/)[0])
+const pathOnly = (p) => {
+  const path = String(p).split(/[?#]/)[0]
+  return path.length > 1 ? path.replace(/\/+$/, '') : path
 }
+const samePath = (a, b) => typeof a === 'string' && typeof b === 'string' && pathOnly(a) === pathOnly(b)
+const queryOf = (p) => (String(p).split('#')[0].split('?')[1] ?? '')
+/** The same page AND the same query: /study-topic is not /study-topic?topic=x. */
+const samePage = (a, b) => samePath(a, b) && queryOf(a) === queryOf(b)
 
 /**
  * What a "‹ Back to <parent>" arrow should do.
@@ -93,6 +130,86 @@ export function upAction({ idx, previousPath, parent } = {}) {
 export function backAction({ idx, fallback } = {}) {
   if (idx != null && idx > 0) return { type: 'pop' }
   return { type: 'replace', to: fallback }
+}
+
+// ── Back to the page the learner really came from ───────────────────────────
+//
+// The pages a "Back to …" button may return to, and what each is called on
+// the button. A page that is not here (a quiz run, a result, checkout, sign-in)
+// is never returned to. Names match the page's own title, and the button's
+// words are "Back to " + the name.
+const BACK_PAGES = [
+  [/^\/(dashboard|dashboard-preview)$/, 'Home'],
+  [/^\/papers$/, 'Papers'],
+  [/^\/papers\/leaderboard$/, 'the leaderboard'],
+  [/^\/papers\/[^/]+(\/(?!quiz$|practice$)[^/]+)?$/, 'the paper'],
+  [/^\/my-papers$/, 'My attempts'],
+  [/^\/topics$/, 'Quiz by topic'],
+  [/^\/timetable$/, 'Exam timetable'],
+  [/^\/notes$/, 'Notes'],
+  [/^\/notes\/(?!reader-preview$)[^/]+$/, 'the note'],
+  [/^\/games$/, 'Games'],
+  [/^\/games\/know-zambia$/, 'Know Zambia'],
+  [/^\/games\/stickers$/, 'Sticker Collection'],
+  [/^\/games\/daily$/, 'Today’s Challenge'],
+  [/^\/games\/bee$/, 'Spelling Bee'],
+  [/^\/games\/leaderboard$/, 'the leaderboard'],
+  [/^\/progress$/, 'My progress'],
+  [/^\/study-plan$/, 'Study Plan'],
+  [/^\/study-timetable$/, 'My timetable'],
+  [/^\/study-topic$/, (query) => (new URLSearchParams(query).get('topic') ? 'the topic' : 'topics')],
+  [/^\/focus$/, 'Focus room'],
+  [/^\/(take-quiz|quizzes)$/, 'Take a quiz'],
+  [/^\/quizzes\/all$/, 'All quizzes'],
+  [/^\/daily\/leaderboard$/, 'the leaderboard'],
+  [/^\/subjects\/([^/]+)$/, (_query, match, subjectName) => subjectName?.(match[1]) || 'the subject'],
+  [/^\/school-calendar$/, 'School Calendar'],
+  [/^\/notifications$/, 'Alerts'],
+  [/^\/profile$/, 'My Profile'],
+  [/^\/settings$/, 'Settings'],
+  [/^\/offline$/, 'Downloads'],
+  [/^\/my-subscription$/, 'My subscription'],
+  [/^\/zedphonics$/, 'Zedphonics'],
+]
+
+/**
+ * What a page is called on a "Back to …" button, or null when it is not a page
+ * to go back to.
+ *
+ * @param {string|null} path  path, query allowed
+ * @param {(id: string) => string|null|undefined} [subjectName] a subject id's name
+ */
+export function backPageName(path, subjectName) {
+  if (typeof path !== 'string') return null
+  const bare = pathOnly(path)
+  for (const [pattern, name] of BACK_PAGES) {
+    const match = bare.match(pattern)
+    if (match) return typeof name === 'function' ? name(queryOf(path), match, subjectName) : name
+  }
+  return null
+}
+
+/**
+ * Where a learner page's back button goes and what it says, decided together
+ * so the words are always true.
+ *
+ * Pops when the page behind is one of BACK_PAGES or is the fallback itself.
+ * It does not pop to a page of the same name as this one: note → next note
+ * would say "Back to the note" on a note.
+ *
+ * @returns {{type: 'pop', label: string} | {type: 'replace', to: string, label: string}}
+ */
+export function backTo({ idx, previousPath, currentPath, fallback, subjectName } = {}) {
+  const label = (path) => {
+    const name = backPageName(path, subjectName)
+    return name ? `Back to ${name}` : 'Back'
+  }
+  if (idx != null && idx > 0 && previousPath) {
+    const name = backPageName(previousPath, subjectName)
+    const known = name && name !== backPageName(currentPath, subjectName)
+    if (known || samePage(previousPath, fallback)) return { type: 'pop', label: label(previousPath) }
+  }
+  return { type: 'replace', to: fallback, label: label(fallback) }
 }
 
 // ── Where "up" is, for a page with nothing behind it ────────────────────────
@@ -144,14 +261,15 @@ export const EXIT_CONFIRM_WINDOW_MS = 2000
  * An unknown index is `pass`: without the router's own count there is no
  * basis for overriding what the shell already does.
  *
- * @param {{idx: number|null, pathname: string, parent: string|null,
+ * @param {{idx: number|null, pathname: string (query allowed), parent: string|null,
  *          now: number, lastExitPressAt: number|null, windowMs?: number}} args
  */
 export function noHistoryBackAction({
   idx, pathname, parent = null, now, lastExitPressAt = null, windowMs = EXIT_CONFIRM_WINDOW_MS,
 } = {}) {
   if (idx == null || idx > 0) return { type: 'pass' }
-  if (parent && !samePath(parent, pathname)) return { type: 'replace', to: parent }
+  // /study-topic is "up" from /study-topic?topic=x: same path, another page.
+  if (parent && !samePage(parent, pathname)) return { type: 'replace', to: parent }
   const armed = Number.isFinite(lastExitPressAt) && Number.isFinite(now)
     && now - lastExitPressAt >= 0 && now - lastExitPressAt <= windowMs
   return armed ? { type: 'exit' } : { type: 'confirm-exit' }
@@ -238,45 +356,119 @@ export function scrollTargetFor({ navigationType, key } = {}) {
 // A page with unsaved typing can ask before a link is followed, but the
 // browser's back button changes the URL first and tells the page afterwards,
 // and <BrowserRouter> has no useBlocker. So one listener, installed before the
-// router's (main.jsx), sees the event first. While a guard is set it keeps the
-// event from the router, returns the URL to the page still on screen, and asks
-// the guard. Nothing unmounts, so nothing typed is lost.
+// router's (App.jsx), sees the event first. While a guard is set it keeps the
+// event from the router, returns the URL to the page still on screen, and then
+// asks the guard. Nothing unmounts, so nothing typed is lost, and no extra
+// history entry is ever added.
+//
+// Guards stack: a pop-up over a page with its own guard is asked first.
+//
+// It cannot help on the very first page of a visit: there the browser leaves
+// the site without telling the page (that is what `beforeunload` is for).
 
-let popGuard = null
+const popGuards = []
+/**
+ * The press being undone: whose it was, where home is, where it was going, the
+ * entry last seen (`at`) and the step home still on its way (`step`). One step
+ * home at a time: Back pressed twice quickly would otherwise send two, and two
+ * overshoot each other.
+ */
+let undoing = null
+/** The app itself is stepping back; that pop is not a press to ask about. */
+let passNext = false
+
+const dropGuard = (guard) => {
+  const i = popGuards.indexOf(guard)
+  if (i !== -1) popGuards.splice(i, 1)
+}
 
 /**
- * @param {(retry: () => void) => void} onBlocked called once per blocked press;
- *   `retry` goes where the press was going, without asking again.
+ * @param {(retry: () => void) => void} onBlocked called once per blocked press,
+ *   after the URL is back on this page; `retry` goes where the press was going,
+ *   without asking this guard again.
  * @param {number|null} [idx] the history index of the page being guarded.
  * @returns {() => void} disposer
  */
 export function setPopGuard(onBlocked, idx = readHistoryIdx()) {
-  const entry = { onBlocked, idx, returning: false }
-  popGuard = typeof onBlocked === 'function' && Number.isInteger(idx) ? entry : null
-  return () => { if (popGuard === entry) popGuard = null }
+  if (typeof onBlocked !== 'function' || !Number.isInteger(idx)) return () => {}
+  const guard = { onBlocked, idx }
+  popGuards.push(guard)
+  return () => dropGuard(guard)
+}
+
+/** Call right before the app's own `navigate(-1)`, so no guard asks about it. */
+export function allowNextPop() { if (popGuards.length > 0) passNext = true }
+
+let lastStep = { entry: null, at: -Infinity }
+/**
+ * The app's own one step back. A second tap on the same page is dropped: the
+ * browser takes a moment to move, and two taps would go back two pages. "The
+ * same page" is the history entry (the router's `key`), not its place in the
+ * list: a page opened a moment later in the same place is a new one.
+ */
+export function stepBack(navigate, now = Date.now()) {
+  const state = typeof window !== 'undefined' ? window.history?.state : null
+  const entry = state?.key ?? readHistoryIdx()
+  if (entry === lastStep.entry && now - lastStep.at < 800) return
+  lastStep = { entry, at: now }
+  allowNextPop()
+  navigate(-1)
 }
 
 /** Install the listener. Call once, before the router mounts. */
 export function installPopGuard(win = typeof window !== 'undefined' ? window : null) {
   if (!win || typeof win.addEventListener !== 'function') return () => {}
+  let late = null
+  const stepHome = (from) => {
+    undoing.at = from
+    undoing.step = undoing.home - from
+    clearTimeout(late)
+    // The browser may drop our step for the learner's next press. Ask again.
+    late = setTimeout(() => {
+      const now = undoing && readHistoryIdx(win.history?.state ?? null)
+      if (now == null) { undoing = null; return }
+      if (now === undoing.home) finish()
+      else if (undoing.tries++ < 3) stepHome(now)
+      else undoing = null
+    }, 600)
+    win.history.go(undoing.step)
+  }
+  const finish = () => {
+    clearTimeout(late)
+    const { guard, delta } = undoing
+    undoing = null
+    const retry = () => { dropGuard(guard); win.history.go(delta) }
+    if (popGuards.includes(guard)) guard.onBlocked(retry)
+    else retry() // what it protected closed by itself meanwhile
+  }
   const onPop = (event) => {
-    const guard = popGuard
-    if (!guard) return
     const to = readHistoryIdx(event.state ?? win.history?.state ?? null)
-    // An entry the router did not write: let it through rather than guess.
-    if (to == null) return
+    if (undoing) {
+      // An entry the router did not write: let it through rather than guess.
+      if (to == null) { clearTimeout(late); undoing = null; return }
+      event.stopImmediatePropagation()
+      const ours = to - undoing.at === undoing.step
+      undoing.at = to
+      if (!ours) return // pressed again; our step home is still to land
+      if (to === undoing.home) finish()
+      else stepHome(to)
+      return
+    }
+    if (passNext) { passNext = false; return }
+    const guard = popGuards[popGuards.length - 1]
+    if (!guard || to == null || to === guard.idx) return
     event.stopImmediatePropagation()
-    if (to === guard.idx) { guard.returning = false; return }
-    const delta = to - guard.idx
-    const alreadyAsked = guard.returning
-    guard.returning = true
-    win.history.go(-delta)
-    if (alreadyAsked) return
-    guard.onBlocked(() => {
-      if (popGuard === guard) popGuard = null
-      win.history.go(delta)
-    })
+    undoing = { guard, home: guard.idx, delta: to - guard.idx, tries: 0 }
+    stepHome(to)
   }
   win.addEventListener('popstate', onPop)
   return () => win.removeEventListener('popstate', onPop)
+}
+
+/** Test seam. */
+export function resetPopGuards() {
+  popGuards.length = 0
+  undoing = null
+  passNext = false
+  lastStep = { entry: null, at: -Infinity }
 }

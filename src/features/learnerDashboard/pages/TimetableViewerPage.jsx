@@ -25,25 +25,19 @@
 
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import PdfScrollViewer from '../../../shared/components/PdfScrollViewer'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import '../../../shared/styles/learnerTheme.css'
 
 const TIMETABLE_PDF_URL = '/timetables/grade-7-2026-exam-timetable.pdf'
 
 export default function TimetableViewerPage() {
-  // On the learner look (2026-12-20): the `.lhx` page and back row the rest
-  // of the timetable uses, in place of the old theme-* header.
+  const back = useBackTo('/timetable')
   return (
     <div className="lhx lhx-bare" style={{ minHeight: '100vh' }}>
       <SeoHelmet title="2026 Exam Timetable (Official PDF)" path="/timetable/pdf" noIndex />
       <div className="lhx-page">
-        <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Timetable" to="/timetable" />
-          <div className="min-w-0">
-            <h1 className="lhx-back-title truncate">2026 PSLE Exam Timetable</h1>
-            <div className="lhx-back-sub">Grade 7 · ECZ 2026 · official PDF</div>
-          </div>
-        </div>
+        <LearnerPageTop back={back} title="2026 PSLE exam timetable" sub="Grade 7 · ECZ 2026 · official PDF" />
 
         {/* The pages stack and the page scrolls, centred with a readable
             width on larger screens. */}

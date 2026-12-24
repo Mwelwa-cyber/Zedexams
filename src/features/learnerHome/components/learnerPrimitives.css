@@ -1,0 +1,6 @@
+/* EmptyState with something to do next (LearnerPrimitives.jsx). */
+.lhx-start { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 6px; text-align: center; }
+.lhx-start-zed { width: 104px; height: 104px; object-fit: contain; }
+.lhx-start-title { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); }
+.lhx-start-text { margin: 0; max-width: 34ch; font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.45; color: var(--lhx-muted); }
+.lhx-start-actions { width: 100%; max-width: 440px; margin-top: 12px; }

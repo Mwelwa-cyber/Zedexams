@@ -25,7 +25,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '../../../shared/styles/learnerTheme.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerIcon from '../components/LearnerIcon'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import { capture } from '../../../utils/analytics'
 import {
@@ -36,8 +35,8 @@ import {
   upcomingLearnerHolidays,
   whenPhrase,
 } from '../../../utils/learnerCalendar'
-import { useGoBack } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 const STATUS_BADGE = {
   active: { label: 'Now', cls: 'is-now' },
@@ -117,7 +116,7 @@ function BreakRow({ row }) {
 }
 
 export default function LearnerSchoolCalendarPage() {
-  const goBack = useGoBack('/dashboard')
+  const back = useBackTo('/dashboard')
 
   // One reading of the calendar for the whole screen, re-taken when the local
   // date changes. Keying on `dayKey` rather than `[]` is what stops a phone
@@ -163,14 +162,7 @@ export default function LearnerSchoolCalendarPage() {
     <>
       <SeoHelmet title="School Calendar" path="/school-calendar" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back" onClick={goBack} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 className="lhx-back-title">School Calendar</h1>
-          <div className="lhx-back-sub">Zambia Ministry of Education</div>
-        </div>
-        <LearnerIcon name="timetable" size={22} />
-      </div>
+      <LearnerPageTop back={back} title="School Calendar" sub="Zambia Ministry of Education" />
 
       <section className={`lhx-cal-now ${open ? 'is-open' : 'is-closed'}`} aria-label="Where we are in the school year">
         {/* The kicker is a claim about the school, so it is only made when

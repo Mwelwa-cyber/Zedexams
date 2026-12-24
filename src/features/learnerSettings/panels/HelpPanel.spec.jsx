@@ -13,8 +13,15 @@ vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../contexts/PlatformSettingsContext', () => ({
   usePlatformSettings: () => ({ settings: {} }),
 }))
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { email: 'chanda@example.com' }, userProfile: { displayName: 'Chanda Mwale' } }),
+}))
 vi.mock('../../marketing', () => ({
-  ContactDialog: ({ open }) => (open ? <div data-testid="contact-dialog" /> : null),
+  ContactDialog: ({ open, title, source, sender, onClose }) => (open ? (
+    <div data-testid="contact-dialog" data-source={source} data-sender={`${sender.name}|${sender.email}|${sender.role}`}>
+      <h2>{title}</h2><button type="button" onClick={onClose}>Close</button>
+    </div>
+  ) : null),
 }))
 
 let mockNative
@@ -26,9 +33,9 @@ import HelpPanel, { FAQS, filterFaqs } from './HelpPanel'
 
 const section = { id: 'help', label: 'Help & Support' }
 
-function mount() {
+function mount(path = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/" element={<HelpPanel section={section} />} />
         <Route path="/my-subscription" element={<div>PLAN ROUTE</div>} />
@@ -63,7 +70,7 @@ describe('HelpPanel', () => {
     mount()
     fireEvent.change(screen.getByLabelText('Search help'), { target: { value: 'zzzz' } })
     expect(screen.queryAllByRole('group')).toHaveLength(0)
-    expect(screen.getByText(/message support below/)).toBeInTheDocument()
+    expect(screen.getByText(/message support above/)).toBeInTheDocument()
   })
 
   it('never claims features the app does not have', () => {
@@ -105,9 +112,29 @@ describe('HelpPanel', () => {
     expect(text).toContain('Settings → Grade & subjects')
   })
 
-  it('opens the contact dialog from Message support', () => {
+  it('puts Childline first, then our team, then the questions', () => {
     mount()
-    fireEvent.click(screen.getByRole('button', { name: /Message support/ }))
-    expect(screen.getByTestId('contact-dialog')).toBeInTheDocument()
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    expect(titles.slice(0, 3)).toEqual(['Get help now', 'Ask our team', 'Popular questions'])
+  })
+
+  it.each([
+    [/Message support/, 'Ask us something', 'settings-contact'],
+    [/Report a problem/, 'What went wrong?', 'settings-report'],
+    [/Suggest a feature/, 'What is your idea?', 'settings-feature'],
+  ])('%s opens the form with its own title, knowing who is asking', (row, title, source) => {
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: row }))
+    const dialog = screen.getByTestId('contact-dialog')
+    expect(dialog).toHaveTextContent(title)
+    expect(dialog.dataset.source).toBe(source)
+    expect(dialog.dataset.sender).toBe('Chanda Mwale|chanda@example.com|learner')
+  })
+
+  it('opens the report form at once when Settings sent the learner here for it', () => {
+    mount('/?report=1')
+    expect(screen.getByTestId('contact-dialog')).toHaveTextContent('What went wrong?')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByTestId('contact-dialog')).toBeNull()
   })
 })

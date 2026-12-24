@@ -11,7 +11,7 @@
  * archived years.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useExamTimetables from '../../../hooks/useExamTimetables'
@@ -64,9 +64,11 @@ describe('ExamTimetablePage', () => {
     vi.useRealTimers()
   })
 
-  it('shows loading skeletons while the timetable loads', () => {
+  it('says it is loading, over the grey shapes, while the timetable loads', () => {
     setData({ active: null, loading: true })
     const { container } = renderPage()
+    act(() => { vi.advanceTimersByTime(300) }) // held back a moment, so a quick load never flashes
+    expect(screen.getByText('Loading the timetable…')).toBeInTheDocument()
     expect(container.querySelector('.lhx-skel')).toBeTruthy()
     expect(screen.queryByText(/next exam/i)).not.toBeInTheDocument()
   })

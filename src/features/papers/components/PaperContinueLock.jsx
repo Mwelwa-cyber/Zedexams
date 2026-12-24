@@ -102,7 +102,7 @@ export default function PaperContinueLock({
             {remaining} more question{remaining === 1 ? '' : 's'} in this paper
           </span>
           {lockedTopics.length > 0 && (
-            <span className="block truncate text-[11px] theme-text-muted">
+            <span className="block truncate text-[12px] theme-text-muted">
               {lockedTopics.join(' · ')}
             </span>
           )}
@@ -127,7 +127,7 @@ export default function PaperContinueLock({
                   : 'theme-border theme-card'
               }`}
             >
-              <span className="block text-[10px] font-black uppercase tracking-wider theme-text-muted">
+              <span className="block text-[12px] font-black theme-text-muted">
                 {plan.label}
               </span>
               {!native && (
@@ -135,7 +135,7 @@ export default function PaperContinueLock({
                   {formatKwacha(plan.price)}
                 </span>
               )}
-              <span className="block text-[10px] theme-text-muted">
+              <span className="block text-[12px] theme-text-muted">
                 {native ? plan.blurb || plan.period : plan.period}
               </span>
             </button>
@@ -145,7 +145,7 @@ export default function PaperContinueLock({
         <button
           type="button"
           onClick={() => handleUnlock(null)}
-          className="mt-3 w-full rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2.5 text-sm font-black text-white"
+          className="lhx-btn lhx-btn-primary lhx-btn-block mt-3"
         >
           See plans
         </button>
@@ -155,7 +155,7 @@ export default function PaperContinueLock({
         <button
           type="button"
           onClick={onDismiss}
-          className="w-full bg-transparent px-4 py-1.5 text-[12px] font-bold theme-text-muted shadow-none"
+          className="lhx-btn lhx-btn-quiet lhx-btn-block"
         >
           Not now
         </button>

@@ -34,6 +34,7 @@ vi.mock('../../../utils/runtime.js', () => ({
 }))
 
 import SlotReminders from './SlotReminders'
+import { interruptionBudget } from '../../../services/entitlements/interruptionBudget'
 import { resetPhoneRingForTests } from '../lib/phoneRing'
 
 // Thursday 17 December 2026, 10:00 in Lusaka: no slot is due.
@@ -174,5 +175,28 @@ describe('SlotReminders › the card', () => {
   it('opens the topic when it has a note', async () => {
     await atFour('Unit 2: Decimals')
     await waitFor(() => expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/study-topic?subject=mathematics&topic=decimals'))
+  })
+})
+
+describe('SlotReminders › during a quiz', () => {
+  it('waits, silent, while a question is up and shows once the quiz is over', async () => {
+    runtime.native = false
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true }))
+    // Thursday 16:00 in Lusaka: the slot starts now.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date('2026-12-17T16:00:10+02:00'))
+    const quizOver = interruptionBudget.pushContext('quiz_active')
+    try {
+      mount()
+      await act(async () => { await vi.advanceTimersByTimeAsync(41000) })
+      expect(screen.queryByText(/Time to study/)).toBeNull()
+      quizOver()
+      await act(async () => { await vi.advanceTimersByTimeAsync(21000) })
+      expect(screen.getByText(/^Time to study Mathematics, 16:00 to 16:45$/)).toBeInTheDocument()
+    } finally {
+      quizOver()
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-17T10:00:00+02:00'))
+    }
   })
 })

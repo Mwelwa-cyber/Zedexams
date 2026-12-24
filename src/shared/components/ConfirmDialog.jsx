@@ -3,6 +3,13 @@ import { AlertTriangle } from './icons'
 import Button from './Button'
 import Icon from './Icon'
 import useFocusTrap from '../../hooks/useFocusTrap'
+import './learnerAsk.css'
+
+// The learner button family's height, corner and word size, and its main colour
+// (learnerTheme.css). The fallback is for a page that does not load that sheet.
+const BIG = '!min-h-[48px] !text-base !rounded-2xl'
+const STAY = { background: 'var(--lhx-action, var(--accent))', color: 'var(--lhx-action-ink, var(--accent-text, #fff))' }
+const LEAVE = { color: 'var(--lhx-second-ink, var(--text))' }
 
 /**
  * ConfirmDialog — modal used in place of window.confirm() for destructive
@@ -23,6 +30,10 @@ import useFocusTrap from '../../hooks/useFocusTrap'
  *                  the caller owns is unmet (e.g. a "type DELETE to
  *                  confirm" box on a large destructive batch). Distinct
  *                  from `loading`, which means a request is in flight.
+ *   emphasis     — "confirm" (default) or "cancel". Use "cancel" for "Leave?"
+ *                  questions a learner sees: STAYING is the bright button and
+ *                  sits first, leaving is the outlined one. Children press the
+ *                  bright one, so it must never be the one that throws them out.
  *   onConfirm    — async or sync handler; parent closes the dialog on success
  *   onCancel     — handler for cancel/backdrop/Escape
  *
@@ -43,6 +54,7 @@ export default function ConfirmDialog({
   icon,
   loading = false,
   confirmDisabled = false,
+  emphasis = 'confirm',
   onConfirm,
   onCancel,
 }) {
@@ -61,11 +73,12 @@ export default function ConfirmDialog({
   if (!open) return null
 
   const ConfirmIcon = icon ?? (variant === 'danger' ? AlertTriangle : null)
+  const stay = emphasis === 'cancel'
   const iconBg = variant === 'danger' ? 'bg-danger-subtle text-danger' : 'theme-accent-bg theme-accent-text'
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className={`fixed inset-0 z-[100] flex items-center justify-center p-4${stay ? ' learner-ask' : ''}`}
       onMouseDown={(e) => {
         // Only cancel on clicks that started on the backdrop, not on the panel.
         if (e.target === e.currentTarget && !loading) onCancel?.()
@@ -101,22 +114,26 @@ export default function ConfirmDialog({
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <div className={`mt-6 flex ${stay ? 'gap-3' : 'gap-2'} ${stay ? 'flex-col sm:flex-row-reverse' : 'flex-col-reverse sm:flex-row sm:justify-end'}`}>
           <Button
             ref={cancelRef}
-            variant="secondary"
+            variant={stay ? 'primary' : 'secondary'}
             size="md"
             onClick={onCancel}
             disabled={loading}
+            className={stay ? `${BIG} learner-ask-stay` : ''}
+            style={stay ? STAY : undefined}
           >
             {cancelLabel}
           </Button>
           <Button
-            variant={variant === 'danger' ? 'danger' : 'primary'}
+            variant={stay ? 'ghost' : variant === 'danger' ? 'danger' : 'primary'}
             size="md"
             onClick={onConfirm}
             loading={loading}
             disabled={confirmDisabled}
+            className={stay ? `${BIG} learner-ask-leave` : ''}
+            style={stay ? LEAVE : undefined}
           >
             {confirmLabel}
           </Button>

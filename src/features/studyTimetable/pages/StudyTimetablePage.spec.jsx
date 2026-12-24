@@ -6,11 +6,12 @@
  * opens on today, a new slot starts on a free time, a clash is named before
  * saving, a repeating slot asks which days to delete and can be undone, the
  * save strip is true with no internet, a failed save puts the timetable back
- * and can be tried again, "Study" opens the topic when it has a note, and the Reminders switches say only what they
+ * and can be tried again, a week being made or offered never replaces a newer
+ * change, "Study" opens the topic when it has a note, and the Reminders switches say only what they
  * can do and ask for notification permission only when turned on.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -25,6 +26,9 @@ vi.mock('../lib/studyTimetableService', () => ({
   loadStudyTimetable: () => Promise.resolve(stored),
   saveStudyTimetable: (...a) => save(...a),
 }))
+
+const results = vi.fn()
+vi.mock('../../../hooks/useLearnerFirestore', () => ({ useLearnerFirestore: () => ({ getUserResults: results }) }))
 
 const topics = vi.fn()
 vi.mock('../../../utils/topicQuizCatalog.js', () => ({
@@ -48,6 +52,8 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   save.mockReset()
   save.mockResolvedValue(undefined)
+  results.mockReset()
+  results.mockResolvedValue([])
   topics.mockReset()
   topics.mockResolvedValue([])
   stored = {
@@ -258,6 +264,119 @@ describe('StudyTimetablePage', () => {
     expect(Element.prototype.scrollIntoView.mock.contexts[0]).toBe(today)
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
     expect(today.contains(document.activeElement)).toBe(false)
+  })
+
+  it('with nothing planned, opens at the top on the button that fills the week', async () => {
+    stored = { slots: [], busy: [] }
+    mount()
+    expect(await screen.findByRole('button', { name: 'Make a week for me' })).toBeInTheDocument()
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Add my first study time' }))
+    const today = screen.getByRole('region', { name: 'Today, Thursday 17 Dec' })
+    expect(within(today).getByRole('heading', { name: 'Add study slot' })).toBeInTheDocument()
+  })
+
+  it('makes a week from one question, saves it only on "Use this week", in one write, with Undo', async () => {
+    stored = { slots: [], busy: [{ id: 'b1', kind: 'sport', start: 900, end: 1140, days: [1] }] }
+    results.mockResolvedValue([{ subject: 'science', percentage: 30 }, { subject: 'english', percentage: 95 }])
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a week for me' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'When do you like to study?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'After school' }))
+    expect(await screen.findByRole('heading', { name: 'Here is your week' })).toBeInTheDocument()
+    // The preview is the week itself; the weakest subject is on Monday.
+    const monday = screen.getByRole('region', { name: 'Monday 14 Dec' })
+    expect(within(monday).getByText('16:00')).toBeInTheDocument()
+    expect(within(monday).getByText(/Science/)).toBeInTheDocument()
+    expect(within(monday).queryByRole('button')).toBeNull()
+    expect(screen.getByText(/You are busy then on Tuesday/)).toBeInTheDocument()
+    expect(save).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use this week' }))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save.mock.calls[0][1].slots).toHaveLength(4)
+    expect(save.mock.calls[0][1].busy).toHaveLength(1)
+    expect(await screen.findByText('Your week is ready')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(save.mock.calls[1][1].slots).toEqual([])
+    expect(screen.getByRole('button', { name: 'Make a week for me' })).toBeInTheDocument()
+  })
+
+  it('"Not now" leaves the timetable as it was, and a time with no room says so', async () => {
+    stored = { slots: [], busy: [{ id: 'b1', kind: 'other', start: 300, end: 480, days: [0, 1, 2, 3, 4] }] }
+    results.mockRejectedValue(new Error('offline')) // only the order needs it
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a week for me' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Before school' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are busy then on every school day.')
+    fireEvent.click(screen.getByRole('button', { name: 'In the evening' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.queryByText('18:30')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Make a week for me' })).toBeInTheDocument()
+  })
+
+  describe('a change made while a week is being made or offered', () => {
+    // The scores are late, so the week is still being made.
+    const askWithLateScores = async () => {
+      let arrive
+      results.mockReturnValue(new Promise((resolve) => { arrive = () => act(async () => { resolve([]) }) }))
+      mount()
+      fireEvent.click(await screen.findByRole('button', { name: 'Make a week for me' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Before school' }))
+      await waitFor(() => expect(results).toHaveBeenCalled())
+      return arrive
+    }
+    const offered = () => screen.queryByRole('heading', { name: 'Here is your week' })
+
+    it('a study slot saved in the wait is kept, and no week is offered over it', async () => {
+      stored = { slots: [], busy: [] }
+      const scoresArrive = await askWithLateScores()
+      const saturday = screen.getByRole('region', { name: 'Saturday 19 Dec' })
+      fireEvent.click(within(saturday).getByRole('button', { name: '+ Add slot' }))
+      fireEvent.click(screen.getByRole('radio', { name: 'English' }))
+      await scoresArrive()
+      // The form being filled in is not taken away either.
+      expect(offered()).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Save slot' }))
+      expect(save).toHaveBeenCalledTimes(1)
+      expect(within(saturday).getByText('16:00')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Use this week' })).toBeNull()
+    })
+
+    it('a busy time being added stops the wait; asking again plans round it', async () => {
+      stored = { slots: [], busy: [] }
+      const scoresArrive = await askWithLateScores()
+      fireEvent.click(screen.getByRole('button', { name: '+ Add busy time' }))
+      await scoresArrive()
+      expect(offered()).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Add busy time' }))
+      results.mockResolvedValue([])
+      fireEvent.click(screen.getByRole('button', { name: 'In the evening' }))
+      await waitFor(() => expect(offered()).toBeInTheDocument())
+      fireEvent.click(screen.getByRole('button', { name: 'Use this week' }))
+      expect(save.mock.calls[1][1].busy).toHaveLength(1)
+      expect(save.mock.calls[1][1].slots.length).toBeGreaterThan(0)
+    })
+
+    it('Undo while a week is offered brings the slot back and takes the offer away', async () => {
+      stored = { slots: [{ ...stored.slots[0], days: [3] }], busy: [] }
+      mount()
+      await deleteToday()
+      fireEvent.click(screen.getByRole('button', { name: 'Make a week for me' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Before school' }))
+      await waitFor(() => expect(offered()).toBeInTheDocument())
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(offered()).toBeNull()
+      expect(inDay('Today, Thursday 17 Dec')).toBeInTheDocument()
+    })
+  })
+
+  it('says when a day already gone comes round again', async () => {
+    mount()
+    const monday = await screen.findByRole('region', { name: 'Monday 14 Dec' })
+    expect(within(monday).getByText('Next: Mon 21 Dec')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Friday 18 Dec' })).queryByText(/^Next:/)).toBeNull()
   })
 
   it('says reminders work only while ZedExams is open, and keeps the choice on this device', async () => {

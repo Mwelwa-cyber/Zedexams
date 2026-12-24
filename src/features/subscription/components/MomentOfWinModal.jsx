@@ -24,6 +24,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useFocusTrap from '../../../hooks/useFocusTrap'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import Icon from '../../../shared/components/Icon'
 import { X } from '../../../shared/components/icons'
 import {
@@ -103,6 +104,7 @@ export default function MomentOfWinModal({
   }
 
   useFocusTrap(panelRef, { active: allowed, onEscape: handleClose })
+  useBackClosesPopup(allowed)
 
   if (!allowed) return null
 
@@ -121,7 +123,7 @@ export default function MomentOfWinModal({
           onClick={handleClose}
           aria-label="Close"
           style={{ position: 'absolute' }}
-          className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
+          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
         >
           <Icon as={X} size="sm" />
         </button>
@@ -135,7 +137,9 @@ export default function MomentOfWinModal({
         <button
           type="button"
           onClick={() => { requestUnlock(gate, { screen: SURFACE }); onClose?.() }}
-          className="mt-5 min-h-[48px] w-full rounded-xl bg-[#C65A24] px-4 py-3 text-sm font-black text-white"
+          className={planState?.role === 'teacher'
+            ? 'mt-5 min-h-[48px] w-full rounded-xl bg-[#C65A24] px-4 py-3 text-sm font-black text-white'
+            : 'lhx-btn lhx-btn-primary lhx-btn-block mt-5'}
         >
           {cta}
         </button>

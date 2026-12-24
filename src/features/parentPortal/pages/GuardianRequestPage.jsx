@@ -106,7 +106,7 @@ export default function GuardianRequestPage() {
           <div className="lhx-card" style={{ padding: 18 }}>
             <p className="lhx-set-title">Something went wrong</p>
             <p className="lhx-set-desc" style={{ margin: '6px 0 14px' }} role="alert">{error}</p>
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={load}>Try again</button>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={load}>Try again</button>
           </div>
         ) : outcome ? (
           <div className="lhx-card" style={{ padding: 18 }}>
@@ -122,7 +122,7 @@ export default function GuardianRequestPage() {
               {outcome === 'park' && `This is not an answer yet. If we do not hear from you within ${waitDays ?? 7} days of the request, our support team will follow up with ${child} directly.`}
               {outcome === 'restore' && `${child}'s deletion is cancelled and everything stays as it was.`}
             </p>
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={() => navigate('/for-guardians')}>Done</button>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => navigate('/for-guardians')}>Done</button>
           </div>
         ) : view === 'not_found' ? (
           <div className="lhx-card" style={{ padding: 18 }}>
@@ -178,7 +178,7 @@ export default function GuardianRequestPage() {
                 <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" disabled={busy} onClick={() => answer('approve')}>
                   Yes, delete their account
                 </button>
-                <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => setConfirming(false)}>
+                <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => setConfirming(false)}>
                   Go back
                 </button>
               </div>
@@ -187,10 +187,10 @@ export default function GuardianRequestPage() {
                 <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" disabled={busy} onClick={() => answer('decline')}>
                   Keep their account
                 </button>
-                <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => setConfirming(true)}>
+                <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => setConfirming(true)}>
                   Approve deletion
                 </button>
-                <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => answer('park')}>
+                <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => answer('park')}>
                   Decide later — I want to talk to them first
                 </button>
                 <p className="pax-note">

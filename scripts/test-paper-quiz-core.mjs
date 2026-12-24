@@ -46,7 +46,7 @@ import {
 } from '../src/features/papers/quiz/lib/examAccess.js'
 import {
   emptySession, hasResumableWork, mergeSessions, normalizeSession,
-  progressDocId, resumeIndex, selectQuestions, toProgressDoc,
+  progressDocId, resumeIndex, savedPlace, selectQuestions, toProgressDoc,
 } from '../src/features/papers/quiz/lib/practiceSession.js'
 import {
   QUIZ_EVENT, QUIZ_EVENTS, QUIZ_EVENT_PROPS, buildEventProps,
@@ -575,6 +575,25 @@ test('resume opens on the first UNANSWERED question', () => {
   // footer offers "See how you did" instead of a blank screen.
   assert.equal(resumeIndex({ questions: qs, answered: { a: 1, b: 1, c: 1 } }), 2)
   assert.equal(resumeIndex({ questions: [], answered: {} }), 0)
+})
+
+test('savedPlace: the button names the question Start will really open', () => {
+  const qs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  assert.equal(savedPlace({ questions: qs }), null)
+  assert.equal(savedPlace({}), null)
+  assert.deepEqual(savedPlace({ questions: qs, device: { answers: { a: 1 } } }), { question: 2, answered: 1 })
+  assert.deepEqual(savedPlace({ questions: qs, cursor: { finished: false, answered: { a: 0, b: 1 } } }), { question: 3, answered: 2 })
+  // Both copies count: one phone may hold what the other never sent.
+  assert.deepEqual(savedPlace({ questions: qs, device: { answers: { b: 0 } }, cursor: { finished: false, answered: { a: 0 } } }), { question: 3, answered: 2 })
+  // Finished, or with every question answered, there is nothing to carry on.
+  assert.equal(savedPlace({ questions: qs, cursor: { finished: true, answered: { a: 0 } } }), null)
+  assert.equal(savedPlace({ questions: qs, device: { answers: { a: 1, b: 1, c: 1 } } }), null)
+  // The account says the run is over, so this phone's copy of it is too...
+  assert.equal(savedPlace({ questions: qs, device: { attemptId: 'x', answers: { a: 1 } }, cursor: { finished: true, answered: {} } }), null)
+  // ...but a run only this phone knows about (no server run) is still theirs.
+  assert.deepEqual(savedPlace({ questions: qs, device: { answers: { a: 1 } }, cursor: { finished: true, answered: {} } }), { question: 2, answered: 1 })
+  // An answer to a question outside this run (a locked one) is not counted.
+  assert.equal(savedPlace({ questions: qs, device: { answers: { z: 1 } } }), null)
 })
 
 test('a corrupt stored answer is dropped, not rendered as a selection', () => {

@@ -343,7 +343,7 @@ describe('StoryTrailGame', () => {
     expect(screen.getByText('Saved for your Second look stop')).toBeInTheDocument()
     expect(screen.getByText(plainText(FIRST.questions[0].question))).toBeInTheDocument()
     expect(screen.getByText('All 5 right first time gets 3 stars.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Next stage ▸' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next stage' }))
     // Stage 2's read screen, as a first play.
     expect(screen.getByText(new RegExp(`${STAGES[1].source} ·`))).toBeInTheDocument()
     expect(screen.queryByText(/Practice round: this one is for stars/)).toBeNull()

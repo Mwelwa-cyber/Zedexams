@@ -7,13 +7,14 @@
  * idea as /teacher/dashboard-preview: fixture data only, nothing
  * written, gated like every learner route.
  */
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import ReaderEngine from '../reader/ReaderEngine'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import { CONJUNCTIONS_NOTE, CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
 
 export default function ReaderPreview() {
-  const navigate = useNavigate()
+  const back = useBackTo('/notes')
   const [searchParams] = useSearchParams()
   return (
     <>
@@ -22,7 +23,8 @@ export default function ReaderPreview() {
         note={CONJUNCTIONS_NOTE}
         blocks={CONJUNCTIONS_BLOCKS}
         initialMode={searchParams.get('mode') === 'revise' ? 'revise' : 'learn'}
-        onBack={() => navigate('/notes')}
+        onBack={back.go}
+        backLabel={back.label}
       />
     </>
   )

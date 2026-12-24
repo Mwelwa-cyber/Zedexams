@@ -12,23 +12,20 @@
 import '../../../shared/styles/learnerTheme.css'
 import '../../../shared/styles/zStudyBackgrounds.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { BACKGROUNDS, backgroundName } from '../../../shared/utils/learnerBackground.js'
 
 export default function BackgroundPage() {
-  const goUp = useGoUp('/settings')
+  const back = useBackTo('/settings')
   const [background, setBackground] = useLearnerBackground()
 
   return (
     <>
       <SeoHelmet title="Background" path="/settings/background" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Settings" onClick={goUp} />
-        <h1 className="lhx-back-title zs-bg-safe">Background</h1>
-      </div>
+      <LearnerPageTop back={back} title="Background" />
 
       <div className="lhx-av-card zs-bgp">
         <p className="lhx-del-intro" style={{ marginTop: 0 }}>

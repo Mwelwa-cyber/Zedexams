@@ -438,6 +438,11 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         weakTopics: weakTopicRows,
         hasHistory: scoredWork.length > 0 || noteProgress.length > 0 || otherMarks.length > 0,
         skipNoteIds: freeDoneNoteIds,
+        // The plan's read and practise rows (buildTodayPlan takes the same two).
+        inPlan: {
+          noteId: learningResume?.id ?? startHere?.id ?? null,
+          topics: weakTopicRows.slice(0, 1).map((w) => ({ topic: w.topic, subject: w.subject })),
+        },
       })
 
       // ── Guardian Zone extras (opt-in; no extra reads) ──────────

@@ -77,7 +77,11 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ZoomableImage', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ExtraQuestionImages', () => ({ default: () => null }))
-vi.mock('../../../components/subscription/UpgradeModal', () => ({ default: () => <div>Upgrade</div> }))
+// The start card's subject picture comes through Home's front door, which
+// reaches Firebase. Only the picture helpers are needed here.
+vi.mock('../../learnerHome', () => ({ subjectIdOf: () => null, subjectPictureUrl: () => null }))
+const mockRequestUnlock = vi.fn()
+vi.mock('../../../services/entitlements', () => ({ useUnlockFlow: () => ({ requestUnlock: mockRequestUnlock }) }))
 
 const mockNavigate = vi.fn()
 let searchParamsValue = ''
@@ -93,6 +97,14 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 import QuizRunnerV2 from './QuizRunnerV2'
 import { peekResultHandoff } from '../lib/resultHandoff.js'
+import { tapClock } from '../../../shared/hooks/useTapGuard'
+
+// Every look at the clock is a second later, so taps here are never a double
+// tap. `freeze()` stops it, to make one.
+let clock = 0
+let step = 1000
+const freeze = () => { step = 0 }
+const wait = () => { clock += 1000 }
 
 function mcq(overrides = {}) {
   return {
@@ -147,6 +159,8 @@ function renderRunner() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  step = 1000
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += step; return clock })
   mockCurrentUser = { uid: 'learner-1' }
   mockSubscription = { canUseExamMode: true, canAccessFullContent: true }
   searchParamsValue = ''
@@ -155,12 +169,14 @@ beforeEach(() => {
 })
 
 describe('QuizRunnerV2 — load states', () => {
-  it('shows the loading state before the quiz resolves', () => {
+  it('shows the loading state before the quiz resolves', async () => {
     // never-resolving promises keep the component in its loading branch
     mockGetQuizById.mockReturnValue(new Promise(() => {}))
     mockGetQuestions.mockReturnValue(new Promise(() => {}))
     renderRunner()
-    expect(screen.getByText('Loading quiz...')).toBeInTheDocument()
+    // The way back is there from the first moment, before anything has loaded.
+    expect(screen.getByRole('button', { name: 'Back to All quizzes' })).toBeInTheDocument()
+    expect(await screen.findByText('Loading quiz…')).toBeInTheDocument()
   })
 
   it('renders the friendly "Quiz Not Available" error when the quiz is missing', async () => {
@@ -174,11 +190,11 @@ describe('QuizRunnerV2 — load states', () => {
     mockGetQuizById.mockResolvedValue(quizDoc())
     mockGetQuestions.mockResolvedValue([])
     renderRunner()
-    // pre-quiz card renders first; start it, then the runner hits the
-    // no-active-section guard rather than blanking the screen.
-    const startBtn = await screen.findByRole('button', { name: /Start Practice/i })
-    fireEvent.click(startBtn)
-    expect(await screen.findByText('No questions available for this quiz.')).toBeInTheDocument()
+    // Said at once, instead of a Start button that leads to nothing.
+    expect(await screen.findByText('This quiz has no questions yet')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Take a quiz' })).toHaveAttribute('href', '/take-quiz')
+    expect(screen.getByRole('button', { name: 'Back to All quizzes' })).toBeInTheDocument()
   })
 })
 
@@ -197,7 +213,7 @@ describe('QuizRunnerV2 — access control', () => {
     // The pre-quiz card must never render against the null quiz left behind by
     // the redirect path — we hold the loading visual instead of crashing.
     expect(screen.queryByRole('button', { name: /Start Practice/i })).not.toBeInTheDocument()
-    expect(screen.getByText('Loading quiz...')).toBeInTheDocument()
+    expect(await screen.findByText('Loading quiz…')).toBeInTheDocument()
   })
 
   it('lets a locked learner into a demo quiz', async () => {
@@ -218,8 +234,29 @@ describe('QuizRunnerV2 — pre-quiz start card', () => {
     renderRunner()
     expect(await screen.findByText('Addition Basics')).toBeInTheDocument()
     expect(screen.getByText(/Mathematics · Grade 4 · Term 1/)).toBeInTheDocument()
-    // exam mode advertises "Premium only" when the learner can't use it
-    expect(screen.getByText('Premium only')).toBeInTheDocument()
+    // A locked Exam says so in words, and a tap on it opens the unlock sheet
+    // (it used to do nothing at all). Practice stays the one that is picked.
+    const exam = screen.getByRole('button', { name: /Exam.*Premium/ })
+    fireEvent.click(exam)
+    expect(mockRequestUnlock).toHaveBeenCalledWith('FULL_ACCESS', { screen: 'quiz-exam' })
+    expect(screen.getByRole('button', { name: 'Start practice' })).toBeInTheDocument()
+  })
+
+  it('goes back from the start card, and says which way to do the quiz is picked', async () => {
+    mockGetQuizById.mockResolvedValue({ ...quizDoc(), totalMarks: 2, duration: 20 })
+    mockGetQuestions.mockResolvedValue([mcq(), mcq({ id: 'q2', order: 1 })])
+    renderRunner()
+    expect(await screen.findByText('2 questions, 2 marks')).toBeInTheDocument()
+    const practice = screen.getByRole('button', { name: /^Practice/ })
+    const exam = screen.getByRole('button', { name: /^Exam/ })
+    expect(practice).toHaveAttribute('aria-pressed', 'true')
+    expect(exam).toHaveTextContent('20 minutes on the clock')
+    fireEvent.click(exam)
+    expect(exam).toHaveAttribute('aria-pressed', 'true')
+    expect(practice).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Start exam' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to All quizzes' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/quizzes/all', { replace: true })
   })
 
   it('starts a practice quiz and shows the first question', async () => {
@@ -233,7 +270,7 @@ describe('QuizRunnerV2 — pre-quiz start card', () => {
 
   // The quiz question look (2026-12-20): the top bar says where the learner
   // is, Zed says how far they have got, and there is a visible way out.
-  it('shows the question count, Zed\'s line and a Leave quiz button', async () => {
+  it('shows the question count, Zed\'s line and a way out', async () => {
     mockGetQuizById.mockResolvedValue(quizDoc())
     mockGetQuestions.mockResolvedValue([mcq()])
     renderRunner()
@@ -243,7 +280,7 @@ describe('QuizRunnerV2 — pre-quiz start card', () => {
     expect(screen.getByText('Question 1 of 1')).toBeInTheDocument()
     expect(screen.getByText('Take your time. Read every choice before you pick.')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Leave quiz' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this quiz' }))
     expect(await screen.findByText('Leave this quiz?')).toBeInTheDocument()
   })
 })
@@ -420,14 +457,13 @@ describe('QuizRunnerV2 — answering', () => {
 
     await screen.findByRole('button', { name: /Start Practice/i })
     expect(screen.getByText('Mathematics · Grade 4')).toBeInTheDocument()
-    expect(screen.queryByText('Minutes')).toBeNull()
-    expect(screen.getByText('Questions')).toBeInTheDocument()
+    expect(screen.getByText('1 question')).toBeInTheDocument()
     expect(screen.queryByText('—')).toBeNull()
   })
 
-  it('advances through a two-question quiz with Next and reaches the submit modal', async () => {
+  it('advances through a two-question quiz with Next and reaches the review', async () => {
     // Two single-MCQ sections so a Next control exists (a one-question quiz
-    // jumps straight to Submit).
+    // goes straight to Finish quiz).
     mockGetQuizById.mockResolvedValue(quizDoc())
     mockGetQuestions.mockResolvedValue([
       mcq({ id: 'q1', order: 0, text: 'What is 2 + 2?' }),
@@ -440,12 +476,12 @@ describe('QuizRunnerV2 — answering', () => {
 
     // Answer Q1, then advance.
     fireEvent.click(optionButtons(container)[1])
-    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 
-    // Q2 is now on screen; being the last section, the nav shows Submit 🏁.
+    // Q2 is now on screen; being the last section, the main button is Finish quiz.
     expect(await screen.findByText('What is 3 + 3?')).toBeInTheDocument()
     fireEvent.click(optionButtons(container)[1])
-    const submitBtn = screen.getByRole('button', { name: /Submit 🏁/ })
+    const submitBtn = screen.getByRole('button', { name: 'Finish quiz' })
     fireEvent.click(submitBtn)
 
     // The pre-submit review screen appears rather than submitting straight away.
@@ -465,7 +501,7 @@ describe('QuizRunnerV2 — answering', () => {
 
     // Skip Q1 (unanswered) — Next advances with no blocking error. Practice has
     // no timer, so a hard block here would be a permanent dead-end.
-    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByText('What is 3 + 3?')).toBeInTheDocument()
     expect(screen.queryByText(/answer this question before/i)).not.toBeInTheDocument()
 
@@ -473,7 +509,7 @@ describe('QuizRunnerV2 — answering', () => {
     fireEvent.click(optionButtons(container)[1])
 
     // Submit is reachable even though Q1 was never answered.
-    fireEvent.click(screen.getByRole('button', { name: /Submit 🏁/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Finish quiz' }))
     expect(await screen.findByText('Review your answers')).toBeInTheDocument()
     // The review screen honestly reports the skipped question as unanswered.
     expect(screen.getByText(/1 unanswered question will be marked incorrect/)).toBeInTheDocument()
@@ -488,14 +524,46 @@ describe('QuizRunnerV2 — answering', () => {
     renderRunner()
     fireEvent.click(await screen.findByRole('button', { name: /Start Practice/i }))
     await screen.findByText('What is 2 + 2?')
-    // On section 1 of 2 both controls are present.
-    expect(screen.getByRole('button', { name: /Next →/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Submit 🏁/ })).toBeInTheDocument()
+    // On question 1 of 2 there is one main button, no way back to a question
+    // that is not there, and the list of all questions, which holds Finish.
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Finish quiz' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^See all questions/ }))
+    expect(await screen.findByRole('button', { name: /Finish quiz ✓/ })).toBeInTheDocument()
+  })
+
+  it('a double tap never answers, skips or finishes', async () => {
+    mockGetQuizById.mockResolvedValue(quizDoc())
+    mockGetQuestions.mockResolvedValue([
+      mcq({ id: 'q1', order: 0 }),
+      mcq({ id: 'q2', order: 1, text: 'Second', options: ['5', '6', '7', '8'] }),
+      mcq({ id: 'q3', order: 2, text: 'Third', options: ['9', '10', '11', '12'] }),
+    ])
+    const { container } = renderRunner()
+    const start = await screen.findByRole('button', { name: /Start Practice/i })
+    freeze()
+    // Start, then a tap on the answer that is now under the finger.
+    fireEvent.click(start)
+    fireEvent.click(optionButtons(container)[1])
+    expect(optionButtons(container)[1]).toHaveAttribute('data-selected', 'false')
+    wait()
+    // Next, twice: question 2, not question 3.
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('Question 2 of 3')).toBeInTheDocument()
+    wait()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    wait()
+    // Finish quiz, twice: the list opens, and nothing is sent.
+    fireEvent.click(screen.getByRole('button', { name: 'Finish quiz' }))
+    fireEvent.click(screen.getByRole('button', { name: /Finish quiz ✓/ }))
+    expect(mockSaveResult).not.toHaveBeenCalled()
   })
 
   it('submits the quiz — saveResult is called with a sensible payload and the app navigates to results', async () => {
     mockGetQuizById.mockResolvedValue(quizDoc())
-    mockGetQuestions.mockResolvedValue([mcq()]) // single question → Submit 🏁 directly
+    mockGetQuestions.mockResolvedValue([mcq()]) // single question → Finish quiz directly
     mockSaveResult.mockResolvedValue('result-99')
     const { container } = renderRunner()
 
@@ -504,8 +572,8 @@ describe('QuizRunnerV2 — answering', () => {
 
     // Answer the only question correctly, then open the review screen and finish.
     fireEvent.click(optionButtons(container)[1])
-    fireEvent.click(screen.getByRole('button', { name: /Submit 🏁/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Finish quiz/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Finish quiz' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Finish quiz ✓/ }))
 
     // saveResult receives the graded payload (server-authoritative scoring
     // re-grades from the question key, so a correct MCQ → 100%).
@@ -605,17 +673,17 @@ describe('QuizRunnerV2 — exam short-answers are never lost to a dropped connec
     mockSaveResult.mockResolvedValue('result-sa')
     renderRunner()
     // Pick Exam mode, then start.
-    fireEvent.click(await screen.findByRole('button', { name: /Timed/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Exam/ }))
     fireEvent.click(screen.getByRole('button', { name: /Start Exam/i }))
     return screen.findByPlaceholderText('Type your answer here...')
   }
 
   async function submitExam() {
-    // Submit opens the pre-submit review screen (QuizReviewScreen); its
+    // Finish quiz opens the pre-submit review screen (QuizReviewScreen); its
     // confirm button is "Finish quiz ✓" (the old inline confirm said
     // "Submit ✓" — this helper predates the review screen).
-    fireEvent.click(screen.getByRole('button', { name: /Submit 🏁/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Finish quiz/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Finish quiz' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Finish quiz ✓/ }))
     await waitFor(() => expect(mockSaveResult).toHaveBeenCalledTimes(1))
     return mockSaveResult.mock.calls[0][0]
   }

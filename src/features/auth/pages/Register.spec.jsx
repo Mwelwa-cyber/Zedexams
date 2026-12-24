@@ -605,6 +605,49 @@ describe('Register — a sign-up somebody else left part-way', () => {
   })
 })
 
+describe('Register — ways back', () => {
+  it('the first step goes back to the front page', () => {
+    mount()
+    expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+  })
+
+  it('the account step goes back to "who is joining", never to the age question', async () => {
+    await renderRegister()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(screen.getByText(/first, who is joining/i)).toBeInTheDocument())
+    expect(screen.queryByLabelText(/^year$/i)).toBeNull()
+  })
+
+  it('the age question and the grown-up step draw no Back of their own', async () => {
+    mount()
+    pickRole('learner')
+    await waitFor(() => expect(screen.getByLabelText(/^day$/i)).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+  })
+
+  it('opens each step at its top, so the question is never half out of sight', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    mount()
+    expect(scrollTo).not.toHaveBeenCalled()
+    pickRole('learner')
+    await waitFor(() => expect(screen.getByLabelText(/^day$/i)).toBeInTheDocument())
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scrollTo.mockRestore()
+  })
+
+  it('once the account exists, a tap on the logo cannot leave the waiting step', async () => {
+    sessionStorage.setItem('zedexams:signup', JSON.stringify({
+      role: 'learner', dob: '2015-06-03', isMinor: true, accountCreated: true,
+    }))
+    setAuth({ authReady: true, currentUser: { uid: 'u1' } })
+    mount()
+    await waitFor(() => expect(screen.getByText(/how can we reach your grown-up/i)).toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'ZedExams home' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+  })
+})
+
 describe('Register — somebody already signed in with a finished account', () => {
   it('sends a teacher home instead of starting sign-up again', async () => {
     setAuth({ authReady: true, currentUser: { uid: 't1' }, userProfile: { role: 'teacher' } })

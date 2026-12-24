@@ -208,7 +208,7 @@ function PlayScreen({ game, onExit, onEnd }) {
             <div className="lhx-wp-verdict">Not quite.</div>
             <p className="lhx-wp-meaning">The right sentence is: {item.answer}</p>
             {reason && <p className="lhx-wp-sentence">{reason}</p>}
-            <button type="button" className="lhx-wp-next" onClick={moveOn}>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-wp-next" onClick={moveOn}>
               {isLast() ? 'See my score' : 'Next sentence'}
             </button>
           </div>
@@ -267,7 +267,7 @@ export default function PunctuationProGame({ game }) {
             sub={`You punctuated ${outcome.solved} ${outcome.solved === 1 ? 'sentence' : 'sentences'} correctly!`}
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={goUp}
+            onExit={goUp}
             onPlayAgain={playAgain}
             nothingRight={outcome.solved === 0}
             missed={outcome.missed}

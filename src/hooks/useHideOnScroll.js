@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
+/** How near the bottom counts as the end of the page, and how far leaves it. */
+const END_REACH = 48
+const END_LEAVE = 140
+
 /**
  * LinkedIn-style auto-hide on scroll.
  *
@@ -19,12 +23,16 @@ import { useEffect, useRef, useState } from 'react'
  *                                       hero/first screen).
  * @param {number}  [opts.delta=6]       minimum px of travel before a direction
  *                                       change is honoured.
+ * @param {boolean} [opts.showAtEnd=false] show it at the bottom of the page too:
+ *                                       the learner has finished reading, and
+ *                                       the menu is where they go next.
  * @returns {boolean} whether the chrome should be hidden.
  */
-export default function useHideOnScroll({ threshold = 64, delta = 6 } = {}) {
+export default function useHideOnScroll({ threshold = 64, delta = 6, showAtEnd = false } = {}) {
   const [hidden, setHidden] = useState(false)
   const lastY = useRef(0)
   const ticking = useRef(false)
+  const atEnd = useRef(false)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -39,6 +47,18 @@ export default function useHideOnScroll({ threshold = 64, delta = 6 } = {}) {
         setHidden(false)
         lastY.current = y
         return
+      }
+
+      if (showAtEnd) {
+        const left = document.documentElement.scrollHeight - window.innerHeight - y
+        // Kept until the learner is well clear of the end, so a thumb resting
+        // near it does not make the menu blink.
+        atEnd.current = left <= (atEnd.current ? END_LEAVE : END_REACH)
+        if (atEnd.current) {
+          setHidden(false)
+          lastY.current = y
+          return
+        }
       }
 
       const diff = y - lastY.current
@@ -56,7 +76,7 @@ export default function useHideOnScroll({ threshold = 64, delta = 6 } = {}) {
 
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [threshold, delta])
+  }, [threshold, delta, showAtEnd])
 
   return hidden
 }

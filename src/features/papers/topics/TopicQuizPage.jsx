@@ -13,11 +13,15 @@
  * away and draw a different ten.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { useGoBack } from '../../../shared/hooks/useGoBack'
+import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import FinishCard from '../../../shared/components/FinishCard'
+import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
 import { capture } from '../../../utils/analytics'
 import { WIN, publishLearnerWin } from '../../../shared/utils/learnerWins'
 import QuizRunner from '../quiz/components/QuizRunner'
@@ -25,7 +29,7 @@ import { QUIZ_MODE } from '../quiz/lib/quizModes'
 import { correctIndexOf, optionLetter, optionText, questionText } from '../quiz/lib/answerKey'
 import { markPaper } from '../quiz/lib/attemptMarking'
 import { getTopicIndex, loadTopicQuestions } from './topicQuizService'
-import { availableRefs, pickTopicQuestions, scoreLine } from './topicQuizCore'
+import { availableRefs, pickTopicQuestions } from './topicQuizCore'
 import { packTopicRun, topicRunKey, unpackTopicRun } from './topicQuizRunCore'
 import '../quiz/paperQuiz.css'
 import './topicQuiz.css'
@@ -77,7 +81,9 @@ export default function TopicQuizPage() {
   const runKey = topicRunKey({ uid: currentUser?.uid, grade, subject, topic })
   // A shared link opens this page with nothing behind it; leaving then goes to
   // the topics list.
-  const leave = useGoBack('/topics')
+  const toTopics = useGoUp('/topics')
+  const back = useBackTo('/topics')
+  const leave = back.go
 
   useEffect(() => {
     let cancelled = false
@@ -203,26 +209,55 @@ export default function TopicQuizPage() {
   }
 
   return (
-    <div className="pq tq">
+    <div className="pq tq pq-results">
       {seo}
       <div className="tq-wrap">
-        <div className="tq-kicker">Topic quiz</div>
-        <h1 className="tq-title">{title}</h1>
+        <div className="tq-top">
+          <LearnerBackButton label={back.label} onClick={back.go} />
+          <HomeButton to="/" />
+        </div>
 
-        {screen === SCREEN.LOADING && <p className="tq-note" role="status">Picking ten questions…</p>}
-        {screen === SCREEN.MISSING && (
-          <p className="tq-note" role="status">This topic has no questions just now.</p>
+        {screen === SCREEN.LOADING && (
+          <LearnerLoading className="tq-wait" label="Picking ten questions…" onRetry={() => setRound((r) => r + 1)} />
         )}
-        {screen === SCREEN.FAILED && (
-          <p className="tq-note" role="status">We could not load this quiz just now. Please try again.</p>
+        {(screen === SCREEN.MISSING || screen === SCREEN.FAILED) && (
+          <div className="tq-gone" role="status">
+            <h1>{title}</h1>
+            <p>
+              {screen === SCREEN.MISSING
+                ? 'This topic has no questions just now.'
+                : 'We could not load this quiz. Check your connection.'}
+            </p>
+            <div className="lhx-btn-stack">
+              {screen === SCREEN.FAILED && (
+                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => setRound((r) => r + 1)}>
+                  Try again
+                </button>
+              )}
+              <button
+                type="button"
+                className={`lhx-btn ${screen === SCREEN.FAILED ? 'lhx-btn-second' : 'lhx-btn-primary'} lhx-btn-block`}
+                onClick={toTopics}
+              >
+                Choose another topic
+              </button>
+            </div>
+          </div>
         )}
 
         {screen === SCREEN.RESULTS && marked && (
           <>
-            <div className="tq-score">
-              <div className="tq-score-big">{scoreLine(marked)}</div>
-              <div className="tq-score-sub">{marked.percent}% on {meta?.label}</div>
-            </div>
+            <p className="pq-res-what">{title}</p>
+            <FinishCard
+              headingLevel={1}
+              focusTitle
+              percent={marked.percent}
+              result={`${marked.right} of ${marked.total} right`}
+              seed={marked.right}
+              next={{ label: 'Try another ten', onClick: () => setRound((r) => r + 1) }}
+              more={[{ label: 'Choose another topic', onClick: toTopics }]}
+              home={null}
+            />
             {marked.rows.some((row) => !row.correct) && (
               <>
                 <h2 className="tq-again">Look at these again</h2>
@@ -234,15 +269,6 @@ export default function TopicQuizPage() {
               </>
             )}
           </>
-        )}
-
-        {(screen === SCREEN.RESULTS || screen === SCREEN.FAILED) && (
-          <button type="button" className="pq-cta" onClick={() => setRound((r) => r + 1)}>
-            {screen === SCREEN.RESULTS ? 'Try another ten' : 'Try again'}
-          </button>
-        )}
-        {screen !== SCREEN.LOADING && (
-          <Link className="tq-back" to="/topics">Back to topics</Link>
         )}
       </div>
     </div>

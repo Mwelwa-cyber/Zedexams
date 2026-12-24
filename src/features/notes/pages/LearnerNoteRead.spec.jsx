@@ -66,11 +66,11 @@ vi.mock('../components/SaveOfflineButton', () => ({
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
-// "Up next" at the end of a note. The card makes two reads (the subject's
+// The next note, at the end of a note. Finding it makes two reads (the subject's
 // notes, the learner's finished ones) and asks learnerHome's front door which
 // note follows. The door is stubbed: its real module graph starts Firebase,
 // and the ordering rule has its own test (`test:next-note`). What is under
-// test here is the card's wiring and what the reader does when it is tapped.
+// test here is the wiring and what the reader does when it is tapped.
 let mockSubjectNotes = []
 let mockCompleted = new Set()
 const nextSubjectNote = vi.fn()
@@ -106,6 +106,13 @@ const trackedPaced = () => recordProgress.mock.calls.at(-1)?.[1]?.paced
 
 describe('LearnerNoteRead — load failure vs a removed note', () => {
   afterEach(() => { mockNoteState = null })
+
+  it('has the way out on screen while the note is still loading', () => {
+    mockNoteState = { note: null, loading: true, error: null }
+    renderAt('/notes/note-1')
+    expect(screen.getByRole('button', { name: 'Back to Notes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
+  })
 
   it('a note that failed to load says so — it is not "removed"', () => {
     mockNoteState = { note: null, loading: false, error: new Error('offline') }
@@ -236,27 +243,39 @@ describe('LearnerNoteRead — up next', () => {
       currentId === 'note-1' ? { id: 'note-2', title: 'Adverbs' } : null
     ))
     renderAt('/notes/note-1?mode=revise')
-    const card = await screen.findByTestId('note-up-next')
-    expect(card).toHaveTextContent('Up next: Adverbs')
+    const button = await screen.findByRole('button', { name: 'Next note: Adverbs' })
+    expect(screen.getByTestId('note-end')).toContainElement(button)
     // The rule is asked about THIS note, with the subject's notes and the
     // learner's finished ones.
     expect(nextSubjectNote).toHaveBeenCalledWith({
       subjectId: 'english', grade: '7', notes: mockSubjectNotes,
       currentId: 'note-1', completedIds: mockCompleted,
     })
-    fireEvent.click(screen.getByRole('button', { name: /read the next note/i }))
+    fireEvent.click(button)
     // The next note starts at its first section, in Learn — not in the
     // Revise view the finished note was left in.
     expect(await screen.findByRole('button', { name: /let's begin/i })).toBeInTheDocument()
     expect(trackedNote()).toMatchObject({ id: 'note-2' })
-    expect(screen.queryByTestId('note-up-next')).toBeNull()
+    expect(screen.queryByTestId('note-end')).toBeNull()
   })
 
-  it('shows no card when nothing follows', async () => {
+  it('offers the way back when nothing follows', async () => {
     nextSubjectNote.mockReturnValue(null)
     renderAt('/notes/note-1?mode=revise')
-    await vi.waitFor(() => expect(nextSubjectNote).toHaveBeenCalled())
-    expect(screen.queryByTestId('note-up-next')).toBeNull()
+    const end = screen.getByTestId('note-end')
+    expect(end).toHaveTextContent('Finding your next note…')
+    await vi.waitFor(() => expect(end).not.toHaveTextContent('Finding your next note…'))
+    expect(end.querySelector('.lhx-btn-primary')).toHaveTextContent('Back to Notes')
+  })
+
+  it('does not look for the next note until the learner is at the end', async () => {
+    nextSubjectNote.mockReturnValue({ id: 'note-2', title: 'Adverbs' })
+    renderAt('/notes/note-1')
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    expect(nextSubjectNote).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+    expect(await screen.findByRole('button', { name: 'Next note: Adverbs' })).toBeInTheDocument()
   })
 
   it('a locked preview ends at the lock, with no next note asked for', async () => {
@@ -264,7 +283,7 @@ describe('LearnerNoteRead — up next', () => {
     nextSubjectNote.mockReturnValue({ id: 'note-2', title: 'Adverbs' })
     renderAt('/notes/note-1?mode=revise')
     expect(await screen.findByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
-    expect(screen.queryByTestId('note-up-next')).toBeNull()
+    expect(screen.queryByTestId('note-end')).toBeNull()
     expect(nextSubjectNote).not.toHaveBeenCalled()
   })
 })
@@ -350,12 +369,12 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
       error: null,
     }
     renderAt('/notes/note-1')
-    expect(screen.queryByTestId('end-quiz')).toBeNull()
+    expect(screen.queryByTestId('note-end')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
     fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
     fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
-    const card = screen.getByTestId('end-quiz')
-    expect(card).toHaveTextContent(/you finished this note/i)
+    const card = screen.getByTestId('note-end')
+    expect(card).toHaveTextContent('You finished it')
     expect(card.querySelector('a')).toHaveAttribute('href', '/quiz/quiz-9')
   })
 
@@ -368,10 +387,10 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
     }
     try {
       renderAt('/notes/note-1?mode=revise')
-      const card = screen.getByTestId('end-quiz')
+      const card = screen.getByTestId('note-end')
       expect(card).toHaveTextContent('Test yourself')
       expect(card).not.toHaveTextContent(/you finished/i)
-      expect(card).toHaveTextContent('Your best: 4 out of 5. Try the quiz again.')
+      expect(card).toHaveTextContent('Your best quiz score: 4 out of 5.')
       expect(card.querySelector('a')).toHaveAttribute('href', '/quiz/quiz-9')
     } finally { mockQuizScores = new Map() }
   })
@@ -391,7 +410,7 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
       renderAt('/notes/note-1')
       fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
       fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
-      const card = screen.getByTestId('end-quiz')
+      const card = screen.getByTestId('note-end')
       expect(card).toHaveTextContent(/needs an active plan/i)
       expect(card.querySelector('a[href="/quiz/quiz-9"]')).toBeNull()
       expect(document.querySelector('a[href="/quiz/quiz-9"]')).toBeNull()

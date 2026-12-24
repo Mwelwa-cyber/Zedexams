@@ -16,7 +16,7 @@
 .lhx-ob {
   max-width: 480px;
   margin: 0 auto;
-  padding: 18px 18px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding: 18px 18px 0;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -57,7 +57,7 @@
 }
 
 .lhx-ob-sub {
-  font-size: 13.5px;
+  font-size: 15px;
   color: var(--lhx-muted);
   font-weight: 700;
   line-height: 1.5;
@@ -150,7 +150,7 @@
 }
 .lhx-ob-input:focus { outline: none; border-color: var(--lhx-indigo2); }
 .lhx-ob-input::placeholder { color: var(--lhx-muted); font-weight: 600; }
-.lhx-ob-field-hint { display: block; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 6px; }
+.lhx-ob-field-hint { display: block; font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin-top: 6px; }
 
 /* ── Subject chips (prototype .subj-grid) ──────────────────────── */
 
@@ -167,6 +167,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 48px;
   background: var(--lhx-card);
   border: 2px solid transparent;
   border-radius: var(--lhx-radius-sm);
@@ -189,46 +190,20 @@
 .lhx-ob-check { color: var(--lhx-green-btn); font-weight: 900; opacity: 0; }
 .lhx-ob-subject[aria-pressed='true'] .lhx-ob-check { opacity: 1; }
 
-/* ── Buttons ───────────────────────────────────────────────────── */
-
-.lhx-ob-btn {
-  display: block;
-  width: 100%;
-  border: none;
-  border-radius: var(--lhx-radius-md);
-  padding: 15px;
-  font-family: inherit;
-  font-weight: 900;
-  font-size: 15px;
-  cursor: pointer;
+/* The buttons are the learner button family (learnerTheme.css). They stay on
+   screen while the page scrolls, so the way on is never below the fold. */
+.lhx-ob-foot {
+  position: sticky; bottom: 0; z-index: 2;
+  margin: 14px -18px 0; padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--lhx-bg);
 }
-
-.lhx-ob-btn-primary {
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: #fff;
-  box-shadow: 0 6px 0 var(--lhx-coral-shadow), var(--lhx-shadow-sm);
-}
-
-.lhx-ob-btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  box-shadow: var(--lhx-shadow-sm);
-}
-
-.lhx-ob-btn-ghost {
-  background: var(--lhx-card);
-  color: var(--lhx-indigo-text);
-  box-shadow: var(--lhx-shadow-sm);
-}
-
-.lhx-ob-btn + .lhx-ob-btn { margin-top: 10px; }
 
 .lhx-ob-error {
   background: var(--lhx-coral-soft);
   color: var(--lhx-coral-soft-text);
   border-radius: var(--lhx-radius-sm);
   padding: 11px 14px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 800;
   margin-bottom: 12px;
   line-height: 1.4;

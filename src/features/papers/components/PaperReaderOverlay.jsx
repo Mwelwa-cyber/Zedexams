@@ -99,46 +99,44 @@ export default function PaperReaderOverlay({
           type="button"
           onClick={onClose}
           aria-label="Exit reading mode"
-          className="papers-reader-ghost inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl !border-0 active:scale-95 transition"
+          className="papers-reader-ghost inline-flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl !border-0 active:scale-95 transition"
         >
           <ArrowLeft size={18} strokeWidth={2.6} />
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-black leading-tight">{title}</p>
-          {subtitle && <p className="truncate text-[11px] font-bold text-white/75">{subtitle}</p>}
+          {subtitle && <p className="truncate text-[12px] font-bold text-white/75">{subtitle}</p>}
         </div>
       </div>
 
       {/* Scroll surface — `pan-y pinch-zoom` keeps single-finger scroll AND
           pinch-zoom on touch; `overscroll-contain` stops the scroll chaining
           to the (locked) page behind. Children bring their own layout. */}
-      <div
-        ref={bodyRef}
-        tabIndex={-1}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain outline-none"
-        style={{ touchAction: 'pan-y pinch-zoom', WebkitOverflowScrolling: 'touch' }}
-      >
-        {children}
+      <div className="papers-reader-stage">
+        <div
+          ref={bodyRef}
+          tabIndex={-1}
+          className="h-full overflow-y-auto overscroll-contain outline-none"
+          style={{ touchAction: 'pan-y pinch-zoom', WebkitOverflowScrolling: 'touch' }}
+        >
+          {children}
+        </div>
       </div>
 
       {/* Bottom action bar (prototype .pv-bot): Save offline + Start Quiz. */}
       {(onDownload || onStartQuiz) && (
         <div
-          className="papers-reader-botbar flex-shrink-0 flex flex-wrap items-center gap-2.5 px-4 pt-5"
+          className="papers-reader-botbar flex-shrink-0 flex flex-wrap items-center gap-2.5 px-4 pt-3"
           style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
         >
-          {onDownload && (
-            <p className="basis-full text-center text-[11.5px] font-bold opacity-80">
-              Save it to open this paper in the app without internet.
-            </p>
-          )}
           {onDownload && (
             <button
               type="button"
               onClick={onDownload}
               disabled={downloading}
+              aria-busy={downloading || undefined}
               aria-label={saved ? 'Remove offline copy' : 'Save paper offline'}
-              className="papers-reader-ghost flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-[13px] font-black active:scale-95 transition disabled:opacity-60"
+              className="papers-reader-ghost lhx-btn flex-1"
             >
               <Download size={15} strokeWidth={2.4} /> {downloading ? 'Saving…' : saved ? 'Saved offline' : 'Save offline'}
             </button>
@@ -147,9 +145,9 @@ export default function PaperReaderOverlay({
             <button
               type="button"
               onClick={onStartQuiz}
-              className="papers-reader-quiz flex-[1.35] inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-[13px] font-black active:scale-95 transition"
+              className="lhx-btn lhx-btn-primary flex-1"
             >
-              <PencilLine size={15} strokeWidth={2.4} /> {startQuizLabel} ▸
+              <PencilLine size={15} strokeWidth={2.4} /> {startQuizLabel}
             </button>
           )}
         </div>

@@ -180,7 +180,7 @@ describe('LabelItGame', () => {
     expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 20, correct: 2, wrong: 2, accuracy: 50 })
 
     // Back to the chooser, where the plant shows its stars.
-    fireEvent.click(screen.getByRole('button', { name: 'LABEL ANOTHER ▸' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Label another picture' }))
     expect(screen.getByLabelText('Done, 1 of 3 stars')).toBeInTheDocument()
   })
 

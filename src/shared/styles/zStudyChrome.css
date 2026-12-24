@@ -6,7 +6,8 @@
  * them. Night is the learner shell's own selector; see the foot.
  *
  *   Phone (< 1000px)  a floating rounded bar above the bottom edge. The tab
- *                     you are on is an orange pill with its icon and label;
+ *                     you are on is an orange pill with its icon and label
+ *                     (pale orange on a page inside that tab);
  *                     the others are grey icons with a soft fill in their
  *                     own colour.
  *   Computer          the sidebar: the brand, the five tabs, then the grade
@@ -27,6 +28,7 @@
   --zs-night-ink: #6d28d9;
   --zs-bell-wash: #fdebd9;
   --zs-bell-ink: #c2410c;
+  --zs-owner-ink: #a83608;
 }
 
 /* ── Top bar: Night · Alerts · avatar in one rounded group ──────── */
@@ -81,15 +83,19 @@
   }
   .lhx .lhx-nav-item {
     flex: 1 1 0; width: auto; min-width: 0; min-height: 52px; gap: 2px;
-    border-radius: 18px; font-size: 11px;
+    border-radius: 18px; font-size: 12px; letter-spacing: -0.01em;
   }
   .lhx .lhx-nav-item > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lhx .lhx-nav-item.is-active {
+  .lhx .lhx-nav-item:is(.is-active, .is-owner) {
     flex: 1.9 1 0; flex-direction: row; gap: 6px; padding: 0 8px;
-    color: #fff; font-size: 13.5px; font-weight: 900;
-    background: linear-gradient(120deg, var(--zs-orange1) 0%, var(--zs-orange2) 70%);
-    box-shadow: 0 6px 14px rgba(240, 97, 34, 0.35);
+    font-size: 13.5px; font-weight: 900;
   }
+  .lhx .lhx-nav-item.is-active {
+    color: #fff; background: var(--lhx-action-fill, #c2410c);
+    box-shadow: 0 6px 14px rgba(194, 65, 12, 0.32);
+  }
+  /* A page inside this tab: the same place and shape, in the pale colour. */
+  .lhx .lhx-nav-item.is-owner { color: var(--zs-owner-ink); background: var(--zs-bell-wash); }
   .lhx .lhx-nav-item.is-active::before { display: none; }
   .lhx .lhx-nav-item .zs-nav-fill { fill-opacity: 0.28; }
   .lhx .lhx-nav-item .zs-nav-ic-home .zs-nav-fill { fill: var(--zs-navfill-home); }
@@ -101,11 +107,12 @@
 }
 /* The smallest phones: the longest tab name (Progress) has to fit. */
 @media (max-width: 340px) {
-  .lhx .lhx-nav-item.is-active { flex-grow: 1.65; gap: 3px; padding: 0 3px; font-size: 12px; }
-  .lhx .lhx-nav-item { letter-spacing: -0.02em; }
+  .lhx .lhx-nav-item:is(.is-active, .is-owner) { flex-grow: 1.65; gap: 3px; padding: 0 3px; font-size: 12px; }
+  .lhx .lhx-nav-item { letter-spacing: -0.03em; }
 }
 @media (max-width: 999px) and (hover: hover) {
   .lhx .lhx-nav-item.is-active:hover { color: #fff; }
+  .lhx .lhx-nav-item.is-owner:hover { color: var(--zs-owner-ink); }
 }
 
 /* ── Computer sidebar ───────────────────────────────────────────── */
@@ -117,6 +124,15 @@
   .lhx .lhx-nav-item.is-active {
     color: var(--lhx-nav-ink-active); font-weight: 900;
     background-color: var(--lhx-nav-active-wash);
+  }
+  .lhx .lhx-nav-item.is-owner,
+  .lhx .lhx-nav-item.is-owner:hover {
+    color: var(--lhx-indigo-text); font-weight: 900;
+    background-color: var(--lhx-indigo-soft);
+  }
+  .lhx .lhx-nav-item.is-owner::after {
+    content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px;
+    border-radius: 4px; background: var(--zs-orange2);
   }
 
   .lhx .zs-terms { display: flex; flex-direction: column; gap: 2px; }
@@ -132,7 +148,7 @@
   }
   .lhx .zs-terms-list { display: flex; flex-direction: column; gap: 2px; }
   .lhx .zs-term-btn {
-    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px;
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
     padding: 0 12px; border: 0; border-radius: 12px; background: transparent;
     font: inherit; font-size: 14.5px; font-weight: 900; text-align: left;
     color: var(--lhx-nav-ink); cursor: pointer;
@@ -144,14 +160,14 @@
   .lhx .zs-term-name { flex: 1; }
   .lhx .zs-term-now {
     padding: 1px 8px; border-radius: 99px; background: #c2410c; color: #fff;
-    font-size: 11px; font-weight: 900;
+    font-size: 12px; font-weight: 900;
   }
   .lhx .zs-term-subjects {
     list-style: none; margin: 2px 0 6px 18px; padding: 0 0 0 8px;
     border-left: 2px solid var(--lhx-line); display: flex; flex-direction: column;
   }
   .lhx .zs-term-subject {
-    display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 8px;
+    display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 8px;
     border-radius: 10px; font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); text-decoration: none;
   }
   .lhx .zs-term-subject img { width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; display: block; }
@@ -221,7 +237,7 @@
 .lhx .zs-menup-pill { display: block; width: 80%; height: 12px; border-radius: 6px; background: #c2410c; }
 .lhx .zs-menup-swatch.is-white .zs-menup-pill { background: rgba(255, 92, 57, 0.25); }
 .lhx .zs-menup-name { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-menup-desc { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx .zs-menup-desc { font-size: 12px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
 .lhx .zs-menup-tick {
   position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
   background: #f06122; color: #fff; font-size: 13px; font-weight: 900;
@@ -237,6 +253,7 @@
   --zs-night-ink: #c4b5fd;
   --zs-bell-wash: #3d2614;
   --zs-bell-ink: #fdba74;
+  --zs-owner-ink: #fdba74;
 }
 @media (max-width: 999px) {
   :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-nav {

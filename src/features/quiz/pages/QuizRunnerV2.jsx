@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { optionLabel } from '../../../utils/mcqChoices'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useDataSaver } from '../../../contexts/DataSaverContext'
 import { useSubscription } from '../../../hooks/useSubscription'
 import { buildQuizDisplaySections, shuffleQuizSections } from '../../../utils/quizSections.js'
-import UpgradeModal from '../../../components/subscription/UpgradeModal'
 import AnswerFeedback, { feedbackBoxId } from '../components/AnswerFeedback'
+import QuizStartCard, { QuizPageFrame } from '../components/QuizStartCard'
+import QuizTopBar from '../../../shared/components/QuizTopBar'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import useTapGuard from '../../../shared/hooks/useTapGuard'
+import { useUnlockFlow } from '../../../services/entitlements'
 import ZoomableImage from '../../../shared/components/ZoomableImage'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
@@ -61,11 +65,13 @@ import { diagramLabelLayout, gradeDiagramLabels } from '../../../utils/diagramLa
 import { gradeMatching } from '../../../utils/matchingGrading'
 import { gradeSequence } from '../../../utils/sequenceGrading'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import '../../../shared/styles/learnerTheme.css'
+import { shortQuizTitle, topicRepeatsTitle } from '../lib/quizTitle'
 import '../quizTheme.css'
 import ErrorState from '../../../shared/components/ErrorState'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
-import useBackHandler from '../../../shared/hooks/useBackHandler'
-import { useGoBack } from '../../../shared/hooks/useGoBack'
+import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
 import { ReportMistakeButton } from '../../questionReports'
 
@@ -98,38 +104,32 @@ function collectSectionImageUrls(section) {
 }
 
 // Maps the subject string stored on a quiz (e.g. "Integrated Science",
-// "social-studies") to the mascot palette used on the /quizzes discovery page.
-// The slug feeds the `quiz-theme-{slug}` CSS class so each quiz takes on its
-// subject's colours, and the emoji/name show up in the quiz hero.
-const SUBJECT_MASCOT_MAP = {
-  mathematics:           { slug: 'mathematics', emoji: '🦊', name: 'Maths Fox' },
-  maths:                 { slug: 'mathematics', emoji: '🦊', name: 'Maths Fox' },
-  english:               { slug: 'english',     emoji: '🦉', name: 'Story Owl' },
-  science:               { slug: 'science',     emoji: '🐢', name: 'Science Turtle' },
-  'integrated science':  { slug: 'science',     emoji: '🐢', name: 'Science Turtle' },
-  social:                { slug: 'social',      emoji: '🦁', name: 'Adventure Lion' },
-  'social studies':      { slug: 'social',      emoji: '🦁', name: 'Adventure Lion' },
-  'social-studies':      { slug: 'social',      emoji: '🦁', name: 'Adventure Lion' },
-  technology:            { slug: 'technology',  emoji: '🤖', name: 'Tech Robot' },
-  'technology studies':  { slug: 'technology',  emoji: '🤖', name: 'Tech Robot' },
-  home:                  { slug: 'home',        emoji: '🐝', name: 'Home Bee' },
-  'home economics':      { slug: 'home',        emoji: '🐝', name: 'Home Bee' },
-  'home-economics':      { slug: 'home',        emoji: '🐝', name: 'Home Bee' },
-  arts:                  { slug: 'arts',        emoji: '🎨', name: 'Art Parrot' },
-  'expressive art':      { slug: 'arts',        emoji: '🎨', name: 'Art Parrot' },
-  'expressive arts':     { slug: 'arts',        emoji: '🎨', name: 'Art Parrot' },
-  'expressive-arts':     { slug: 'arts',        emoji: '🎨', name: 'Art Parrot' },
-  cinyanja:              { slug: 'cinyanja',    emoji: '🦜', name: 'Nyanja Parrot' },
-  chinyanja:             { slug: 'cinyanja',    emoji: '🦜', name: 'Nyanja Parrot' },
-  nyanja:                { slug: 'cinyanja',    emoji: '🦜', name: 'Nyanja Parrot' },
+// "social-studies") to the slug in the `quiz-theme-{slug}` CSS class, so each
+// quiz can take on its subject's colours.
+const SUBJECT_THEME_MAP = {
+  mathematics: 'mathematics',
+  maths: 'mathematics',
+  english: 'english',
+  science: 'science',
+  'integrated science': 'science',
+  social: 'social',
+  'social studies': 'social',
+  'social-studies': 'social',
+  technology: 'technology',
+  'technology studies': 'technology',
+  home: 'home',
+  'home economics': 'home',
+  'home-economics': 'home',
+  arts: 'arts',
+  'expressive art': 'arts',
+  'expressive arts': 'arts',
+  'expressive-arts': 'arts',
+  cinyanja: 'cinyanja',
+  chinyanja: 'cinyanja',
+  nyanja: 'cinyanja',
 }
 
-const DEFAULT_QUIZ_MASCOT = { slug: '', emoji: '🎓', name: 'Quiz Buddy' }
-
-function getQuizSubjectMascot(subject) {
-  const key = String(subject || '').trim().toLowerCase()
-  return SUBJECT_MASCOT_MAP[key] || DEFAULT_QUIZ_MASCOT
-}
+const quizThemeSlug = (subject) => SUBJECT_THEME_MAP[String(subject || '').trim().toLowerCase()] || ''
 
 function OptionButton({ label, selected, revealed, correct, wrong, onClick, imageUrl, imageAlt, diagram, optionValue, children }) {
   return (
@@ -211,86 +211,8 @@ function questionTextForMarking(question) {
 // The exam clock for a quiz that has no length of its own.
 const DEFAULT_EXAM_MINUTES = 30
 
-/** "Mathematics · Grade 7 · Term 1", without the parts the quiz does not have. */
-function coverLine(quiz) {
-  return [
-    quiz.subject,
-    quiz.grade && `Grade ${quiz.grade}`,
-    quiz.term && `Term ${quiz.term}`,
-  ].filter(Boolean).join(' · ')
-}
-
 function prefersReducedMotion() {
   return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-}
-
-function PreQuizCard({ quiz, canExam, onStart }) {
-  const [mode, setMode] = useState('practice')
-  const mascot = getQuizSubjectMascot(quiz.subject)
-
-  return (
-    <div className="quiz-proto theme-bg theme-text min-h-screen px-3 py-8 sm:px-4 sm:py-10">
-      <div className="zx-card-shared mx-auto max-w-md overflow-hidden">
-        <div className="quiz-card-head px-4 py-4 sm:px-6 sm:py-5">
-          <div className="mb-2 flex items-center gap-3">
-            <span aria-hidden="true" className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-[14px] border-2 theme-border theme-accent-bg text-2xl">
-              {mascot.emoji}
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="zx-eyebrow-shared">{mascot.name}</span>
-              <p className="truncate text-xs font-semibold theme-text-muted">{coverLine(quiz)}</p>
-            </div>
-          </div>
-          <h1 className="text-lg font-black leading-tight theme-text sm:text-xl">{quiz.title}</h1>
-        </div>
-        <div className="p-4 sm:p-6">
-          <div className="mb-6 flex gap-2 sm:gap-3">
-            {/* Only what the quiz really has: many carry no length. */}
-            {[
-              ['❓', quiz.questionCount, 'Questions'],
-              ['⏱️', quiz.duration, 'Minutes'],
-              ['⭐', quiz.totalMarks, 'Marks'],
-            ].filter(([, value]) => Number(value) > 0).map(([icon, value, label]) => (
-              <div key={label} className="min-w-0 flex-1 rounded-[14px] border-2 theme-border theme-accent-bg px-1 py-3 text-center quiz-card-shadow">
-                <div className="mb-1 text-xl sm:text-2xl">{icon}</div>
-                <div className="text-base font-black theme-text sm:text-lg">{value}</div>
-                <div className="text-[10px] font-bold uppercase tracking-wide theme-text-muted">{label}</div>
-              </div>
-            ))}
-          </div>
-
-          <p className="mb-3 text-center text-xs font-black uppercase tracking-[0.18em] theme-text-muted">Choose Mode</p>
-          <div className="mb-6 grid grid-cols-2 gap-3">
-            {[
-              { id: 'practice', icon: '🌱', label: 'Practice', sub: 'See answers live', locked: false },
-              { id: 'exam', icon: '🏆', label: 'Exam', sub: canExam ? `Timed · ${quiz.duration || DEFAULT_EXAM_MINUTES} minutes` : 'Premium only', locked: !canExam },
-            ].map(item => {
-              const active = mode === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => !item.locked && setMode(item.id)}
-                  className={`relative rounded-[14px] border-2 theme-border p-4 text-left quiz-card-shadow transition-all ${
-                    active ? 'theme-accent-fill theme-on-accent' : 'theme-card theme-text'
-                  } ${item.locked ? 'opacity-55' : ''}`}
-                >
-                  {item.locked && <span className="absolute right-3 top-3 text-xs">🔒</span>}
-                  <div className="mb-1 text-2xl">{item.icon}</div>
-                  <div className="text-sm font-black">{item.label}</div>
-                  <div className={`mt-0.5 text-xs ${active ? 'theme-on-accent opacity-85' : 'theme-text-muted'}`}>{item.sub}</div>
-                </button>
-              )
-            })}
-          </div>
-
-          <button type="button" onClick={() => onStart(mode)} className="zx-sb zx-sb-primary w-full text-base">
-            🚀 Start {mode === 'practice' ? 'Practice' : 'Exam'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 export default function QuizRunnerV2() {
@@ -346,14 +268,20 @@ export default function QuizRunnerV2() {
   const [showClock, setShowClock] = useState(true)
   const [showSubmit, setShowSubmit] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [showUpgrade, setShowUpgrade] = useState(false)
-  // Android back during a run asks first instead of leaving (the registry in
-  // shared/utils/backHandlerCore.js only reaches this when no sheet is open).
+  const { requestUnlock } = useUnlockFlow()
+  // Back during a run asks first instead of leaving, the phone's button and the
+  // browser's alike (the registry in shared/utils/backHandlerCore.js only
+  // reaches this when no sheet is open).
   // Answers are already written to this device on every change, so leaving
   // loses nothing — the question is only whether the learner meant to go.
   const [showLeave, setShowLeave] = useState(false)
-  const leaveQuiz = useGoBack('/quizzes/all')
-  useBackHandler(started && !submitting, () => { setShowLeave(true) })
+  const back = useBackTo('/quizzes/all')
+  const running = started && !submitting && sections.length > 0
+  useBackHandler(running && !showLeave && !showSubmit, () => { setShowLeave(true) }, { web: true })
+  useBackClosesPopup(running && (showLeave || showSubmit))
+  // A double tap must not start and answer, skip a question, or finish the
+  // quiz: the second tap lands on whatever the first one brought up.
+  const ready = useTapGuard(`${started}:${activeSectionIndex}:${showSubmit}:${showLeave}`)
   const [actionError, setActionError] = useState('')
   // null = no filter; 'active' = filter applied; 'fallback' = filter requested
   // but no matching questions, so the full quiz is running instead.
@@ -567,7 +495,7 @@ export default function QuizRunnerV2() {
 
   function handleStart(nextMode) {
     if (nextMode === 'exam' && !canUseExamMode) {
-      setShowUpgrade(true)
+      requestUnlock('FULL_ACCESS', { screen: 'quiz-exam' })
       return
     }
     const now = Date.now()
@@ -884,6 +812,7 @@ export default function QuizRunnerV2() {
   }
 
   function pick(questionId, optionIndex) {
+    if (!ready()) return
     setAnswers(current => ({ ...current, [questionId]: optionIndex }))
     // An exam shows no verdict, so the tap only says the answer was taken.
     if (mode !== 'practice') playCue('tap')
@@ -1057,56 +986,57 @@ export default function QuizRunnerV2() {
     engineActive, attemptAssessment, runTextCheck])
   submitRef.current = handleSubmit
 
-  if (loading) {
+  // The paywall redirect (navigate → /quizzes/all) leaves the load effect early,
+  // but its `finally` still flips `loading` off while `quiz` is null: hold the
+  // loading page until there is a quiz to draw.
+  if (loading || (!error && !quiz)) {
     return (
-      <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center">
-        <SeoHelmet title="Quiz" path={`/quiz/${quizId}`} noIndex />
-        <div className="text-center">
-          <div className="mb-3 text-5xl animate-bounce">📝</div>
-          <p className="theme-accent-text text-lg font-bold">Loading quiz...</p>
-        </div>
-      </div>
+      <QuizPageFrame quizId={quizId} back={back} title="Quiz" busy>
+        <LearnerLoading label="Loading quiz…" onRetry={() => window.location.reload()} />
+      </QuizPageFrame>
     )
   }
 
   if (error) {
     return (
-      <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center px-4">
-        <SeoHelmet title="Quiz" path={`/quiz/${quizId}`} noIndex />
+      <QuizPageFrame quizId={quizId} back={back} title="Quiz">
         <ErrorState
           friendly={error}
           inline
           onRetry={() => window.location.reload()}
-          onGoBack={() => navigate('/quizzes/all')}
+          onGoBack={back.go}
         />
-      </div>
+      </QuizPageFrame>
+    )
+  }
+
+  const activeSection = sections[activeSectionIndex]
+  // An empty quiz (0 questions) or a malformed doc would otherwise offer a
+  // Start button that leads to a blank screen. Say so instead.
+  if (!activeSection) {
+    return (
+      <QuizPageFrame quizId={quizId} back={back} title={shortQuizTitle(quiz.title) || 'Quiz'}>
+        <div className="quiz-cover-card quiz-cover-empty">
+          <h2>This quiz has no questions yet</h2>
+          <p>Try another one in the meantime.</p>
+          <Link to="/take-quiz" className="lhx-btn lhx-btn-primary lhx-btn-block">Take a quiz</Link>
+        </div>
+      </QuizPageFrame>
     )
   }
 
   if (!started) {
-    // The paywall redirect (navigate → /quizzes) leaves this effect via an
-    // early return, but the `finally` above still flips `loading` off while
-    // `quiz` is still null. React Router usually unmounts us before this
-    // paints, but if navigation is deferred we'd render PreQuizCard against a
-    // null quiz and crash on `quiz.subject`. Hold the loading visual until a
-    // quiz is actually present.
-    if (!quiz) {
-      return (
-        <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center">
-          <SeoHelmet title="Quiz" path={`/quiz/${quizId}`} noIndex />
-          <div className="text-center">
-            <div className="mb-3 text-5xl animate-bounce">📝</div>
-            <p className="theme-accent-text text-lg font-bold">Loading quiz...</p>
-          </div>
-        </div>
-      )
-    }
     return (
-      <>
-        <SeoHelmet title={quiz?.title || 'Quiz'} path={`/quiz/${quizId}`} noIndex />
-        {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
-        <PreQuizCard quiz={quiz} canExam={canUseExamMode} onStart={handleStart} />
-      </>
+      <QuizPageFrame quizId={quizId} back={back} title={shortQuizTitle(quiz.title) || 'Quiz'}>
+        <QuizStartCard
+          quiz={quiz}
+          questionCount={questions.length}
+          canExam={canUseExamMode}
+          examMinutes={quiz.duration || DEFAULT_EXAM_MINUTES}
+          onStart={handleStart}
+          onLocked={() => requestUnlock('FULL_ACCESS', { screen: 'quiz-exam' })}
+        />
+      </QuizPageFrame>
     )
   }
 
@@ -1116,34 +1046,13 @@ export default function QuizRunnerV2() {
         <SeoHelmet title="Saving quiz" path={`/quiz/${quizId}`} noIndex />
         <div className="text-center">
           <div className="mb-3 flex justify-center"><span className="zx-spin" style={{ width: 32, height: 32, borderWidth: 3 }} aria-hidden="true" /></div>
-          <p className="theme-accent-text text-xl font-black">Saving results...</p>
-        </div>
-      </div>
-    )
-  }
-
-  const activeSection = sections[activeSectionIndex]
-  // An empty quiz (0 questions), a fully difficulty-filtered section list,
-  // or a malformed doc would otherwise render a blank white screen with no
-  // way out. Show a recoverable empty state instead.
-  if (!activeSection) {
-    return (
-      <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center px-4">
-        <SeoHelmet title={quiz?.title || 'Quiz'} path={`/quiz/${quizId}`} noIndex />
-        <div className="zx-card-shared p-8 text-center">
-          <div className="mb-3 text-4xl">📭</div>
-          <p className="font-bold theme-text">No questions available for this quiz.</p>
-          <p className="theme-text-muted mt-1 text-sm">It may still be in progress or filtered out by your settings.</p>
-          <button type="button" onClick={() => navigate('/quizzes/all')} className="zx-sb zx-sb-primary mt-4 text-sm">
-            ← Back to quizzes
-          </button>
+          <p className="theme-accent-text text-xl font-black" role="status">Saving your result…</p>
         </div>
       </div>
     )
   }
 
   const answered = Object.keys(answers).length
-  const progress = questions.length ? Math.round((answered / questions.length) * 100) : 0
   const warn = mode === 'exam' && timeLeft <= 60
   // The top bar's "Question 3 of 10" and Zed's line under the question.
   const pageQuestions = activeSection.kind === 'passage' ? activeSection.questions : [activeSection.question]
@@ -1174,7 +1083,8 @@ export default function QuizRunnerV2() {
       <div key={question.id} className="zx-card-shared quiz-qcard space-y-4 p-4 theme-text sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {question.topic && (
+            {/* Not when it only repeats the quiz's own title above it. */}
+            {question.topic && !topicRepeatsTitle(question.topic, quiz.title) && (
               <span className="zx-pill-dark zx-pill-light">{question.topic}</span>
             )}
             {question.marks > 1 && (
@@ -1194,7 +1104,7 @@ export default function QuizRunnerV2() {
           <button
             type="button"
             onClick={() => setFlagged(current => ({ ...current, [question.id]: !current[question.id] }))}
-            className={`grid h-9 w-9 place-items-center rounded-full border-2 theme-border quiz-card-shadow transition-colors ${
+            className={`grid h-11 w-11 place-items-center rounded-full border-2 theme-border quiz-card-shadow transition-colors ${
               flagged[question.id] ? 'quiz-flagged theme-text' : 'theme-card theme-text-muted'
             }`}
             title={flagged[question.id] ? 'Remove bookmark' : 'Bookmark this question'}
@@ -1388,7 +1298,7 @@ export default function QuizRunnerV2() {
                 type="button"
                 onClick={() => checkHotspot(question.id)}
                 disabled={!hasTap}
-                className="zx-sb zx-sb-primary w-full text-sm"
+                className="lhx-btn lhx-btn-second lhx-btn-block"
               >
                 {mode === 'exam' ? 'Save answer' : 'Check my answer'}
               </button>
@@ -1519,7 +1429,7 @@ export default function QuizRunnerV2() {
                   type="button"
                   onClick={checkDiagramLabels}
                   disabled={!anyTyped}
-                  className="zx-sb zx-sb-primary w-full text-sm"
+                  className="lhx-btn lhx-btn-second lhx-btn-block"
                 >
                   {mode === 'exam' ? 'Save Answer' : 'Check My Answers'}
                 </button>
@@ -1628,7 +1538,7 @@ export default function QuizRunnerV2() {
                   type="button"
                   onClick={checkFillBlanks}
                   disabled={!anyTyped}
-                  className="zx-sb zx-sb-primary w-full text-sm"
+                  className="lhx-btn lhx-btn-second lhx-btn-block"
                 >
                   {mode === 'exam' ? 'Save Answer' : 'Check My Answers'}
                 </button>
@@ -1738,7 +1648,7 @@ export default function QuizRunnerV2() {
                   type="button"
                   onClick={checkMatching}
                   disabled={!anyMatched}
-                  className="zx-sb zx-sb-primary w-full text-sm"
+                  className="lhx-btn lhx-btn-second lhx-btn-block"
                 >
                   {mode === 'exam' ? 'Save Answer' : 'Check My Answers'}
                 </button>
@@ -1855,7 +1765,7 @@ export default function QuizRunnerV2() {
                 <button
                   type="button"
                   onClick={checkSequence}
-                  className="zx-sb zx-sb-primary w-full text-sm"
+                  className="lhx-btn lhx-btn-second lhx-btn-block"
                 >
                   {mode === 'exam' ? 'Save Answer' : 'Check My Order'}
                 </button>
@@ -1960,7 +1870,7 @@ export default function QuizRunnerV2() {
                 type="button"
                 onClick={() => checkNumeric(question.id)}
                 disabled={!typed.trim()}
-                className="zx-sb zx-sb-primary w-full text-sm"
+                className="lhx-btn lhx-btn-second lhx-btn-block"
               >
                 {mode === 'exam' ? 'Save answer' : 'Check my answer'}
               </button>
@@ -2077,7 +1987,7 @@ export default function QuizRunnerV2() {
                 type="button"
                 onClick={() => checkShortAnswer(question.id)}
                 disabled={!typed.trim() || checking}
-                className="zx-sb zx-sb-primary w-full text-sm"
+                className="lhx-btn lhx-btn-second lhx-btn-block"
               >
                 {checking ? '🤖 AI is checking...' : mode === 'exam' ? '🤖 Save Answer' : '🤖 Check My Answer'}
               </button>
@@ -2188,6 +2098,18 @@ export default function QuizRunnerV2() {
     )
   }
 
+  function goToSection(index) {
+    setActiveSectionIndex(Math.max(0, Math.min(sections.length - 1, index)))
+    window.scrollTo?.({ top: 0 })
+  }
+
+  function goNext() {
+    if (!ready()) return
+    // Ding to move on; Slide down when this page still has a question left blank.
+    playCue(pageQuestions.some(q => q && answers[q.id] === undefined) ? 'slide' : 'ding')
+    goToSection(activeSectionIndex + 1)
+  }
+
   function sectionAnswered(section) {
     const items = section.kind === 'passage' ? section.questions : [section.question]
     return items.every(question => answers[question.id] !== undefined)
@@ -2198,8 +2120,8 @@ export default function QuizRunnerV2() {
     return items.some(question => flagged[question.id])
   }
 
-  const mascot = getQuizSubjectMascot(quiz?.subject)
-  const themeClass = mascot.slug ? `quiz-theme-${mascot.slug}` : ''
+  const themeSlug = quizThemeSlug(quiz?.subject)
+  const themeClass = themeSlug ? `quiz-theme-${themeSlug}` : ''
   // Reading-preference scope: data-quiz-* attrs + CSS custom properties. The
   // `quiz-shell` class returned by the resolver is dropped here so the reading
   // theme/size apply without forcing the shell's max-width on the full runner.
@@ -2225,7 +2147,7 @@ export default function QuizRunnerV2() {
           <div className="zx-card-shared flex items-start gap-3 bg-amber-50 px-4 py-3 theme-text">
             <span className="mt-0.5 text-lg">⚠️</span>
             <p className="flex-1 text-sm font-bold leading-snug">{actionError}</p>
-            <button type="button" onClick={() => setActionError('')} className="min-h-0 bg-transparent p-0 text-lg theme-text-muted shadow-none">×</button>
+            <button type="button" onClick={() => setActionError('')} aria-label="Close this message" className="-my-2 -mr-2 grid h-11 w-11 flex-shrink-0 place-items-center bg-transparent p-0 text-lg theme-text-muted shadow-none">×</button>
           </div>
         </div>
       )}
@@ -2238,6 +2160,7 @@ export default function QuizRunnerV2() {
           skipped question is the whole point of reviewing. */}
       <ConfirmDialog
         open={showLeave}
+        emphasis="cancel"
         variant="primary"
         title="Leave this quiz?"
         message={mode === 'exam'
@@ -2245,15 +2168,15 @@ export default function QuizRunnerV2() {
           : 'Your answers so far are saved on this device. You can carry on from here later.'}
         confirmLabel="Leave"
         cancelLabel="Keep going"
-        onConfirm={() => { setShowLeave(false); leaveQuiz() }}
+        onConfirm={() => { if (!ready()) return; setShowLeave(false); back.go() }}
         onCancel={() => setShowLeave(false)}
       />
 
       <QuizReviewScreen
         open={showSubmit}
         onClose={() => setShowSubmit(false)}
-        onJumpToSection={setActiveSectionIndex}
-        onFinish={() => handleSubmit(false)}
+        onJumpToSection={goToSection}
+        onFinish={() => { if (ready()) handleSubmit(false) }}
         submitting={submitting}
         sections={sections}
         answers={withTypedAnswers(questions, answers, shortText)}
@@ -2263,76 +2186,69 @@ export default function QuizRunnerV2() {
       />
 
       <div className="zx-hero-strip zx-quiz-top quiz-topbar sticky top-0 z-30">
-        <div className="mx-auto max-w-5xl px-3 py-3 sm:px-4">
-          <div className="quiz-top-row flex items-center gap-3">
-            {/* A way out you can see. Before, leaving was the phone's back
-                button only; it opens the same "Leave this quiz?" check. */}
-            <button type="button" onClick={() => setShowLeave(true)} className="quiz-leave" aria-label="Leave quiz">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-              <span className="quiz-leave-label">Leave quiz</span>
-            </button>
-            <div className="quiz-top-progress min-w-0 flex-1">
-              <p className="quiz-top-count">{positionLabel}</p>
-              <div
-                className="quiz-top-track"
-                role="progressbar"
-                aria-label={`${answered} of ${questions.length} answered`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
-              >
-                <div className="quiz-top-fill" style={{ width: `${progress}%` }} />
+        <div className="mx-auto max-w-5xl px-4 pb-1 pt-2">
+          {/* The same top as every other quiz: the way out, which question this
+              is, small tools. Under it, the whole quiz as one button. */}
+          <QuizTopBar
+            current={activeSectionIndex + 1}
+            label={positionLabel}
+            onLeave={() => setShowLeave(true)}
+            track={(
+              <div className="quiz-strip-row">
+                {/* Exam mode is OPT-IN — practice is the default and has no clock
+                    at all — so this one keeps its countdown. Where a clock stays
+                    it is shown calmly (`zx-timer-warn` is amber, not a pulsing
+                    red) and the learner can hide it. */}
+                {mode === 'exam' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowClock(current => !current)}
+                    title={showClock ? 'Hide the timer' : undefined}
+                    aria-label={showClock ? `${fmt(timeLeft)} left — hide the timer` : 'Show the timer'}
+                    className={`zx-timer ${showClock && warn ? 'zx-timer-warn' : ''}`}
+                  >
+                    {showClock ? `⏱️ ${fmt(timeLeft)}` : 'Show timer'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="quiz-strip"
+                  onClick={() => setShowSubmit(true)}
+                  aria-haspopup="dialog"
+                  aria-label={`See all questions. ${answered} of ${questions.length} answered.`}
+                >
+                  <span className="quiz-strip-track" aria-hidden="true">
+                    {sections.length <= 20
+                      ? sections.map((section, index) => (
+                        <i
+                          key={section.id}
+                          className={index === activeSectionIndex ? 'is-now' : sectionFlagged(section) ? 'is-flagged' : sectionAnswered(section) ? 'is-done' : ''}
+                        />
+                      ))
+                      : <i className="is-long"><b style={{ width: `${Math.round(((activeSectionIndex + 1) / sections.length) * 100)}%` }} /></i>}
+                  </span>
+                  <span className="quiz-strip-words">See all questions</span>
+                </button>
               </div>
-            </div>
-            <div className="quiz-top-tools flex flex-shrink-0 items-center gap-2">
-              {/* Exam mode is OPT-IN — practice is the default and has no clock
-                  at all — so this one keeps its countdown. Where a clock stays
-                  it is shown calmly (`zx-timer-warn` is amber, not a pulsing
-                  red) and the learner can hide it. */}
-              {mode === 'exam' && (showClock
-                ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowClock(false)}
-                    title="Hide the timer"
-                    aria-label={`${fmt(timeLeft)} left — hide the timer`}
-                    className={`zx-timer ${warn ? 'zx-timer-warn' : ''}`}
-                  >
-                    ⏱️ {fmt(timeLeft)}
-                  </button>
-                )
-                : (
-                  <button
-                    type="button"
-                    onClick={() => setShowClock(true)}
-                    className="zx-timer"
-                    aria-label="Show the timer"
-                  >
-                    Show timer
-                  </button>
-                ))}
-              <ReadingThemePicker surface="quiz" />
-              <SoundToggle className="inline-flex h-9 min-w-[44px] items-center justify-center rounded-full border-2 theme-border theme-card theme-text px-3 transition-transform active:translate-y-0.5" />
-              <ReadingSettingsButton onClick={() => setShowReadingSettings(true)} />
-            </div>
-          </div>
-          <div className="quiz-top-meta mt-2 flex flex-wrap items-center gap-2">
-            <span className="quiz-subject-chip">{quiz.subject} · Grade {quiz.grade}</span>
-            {mode === 'practice' && <span className="quiz-mode-chip">Practice</span>}
-            {difficultyState === 'active' && (
-              <span className="quiz-mode-chip">🔥 Hard only</span>
             )}
-            {difficultyState === 'fallback' && (
-              <span className="quiz-mode-chip" title="No hard questions in this quiz — running the full quiz instead.">🔥 Full quiz</span>
-            )}
-            <span className="quiz-top-title min-w-0 flex-1 truncate" title={quiz.title}>{quiz.title}</span>
-          </div>
+          >
+            {/* On a phone the reading sheet beside it holds the themes. */}
+            <span className="hidden sm:inline-flex"><ReadingThemePicker surface="quiz" /></span>
+            <SoundToggle className="quiz-tool" />
+            <ReadingSettingsButton className="quiz-tool" onClick={() => setShowReadingSettings(true)} />
+          </QuizTopBar>
         </div>
       </div>
 
-      <div className="zx-quiz-body mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-5xl flex-1 flex-col px-3 py-4 pb-44 sm:px-4">
+      <div className="zx-quiz-body mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-5xl flex-1 flex-col px-3 py-4 pb-32 sm:px-4">
+        <p className="quiz-about">
+          <span className="quiz-mode-chip">{mode === 'exam' ? 'Exam' : 'Practice'}</span>
+          {difficultyState === 'active' && <span className="quiz-mode-chip">🔥 Hard only</span>}
+          {difficultyState === 'fallback' && (
+            <span className="quiz-mode-chip" title="No hard questions in this quiz — running the full quiz instead.">🔥 Full quiz</span>
+          )}
+          <span className="min-w-0 flex-1 truncate" title={quiz.title}>{shortQuizTitle(quiz.title)}</span>
+        </p>
         {activeSection.kind === 'passage' ? (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
             <div id="quiz-passage-card" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
@@ -2374,73 +2290,27 @@ export default function QuizRunnerV2() {
         )}
       </div>
 
+      {/* One main button, always in the same place. Forward is never blocked on
+          an answer: a question can be skipped and found again in "See all
+          questions", which also holds Finish, so a practice session (which has
+          no clock) can never dead-end. Finish always opens that list first, and
+          it says which questions are still blank. */}
       <div className="zx-glass-bottom zx-quiz-bottom fixed bottom-0 left-0 right-0 z-30 safe-area-bottom">
-        <div className="mx-auto max-w-3xl px-3 py-3 sm:px-4">
-          <div className="zx-quiz-bottom-progress mb-2 flex items-center justify-between px-1">
-            <span className="zx-pill-dark zx-pill-light">Section {activeSectionIndex + 1} / {sections.length}</span>
-            <span className="text-xs font-bold theme-text-muted">{answered}/{questions.length} answered</span>
-          </div>
-          {sections.length <= 20 ? (
-            <div className="zx-quiz-bottom-progress mb-3 flex gap-1.5">
-              {sections.map((section, index) => {
-                const current = index === activeSectionIndex
-                const complete = sectionAnswered(section)
-                const flaggedSection = sectionFlagged(section)
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    onClick={() => setActiveSectionIndex(index)}
-                    title={`Section ${index + 1}${complete ? ' ✓' : ''}${flaggedSection ? ' 🚩' : ''}`}
-                    className="min-h-0 flex-1 rounded-full border-2 theme-border transition-all"
-                    style={{
-                      height: 10,
-                      // Learner palette tokens (quizTheme.css), not the
-                      // retired cream/orange literals with a hard navy shadow.
-                      background: current ? 'var(--accent)' : flaggedSection ? 'var(--warning)' : complete ? 'var(--success)' : 'var(--card)',
-                      boxShadow: current ? 'var(--shadow-sm)' : 'none',
-                    }}
-                  />
-                )
-              })}
-            </div>
-          ) : (
-            <div className="zx-quiz-bottom-progress mb-3 h-3 overflow-hidden rounded-full border-2 theme-border theme-card">
-              <div className="h-full rounded-full theme-accent-fill transition-all duration-300" style={{ width: `${sections.length ? Math.round(((activeSectionIndex + 1) / sections.length) * 100) : 0}%` }} />
-            </div>
-          )}
-
-          {/* Learners can move freely: forward navigation is never blocked on
-              answering the current question (they can skip/defer and come back
-              via the section dots), and Submit is always reachable so a
-              practice session — which has no timer — can never dead-end. The
-              submit modal still warns about any unanswered questions. */}
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <button type="button" onClick={() => setActiveSectionIndex(index => Math.max(0, index - 1))} disabled={activeSectionIndex === 0} className="zx-sb zx-sb-secondary flex-1 px-3 text-sm sm:flex-none sm:px-4">
-              ← Prev
+        <div className="quiz-go mx-auto max-w-3xl px-3 py-3 sm:px-4">
+          {activeSectionIndex > 0 && (
+            <button type="button" onClick={() => { if (ready()) goToSection(activeSectionIndex - 1) }} className="lhx-btn lhx-btn-second quiz-go-prev">
+              Previous
             </button>
-            <div className="flex flex-1 gap-2 sm:flex-none">
-              <button type="button" onClick={() => setShowSubmit(true)} className="zx-sb zx-sb-amber flex-1 px-3 text-sm sm:flex-none sm:px-4">
-                Submit 🏁
-              </button>
-              {activeSectionIndex < sections.length - 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Ding to move on; Slide down when this page still has a
-                    // question left blank.
-                    const onPage = activeSection.kind === 'passage' ? activeSection.questions : [activeSection.question]
-                    const blank = onPage.some(q => q && answers[q.id] === undefined)
-                    playCue(blank ? 'slide' : 'ding')
-                    setActiveSectionIndex(index => Math.min(sections.length - 1, index + 1))
-                  }}
-                  className="zx-sb zx-sb-primary flex-1 px-3 text-sm sm:flex-none sm:px-4"
-                >
-                  Next →
-                </button>
-              )}
-            </div>
-          </div>
+          )}
+          {activeSectionIndex < sections.length - 1 ? (
+            <button type="button" onClick={goNext} className="lhx-btn lhx-btn-primary quiz-go-main">
+              Next
+            </button>
+          ) : (
+            <button type="button" onClick={() => { if (ready()) setShowSubmit(true) }} className="lhx-btn lhx-btn-primary quiz-go-main">
+              Finish quiz
+            </button>
+          )}
         </div>
       </div>
     </div>

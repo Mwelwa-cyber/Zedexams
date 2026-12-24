@@ -5,24 +5,34 @@ import { useEffect, useState } from 'react'
  * Renders ~30 coloured squares that fall + fade over 2.5 seconds.
  * Triggered from game "done" screens when the player earns a badge or
  * hits a big score milestone. Fully self-cleaning.
+ *
+ * Nothing falls for a learner who asked the phone to stop moving things, or who
+ * has Data Saver on. `pieces` is how many; a finished quiz uses 14, which a
+ * cheap phone draws without a stutter.
  */
-export default function Confetti({ fire = 0 }) {
+function movingIsOff() {
+  if (typeof window === 'undefined') return true
+  if (document.body?.classList.contains('data-saver')) return true
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
+}
+
+export default function Confetti({ fire = 0, pieces = 30 }) {
   const [instances, setInstances] = useState([])
 
   useEffect(() => {
-    if (!fire) return
+    if (!fire || movingIsOff()) return undefined
     const id = Date.now()
-    setInstances((xs) => [...xs, { id, pieces: makePieces(30) }])
+    setInstances((xs) => [...xs, { id, pieces: makePieces(pieces) }])
     const timeout = setTimeout(() => {
       setInstances((xs) => xs.filter((x) => x.id !== id))
     }, 2800)
     return () => clearTimeout(timeout)
-  }, [fire])
+  }, [fire, pieces])
 
   if (instances.length === 0) return null
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
       {instances.map((inst) => (
         <div key={inst.id} className="absolute inset-0">
           {inst.pieces.map((p, i) => (
@@ -35,6 +45,7 @@ export default function Confetti({ fire = 0 }) {
                 width: `${p.size}px`,
                 height: `${p.size}px`,
                 background: p.color,
+                '--dx': `${p.drift}px`,
                 transform: `rotate(${p.rot}deg)`,
                 animation: `zx-confetti-fall ${p.duration}s ${p.delay}s ease-in forwards`,
               }}
@@ -63,6 +74,7 @@ function makePieces(n) {
       rot: Math.random() * 360,
       duration: 1.8 + Math.random() * 0.8,
       delay: Math.random() * 0.3,
+      drift: Math.random() * 120 - 60,
     })
   }
   return pieces

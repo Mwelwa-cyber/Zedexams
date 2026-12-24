@@ -17,7 +17,6 @@ import {
   startLine,
   scoreLabel,
   zSays,
-  resultHeading,
   resultCounts,
   takeQuizPath,
   readPreselect,
@@ -32,6 +31,10 @@ import {
   splitTopicRows,
   resultLine,
   mixedResultNote,
+  mixRow,
+  MIX_KEY,
+  resultChoices,
+  readLastPick,
   needsMissingText,
 } from './takeQuizCore.js'
 
@@ -167,10 +170,7 @@ test('Z names the pick once, and leaves the right answer to the line under it', 
   assert.ok(!/wrong/i.test(said))
 })
 
-test('the heading over the score', () => {
-  assert.equal(resultHeading(70, 'Chanda'), 'Good work, Chanda!')
-  assert.equal(resultHeading(55, ''), 'Getting there!')
-  assert.equal(resultHeading(20, 'Mwila'), 'Keep going, Mwila!')
+test('the count under the score', () => {
   assert.deepEqual(resultCounts({ right: 7, total: 10 }), { right: 7, again: 3 })
 })
 
@@ -201,6 +201,32 @@ test('Practise weak topics: only topics with a quiz, not the one just taken', ()
   assert.deepEqual(weakTopicLinks(numbered, subjects).map((l) => l.key), ['fractions'])
   const premium = weakTopicLinks(weak, subjects, { unlocked: true, limit: 5 })
   assert.deepEqual(premium.map((l) => l.key), ['fractions', 'plants', 'decimals'])
+})
+
+test('Mix of everything is a mixed run with no topic of its own', () => {
+  const mix = mixRow()
+  assert.equal(mix.key, MIX_KEY)
+  assert.equal(mix.mixed, true)
+  assert.equal(mix.locked, false)
+  assert.equal(mix.noteId, null)
+  assert.equal(pickCount(20, mix.usable), 20)
+  assert.match(mixedResultNote(''), /will not change your topic scores/)
+  const saved = resultPayload({ uid: 'u', grade: 7, subjectName: 'Mathematics', topicLabel: '', mixed: true, marked: { right: 4, total: 5 } })
+  assert.deepEqual(saved.topicScores, {})
+  assert.equal(saved.quizTitle, 'Mixed Mathematics questions')
+})
+
+test('the next step: read first under 70%, another quiz from 70%', () => {
+  assert.deepEqual(resultChoices({ percent: 40, hasNote: true }), ['read', 'again', 'other'])
+  assert.deepEqual(resultChoices({ percent: 69 }), ['again', 'other'])
+  assert.deepEqual(resultChoices({ percent: 70, hasNote: true }), ['other', 'again', 'read'])
+  assert.deepEqual(resultChoices({ percent: 20, mixed: true }), ['other'])
+  assert.deepEqual(resultChoices({ percent: 20, mixed: true, hasNote: true }), ['read', 'other'])
+})
+
+test('the last pick is read safely', () => {
+  assert.deepEqual(readLastPick('{"slug":"english","count":5}'), { slug: 'english', count: 5 })
+  for (const bad of [null, '', 'x', '[]', '{"count":7}', '3']) assert.deepEqual(readLastPick(bad), { slug: '', count: null })
 })
 
 // ── Topics from the notes (2026-12) ────────────────────────────────────
@@ -293,6 +319,9 @@ test('a question about a text the quiz does not show is left out', () => {
   assert.equal(needsMissingText({ text: 'In the passage, how far did the women walk?' }), true)
   assert.equal(needsMissingText({ text: 'Why did the young men build a fence?', explanation: 'Paragraph 3 gives this reason.' }), true)
   assert.equal(needsMissingText({ text: 'Which is the best title for the passage?' }), true)
+  assert.equal(needsMissingText({ text: 'On the line graph, which day was the warmest?' }), true)
+  assert.equal(needsMissingText({ text: 'On the line graph, which day was the warmest?', imageUrl: '/notes/graph.png' }), false)
+  assert.equal(needsMissingText({ text: 'Which graph uses bars of different heights?' }), false)
   // With a picture, or only talking about passages in general, it stays.
   assert.equal(needsMissingText({ text: 'On the map of Zambia, which town is A?', imageUrl: '/notes/map.png' }), false)
   assert.equal(needsMissingText({ text: 'Reading quickly to get the general idea of a passage is called' }), false)

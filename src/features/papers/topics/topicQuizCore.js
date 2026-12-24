@@ -79,10 +79,3 @@ export function toRunnerQuestion(ref, data) {
 // The /topics/... link lives one layer down, because the Study Plan builds
 // the same link from a weak topic's name.
 export { topicQuizPath } from '../../../shared/utils/topicQuizLinks.js'
-
-/** "8 of 10" for the results line. */
-export function scoreLine(marked) {
-  const total = marked?.total ?? 0
-  const right = marked?.right ?? 0
-  return `${right} of ${total}`
-}

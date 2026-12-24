@@ -160,3 +160,28 @@ export function activeLearnerTab(pathname) {
   }
   return best ? best.id : null
 }
+
+/**
+ * The pages that belong to a tab without living under its path. Home's tools
+ * and everything opened from the header (alerts, profile, settings) are Home's.
+ */
+const OWNED_PATHS = [
+  ['home', ['/dashboard-preview', '/subjects', '/take-quiz', '/quizzes', '/study-topic', '/study-timetable',
+    '/focus', '/daily', '/school-calendar', '/notifications', '/profile', '/settings', '/my-subscription',
+    '/offline', '/guardian']],
+  ['papers', ['/my-papers', '/topics', '/timetable']],
+  ['progress', ['/study-plan']],
+]
+
+/**
+ * The tab a page belongs to, so the menu always shows where the learner is:
+ * its own tab, or the tab whose page leads to it. Null only for a page that is
+ * no part of the learner menu.
+ */
+export function owningLearnerTab(pathname) {
+  const own = activeLearnerTab(pathname)
+  if (own) return own
+  const path = String(pathname || '')
+  const found = OWNED_PATHS.find(([, paths]) => paths.some((p) => path === p || path.startsWith(`${p}/`)))
+  return found ? found[0] : null
+}

@@ -248,12 +248,12 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
 .pq-setup-bar-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.pq-back {
-  display: inline-flex; align-items: center; gap: 4px; justify-self: start;
-  min-height: 44px; padding: 0 12px 0 6px; border-radius: 12px;
-  font-size: 15px; font-weight: 800; color: var(--pq-ink-2);
+.pq-setup-bar .lhx-back-pill { justify-self: start; min-width: 0; box-shadow: none; background: var(--pq-sunk); }
+/* On a narrow phone the words take two lines rather than ending in dots. */
+@media (max-width: 379px) {
+  .pq-setup-bar .lhx-back-pill { gap: 6px; padding: 0 12px 0 10px; }
+  .pq-setup-bar .lhx-back-pill > span { white-space: normal; text-align: left; line-height: 1.15; }
 }
-.pq-back:hover { color: var(--pq-ink); background: var(--pq-sunk); }
 /* Room for Back + three tools on a 320px phone: the title is the h1 right
    below, so the bar gives it up rather than squeeze the controls. */
 @media (max-width: 479px) {
@@ -342,18 +342,25 @@
   --pq-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
   --pq-shadow-md: 0 4px 12px rgba(0, 0, 0, .28);
 }
+/* The shared learner parts (the back button, the loading shapes, the finish
+   card) read `--lhx-*` colours, and these screens are drawn outside `.lhx`. */
+.pq-setup, .pq-cover, .pq-results {
+  --lhx-card: var(--pq-surface);
+  --lhx-ink: var(--pq-ink);
+  --lhx-muted: var(--pq-ink-2);
+  --lhx-line: var(--pq-line);
+  --lhx-indigo-text: var(--lhx-second-ink);
+  --lhx-shadow: var(--pq-shadow-md);
+}
+.pq-wait, .pq-failed { padding-top: 20px; }
+.pq-failed { text-align: center; }
+.pq-failed .lhx-btn-stack { max-width: 420px; margin: 20px auto 0; }
 .pq-setup .pq-setup-card { border-width: 1.5px; border-radius: 22px; }
 .pq-setup .pq-mode { border-radius: 18px; }
-/* Start is the deep orange in both modes: the light Practice fill it used
-   (coral) measured 2.8:1 under its white words. */
-.pq-setup .pq-cta { background: var(--pq-exam-fill); box-shadow: 0 8px 18px rgba(240, 97, 34, .30); min-height: 52px; }
-.pq-setup .pq-cta:active { background: var(--pq-exam-fill-600); }
-.pq-setup .pq-cta[disabled] { box-shadow: none; }
 /* The Saved icon in Night: the orange ink (#ff9a6b) under a white icon is
    2.4:1, so the "on" state uses the fill instead, in both looks. */
 .pq-setup .pq-icon-btn.is-on { background: var(--pq-exam-fill); border-color: var(--pq-exam-fill); }
 /* Learner-facing text is at least 13px on a phone (2026-12-20). */
-.pq-setup .pq-pill { font-size: 13px; letter-spacing: .06em; }
 .pq-setup .pq-weak-pill,
 .pq-setup .pq-mode-locked span,
 .pq-setup .pq-opt-row .pq-t span,
@@ -361,15 +368,11 @@
 .pq-setup .pq-chip { min-height: 44px; }
 .pq-setup .pq-mode-ico.is-exam { box-shadow: 0 6px 14px rgba(240, 97, 34, .28); }
 .pq-setup .pq-mode-ico.is-practice { box-shadow: 0 6px 14px rgba(12, 98, 171, .24); }
-/* "Back to papers" on the "Quiz not available" shell: the flat fill, not the
-   orange INK, which is light in Night and would put white words on 2.4:1. */
-.pq-cover .pq-cta.is-secondary { background: var(--pq-exam-fill); box-shadow: none; min-height: 52px; }
-
 .pq-setup-head { text-align: center; }
 .pq-pill {
   display: inline-block; max-width: 100%; margin: 0 0 14px; padding: 7px 14px;
   border: 1px solid var(--pq-line-strong); border-radius: 999px; background: var(--pq-surface-2);
-  font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pq-ink-2);
+  font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pq-ink-2);
 }
 .pq-setup .pq-title {
   font-size: clamp(25px, 6vw, 38px); line-height: 1.12; text-align: center; text-wrap: balance;
@@ -416,10 +419,7 @@
 
 .pq-note.is-running { background: var(--pq-surface-2); border: 2px solid var(--pq-indigo); }
 
-.pq-setup .pq-cta { margin-top: 20px; }
-.pq-cta.is-exam { background: var(--pq-exam-fill); box-shadow: 0 8px 20px rgba(91, 75, 232, .3); }
-.pq-cta.is-exam:active { background: var(--pq-exam-fill-600); }
-.pq-cta.is-exam[disabled] { box-shadow: none; }
+.pq-start { margin-top: 20px; }
 
 /* ── progress ring (cover + results share it, so the two read as one) ── */
 .pq-ring { position: relative; flex: none; }
@@ -503,20 +503,7 @@
 .pq-switch[aria-checked="true"] { background: var(--pq-indigo); }
 .pq-switch[aria-checked="true"]::after { transform: translateX(19px); }
 
-.pq-cta {
-  width: 100%; background: var(--pq-coral); color: var(--pq-on-brand); border-radius: var(--pq-r-md);
-  padding: 16px; font-size: 17px; font-weight: 900; box-shadow: 0 8px 20px rgba(255, 107, 74, .32);
-  display: flex; align-items: center; justify-content: center; gap: 9px;
-}
-.pq-cta:active { background: var(--pq-coral-600); }
-.pq-cta[disabled] { opacity: .55; cursor: default; box-shadow: none; }
-.pq-cta.is-secondary { background: var(--pq-indigo); box-shadow: 0 8px 20px rgba(91, 75, 232, .3); }
-.pq-cta.is-quiet {
-  background: var(--pq-surface); color: var(--pq-ink); border: 1.5px solid var(--pq-line-strong); box-shadow: none;
-}
-.pq-cta.is-danger { color: var(--pq-red); border-color: var(--pq-red-line); }
-.pq-fineprint { text-align: center; font-size: 12.5px; color: var(--pq-ink-3); margin-top: 12px; padding: 0 12px; }
-.pq-stack { height: 10px; }
+.pq-fineprint { text-align: center; font-size: 13px; color: var(--pq-ink-3); margin-top: 12px; padding: 0 12px; }
 
 /* ══ 2 · RUNNER ════════════════════════════════════════════════════════ */
 
@@ -564,8 +551,11 @@
 .pq-qmeta .pq-part { color: var(--pq-indigo); }
 .pq-flag-btn {
   margin-left: auto; display: flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
-  background: var(--pq-sunk); font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--pq-ink-2);
+  background: var(--pq-sunk); font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--pq-ink-2);
+  position: relative;
 }
+/* The pill stays small beside the question number; the tap area is 44px. */
+.pq-flag-btn::after { content: ''; position: absolute; inset: -9px -4px; }
 .pq-flag-btn[aria-pressed="true"] { background: var(--pq-amber-100); color: var(--pq-amber-ink); }
 /* "Report a mistake" sits at the end of the row: after Flag in an exam, on its
    own at the right in practice. */
@@ -668,7 +658,7 @@
 .pq-coach-block.is-mistake .pq-bar { background: var(--pq-red); }
 .pq-coach-block.is-eg .pq-bar { background: var(--pq-indigo); }
 .pq-coach-block h4 {
-  margin: 0 0 3px; font-size: 11.5px; font-weight: 900; letter-spacing: .08em;
+  margin: 0 0 3px; font-size: 12px; font-weight: 900; letter-spacing: .08em;
   text-transform: uppercase; color: var(--pq-ink-3);
 }
 .pq-coach-block p { margin: 0; font-size: calc(14.5px * var(--pq-fs)); line-height: 1.55; color: var(--pq-ink); }
@@ -689,13 +679,8 @@
   padding: 11px 16px calc(11px + var(--pq-safe-b)); display: flex; gap: 10px; align-items: center;
 }
 .pq-foot-inner { max-width: 640px; margin: 0 auto; width: 100%; display: flex; gap: 10px; align-items: center; }
-.pq-nav-btn {
-  padding: 14px 18px; border-radius: var(--pq-r-md); font-weight: 900; font-size: 15.5px;
-  background: var(--pq-sunk); color: var(--pq-ink-2); display: flex; align-items: center; gap: 7px;
-}
-.pq-nav-btn[disabled] { opacity: .4; }
-.pq-nav-btn.is-primary { background: var(--pq-indigo); color: var(--pq-on-brand); flex: 1; justify-content: center; }
-.pq-nav-btn.is-finish { background: var(--pq-coral); color: var(--pq-on-brand); flex: 1; justify-content: center; }
+/* The step on takes the rest of the row, so it never moves under the thumb. */
+.pq-foot-go { flex: 1; }
 .pq-hint-foot { flex: 1; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--pq-ink-3); }
 
 .pq-resume-banner {
@@ -705,19 +690,16 @@
 
 /* ══ 3 · SHEETS ════════════════════════════════════════════════════════ */
 
-.pq-scrim {
-  position: fixed; inset: 0; background: rgba(20, 14, 50, .5); backdrop-filter: blur(2px);
-  display: flex; align-items: flex-end; justify-content: center; z-index: 40; animation: pq-fade .18s;
+/* The frame is the shared BottomSheet; this is only what goes inside it. */
+.pq-pop { padding-top: 2px; }
+.pq-pop > :first-child { margin-top: 0; }
+.pq-pop-foot {
+  display: flex; align-items: center; justify-content: center; gap: 4px; margin: 8px 0 0; color: var(--pq-ink-2);
 }
-@keyframes pq-fade { from { opacity: 0; } to { opacity: 1; } }
-.pq-sheet {
-  background: var(--pq-surface); width: 100%; max-width: 560px;
-  border-radius: var(--pq-r-xl) var(--pq-r-xl) 0 0; padding: 8px 18px calc(18px + var(--pq-safe-b));
-  animation: pq-slideup .24s cubic-bezier(.2, .8, .3, 1); max-height: 88dvh; overflow-y: auto;
+.pq-textbtn {
+  min-height: 44px; padding: 0 6px; font-size: 14px; font-weight: 800; color: var(--pq-ink-2);
+  text-decoration: underline; text-underline-offset: 3px;
 }
-@keyframes pq-slideup { from { transform: translateY(100%); } to { transform: none; } }
-.pq-grabber { width: 42px; height: 4px; border-radius: 3px; background: var(--pq-line-strong); margin: 6px auto 14px; }
-.pq-sheet h2 { margin: 0 0 6px; font-size: 20px; font-weight: 900; }
 .pq-lede { margin: 0 0 16px; font-size: 14.5px; color: var(--pq-ink-2); line-height: 1.5; }
 
 .pq-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -752,27 +734,10 @@
 /* ══ 4 · RESULTS ═══════════════════════════════════════════════════════ */
 
 .pq-results { min-height: 100dvh; background: var(--pq-bg); padding-bottom: calc(34px + var(--pq-safe-b)); }
-.pq-res-hero {
-  background: var(--pq-grad-hero); color: var(--pq-on-brand);
-  padding: calc(var(--pq-safe-t) + 20px) 20px 64px; border-radius: 0 0 var(--pq-r-xl) var(--pq-r-xl);
-  text-align: center; position: relative; overflow: hidden;
-}
-.pq-res-hero .pq-zed-big { width: 120px; height: 120px; margin: 2px auto 8px; }
-.pq-res-hero h1 { margin: 0; font-size: 24px; font-weight: 900; }
-.pq-res-hero p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
-.pq-score-card {
-  background: var(--pq-surface); border-radius: var(--pq-r-lg); box-shadow: var(--pq-shadow-md);
-  margin: -48px 16px 0; padding: 20px 18px; position: relative; z-index: 2; text-align: center;
-}
-.pq-score-card .pq-ring-value b { font-size: 32px; }
-.pq-score-card .pq-ring-value b i { font-size: 18px; }
-.pq-score-card .pq-ring-value span { font-size: 13px; margin-top: 4px; }
-.pq-score-sub { font-size: 14px; color: var(--pq-ink-2); margin-top: 6px; font-weight: 700; }
-.pq-score-meta { display: flex; justify-content: center; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
-.pq-score-meta div { font-size: 12.5px; color: var(--pq-ink-3); font-weight: 700; }
-.pq-score-meta b { display: block; font-size: 17px; color: var(--pq-ink); font-weight: 900; }
-
-.pq-res-body { padding: 0 16px; }
+.pq-res-body { max-width: 720px; margin: 0 auto; padding: calc(var(--pq-safe-t) + 12px) 16px 0; }
+.pq-res-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pq-res-what { margin: 14px 0 10px; text-align: center; font-size: 14px; font-weight: 700; color: var(--pq-ink-2); }
+.pq-res-go { margin-top: 14px; }
 .pq-card {
   background: var(--pq-surface); border-radius: var(--pq-r-lg); box-shadow: var(--pq-shadow-sm);
   border: 1px solid var(--pq-line); padding: 16px; margin-top: 14px;
@@ -825,7 +790,7 @@
 .pq-ans-detail { padding: 0 14px 14px; }
 .pq-ans-line { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 7px; }
 .pq-ans-line .pq-lab {
-  font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+  font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
   color: var(--pq-ink-3); width: 86px; flex: none;
 }
 .pq-ans-line .pq-v { font-weight: 800; }
@@ -836,14 +801,14 @@
   font-size: 14px; line-height: 1.55; margin-top: 8px;
 }
 .pq-ans-why b {
-  display: block; font-size: 11px; letter-spacing: .07em; text-transform: uppercase;
+  display: block; font-size: 12px; letter-spacing: .07em; text-transform: uppercase;
   color: var(--pq-ink-3); margin-bottom: 4px;
 }
 
 .pq-filters { display: flex; gap: 7px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .pq-filters::-webkit-scrollbar { display: none; }
 .pq-fchip {
-  padding: 8px 14px; border-radius: 999px; background: var(--pq-sunk); color: var(--pq-ink-2);
+  min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--pq-sunk); color: var(--pq-ink-2);
   font-size: 13px; font-weight: 800; white-space: nowrap; flex: none;
 }
 .pq-fchip[aria-pressed="true"] { background: var(--pq-ink); color: var(--pq-surface); }
@@ -892,11 +857,6 @@
   .pq-cover-inner { max-width: 760px; margin: 0 auto; padding: 0 20px; }
   .pq-title { font-size: 38px; }
   .pq-stem { font-size: calc(23px * var(--pq-fs)); }
-  .pq-score-card, .pq-res-body { max-width: 720px; margin-left: auto; margin-right: auto; }
-  .pq-score-card { margin-top: -48px; }
-  .pq-res-hero h1 { font-size: 28px; }
-  .pq-sheet { border-radius: var(--pq-r-xl); margin-bottom: 6vh; max-height: 80dvh; }
-  .pq-scrim { align-items: center; }
 
   .pq-runner-top { padding-left: 24px; padding-right: 24px; }
   .pq-qscroll { padding-left: 24px; padding-right: 24px; }
@@ -970,7 +930,7 @@
 .pq-qbadge {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   min-width: 44px; height: 30px; padding: 0 9px; margin-top: 1px; border-radius: 10px;
-  background: linear-gradient(135deg, #ff9057, #ff5c39); color: #fff;
+  background: var(--lhx-action, #c2410c); color: #fff;
   font-size: 14px; font-weight: 900; line-height: 1; letter-spacing: .02em;
 }
 .pq-stem.has-badge { display: flex; align-items: flex-start; gap: 12px; }

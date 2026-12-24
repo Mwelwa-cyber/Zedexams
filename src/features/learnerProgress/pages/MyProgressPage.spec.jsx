@@ -43,6 +43,7 @@ vi.mock('../../learnerHome', async () => {
     EmptyState: actual.EmptyState,
     ErrorState: actual.ErrorState,
     SectionSkeleton: actual.SectionSkeleton,
+    ...(await vi.importActual('../../learnerHome/lib/subjectPictures')),
   }
 })
 
@@ -256,6 +257,24 @@ describe('MyProgressPage', () => {
     expect(mockDash.refresh).toHaveBeenCalledTimes(1)
   })
 
+  it('gives a learner who has finished nothing one card and two ways to start', async () => {
+    const fresh = { finishedMarks: [], scoreMarks: [], strongTopics: [], topicScores: [], bestStreak: 0 }
+    mockDash.data = { ...base, weakTopics: [], recentActivity: [], streak: 0, studyDaysThisWeek: 0, subjects: [{ id: 'science', label: 'Integrated Science', done: 0, total: 4, percent: 0 }], progress: fresh }
+    const { unmount } = mount(<MyProgressPage />, '/progress')
+    expect(screen.getByRole('heading', { name: 'Your progress starts here' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Take a quiz' })).toHaveAttribute('href', '/take-quiz')
+    expect(screen.getByRole('link', { name: 'Read a note' })).toHaveAttribute('href', '/notes')
+    expect(screen.queryByRole('heading', { name: /My scores|This week|Topics to work on|You’re strong in/ })).toBeNull()
+    expect(screen.queryByText(/Send this week to my parent/)).toBeNull()
+    expect(await screen.findByText(/No goals yet/)).toBeInTheDocument()
+    unmount()
+    // One game is enough: the page is theirs.
+    mockDash.data.progress = { ...fresh, finishedMarks: [{ kind: 'game', at: Date.now() - HOUR }] }
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.queryByText('Your progress starts here')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+  })
+
   it('says so instead of printing 0% when nothing has been started', () => {
     mockDash.data = { ...base, subjects: [], weakTopics: [], recentActivity: [] }
     mount(<MyProgressPage />, '/progress')
@@ -265,11 +284,15 @@ describe('MyProgressPage', () => {
     expect(screen.getByText(/Finish a quiz and your score shows here/)).toBeInTheDocument()
   })
 
-  it('lists the weakest topics with a Practise button that opens a quiz on the topic', () => {
+  it('makes each weak topic one link, the whole row, that opens a quiz on the topic', () => {
     mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
     expect(screen.getByText('20%')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Practise: Fractions' }))
+    const row = screen.getByRole('link', { name: 'Practise: Fractions, Mathematics, 20%' })
+    // One control per row: the pill is a drawing, not a second button.
+    expect(within(row).queryByRole('button')).toBeNull()
+    expect(row).toHaveClass('zs-prog-topic')
+    fireEvent.click(within(row).getByText('Fractions'))
     expect(screen.getByText('TAKE QUIZ /take-quiz?subject=mathematics&topic=fractions')).toBeInTheDocument()
   })
 
@@ -323,14 +346,14 @@ describe('MyProgressPage', () => {
 })
 
 describe('StudyPlanPage', () => {
-  const cardsOf = () => screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
+  const cardsOf = () => screen.getAllByRole('link').filter((el) => el.className.includes('lhx-sp-topic'))
 
   it('lists weak topics worst-first and opens a quiz on the topic, not the subject picker', () => {
     mount(<StudyPlanPage />, '/study-plan')
     const cards = cardsOf()
     expect(within(cards[0]).getByText('Fractions')).toBeInTheDocument()
     expect(within(cards[0]).getByText('A short quiz from past papers')).toBeInTheDocument()
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
+    fireEvent.click(within(cards[0]).getByText('Fractions'))
     expect(screen.getByText('TAKE QUIZ /take-quiz?subject=mathematics&topic=fractions')).toBeInTheDocument()
   })
 
@@ -353,14 +376,14 @@ describe('StudyPlanPage', () => {
     expect(within(card).getByText('Mixed questions')).toBeInTheDocument()
     expect(within(card).queryByText('General')).toBeNull()
     expect(within(card).getByText('From your quiz: English Paper 1')).toBeInTheDocument()
-    fireEvent.click(within(card).getByRole('button', { name: 'Try again' }))
+    fireEvent.click(within(card).getByText('Try again'))
     expect(screen.getByText('QUIZ /quiz/eng-p1')).toBeInTheDocument()
   })
 
   it('never sends a free learner to a quiz that is locked for them', () => {
     mockDash.data = mixed()
     mount(<StudyPlanPage />, '/study-plan')
-    fireEvent.click(within(cardsOf()[0]).getByRole('button', { name: 'Practise' }))
+    fireEvent.click(within(cardsOf()[0]).getByText('Practise'))
     expect(screen.getByText('TAKE QUIZ /take-quiz?subject=english')).toBeInTheDocument()
   })
 
@@ -368,6 +391,18 @@ describe('StudyPlanPage', () => {
     mount(<StudyPlanPage />, '/study-plan')
     fireEvent.click(screen.getByRole('button', { name: /Practise: Fractions/ }))
     expect(screen.getByText('TAKE QUIZ /take-quiz?subject=mathematics&topic=fractions')).toBeInTheDocument()
+  })
+
+  it('marks the top topic Today while today’s quiz is still to do, with its subject’s picture', () => {
+    const { unmount } = mount(<StudyPlanPage />, '/study-plan')
+    const cards = cardsOf()
+    expect(within(cards[0]).getByText('Today')).toBeInTheDocument()
+    expect(within(cards[1]).queryByText('Today')).toBeNull()
+    expect(cards[0].querySelector('img')).toHaveAttribute('src', expect.stringContaining('mathematics'))
+    unmount()
+    mockDash.data = { ...base, studyToday: { quiz: true } }
+    mount(<StudyPlanPage />, '/study-plan')
+    expect(screen.queryByText('Today')).toBeNull()
   })
 
   it('says what was counted, never a judgement', () => {

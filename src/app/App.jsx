@@ -7,6 +7,7 @@ import { isLightPinnedPath, setLightPinned } from '../contexts/lightPinnedRoutes
 import { getTeacherTheme } from '../contexts/teacherThemeCore'
 import TeacherThemeSync from '../contexts/TeacherThemeSync'
 import ReadingThemeSync from '../contexts/ReadingThemeSync'
+import { useDataSaver } from '../contexts/DataSaverContext'
 import { PlatformSettingsProvider } from '../contexts/PlatformSettingsContext'
 import { MaintenanceBanner, AndroidUpdateBanner } from '../features/platformNotices'
 import { AnnouncementBanner } from '../features/announcements'
@@ -33,6 +34,7 @@ import CookieConsentBanner from '../components/ui/CookieConsentBanner'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
 import NativeBackFallback from './NativeBackFallback'
+import { installPopGuard } from '../shared/utils/navHistoryCore.js'
 import NotificationLinkListener from './NotificationLinkListener'
 import StudyWidgetLink from './StudyWidgetLink'
 import CrashPageLogger from './CrashPageLogger'
@@ -40,6 +42,9 @@ import VisitorTracker from '../components/ui/VisitorTracker'
 import PresenceHeartbeat from '../components/ui/PresenceHeartbeat'
 import { ActiveAssignmentSync } from '../hooks/useActiveAssignmentSync'
 import { ResultOutboxSync } from '../hooks/useResultOutboxSync'
+
+// Before <BrowserRouter> mounts, so a page that asks before Back hears it first.
+installPopGuard()
 
 // The saved reading theme applies EVERYWHERE, public routes included. The
 // old PUBLIC_THEME_PATHS pin reset /login, /papers, /pricing, … to the brand
@@ -146,7 +151,7 @@ function ProfileRoute() {
 // pre-redesign AI study-plan page, which rendered in the old Navbar
 // chrome and generated a plan from a model call; this one is built from
 // the learner's own weak topics and deep-links into real practice.
-const MyProgressPage = lazy(() => import('../features/learnerProgress/pages/MyProgressPage'))
+const MyProgressPage = lazyWithPreload(() => import('../features/learnerProgress/pages/MyProgressPage'))
 const StudyPlanPage = lazy(() => import('../features/learnerProgress/pages/StudyPlanPage'))
 const StudyTimetablePage = lazy(() => import('../features/studyTimetable/pages/StudyTimetablePage'))
 const FocusRoomPage = lazy(() => import('../features/focusRoom/pages/FocusRoomPage'))
@@ -179,7 +184,7 @@ const AdminNoteImport   = lazy(() => import('../features/notes/pages/AdminNoteIm
 const AdminVisualNotesGenerator = lazy(() => import('../features/notes/pages/AdminVisualNotesGenerator').then(m => ({ default: m.AdminVisualNotesGenerator })))
 
 // Notes Studio learner — /notes list + reader, gated by LearnerGate
-const LearnerNotesList  = lazy(() => import('../features/notes/pages/LearnerNotesList').then(m => ({ default: m.LearnerNotesList })))
+const LearnerNotesList  = lazyWithPreload(() => import('../features/notes/pages/LearnerNotesList').then(m => ({ default: m.LearnerNotesList })))
 const LearnerNoteRead   = lazy(() => import('../features/notes/pages/LearnerNoteRead').then(m => ({ default: m.LearnerNoteRead })))
 // Reader-engine preview (learner redesign step 3) — fixture data only.
 const NoteReaderPreview = lazy(() => import('../features/notes/pages/ReaderPreview'))
@@ -236,6 +241,27 @@ export function preloadHomePage() {
 export function preloadLearnerHome() {
   return Promise.all([LearnerLayout.preload(), LearnerHomePage.preload()]).then(() => {})
 }
+
+/**
+ * Once Home has settled, fetch the other four tabs' pages while nothing else is
+ * going on, so the first tap on each opens at once. Skipped for a learner
+ * saving data and on a very slow link, where Home needs the line to itself.
+ */
+function LearnerTabWarmUp() {
+  const onHome = useLocation().pathname === '/dashboard'
+  const { dataSaver } = useDataSaver()
+  useEffect(() => {
+    const line = navigator.connection
+    if (!onHome || dataSaver || line?.saveData || /2g/.test(line?.effectiveType ?? '')) return undefined
+    const id = setTimeout(() => {
+      // One after another, never four downloads at once.
+      [LearnerNotesList, PastPapersHub, MyProgressPage, GamesHub]
+        .reduce((before, page) => before.then(() => page.preload()), Promise.resolve())
+    }, 4000)
+    return () => clearTimeout(id)
+  }, [onHome, dataSaver])
+  return null
+}
 const Plans = lazy(() => import('../features/marketing/pages/Plans'))
 const TeachersLanding = lazy(() => import('../features/marketing/pages/TeachersLanding'))
 const AiTeam = lazy(() => import('../features/marketing/pages/AiTeam'))
@@ -250,7 +276,7 @@ const CookiePreferences = lazy(() => import('../features/marketing/pages/CookieP
 const DeleteAccountRequest = lazy(() => import('../features/marketing/pages/DeleteAccountRequest'))
 // Child safety standards — the page Play's CSAE declaration links to.
 const ChildSafety = lazy(() => import('../features/marketing/pages/ChildSafety'))
-const PastPapersHub = lazy(() => import('../features/papers/pages/PastPapersHub'))
+const PastPapersHub = lazyWithPreload(() => import('../features/papers/pages/PastPapersHub'))
 const PapersLeaderboard = lazy(() => import('../features/papers/pages/PapersLeaderboard'))
 const PastPaperViewer = lazy(() => import('../features/papers/pages/PastPaperViewer'))
 const PastPaperPractice = lazy(() => import('../features/papers/pages/PastPaperPractice'))
@@ -386,7 +412,7 @@ const ExamResultsPage    = lazy(() => import('../features/dailyExams/pages/ExamR
 // every night.
 
 // Public games (no auth)
-const GamesHub = lazy(() => import('../features/games/pages/GamesHub'))
+const GamesHub = lazyWithPreload(() => import('../features/games/pages/GamesHub'))
 const PlayGame = lazy(() => import('../features/games/pages/PlayGame'))
 const DuelRace = lazy(() => import('../features/games/pages/DuelRace'))
 const DuelLive = lazy(() => import('../features/games/pages/DuelLive'))
@@ -694,6 +720,7 @@ export default function App() {
       {/* Android back with no history behind the page: go to the page's
           parent, or ask for a second press before closing the app. */}
       <NativeBackFallback />
+      <LearnerTabWarmUp />
       {/* Web: a tapped push notification opens its page in the open tab. */}
       <NotificationLinkListener />
       {/* Android home screen widget: opens the page a widget tap asked for,

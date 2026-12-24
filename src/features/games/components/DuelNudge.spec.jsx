@@ -27,6 +27,7 @@ vi.mock('../lib/gameSounds', () => ({
 }))
 
 import DuelNudge from './DuelNudge'
+import { interruptionBudget } from '../../../services/entitlements/interruptionBudget'
 
 const LEARNER = {
   currentUser: { uid: 'me' },
@@ -129,6 +130,33 @@ describe('DuelNudge', () => {
     }
   })
 
+  it('waits while a screen says the learner is busy', async () => {
+    const pop = interruptionBudget.pushContext('quiz_active')
+    try {
+      mount()
+      await staysAway()
+    } finally {
+      pop()
+    }
+  })
+
+  it('waits while the focus timer is counting on another page', async () => {
+    const pill = document.createElement('a')
+    pill.className = 'zs-ftimer-pill'
+    document.body.appendChild(pill)
+    try {
+      mount()
+      await staysAway()
+    } finally {
+      pill.remove()
+    }
+  })
+
+  it.each(['/take-quiz', '/focus', '/notes/n1', '/papers/p1/quiz'])('never opens over %s', async (path) => {
+    mount(path)
+    await staysAway()
+  })
+
   it('"No thanks" closes it and it does not come straight back', async () => {
     const first = mount()
     await seen()
@@ -143,11 +171,11 @@ describe('DuelNudge', () => {
     mount()
     await seen()
     // The Escape listener is attached by an effect that runs just after the
-    // pop-up first paints, and the same effect focuses Play. Wait for that
-    // focus, so a slow test runner does not press Escape before anyone is
+    // pop-up first paints, and the same effect moves focus into it. Wait for
+    // that, so a slow test runner does not press Escape before anyone is
     // listening (the cause of a one-off CI failure on 2026-12-21).
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Play' })).toHaveFocus())
-    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus())
+    fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 

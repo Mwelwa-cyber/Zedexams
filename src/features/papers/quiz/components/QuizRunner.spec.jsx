@@ -7,7 +7,7 @@
  *   2. **The clock is derived from `expiresAt`, never counted down.** A phone
  *      that slept for twenty minutes wakes to a clock twenty minutes shorter.
  *   3. **Only the exit sheet ends an exam.** Tapping back opens a sheet with
- *      three ways out; nothing about that tap voids anything.
+ *      the ways out; nothing about that tap voids anything.
  *
  * The clock is driven with a FROZEN, MOVED clock rather than a mocked timer
  * module, because the bug being guarded against is the runner keeping its own
@@ -97,13 +97,17 @@ describe('QuizRunner — exam mode', () => {
     expect(screen.getByRole('button', { name: /Review all questions/ })).toBeInTheDocument()
   })
 
-  it('the exit tap opens a sheet with three ways out — it never voids on its own', async () => {
+  it('the exit tap opens a sheet with the ways out, the safe one first — it never voids on its own', async () => {
     const props = renderRunner({ answers: { q1: 0 } })
     await userEvent.click(screen.getByRole('button', { name: /Leave the exam/ }))
     expect(props.onAbandon).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /Stay in the exam/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Switch to practice instead/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Leave — don't count this/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Switch to practice (this ends the exam)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'End the exam with no score' })).toBeInTheDocument()
+    // The clock's own end time, so "leave for now" is an informed choice.
+    expect(screen.getByRole('button', { name: /^Leave for now\. Clock runs until \d\d:\d\d$/ })).toBeInTheDocument()
+    const order = [...document.querySelectorAll('.lhx-popup-actions .lhx-btn')].map((b) => b.textContent.slice(0, 9))
+    expect(order).toEqual(['Stay in t', 'Leave for', 'End the e'])
     // And it says what leaving costs, in questions rather than in the abstract.
     // Scoped to the sheet: "Question 1 of 2" in the runner behind it matches
     // the same text, and an ambiguous matcher would pass on the wrong element.
@@ -114,8 +118,16 @@ describe('QuizRunner — exam mode', () => {
   it('only the exit sheet\'s own button abandons', async () => {
     const props = renderRunner()
     await userEvent.click(screen.getByRole('button', { name: /Leave the exam/ }))
-    await userEvent.click(screen.getByRole('button', { name: /Leave — don't count this/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'End the exam with no score' }))
     expect(props.onAbandon).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Leave for now" leaves without ending the exam', async () => {
+    const props = renderRunner({ onLeaveForNow: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: /Leave the exam/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Leave for now/ }))
+    expect(props.onLeaveForNow).toHaveBeenCalledTimes(1)
+    expect(props.onAbandon).not.toHaveBeenCalled()
   })
 
   it('the submit sheet counts blanks and always makes the guess argument', async () => {
@@ -202,6 +214,33 @@ describe('QuizRunner — the clock', () => {
     // While it is marking, the button cannot be pressed twice.
     rerender(<MemoryRouter><QuizRunner {...base} submitting submitError="x" /></MemoryRouter>)
     expect(screen.getByRole('button', { name: 'Marking…' })).toBeDisabled()
+  })
+
+  it('says it is marking until the marks are back, and nothing can close or restart it', async () => {
+    const onSubmit = vi.fn()
+    const base = {
+      mode: QUIZ_MODE.EXAM, questions: STRIPPED, attempt: { attemptId: 'a1', expiresAtMs: Date.now() + 5_400_000 },
+      clockOffsetMs: 0, answers: { q1: 0, q2: 0 }, flags: {}, revealed: {}, currentIndex: 1, readAloud: { enabled: false },
+      onChoose: vi.fn(), onNavigate: vi.fn(), onToggleFlag: vi.fn(), onSubmit,
+      onAbandon: vi.fn(), onSwitchToPractice: vi.fn(), onLeaveForNow: vi.fn(), onExit: vi.fn(),
+    }
+    const at = (more) => <MemoryRouter><QuizRunner {...base} {...more} /></MemoryRouter>
+    const { rerender } = render(at())
+    fireEvent.click(screen.getByRole('button', { name: /Finish and submit/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Submit my answers/ }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    rerender(at({ submitting: true }))
+    const sheet = screen.getByRole('dialog')
+    expect(sheet).toHaveTextContent('Your answers are being marked. Keep this page open.')
+    expect(sheet.querySelector('.lhx-btn-primary')).toBeDisabled()
+    expect(sheet.querySelector('.lhx-btn-primary')).toHaveTextContent('Marking your paper…')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(document.querySelector('.pq-timer')).toHaveTextContent('Marking…')
+    // A failure closes the pop-up, so its message and Try again can be seen.
+    rerender(at({ submitError: 'We could not reach the server.' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not reach the server.')
   })
 
   it('practice has no clock at all', () => {

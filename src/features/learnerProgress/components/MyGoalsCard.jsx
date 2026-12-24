@@ -31,10 +31,12 @@ export default function MyGoalsCard({ grade, topicScores, scoresFailed = false }
   const [goals, setGoals] = useState(null)
   const [catalog, setCatalog] = useState(null)
   const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
 
   useEffect(() => {
     if (!uid) return undefined
     let cancelled = false
+    setFailed(false)
     loadStudyGoals(uid)
       .then((g) => { if (!cancelled) setGoals(g) })
       .catch((err) => {
@@ -46,7 +48,7 @@ export default function MyGoalsCard({ grade, topicScores, scoresFailed = false }
       .then((c) => { if (!cancelled) setCatalog(c) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [uid])
+  }, [uid, tries])
 
   const rows = useMemo(() => {
     const subjects = subjectsForGrade(catalog, grade)
@@ -69,20 +71,23 @@ export default function MyGoalsCard({ grade, topicScores, scoresFailed = false }
     <section className="zs-prog-card zs-prog-goals" aria-labelledby="zs-prog-goals-title">
       <div className="zs-prog-head">
         <h2 id="zs-prog-goals-title" className="zs-prog-title">My goals</h2>
-        <Link to="/study-topic" className="zs-prog-goal-add">Add a goal</Link>
+        <Link to="/study-topic" className="lhx-btn lhx-btn-sm lhx-btn-second">Add a goal</Link>
       </div>
       {failed ? (
-        <p className="zs-prog-empty">We couldn’t load your goals just now.</p>
+        <>
+          <p className="zs-prog-empty" role="alert">We couldn’t load your goals just now.</p>
+          <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-second zs-prog-retry" onClick={() => setTries((n) => n + 1)}>Try again</button>
+        </>
       ) : goals == null ? (
         <p className="zs-prog-empty">Loading…</p>
       ) : rows.length === 0 ? (
         <p className="zs-prog-empty">
-          No goals yet. Pick a topic in Study a topic and set a score to aim for.
+          No goals yet. Pick a topic and choose a score to aim for.
         </p>
       ) : (
         <>
           <p className="zs-prog-cap">
-            Set from Study a topic. The bar fills from your quiz scores; the dark line is your target.
+            The bar fills from your quiz scores. The line on it is your goal.
           </p>
           <ul className="zs-prog-goal-list">
             {rows.map((r) => (

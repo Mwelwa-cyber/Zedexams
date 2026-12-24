@@ -208,9 +208,9 @@ function Use({ block, onWord }) {
       {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} onWord={onWord} /></p>}
       {finished && <p className="lhx-try-fb is-ok" role="status"><InlineText text={block.end || '✓ Well done! You did them all.'} onWord={onWord} /></p>}
       <div className="lhx-fb-row">
-        {done && at < tasks.length && <button type="button" className="lhx-fb-go" onClick={goOn}>{at + 1 < tasks.length ? 'Next' : 'Finish'}</button>}
-        {task?.do === 'sum' && !done && !showWay && <button type="button" className="lhx-fb-again" onClick={() => setHelp(true)}>Show me the keys</button>}
-        {finished && <button type="button" className="lhx-fb-again" onClick={again}>Start again</button>}
+        {done && at < tasks.length && <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={goOn}>{at + 1 < tasks.length ? 'Next' : 'Finish'}</button>}
+        {task?.do === 'sum' && !done && !showWay && <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setHelp(true)}>Show me the keys</button>}
+        {finished && <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={again}>Start again</button>}
       </div>
     </>
   )
@@ -249,8 +249,8 @@ function Keys({ block, onWord }) {
       {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} onWord={onWord} /></p>}
       {!ask && <p className="lhx-try-fb is-ok" role="status"><InlineText text={block.end || '✓ Well done! You know these keys.'} onWord={onWord} /></p>}
       <div className="lhx-fb-row">
-        {done && <button type="button" className="lhx-fb-go" onClick={() => { setAt(at + 1); setFb(null); setLit({}) }}>{at + 1 < asks.length ? 'Next' : 'Finish'}</button>}
-        {!ask && <button type="button" className="lhx-fb-again" onClick={() => setAt(0)}>Start again</button>}
+        {done && <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={() => { setAt(at + 1); setFb(null); setLit({}) }}>{at + 1 < asks.length ? 'Next' : 'Finish'}</button>}
+        {!ask && <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setAt(0)}>Start again</button>}
       </div>
     </>
   )
@@ -296,7 +296,7 @@ function Start({ block, onWord }) {
         <>
           <Calculator calc={newCalc()} look="computer" onKey={() => {}} />
           <p className="lhx-try-fb is-ok" role="status">✓ <InlineText text={path.end} onWord={onWord} /></p>
-          <div className="lhx-fb-row"><button type="button" className="lhx-fb-again" onClick={() => setAt(0)}>Start again</button></div>
+          <div className="lhx-fb-row"><button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setAt(0)}>Start again</button></div>
         </>
       )}
     </>

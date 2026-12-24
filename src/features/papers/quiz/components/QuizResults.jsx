@@ -5,13 +5,13 @@
  * browser (§5.4), but both arrive here in the shape `attemptMarking` produces,
  * so there is one results screen rather than two that slowly diverge.
  *
- * Five sections, in the order a learner actually wants them:
- *   1. the hero + score ring — the number they came for
- *   2. how each part went — where the marks came from
- *   3. what to work on next — ranked by what it cost them
- *   4. go through the paper — every question, filterable
- *   5. what next — the fix-up set, another go, back to papers
- *   (the free-set lock, when it applies, leads the body — see below)
+ * In the order a learner actually wants them:
+ *   1. the score, on the shared FinishCard
+ *   2. what next — one main button, another go, back to papers. On a free run
+ *      the free-set lock comes between the two (see below)
+ *   3. how each part went — where the marks came from
+ *   4. what to work on next — ranked by what it cost them
+ *   5. go through the paper — five questions, and the rest one tap away
  *
  * ── The one thing that is free on every plan, permanently ────────────────
  *
@@ -35,7 +35,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { BAND_LABEL, barTone, chosenText, filterRows, reviewFilters, verdictBand } from '../lib/attemptMarking'
+import { barTone, chosenText, filterRows, reviewFilters, verdictBand } from '../lib/attemptMarking'
 import { formatDuration } from '../lib/examClock'
 import { correctText, explanationCoverage, resolveCoaching } from '../lib/coaching'
 import { optionLabel } from '../lib/answerKey'
@@ -43,14 +43,17 @@ import { toPlainText } from '../../../../editor/richPlainText'
 import { isExam } from '../lib/quizModes'
 import { hasNamedParts, namedPart } from '../lib/attemptHistory'
 import PaperContinueLock from '../../components/PaperContinueLock'
-import ProgressRing from './ProgressRing'
-import ZedReaction from './ZedReaction'
+import FinishCard from '../../../../shared/components/FinishCard'
+import LearnerBackButton, { HomeButton } from '../../../../shared/components/LearnerBackButton'
 import useSoundEffects from '../../../../hooks/useSoundEffects'
-import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
+import { IconBook, IconChevronDown, IconPlay } from './QuizIcons'
 import { OptionPicture, QuestionFigureAndStem, QuestionInstruction, QuestionStimulus } from './QuestionCard'
 import RichContent from '../../../../editor/RichContent'
 import TickPageQuestion from './TickPageQuestion'
 import { hasTickPage } from '../../../../utils/tickPageCore'
+
+/** How many questions the review shows before "Show all". */
+const FIRST_ROWS = 5
 
 function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   const [open, setOpen] = useState(false)
@@ -197,10 +200,13 @@ export default function QuizResults({
   onFixup,
   onRetry,
   onDone,
+  // The shared back button's words and action (useBackTo).
+  back,
   onOpenNote,
   onOpenGame,
 }) {
   const [filter, setFilter] = useState(() => (marked.rows.some((r) => !r.correct && !r.blank) ? 'wrong' : 'all'))
+  const [showAll, setShowAll] = useState(false)
   // The finish cheer, once, as the results open, and never for an old result
   // opened again (`review`). Muted by the runner's speaker button.
   // A full score leads the cheer with Level up.
@@ -227,7 +233,6 @@ export default function QuizResults({
       ? 'Time is up!'
       : band === 'strong' ? 'Great work!' : finished
   const when = review?.whenMs ? new Date(review.whenMs).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
-  const pose = band === 'strong' ? 'celebrate' : band === 'needs_work' ? 'oops' : 'neutral'
 
   const filters = reviewFilters(marked.rows)
   const visible = filterRows(marked.rows, filter)
@@ -236,70 +241,98 @@ export default function QuizResults({
   const missedQuestions = missedRows.map((r) => questionById.get(String(r.questionId))).filter(Boolean)
   const missedExplained = missedQuestions.length > 0 && explanationCoverage(missedQuestions).coverage === 1
   const showParts = hasNamedParts(marked.bySection)
+  const shown = showAll ? visible : visible.slice(0, FIRST_ROWS)
+
+  // One order on every result: the score, one main step, the other choices.
+  const again = {
+    label: fixup ? 'Back to the start of this quiz' : freeRun ? 'Try this free section again' : 'Try the whole paper again',
+    onClick: onRetry,
+  }
+  const papers = { label: 'Back to past papers', onClick: onDone }
+  const fix = wrongCount > 0
+    ? { label: wrongCount === 1 ? 'Fix this question' : `Fix these ${wrongCount} questions`, onClick: onFixup }
+    : null
+  const choices = fix ? [fix, again, papers] : [papers, again]
+  const facts = [
+    timeUsedSec != null && `Time used ${formatDuration(timeUsedSec)}`,
+    marked.blanks > 0 && `${marked.blanks} left blank`,
+    exam && flagCount > 0 && `${flagCount} flagged`,
+  ]
 
   return (
     <div className="pq">
       <div className="pq-results">
-        <div className="pq-res-hero">
-          <div className="pq-zed-big"><ZedReaction pose={pose} seed={marked.right} /></div>
-          {/* "Time is up!" — not an error, not a punishment. */}
-          <h1>{headline}</h1>
-          <p>{[paper?.title || 'Past paper', exam ? 'Exam' : 'Practice', when].filter(Boolean).join(' · ')}</p>
-          {freeRun && !fixup && !review && band === 'strong' && <p>{finished}</p>}
-        </div>
-
-        <div className="pq-score-card">
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-            <ProgressRing value={marked.right} max={marked.total} size={120} label="YOUR SCORE" idKey="result" />
-          </div>
-          <div className="pq-score-sub">{`${marked.percent}% · ${BAND_LABEL[band]}`}</div>
-          <div className="pq-score-meta">
-            {timeUsedSec != null && <div>Time used<b>{formatDuration(timeUsedSec)}</b></div>}
-            <div>Blank<b>{marked.blanks}</b></div>
-            {exam && <div>Flagged<b>{flagCount}</b></div>}
-          </div>
-          {!exam && (
-            <p className="pq-fineprint" style={{ marginTop: 12 }}>
-              Practice is not added to your exam record.
-            </p>
-          )}
-          {/* §5.5 — an attempt that ran offline counts for the child's own
-              history but never for any leaderboard. Said plainly rather than
-              hidden, because a learner comparing two of their own scores
-              deserves to know one was not timed against a server. */}
-          {unverifiedTiming && (
-            <p className="pq-fineprint">
-              You sat this one offline, so the timing could not be checked. It still counts as yours.
-            </p>
-          )}
-          {review?.changed && (
-            <p className="pq-fineprint" style={{ fontSize: 13 }}>
-              This paper has changed since you did it, so the answers below may not add up to your score.
-            </p>
-          )}
-          {exam && boardPoints > 0 && (
-            <p className="pq-fineprint" style={{ fontSize: 13 }}>
-              <b>{`+${boardPoints} points.`}</b>
-              {' '}
-              <Link to="/papers/leaderboard" className="pq-link">See your place this week</Link>
-            </p>
-          )}
-          {exam && boardNote === 'not-first-try' && (
-            <p className="pq-fineprint" style={{ fontSize: 13 }}>
-              Leaderboard points count only on your first full try of a paper. This try still counts for your best score.
-            </p>
-          )}
-        </div>
-
         <div className="pq-res-body">
+          <div className="pq-res-top">
+            <LearnerBackButton label={back.label} onClick={back.go} />
+            <HomeButton to="/" />
+          </div>
+          <p className="pq-res-what">
+            {[paper?.title || 'Past paper', exam ? 'Exam' : 'Practice', when].filter(Boolean).join(' · ')}
+          </p>
+
+          <FinishCard
+            headingLevel={1}
+            title={headline}
+            percent={marked.percent}
+            result={`${marked.right} of ${marked.total} right`}
+            line={freeRun && !fixup && !review && band === 'strong' ? `${finished}.` : undefined}
+            facts={facts}
+            seed={marked.right}
+            calm={Boolean(review)}
+            focusTitle={!review}
+            next={showContinueLock ? undefined : choices[0]}
+            more={showContinueLock ? [] : choices.slice(1)}
+            home={null}
+          >
+            {!exam && (
+              <p className="pq-fineprint">Practice is not added to your exam record.</p>
+            )}
+            {/* §5.5 — an attempt that ran offline counts for the child's own
+                history but never for any leaderboard. Said plainly rather than
+                hidden, because a learner comparing two of their own scores
+                deserves to know one was not timed against a server. */}
+            {unverifiedTiming && (
+              <p className="pq-fineprint">
+                You sat this one offline, so the timing could not be checked. It still counts as yours.
+              </p>
+            )}
+            {review?.changed && (
+              <p className="pq-fineprint">
+                This paper has changed since you did it, so the answers below may not add up to your score.
+              </p>
+            )}
+            {exam && boardPoints > 0 && (
+              <p className="pq-fineprint">
+                <b>{`+${boardPoints} points.`}</b>
+                {' '}
+                <Link to="/papers/leaderboard" className="pq-link">See your place this week</Link>
+              </p>
+            )}
+            {exam && boardNote === 'not-first-try' && (
+              <p className="pq-fineprint">
+                Leaderboard points count only on your first full try of a paper. This try still counts for your best score.
+              </p>
+            )}
+          </FinishCard>
+
           {showContinueLock && (
-            <PaperContinueLock
-              paperId={paper?.id}
-              remaining={freeSet.remaining}
-              lockedTopics={freeSet.lockedSectionTitles}
-              freeCount={freeSet.toQuestion}
-              paperYear={paper?.year ? String(paper.year) : ''}
-            />
+            <>
+              <PaperContinueLock
+                paperId={paper?.id}
+                remaining={freeSet.remaining}
+                lockedTopics={freeSet.lockedSectionTitles}
+                freeCount={freeSet.toQuestion}
+                paperYear={paper?.year ? String(paper.year) : ''}
+              />
+              <div className="lhx-btn-stack pq-res-go">
+                {choices.map((c) => (
+                  <button key={c.label} type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={c.onClick}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
 
           {showParts && <div className="pq-card">
@@ -359,15 +392,10 @@ export default function QuizResults({
                   </div>
                 </div>
               ))}
-              <div style={{ height: 14 }} />
-              <button type="button" className="pq-cta" onClick={onFixup}>
-                <IconBolt size={16} />
-                {`Fix these ${wrongCount} question${wrongCount === 1 ? '' : 's'}`}
-              </button>
               <p className="pq-fineprint">
-                {missedExplained
-                  ? 'Opens in practice mode with only the questions you missed, explained one by one.'
-                  : 'Opens in practice mode with only the questions you missed. You see the right answer to each one.'}
+                {`"${fix.label}" opens only the questions you missed, as practice. ${missedExplained
+                  ? 'Each one is explained one by one.'
+                  : 'You see the right answer to each one.'}`}
               </p>
             </div>
           ) : (
@@ -386,7 +414,7 @@ export default function QuizResults({
                   key={f.id}
                   className="pq-fchip"
                   aria-pressed={filter === f.id}
-                  onClick={() => setFilter(f.id)}
+                  onClick={() => { setFilter(f.id); setShowAll(false) }}
                 >
                   {`${f.label} ${f.count}`}
                 </button>
@@ -394,7 +422,7 @@ export default function QuizResults({
             </div>
             {visible.length === 0
               ? <p className="pq-sub" style={{ margin: 0 }}>Nothing here.</p>
-              : visible.map((row) => (
+              : shown.map((row) => (
                 <AnswerRow
                   key={row.questionId}
                   row={row}
@@ -403,16 +431,12 @@ export default function QuizResults({
                   onOpenGame={onOpenGame}
                 />
               ))}
+            {visible.length > shown.length && (
+              <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => setShowAll(true)}>
+                {`Show all ${visible.length}`}
+              </button>
+            )}
           </div>
-
-          <div style={{ height: 16 }} />
-          <button type="button" className="pq-cta is-secondary" onClick={onRetry}>
-            {fixup ? 'Back to the start of this quiz' : freeRun ? 'Try this free section again' : 'Try the whole paper again'}
-          </button>
-          <div className="pq-stack" />
-          <button type="button" className="pq-cta is-quiet" onClick={onDone}>
-            Back to past papers
-          </button>
         </div>
       </div>
     </div>

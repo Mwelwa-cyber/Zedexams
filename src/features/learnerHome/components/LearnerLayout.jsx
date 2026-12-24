@@ -15,6 +15,11 @@
  * button work. Auth guards stay on each child route's own line — the
  * route-guard scripts parse them per line, and the chrome itself renders
  * nothing account-specific.
+ *
+ * The Suspense is keyed by the page, so a tap leaves the old page at once and
+ * the next one's outline shows. Without the key React keeps the old page on
+ * screen until the new code has arrived, which on a slow connection is seconds
+ * of a tap that seems to do nothing.
  */
 import { Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
@@ -31,7 +36,7 @@ export default function LearnerLayout() {
         resetKey={location.pathname}
         fallback={({ retry }) => <LearnerErrorCard onRetry={retry} />}
       >
-        <Suspense fallback={<PageOutline />}>
+        <Suspense key={location.pathname} fallback={<PageOutline />}>
           <Outlet />
         </Suspense>
       </ErrorBoundary>

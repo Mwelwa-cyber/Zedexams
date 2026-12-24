@@ -25,8 +25,9 @@ import { resolveLearnerGrade } from '../lib/gamesHubCore'
 import { STANDING, boardStanding, whyNotOnBoard } from '../lib/boardStanding'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import BackToGames from '../components/BackToGames'
 
 function todayLabel(d = new Date()) {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -34,7 +35,7 @@ function todayLabel(d = new Date()) {
 
 export default function DailyIntro() {
   const navigate = useNavigate()
-  const goUp = useGoUp('/games')
+  const back = useBackTo('/games')
   const { currentUser, userProfile } = useAuth()
   // The SAME grade the hub scoped its daily card to. If these two ever
   // disagreed, the card would open on a different quiz than the one it
@@ -69,17 +70,14 @@ export default function DailyIntro() {
   return (
     <div className="lhx-stack">
       <SeoHelmet title="Today's Challenge" path="/games/daily" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Games" onClick={goUp} />
-        <h1 className="lhx-back-title">Today’s Challenge</h1>
-      </div>
+      <LearnerPageTop back={back} title="Today’s Challenge" />
 
       {loading ? (
         <div className="lhx-card"><SectionSkeleton lines={5} height={52} /></div>
       ) : !game ? (
         <div className="lhx-card" style={{ textAlign: 'center', padding: 24 }}>
           <p style={{ fontWeight: 800 }}>We couldn’t load today’s challenge.</p>
-          <button type="button" className="lhx-btn lhx-btn-soft" onClick={goUp}>Back to Games</button>
+          <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
         </div>
       ) : (
         <>
@@ -106,15 +104,14 @@ export default function DailyIntro() {
 
           <button
             type="button"
-            className={`lhx-btn ${done ? 'lhx-btn-soft' : 'lhx-btn-primary'}`}
-            style={{ width: '100%' }}
+            className={`lhx-btn lhx-btn-block ${done ? 'lhx-btn-second' : 'lhx-btn-primary'}`}
             // Replaced, so leaving the game lands on Games and not back here.
             onClick={() => navigate(`/games/play/${game.id}`, { replace: true })}
           >
-            {done ? 'Play again' : <>▶&nbsp; Play today’s challenge</>}
+            {done ? 'Play again' : 'Play today’s challenge'}
           </button>
-          <Link to="/games/leaderboard" className="lhx-btn lhx-btn-white" style={{ width: '100%' }}>
-            🏆&nbsp; See the leaderboard
+          <Link to="/games/leaderboard" className="lhx-btn lhx-btn-second lhx-btn-block">
+            See the leaderboard
           </Link>
         </>
       )}

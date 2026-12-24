@@ -120,7 +120,7 @@ export default function TodaysQuizCard() {
         <span className="lhx-ds-sub">{card.sub}</span>
       </span>
       {card.cta && (
-        <span className="lhx-play-pill lhx-play-pill-sm" aria-hidden="true">{card.cta}</span>
+        <span className="lhx-btn lhx-btn-sm lhx-btn-second" aria-hidden="true">{card.cta}</span>
       )}
     </button>
   )

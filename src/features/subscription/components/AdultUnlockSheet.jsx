@@ -119,7 +119,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[48px] w-full rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white"
+              className="lhx-btn lhx-btn-primary lhx-btn-block"
             >
               Continue
             </button>
@@ -138,7 +138,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         onClick={onClose}
         aria-label="Close"
         style={{ position: 'absolute' }}
-        className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
+        className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
       >
         <Icon as={X} size="sm" />
       </button>
@@ -147,20 +147,20 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         {copy?.icon || '🔒'}
       </span>
 
-      <h2 className="pr-8 text-base font-black leading-tight theme-text">{copy?.title}</h2>
+      <h2 className="pr-8 text-lg font-black leading-tight theme-text">{copy?.title}</h2>
       {copy?.body && (
-        <p className="mt-1 text-[12px] leading-relaxed theme-text-muted">{copy.body}</p>
+        <p className="mt-1 text-sm leading-relaxed theme-text-muted">{copy.body}</p>
       )}
 
       {guardianPays && !native && (
-        <p className="mt-2 rounded-xl bg-indigo-50 px-3 py-2 text-[12px] font-semibold leading-snug text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-100">
+        <p className="mt-2 rounded-xl bg-indigo-50 px-3 py-2 text-[13px] font-semibold leading-snug text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-100">
           A parent pays for this with their MTN, Airtel or Zamtel number. You will
-          enter it on the next screen — ask them first.
+          enter it on the next screen, so ask them first.
         </p>
       )}
 
       {!native && (
-        <div className={`mt-3 grid gap-2 ${plans.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className={`mt-4 grid gap-2 ${plans.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {plans.map((plan) => {
             const active = plan.id === selectedId
             const saving = savingLabel(plan)
@@ -169,26 +169,27 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
                 key={plan.id}
                 type="button"
                 onClick={() => setSelectedId(plan.id)}
-                className={`relative rounded-xl border-2 px-2 py-2.5 text-center shadow-none ${
+                aria-pressed={active}
+                className={`relative rounded-xl border-2 border-solid px-2 py-3 text-center shadow-none ${
                   active
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15'
                     : 'theme-border theme-card'
                 }`}
               >
                 {plan.badge && (
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-indigo-600 px-2 py-0.5 text-[8px] font-black tracking-wider text-white">
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-black text-white">
                     {plan.badge}
                   </span>
                 )}
-                <span className="block text-[9px] font-black uppercase tracking-wider theme-text-muted">
+                <span className="block text-[13px] font-black theme-text">
                   {plan.label}
                 </span>
-                <span className="block font-display text-base font-black theme-text">
+                <span className="block font-display text-lg font-black theme-text">
                   {formatKwacha(plan.price)}
                 </span>
-                <span className="block text-[9px] theme-text-muted">{plan.period}</span>
+                <span className="block text-[12px] theme-text-muted">{plan.period}</span>
                 {saving && (
-                  <span className="mt-0.5 block text-[9px] font-black text-emerald-600 dark:text-emerald-300">
+                  <span className="mt-0.5 block text-[12px] font-black text-emerald-700 dark:text-emerald-300">
                     {saving}
                   </span>
                 )}
@@ -202,7 +203,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         <button
           type="button"
           onClick={() => { setTrialStep('confirm'); capture('learner_trial_offer_opened', { surface: 'unlock-sheet', gate }) }}
-          className="mt-4 min-h-[48px] w-full rounded-xl bg-[#C65A24] px-4 py-3 text-sm font-black text-white"
+          className="lhx-btn lhx-btn-primary lhx-btn-block mt-4"
         >
           Start free trial
         </button>
@@ -211,7 +212,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
       <button
         type="button"
         onClick={handlePay}
-        className={`${trialOffered ? 'mt-2' : 'mt-4'} w-full rounded-xl bg-gradient-to-r from-teal-600 to-emerald-500 px-4 py-3 text-sm font-black text-white`}
+        className={`lhx-btn lhx-btn-block ${trialOffered ? 'lhx-btn-second mt-3' : 'lhx-btn-primary mt-4'}`}
       >
         {native ? 'See plans' : guardianPays ? 'Pay with a parent’s number' : 'Pay with mobile money'}
       </button>
@@ -219,13 +220,13 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
       <button
         type="button"
         onClick={onClose}
-        className="w-full bg-transparent px-4 py-2 text-[12px] font-bold theme-text-muted shadow-none"
+        className="lhx-btn lhx-btn-quiet lhx-btn-sm lhx-btn-block mt-1"
       >
         Not now
       </button>
 
       {!native && (
-        <p className="mt-1 text-center text-[10px] theme-text-muted opacity-80">
+        <p className="mt-1 text-center text-[12px] theme-text-muted">
           Secure payment via Lenco · Cancel anytime
         </p>
       )}

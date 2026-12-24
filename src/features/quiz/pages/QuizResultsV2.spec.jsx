@@ -1,9 +1,6 @@
 /**
- * Regression tests for QuizResultsV2.jsx — guards the pass-state celebration
- * (POLISH_PLAN item 2F). A learner who scores at or above the pass mark (50%)
- * should see the confetti burst over the score card; a learner below it should
- * not; and the burst must be skipped entirely when the OS asks for reduced
- * motion.
+ * QuizResultsV2: the finish card (score, one next step), what it says while a
+ * score is not final or not sent yet, and a result that is not there.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
@@ -65,13 +62,9 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 import QuizResultsV2 from './QuizResultsV2'
+import { tapClock } from '../../../shared/hooks/useTapGuard'
 import { leaveResultHandoff, _clearResultHandoffs } from '../lib/resultHandoff.js'
 import { trackResultSync, _resetResultSyncRegistry } from '../../../hooks/firestore/resultOutbox.js'
-
-// 🎊 appears only in the celebration overlay — none of the score messages
-// (🏆 / 👏 / 💪 / 📖) use it, so it's an unambiguous marker for "did the
-// confetti render?".
-const CONFETTI_MARKER = '🎊'
 
 function setupResult(percentage, over = {}) {
   mockGetResultById.mockResolvedValue({
@@ -87,41 +80,83 @@ function renderResults() {
   return render(<MemoryRouter><QuizResultsV2 /></MemoryRouter>)
 }
 
+let clock = 0
+
 beforeEach(() => {
   vi.clearAllMocks(); vi.unstubAllGlobals()
+  // Every tap here is a second after the last, so none is a double tap.
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += 1000; return clock })
   mockNotes.mockResolvedValue([])
   mockCatalog.mockResolvedValue({ grades: [] })
 })
 
-describe('QuizResultsV2 — pass-state celebration', () => {
-  it('shows the confetti burst when the learner passes (well above the mark)', async () => {
+const score = (percent) => screen.findByText(`${percent}%`)
+
+describe('QuizResultsV2 — the finish card', () => {
+  it('says the score once, in marks and in a ring, and cheers from 80%', async () => {
     setupResult(80)
-    renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
-    expect(screen.getByText(CONFETTI_MARKER)).toBeInTheDocument()
+    const { container } = renderResults()
+    await score(80)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Great work/)
+    expect(screen.getByText('80 of 100 marks')).toBeInTheDocument()
+    expect(container.textContent.match(/80%/g)).toHaveLength(1)
   })
 
-  it('shows the confetti burst at exactly the 50% pass threshold', async () => {
-    setupResult(50)
-    renderResults()
-    await waitFor(() => expect(screen.getByText('Getting There!')).toBeInTheDocument())
-    expect(screen.getByText(CONFETTI_MARKER)).toBeInTheDocument()
-  })
-
-  it('does NOT show the celebration below the pass mark', async () => {
+  it('after a low score, trying again is the main button', async () => {
     setupResult(35)
     renderResults()
-    await waitFor(() => expect(screen.getByText('Keep Practicing!')).toBeInTheDocument())
-    expect(screen.queryByText(CONFETTI_MARKER)).not.toBeInTheDocument()
+    await score(35)
+    const again = screen.getByRole('button', { name: 'Try this quiz again' })
+    expect(again).toHaveClass('lhx-btn-primary')
+    expect(document.querySelectorAll('.lhx-btn-primary')).toHaveLength(1)
+    fireEvent.click(again)
+    expect(mockNavigate).toHaveBeenLastCalledWith('/quiz/q1')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/dashboard')
   })
 
-  it('skips the celebration when the learner prefers reduced motion', async () => {
-    // Stubbed global is auto-restored by vi.unstubAllGlobals() in beforeEach.
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+  it('after a good score, another quiz is', async () => {
     setupResult(90)
     renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
-    expect(screen.queryByText(CONFETTI_MARKER)).not.toBeInTheDocument()
+    await score(90)
+    const another = screen.getByRole('button', { name: 'Take another quiz' })
+    expect(another).toHaveClass('lhx-btn-primary')
+    fireEvent.click(another)
+    expect(mockNavigate).toHaveBeenLastCalledWith('/take-quiz')
+  })
+
+  it('a topic quiz has no quiz of its own: it opens, and never offers to repeat one', async () => {
+    setupResult(60, { quizId: undefined, quizType: 'topic_quiz' })
+    renderResults()
+    await score(60)
+    expect(mockGetQuizById).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Try this quiz again' })).toBeNull()
+  })
+
+  it('still shows the score when the questions cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    setupResult(60)
+    mockGetQuestions.mockRejectedValue(new Error('offline'))
+    renderResults()
+    await score(60)
+    expect(screen.queryByText(/Review answers/)).toBeNull()
+    warn.mockRestore()
+  })
+
+  it('draws no score while some answers are not marked', async () => {
+    setupResult(60, { gradingStatus: 'pending', pendingQuestionIds: ['a'] })
+    renderResults()
+    expect(await screen.findByText('Your score isn’t final yet')).toBeInTheDocument()
+    expect(screen.getByText('60 of 100 marks so far')).toBeInTheDocument()
+    expect(screen.getByText(/1 answer couldn’t be marked just yet/)).toBeInTheDocument()
+    expect(screen.queryByText('60%')).toBeNull()
+  })
+
+  it('a result that is not there is said kindly, with My progress and Home', async () => {
+    mockGetResultById.mockResolvedValue(null)
+    renderResults()
+    expect(await screen.findByRole('heading', { name: 'We could not find this result' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'My progress' })).toHaveAttribute('href', '/progress')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/dashboard')
   })
 })
 
@@ -136,15 +171,14 @@ describe('QuizResultsV2 — the Time stat', () => {
   it('renders a measured duration', async () => {
     setupResult(80, { timeSpent: 125 })
     renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    await score(80)
     expect(screen.getByText('2m 5s')).toBeInTheDocument()
   })
 
-  it('renders an UNKNOWN duration as —, never as a zero', async () => {
+  it('leaves an UNKNOWN duration out, never as a zero', async () => {
     setupResult(80, { timeSpent: null })
     renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
-    expect(screen.getByText('—')).toBeInTheDocument()
+    await score(80)
     expect(screen.queryByText('0m 0s')).not.toBeInTheDocument()
   })
 
@@ -152,8 +186,8 @@ describe('QuizResultsV2 — the Time stat', () => {
     // Legacy documents predate the field entirely.
     setupResult(80, { timeSpent: undefined })
     renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
-    expect(screen.getByText('—')).toBeInTheDocument()
+    await score(80)
+    expect(screen.queryByText(/\dm/)).toBeNull()
   })
 
   it('still renders a stored 0 as "0m 0s" — a real zero is not an absence', async () => {
@@ -162,7 +196,7 @@ describe('QuizResultsV2 — the Time stat', () => {
     // in Firestore, which is a separate decision from what the engine writes.
     setupResult(80, { timeSpent: 0 })
     renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    await score(80)
     expect(screen.getByText('0m 0s')).toBeInTheDocument()
   })
 })
@@ -175,7 +209,7 @@ describe('QuizResultsV2 — send to my parent', () => {
   it('offers one button whose message names the score, subject and weakest topic', async () => {
     setupResult(60, { topicScores: { Fractions: { correct: 1, total: 4 }, Decimals: { correct: 4, total: 4 } } })
     renderResults()
-    await waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
+    await score(60)
     expect(screen.getAllByTestId('share-with-parent')).toHaveLength(1)
     expect(hrefText()).toBe(
       'Hello 👋 I scored 60% in Mathematics on ZedExams today.\nI want to practise more: Fractions.\nzedexams.com',
@@ -185,7 +219,7 @@ describe('QuizResultsV2 — send to my parent', () => {
   it('is not offered while the result is still provisional', async () => {
     setupResult(60, { gradingStatus: 'pending' })
     renderResults()
-    await waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
+    await screen.findByText('Your score isn’t final yet')
     expect(screen.queryByTestId('share-with-parent')).toBeNull()
   })
 })
@@ -201,21 +235,24 @@ describe('QuizResultsV2 — up next', () => {
       }],
     }],
   }
-  const ready = () => waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
+  const main = () => document.querySelector('.lhx-btn-primary')
 
   it('offers the note and the topic quiz for the weakest topic', async () => {
-    mockNotes.mockResolvedValue([{ id: 'n1', title: 'Fractions', noteFormat: 'study' }])
+    let answer
+    mockNotes.mockReturnValue(new Promise((resolve) => { answer = resolve }))
     mockCatalog.mockResolvedValue(catalog)
     setupResult(60, weak)
     renderResults()
-    const card = await screen.findByTestId('quiz-up-next')
-    expect(card).toHaveTextContent('Work on Fractions')
-    expect(card).toHaveTextContent('You got 1 of 4 on this topic.')
+    // Looked for first, so the main button does not change under a finger.
+    expect(await screen.findByRole('button', { name: 'Finding your next step…' })).toBeDisabled()
+    answer([{ id: 'n1', title: 'Fractions', noteFormat: 'study' }])
+    expect(await screen.findByText('Work on Fractions next. You got 1 of 4 on it.')).toBeInTheDocument()
+    expect(main()).toHaveTextContent('Read the note')
     expect(mockNotes).toHaveBeenCalledWith({ grade: 7, subject: 'Mathematics' })
 
     fireEvent.click(screen.getByRole('button', { name: /read the note/i }))
     expect(mockNavigate).toHaveBeenLastCalledWith('/notes/n1')
-    fireEvent.click(screen.getByRole('button', { name: /practise past-paper questions/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Practise Fractions' }))
     expect(mockNavigate).toHaveBeenLastCalledWith('/take-quiz?subject=mathematics&topic=fractions')
   })
 
@@ -224,9 +261,9 @@ describe('QuizResultsV2 — up next', () => {
     mockCatalog.mockResolvedValue(catalog)
     setupResult(60, weak)
     renderResults()
-    await screen.findByTestId('quiz-up-next')
+    await screen.findByText(/Work on Fractions next/)
     expect(screen.queryByRole('button', { name: /read the note/i })).toBeNull()
-    expect(screen.getByRole('button', { name: /practise past-paper questions/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Practise Fractions' })).toBeInTheDocument()
   })
 
   it('still offers the note when the catalog cannot be read', async () => {
@@ -235,25 +272,24 @@ describe('QuizResultsV2 — up next', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     setupResult(60, weak)
     renderResults()
-    await screen.findByTestId('quiz-up-next')
+    await screen.findByText(/Work on Fractions next/)
     expect(screen.getByRole('button', { name: /read the note/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /practise past-paper questions/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Practise Fractions' })).toBeNull()
     warn.mockRestore()
   })
 
-  it('shows no card when nothing specific matches the weak topic', async () => {
+  it('offers the quiz again when nothing specific matches the weak topic', async () => {
     setupResult(60, weak)
     renderResults()
-    await ready()
     await waitFor(() => expect(mockCatalog).toHaveBeenCalled())
-    expect(screen.queryByTestId('quiz-up-next')).toBeNull()
-    expect(screen.getByRole('button', { name: /more quizzes/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Try this quiz again' })).toBe(main())
+    expect(screen.queryByText(/Work on/)).toBeNull()
   })
 
   it('reads nothing when no topic is weak', async () => {
     setupResult(60, { topicScores: { Decimals: { correct: 4, total: 4 } } })
     renderResults()
-    await ready()
+    await score(60)
     expect(mockNotes).not.toHaveBeenCalled()
     expect(mockCatalog).not.toHaveBeenCalled()
   })
@@ -261,9 +297,9 @@ describe('QuizResultsV2 — up next', () => {
   it('reads nothing while the result is provisional', async () => {
     setupResult(60, { ...weak, gradingStatus: 'pending' })
     renderResults()
-    await ready()
+    await screen.findByText('Your score isn’t final yet')
     expect(mockNotes).not.toHaveBeenCalled()
-    expect(screen.queryByTestId('quiz-up-next')).toBeNull()
+    expect(screen.queryByText(/Work on/)).toBeNull()
   })
 })
 
@@ -288,7 +324,7 @@ describe('QuizResultsV2 — straight after submit on a weak network', () => {
   it('shows the score from the handoff with no Firestore reads', async () => {
     leaveHandoff(80)
     renderResults()
-    expect(screen.getByText('Excellent!')).toBeInTheDocument()
+    expect(screen.getByText('80%')).toBeInTheDocument()
     expect(mockGetResultById).not.toHaveBeenCalled()
     expect(mockGetQuizById).not.toHaveBeenCalled()
     expect(mockGetQuestions).not.toHaveBeenCalled()
@@ -301,6 +337,7 @@ describe('QuizResultsV2 — straight after submit on a weak network', () => {
     trackResultSync('r1', new Promise((r) => { ack = r }))
     renderResults()
     expect(screen.getByText(/saved on this phone/i)).toBeInTheDocument()
+    expect(screen.queryByText(/saved to your history/i)).toBeNull()
     ack()
     await waitFor(() => expect(screen.queryByText(/saved on this phone/i)).toBeNull())
     expect(screen.queryByText(/couldn’t send this result/i)).toBeNull()
@@ -318,7 +355,7 @@ describe('QuizResultsV2 — straight after submit on a weak network', () => {
   it('a reload (no handoff) still reads the result, preferring the phone’s copy when the server is slow', async () => {
     setupResult(80)
     renderResults()
-    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    await score(80)
     expect(mockGetResultById).toHaveBeenCalledWith('r1', { preferCache: true, strict: true })
     expect(screen.queryByText(/saved on this phone/i)).toBeNull()
   })

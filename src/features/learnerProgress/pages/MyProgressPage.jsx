@@ -21,27 +21,36 @@
  *   • My goals — the learner's own goals, set from Study a topic, each bar
  *     filling from their quiz score on that topic (components/MyGoalsCard).
  *
+ * A learner who has finished nothing yet gets one card, "Your progress starts
+ * here", in place of the scores, week and topic cards (`hasFinishedSomething`).
+ *
+ * The three numbers at the top open nothing, so they are drawn flat. A topic to
+ * work on is one link, the whole row; the pill in it is only drawn as a button.
+ *
  * WHAT THE MOCKUP HAS AND THIS DOES NOT: no minutes or hours: the app records
  * no time, so a time figure would be an invented number shown to a child.
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import '../../../shared/styles/learnerTheme.css'
 import '../progress.css'
 import '../zStudyProgress.css'
 import {
   useLearnerDashboard, LearnerIcon, subjectIconName,
-  EmptyState, ErrorState, SectionSkeleton,
+  EmptyState, ErrorState,
   overallPercent, subjectRowParts, orderSubjectsForHome,
 } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildWeekMessage } from '../../../shared/utils/parentShare'
 import MyGoalsCard from '../components/MyGoalsCard'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import {
-  finishedThisWeek, weeklyScoreAverages, practiceDestination, scoreNote,
+  finishedThisWeek, hasFinishedSomething, weeklyScoreAverages, practiceDestination, scoreNote,
 } from '../lib/progressCore'
 
 /** What a weak topic is called on screen: the untagged bucket is "Mixed questions". */
@@ -200,7 +209,6 @@ function WeekCard({ week, studiedDays, parentMessage }) {
 }
 
 function TopicsCard({ weakTopics, unlocked }) {
-  const navigate = useNavigate()
   const rows = weakTopics.slice(0, 3)
   return (
     <section className="zs-prog-card zs-prog-weak" aria-labelledby="zs-prog-weak-title">
@@ -215,28 +223,27 @@ function TopicsCard({ weakTopics, unlocked }) {
         <>
           <p className="zs-prog-cap">Your lowest quiz scores. A little practice here helps most.</p>
           <ul className="zs-prog-topics">
-            {rows.map((t) => {
+            {rows.map((t, i) => {
               const dest = practiceDestination(t, { unlocked })
               return (
-                <li key={`${t.subject}|${t.topic}`} className="zs-prog-topic">
-                  <span className="zs-prog-topic-txt">
-                    <span className="zs-prog-topic-name">{topicName(t)}</span>
-                    <span className="zs-prog-topic-sub">{t.subjectLabel}</span>
-                  </span>
-                  <span className="zs-prog-topic-pct is-low">{pct(t.percent)}</span>
-                  <button
-                    type="button"
-                    className="zs-prog-practise"
-                    onClick={() => navigate(dest.path)}
-                    aria-label={`${dest.action}: ${topicName(t)}`}
+                <li key={`${t.subject}|${t.topic}`}>
+                  <Link
+                    to={dest.path}
+                    className="zs-prog-topic is-link"
+                    aria-label={`${dest.action}: ${[topicName(t), t.subjectLabel, pct(t.percent)].filter(Boolean).join(', ')}`}
                   >
-                    {dest.action}
-                  </button>
+                    <span className="zs-prog-topic-txt">
+                      <span className="zs-prog-topic-name">{topicName(t)}</span>
+                      <span className="zs-prog-topic-sub">{t.subjectLabel}</span>
+                    </span>
+                    <span className="zs-prog-topic-pct is-low">{pct(t.percent)}</span>
+                    <span className={`lhx-btn lhx-btn-sm ${i === 0 ? 'lhx-btn-primary' : 'lhx-btn-second'}`}>{dest.action}</span>
+                  </Link>
                 </li>
               )
             })}
           </ul>
-          <Link to="/study-plan" className="zs-prog-link">See my study plan ›</Link>
+          <Link to="/study-plan" className="lhx-btn lhx-btn-sm lhx-btn-quiet">See my study plan <ChevronRight size={16} aria-hidden="true" /></Link>
         </>
       )}
     </section>
@@ -271,6 +278,26 @@ function StrongCard({ strongTopics }) {
   )
 }
 
+/** One card in place of four empty ones, with the two things that fill them. */
+function StartCard() {
+  return (
+    <section className="zs-prog-card">
+      <EmptyState
+        pose="waving"
+        title="Your progress starts here"
+        action={(
+          <>
+            <Link to="/take-quiz" className="lhx-btn lhx-btn-primary">Take a quiz</Link>
+            <Link to="/notes" className="lhx-btn lhx-btn-second">Read a note</Link>
+          </>
+        )}
+      >
+        Finish one quiz or one note and it shows up on this page.
+      </EmptyState>
+    </section>
+  )
+}
+
 export default function MyProgressPage() {
   const { loading, error, data, grade, learner, refresh } = useLearnerDashboard({ extras: true })
 
@@ -294,6 +321,7 @@ export default function MyProgressPage() {
   const finished = scoresFailed ? null : week.reduce((n, d) => n + d.count, 0)
   const unlocked = useMemo(() => hasPremiumAccess(learner), [learner])
   // Null when the week could not be read, never 0.
+  const started = useMemo(() => hasFinishedSomething(data), [data])
   const studiedDays = scoresFailed ? null : data?.studyDaysThisWeek ?? null
   const parentMessage = studiedDays == null ? null : buildWeekMessage({ daysPlayed: studiedDays, weakTopics })
   const sub = [grade ? `Grade ${grade}` : null, termText || null].filter(Boolean).join(' · ')
@@ -301,15 +329,12 @@ export default function MyProgressPage() {
   return (
     <div className="lhx-prog zs-prog">
       <SeoHelmet title="My progress" path="/progress" noIndex />
-      <div className="zs-prog-top">
-        <h1 className="zs-prog-h1">My progress</h1>
-        {sub && <div className="zs-prog-sub">{sub}</div>}
-      </div>
+      <LearnerPageTop title="My progress" sub={sub} />
 
       {error ? (
         <div className="lhx-card"><ErrorState onRetry={refresh}>We couldn’t load your progress.</ErrorState></div>
       ) : loading ? (
-        <div className="lhx-card"><SectionSkeleton lines={6} height={56} /></div>
+        <LearnerLoading shape="cards" label="Loading your progress…" onRetry={refresh} />
       ) : (
         <>
           <SummaryTiles
@@ -319,19 +344,22 @@ export default function MyProgressPage() {
             best={Math.max(Number(progress?.bestStreak) || 0, Number(data?.streak) || 0)}
             finished={finished}
           />
-          <div className="zs-prog-cols">
+          {!started && <StartCard />}
+          <div className={`zs-prog-cols${started ? '' : ' is-new'}`}>
             <div className="zs-prog-main">
               <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} scoresFailed={scoresFailed} />
               <SubjectsCard subjects={subjects} term={subjectsTerm} openTerm={openTerm} />
               {scoresFailed ? (
                 <div className="zs-prog-card"><ErrorState onRetry={refresh}>We couldn’t load your scores.</ErrorState></div>
-              ) : <ScoresCard scoreMarks={scoreMarks} />}
+              ) : started && <ScoresCard scoreMarks={scoreMarks} />}
             </div>
-            <div className="zs-prog-side">
-              <WeekCard week={week} studiedDays={studiedDays} parentMessage={parentMessage} />
-              {!scoresFailed && <TopicsCard weakTopics={weakTopics} unlocked={unlocked} />}
-              {!scoresFailed && <StrongCard strongTopics={strongTopics} />}
-            </div>
+            {started && (
+              <div className="zs-prog-side">
+                <WeekCard week={week} studiedDays={studiedDays} parentMessage={parentMessage} />
+                {!scoresFailed && <TopicsCard weakTopics={weakTopics} unlocked={unlocked} />}
+                {!scoresFailed && <StrongCard strongTopics={strongTopics} />}
+              </div>
+            )}
           </div>
         </>
       )}

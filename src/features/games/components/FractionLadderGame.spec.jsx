@@ -451,7 +451,7 @@ describe('the working, and the retry that follows it', () => {
     next()
     type(3, 4)
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     fireEvent.click(screen.getByRole('button', { name: /Back to the levels/ }))
     expect(screen.getByText(/1 thing to come back to/)).toBeInTheDocument()
   })
@@ -497,7 +497,7 @@ describe('stages, stars and the level pass', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I see it' }))
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
     expect(screen.getByLabelText('0 of 3 stars')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     expect(screen.getByRole('button', { name: /^Stage 2: Writing them down.*Done, 0 of 3 stars/ })).toBeInTheDocument()
   })
 
@@ -511,7 +511,7 @@ describe('stages, stars and the level pass', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Piece 2 of 4' }))
     fireEvent.click(screen.getByRole('button', { name: 'Check my answer' }))
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     // The level is not passed on one stage.
     fireEvent.click(screen.getByRole('button', { name: /Back to the levels/ }))
     expect(screen.getByRole('button', { name: /^Level 2: Equal fractions & simplifying, locked/ })).toBeDisabled()
@@ -522,7 +522,7 @@ describe('stages, stars and the level pass', () => {
     next()
     type(3, 4)
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     fireEvent.click(screen.getByRole('button', { name: /Back to the levels/ }))
 
     expect(screen.getByRole('button', { name: /^Level 1: What a fraction is, passed/ })).toBeInTheDocument()
@@ -540,7 +540,7 @@ describe('stages, stars and the level pass', () => {
     next()
     type(3, 4)
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     expect(screen.getByRole('button', { name: /^Stage 2: Writing them down.*Done, 3 of 3 stars/ })).toBeInTheDocument()
     const stored = JSON.parse(window.localStorage.getItem(MINE))
     expect(Object.keys(stored.stars)).toEqual(['basics:2'])
@@ -638,7 +638,7 @@ describe('a replay is practice, for stars only', () => {
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
     await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
 
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     fireEvent.click(screen.getByRole('button', { name: /^Stage 2/ }))
     fireEvent.click(screen.getByRole('button', { name: /^Start/ }))
     playStageTwo()
@@ -685,7 +685,7 @@ describe('a stage counts until its score is saved, per learner', () => {
     openStage('Level 1', 'Stage 2')
     playStageTwo()
     expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     expect(JSON.parse(window.localStorage.getItem(STORE)).stars).toHaveProperty('basics:2')
 
     auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }

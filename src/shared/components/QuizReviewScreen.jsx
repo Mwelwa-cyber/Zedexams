@@ -4,6 +4,8 @@ import {
   filterReviewEntries,
   reviewCounts,
 } from '../../utils/quizReviewStatus'
+import '../styles/learnerTheme.css'
+import './quizReview.css'
 
 /**
  * QuizReviewScreen — the final review before submitting a quiz/exam.
@@ -28,10 +30,9 @@ function BookmarkGlyph({ className = '' }) {
 }
 
 function chipStyle(entry) {
-  if (entry.correctness === 'correct') return 'border-emerald-600 bg-emerald-50 text-emerald-900'
-  if (entry.correctness === 'incorrect') return 'border-rose-600 bg-rose-50 text-rose-900'
-  if (entry.answered) return 'border-slate-900 bg-white text-slate-900'
-  return 'border-dashed border-slate-400 bg-slate-50 text-slate-500'
+  if (entry.correctness === 'correct') return 'is-right'
+  if (entry.correctness === 'incorrect') return 'is-wrong'
+  return entry.answered ? '' : 'is-empty'
 }
 
 function chipStatus(entry) {
@@ -104,13 +105,13 @@ export default function QuizReviewScreen({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quiz-review-title"
-        className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl motion-safe:animate-slide-up sm:max-h-[85vh] sm:rounded-3xl"
+        className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl quiz-review-panel shadow-2xl motion-safe:animate-slide-up sm:max-h-[85vh] sm:rounded-3xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div className="qr-head flex items-start justify-between gap-3 px-5 py-4">
           <div>
-            <h2 id="quiz-review-title" className="text-lg font-black text-slate-900">Review your answers</h2>
-            <p className="text-sm text-slate-500">
+            <h2 id="quiz-review-title" className="text-lg font-black">Review your answers</h2>
+            <p className="qr-soft text-sm">
               {counts.answered} of {counts.total} answered
               {counts.bookmarked ? ` · ${counts.bookmarked} bookmarked` : ''}
               {counts.hasCorrectness ? ` · ${counts.correct} correct · ${counts.incorrect} incorrect` : ''}
@@ -121,25 +122,21 @@ export default function QuizReviewScreen({
             type="button"
             onClick={onClose}
             aria-label="Close review"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-slate-300 text-slate-600 hover:bg-slate-100"
+            className="qr-close"
           >
             <span aria-hidden="true" className="text-lg leading-none">×</span>
           </button>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" role="group" aria-label="Filter questions">
+        <div className="qr-filters flex flex-wrap gap-2 px-5 py-3" role="group" aria-label="Filter questions">
           {filters.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
               aria-pressed={filter === f.id}
-              className={`min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
-                filter === f.id
-                  ? 'border-orange-500 bg-orange-50 text-orange-700'
-                  : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'
-              }`}
+              className="qr-chip"
             >
               {f.label}
             </button>
@@ -161,12 +158,12 @@ export default function QuizReviewScreen({
                       onClose()
                     }}
                     aria-label={`Question ${entry.number}: ${status.label}${entry.bookmarked ? ', bookmarked' : ''}. Go to this question.`}
-                    className={`relative flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 text-sm font-black transition-transform active:translate-y-0.5 ${chipStyle(entry)}`}
+                    className={`qr-q ${chipStyle(entry)}`.trim()}
                   >
                     <span>{entry.number}</span>
-                    <span aria-hidden="true" className="text-[10px] font-bold leading-none opacity-80">{status.icon}</span>
+                    <i aria-hidden="true">{status.icon}</i>
                     {entry.bookmarked && (
-                      <span className="absolute right-1 top-1 text-amber-500" aria-hidden="true">
+                      <span className="qr-mark" aria-hidden="true">
                         <BookmarkGlyph />
                       </span>
                     )}
@@ -175,28 +172,28 @@ export default function QuizReviewScreen({
               })}
             </div>
           ) : (
-            <p className="py-8 text-center text-sm font-semibold text-slate-500">
+            <p className="py-8 qr-soft text-center text-sm font-semibold">
               Nothing matches this filter — you’re all caught up here.
             </p>
           )}
         </div>
 
         {/* Footer */}
-        <div className="border-t border-slate-200 px-5 py-3">
+        <div className="qr-foot px-5 pt-3">
           {counts.unanswered > 0 && (
-            <p className="mb-2 text-center text-xs font-bold text-orange-700">
+            <p className="mb-2 text-center qr-warn text-sm font-bold">
               {counts.unanswered} unanswered question{counts.unanswered === 1 ? '' : 's'} will be marked incorrect.
             </p>
           )}
-          <div className="flex gap-3">
-            <button type="button" onClick={onClose} className="zx-sb zx-sb-secondary flex-1">
-              ← Keep going
+          <div className="qr-go">
+            <button type="button" onClick={onClose} className="lhx-btn lhx-btn-second">
+              Keep going
             </button>
             <button
               type="button"
               onClick={onFinish}
               disabled={submitting}
-              className="zx-sb zx-sb-primary flex-1"
+              className="lhx-btn lhx-btn-primary"
             >
               {submitting ? 'Submitting…' : 'Finish quiz ✓'}
             </button>

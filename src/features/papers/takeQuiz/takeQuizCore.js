@@ -21,20 +21,31 @@
  *
  * Pure: no React, no Firebase, no DOM. `test:take-quiz` runs it under node.
  */
-import { MIN_FREE_FOR_TOPIC_QUIZ, bareTopic, subjectSlug, topicKey, topicScore, subjectsForGrade, usableQuestionCount } from '../../../shared/utils/topicQuizLinks.js'
+import { MIN_FREE_FOR_TOPIC_QUIZ, NEEDS_WORK_BELOW, bareTopic, subjectSlug, topicKey, topicScore, subjectsForGrade, usableQuestionCount } from '../../../shared/utils/topicQuizLinks.js'
 import { noteTopicLabel } from '../../../shared/utils/notesTopics.js'
 
 /** The mockup's three lengths. */
 export const QUESTION_COUNTS = Object.freeze([5, 10, 20])
-
-/** A topic under this score is marked "Needs work" (the mockup's line). */
-export const NEEDS_WORK_BELOW = 60
 
 /**
  * What a mixed topic offers: enough for the longest run. The real count is
  * only known once the papers are read, and the run takes what it finds.
  */
 export const MIXED_POOL = 20
+
+/** "Mix of everything": the first row, one tap from Start. */
+export const MIX_KEY = 'mix-of-everything'
+
+/**
+ * The row that asks for questions on any topic, drawn from the subject's past
+ * papers like every mixed run. Not a topic, so it has no score and no note.
+ */
+export function mixRow() {
+  return {
+    key: MIX_KEY, label: 'Mix of everything', usable: MIXED_POOL, everything: true,
+    mixed: true, locked: false, practiceQuizId: null, noteId: null, score: null, needsWork: false,
+  }
+}
 
 /** A practice quiz with fewer questions than the shortest run is not used. */
 export const MIN_PRACTICE_QUESTIONS = 5
@@ -200,15 +211,6 @@ export function zSays({ correct, chosenLetter = '', chosenText = '' } = {}) {
   return { title: 'Good try!', message: picked }
 }
 
-/** The heading over the score. */
-export function resultHeading(percent, firstName = '') {
-  const p = Number(percent) || 0
-  const name = firstName ? `, ${firstName}` : ''
-  if (p >= 70) return `Good work${name}!`
-  if (p >= 50) return `Getting there${name}!`
-  return `Keep going${name}!`
-}
-
 /** "7 right" and "3 to look at again" under the score. */
 export function resultCounts(marked) {
   const total = Number(marked?.total) || 0
@@ -284,7 +286,40 @@ export function resultLine({ marked, topicLabel = '', mixed = false, subjectName
 export function mixedResultNote(topicLabel) {
   return topicLabel
     ? `These questions were on many topics, so this is not your score for ${topicLabel}.`
-    : 'These questions were on many topics.'
+    : 'These questions were on many topics. This will not change your topic scores.'
+}
+
+/** Under this, the next step is reading about it. At or over it, another quiz. */
+export const READ_FIRST_BELOW = 70
+
+/**
+ * What to offer at the end, best first: at most three of 'read' (the topic's
+ * note), 'again' (the same topic), 'other' (pick another quiz).
+ *
+ * 'again' never promises new questions: a topic's questions are the same pool.
+ */
+export function resultChoices({ percent, hasNote = false, mixed = false } = {}) {
+  const read = hasNote ? ['read'] : []
+  // A mixed run that stood in for a topic is not that topic, so no "again".
+  if (Number(percent) < READ_FIRST_BELOW) return [...read, ...(mixed ? [] : ['again']), 'other']
+  return ['other', ...(mixed ? [] : ['again']), ...read]
+}
+
+/**
+ * The subject and number picked last time, kept on this phone.
+ * Anything unreadable is simply "nothing remembered".
+ */
+export const LAST_PICK_KEY = 'zs:tq:last'
+export function readLastPick(raw) {
+  try {
+    const v = JSON.parse(raw || 'null')
+    return {
+      slug: typeof v?.slug === 'string' ? v.slug : '',
+      count: QUESTION_COUNTS.includes(v?.count) ? v.count : null,
+    }
+  } catch {
+    return { slug: '', count: null }
+  }
 }
 
 // ── Mixed questions: which past-paper questions can be served alone ─────
@@ -347,8 +382,11 @@ export function mixedEligible(q) {
  * by "Paragraph 1 says…"), which makes no sense away from it.
  */
 const NEEDS_TEXT = /\b(in|to|for|by) the passage\b|\bthe passage says\b|\bparagraph \d|\bon the map of\b/i
+// "On the line graph, which day was the warmest?" with no graph on the screen.
+const NEEDS_FIGURE = /\b(?:on|in|from) the (?:(?:line|bar|pie|circle) )?(?:graph|chart|diagram|picture)\b/i
 export function needsMissingText(q) {
   if (!q || q.imageUrl) return false
+  if (typeof q.text === 'string' && NEEDS_FIGURE.test(q.text) && !q.images?.length && !q.diagram) return true
   return [q.text, q.explanation].some((t) => typeof t === 'string' && NEEDS_TEXT.test(t))
 }
 

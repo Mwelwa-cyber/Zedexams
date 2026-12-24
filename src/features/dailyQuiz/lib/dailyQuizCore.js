@@ -170,37 +170,52 @@ export function buildPips(total, marks, currentIndex) {
 }
 
 /**
- * The result screen's headline. Reads the server's numbers rather than
+ * Was this attempt marked? A learner still waiting for a guardian gets
+ * `ranked: false` too, but their quiz WAS marked: only the board row is held
+ * back. Calling it "practice" hid a real score from them.
+ */
+export function wasMarked(result) {
+  return Boolean(result && (result.ranked || result.rankHidden || result.submittedAt))
+}
+
+/**
+ * The result screen's words. Reads the server's numbers rather than
  * recomputing them — a client that re-derives a score will eventually
  * disagree with the board, and the learner believes the screen.
+ *
+ * `offBoard`: the learner chose to be hidden from leaderboards, so no line may
+ * say their points went on one.
  */
-export function buildResultSummary(result) {
+export function buildResultSummary(result, { offBoard = false } = {}) {
   if (!result) return null
   const { credited = 0, total = 0, points = 0, allCorrect = false, ranked = false } = result
-  // Practice is never marked, so "0 out of 5" under a 💪 would tell a child
-  // they got every one wrong. Count what they answered instead.
-  if (!ranked) {
+  // Practice is never marked, so "0 out of 5" would tell a child they got
+  // every one wrong. Count what they answered instead, and show no score.
+  if (!wasMarked(result)) {
     const answered = (result.perQuestion || []).filter((r) => r?.chosen != null).length
     return {
-      emoji: '📝',
-      headline: `Practice done · ${answered} of ${total} answered`,
+      marked: false,
+      percent: null,
+      headline: `${answered} of ${total} answered`,
       points: 0,
-      pointsLine: 'Practice — this one doesn’t count towards the board',
+      line: 'Practice — this one doesn’t count towards the board',
       bonus: false,
-      ranked: false,
+      onBoard: false,
     }
   }
+  const onBoard = Boolean(ranked) && !offBoard
+  let line = 'Your score is saved.'
+  if (onBoard && points > 0) line = `+${points} points added to this week`
+  // The /child-safety promise, said warmly rather than as a refusal.
+  else if (!ranked) line = 'Your score is saved. You’ll appear on the leaderboard once your parent or guardian says it’s OK.'
   return {
-    emoji: credited >= Math.ceil(total * 0.8) ? '🎉' : '💪',
+    marked: true,
+    percent: total > 0 ? Math.round((credited / total) * 100) : null,
     headline: `${credited} out of ${total}`,
     points,
-    // A practice set says so instead of quietly showing zero points, which
-    // reads as a failure rather than as a set that was never scored.
-    pointsLine: ranked
-      ? `+${points} points added to this week`
-      : 'Practice — this one doesn’t count towards the board',
-    bonus: ranked && allCorrect,
-    ranked,
+    line,
+    bonus: onBoard && Boolean(allCorrect),
+    onBoard,
   }
 }
 

@@ -116,11 +116,10 @@
   border: 1.5px solid rgba(255, 255, 255, 0.4);
   color: #fff;
 }
-.papers-reader-quiz {
-  background: linear-gradient(135deg, #ff9057, #ff5c39);
-  color: #fff;
-  box-shadow: 0 4px 0 #e04f22;
-}
+/* The page buttons (PdfPageStream's dock, the zoom) are `position: fixed`.
+   A transform here makes THIS box what they are fixed to, so they sit above
+   the action bar whatever its height, and never over Save or the quiz. */
+.papers-reader-stage { position: relative; flex: 1; min-height: 0; transform: translateZ(0); }
 
 /* ── Horizontal chip row: say that it scrolls ──────────────────────
  * The quick-filter row overflows its container on a phone, and did it

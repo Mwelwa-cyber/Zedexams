@@ -29,7 +29,7 @@ describe('guardianRow', () => {
   })
 
   it('says approved, and otherwise only what the row is for', () => {
-    expect(desc({ consentStatus: 'granted' })).toMatch(/verified/i)
+    expect(desc({ consentStatus: 'granted' })).toBe('Your account is approved')
     expect(desc(null)).toBe('Who is linked to your account')
     expect(desc(null, { isMinor: false })).toBe('Who is linked to your account')
     expect(guardianRow(null).desc).toBe('Who is linked to your account')

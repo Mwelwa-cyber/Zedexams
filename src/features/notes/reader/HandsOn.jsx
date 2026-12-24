@@ -42,10 +42,10 @@ function Steps({ block, onWord }) {
       <div className="lhx-gs-num">STEP {i + 1} OF {frames.length}</div>
       <p className="lhx-fb-say lhx-ho-say" role="status" style={{ marginTop: 0 }}><InlineText text={f.say} onWord={onWord} /></p>
       <div className="lhx-fb-row">
-        <button type="button" className="lhx-fb-again" disabled={i === 0} onClick={() => setI(i - 1)}>← Back</button>
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" disabled={i === 0} onClick={() => setI(i - 1)}>← Back</button>
         {i < last
-          ? <button type="button" className="lhx-fb-go" onClick={() => setI(i + 1)}>Next step →</button>
-          : <button type="button" className="lhx-fb-again" onClick={() => setI(0)}>↺ Start again</button>}
+          ? <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={() => setI(i + 1)}>Next step →</button>
+          : <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setI(0)}>↺ Start again</button>}
       </div>
     </>
   )
@@ -83,7 +83,7 @@ function Sort({ block, onWord }) {
           ))}
         </div>
       )}
-      {done && <div className="lhx-fb-row"><button type="button" className="lhx-fb-again" onClick={() => { setAt(0); setFb(null) }}>↺ Start again</button></div>}
+      {done && <div className="lhx-fb-row"><button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => { setAt(0); setFb(null) }}>↺ Start again</button></div>}
     </>
   )
 }
@@ -119,7 +119,7 @@ function Order({ block, onWord }) {
         </>
       )}
       <Feedback fb={done ? { ok: true, text: block.correctNote || '✓ That is the right order!' } : wrong != null ? { ok: false, text: 'Not yet. Something else must happen before that.' } : null} onWord={onWord} />
-      {done && <div className="lhx-fb-row"><button type="button" className="lhx-fb-again" onClick={() => setN(0)}>↺ Start again</button></div>}
+      {done && <div className="lhx-fb-row"><button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setN(0)}>↺ Start again</button></div>}
     </>
   )
 }
@@ -156,11 +156,11 @@ function Spot({ block, onWord }) {
           : { ok: false, text: block.spots[tap].hint || `That is the ${block.spots[tap].name}. Try again.` }}
         onWord={onWord}
       />
-      {right && !last && <div className="lhx-fb-row"><button type="button" className="lhx-fb-go" onClick={() => { setAt(at + 1); setTap(null) }}>Next question →</button></div>}
+      {right && !last && <div className="lhx-fb-row"><button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={() => { setAt(at + 1); setTap(null) }}>Next question →</button></div>}
       {right && last && (
         <>
           {block.correctNote ? <p className="lhx-fb-say"><InlineText text={block.correctNote} onWord={onWord} /></p> : null}
-          <div className="lhx-fb-row"><button type="button" className="lhx-fb-again" onClick={() => { setAt(0); setTap(null) }}>↺ Start again</button></div>
+          <div className="lhx-fb-row"><button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => { setAt(0); setTap(null) }}>↺ Start again</button></div>
         </>
       )}
     </>

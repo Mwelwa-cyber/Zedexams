@@ -1,17 +1,21 @@
 /**
  * LeaveSheet — "Leave this game?", asked once something would be lost.
  *
- * A tap on ✕ or the phone's back button used to end a round with no question,
- * and every answer in it went. `useLeaveSheet` gives a round both: a
- * `requestLeave` for its ✕, and the phone's back button while `ask` is true.
+ * A tap on ✕ or the Back button used to end a round with no question, and
+ * every answer in it went. `useLeaveSheet` gives a round both: a
+ * `requestLeave` for its ✕, and Back (the phone's and the browser's) while
+ * `ask` is true.
  * With `ask` false (nothing answered yet) leaving just leaves.
  *
  * Not for games that save as they go (Spelling, the Fraction Ladder's map):
  * nothing is lost there, so there is nothing to ask.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 
+/** The site's own question box, with staying as the bright button. */
 export default function LeaveSheet({
   title = 'Leave this game?',
   text = 'This round will not be saved.',
@@ -20,27 +24,20 @@ export default function LeaveSheet({
   onStay,
   onLeave,
 }) {
-  const id = useId()
-  const stayRef = useRef(null)
-
-  // Escape means "keep playing", and so does the phone's back button, which
-  // reaches an open dialog as an Escape (shared/utils/backHandlerCore.js).
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onStay?.() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onStay])
-  useEffect(() => { stayRef.current?.focus() }, [])
-
-  return (
-    <div className="lhx-leave" role="alertdialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
-      <div className="lhx-leave-card">
-        <h2 id={`${id}-t`} className="lhx-leave-title">{title}</h2>
-        <p id={`${id}-d`} className="lhx-leave-text">{text}</p>
-        <button ref={stayRef} type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onStay}>{stayLabel}</button>
-        <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block" onClick={onLeave}>{leaveLabel}</button>
-      </div>
-    </div>
+  // The phone's Back, and the browser's, mean "keep playing" here.
+  useBackClosesPopup(true)
+  return createPortal(
+    <ConfirmDialog
+      open
+      emphasis="cancel"
+      title={title}
+      message={text}
+      cancelLabel={stayLabel}
+      confirmLabel={leaveLabel}
+      onCancel={onStay}
+      onConfirm={onLeave}
+    />,
+    document.body,
   )
 }
 
@@ -55,7 +52,7 @@ export function useLeaveSheet({ ask, onLeave, ...words }) {
   // over, and must not be waiting when the next one starts.
   useEffect(() => { if (!ask) setOpen(false) }, [ask])
   const requestLeave = () => { if (ask) setOpen(true); else onLeave?.() }
-  useBackHandler(Boolean(ask) && !open, () => { setOpen(true) })
+  useBackHandler(Boolean(ask) && !open, () => { setOpen(true) }, { web: true })
   const leave = () => { setOpen(false); onLeave?.() }
   return {
     requestLeave,

@@ -341,7 +341,7 @@ export default function MeaningMatchGame({ game }) {
             sub={`You matched ${outcome.solved} ${outcome.solved === 1 ? 'pair' : 'pairs'}! Sharp thinking.`}
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={goUp}
+            onExit={goUp}
             onPlayAgain={playAgain}
             nothingRight={outcome.solved === 0}
             missed={outcome.missed}

@@ -182,7 +182,7 @@ export default function PaymentStatusTracker({
         <button
           type="button"
           onClick={() => setConfirmCancel(true)}
-          className="mt-2 text-xs font-semibold text-gray-500 underline hover:text-gray-700 bg-transparent shadow-none min-h-0 p-1"
+          className="mt-2 text-sm font-semibold text-gray-600 underline hover:text-gray-700 bg-transparent shadow-none min-h-[44px] px-3"
         >
           Cancel payment
         </button>
@@ -261,7 +261,7 @@ export default function PaymentStatusTracker({
         <button
           type="button"
           onClick={() => setConfirmCancel(true)}
-          className="mt-3 text-xs font-semibold text-gray-500 underline hover:text-gray-700 bg-transparent shadow-none min-h-0 p-1"
+          className="mt-3 text-sm font-semibold text-gray-600 underline hover:text-gray-700 bg-transparent shadow-none min-h-[44px] px-3"
         >
           Cancel payment
         </button>

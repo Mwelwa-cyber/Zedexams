@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import useFocusTrap from '../../../hooks/useFocusTrap'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { isNativePlatform } from '../../../utils/runtime'
 import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { capture } from '../../../utils/analytics'
@@ -97,6 +98,7 @@ export default function QuizLimitPopup() {
     active: open && !showUpgrade,
     onEscape: () => paywall.hide(),
   })
+  useBackClosesPopup(open)
 
   if (!open) return null
   const native = isNativePlatform()
@@ -152,7 +154,7 @@ export default function QuizLimitPopup() {
           aria-label="Close"
           // The focus rule in index.css sets position: relative.
           style={{ position: 'absolute' }}
-          className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 p-0 text-white shadow-none hover:bg-white/30"
+          className="absolute right-1.5 top-1.5 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/20 p-0 text-white shadow-none hover:bg-white/30"
         >
           <Icon as={X} size="sm" />
         </button>
@@ -188,7 +190,7 @@ export default function QuizLimitPopup() {
             <button
               type="button"
               onClick={() => openUpgrade(null)}
-              className="animate-premium-glow flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2.5 text-sm font-black text-white transition-transform hover:scale-[1.02] active:scale-95"
+              className="animate-premium-glow flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 min-h-[48px] px-4 py-2.5 text-base font-black text-white transition-transform hover:scale-[1.02] active:scale-95"
             >
               Continue Learning
               <Icon as={ArrowRight} size="xs" />
@@ -196,7 +198,7 @@ export default function QuizLimitPopup() {
             <button
               type="button"
               onClick={() => paywall.hide()}
-              className="w-full rounded-xl bg-transparent px-4 py-1.5 text-[13px] font-bold text-gray-500 shadow-none hover:text-gray-700"
+              className="w-full rounded-xl bg-transparent min-h-[44px] px-4 py-1.5 text-sm font-bold text-gray-500 shadow-none hover:text-gray-700"
             >
               Not Now
             </button>

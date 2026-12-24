@@ -151,10 +151,10 @@ export default function CircuitLab({ block, onWord }) {
       </div>
       <p className={`lhx-cc-state ${on ? 'is-on' : ''}`} role="status">{words}</p>
       <div className="lhx-fb-row">
-        <button type="button" className="lhx-fb-go" onClick={flip}>{on ? 'Open the switch' : 'Close the switch'}</button>
-        {right && at < asks.length - 1 && <button type="button" className="lhx-fb-again" onClick={next}>Next →</button>}
-        {right && at === asks.length - 1 && <button type="button" className="lhx-fb-again" onClick={next}>Finish</button>}
-        {done && asks.length > 0 && <button type="button" className="lhx-fb-again" onClick={again}>↺ Start again</button>}
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={flip}>{on ? 'Open the switch' : 'Close the switch'}</button>
+        {right && at < asks.length - 1 && <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={next}>Next →</button>}
+        {right && at === asks.length - 1 && <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={next}>Finish</button>}
+        {done && asks.length > 0 && <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={again}>↺ Start again</button>}
       </div>
       {right && <p className="lhx-try-fb is-ok"><InlineText text={ask.yes || '✓ Correct!'} onWord={onWord} /></p>}
       {done && block.end ? <p className="lhx-fb-say"><InlineText text={block.end} onWord={onWord} /></p> : null}

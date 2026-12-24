@@ -23,7 +23,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, fireEvent, act, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({
   default: {},
@@ -82,10 +82,17 @@ function asComputer() {
 
 const timetableLink = () => screen.queryByRole('link', { name: /ECZ exam timetable/i })
 
-function mount() {
-  render(
-    <MemoryRouter initialEntries={['/papers']}>
+let at = ''
+function Address() {
+  at = useLocation().search
+  return null
+}
+
+function mount(url = '/papers') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
       <PastPapersHub />
+      <Address />
     </MemoryRouter>,
   )
 }
@@ -340,7 +347,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
   it('offers Show all papers when a choice leaves nothing', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Year' }), { target: { value: '2023' } })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2023' }))
     const from = screen.getByRole('group', { name: 'Papers from' })
     fireEvent.click(within(from).getByRole('button', { name: 'PRISCA mock' }))
     expect(screen.getByText('No papers for this choice yet.')).toBeInTheDocument()
@@ -491,7 +498,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
 })
 
 describe('PastPapersHub list on a computer (Look B)', () => {
-  it('draws the papers as covers under "<year> papers", with year chips for the picker', async () => {
+  it('draws the papers as covers under "<year> papers", with year chips', async () => {
     asComputer()
     mount()
     const years = await screen.findAllByRole('heading', { level: 2 })
@@ -585,5 +592,40 @@ describe('PastPapersHub cover pictures (computer only)', () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(document.querySelector('img.zs-pp-cover-pic')).toBeNull()
+  })
+})
+
+describe('the list is kept in the address', () => {
+  it('writes each choice down, and opens the same list from it', async () => {
+    const { unmount } = mount()
+    await screen.findByRole('heading', { name: '2025' })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2025' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Subject' })).getByRole('button', { name: 'Mathematics' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Papers from' })).getByRole('button', { name: 'PRISCA mock' }))
+    const kept = new URLSearchParams(at)
+    expect([kept.get('year'), kept.get('subject'), Boolean(kept.get('from'))]).toEqual(['2025', 'mathematics', true])
+    const words = screen.getByRole('status').textContent
+    unmount()
+    mount(`/papers${at}`)
+    await screen.findByRole('heading', { name: '2025' })
+    expect(screen.getByRole('status')).toHaveTextContent(words)
+    expect(within(screen.getByRole('group', { name: 'Subject' })).getByRole('button', { name: 'Mathematics' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps what was typed, and Show all papers clears it', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search papers' }), { target: { value: 'zzz' } })
+    await waitFor(() => expect(at).toBe('?q=zzz'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Show all papers' }))
+    expect(screen.getByRole('searchbox', { name: 'Search papers' })).toHaveValue('')
+    await waitFor(() => expect(at).toBe(''))
+    expect(await screen.findByText(/^4 papers/)).toBeInTheDocument()
+  })
+
+  it('reads a choice the archive does not have as "all"', async () => {
+    mount('/papers?subject=cooking&from=nobody&year=abcd')
+    await screen.findByRole('heading', { name: '2025' })
+    expect(screen.getByRole('status')).toHaveTextContent('4 papers')
   })
 })

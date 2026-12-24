@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict'
 import {
-  rankEntries, splitBoard, podiumOrder, papersText, pointsText, ordinal,
+  rankEntries, splitBoard, papersText, pointsText, ordinal,
   weekRange, weekLine, endsLine, youCard, cardLine, initialOf,
   msUntilLusakaMidnight, EXAM_POINTS_LINE,
 } from './papersBoardCore.js'
@@ -38,11 +38,6 @@ test('podium, the rest of the top ten, and a pinned row from below', () => {
   assert.equal(top.pinned, null)
   const outside = splitBoard(rankEntries(E, 'zz'), { uid: 'zz', points: 20, papers: 1 }, 5)
   assert.deepEqual([outside.pinned.rank, outside.pinned.points, outside.pinned.isMe], [5, 20, true])
-})
-
-test('the podium draws second, first, third', () => {
-  assert.deepEqual(podiumOrder(rankEntries(E).slice(0, 3)).map((r) => r.uid), ['b', 'a', 'c'])
-  assert.deepEqual(podiumOrder(rankEntries(E).slice(0, 1)).map((r) => r.uid), ['a'])
 })
 
 test('words: papers, points, places, initials', () => {

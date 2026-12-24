@@ -18,12 +18,13 @@ import {
   getPaper,
   listMyPaperAttempts,
   listPublishedPapers,
+  loadPublishedPapers,
   resolvePaperUrl,
 } from '../../../utils/pastPapers'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { checkPaperQuiz } from '../services/paperQuizCheck'
 import { listPaperAttempts, summarizeAttempts } from '../quiz/services/paperQuizHistory'
-import { QUIZ_CHECK, mayStartPaperQuiz, resolvePaperQuizState } from '../lib/paperQuizReady'
+import { PAPER_QUIZ_STATE, QUIZ_CHECK, mayStartPaperQuiz, resolvePaperQuizState } from '../lib/paperQuizReady'
 import usePaperResumeSync from '../lib/paperResumeSync'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY } from '../lib/paperStorageKeys'
@@ -35,7 +36,7 @@ import {
   removePaperOffline,
   sourcePaths,
 } from '../lib/paperOfflineStore'
-import { siblingPapers } from '../lib/paperNav'
+import { practiseInstead, siblingPapers } from '../lib/paperNav'
 import { carryOnHref, carryOnModeFromSearch } from '../lib/carryOnCore'
 import { isOfficialSource, paperNumberLabel, paperSourceLabel } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../components/PaperTitle'
@@ -62,15 +63,16 @@ async function fetchAsBlob(url) {
   if (!res.ok) throw new Error(`Download fetch failed: ${res.status}`)
   return res.blob()
 }
+import '../../../shared/styles/learnerTheme.css'
 import '../papersTheme.css'
 import '../zStudyPaperPage.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Skeleton from '../../../shared/components/Skeleton'
+import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
 import PaperOutline from '../components/viewer/PaperOutline'
 import {
-  ArrowLeft,
   BookmarkSquareIcon,
-  ChevronRight,
   Download,
   Maximize2,
   Upload,
@@ -87,10 +89,22 @@ export default function PastPaperViewer() {
   return <PaperViewer key={paperId} paperId={paperId} />
 }
 
+/** The way out, the same on the paper and on every screen that stands in for it. */
+function PaperTopRow({ back }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <LearnerBackButton label={back.label} onClick={back.go} />
+      <HomeButton to="/" />
+    </div>
+  )
+}
+
 function PaperViewer({ paperId }) {
   const { currentUser, isAdmin } = useAuth()
   const { dataSaver } = useDataSaver()
   const navigate = useNavigate()
+  const goToPapers = useGoUp('/papers')
+  const back = useBackTo('/papers')
   // Opened from a Carry on button on the Papers list: the quiz card leads
   // back into that run (`?carryOn=exam|practice`, lib/carryOnCore.js).
   const [searchParams] = useSearchParams()
@@ -518,6 +532,20 @@ function PaperViewer({ paperId }) {
     return () => { cancelled = true }
   }, [currentUser, paperId])
 
+  // No quiz on this paper: the newest one in the same subject that has one.
+  const quizMissing = Boolean(paper) && [PAPER_QUIZ_STATE.PENDING, PAPER_QUIZ_STATE.OFF].includes(
+    resolvePaperQuizState({ attached: paperQuizIsAttached(paper), check: quizCheck }),
+  )
+  const [instead, setInstead] = useState(null)
+  useEffect(() => {
+    if (!quizMissing) return undefined
+    let cancelled = false
+    loadPublishedPapers()
+      .then((rows) => { if (!cancelled) setInstead(practiseInstead(rows, paper)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [quizMissing, paper])
+
   const handleShare = useCallback(async () => {
     const url = typeof window !== 'undefined' ? window.location.href : `https://zedexams.com/papers/${paperId}`
     const shareData = { title: paper?.title || 'ECZ Past Paper', text: paper?.title, url }
@@ -547,61 +575,38 @@ function PaperViewer({ paperId }) {
   // The loading, error and not-found screens sit on the same papers palette
   // as the paper itself (`papers-proto zs-paper`), so their `theme-*`
   // utilities draw in the learner look instead of the old cream palette.
-  if (loading) {
+  if (loading || loadError || notFound || !paper) {
     return (
       <div className="papers-proto zs-paper min-h-screen theme-bg">
-        <div className="p-6 max-w-4xl mx-auto space-y-4">
-          <Skeleton className="h-10 w-2/3 rounded-md" />
-          <Skeleton className="h-6 w-1/3 rounded-md" />
-          <Skeleton className="h-96 rounded-radius-md" />
+        <div className="max-w-4xl mx-auto px-4 py-3">
+          <PaperTopRow back={back} />
+          {loading ? (
+            <LearnerLoading className="pt-5" label="Opening the paper…" onRetry={() => setLoadAttempt((n) => n + 1)} />
+          ) : (
+            <div className="zs-paper-gone">
+              <h1>{loadError ? "Couldn't load this paper" : 'Paper not found'}</h1>
+              <p>
+                {loadError
+                  ? 'Check your connection and try again. If it still does not open, it may have been taken down.'
+                  : 'This past paper may have been moved or unpublished.'}
+              </p>
+              <div className="lhx-btn-stack">
+                {loadError && (
+                  <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => setLoadAttempt((n) => n + 1)}>
+                    Try again
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`lhx-btn ${loadError ? 'lhx-btn-second' : 'lhx-btn-primary'} lhx-btn-block`}
+                  onClick={goToPapers}
+                >
+                  See all past papers
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-    )
-  }
-
-  if (loadError) {
-    return (
-      <div className="papers-proto zs-paper min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
-        <div className="text-5xl mb-3">⚠️</div>
-        <h1 className="theme-text font-black text-xl">Couldn't load this paper</h1>
-        <p className="theme-text-muted text-sm mt-2 max-w-sm">
-          Check your connection and try again.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLoadAttempt((n) => n + 1)}
-            className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
-          >
-            Try again
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/papers')}
-            className="theme-card border theme-border rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:theme-bg-subtle"
-          >
-            Back to archive
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  if (notFound || !paper) {
-    return (
-      <div className="papers-proto zs-paper min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
-        <div className="text-5xl mb-3">📄</div>
-        <h1 className="theme-text font-black text-xl">Paper not found</h1>
-        <p className="theme-text-muted text-sm mt-2 max-w-sm">
-          This past paper may have been moved or unpublished.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('/papers')}
-          className="mt-6 theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
-        >
-          Back to archive
-        </button>
       </div>
     )
   }
@@ -630,7 +635,6 @@ function PaperViewer({ paperId }) {
   const siblingIndex = siblings.findIndex((s) => s.id === paperId)
   const prevSibling = siblingIndex > 0 ? siblings[siblingIndex - 1] : null
   const nextSibling = siblingIndex >= 0 && siblingIndex < siblings.length - 1 ? siblings[siblingIndex + 1] : null
-  const subjectsBackTo = `/papers?grade=${paper.grade}&year=${paper.year}`
 
   // Progress stats from timed-practice attempts (existing paperAttempts).
   const attemptCount = attempts.length
@@ -687,73 +691,11 @@ function PaperViewer({ paperId }) {
         }}
       />
 
-      {/* Sticky top: back + breadcrumb, then a persistent action bar */}
+      {/* Only the way out stays on screen. The tools below scroll away, so a
+          paper has the whole of a small phone to itself. */}
       <div className="sticky top-0 z-20 zs-paper-bar">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4">
-          <div className="flex items-center gap-1.5 h-12 text-[13px] font-bold theme-text-muted">
-            <Link
-              to={subjectsBackTo}
-              aria-label="Back to subjects"
-              className="inline-flex items-center justify-center w-11 h-11 -ml-2 rounded-full hover:theme-bg-subtle theme-text"
-            >
-              <ArrowLeft size={18} strokeWidth={2.4} />
-            </Link>
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 min-w-0">
-              <Link to="/papers" className="hover:theme-text whitespace-nowrap">Grade {paper.grade}</Link>
-              <ChevronRight size={12} strokeWidth={2.8} className="flex-shrink-0" />
-              <Link to={subjectsBackTo} className="hover:theme-text whitespace-nowrap">{paper.year}</Link>
-              <ChevronRight size={12} strokeWidth={2.8} className="flex-shrink-0" />
-              <span className="theme-text font-black truncate" aria-current="page">{subjectLabel}</span>
-            </nav>
-          </div>
-
-          {/* Sticky action bar — one row of pills that scrolls sideways on a
-              phone, full-bleed with padded ends, and fades at the right edge
-              (papers-chiprow) so a pill past the edge reads as "more this
-              way" rather than as a pill cut off. The quiz is NOT here: the
-              quiz card is the one way in (see PaperQuizPanel). */}
-          <div className="papers-chiprow flex items-center gap-2 pb-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:-mx-4 sm:px-4">
-            {canDownloadPaper && (
-              <button
-                type="button"
-                onClick={toggleSaveOffline}
-                disabled={downloading}
-                aria-pressed={savedOffline}
-                className="zs-paper-chip"
-              >
-                <Download size={16} strokeWidth={2.4} /> {downloading ? 'Saving…' : savedOffline ? 'Saved offline' : 'Save offline'}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={toggleBookmark}
-              aria-pressed={bookmarked}
-              className="zs-paper-chip"
-            >
-              <BookmarkSquareIcon size={16} strokeWidth={bookmarked ? 2.6 : 2.2} /> {bookmarked ? 'Saved' : 'Bookmark'}
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="zs-paper-chip"
-            >
-              <Upload size={16} strokeWidth={2.4} /> {shareNote || 'Share'}
-            </button>
-            {previewSource && (
-              <button
-                type="button"
-                onClick={openReader}
-                className="zs-paper-chip"
-              >
-                <Maximize2 size={16} strokeWidth={2.4} /> Fullscreen
-              </button>
-            )}
-          </div>
-          {canDownloadPaper && (
-            <p className="pb-2 text-[13px] font-bold theme-text-muted">
-              Save it to open this paper in the app without internet.
-            </p>
-          )}
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-1.5">
+          <PaperTopRow back={back} />
         </div>
       </div>
 
@@ -791,6 +733,46 @@ function PaperViewer({ paperId }) {
           </div>
         </section>
 
+        {/* One copy of each tool, on as many lines as they need. The quiz is
+            NOT here: the quiz card is the one way in (see PaperQuizPanel). */}
+        <div className="mb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {canDownloadPaper && (
+              <button
+                type="button"
+                onClick={toggleSaveOffline}
+                disabled={downloading}
+                aria-busy={downloading || undefined}
+                aria-pressed={savedOffline}
+                className="zs-paper-chip"
+              >
+                <Download size={16} strokeWidth={2.4} /> {downloading ? 'Saving…' : savedOffline ? 'Saved offline' : 'Save offline'}
+              </button>
+            )}
+            {previewSource && currentUser && (
+              <button type="button" onClick={openReader} className="zs-paper-chip">
+                <Maximize2 size={16} strokeWidth={2.4} /> Full screen
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleBookmark}
+              aria-pressed={bookmarked}
+              className="zs-paper-chip"
+            >
+              <BookmarkSquareIcon size={16} strokeWidth={bookmarked ? 2.6 : 2.2} /> {bookmarked ? 'Bookmarked' : 'Bookmark'}
+            </button>
+            <button type="button" onClick={handleShare} className="zs-paper-chip">
+              <Upload size={16} strokeWidth={2.4} /> {shareNote || 'Share'}
+            </button>
+          </div>
+          {canDownloadPaper && !savedOffline && (
+            <p className="mt-2 text-[13px] font-bold theme-text-muted">
+              {`Save it to open this paper in the app without internet${previewSource.size ? ` (${formatBytes(previewSource.size)})` : ''}.`}
+            </p>
+          )}
+        </div>
+
         {/* Phones and tablets: the quiz card sits right under the title, so
             the page's one start button is on screen when it opens — not
             below every page of the paper, and not a floating button over
@@ -803,6 +785,7 @@ function PaperViewer({ paperId }) {
             quizCheck={quizCheck}
             onRetryCheck={retryQuizCheck}
             carryOnMode={carryOnMode}
+            instead={instead}
           />
         </div>
 
@@ -839,60 +822,38 @@ function PaperViewer({ paperId }) {
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link
                 to={`/login?next=/papers/${paperId}`}
-                className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 min-h-[44px] inline-flex items-center text-sm font-black hover:opacity-90"
+                className={`lhx-btn ${quizReady ? 'lhx-btn-second' : 'lhx-btn-primary'}`}
               >
                 Sign in
               </Link>
-              <Link
-                to="/register"
-                className="theme-card border theme-border rounded-full px-4 py-2 min-h-[44px] inline-flex items-center text-sm font-black hover:theme-bg-subtle"
-              >
+              <Link to="/register" className="lhx-btn lhx-btn-quiet">
                 Create free account
               </Link>
             </div>
           </section>
         ) : (
           <>
-            {/* Question Paper / Answers tabs */}
-            <div role="tablist" aria-label="Paper sections" className="flex gap-2 border-b theme-border">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'questionPaper'}
-                onClick={() => requestTabChange('questionPaper')}
-                className={`px-4 py-2.5 text-[15px] font-black rounded-t-md min-h-[44px] transition-colors ${
-                  activeTab === 'questionPaper'
-                    ? 'theme-text border-b-2 border-current'
-                    : 'theme-text-muted hover:theme-text'
-                }`}
-              >
-                Question Paper
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'answers'}
-                onClick={() => requestTabChange('answers')}
-                className={`px-4 py-2.5 text-[15px] font-black rounded-t-md min-h-[44px] transition-colors inline-flex items-center gap-2 ${
-                  activeTab === 'answers'
-                    ? 'theme-text border-b-2 border-current'
-                    : 'theme-text-muted hover:theme-text'
-                }`}
-              >
-                Answers
-                {answersAvailable ? (
-                  <span
-                    aria-hidden="true"
-                    className="inline-block w-2 h-2 rounded-full bg-emerald-500"
-                    title="Answers available"
-                  />
-                ) : (
-                  <span className="text-[13px] font-bold bg-[var(--warning-bg)] text-[var(--warning-fg)] rounded-full px-2 py-0.5">
-                    Soon
-                  </span>
-                )}
-              </button>
-            </div>
+            {/* Tabs only when there is something to switch to. */}
+            {answersAvailable && (
+              <div role="tablist" aria-label="Paper sections" className="flex gap-2 border-b theme-border">
+                {[['questionPaper', 'Question Paper'], ['answers', 'Answers']].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === id}
+                    onClick={() => requestTabChange(id)}
+                    className={`px-4 py-2.5 text-[15px] font-black rounded-t-md min-h-[44px] transition-colors ${
+                      activeTab === id
+                        ? 'theme-text border-b-2 border-current'
+                        : 'theme-text-muted hover:theme-text'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {answersConfirmOpen && (
               <AnswersConfirmDialog
@@ -918,35 +879,17 @@ function PaperViewer({ paperId }) {
                       <button
                         type="button"
                         onClick={() => setPaperUrlAttempt((n) => n + 1)}
-                        className="theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 min-h-[44px] text-sm font-black hover:opacity-90"
+                        className="lhx-btn lhx-btn-second"
                       >
                         Try again
                       </button>
                     </div>
                   ) : paperUrlLoading || !paperUrl ? (
                     <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex flex-col items-center justify-center gap-3 theme-text-muted text-sm">
-                      <Skeleton className="w-40 h-56 rounded-radius-md" />
+                      <span className="block w-40 h-56 rounded-2xl lhx-skel" aria-hidden="true" />
                       <span className="font-bold">Preparing your paper…</span>
                     </div>
                   ) : (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={openReader}
-                          className="inline-flex items-center gap-1.5 theme-card border theme-border rounded-full px-4 py-2 min-h-[44px] text-[13px] font-black hover:theme-bg-subtle"
-                        >
-                          <Maximize2 size={14} strokeWidth={2.4} /> Read fullscreen
-                        </button>
-                        <button
-                          type="button"
-                          onClick={toggleSaveOffline}
-                          disabled={downloading}
-                          className="theme-card border theme-border rounded-full px-4 py-2 min-h-[44px] text-[13px] font-black hover:theme-bg-subtle disabled:opacity-60"
-                        >
-                          {downloading ? '⏳ Saving…' : savedOffline ? '✓ Saved offline' : `Save offline${previewSource.size ? ` (${formatBytes(previewSource.size)})` : ''}`}
-                        </button>
-                      </div>
                       <FullBleed>
                         <Suspense fallback={<PaperOutline />}>
                           <PdfPageStream
@@ -957,7 +900,6 @@ function PaperViewer({ paperId }) {
                           />
                         </Suspense>
                       </FullBleed>
-                    </div>
                   )
                 )}
 
@@ -982,35 +924,22 @@ function PaperViewer({ paperId }) {
               </section>
             )}
 
-            {activeTab === 'answers' && (
+            {activeTab === 'answers' && answersAvailable && (
               <section aria-labelledby="answers-tab">
-                {answersAvailable ? (
-                  <AnswersPanel
-                    source={markSchemeSource}
-                    paperId={paperId}
-                    offlineVersion={offlineVersion}
-                    paperTitle={paper.title}
-                    onDownload={toggleSaveOffline}
-                    downloading={downloading}
-                    saved={savedOffline}
-                  />
-                ) : (
-                  <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
-                    <p className="theme-text font-black text-base">Answers coming soon.</p>
-                    <p className="theme-text-muted text-sm mt-2">
-                      We're still preparing the answer key for this paper. Check back soon.
-                    </p>
-                  </div>
-                )}
+                <AnswersPanel
+                  source={markSchemeSource}
+                  paperId={paperId}
+                  offlineVersion={offlineVersion}
+                  paperTitle={paper.title}
+                />
               </section>
             )}
-
           </>
         )}
           </div>
 
           {/* Right rail — desktop only, sticky */}
-          <aside className="hidden lg:block lg:sticky lg:top-28 space-y-4">
+          <aside className="hidden lg:block lg:sticky lg:top-20 space-y-4">
             <PaperPanels
               paper={paper}
               paperId={paperId}
@@ -1018,6 +947,7 @@ function PaperViewer({ paperId }) {
               quizCheck={quizCheck}
               onRetryCheck={retryQuizCheck}
               carryOnMode={carryOnMode}
+              instead={instead}
               subjectLabel={subjectLabel}
               totalPages={totalPages}
               timedExamAvailable={timedExamAvailable}
@@ -1048,8 +978,8 @@ function PaperViewer({ paperId }) {
           />
         </div>
 
-        {/* Subject navigation — Prev / Back to subjects / Next */}
-        <SubjectNav prev={prevSibling} next={nextSibling} backTo={subjectsBackTo} />
+        {/* The other subjects of the same grade and year */}
+        <SubjectNav prev={prevSibling} next={nextSibling} />
       </div>
 
       {/* The dock owns the bottom edge in PDF mode; back-to-top is only
@@ -1063,7 +993,7 @@ function PaperViewer({ paperId }) {
         <Suspense fallback={null}>
           <PaperReaderOverlay
             title={`Grade ${paper.grade} ${subjectLabel} · ${paper.year}`}
-            subtitle={[paperSourceLabel(paper.source), paper.examBoard || 'ECZ'].filter(Boolean).join(' · ')}
+            subtitle={[...new Set([paperSourceLabel(paper.source), paper.examBoard || 'ECZ'])].filter(Boolean).join(' · ')}
             onClose={closeReader}
             onDownload={canDownloadPaper ? toggleSaveOffline : null}
             downloading={downloading}
@@ -1082,7 +1012,7 @@ function PaperViewer({ paperId }) {
                   <button
                     type="button"
                     onClick={() => setPaperUrlAttempt((n) => n + 1)}
-                    className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 min-h-[44px] text-[13px] font-black hover:opacity-90"
+                    className="lhx-btn lhx-btn-second"
                   >
                     Try again
                   </button>

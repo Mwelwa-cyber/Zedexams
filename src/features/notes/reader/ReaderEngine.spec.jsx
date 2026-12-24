@@ -10,6 +10,7 @@ import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ReaderEngine from './ReaderEngine'
 import LabelDiagram from './LabelDiagram'
+import { labelScoreLine } from './readerCore'
 import { CONJUNCTIONS_NOTE, CONJUNCTIONS_BLOCKS } from './fixtures/conjunctionsDemo'
 
 function renderEngine(props = {}) {
@@ -123,12 +124,12 @@ describe('ReaderEngine', () => {
   it('the end of the Learn pass points at the same note in Revise', () => {
     const onModeChange = vi.fn()
     renderEngine({ onModeChange })
-    expect(screen.queryByText(/saved to your notes/i)).toBeNull()
+    expect(screen.queryByTestId('note-end')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
-    expect(screen.getByText(/📌 Saved to your Notes for revision/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /revise this in notes/i }))
+    expect(screen.getByRole('heading', { name: 'You finished it!' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Revise the key points' }))
     expect(onModeChange).toHaveBeenCalledWith('revise')
     expect(screen.getAllByText(/KEY POINTS/).length).toBe(3)
   })
@@ -253,7 +254,7 @@ describe('LabelDiagram', () => {
     expect(screen.getByRole('button', { name: /Mouth placed/ })).toBeInTheDocument()
   })
 
-  it('Check reports the score; a full correct placement is celebrated; Reset restarts', () => {
+  it('Check says what is left to do; a full correct placement is celebrated; Start again empties the boxes', () => {
     render(<LabelDiagram block={BLOCK} />)
     const placeByTap = (label, slotIndex) => {
       const chip = screen.getByRole('button', { name: label })
@@ -261,13 +262,20 @@ describe('LabelDiagram', () => {
       fireEvent.pointerUp(document, { clientX: 5, clientY: 5 })
       fireEvent.click(screen.getAllByRole('button', { name: 'Empty label box' })[slotIndex])
     }
-    // Wrong placement first: Liver onto the mouth slot.
+    const check = () => fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
+    // Nothing in a box yet: there are no red boxes to fix.
+    check()
+    expect(screen.getByRole('status')).toHaveTextContent('Put a word in a box first.')
+    // Wrong placement: Liver onto the mouth slot.
     placeByTap('Liver', 0)
-    fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
-    expect(screen.getByText('You got 0 of 2. Fix the red boxes and check again!')).toBeInTheDocument()
-    // Fix it: reset, then place both correctly (slots render in item order).
-    fireEvent.click(screen.getByRole('button', { name: '↺ Reset' }))
+    check()
+    expect(screen.getByRole('status')).toHaveTextContent('Fix the red box and fill the empty one.')
+    expect(screen.getByRole('button', { name: /Liver placed, not right/ })).toBeInTheDocument()
+    // Fix it: start again, then place both correctly (slots render in item order).
+    fireEvent.click(screen.getByRole('button', { name: 'Start again' }))
     placeByTap('Mouth', 0)
+    check()
+    expect(screen.getByRole('status')).toHaveTextContent('1 right so far. 1 box is still empty.')
     placeByTap('Liver', 0) // the remaining empty slot is the liver slot
     fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
     expect(screen.getByText('🎉 Perfect! All 2 labelled correctly.')).toBeInTheDocument()
@@ -288,8 +296,8 @@ describe('ReaderEngine — free preview (previewLimit)', () => {
     expect(screen.getByTestId('lock')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull()
     expect(screen.queryByRole('heading', { name: SECTION_3 })).toBeNull()
-    // A finished note's "saved" card must not announce completion.
-    expect(screen.queryByText(/Saved to your Notes/)).toBeNull()
+    // The card that announces a finished note must not show.
+    expect(screen.queryByTestId('note-end')).toBeNull()
   })
 
   it('Revise: renders only the free sections, then the lock', () => {
@@ -410,5 +418,160 @@ describe('words and labels', () => {
     open([{ id: 'k', type: 'keyterms', rows: [{ term: 'cell', def: 'a' }, { term: 'tissue', def: 'b' }] }])
     expect(screen.getByRole('button', { name: 'cell' })).toBeInTheDocument()
     expect(screen.getByText('tissue').tagName).toBe('SPAN')
+  })
+})
+
+describe('labelScoreLine', () => {
+  const line = (placed, correct, total) => labelScoreLine({ placed, correct, total, perfect: correct === total })
+  it('names only the boxes that are really red or empty', () => {
+    expect(line(0, 0, 10)).toBe('Put a word in a box first.')
+    expect(line(1, 1, 10)).toBe('1 right so far. 9 boxes are still empty.')
+    expect(line(9, 9, 10)).toBe('9 right so far. 1 box is still empty.')
+    expect(line(10, 8, 10)).toBe('You got 8 of 10. Fix the 2 red boxes.')
+    expect(line(10, 9, 10)).toBe('You got 9 of 10. Fix the red box.')
+    expect(line(7, 5, 10)).toBe('You got 5 of 10. Fix the 2 red boxes and fill the 3 empty ones.')
+    expect(line(2, 0, 2)).toBe('Fix the 2 red boxes.')
+    expect(line(10, 10, 10)).toBe('🎉 Perfect! All 10 labelled correctly.')
+  })
+})
+
+describe('the bar at the top', () => {
+  const next = () => fireEvent.click(screen.getByRole('button', { name: /let's begin|^continue/i }))
+  const chip = () => document.querySelector('.lhx-note-where')
+
+  it('always has the way back, Home and the reading settings', () => {
+    const onBack = vi.fn()
+    renderEngine({ onBack, backLabel: 'Back to Science' })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Science' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('button', { name: 'Reading settings' })).toBeInTheDocument()
+  })
+
+  it('does not offer Home twice', () => {
+    renderEngine({ backLabel: 'Back to Home' })
+    expect(screen.queryByRole('link', { name: 'Home' })).toBeNull()
+  })
+
+  it('opens the list of sections, with the ones not reached yet grey, and says why', () => {
+    renderEngine()
+    expect(chip()).toHaveTextContent('Sections1 to 3')
+    next()
+    fireEvent.click(chip())
+    const sheet = screen.getByRole('dialog', { name: 'In this note' })
+    expect(within(sheet).getByRole('button', { name: /Coordinating/ })).toBeEnabled()
+    expect(within(sheet).getByRole('button', { name: /Subordinating/ })).toBeDisabled()
+    expect(sheet).toHaveTextContent('The grey sections open as you read on.')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'In this note' })).toBeNull()
+  })
+
+  it('says a locked section needs a plan', () => {
+    renderEngine({ previewLimit: 2, lockSlot: <p>lock</p>, initialMode: 'revise' })
+    fireEvent.click(chip())
+    expect(screen.getByRole('dialog', { name: 'In this note' })).toHaveTextContent('The grey sections need a plan.')
+  })
+
+  it('goes to the section picked, closes the list and moves the keyboard there', () => {
+    vi.useFakeTimers()
+    const original = Element.prototype.scrollIntoView
+    const seen = []
+    Element.prototype.scrollIntoView = function scrolled(opts) { seen.push([this.id, opts]) }
+    try {
+      renderEngine({ initialMode: 'revise' })
+      fireEvent.click(chip())
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'In this note' })).getByRole('button', { name: /Subordinating/ }))
+      expect(screen.queryByRole('dialog', { name: 'In this note' })).toBeNull()
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(seen).toEqual([['lhx-sec-2', { behavior: 'smooth', block: 'start' }]])
+      expect(document.activeElement.id).toBe('lhx-sec-2')
+    } finally {
+      Element.prototype.scrollIntoView = original
+      vi.useRealTimers()
+    }
+  })
+
+  it('with motion turned off it goes straight there', () => {
+    vi.useFakeTimers()
+    const original = Element.prototype.scrollIntoView
+    const media = window.matchMedia
+    const seen = []
+    Element.prototype.scrollIntoView = function scrolled(opts) { seen.push(opts.behavior) }
+    window.matchMedia = (query) => ({ matches: /reduced-motion/.test(query), addEventListener() {}, removeEventListener() {} })
+    try {
+      renderEngine()
+      next()
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(seen).toEqual(['auto'])
+    } finally {
+      Element.prototype.scrollIntoView = original
+      window.matchMedia = media
+      vi.useRealTimers()
+    }
+  })
+
+  it('"Welcome back" does not stop a learner opening a section they have read', () => {
+    renderEngine({ askResume: true, resumeStep: 2 })
+    expect(screen.getByTestId('resume-prompt')).toBeInTheDocument()
+    fireEvent.click(chip())
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'In this note' })).getByRole('button', { name: /Coordinating/ }))
+    expect(screen.queryByTestId('resume-prompt')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Coordinating — joining equals/ })).toBeInTheDocument()
+  })
+})
+
+describe('the word sheet', () => {
+  it('closes on Escape', () => {
+    renderEngine()
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: /meaning of conjunction/i })).toBeNull()
+  })
+})
+
+describe('the card that ends the note', () => {
+  const QUIZ_BLOCKS = [...CONJUNCTIONS_BLOCKS, { id: 'qz', type: 'quiz', quizId: 'q1', quizTitle: 'Conjunctions Quiz' }]
+  const finish = (props) => {
+    renderEngine({ blocks: QUIZ_BLOCKS, resumeStep: 3, name: 'Chanda', ...props })
+    return screen.getByTestId('note-end')
+  }
+  // The main button, then the others, in order.
+  const choices = (card) => [...card.querySelectorAll('.lhx-btn')].map((b) => b.textContent)
+  const NEXT = { title: 'Adverbs', open: vi.fn() }
+
+  it('has one main button: the quiz first, and the quiz is not drawn above it as well', () => {
+    const card = finish({ endQuiz: { quizId: 'q1' }, nextNote: NEXT })
+    expect(card).toHaveTextContent('You finished it, Chanda!')
+    expect(choices(card)).toEqual(['Take the quiz', 'Next note: Adverbs', 'Revise the key points', 'Back to Notes'])
+    expect(card.querySelectorAll('.lhx-btn-primary')).toHaveLength(1)
+    expect(within(screen.getByTestId('note-body')).getAllByRole('link', { name: /quiz/i })).toHaveLength(1)
+  })
+
+  it('leads with the next note once the quiz has a score', () => {
+    const card = finish({ endQuiz: { quizId: 'q1', best: { score: 4, totalMarks: 5 } }, nextNote: NEXT })
+    expect(choices(card)).toEqual(['Next note: Adverbs', 'Try the quiz again', 'Revise the key points', 'Back to Notes'])
+    expect(card).toHaveTextContent('Your best quiz score: 4 out of 5.')
+  })
+
+  it('holds the main button still while the next note is found', () => {
+    const card = finish({ endQuiz: { quizId: 'q1', best: { score: 4, totalMarks: 5 } }, nextNote: { finding: true } })
+    expect(within(card).getByRole('button', { name: 'Finding your next note…' })).toBeDisabled()
+  })
+
+  it('a quiz that needs a plan never leads while there is a note to read', () => {
+    const card = finish({ endQuiz: { quizId: 'q1', locked: true }, nextNote: NEXT })
+    expect(choices(card)).toEqual(['Next note: Adverbs', 'See plans', 'Revise the key points', 'Back to Notes'])
+  })
+
+  it('Revise ends on Test yourself, and with nothing left to do, on the way back', () => {
+    const first = finish({ initialMode: 'revise', endQuiz: { quizId: 'q1' } })
+    expect(first).toHaveTextContent('Test yourself')
+    expect(choices(first)).toEqual(['Take the quiz', 'Back to Notes'])
+  })
+
+  it('is never without a main button', () => {
+    const card = finish({ blocks: CONJUNCTIONS_BLOCKS, initialMode: 'revise' })
+    expect(choices(card)).toEqual(['Back to Notes'])
+    expect(card.querySelector('.lhx-btn-primary')).toHaveTextContent('Back to Notes')
   })
 })

@@ -10,8 +10,8 @@
  * on this page is what stops that being reassembled.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 
@@ -116,50 +116,89 @@ describe('NameAvatarPage', () => {
     }
   })
 
-  it('save is inert until something changes, then writes only what changed', async () => {
+  it('offers Save only once a name has changed, then writes only what changed', async () => {
     renderPage()
-    const saveBtn = screen.getByRole('button', { name: /Save changes/i })
-    expect(saveBtn).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Save my name/ })).toBeNull()
 
     fireEvent.change(screen.getByLabelText(/What should we call you/i), {
       target: { value: 'Lydie' },
     })
-    expect(saveBtn).toBeEnabled()
-
-    fireEvent.click(saveBtn)
+    fireEvent.click(screen.getByRole('button', { name: /Save my name/ }))
     expect(updateProfileFields).toHaveBeenCalledWith({ preferredName: 'Lydie' })
+    expect(await screen.findByText(/Saved\. This is how you appear now/)).toBeInTheDocument()
   })
 
-  it('goes back to inert when the child undoes their edit', () => {
+  it('takes Save away again when the child undoes their edit', () => {
     renderPage()
     const field = screen.getByLabelText(/What should we call you/i)
-    const saveBtn = screen.getByRole('button', { name: /Save changes/i })
-
     fireEvent.change(field, { target: { value: 'Lydiaa' } })
-    expect(saveBtn).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Save my name/ })).toBeEnabled()
     fireEvent.change(field, { target: { value: 'Lydia' } })
-    expect(saveBtn).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Save my name/ })).toBeNull()
   })
 
-  it('never says "Saved" before anything has been saved', () => {
-    renderPage()
-    expect(screen.queryByRole('button', { name: /^Saved$/ })).toBeNull()
-  })
-
-  it('picking a character makes the form dirty and selects that tile', () => {
+  it('a picture saves itself on the tap, and Undo puts the old one back', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: /Bookworm/ }))
-    expect(screen.getByRole('button', { name: /Save changes/i })).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: /Save changes/i }))
-    expect(updateProfileFields).toHaveBeenCalledWith(
-      expect.objectContaining({ avatarCharacter: 'bookworm' }),
+    expect(updateProfileFields).toHaveBeenLastCalledWith({ avatarCharacter: 'bookworm', avatarPhotoUrl: '' })
+    expect(screen.queryByRole('button', { name: /Save my name/ })).toBeNull()
+
+    expect(await screen.findByText('Picture saved.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(updateProfileFields).toHaveBeenLastCalledWith({ avatarCharacter: 'questioner', avatarPhotoUrl: '' })
+    expect(await screen.findByText('Your old picture is back.')).toBeInTheDocument()
+  })
+
+  it('a double tap on one picture writes once', () => {
+    renderPage()
+    const tile = screen.getByRole('button', { name: /Bookworm/ })
+    fireEvent.click(tile)
+    fireEvent.click(tile)
+    expect(updateProfileFields).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the saved picture back, and says so, when the save fails', async () => {
+    updateProfileFields.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    const tile = screen.getByRole('button', { name: /Bookworm/ })
+    fireEvent.click(tile)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your picture did not save.')
+    expect(tile).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('picking a picture leaves a half-typed name waiting, not saved', () => {
+    renderPage()
+    fireEvent.change(screen.getByLabelText(/What should we call you/i), { target: { value: 'Ly' } })
+    fireEvent.click(screen.getByRole('button', { name: /Bookworm/ }))
+    expect(updateProfileFields).toHaveBeenCalledTimes(1)
+    expect(updateProfileFields.mock.calls[0][0]).not.toHaveProperty('preferredName')
+    expect(screen.getByRole('button', { name: /Save my name/ })).toBeEnabled()
+  })
+
+  it('asks before leaving an unsaved name behind; staying is the main button', async () => {
+    render(
+      <MemoryRouter initialEntries={['/settings/profile']}>
+        <Routes>
+          <Route path="/settings/profile" element={<NameAvatarPage />} />
+          <Route path="/settings" element={<div>SETTINGS</div>} />
+        </Routes>
+      </MemoryRouter>,
     )
+    fireEvent.change(screen.getByLabelText(/What should we call you/i), { target: { value: 'Lydie' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Leave without saving?')
+    fireEvent.click(screen.getByRole('button', { name: 'Stay here' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    await waitFor(() => expect(screen.getByText('SETTINGS')).toBeInTheDocument())
   })
 
   it('refuses to save an empty full name, and says why', () => {
     renderPage()
     fireEvent.change(screen.getByLabelText(/Full name/i), { target: { value: '   ' } })
-    expect(screen.getByRole('button', { name: /Save changes/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Save my name/i })).toBeDisabled()
     expect(screen.getByRole('alert').textContent).toMatch(/full name/i)
     expect(updateProfileFields).not.toHaveBeenCalled()
   })

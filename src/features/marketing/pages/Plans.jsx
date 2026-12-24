@@ -453,11 +453,11 @@ export default function Plans() {
             </Link>
             <nav className="flex items-center gap-2 sm:gap-3">
               {currentUser ? (
-                <Button as={Link} to={isTeacher ? '/teacher' : '/'} variant="ghost" size="sm">
+                <Button as={Link} to={isTeacher ? '/teacher' : '/'} variant="ghost" size="sm" className="min-h-[44px]">
                   {isTeacher ? 'Dashboard' : 'Home'}
                 </Button>
               ) : (
-                <Button as={Link} to="/login" variant="ghost" size="sm">
+                <Button as={Link} to="/login" variant="ghost" size="sm" className="min-h-[44px]">
                   Sign in
                 </Button>
               )}
@@ -666,9 +666,9 @@ export default function Plans() {
             {faqItems.map((item) => (
               <details
                 key={item.q}
-                className="group theme-card border theme-border rounded-2xl px-5 py-5 [&[open]]:border-[color:var(--accent)] transition-colors"
+                className="group theme-card border theme-border rounded-2xl px-5 py-3 [&[open]]:border-[color:var(--accent)] transition-colors"
               >
-                <summary className="flex items-center justify-between gap-3.5 cursor-pointer list-none font-display font-bold text-lg [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-[44px] items-center justify-between gap-3.5 cursor-pointer list-none font-display font-bold text-lg [&::-webkit-details-marker]:hidden">
                   <span>{item.q}</span>
                   <span className="text-2xl theme-text-muted group-open:theme-accent-text leading-none">
                     <span className="group-open:hidden">+</span>
@@ -710,9 +710,9 @@ export default function Plans() {
           <Section className="py-6 text-xs theme-text-muted flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
             <span>© 2026 ZedExams · Made in Lusaka 🇿🇲</span>
             <span className="flex items-center gap-4">
-              <Link to="/terms" className="hover:theme-text">Terms</Link>
-              <Link to="/privacy" className="hover:theme-text">Privacy</Link>
-              <Link to="/" className="hover:theme-text">Home</Link>
+              <Link to="/terms" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:theme-text">Terms</Link>
+              <Link to="/privacy" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:theme-text">Privacy</Link>
+              <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:theme-text">Home</Link>
             </span>
           </Section>
         </footer>

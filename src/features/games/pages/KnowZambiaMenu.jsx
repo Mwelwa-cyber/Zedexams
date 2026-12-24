@@ -56,11 +56,12 @@ import { HISTORY_WINDOW, getMyHistory, listGames } from '../services/gamesServic
 import { useMyBestScores } from '../hooks/useMyBestScores'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import BackToGames from '../components/BackToGames'
 
 export default function KnowZambiaMenu() {
-  const goUp = useGoUp('/games')
+  const back = useBackTo('/games')
   const { currentUser, userProfile } = useAuth()
   const { canAccessFullContent } = useSubscription()
   const grade = resolveLearnerGrade(userProfile)
@@ -125,13 +126,7 @@ export default function KnowZambiaMenu() {
   return (
     <div className="lhx-kz">
       <SeoHelmet title={MAP_COLLECTION_NAME} path={MAP_MENU_PATH} noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Games" onClick={goUp} />
-        <div>
-          <h1 className="lhx-back-title">{MAP_COLLECTION_NAME}</h1>
-          <div className="lhx-back-sub">Social Studies · Grade {grade}</div>
-        </div>
-      </div>
+      <LearnerPageTop back={back} title={MAP_COLLECTION_NAME} sub={`Social Studies · Grade ${grade}`} />
 
       {state.loading ? (
         <div className="lhx-kz-grid" aria-hidden="true">
@@ -144,7 +139,7 @@ export default function KnowZambiaMenu() {
         // it, so this is only reached by a typed or saved address.
         <div className="lhx-kz-empty">
           <p>{mapMenuLead(0)}.</p>
-          <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to Games</button>
+          <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
         </div>
       ) : (
         <>

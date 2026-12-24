@@ -47,8 +47,10 @@ import {
   reportWrongGuardian,
   requestAccountDeletion,
 } from '../../../services/accountDeletion/deletionRequestService'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import '../settingsGroup.css'
 
 const CHILDLINE = '116'
 
@@ -102,7 +104,7 @@ function formatDate(ms) {
 
 export default function DeleteAccountPage() {
   const navigate = useNavigate()
-  const goUp = useGoUp('/settings')
+  const settings = useBackTo('/settings')
   const { currentUser, userProfile } = useAuth()
 
   const [loading, setLoading] = useState(true)
@@ -181,6 +183,9 @@ export default function DeleteAccountPage() {
     return () => clearTimeout(t)
   }, [toast])
 
+  // On the second step the phone's or browser's Back is that step's Back too.
+  useBackHandler(!existing && step > 1, () => { setStep((n) => n - 1); return true }, { web: true })
+
   if (loading) return <PageLoader />
 
   const deleted = meta.deletedSummary.length ? meta.deletedSummary : [
@@ -189,17 +194,19 @@ export default function DeleteAccountPage() {
     'Your place on the leaderboard',
   ]
 
-  const back = () => (step === 1 ? goUp() : setStep(step - 1))
+  const sender = { name: userProfile?.displayName, email: currentUser?.email, role: 'learner' }
+  const goToStep = (next) => {
+    setStep(next)
+    window.scrollTo?.({ top: 0 })
+  }
+  const back = step === 1 ? settings : { label: 'Back to step 1', go: () => goToStep(step - 1) }
 
   /* ── An open request replaces the whole flow ──────────────────────── */
   if (existing) {
     return (
       <>
         <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
-        <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Settings" onClick={goUp} />
-          <h1 className="lhx-back-title">Your request</h1>
-        </div>
+        <LearnerPageTop back={settings} title="Your request" />
         <OpenRequest
           request={existing}
           meta={meta}
@@ -209,7 +216,7 @@ export default function DeleteAccountPage() {
         />
         {error && <p className="lhx-av-error" role="alert">{error}</p>}
         {toast && <p className="lhx-av-toast" role="status">✓ {toast}</p>}
-        <ContactDialog open={!!contact} source={contact || 'learner-delete'} onClose={() => setContact(null)} />
+        <ContactDialog open={!!contact} source={contact || 'learner-delete'} onClose={() => setContact(null)} sender={sender} title="Tell us what is wrong" messagePlaceholder="Write what you want us to know." />
       </>
     )
   }
@@ -218,10 +225,11 @@ export default function DeleteAccountPage() {
     <>
       <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back" onClick={back} />
-        <h1 className="lhx-back-title">{step === 1 ? 'Before you go' : 'What happens'}</h1>
-      </div>
+      <LearnerPageTop
+        back={back}
+        title="Delete account"
+        sub={step === 1 ? 'Step 1 of 2. Nothing is deleted yet.' : 'Step 2 of 2. What happens if you ask.'}
+      />
 
       {step === 1 && (
         <>
@@ -260,12 +268,14 @@ export default function DeleteAccountPage() {
             <p className="lhx-del-danger-body">
               Have a read of what happens first — it takes about a minute.
             </p>
-            <button type="button" className="lhx-btn lhx-btn-block lhx-del-btn" onClick={() => setStep(2)}>
-              Continue to delete
-            </button>
-            <button type="button" className="lhx-btn lhx-btn-block lhx-btn-soft" onClick={() => navigate('/settings')}>
-              Keep my account
-            </button>
+            <div className="lhx-btn-stack">
+              <button type="button" className="lhx-btn lhx-btn-block lhx-btn-primary" onClick={settings.go}>
+                Keep my account
+              </button>
+              <button type="button" className="lhx-btn lhx-btn-block lhx-btn-danger" onClick={() => goToStep(2)}>
+                Continue to delete
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -280,7 +290,7 @@ export default function DeleteAccountPage() {
             <ul>
               <li>
                 Nothing is deleted straight away. Your account keeps working for{' '}
-                {meta.graceDays} days. To keep it, tap <b>Keep it</b> in the message at the top of
+                {meta.graceDays} days. To keep it, tap “Keep it” in the message at the top of
                 the app before then. Signing in on its own does not stop it.
               </li>
             </ul>
@@ -308,10 +318,10 @@ export default function DeleteAccountPage() {
           {error && <p className="lhx-av-error" role="alert">{error}</p>}
 
           <div className="lhx-av-card">
-            <div style={{ display: 'grid', gap: 9 }}>
+            <div className="lhx-btn-stack">
               <button
                 type="button"
-                className="lhx-btn lhx-btn-block lhx-del-btn"
+                className="lhx-btn lhx-btn-block lhx-btn-danger"
                 onClick={ask}
                 disabled={busy}
               >
@@ -320,7 +330,7 @@ export default function DeleteAccountPage() {
               <button
                 type="button"
                 className="lhx-btn lhx-btn-block lhx-btn-primary"
-                onClick={() => navigate('/settings')}
+                onClick={settings.go}
                 disabled={busy}
               >
                 Keep my account
@@ -332,7 +342,7 @@ export default function DeleteAccountPage() {
         </>
       )}
 
-      <ContactDialog open={!!contact} source={contact || 'learner-delete'} onClose={() => setContact(null)} />
+      <ContactDialog open={!!contact} source={contact || 'learner-delete'} onClose={() => setContact(null)} sender={sender} title="Tell us what is wrong" messagePlaceholder="Write what you want us to know." />
     </>
   )
 }

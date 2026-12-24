@@ -54,12 +54,6 @@ export function splitBoard(rows, viewerEntry = null, viewerRank = null) {
   return { podium, rest, pinned }
 }
 
-/** Second, first, third: the podium's drawing order, gold in the middle. */
-export function podiumOrder(podium) {
-  const [first, second, third] = Array.isArray(podium) ? podium : []
-  return [second, first, third].filter(Boolean)
-}
-
 export function papersText(n) {
   const k = Math.max(0, Number(n) || 0)
   return `${k} ${k === 1 ? 'paper' : 'papers'}`

@@ -70,4 +70,14 @@ describe('ParentPanel', () => {
     expect(screen.getByText(/does not send them a message/i)).toBeInTheDocument()
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('folds the details form away until it is asked for, showing what is saved', () => {
+    profile = { id: 'kid', role: 'learner', isMinor: false, learnerSettings: { parent: { name: 'Mrs Banda' } } }
+    mount()
+    expect(screen.queryByLabelText('Parent phone')).toBeNull()
+    expect(screen.getByText('Mrs Banda')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change their details' }))
+    expect(screen.getByLabelText('Parent / guardian name')).toHaveValue('Mrs Banda')
+    expect(screen.getByLabelText('Parent phone')).toBeInTheDocument()
+  })
 })

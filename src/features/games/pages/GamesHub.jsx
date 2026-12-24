@@ -107,6 +107,7 @@ import {
   unavailableRowCopy,
   zedRaceRow,
 } from '../lib/gamesHubCore'
+import StickerArt, { wonFirst } from '../../../shared/components/StickerArt'
 import { GAME_BADGES } from '../../../data/gameBadges'
 import {
   CATALOGUE_MECHANICS,
@@ -440,7 +441,7 @@ export default function GamesHub() {
         </Link>
       )}
 
-      {/* Level + Achievements, ABOVE the games — but only for a learner
+      {/* Level + stickers, ABOVE the games — but only for a learner
           who has something in them. See progressBlockMode: for everyone
           else these two blocks say nothing except that the learner has
           nothing, and they said it across more than half of the first
@@ -462,25 +463,27 @@ export default function GamesHub() {
           <div className="lhx-lvl-track"><i style={{ width: `${progress.progress}%` }} /></div>
         </div>
 
-        {/* Achievements. */}
+        {/* Stickers. */}
         <section>
           <div className="lhx-gh-sect">
-            <h2 className="lhx-gh-sect-title">Achievements</h2>
+            <h2 className="lhx-gh-sect-title">My stickers</h2>
             {/* The count doubles as the door to the Sticker Collection. */}
             <Link to="/games/stickers" className="lhx-gh-sect-link">{earnedCount} of {GAME_BADGES.length} ›</Link>
           </div>
           <div className="lhx-badge-shelf">
-            {GAME_BADGES.map((badge) => {
+            {wonFirst(GAME_BADGES, earnedIds).map((badge) => {
               const earned = earnedIds.has(badge.id)
               return (
-                <div
+                <Link
                   key={badge.id}
+                  to="/games/stickers"
                   className={`lhx-badge ${earned ? 'is-earned' : 'is-locked'}`}
                   title={earned ? badge.description : badge.hint}
                 >
-                  <div className="lhx-badge-ic" aria-hidden="true">{earned ? badge.icon : '🔒'}</div>
-                  <div className="lhx-badge-nm">{badge.name}</div>
-                </div>
+                  <StickerArt badge={badge} earned={earned} />
+                  <span className="lhx-badge-nm">{badge.name}</span>
+                  <span className="lhx-sr-only">{earned ? 'Won' : 'Not won yet'}</span>
+                </Link>
               )
             })}
           </div>

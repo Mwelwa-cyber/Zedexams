@@ -18,7 +18,7 @@
  * picks up at the same word; it is cleared when the round is sent. It is kept
  * per learner: both players of a challenge can share one phone.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
@@ -31,6 +31,8 @@ import { playCorrect, playWrong } from '../lib/gameSounds'
 import { loadBeeChallenge, submitBeeRound } from '../services/spellingBeeService'
 import { isRight, normaliseAnswer, reasonText, splitSentence } from '../lib/spellingBeeCore'
 import { readJson, removeKey, writeJson } from '../../../shared/utils/safeStorage'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { GameTopBar, ZSays } from '../components/protoGameChrome'
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
@@ -47,6 +49,9 @@ export default function SpellingBeePlay() {
   const [params] = useSearchParams()
   const practise = params.get('practise') === '1'
   const navigate = useNavigate()
+  // ✕ goes back to the challenge rather than putting a second copy of it on
+  // top. The words already spelled are kept on this device, so it never asks.
+  const leave = useGoUp(`/games/bee/${challengeId}`)
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
 
@@ -150,8 +155,9 @@ export default function SpellingBeePlay() {
 
   // A real keyboard works too: letters, Backspace, Enter. Only while a word is
   // on the screen, and Enter on a focused link or button is left to it.
+  // A layout effect, so the first key pressed as the word appears is not lost.
   const playing = Boolean(currentUser && item) && !error && !finished && !sending && !practiseDone
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing) return undefined
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -181,14 +187,14 @@ export default function SpellingBeePlay() {
     return page(<div className="bee-card bee-centre"><p className="bee-sub">Sign in to play.</p><Link to="/login" className="lhx-btn lhx-btn-primary lhx-btn-block">Sign in</Link></div>)
   }
   if (error) {
-    return page(<div className="bee-card bee-centre" role="alert"><p className="bee-sub">{error}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+    return page(<div className="bee-card bee-centre" role="alert"><p className="bee-sub">{error}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back to the challenge</Link></div>)
   }
-  if (!view) return page(<div className="bee-card"><div className="lhx-skel" style={{ height: 160 }} /></div>)
+  if (!view) return page(<div className="bee-card"><LearnerLoading shape="list" label="Getting your words ready…" /></div>)
   if (!words.length) {
-    return page(<div className="bee-card bee-centre"><p className="bee-sub">{practise ? 'No missed words to practise.' : 'This round is not open to play.'}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+    return page(<div className="bee-card bee-centre"><p className="bee-sub">{practise ? 'No missed words to practise.' : 'This round is not open to play.'}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back to the challenge</Link></div>)
   }
   if (practiseDone) {
-    return page(<div className="bee-card bee-centre"><h1 className="bee-title">Practice done</h1><p className="bee-sub">Well done for going over the words you missed.</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+    return page(<div className="bee-card bee-centre"><h1 className="bee-title">Practice done</h1><p className="bee-sub">Well done for going over the words you missed.</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back to the challenge</Link></div>)
   }
   if (finished || sending) {
     return page(<div className="bee-card bee-centre" role="status"><p className="bee-sub">Sending your round…</p><div className="lhx-skel" style={{ height: 10, borderRadius: 99 }} /></div>)
@@ -203,7 +209,7 @@ export default function SpellingBeePlay() {
           points are for the result (win, draw, taking part), not per word. */}
       <div className="bee-top">
         <GameTopBar
-          onExit={() => navigate(`/games/bee/${challengeId}`)}
+          onExit={leave}
           done={answers.length}
           total={words.length}
           label={`Word ${index + 1} of ${words.length}`}
@@ -220,7 +226,7 @@ export default function SpellingBeePlay() {
       <div className="bee-card bee-centre">
         <div className="bee-hear">
           <button type="button" className="lhx-btn lhx-btn-primary" onClick={hear} disabled={!speechAvailable()}>🔊 Hear the word</button>
-          <button type="button" className="bee-btn-quiet bee-btn-inline" onClick={hear} disabled={!speechAvailable()}>Hear it again</button>
+          <button type="button" className="lhx-btn lhx-btn-second" onClick={hear} disabled={!speechAvailable()}>Hear it again</button>
         </div>
         <div className="bee-label">The sentence, with the word left out</div>
         <p className="bee-sentence">
@@ -254,7 +260,7 @@ export default function SpellingBeePlay() {
             ))}
           </div>
           <div className="bee-two">
-            <button type="button" className="bee-btn-quiet" onClick={rubOut} disabled={!typed}>Rub out</button>
+            <button type="button" className="lhx-btn lhx-btn-second" onClick={rubOut} disabled={!typed}>Rub out</button>
             <button type="button" className="lhx-btn lhx-btn-primary" onClick={check} disabled={!typed}>Check my spelling</button>
           </div>
         </>

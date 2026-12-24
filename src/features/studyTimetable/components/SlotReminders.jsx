@@ -13,6 +13,9 @@
  *   • a browser notification, only if the learner turned that on in My
  *     timetable, the browser granted it, and the page is in the background.
  *
+ * While a quiz question is up (a screen that says it is busy with
+ * useActivity) the card waits, silent, and shows when the quiz is over.
+ *
  * It does nothing for a signed-out visitor or an account that is not a
  * learner with a grade (teachers, admins previewing a grade). In the Android app it runs only while the app is on screen: the
  * system pauses the page in the background, and a reminder that comes due
@@ -35,6 +38,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import { lusakaDayString, lusakaParts } from '../../../shared/utils/lusakaWeek.js'
+import { activeContexts } from '../../../services/entitlements/activity'
 import { isNativePlatform } from '../../../utils/runtime.js'
 import { dueReminders, reminderKey, reminderText } from '../lib/studyTimetableCore'
 import { loadStudyTimetable } from '../lib/studyTimetableService'
@@ -46,6 +50,8 @@ import '../slotReminders.css'
 
 const CHECK_MS = 20 * 1000
 const CARD_MS = 5 * 60 * 1000
+/** A reminder kept back by a quiz is dropped once it is this old. */
+const HOLD_MS = 25 * 60 * 1000
 
 function playChime() {
   try {
@@ -95,6 +101,7 @@ export default function SlotReminders() {
   const [topicSubjects, setTopicSubjects] = useState([])
   const [card, setCard] = useState(null) // { text, slot, key }
   const cardTimer = useRef(null)
+  const heldRef = useRef(null) // a card waiting for a quiz to end
 
   const load = useCallback(() => {
     if (!active) { setTimetable(null); return }
@@ -149,7 +156,18 @@ export default function SlotReminders() {
     if (!active || !timetable || timetable.slots.length === 0) return undefined
     const subjects = getGradeSubjects(grade)
     const labelOf = (id) => subjects.find((s) => s.id === id)?.label || id
+    const show = (next) => {
+      clearTimeout(cardTimer.current)
+      setCard(next)
+      cardTimer.current = setTimeout(() => setCard(null), CARD_MS)
+    }
     const check = () => {
+      const busy = activeContexts().length > 0
+      const held = heldRef.current
+      if (held && !busy) {
+        heldRef.current = null
+        if (Date.now() - held.at < HOLD_MS) show(held.card)
+      }
       const prefs = readReminderPrefs()
       if (!prefs.on) return
       const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
@@ -163,12 +181,12 @@ export default function SlotReminders() {
       const slot = due[0]
       for (const s of due) markFired(dayKey, reminderKey(dayKey, s))
       const text = reminderText(slot, labelOf(slot.subject))
+      const next = { text, slot, key: reminderKey(dayKey, slot) }
+      if (busy && !hidden) { heldRef.current = { card: next, at: Date.now() }; return }
       // The phone is ringing for this slot itself; one sound is enough.
       if (!(prefs.ring && phoneRingAvailable())) playChime()
       if (hidden && prefs.notify) notify(text, reminderKey(dayKey, slot))
-      clearTimeout(cardTimer.current)
-      setCard({ text, slot, key: reminderKey(dayKey, slot) })
-      cardTimer.current = setTimeout(() => setCard(null), CARD_MS)
+      show(next)
     }
     check()
     const id = setInterval(check, CHECK_MS)

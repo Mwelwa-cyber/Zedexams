@@ -11,7 +11,7 @@ export function guardianRow(profile) {
   if (!profile) return { desc: 'Who is linked to your account', value: null }
   const access = resolveLearnerAccess(profile)
   if (access.reason === 'guardian-approved') {
-    return { desc: 'Verified · manages approvals', value: '✅' }
+    return { desc: 'Your account is approved', value: '✅' }
   }
   if (access.status === CONSENT_STATUS.PENDING || access.status === CONSENT_STATUS.EXPIRED) {
     // A learner who skipped the question at sign-up is pending with nobody asked.

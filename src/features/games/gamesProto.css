@@ -107,7 +107,7 @@
   width: 100%; text-align: left;
 }
 .lhx-gh-hero-quiz { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); box-shadow: var(--lhx-shadow-float); }
-.lhx-gh-hero-race { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); box-shadow: 0 12px 26px rgba(255, 92, 57, 0.35); }
+.lhx-gh-hero-race { background: var(--lhx-action-fill); box-shadow: var(--lhx-shadow-float); }
 /* Decoration is clipped INSIDE the card (the old hub's circle bled over
    the right edge and under the text). */
 .lhx-gh-hero::after {
@@ -131,14 +131,14 @@
 .lhx-gh-hero-eyebrow {
   display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
   line-height: 1.2;
-  font-size: 11px; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase;
   opacity: 0.88; margin-bottom: 3px;
 }
 .lhx-gh-hero-grade {
   flex: none; white-space: nowrap;
   background: rgba(255, 255, 255, 0.22);
   border-radius: 999px; padding: 2px 7px;
-  letter-spacing: 0; font-size: 11px;
+  letter-spacing: 0; font-size: var(--lhx-fs-label);
 }
 .lhx-gh-hero-title {
   display: block;
@@ -166,7 +166,7 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 14.5px; font-weight: 900;
 }
-.lhx-gh-hero-quiz .lhx-gh-hero-btn { background: var(--lhx-coral2); color: var(--lhx-on-brand); box-shadow: 0 3px 0 var(--lhx-coral-shadow); }
+.lhx-gh-hero-quiz .lhx-gh-hero-btn { background: var(--lhx-action); color: var(--lhx-action-ink); box-shadow: 0 3px 0 var(--lhx-action-edge); }
 .lhx-gh-hero-race .lhx-gh-hero-btn { background: var(--lhx-card); color: var(--lhx-coral-soft-text); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
 /* "Play again" once today's challenge is done: still there, not shouting. */
 .lhx-gh-hero-quiz .lhx-gh-hero-btn.is-quiet { background: transparent; color: inherit; border: 1.5px solid currentColor; box-shadow: none; }
@@ -213,7 +213,7 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-gh-practice-body span {
-  display: block; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-gh-practice-chev {
@@ -223,7 +223,7 @@
 .lhx-gh-practice-go {
   flex: none; height: 32px; padding: 0 14px; border-radius: 11px;
   display: flex; align-items: center;
-  background: var(--lhx-coral2); color: var(--lhx-on-brand);
+  background: var(--lhx-action); color: var(--lhx-action-ink);
   font-size: 13.5px; font-weight: 900;
 }
 .lhx-gh-practice:active { transform: scale(0.99); }
@@ -249,7 +249,7 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-lvl-name span {
-  display: block; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 1px;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-lvl-xp { flex: none; font-size: 12px; font-weight: 800; color: var(--lhx-indigo-text); white-space: nowrap; }
@@ -321,7 +321,7 @@
 .lhx-game-pill {
   height: 26px; padding: 0 10px; border-radius: 999px;
   display: inline-flex; align-items: center;
-  font-size: 11.5px; font-weight: 900; white-space: nowrap;
+  font-size: var(--lhx-fs-label); font-weight: 900; white-space: nowrap;
 }
 .lhx-game-pill.is-play { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 .lhx-game-pill.is-best { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
@@ -444,19 +444,12 @@
   -ms-overflow-style: none;   /* legacy Edge */
 }
 .lhx-badge-shelf::-webkit-scrollbar { display: none; }
-.lhx-badge { flex-shrink: 0; width: 78px; text-align: center; scroll-snap-align: start; }
-.lhx-badge-ic {
-  width: 64px; height: 64px; border-radius: 18px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 30px; margin: 0 auto 5px;
-  box-shadow: var(--lhx-shadow);
-}
-.lhx-badge.is-earned .lhx-badge-ic { background: linear-gradient(135deg, #ffe08a, #ffb43a); }
-/* Locked: grey, padlocked and muted-labelled, so "9 of 10" is legible on
-   the shelf itself rather than only in the count above it. */
-.lhx-badge.is-locked .lhx-badge-ic { background: #e7eaf6; filter: grayscale(1); opacity: 0.6; box-shadow: none; font-size: 24px; }
+/* `position`: the words for a screen reader are absolutely placed, and without
+   this they escaped the scrolling row and made the whole page wider than a phone. */
+.lhx-badge {
+  position: relative; flex-shrink: 0; width: 84px; padding-top: 2px; text-align: center; color: var(--lhx-ink); text-decoration: none; scroll-snap-align: start; }
 .lhx-badge-nm {
-  font-size: 11px; font-weight: 800; line-height: 1.25;
+  font-size: var(--lhx-fs-label); font-weight: 800; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .lhx-badge.is-locked .lhx-badge-nm { color: var(--lhx-muted); }
@@ -504,29 +497,29 @@
 .lhx-stk-note {
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   border-radius: 16px; padding: 12px 14px;
-  font-size: 12.5px; font-weight: 800; line-height: 1.45;
-  margin-bottom: 16px;
+  font-size: 14px; font-weight: 800; line-height: 1.45;
+}
+.lhx-stk-next { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px 16px; }
+.lhx-stk-next .lhx-sticker { margin: 0; }
+.lhx-stk-next-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
+.lhx-stk-next-main b { font-size: 17px; font-weight: 900; color: var(--lhx-ink); }
+.lhx-stk-next-lab { font-size: var(--lhx-fs-label); font-weight: 900; color: var(--lhx-coral-text); }
+.lhx-stk-next .lhx-btn { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .lhx-stk-next { grid-template-columns: auto 1fr auto; }
+  .lhx-stk-next .lhx-btn { grid-column: auto; width: auto; }
 }
 .lhx-stk-grid {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px;
 }
 .lhx-stk {
   background: var(--lhx-card); border-radius: 18px;
-  padding: 12px 6px; text-align: center;
+  padding: 14px 10px; text-align: center;
   box-shadow: var(--lhx-shadow);
 }
-.lhx-stk-art {
-  width: 62px; height: 62px; border-radius: 16px;
-  margin: 0 auto 7px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 26px;
-}
-.lhx-stk.is-earned .lhx-stk-art { background: radial-gradient(circle at 30% 25%, #e6f9ea, #bce9c8); }
-.lhx-stk.is-locked .lhx-stk-art { background: #e7eaf6; }
-.lhx-stk-nm { font-weight: 900; font-size: 12.5px; }
-.lhx-stk.is-locked .lhx-stk-nm { color: var(--lhx-muted); }
-.lhx-stk-how { font-size: 11px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; line-height: 1.25; overflow-wrap: anywhere; }
+.lhx-stk-nm { font-weight: 900; font-size: 15px; }
+.lhx-stk-how { font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin-top: 3px; line-height: 1.35; overflow-wrap: anywhere; }
 
 /* ── Shared card internals (NOT the hub's own rows) ────────────────
  * All that survives of the old `.lhx-gc` game card. The hub's rows are
@@ -553,15 +546,14 @@
   background: radial-gradient(circle, #ffd25f, #ffb43a);
   border-radius: 50%; opacity: 0.55;
 }
-.lhx-path-head .lhx-back-row { position: relative; z-index: 2; }
-.lhx-path-head .lhx-back-btn { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: none; }
+.lhx-path-head .lhx-page-top { position: relative; z-index: 2; }
 .lhx-path-head .lhx-back-pill { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: none; }
-.lhx-path-head .lhx-back-title { color: #fff; }
-.lhx-path-head .lhx-back-sub { color: rgba(255, 255, 255, 0.85); }
+.lhx-path-head .lhx-page-title { color: #fff; }
+.lhx-path-head .lhx-page-sub { color: #fff; }
 .lhx-path-stats { display: flex; gap: 10px; margin-top: 16px; position: relative; z-index: 2; }
 .lhx-stat-box { flex: 1; background: rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 11px; text-align: center; }
 .lhx-stat-num { font-size: 18px; font-weight: 900; }
-.lhx-stat-lab { font-size: 11px; font-weight: 800; opacity: 0.9; letter-spacing: 0.3px; }
+.lhx-stat-lab { font-size: var(--lhx-fs-label); font-weight: 800; opacity: 0.9; letter-spacing: 0.3px; }
 
 .lhx-path-note {
   margin: 14px 4px 0; text-align: center;
@@ -579,15 +571,9 @@
 .lhx-path-dot.is-current { background: #5b63dd; }
 .lhx-path-dot.is-locked { background: #c9cee6; }
 .lhx-path-next { position: sticky; bottom: 12px; z-index: 5; margin-top: 14px; }
-.lhx-path-play {
-  display: block; width: 100%; min-height: 50px; border-radius: 16px;
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
-  font-weight: 900; font-size: 16px;
-  box-shadow: 0 8px 22px rgba(40, 44, 90, 0.22);
-}
 @media (min-width: 1000px) {
   .lhx-path-next { position: static; padding-bottom: 8px; }
-  .lhx-path-play { max-width: 360px; margin: 0 auto; }
+  .lhx-path-next .lhx-btn { max-width: 360px; margin: 0 auto; }
 }
 /* 22px, not 8: the START bubble now stands wholly above the first node (see
  * `.lhx-start-bubble`), and bobs 6px higher than that. */
@@ -610,8 +596,8 @@
 .lhx-node-num { font-size: 22px; line-height: 1; }
 .lhx-node-stars { font-size: 13px; line-height: 1; letter-spacing: 1px; }
 .lhx-node.is-current {
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
-  box-shadow: 0 5px 0 var(--lhx-coral-shadow), 0 10px 22px rgba(255, 92, 57, 0.4);
+  background: var(--lhx-action-fill);
+  box-shadow: 0 5px 0 var(--lhx-action-edge), 0 10px 22px rgba(185, 58, 8, 0.3);
   color: #fff;
 }
 .lhx-node.is-current::before {
@@ -632,7 +618,7 @@
  * the 5px pointer under the bubble. */
 .lhx-start-bubble {
   position: absolute; transform: translate(-50%, calc(-100% - 46px));
-  background: #fff; color: var(--lhx-coral2); font-weight: 900; font-size: 13px;
+  background: #fff; color: var(--lhx-action); font-weight: 900; font-size: 13px;
   padding: 7px 15px; border-radius: 13px; box-shadow: var(--lhx-shadow);
   animation: lhx-bob 1.4s ease-in-out infinite;
   white-space: nowrap; z-index: 5; pointer-events: none;
@@ -689,7 +675,7 @@
   font-size: 12.5px; font-weight: 900; white-space: nowrap;
 }
 .lhx-nt-goal { text-align: center; }
-.lhx-nt-goal-lab { font-size: 11px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-muted); }
+.lhx-nt-goal-lab { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-muted); }
 .lhx-nt-goal-num { font-size: 44px; font-weight: 900; line-height: 1.1; }
 .lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-nt-sum { text-align: center; font-weight: 900; font-size: 15px; color: var(--lhx-muted); margin: 14px 0 10px; min-height: 22px; }
@@ -878,12 +864,7 @@
 /* Next is the one orange button on the screen, as in the games mock-up. It
    was green, which made it look like part of a "right answer" even under a
    wrong one. */
-.lhx-wp-next {
-  display: block; width: 100%; margin-top: 14px; min-height: 48px;
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
-  box-shadow: 0 4px 0 var(--lhx-coral-shadow);
-  border-radius: 14px; font-weight: 900; font-size: 15px; padding: 12px 18px;
-}
+.lhx-wp-next { margin-top: 14px; }
 
 /* Z says it (ZSays): Z stands at the left and the game's own feedback block
    is his speech bubble. The block keeps its colours; this only stands Z
@@ -903,7 +884,6 @@
 }
 .lhx-zs.is-ok .lhx-zs-bubble::before { background: var(--lhx-green-wash); border-color: #7bd9a3; }
 .lhx-zs.is-no .lhx-zs-bubble::before { background: var(--lhx-red-wash); border-color: var(--lhx-red-line); }
-.lhx-wp-next:active { transform: scale(0.98); }
 .lhx-wp-review {
   margin: 18px auto 0; max-width: 420px; padding: 14px 15px;
   background: var(--lhx-card); border: 2px solid var(--lhx-line); border-radius: 16px;
@@ -915,67 +895,37 @@
 .lhx-wp-review-known { margin: 10px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13.5px; }
 .lhx-wp-empty { padding: 40px 12px; text-align: center; color: var(--lhx-muted); font-weight: 700; }
 
-/* ── "Leave this game?" (LeaveSheet) ──────────────────────────────── */
+/* ── End screen (WinScreen, and the two races) ─────────────────────
+   The card, its ring, its buttons and Z are the shared FinishCard. Here is
+   only what a game adds: stars, points, and what sits under the card. */
 
-.lhx-leave {
-  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 210;
-  display: flex; align-items: center; justify-content: center; padding: 16px;
-  background: rgba(20, 20, 30, 0.55); overflow-y: auto;
-}
-.lhx-leave-card {
-  width: 100%; max-width: 360px; box-sizing: border-box; margin: auto; padding: 20px 18px 18px;
-  background: var(--lhx-card); color: var(--lhx-ink); border-radius: 20px; text-align: center;
-}
-.lhx-leave-title { margin: 0 0 6px; font-size: 20px; font-weight: 900; line-height: 1.25; }
-.lhx-leave-text { margin: 0 0 16px; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
-.lhx-leave-card .lhx-btn + .lhx-btn { margin-top: 10px; }
-
-/* ── Win screen ────────────────────────────────────────────────── */
-
-.lhx-win {
-  display: flex; flex-direction: column;
-  min-height: calc(100vh - 90px); min-height: calc(100dvh - 90px);
-  text-align: center; padding: 28px 8px 10px;
-  position: relative;
-}
-.lhx-win-middle { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-.lhx-win-stars { font-size: 36px; letter-spacing: 6px; margin-bottom: 14px; }
-.lhx-win-title {
-  font-size: 27px; font-weight: 900; margin-bottom: 6px;
-  background: linear-gradient(90deg, #ff8a4d, #ff5c39);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.lhx-win-sub { font-size: 15px; color: var(--lhx-muted); font-weight: 700; margin-bottom: 28px; }
-.lhx-win-cards { display: flex; gap: 12px; width: 100%; margin-bottom: 10px; }
-.lhx-win-stat { flex: 1; border-radius: 18px; padding: 3px; text-align: center; font-weight: 900; }
-.lhx-win-stat.ws-xp { background: linear-gradient(135deg, #ffd25f, #ffb43a); box-shadow: 0 8px 20px rgba(255, 180, 58, 0.35); }
-.lhx-win-stat.ws-score { background: linear-gradient(135deg, #7c8bf5, #5b63dd); box-shadow: 0 8px 20px rgba(81, 88, 208, 0.35); }
-.lhx-win-stat-label { font-size: 11px; letter-spacing: 1px; padding: 6px 0 2px; }
-.ws-xp .lhx-win-stat-label { color: #8a5c00; }
-.ws-score .lhx-win-stat-label { color: #e6e8ff; }
-.lhx-win-stat-body { background: var(--lhx-card); border-radius: 15px; padding: 13px 0; font-size: 20px; }
-.ws-xp .lhx-win-stat-body { color: #f09a17; }
-.ws-score .lhx-win-stat-body { color: var(--lhx-indigo-text); }
-/* The end screen's Z, points line and leaderboard link (WinScreen). The two
-   stat cards above are still used by the Race Zed result. */
-.lhx-win-z { width: 92px; height: auto; margin-bottom: 6px; }
+.lhx-win { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; margin: 0 auto; padding: 20px 0 16px; }
+.lhx-win-stars { display: block; font-size: 32px; line-height: 1.2; letter-spacing: 6px; padding-left: 6px; }
+.lhx-win-sub { display: block; }
 .lhx-win-points {
-  width: 100%; margin-bottom: 10px; padding: 14px 16px; border-radius: 18px;
+  display: block; margin-top: 12px; padding: 12px 14px; border-radius: var(--lhx-corner-control);
   background: var(--lhx-amber-wash); color: var(--lhx-amber-ink); text-align: center;
 }
-.lhx-win-points-n { font-weight: 900; font-size: 22px; line-height: 1.2; }
-.lhx-win-points-lab { margin-top: 3px; font-weight: 800; font-size: 13px; line-height: 1.35; }
-.lhx-win-rule { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
-.lhx-win-more { margin-top: 10px; text-decoration: none; }
+.lhx-win-points-n { display: block; font-weight: 900; font-size: 22px; line-height: 1.2; }
+.lhx-win-points-lab { display: block; margin-top: 3px; font-weight: 800; font-size: 13px; line-height: 1.35; }
+.lhx-win-rest { margin-top: 12px; }
+/* A race: both scores, side by side. */
+.lhx-duel-end { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lhx-duel-end-box {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
+  padding: 12px 8px; border-radius: var(--lhx-corner-control); border: 2px solid var(--lhx-line);
+  font-size: 13px; font-weight: 800; line-height: 1.3; color: var(--lhx-muted); overflow-wrap: anywhere;
+}
+.lhx-duel-end-box b { font-size: 26px; font-weight: 900; color: var(--lhx-ink); }
+.lhx-duel-end-box.is-me { background: var(--lhx-indigo-soft); border-color: var(--lhx-second-line); color: var(--lhx-indigo-text); }
+.lhx-win-rule { margin: 0; text-align: center; font-size: 14px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-win-points-link { color: inherit; text-decoration: underline; white-space: nowrap; }
 .lhx-win-missed { width: 100%; box-sizing: border-box; }
 .lhx-win-missed ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .lhx-win-missed li { padding: 9px 0; border-top: 1px solid var(--lhx-line); font-size: 14.5px; line-height: 1.4; }
 .lhx-win-missed-q { display: block; font-weight: 700; color: var(--lhx-muted); }
 .lhx-win-missed-a { display: block; font-weight: 800; color: var(--lhx-green-dark); }
-.lhx-win-note { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 8px 0 14px; }
-.lhx-confetti { position: absolute; top: -10px; font-size: 18px; pointer-events: none; animation: lhx-fall linear infinite; }
-@keyframes lhx-fall { to { transform: translateY(105vh) rotate(540deg); } }
+.lhx-win-note { display: block; font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin: 10px 0 0; text-align: center; }
 
 /* ── Badge pop (new-badge celebration) ─────────────────────────── */
 
@@ -996,7 +946,7 @@
   font-size: 46px; margin: 0 auto 12px;
   box-shadow: 0 10px 24px rgba(255, 180, 58, 0.5);
 }
-.lhx-bpop-lab { font-size: 11px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-coral-text); margin-bottom: 4px; }
+.lhx-bpop-lab { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-coral-text); margin-bottom: 4px; }
 .lhx-bpop-nm { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
 .lhx-bpop-desc { font-size: 13px; color: var(--lhx-muted); font-weight: 700; }
 
@@ -1016,6 +966,11 @@
    buttons stretched across the whole 780px column. One readable width. */
 .lhx-vs-wrap > .lhx-skel,
 .lhx-vs-wrap > .lhx-btn-block { width: 100%; max-width: 420px; }
+.lhx-vs-wrap > .lhx-btn-block { margin-top: 16px; }
+.lhx-vs-wrap > .lhx-btn-block + .lhx-btn-block { margin-top: 12px; }
+.lhx-vs-rules { list-style: disc; text-align: left; max-width: 360px; margin: 12px auto 4px; padding-left: 20px; }
+.lhx-vs-rules.lhx-vs-sub { font-size: 14px; line-height: 1.45; }
+.lhx-vs-rules li + li { margin-top: 6px; }
 .lhx-vs-title { margin: 0 0 4px; font-size: 26px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; color: var(--lhx-ink); }
 .lhx-vs-kicker { font-size: 13px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-link); }
 .lhx-vs-avatars { display: flex; align-items: flex-start; gap: 20px; margin: 8px 0 20px; }
@@ -1033,7 +988,7 @@
 .lhx-vs-bot-tag {
   display: inline-flex; align-items: center; gap: 5px; margin-top: 5px;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
-  font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 99px;
+  font-size: var(--lhx-fs-label); font-weight: 900; padding: 3px 10px; border-radius: 99px;
   letter-spacing: 0.04em;
 }
 .lhx-vs-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; }
@@ -1042,7 +997,6 @@
 .lhx-vs-honest { margin-top: 18px; font-size: 12px; font-weight: 700; color: var(--lhx-muted); max-width: 300px; }
 
 .lhx-quiz-top { display: flex; align-items: center; gap: 12px; }
-.lhx-quiz-x { font-size: 20px; color: var(--lhx-faint); font-weight: 900; }
 .lhx-quiz-bar { flex: 1; height: 13px; background: #e0e3f8; border-radius: 99px; overflow: hidden; }
 .lhx-quiz-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2)); border-radius: 99px; transition: width 0.4s ease; }
 .lhx-quiz-hearts { font-size: 14px; font-weight: 900; color: #f07022; }
@@ -1089,7 +1043,7 @@
 .lhx-qbadge {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 28px; padding: 0 8px; border-radius: 10px;
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  background: var(--lhx-action-fill); color: var(--lhx-action-ink);
   font-weight: 900; font-size: 13.5px; letter-spacing: 0.2px;
 }
 .lhx-qtext { flex: 1; min-width: 0; }
@@ -1205,24 +1159,6 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-tq :is(.bg-sky-100, .bg-blue-100) { background-color: var(--lhx-blue-soft); }
 .lhx-tq .bg-violet-100 { background-color: var(--lhx-purple-soft); }
 .lhx-tq :is(.text-rose-900, .text-rose-600) { color: var(--lhx-red); }
-.lhx-tq .zx-sticker-btn {
-  border: none;
-  border-radius: 14px;
-  font-weight: 900;
-}
-.lhx-tq .zx-sticker-btn-primary {
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: #fff;
-  box-shadow: 0 4px 0 var(--lhx-coral-shadow);
-}
-.lhx-tq :is(.zx-sticker-btn-secondary, .zx-sticker-btn-dark) {
-  background: var(--lhx-card);
-  color: var(--lhx-indigo-text);
-  box-shadow: var(--lhx-shadow-sm);
-}
-/* The sticker styles' pressed states drop a hard shadow the bridge no
- * longer draws — keep the press readable with the lhx scale idiom. */
-.lhx-tq .zx-sticker-btn:active { transform: scale(0.97); }
 
 /* The quiz games' own pieces of the shared game look. The round's top bar is
    the same one every other game draws; these place the Q badge beside the
@@ -1403,10 +1339,10 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-kz-rs {
   display: flex; gap: 5px; align-items: center;
   background: #eef0fb; border-radius: 9px; padding: 6px 9px;
-  font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #6b7392);
+  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted, #6b7392);
 }
 .lhx-kz-rs.is-on { background: #0072b2; color: #fff; }
-.lhx-kz-rs-n { opacity: .8; font-size: 11px; }
+.lhx-kz-rs-n { opacity: .8; font-size: var(--lhx-fs-label); }
 
 /* Ceremonies: two of the three questions are off the map on purpose. */
 .lhx-kz-opts { display: grid; gap: 8px; margin: 10px 12px 0; }
@@ -1490,7 +1426,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 
 .lhx-fl-ladder { padding: 10px 12px 24px; }
 .lhx-fl-group {
-  font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
   color: var(--lhx-muted, #6b7392); margin: 14px 2px 8px;
 }
 .lhx-fl-level {
@@ -1505,14 +1441,14 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   font-weight: 900; font-size: 16px; flex: 0 0 auto; color: #fff;
 }
 .lhx-fl-badge.is-done { background: #009e73; }
-.lhx-fl-badge.is-open { background: linear-gradient(180deg, #ff7a4d, #f4592c); }
+.lhx-fl-badge.is-open { background: var(--lhx-action-fill); }
 .lhx-fl-badge.is-locked { background: #cfd4e8; color: #8f97b5; }
 .lhx-fl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lhx-fl-text b { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
 .lhx-fl-text small { font-size: 12px; color: var(--lhx-muted, #6b7392); line-height: 1.45; }
-.lhx-fl-why { font-size: 11.5px; font-style: normal; font-weight: 800; color: #8f3f00; margin-top: 3px; }
+.lhx-fl-why { font-size: var(--lhx-fs-label); font-style: normal; font-weight: 800; color: #8f3f00; margin-top: 3px; }
 .lhx-fl-rt { margin-left: auto; text-align: right; flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; }
-.lhx-fl-cnt { font-size: 11px; color: var(--lhx-muted, #6b7392); font-weight: 800; white-space: nowrap; }
+.lhx-fl-cnt { font-size: var(--lhx-fs-label); color: var(--lhx-muted, #6b7392); font-weight: 800; white-space: nowrap; }
 .lhx-fl-stars { font-size: 12px; color: #f5b820; letter-spacing: .5px; }
 
 .lhx-fl-review, .lhx-fl-resume {
@@ -1522,12 +1458,12 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-fl-resume { background: #ececfb; border-color: #cdcdf4; color: #3f3fae; font-weight: 800; font-size: 13px; }
 .lhx-fl-review-t { display: block; font-weight: 900; font-size: 13px; }
-.lhx-fl-review-s { display: block; font-size: 11.5px; margin-top: 3px; line-height: 1.5; }
+.lhx-fl-review-s { display: block; font-size: var(--lhx-fs-label); margin-top: 3px; line-height: 1.5; }
 
 .lhx-fl-reviewlist { list-style: none; margin: 0; padding: 10px 12px 24px; }
 .lhx-fl-reviewrow { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
 .lhx-fl-reviewrow-t { font-weight: 900; font-size: 13.5px; color: var(--lhx-ink); }
-.lhx-fl-reviewrow-s { font-size: 11.5px; color: var(--lhx-muted, #6b7392); margin-top: 3px; line-height: 1.5; }
+.lhx-fl-reviewrow-s { font-size: var(--lhx-fs-label); color: var(--lhx-muted, #6b7392); margin-top: 3px; line-height: 1.5; }
 
 /* ── inside a level ─────────────────────────────────────────────────── */
 
@@ -1568,26 +1504,26 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   padding: 7px 11px; border-radius: 99px;
   background: #fff; color: var(--lhx-ink); border: 2px solid #d9dcf0;
 }
-.lhx-fl-go.is-primary { background: #cf470c; border-color: #cf470c; color: #fff; }
+.lhx-fl-go.is-primary { background: var(--lhx-action); border-color: var(--lhx-action); color: var(--lhx-action-ink); }
 
 /* ── the stage intro ────────────────────────────────────────────────── */
 
 .lhx-fl-intro { background: #fff; border-radius: 18px; padding: 20px 16px; margin: 12px; text-align: center; }
 .lhx-fl-intro-n {
   width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 12px;
-  background: linear-gradient(180deg, #ff7a4d, #f4592c); color: #fff;
+  background: var(--lhx-action-fill); color: #fff;
   display: grid; place-items: center; font-size: 22px; font-weight: 900;
 }
 .lhx-fl-intro h2 { margin: 0; font-size: 19px; font-weight: 900; color: var(--lhx-ink); }
 .lhx-fl-intro p { margin: 6px 0 0; font-size: 13px; color: var(--lhx-muted, #6b7392); line-height: 1.6; }
 .lhx-fl-intro-rev { color: #8f3f00 !important; font-weight: 700; }
-.lhx-fl-intro-count { font-size: 11.5px !important; font-weight: 800; letter-spacing: .04em; }
+.lhx-fl-intro-count { font-size: var(--lhx-fs-label) !important; font-weight: 800; letter-spacing: .04em; }
 
 /* ── the question ───────────────────────────────────────────────────── */
 
 .lhx-fl-card { background: #fff; border-radius: 18px; padding: 16px; margin: 12px; text-align: center; }
 .lhx-fl-kick {
-  font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
   color: var(--lhx-muted, #6b7392); margin-bottom: 10px;
 }
 .lhx-fl-q { font-size: 17px; font-weight: 800; line-height: 1.55; color: var(--lhx-ink); }
@@ -1647,7 +1583,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-fl-po.is-picked { border-color: #5b5bd6; background: #ececfb; }
 .lhx-fl-optlab {
-  display: block; font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #6b7392); margin-top: 5px;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted, #6b7392); margin-top: 5px;
 }
 .lhx-fl-po .lhx-fv { margin: 0; }
 
@@ -1667,7 +1603,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-orderslot { display: flex; align-items: center; gap: 5px; font-size: 18px; }
 .lhx-fl-ordern {
   width: 22px; height: 22px; border-radius: 50%; background: #ececfb; color: #5b5bd6;
-  display: grid; place-items: center; font-size: 11px; font-weight: 900;
+  display: grid; place-items: center; font-size: var(--lhx-fs-label); font-weight: 900;
 }
 .lhx-fl-orderempty { font-size: 12.5px; color: var(--lhx-muted, #6b7392); font-weight: 700; }
 .lhx-fl-clear {
@@ -1696,7 +1632,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fp-box:disabled { cursor: default; opacity: .85; }
 .lhx-fp-ghost { color: #c3c8dd; }
 .lhx-fp-bar { display: block; width: 64px; height: 3px; background: var(--lhx-ink); border-radius: 2px; }
-.lhx-fp-hint { text-align: center; font-size: 11.5px; color: var(--lhx-muted, #6b7392); font-weight: 700; margin: 9px 0 11px; }
+.lhx-fp-hint { text-align: center; font-size: var(--lhx-fs-label); color: var(--lhx-muted, #6b7392); font-weight: 700; margin: 9px 0 11px; }
 .lhx-fp-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lhx-fp-key {
   background: #fff; border: none; border-radius: 13px; padding: 15px 0; font: inherit;
@@ -1709,18 +1645,9 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 
 /* ── buttons, feedback ──────────────────────────────────────────────── */
 
-.lhx-fl-check {
-  display: block; width: calc(100% - 24px); margin: 12px; padding: 15px; border: none;
-  border-radius: 14px; font: inherit; font-weight: 800; font-size: 15.5px; cursor: pointer;
-  background: linear-gradient(180deg, #ff7a4d, #f4592c); color: #fff; min-height: 52px;
-}
-.lhx-fl-check:disabled { background: #dfe2f0; color: #9aa1bd; cursor: default; }
-.lhx-fp .lhx-fl-check { width: 100%; margin: 12px 0 0; }
-.lhx-fl-ghost {
-  display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 13px; border-radius: 14px;
-  background: #fff; color: #5b5bd6; border: 1.5px solid #e6e8f5; font: inherit;
-  font-weight: 800; font-size: 14px; cursor: pointer; min-height: 48px;
-}
+.lhx-btn.lhx-fl-check { width: calc(100% - 24px); margin: 12px; }
+.lhx-fp .lhx-btn.lhx-fl-check { width: 100%; margin: 12px 0 0; }
+.lhx-btn.lhx-fl-ghost { width: calc(100% - 24px); margin: 0 12px 12px; }
 .lhx-fl-actions { padding-bottom: 8px; }
 
 .lhx-fl-feedback { margin: 12px; min-height: 8px; }
@@ -1740,7 +1667,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fw { padding: 0 12px 12px; }
 .lhx-fw-head { background: #fff; border-radius: 18px; padding: 16px; margin: 12px 0; text-align: center; }
 .lhx-fw-kick {
-  font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
   color: var(--lhx-muted, #6b7392); margin-bottom: 8px;
 }
 .lhx-fw-q { font-size: 15.5px; font-weight: 800; line-height: 1.6; color: var(--lhx-ink); }
@@ -1751,7 +1678,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-fw-step.is-on { opacity: 1; }
 .lhx-fw-n {
-  font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
   color: var(--lhx-muted, #6b7392);
 }
 .lhx-fw-t { font-weight: 800; font-size: 14px; margin: 3px 0 5px; color: var(--lhx-ink); }
@@ -1767,7 +1694,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   background: #f5b820; color: #fff; border-radius: 14px; padding: 12px 13px;
   font-size: 13px; font-weight: 800; line-height: 1.5; margin-top: 10px;
 }
-.lhx-fw .lhx-fl-check { width: 100%; margin: 12px 0 0; }
+.lhx-fw .lhx-btn.lhx-fl-check { width: 100%; margin: 12px 0 0; }
 
 /* ── wider than a phone: a layout, not a stretch ────────────────────── */
 
@@ -1779,7 +1706,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   .lhx-fl-ladder > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .lhx-fl-group { grid-column: 1 / -1; }
   .lhx-fl-stages { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-  .lhx-fl-check, .lhx-fl-ghost, .lhx-fl-review, .lhx-fl-resume { max-width: 420px; margin-inline: auto; }
+  .lhx-btn.lhx-fl-check, .lhx-btn.lhx-fl-ghost, .lhx-fl-review, .lhx-fl-resume { max-width: 420px; margin-inline: auto; }
   .lhx-fl-po { flex: 0 1 150px; }
   .lhx-fp-box { min-width: 74px; height: 52px; font-size: 27px; }
   .lhx-fp-box.is-whole { height: 108px; }
@@ -1835,7 +1762,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
  * answer and a picked tile all came out as the same dark card. */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-sd.is-o { background: #232323; color: #e9ecf6; border-color: #5c5c61; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-go { background: #2e2e30; color: #e9ecf6; border-color: #4a4a4e; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-go.is-primary { background: #cf470c; border-color: #cf470c; color: #fff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-go.is-primary { background: var(--lhx-action); border-color: var(--lhx-action); color: var(--lhx-action-ink); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-stage.is-next,
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-level.is-open { border-color: #b4532a; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-why { color: #ffb27a; }
@@ -1850,7 +1777,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-wb-coach-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .lhx-wb-coach-head b { font-size: 14.5px; font-weight: 900; color: #7a4d09; }
-.lhx-wb-coach-head span { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #9a6412; }
+.lhx-wb-coach-head span { font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #9a6412; }
 .lhx-wb-coach-blurb { margin: 5px 0 10px; font-size: 12.5px; line-height: 1.55; color: #7a5a26; }
 .lhx-wb-chunks { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
 .lhx-wb-chunk {
@@ -2012,7 +1939,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-mark {
   position: absolute; top: 50%; width: 15px; height: 15px; margin-top: -7.5px;
   border-radius: 50%; color: #fff;
-  font-size: 10px; line-height: 15px; font-weight: 900; text-align: center;
+  font-size: var(--lhx-fs-label); line-height: 15px; font-weight: 900; text-align: center;
   pointer-events: none;
 }
 /* 4px = the box's 2px border plus a 2px gap (SLOT.border + SLOT.markGap). */
@@ -2062,7 +1989,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-tag {
   display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 99px;
   background: var(--lhx-blue-soft); color: var(--lhx-blue-deep);
-  font-size: 11.5px; font-weight: 900; letter-spacing: 0.4px;
+  font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.4px;
 }
 .lhx-li-q-text { margin: 0; font-weight: 900; font-size: 17px; line-height: 1.4; color: var(--lhx-ink); }
 .lhx-li-letter-opt { display: inline-block; min-width: 1.4em; color: var(--lhx-muted); }
@@ -2095,7 +2022,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
 }
 .lhx-li-card-foot { margin-top: 6px; }
-.lhx-li-card-subject { font-size: 11.5px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; color: var(--lhx-muted); }
+.lhx-li-card-subject { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; color: var(--lhx-muted); }
 .lhx-li-card-status {
   margin-left: auto; padding: 2px 9px; border-radius: 99px;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
@@ -2106,7 +2033,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-card-new { font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-li-card-play {
   margin-left: auto; padding: 7px 14px; border-radius: 12px;
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  background: var(--lhx-action-fill); color: var(--lhx-action-ink);
   font-size: 13.5px; font-weight: 900; white-space: nowrap;
 }
 /* After a check: every placed name with its verdict. A red one is a button
@@ -2124,10 +2051,6 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-li-yours-item.is-ok { background: var(--lhx-green-wash); color: var(--lhx-green-dark); }
 .lhx-li-yours-item.is-no { background: var(--lhx-red-wash); color: var(--lhx-red-ink); border: 2px solid currentColor; }
-.lhx-li-later {
-  display: block; margin: 12px auto 0; padding: 10px 16px;
-  background: none; color: var(--lhx-muted); font-weight: 800; font-size: 14px;
-}
 @media (prefers-reduced-motion: reduce) { .lhx-li-slot.is-no { animation: none; } }
 
 /* Night: the map and pictures keep their white paper (they are drawings),

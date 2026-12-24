@@ -604,7 +604,7 @@ describe('GamesHub', () => {
     it('leads with the games instead of two empty blocks', async () => {
       renderHub()
       const games = await screen.findByRole('heading', { name: 'Your games' })
-      expect(screen.queryByRole('heading', { name: 'Achievements' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'My stickers' })).toBeNull()
       expect(games).toBeInTheDocument()
       // The level strip goes with it — an empty meter is the same claim.
       expect(screen.queryByText(/^Games level \d/)).toBeNull()
@@ -623,17 +623,17 @@ describe('GamesHub', () => {
     it('puts the level and the stickers back above the games', async () => {
       // The default fixture already has history and one badge.
       renderHub()
-      expect(await screen.findByRole('heading', { name: 'Achievements' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'My stickers' })).toBeInTheDocument()
       expect(screen.getByText(/^Games level \d/)).toBeInTheDocument()
 
       // ...and above, not merely present. compareDocumentPosition is the
       // only ordering signal jsdom has, since it does layout nothing.
-      const achievements = screen.getByRole('heading', { name: 'Achievements' })
+      const stickers = screen.getByRole('heading', { name: 'My stickers' })
       const games = screen.getByRole('heading', { name: 'Your games' })
-      const achievementsComesFirst = Boolean(
-        achievements.compareDocumentPosition(games) & Node.DOCUMENT_POSITION_FOLLOWING,
+      const stickersComesFirst = Boolean(
+        stickers.compareDocumentPosition(games) & Node.DOCUMENT_POSITION_FOLLOWING,
       )
-      expect(achievementsComesFirst).toBe(true)
+      expect(stickersComesFirst).toBe(true)
     })
   })
 

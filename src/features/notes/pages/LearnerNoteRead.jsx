@@ -11,7 +11,7 @@
 // keep their own editors/previews for every format.)
 
 import { useCallback, useMemo, useState } from 'react'
-import { useNavigate, useParams, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, useParams, Navigate, useSearchParams } from 'react-router-dom'
 
 import '../../../shared/styles/learnerTheme.css'
 import { useOfflineNote } from '../hooks/useOfflineNote'
@@ -27,24 +27,26 @@ import { resolveNotePreview } from '../lib/notePreview'
 import NoteContinueLock from '../components/NoteContinueLock'
 import { coerceStudyBlocks } from '../lib/studySchema'
 import { SaveOfflineButton } from '../components/SaveOfflineButton'
-import NextNoteCard from '../components/NextNoteCard'
+import { useNextNote } from '../hooks/useNextNote'
 import { readLearnStep } from '../lib/learnStep'
 import { useNoteResume } from '../hooks/useNoteResume'
 import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import { resolveResume, sectionRecap, endQuizOf } from '../lib/readingResume'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import TopLine from '../../../shared/components/TopLine'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 
-function HubShell({ title, children }) {
-  const goUp = useGoUp('/notes')
+/** The page when there is no note to read yet, or none at all. */
+function NoteShell({ title, back, children }) {
   return (
     <div className="lhx lhx-bare">
       <SeoHelmet title={title} noIndex />
       <div className="lhx-page">
-        <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Notes" onClick={goUp} />
+        <div className="lhx-note-shell-top">
+          <LearnerBackButton label={back.label} onClick={back.go} />
+          {back.label !== 'Back to Home' && <HomeButton />}
         </div>
         {children}
       </div>
@@ -52,7 +54,13 @@ function HubShell({ title, children }) {
   )
 }
 
-// Keyed on the note id: "Read the next note" swaps the id under the same
+/** The name they chose in Name & avatar, else their first name. */
+function calledName(profile) {
+  const chosen = String(profile?.preferredName || '').replace(/\s+/g, ' ').trim()
+  return chosen || String(profile?.displayName || '').trim().split(/\s+/)[0]
+}
+
+// Keyed on the note id: "Next note" swaps the id under the same
 // route, and the reading mode, the sections revealed so far and the progress
 // recorder all belong to ONE note and must start again for the next.
 export function LearnerNoteRead() {
@@ -61,8 +69,7 @@ export function LearnerNoteRead() {
 }
 
 function NoteRead({ id }) {
-  const navigate = useNavigate()
-  const goUp = useGoUp('/notes')
+  const back = useBackTo('/notes')
   const [searchParams, setSearchParams] = useSearchParams()
   const { note, loading, error } = useOfflineNote(id)
   // ONE check opens the whole note, its end quiz, the quizzes and the exams:
@@ -76,7 +83,7 @@ function NoteRead({ id }) {
   // limit on quizzes and a locked exam, yet still read every note in full,
   // the ones saved for offline included. Reading the same flag as the quizzes
   // means a note locks the moment the quizzes do, online or offline.
-  const { canAccessFullContent } = useAuth()
+  const { canAccessFullContent, userProfile } = useAuth()
   const fullAccess = Boolean(canAccessFullContent)
   const quizOpen = fullAccess
   const { requestUnlock } = useUnlockFlow()
@@ -165,6 +172,9 @@ function NoteRead({ id }) {
     requestUnlock('NOTES_LISTEN', { screen: 'note-reader', noteId: id })
   }, [requestUnlock, id])
   const wordClip = useCallback((key) => wordClipFor(note, key), [note])
+  // Looked for only once the learner is at the end of the note.
+  const [ended, setEnded] = useState(false)
+  const nextNote = useNextNote(note, ended)
 
   // Furthest section revealed so far (the resume point counts: those
   // sections were revealed on an earlier visit). The note completes only
@@ -194,36 +204,13 @@ function NoteRead({ id }) {
   // Wait (briefly — the read gives up after a moment) for the account's
   // resume point: the reader opens at it, so it must be known first.
   if (loading || (note && !resumeSettled)) {
-    // A skeleton of the note rather than a 20px spinner in the middle of a
-    // blank screen. This is the screen the whole funnel exists to reach,
-    // and on a slow Zambian connection its loading state is a real part of
-    // reading a note — a shape that becomes the note reads as the page
-    // arriving; a lone spinner reads as a wait of unknown length.
-    // `aria-busy` + the status line are what a screen reader gets, since
-    // the bars themselves are decorative.
+    // The way back works while the note is on its way: on a slow connection
+    // that can be long enough for a learner to change their mind.
     return (
-      <div className="lhx lhx-bare" style={{ minHeight: '100vh' }} aria-busy="true">
-        <SeoHelmet title="Note" noIndex />
+      <NoteShell title="Note" back={back}>
         <TopLine fixed label="Loading note" />
-        {/* `paddingBottom: 0` overrides the column's tab-bar clearance —
-            the reader mounts bare (no nav to clear), so the default would
-            add 138px of empty scroll under a loading state. */}
-        <div className="lhx-page" style={{ paddingTop: 18, paddingBottom: 0 }}>
-          <div className="lhx-card" style={{ padding: 20 }}>
-            <span className="sr-only" role="status">Loading note…</span>
-            {/* Kicker, title, then body — the note's own shape. */}
-            <div className="lhx-skel" style={{ height: 11, width: '28%', marginBottom: 14 }} aria-hidden="true" />
-            <div className="lhx-skel" style={{ height: 24, width: '75%', marginBottom: 20 }} aria-hidden="true" />
-            {/* Written out rather than imported: `SectionSkeleton` lives
-                in features/learnerHome, and features/notes reaching into
-                a sibling feature is the edge `test:import-boundaries`
-                records as debt. Seven bars is a paragraph's worth. */}
-            {[100, 96, 99, 92, 97, 88, 55].map((w, i) => (
-              <div key={i} className="lhx-skel" style={{ height: 13, width: `${w}%`, marginBottom: 10 }} aria-hidden="true" />
-            ))}
-          </div>
-        </div>
-      </div>
+        <LearnerLoading label="Opening your note…" onRetry={() => window.location.reload()} />
+      </NoteShell>
     )
   }
 
@@ -233,37 +220,33 @@ function NoteRead({ id }) {
     // may have been removed" screen below, which told an offline learner
     // their note was gone.
     return (
-      <HubShell title="Note couldn't load">
+      <NoteShell title="Note couldn't load" back={back}>
         <div className="lhx-card" role="alert" style={{ padding: 20, textAlign: 'center' }}>
           <h1 className="lhx-back-title" style={{ marginBottom: 6 }}>This note couldn&rsquo;t load</h1>
           <p className="lhx-back-sub">
             Check your connection and try again. Notes you save for offline open without a connection.
           </p>
-          <div style={{ height: 14 }} />
-          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => window.location.reload()}>
-            Try again
-          </button>
-          <div style={{ height: 8 }} />
-          <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={() => navigate('/notes')}>
-            Back to Notes
-          </button>
+          <div className="lhx-popup-actions">
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          </div>
         </div>
-      </HubShell>
+      </NoteShell>
     )
   }
 
   if (!note) {
     return (
-      <HubShell title="Note not found">
+      <NoteShell title="Note not found" back={back}>
         <div className="lhx-card" style={{ padding: 20, textAlign: 'center' }}>
           <h1 className="lhx-back-title" style={{ marginBottom: 6 }}>Note not found</h1>
           <p className="lhx-back-sub">This note may have been unpublished or removed.</p>
-          <div style={{ height: 14 }} />
-          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => navigate('/notes')}>
-            Back to Notes
-          </button>
+          <div className="lhx-popup-actions">
+            <Link to="/notes" replace className="lhx-btn lhx-btn-primary lhx-btn-block">See all notes</Link>
+          </div>
         </div>
-      </HubShell>
+      </NoteShell>
     )
   }
 
@@ -292,19 +275,18 @@ function NoteRead({ id }) {
           onUnlockQuiz={unlockQuiz}
           onStepReached={handleStepReached}
           onModeChange={handleModeChange}
-          onBack={goUp}
+          onBack={back.go}
+          backLabel={back.label}
+          name={calledName(userProfile)}
+          nextNote={nextNote}
+          onEnd={setEnded}
           previewLimit={preview.limit}
-          lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} onBack={goUp} /> : null}
+          lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} onBack={back.go} backLabel={back.label} /> : null}
           reading={reading}
           listenLocked={listenLocked}
           onListenLocked={unlockListen}
           wordClip={wordClip}
-          footer={(
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <NextNoteCard note={note} />
-              <SaveOfflineButton note={note} />
-            </div>
-          )}
+          footer={<SaveOfflineButton note={note} />}
         />
       </>
     )
@@ -312,7 +294,7 @@ function NoteRead({ id }) {
 
   // Every other format is retired from the learner path (step 8).
   return (
-    <HubShell title={note.title || 'Note'}>
+    <NoteShell title={note.title || 'Note'} back={back}>
       <div className="lhx-card" style={{ padding: 20, textAlign: 'center' }}>
         <img
           src="/images/characters/poses/zed-thinking.webp"
@@ -325,11 +307,10 @@ function NoteRead({ id }) {
           This note is being rebuilt into the new reading experience — it
           will be back in the Notes tab soon, better than before.
         </p>
-        <div style={{ height: 16 }} />
-        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => navigate('/notes')}>
-          See available notes
-        </button>
+        <div className="lhx-popup-actions">
+          <Link to="/notes" replace className="lhx-btn lhx-btn-primary lhx-btn-block">See all notes</Link>
+        </div>
       </div>
-    </HubShell>
+    </NoteShell>
   )
 }

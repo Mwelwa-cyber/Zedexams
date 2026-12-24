@@ -449,16 +449,16 @@ export default function SpellingRound({
       </div>
 
       <div className="lhx-sp-controls">
-        <button type="button" className="lhx-sp-ghost" onClick={undo} disabled={!placed.length || verdict === 'ok'}>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-sp-ghost" onClick={undo} disabled={!placed.length || verdict === 'ok'}>
           ⌫ Undo
         </button>
-        <button type="button" className="lhx-sp-ghost" onClick={clearAll} disabled={!placed.length || verdict === 'ok'}>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-sp-ghost" onClick={clearAll} disabled={!placed.length || verdict === 'ok'}>
           ↺ Clear
         </button>
       </div>
 
       {verdict !== 'ok' && (
-        <button type="button" className="lhx-sp-check" onClick={submit} disabled={!full || verdict === 'no'}>
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-check" onClick={submit} disabled={!full || verdict === 'no'}>
           {full ? 'Check' : `${placed.length} of ${answer.length} letters`}
         </button>
       )}
@@ -491,9 +491,9 @@ export default function SpellingRound({
                   the answer and understood it should not be made to sit
                   through a lesson. Both doors re-queue the word identically. */}
               {availableCoach && (
-                <button type="button" className="lhx-sp-fix" onClick={openCoach}>✂️ Let&apos;s fix this</button>
+                <button type="button" className="lhx-btn lhx-btn-primary" onClick={openCoach}>✂️ Let&apos;s fix this</button>
               )}
-              <button type="button" className="lhx-sp-ghost" onClick={skipCoaching}>
+              <button type="button" className="lhx-btn lhx-btn-second lhx-sp-ghost" onClick={skipCoaching}>
                 {availableCoach ? 'Skip — I’ve got it' : 'Got it →'}
               </button>
             </div>

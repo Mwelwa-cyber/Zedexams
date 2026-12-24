@@ -35,7 +35,9 @@ import {
   getSubjectMascot,
 } from '../components/gamesUi'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import BackToGames, { BackToGamesPill } from '../components/BackToGames'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 
 // Game types whose engine brings its own full-screen `.lhx` chrome (exit
 // control, head bar, win screen) — these render bare, in the learner design
@@ -129,12 +131,8 @@ export default function PlayGame() {
   if (notFound) return <Navigate to="/games" replace />
   if (loading || !game || checkingToday) {
     return (
-      <PlayPage title="Games" sub="Getting your game ready">
-        <section className="lhx-card lhx-gp-note" role="status">
-          <div className="lhx-gp-note-icon" aria-hidden="true"><span className="lhx-gp-bob">🎮</span></div>
-          <h2>Setting up your game…</h2>
-          <p>Pulling the latest game data. This will only take a moment!</p>
-        </section>
+      <PlayPage title="Games">
+        <LearnerLoading shape="cards" label="Getting your game ready…" />
       </PlayPage>
     )
   }
@@ -180,15 +178,7 @@ export default function PlayGame() {
               heading for a screen reader. */}
           {quizPlaying && <h1 className="lhx-sr-only">{game.title}</h1>}
           {!quizPlaying && (
-            <div className="lhx-back-row">
-              <BackToGamesPill />
-              <div>
-                <h1 className="lhx-back-title">⚡ {game.title}</h1>
-                <div className="lhx-back-sub">
-                  {[subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')}
-                </div>
-              </div>
-            </div>
+            <PlayTop title={game.title} sub={[subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')} />
           )}
           <div className="lhx-tq">
             <GameStickerStyles />
@@ -224,22 +214,21 @@ export default function PlayGame() {
 }
 
 /**
- * The learner-look page the game's own screens sit on: the same back row as
- * the playable quiz games (one "Back to Games" control, the game's name and
+ * The learner-look page the game's own screens sit on: the same top as
+ * the playable quiz games (one back control, the game's name and
  * its subject), in place of the old GamesShell header and its breadcrumb,
  * which printed "Games" twice.
  */
+function PlayTop({ title, sub }) {
+  const back = useBackTo('/games')
+  return <LearnerPageTop back={back} title={title} sub={sub} />
+}
+
 function PlayPage({ title, sub, children }) {
   return (
     <div className="lhx lhx-bare">
       <div className="lhx-page">
-        <div className="lhx-back-row">
-          <BackToGamesPill />
-          <div>
-            <h1 className="lhx-back-title">{title}</h1>
-            {sub && <div className="lhx-back-sub">{sub}</div>}
-          </div>
-        </div>
+        <PlayTop title={title} sub={sub} />
         <div className="lhx-gp">{children}</div>
       </div>
     </div>
@@ -323,7 +312,6 @@ function PremiumLockedState({ currentUser, grade, todaysGame, onUpgrade }) {
         ) : (
           <Link to="/login" className="lhx-btn lhx-btn-primary">Log in to unlock</Link>
         )}
-        <BackToGames />
       </div>
       {freeGames.length > 0 && (
         <div className="lhx-gp-free">
@@ -366,7 +354,7 @@ function GameEngine({ game, onPlayingChange }) {
         <div className="lhx-gp-note-icon" aria-hidden="true">🏝️</div>
         <h2>This game has retired</h2>
         <p>
-          {game.title} took a bow when the new games arrived. Try Number Path, Spelling, Meaning Match or Punctuation Pro — same points, badges and leaderboard.
+          {game.title} took a bow when the new games arrived. Try Number Path, Spelling, Meaning Match or Punctuation Pro — same points, stickers and leaderboard.
         </p>
         <div className="lhx-gp-actions">
           <Link to="/games" className="lhx-btn lhx-btn-primary">See the new games</Link>
@@ -380,13 +368,8 @@ function GameEngine({ game, onPlayingChange }) {
       <div className="lhx-gp-note-icon" aria-hidden="true">
         <PuzzlePieceIcon />
       </div>
-      <h2>This game type is not wired yet</h2>
-      <p>
-        The saved document uses <span className="font-mono">type=&quot;{game.type}&quot;</span>, but no matching play engine is registered.
-      </p>
-      <div className="lhx-gp-actions">
-        <BackToGames />
-      </div>
+      <h2>This game can’t open yet</h2>
+      <p>We are still getting it ready. Please pick another game.</p>
     </section>
   )
 }

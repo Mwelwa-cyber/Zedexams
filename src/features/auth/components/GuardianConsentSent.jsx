@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
 import Button from '../../../shared/components/Button'
+import { AUTH_TEXT_LINK } from './AuthShell'
 import { AVAILABLE_NOW, lockedUntilApproved } from '../lib/guardianWaitCapabilities'
 
 /**
@@ -117,7 +118,7 @@ export default function GuardianConsentSent({ guardianContact, guardianEmail, ch
           type="button"
           onClick={resend}
           disabled={busy}
-          className="text-[#C5613F] font-bold underline bg-transparent shadow-none p-0 disabled:opacity-60"
+          className={`${AUTH_TEXT_LINK} text-[#C5613F] disabled:opacity-60`}
         >
           {busy ? 'Sending…' : 'Send it again'}
         </button>
@@ -127,7 +128,7 @@ export default function GuardianConsentSent({ guardianContact, guardianEmail, ch
             <button
               type="button"
               onClick={onChangeContact}
-              className="text-[#C5613F] font-bold underline bg-transparent shadow-none p-0"
+              className={`${AUTH_TEXT_LINK} text-[#C5613F]`}
             >
               Use a different {channel === 'email' ? 'address' : 'number'}
             </button>

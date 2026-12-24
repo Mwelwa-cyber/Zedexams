@@ -89,7 +89,7 @@ test('a quiz paper the learner has not touched offers Open, which opens the pape
   assert.equal(s.kind, CARD_KIND.NEW)
   assert.equal(s.text, 'Not started')
   assert.equal(s.percent, 0)
-  assert.deepEqual(s.action, { label: 'Open', href: '/papers/m25', primary: true })
+  assert.deepEqual(s.action, { label: 'Open', href: '/papers/m25', primary: false })
   assert.ok(!s.action.href.includes('/quiz'))
   assert.notEqual(s.action.label, 'Start')
 })

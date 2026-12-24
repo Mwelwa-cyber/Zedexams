@@ -1,5 +1,6 @@
 /**
- * The marking-scheme panel: what the answers are, and the download.
+ * The marking-scheme panel: what the answers are. "Save offline" at the top of
+ * the page saves them with the paper.
  */
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { resolvePaperUrl } from '../../../../utils/pastPapers'
@@ -19,7 +20,7 @@ async function answerFileUrl(paperId, path) {
  * canvas viewer; image-based answers stack vertically like the question
  * paper, with the same clean error handling per page.
  */
-function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle, onDownload, downloading = false, saved = false }) {
+function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle }) {
   const [url, setUrl] = useState(null)
   const [imageUrls, setImageUrls] = useState([])
   const [loading, setLoading] = useState(true)
@@ -103,7 +104,7 @@ function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle, onDownl
         <button
           type="button"
           onClick={() => setAttempt((n) => n + 1)}
-          className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 text-xs font-black hover:opacity-90"
+          className="lhx-btn lhx-btn-second"
         >
           Try again
         </button>
@@ -114,16 +115,6 @@ function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle, onDownl
   if (source.kind === 'pdf' && url) {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => onDownload(source, 'mark-scheme')}
-            disabled={downloading}
-            className="theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle disabled:opacity-60"
-          >
-            {downloading ? '⏳ Saving…' : saved ? '✓ Saved offline' : 'Save offline'}
-          </button>
-        </div>
         <FullBleed>
           <Suspense fallback={
             <div className="theme-card border theme-border rounded-radius-md h-[60vh] flex items-center justify-center theme-text-muted text-sm">
@@ -140,16 +131,6 @@ function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle, onDownl
   if (source.kind === 'images') {
     return (
       <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => onDownload(source, 'mark-scheme')}
-          disabled={downloading}
-          className="theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle disabled:opacity-60"
-        >
-          {downloading ? '⏳ Saving…' : saved ? '✓ Saved offline' : 'Save offline'}
-        </button>
-      </div>
       <FullBleed>
       <PageImageList
         pages={validPages}

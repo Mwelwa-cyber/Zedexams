@@ -9,7 +9,7 @@
 //     ONLY when a guardian actually approved — an adult learner or a
 //     migration-era account shows no chip rather than a false claim)
 //   - level / streak / badges tiles + the XP bar: the learner ladder in
-//     /learnerStats (gamificationCore levelFromXp) and the game-badge
+//     /learnerStats (gamificationCore levelFromXp) and the sticker
 //     shelf in badges/{uid}
 //   - "This week": quizzes / games / topics counted over the last 7 days
 //     (useWeeklySummary)
@@ -17,7 +17,7 @@
 // src/app/routes/ProfileRoute.jsx.
 
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import useLearnerStats from '../../../hooks/useLearnerStats'
@@ -32,15 +32,17 @@ import { resolveLearnerCalendar, termLabelShort } from '../../../utils/learnerCa
 import { resolveActiveTerm, calendarTermInputs, normalizeTerm, firstNameOf } from '../lib/learnerHomeCore'
 import { readJson, preferredTermKey } from '../lib/learnerLocal'
 import ProfileAvatar from '../../../shared/components/ProfileAvatar'
+import StickerArt, { wonFirst } from '../../../shared/components/StickerArt'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerShell from '../components/LearnerShell'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import '../learnerProfile.css'
 
 export default function LearnerProfilePage() {
   const { currentUser, userProfile, logout } = useAuth()
   const navigate = useNavigate()
-  const goUp = useGoUp('/dashboard')
+  const back = useBackTo('/dashboard')
   const uid = currentUser?.uid
 
   const { stats, level } = useLearnerStats(uid)
@@ -58,12 +60,8 @@ export default function LearnerProfilePage() {
   const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const earnedCount = earnedBadges ? Object.keys(earnedBadges).length : 0
 
-  // Earned first (catalogue order), then locked — the mockup's shelf.
-  const shelf = useMemo(() => {
-    const earned = GAME_BADGES.filter((b) => earnedBadges?.[b.id])
-    const locked = GAME_BADGES.filter((b) => !earnedBadges?.[b.id])
-    return [...earned, ...locked]
-  }, [earnedBadges])
+  // The same stickers, order and look as Games and the Sticker Collection.
+  const shelf = useMemo(() => wonFirst(GAME_BADGES, new Set(Object.keys(earnedBadges || {}))), [earnedBadges])
 
   const guardianVerified = useMemo(
     () => resolveLearnerAccess(userProfile).reason === 'guardian-approved',
@@ -99,13 +97,15 @@ export default function LearnerProfilePage() {
   return (
     <LearnerShell>
       <SeoHelmet title="My Profile" path="/profile" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <h1 className="lhx-back-title" style={{ flex: 1 }}>My Profile</h1>
-        <button type="button" className="lhx-pill" aria-label="Settings" onClick={() => navigate('/settings')}>
-          <span aria-hidden="true">⚙️</span>
-        </button>
-      </div>
+      <LearnerPageTop
+        back={back}
+        title="My Profile"
+        action={(
+          <Link className="lhx-iconbtn" to="/settings" aria-label="Settings">
+            <span aria-hidden="true">⚙️</span>
+          </Link>
+        )}
+      />
 
       {/* Two groups so a desktop can set the identity card beside the
           achievements instead of stacking six blocks down the middle of
@@ -127,7 +127,9 @@ export default function LearnerProfilePage() {
           <div className="lhx-prof-stats">
             <div className="lhx-prof-stat"><b>{level?.level ?? 1}</b><span>LEVEL</span></div>
             <div className="lhx-prof-stat"><b>🔥 {streak}</b><span>DAY STREAK</span></div>
-            <div className="lhx-prof-stat"><b>{earnedCount}</b><span>BADGES</span></div>
+            <Link to="/games/stickers" className="lhx-prof-stat is-link" aria-label={`${earnedCount} ${earnedCount === 1 ? 'sticker' : 'stickers'}: open your Sticker Collection`}>
+              <b>{earnedCount}</b><span>STICKERS ›</span>
+            </Link>
           </div>
 
           <div className="lhx-prof-xp">
@@ -143,27 +145,30 @@ export default function LearnerProfilePage() {
               <i style={{ width: `${level?.progress ?? 0}%` }} />
             </div>
             {level?.nextLevel && (
-              <div style={{ fontSize: '11.5px', color: 'var(--lhx-muted)', fontWeight: 700, marginTop: 8 }}>
+              <div className="lhx-prof-xp-left">
                 {level.xpRemaining} XP to Level {level.nextLevel.level} 🚀
               </div>
             )}
           </div>
         </div>
         <div className="lhx-prof-main">
-          <section aria-label="Achievements">
+          <section aria-label="My stickers">
             <div className="lhx-section-head">
-              <h2 className="lhx-section-title">Achievements</h2>
+              <h2 className="lhx-section-title">My stickers</h2>
             </div>
             <div className="lhx-badge-shelf">
               {shelf.map((b) => {
                 const earned = Boolean(earnedBadges?.[b.id])
                 return (
-                  <div key={b.id} className="lhx-badge-chip">
-                    <div className={`lhx-badge-medal ${earned ? '' : 'is-locked'}`} aria-hidden="true">
-                      {earned ? b.icon : '🔒'}
-                    </div>
+                  <Link
+                    key={b.id}
+                    to="/games/stickers"
+                    className="lhx-badge-chip"
+                    aria-label={`${b.name}, ${earned ? 'won' : 'not won yet'}: open your Sticker Collection`}
+                  >
+                    <StickerArt badge={b} earned={earned} />
                     <div className="lhx-badge-name">{b.name}</div>
-                  </div>
+                  </Link>
                 )
               })}
             </div>
@@ -180,32 +185,15 @@ export default function LearnerProfilePage() {
             </div>
           </section>
 
-          <div className="lhx-prof-links">
+          <div className="lhx-prof-links lhx-btn-stack">
             {/* My Progress is reached from Profile, as the mockup puts it. */}
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-block"
-              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
-              onClick={() => navigate('/progress')}
-            >
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => navigate('/progress')}>
               📈&nbsp; My progress
             </button>
-            <div style={{ height: 10 }} />
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-block"
-              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
-              onClick={() => navigate('/settings')}
-            >
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => navigate('/settings')}>
               ⚙️&nbsp; Settings
             </button>
-            <div style={{ height: 10 }} />
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-block"
-              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-red)', boxShadow: 'var(--lhx-shadow)' }}
-              onClick={handleSignOut}
-            >
+            <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={handleSignOut}>
               ↩︎&nbsp; Sign out
             </button>
           </div>

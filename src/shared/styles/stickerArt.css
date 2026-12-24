@@ -1,0 +1,19 @@
+/* A sticker (StickerArt): its icon in a ring the colour of its tier. */
+.lhx-sticker {
+  --stk-ring: #c98650;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 50%;
+  border: 4px solid var(--stk-ring); font-size: 28px; line-height: 1;
+  background: var(--lhx-amber-wash);
+}
+.lhx-sticker.is-silver { --stk-ring: #9aa3bd; }
+.lhx-sticker.is-gold { --stk-ring: #eaa51f; }
+.lhx-sticker.is-off { border-color: var(--lhx-line); background: var(--lhx-track); }
+.lhx-sticker.is-off .lhx-sticker-icon { filter: grayscale(1); opacity: 0.55; }
+.lhx-sticker-mark {
+  position: absolute; right: -6px; bottom: -4px;
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--lhx-card);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--lhx-second-bg); color: var(--lhx-muted); font-size: 13px; font-weight: 900;
+}
+.lhx-sticker.is-won .lhx-sticker-mark { background: #0c7a4a; color: #fff; }
