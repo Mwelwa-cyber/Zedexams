@@ -29,15 +29,25 @@ export function nextRegisterGrade(grade) {
   return next && WRITABLE_GRADES.has(next) ? next : null
 }
 
-function promotedClassName(register, newGrade) {
+// "5" from grade '5', "1" from 'form-1'; '' for a worded grade.
+const gradeNumber = (grade) => String(grade ?? '').match(/\d+$/)?.[0] ?? ''
+
+/** What the class is called once it has moved up. The teacher can change it. */
+export function promotedClassName(register, newGrade = nextRegisterGrade(register?.grade)) {
   const oldLabel = formatClassGrade(register.grade)
   const typed = String(register.className ?? '').trim()
   // Named by default ("Grade 4A") → name the new class the same way.
-  if (!typed || typed === suggestClassName(register.grade, register.stream)) {
+  // (Before 2026-12 a longer stream was joined on without a space: "Grade 6Blue".)
+  const stream = String(register.stream ?? '').trim()
+  if (!typed || typed === suggestClassName(register.grade, stream) || (stream && typed === `${oldLabel}${stream}`)) {
     return suggestClassName(newGrade, register.stream)
   }
   // Custom name that mentions the grade ("Grade 4 Blue") → swap the grade.
   if (typed.includes(oldLabel)) return typed.replace(oldLabel, formatClassGrade(newGrade))
+  // Starts with the grade's number ("5B", "5 Blue") → change the number.
+  const from = gradeNumber(register.grade)
+  const to = gradeNumber(newGrade)
+  if (from && to && new RegExp(`^${from}(?!\\d)`).test(typed)) return typed.replace(from, to)
   // Anything else ("Eagles") is the teacher's own name; keep it.
   return typed
 }

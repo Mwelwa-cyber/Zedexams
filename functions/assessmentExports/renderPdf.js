@@ -69,13 +69,11 @@ function renderQuestion(doc, b, images) {
 
   if (b.imageUrl) drawImage(doc, {url: b.imageUrl}, images);
 
-  if (b.type === "mcq" && b.options.length) {
+  if ((b.type === "mcq" || b.type === "true_false") && b.options.length) {
     doc.font("Helvetica").fontSize(11);
     b.options.forEach((opt, i) => {
       doc.text(`     ${b.optionLetters[i]}. ${opt}`);
     });
-  } else if (b.type === "true_false") {
-    doc.font("Helvetica").fontSize(11).text("     True  /  False");
   } else if (b.type !== "mcq") {
     drawAnswerLines(doc, b.answerLines);
   }
@@ -139,15 +137,24 @@ async function buildAssessmentPdfBuffer(assessment, questions, opts = {}) {
     }
   }
 
-  // Attribution footer on every page.
-  if (opts.attribution) {
-    const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i += 1) {
-      doc.switchToPage(i);
-      const bottom = doc.page.height - PAGE_MARGIN + 6;
-      doc.font("Helvetica").fontSize(7).fillColor("#888888")
-        .text("Made with ZedExams — free CBC teacher tools at zedexams.com/teachers",
-          PAGE_MARGIN, bottom, {width: CONTENT_WIDTH, align: "center", lineBreak: false});
+  if (model.endOfPaper) {
+    doc.moveDown(1).font("Helvetica-Oblique").fontSize(10).fillColor("#555555")
+      .text(model.endOfPaper, PAGE_MARGIN, doc.y, {width: CONTENT_WIDTH, align: "center"});
+  }
+
+  // The foot of every page: the paper's code, then "Page 1 of 3".
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i += 1) {
+    doc.switchToPage(i);
+    // Writing below the margin would otherwise start a new page.
+    doc.page.margins.bottom = 0;
+    const foot = (text, y, size, color) => doc.font("Helvetica").fontSize(size).fillColor(color)
+      .text(text, PAGE_MARGIN, y, {width: CONTENT_WIDTH, align: "center", lineBreak: false});
+    const top = doc.page.height - PAGE_MARGIN + 8;
+    if (model.footerCode) foot(model.footerCode, top, 8, "#000000");
+    foot(`Page ${i - range.start + 1} of ${range.count}`, top + (model.footerCode ? 11 : 0), 8, "#000000");
+    if (opts.attribution) {
+      foot("Made with ZedExams — free CBC teacher tools at zedexams.com/teachers", top + 24, 7, "#888888");
     }
   }
 

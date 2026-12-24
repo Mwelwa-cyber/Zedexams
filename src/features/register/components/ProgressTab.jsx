@@ -10,8 +10,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listRecords } from '../../../utils/classRecords'
 import { buildClassProgress, overallGrade } from '../lib/classProgress'
-import { filterRecordsByPeriod } from '../../../utils/classTerms'
+import { recordsInView, registerPeriod } from '../lib/registerPeriod'
 import Skeleton from '../../../shared/components/Skeleton'
+import { LoadFailed, StillLoading } from './LoadState'
 import TermPeriodFilter from './TermPeriodFilter'
 
 function toneFor(pct) {
@@ -36,6 +37,7 @@ export default function ProgressTab({ register }) {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [viewPeriod, setViewPeriod] = useState('current')
 
   useEffect(() => {
@@ -47,31 +49,23 @@ export default function ProgressTab({ register }) {
       .catch((err) => { console.warn('[ProgressTab] load failed', err); if (!cancelled) setLoadError(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [classId])
+  }, [classId, attempt])
 
-  const currentPeriod = { term: register.term, year: register.year }
+  const currentPeriod = registerPeriod(register)
   const filtered = useMemo(
-    () => filterRecordsByPeriod(records, viewPeriod, currentPeriod),
-    [records, viewPeriod, currentPeriod.term, currentPeriod.year], // eslint-disable-line react-hooks/exhaustive-deps
+    () => recordsInView(records, viewPeriod, register),
+    [records, viewPeriod, register],
   )
   const progress = useMemo(() => buildClassProgress(filtered), [filtered])
   const classAverage = useMemo(() => {
-    const avgs = progress.learners.map((l) => progress.averages[l.rosterId] || 0)
+    // Only learners with marks: one who was absent has no average, not a 0.
+    const avgs = progress.learners.map((l) => progress.averages[l.rosterId]).filter((a) => a != null)
     return avgs.length ? Math.round(avgs.reduce((a, b) => a + b, 0) / avgs.length) : 0
   }, [progress])
 
-  if (loading) return <Skeleton className="h-40 rounded-radius-md" />
+  if (loading) return <StillLoading><Skeleton className="h-40 rounded-radius-md" /></StillLoading>
 
-  if (loadError) {
-    return (
-      <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-6 text-center">
-        <p className="theme-text font-black">Couldn&apos;t load progress data</p>
-        <p className="theme-text-muted text-sm mt-1">
-          Something went wrong. Refresh the page and try again.
-        </p>
-      </div>
-    )
-  }
+  if (loadError) return <LoadFailed title="Couldn’t load the marks" onRetry={() => setAttempt((n) => n + 1)} />
 
   if (records.length === 0) {
     return (
@@ -110,8 +104,8 @@ export default function ProgressTab({ register }) {
             <tr className="theme-text-muted text-[11px] uppercase tracking-wider text-left border-b theme-border">
               <th className="px-3 py-2 min-w-[140px] sticky left-0 theme-card">Learner</th>
               {progress.records.map((r) => (
-                <th key={r.id} className="px-3 py-2 text-center whitespace-nowrap" title={r.title}>
-                  {r.title.length > 14 ? `${r.title.slice(0, 14)}…` : r.title}
+                <th key={r.id} className="px-3 py-2 text-center align-bottom min-w-[7.5rem] max-w-[11rem] whitespace-normal break-words normal-case tracking-normal text-xs leading-snug">
+                  {r.title}
                 </th>
               ))}
               <th className="px-3 py-2 text-center">Avg</th>
@@ -120,7 +114,7 @@ export default function ProgressTab({ register }) {
           </thead>
           <tbody>
             {progress.learners.map((l) => {
-              const avg = progress.averages[l.rosterId] || 0
+              const avg = progress.averages[l.rosterId]
               return (
                 <tr key={l.rosterId} className="border-b theme-border last:border-0">
                   <td className="px-3 py-1.5 theme-text font-bold min-w-[8rem] max-w-[14rem] break-words sticky left-0 theme-card">{l.fullName}</td>
@@ -132,7 +126,7 @@ export default function ProgressTab({ register }) {
                       </td>
                     )
                   })}
-                  <td className={`px-3 py-1.5 text-center font-black ${toneFor(avg)}`}>{avg}%</td>
+                  <td className={`px-3 py-1.5 text-center font-black ${toneFor(avg)}`}>{avg == null ? '—' : `${avg}%`}</td>
                   <td className="px-3 py-1.5 text-center text-xs theme-text-muted whitespace-nowrap">{overallGrade(avg)}</td>
                 </tr>
               )

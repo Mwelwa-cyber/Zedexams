@@ -68,6 +68,7 @@
 }
 
 .pp-zoom-btn {
+  position: relative;
   appearance: none;
   border: 0;
   background: transparent;
@@ -79,6 +80,9 @@
   cursor: pointer;
   white-space: nowrap;
 }
+
+/* Small to look at, 44px tall to tap. */
+.pp-zoom-btn::after { content: ''; position: absolute; inset: -9px 0; }
 
 .pp-zoom-btn:hover { background: rgba(255, 255, 255, 0.12); }
 
@@ -161,6 +165,20 @@
   font-size: inherit;
   line-height: inherit;
 }
+
+/* The header band at its PRINTED sizes (assessmentToPdf.js, .banner-top). The
+   page breaks are measured from the printed header, so a smaller one here left
+   a gap at the foot of page 1, and a phone's narrow-screen sizes do not belong
+   on a sheet of real millimetres. */
+.pp-sheet.studio-v2 .sv-paper-banner { padding: 6pt 10pt; margin-bottom: 10pt; }
+.pp-sheet.studio-v2 .sv-paper-banner-text .sv-pbn-school { font-size: 13.5pt; line-height: 1.15; }
+.pp-sheet.studio-v2 .sv-paper-banner-text .sv-pbn-title { font-size: 10.5pt; margin-top: 8pt; text-transform: uppercase; }
+.pp-sheet.studio-v2 .sv-paper-banner-text .sv-pbn-subject { font-size: 25pt; font-weight: 900; margin-top: 18pt; line-height: 1.1; letter-spacing: 0; }
+.pp-sheet.studio-v2 .sv-paper-banner-text .sv-pbn-paper { font-size: 11pt; margin-top: 5pt; text-transform: uppercase; }
+
+/* A long answer choice wraps on the sheet, as it does in print; it is never cut
+   short with dots. */
+.pp-sheet.studio-v2 .sv-paper-options > div { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* The sheet's inner column. `overflow: hidden` on the sheet is what makes a page
    boundary visible: content that would run past the bottom of the sheet is cut

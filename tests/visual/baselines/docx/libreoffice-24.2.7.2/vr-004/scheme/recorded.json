@@ -3,9 +3,9 @@
   "family": "docx",
   "copy": "scheme",
   "identity": "docx/libreoffice-24.2.7.2",
-  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
-  "source": "3236",
-  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
+  "sourceCommit": "16b982f6f5556c9a0a21d8cfad8b74843aadf597",
+  "source": "3395",
+  "reason": "Planned print changes: number, question and marks on one line, no second title or empty badge space, page numbers, full-width answer lines in Word, true picture shape, marking key without answer lines. All pages compared before and after.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
@@ -51,7 +51,7 @@
     "timeZone": "Africa/Lusaka",
     "fixedDate": "2026-01-15"
   },
-  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-004-kVF6Eb/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-004-kVF6Eb /tmp/visual-vr-004-kVF6Eb/vr-004.docx",
+  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-004-CgZdgL/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-004-CgZdgL /tmp/visual-vr-004-CgZdgL/vr-004.docx",
   "pageCount": 1,
   "anchors": {
     "marking_key": 1,
@@ -61,7 +61,7 @@
     "diagram_1": 1
   },
   "inkByPage": {
-    "1": 0.025356788170816935
+    "1": 0.020026575201383012
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -82,7 +82,7 @@
       "1": [
         {
           "x": 448,
-          "y": 486,
+          "y": 390,
           "width": 344,
           "height": 344,
           "cells": 1846,
@@ -94,7 +94,7 @@
   },
   "hashes": {
     "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
-    "layout.json": "fe614bd056d0177f8e4e9a3cbc4626551b105cd93db78ed630ac7757f0348ada",
-    "page-01.png": "3bde819339f121cc87238db54e4c8f83da3f1d7f9b9822cd707af21046964be2"
+    "layout.json": "eb41c176f553f9e3fbf1db0ffdab74102081f8c132a3f9e1d83b0ef6bc6845af",
+    "page-01.png": "c6df2072217990a24320a1f54e3afe0c34cd53210d99a8da41eba7d1b58b9fbb"
   }
 }

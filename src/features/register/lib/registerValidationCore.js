@@ -170,9 +170,11 @@ export function validateTermRegister({
   for (const day of pastTeachingDays) {
     const dayRecords = day.records || {}
     const missing = roster.filter((l) => {
-      if (!isActiveLearner(l) && l.leftClassOn && day.date > l.leftClassOn) return false
       if (l.joinedClassOn && day.date < l.joinedClassOn) return false
-      if (l.leftClassOn && day.date > l.leftClassOn) return false
+      // A leaver with no last day written down stops being expected after the
+      // last day anybody marked them (withAssumedLastDays).
+      const last = l.leftClassOn || l.assumedLastDay
+      if (last != null && day.date > last) return false
       return !dayRecords[l.id]?.status
     })
     if (missing.length) {

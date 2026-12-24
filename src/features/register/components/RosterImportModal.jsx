@@ -48,7 +48,7 @@ function PreviewTable({ parsed }) {
         {summary.error ? ` · ${summary.error} skipped` : ''}
         {parsed.headerDetected ? ' · header row detected' : ''}
       </p>
-      <div className="max-h-56 overflow-y-auto border theme-border rounded-radius-md divide-y divide-current/10">
+      <div className="max-h-56 overflow-y-auto border theme-border rounded-radius-md divide-y divide-[var(--border)]">
         {rows.slice(0, 200).map((r) => (
           <div key={r.index} className="flex items-center gap-2 px-3 py-1.5 text-sm">
             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${STATUS_DOT[r.status]}`} />

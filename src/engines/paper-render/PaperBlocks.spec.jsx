@@ -449,3 +449,64 @@ describe('PaperBlocks — cover pages', () => {
     expect(container.querySelector('.sv-paper-banner')).toBeTruthy()
   })
 })
+
+describe('PaperBlocks — the learner copy and the marking key', () => {
+  afterEach(cleanup)
+
+  it('draws a passage in the paragraphs and lines it was typed in', () => {
+    const { container } = render(<PaperBlock block={{ kind: 'passage', text: 'One day.\nIt rained.\n\nThe river rose.' }} />)
+    const paragraphs = [...container.querySelectorAll('p')]
+    expect(paragraphs.map((p) => p.innerHTML)).toEqual(['One day.<br>It rained.', 'The river rose.'])
+  })
+
+  it('makes the box of a labelled figure the picture itself, so its labels point at it', () => {
+    const block = {
+      kind: 'question', type: 'diagram', number: 1, marks: 2, text: 'Name the parts.',
+      imageUrl: 'https://example.test/heart.png', imageWidth: 'medium', diagramMode: 'identify',
+      diagramLabels: [{ x: 0.5, y: 0.5, text: 'Aorta' }], answerLines: 0,
+    }
+    const { container } = render(<PaperBlock block={block} />)
+    const img = container.querySelector('img')
+    expect(img.style.width).toBe('auto')
+    expect(img.parentElement.style.width).toBe('fit-content')
+    expect(container.querySelectorAll('ol li')).toHaveLength(1)
+    cleanup()
+    const plain = render(<PaperBlock block={{ ...block, diagramLabels: [] }} />).container.querySelector('img')
+    expect(plain.style.width).toBe('100%')
+    cleanup()
+    const key = render(<PaperBlock block={{ ...block, showAnswer: true }} />).container
+    expect(key.querySelectorAll('ol li')).toHaveLength(0)
+  })
+
+  it('heads the marking key, gives the total and leaves no room to answer', () => {
+    const { blocks } = buildAssessmentDocument(
+      { schoolName: 'Kabulonga Primary', subject: 'Science', grade: '5', coverInstructions: 'Write your name.' },
+      [{ id: 'q1', order: 1, type: 'short_answer', text: 'Why?', correctAnswer: 'Because', marks: 3 }],
+      { mode: 'scheme' },
+    )
+    const { container } = render(<div>{blocks.map((block, i) => <PaperBlock key={i} block={block} />)}</div>)
+    expect(container).toHaveTextContent('Marking key')
+    expect(container).toHaveTextContent('Total marks: 3')
+    expect(container).not.toHaveTextContent('Write your name.')
+    expect(container.querySelector('.sv-paper-answer-line')).toBeNull()
+  })
+})
+
+describe('PaperBlocks — text choices', () => {
+  afterEach(cleanup)
+  const words = { ...imageMcqBlock, optionsMode: 'text', optionMedia: [], options: ['Oxygen', 'Hydrogen', 'Carbon', 'Iron'] }
+  const row = (block) => render(<PaperBlock block={block} />).container.querySelector('.sv-paper-options')
+
+  it('prints short choices one per line, as Print and Word do', () => {
+    expect(row(words).className).toContain('stacked')
+  })
+
+  it('puts True and False side by side only when Page setup says so', () => {
+    const tf = { ...words, type: 'tf', options: ['True', 'False'], correctAnswer: 0 }
+    expect(row(tf).className).toContain('stacked')
+    cleanup()
+    const wide = row({ ...tf, mcqLayout: 'horizontal' })
+    expect(wide.className).not.toContain('stacked')
+    expect(wide.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))')
+  })
+})

@@ -125,7 +125,7 @@ function Badge({ children, tone = 'gray' }) {
   )
 }
 
-function BankCard({ row, mine, fav, busy, useLabel, onPreview, onUse, onDuplicate, onEdit, onFav, onDelete }) {
+function BankCard({ row, mine, fav, busy, useLabel, usedAs, onPreview, onUse, onDuplicate, onEdit, onFav, onDelete }) {
   const question = useMemo(() => parseBankQuestion(row), [row])
   const stem = plain(question?.text) || row.preview || '(no question text)'
   const used = Number(row.usageCount) || 0
@@ -152,6 +152,10 @@ function BankCard({ row, mine, fav, busy, useLabel, onPreview, onUse, onDuplicat
           used {used}×
         </span>
       </div>
+
+      {usedAs ? (
+        <p className="text-[12px] font-bold text-emerald-700 m-0">Already in this paper (question {usedAs})</p>
+      ) : null}
 
       <div className="flex gap-1.5 items-center mt-auto pt-1">
         <button
@@ -204,7 +208,7 @@ function PreviewModal({ row, onClose, onUse, useLabel }) {
       >
         <div className="flex items-start justify-between">
           <h2 className="text-lg font-black text-gray-800 m-0">Question preview</h2>
-          <button onClick={onClose} className="text-gray-400 text-xl" aria-label="Close preview">✕</button>
+          <button onClick={onClose} className="grid h-11 w-11 -mt-2 -mr-2 shrink-0 place-items-center text-gray-500 text-xl" aria-label="Close preview">✕</button>
         </div>
         {question?.imageDiagram?.libraryKey ? (
           <div className="bg-white rounded-xl border theme-border p-3 flex justify-center">
@@ -356,6 +360,8 @@ function EditQuestionDialog({ target, saving, onSave, onCancel }) {
  * @param {string}   props.useLabel        wording of the primary action
  * @param {string}   props.busyUseId       row id the caller is mid-Use on
  * @param {string}   props.variant         'page' (3-up grid) | 'drawer' (1-up)
+ * @param {object}   props.inPaper         bank id → the number it has in the open
+ *                                         paper, for the questions already there
  * @param {Function} props.onFiltersChange notified on every filter change, so a
  *                                         host can mirror them into the URL
  */
@@ -368,6 +374,7 @@ export default function QuestionBankBrowser({
   variant = 'page',
   onFiltersChange = null,
   emptyHint = null,
+  inPaper = null,
 }) {
   const [filters, setFilters] = useState(() => ({ ...EMPTY_BANK_FILTERS, ...(initialFilters || {}) }))
   const [favIds, setFavIds] = useState(() => new Set())
@@ -613,11 +620,22 @@ export default function QuestionBankBrowser({
             Starred only
           </label>
         </div>
-        {filters.topic && (
-          <div className="flex items-center gap-2 text-[12px] text-gray-600">
-            <span>Topic: <strong>{filters.topic}</strong></span>
-            <button type="button" className="underline text-indigo-600 font-bold" onClick={() => set('topic', '')}>
-              Clear topic
+        {(filters.topic || filters.grade || filters.subject) && (
+          <div className="flex flex-wrap items-center gap-x-3 text-[12px] text-gray-600">
+            {filters.topic && (
+              <>
+                <span>Topic: <strong>{filters.topic}</strong></span>
+                <button type="button" className="min-h-11 underline text-indigo-600 font-bold" onClick={() => set('topic', '')}>
+                  Clear topic
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="min-h-11 underline text-indigo-600 font-bold"
+              onClick={() => updateFilters(current => ({ ...current, grade: '', subject: '', topic: '', subtopic: '' }))}
+            >
+              Show all classes and subjects
             </button>
           </div>
         )}
@@ -663,6 +681,7 @@ export default function QuestionBankBrowser({
                 fav={favIds.has(row.id)}
                 busy={busy || busyUseId === row.id}
                 useLabel={useLabel}
+                usedAs={inPaper?.[row.id]}
                 onPreview={setPreview}
                 onUse={r => onUse?.(r, parseBankQuestion(r))}
                 onDuplicate={handleDuplicate}

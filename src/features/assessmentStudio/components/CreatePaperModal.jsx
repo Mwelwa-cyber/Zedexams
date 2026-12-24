@@ -6,7 +6,7 @@
 // — nothing is auto-saved.
 
 import { noteStudioItemMade } from '../../studioFeedback'
-import { useEffect, useMemo, useState, useRef } from 'react'
+import { useEffect, useMemo, useState, useRef, useSyncExternalStore } from 'react'
 import { generateAssessment, planAssessment } from '../../../utils/teacherTools'
 import { normalizeChoiceCount } from '../../../utils/mcqChoices'
 import { paywall } from '../../../engines/payment-engine/paywall'
@@ -16,6 +16,9 @@ import { TOOL_TO_FEATURE } from '../../../hooks/useTeacherUsage'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { aiAssessmentToStudioBlocks } from '../../../utils/aiPaperToSections'
+import { getGeneration, listMyGenerations } from '../../../utils/teacherLibraryService'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useStudioDialog } from '../hooks/useStudioDialog'
 import {
   useSyllabusTopicOptions, useSyllabusSubjectOptions, useSyllabusLevelOptions,
 } from '../../../shared/utils/syllabusTopicOptions'
@@ -29,13 +32,18 @@ import {
 } from '../../../shared/utils/paperTaxonomy'
 import { useAssessmentBand } from '../hooks/useAssessmentBand'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
-import { FreePreviewUpsell } from '../../teacherPaywall'
 import { capture } from '../../../utils/analytics'
 import { FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { canDownloadTeacherFiles, requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import { QUESTION_ACTIVITIES, isLimitedSupport } from '../../../config/questionActivities'
 import PaperPlanPanel from './PaperPlanPanel'
-import { presetById } from '../lib/blueprintSummary'
+import AiPaperResult from './AiPaperResult'
+import { listWords, presetById } from '../lib/blueprintSummary'
+import {
+  answerFromSaved, forgetAiPaper, getLastAiPaper, keepAiPaper, setAiPaperWriting, subscribeLastAiPaper,
+} from '../lib/lastAiPaper'
+import { topicsFromPlans } from '../lib/topicsFromPlans'
+import '../styles/paperWindows.css'
 
 // The chips are DERIVED from the activity registry (src/config/questionActivities.js)
 // so the picker can never offer an activity the bands and the server do not both
@@ -49,7 +57,8 @@ import { presetById } from '../lib/blueprintSummary'
 export const QUESTION_TYPE_OPTIONS = QUESTION_ACTIVITIES.map((a) => ({
   key: a.label.toLowerCase(),
   canonical: a.id,
-  label: a.label,
+  // "Comprehension passage", the switch beside these, adds a story to read.
+  label: a.id === 'comprehension' ? 'Comprehension questions' : a.label,
   support: a.support,
   note: a.note || '',
 }))
@@ -191,6 +200,26 @@ function writeNotice({ isFree, credits, usage, seePlans, seeLimit }) {
   }
 }
 
+const SOURCE_WORDS = { scheme: 'scheme of work', record: 'record of work' }
+
+// What ticking from the teacher's own plans did, in one or two sentences.
+function planTopicsNote({ found, ticked, cap, term }) {
+  if (found.sources.length === 0) {
+    return `You have no saved scheme of work or record of work for this class, subject and Term ${term}.`
+  }
+  const from = found.sources.map((k) => SOURCE_WORDS[k]).join(' and ')
+  const bits = []
+  if (found.topics.length === 0) bits.push(`No topic in your ${from} is on this syllabus list, so nothing was ticked.`)
+  else {
+    bits.push(`Ticked from your ${from}${found.savedOn ? ` (saved ${found.savedOn})` : ''}. Untick any the class has not done.`)
+    if (ticked < found.topics.length) bits.push(`A paper of this type takes ${cap} topics, so the first ${ticked} were ticked.`)
+  }
+  if (found.topics.length > 0 && found.notOnSyllabus.length > 0) {
+    bits.push(`Not on this syllabus list: ${listWords(found.notOnSyllabus.slice(0, 4))}${found.notOnSyllabus.length > 4 ? ' and more' : ''}.`)
+  }
+  return bits.join(' ')
+}
+
 /**
  * `savedDuration` (minutes, or null) and `savedPreset` (a DIFFICULTY_PRESETS id)
  * are what the teacher chose in Settings. A length picked in this window wins,
@@ -269,18 +298,33 @@ export default function CreatePaperModal({
   // stops watching: the server goes on writing, and the paper is counted. So
   // writing the same paper again picks this one up instead of buying another.
   const requestRef = useRef(null)
+  const panelRef = useRef(null)
+  // The last paper Zed wrote stays here until it is used, whatever closes this
+  // window (T3-2). See lib/lastAiPaper.js.
+  const uid = currentUser?.uid || ''
+  const kept = useSyncExternalStore(subscribeLastAiPaper, () => getLastAiPaper(uid))
+  const [openingKept, setOpeningKept] = useState(false)
+  const [keptError, setKeptError] = useState('')
+  const [askClose, setAskClose] = useState(false)
+  // Topics from the teacher's own scheme and record of work.
+  const [planTopics, setPlanTopics] = useState({ busy: false, note: '' })
   // How the teacher supplies topics / sub-topics: 'pick' = choose from the
   // syllabus drop-down, 'write' = type their own. Defaults to the syllabus
   // drop-down; falls back to 'write' automatically when the chosen
   // grade/subject/framework has no syllabus entries on file.
   const [topicMode, setTopicMode] = useState('pick') // 'pick' | 'write'
   const [subtopicMode, setSubtopicMode] = useState('pick') // 'pick' | 'write'
+  const latestFormRef = useRef(form)
+  useEffect(() => { latestFormRef.current = form })
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   // Grade/subject/curriculum changes invalidate the chosen topics — they
   // belong to a different syllabus page.
-  const setMeta = (k, v) => setForm((f) => ({
-    ...f, [k]: v, topics: [], topicInput: '', subtopics: [], subtopicInput: '',
-  }))
+  const setMeta = (k, v) => {
+    setPlanTopics({ busy: false, note: '' })
+    setForm((f) => ({
+      ...f, [k]: v, topics: [], topicInput: '', subtopics: [], subtopicInput: '',
+    }))
+  }
 
   // The pedagogical rules for the selected level, from the assessmentBands
   // collection. Everything stage-specific — which question types may be
@@ -461,6 +505,38 @@ export default function CreatePaperModal({
       }
       return { ...f, topics: next, topicInput: '' }
     })
+  }
+  // The topics this class has done, from the teacher's own newest scheme and
+  // record of work for the class, subject and term chosen above.
+  async function addTopicsFromPlans() {
+    const asked = { grade: form.grade, subject: form.subject, term: form.term }
+    setPlanTopics({ busy: true, note: '' })
+    let schemes
+    let records
+    try {
+      [schemes, records] = await Promise.all([
+        listMyGenerations({ uid, tool: 'scheme_of_work' }),
+        listMyGenerations({ uid, tool: 'record_of_work' }),
+      ])
+    } catch {
+      setPlanTopics({ busy: false, note: 'We could not open your saved schemes. Check your connection and try again.' })
+      return
+    }
+    const now = latestFormRef.current
+    if (now.grade !== asked.grade || now.subject !== asked.subject || now.term !== asked.term) {
+      setPlanTopics({ busy: false, note: '' })
+      return
+    }
+    const found = topicsFromPlans({ ...asked, schemes, records, topicOptions })
+    const cap = maxTopicsFor(now.assessmentType)
+    const next = [...now.topics]
+    for (const t of found.topics) {
+      if (next.length < cap && !next.includes(t)) next.push(t)
+    }
+    const ticked = found.topics.filter((t) => next.includes(t)).length
+    setForm((f) => ({ ...f, topics: next }))
+    if (found.topics.length > 0) changeTopicMode('pick')
+    setPlanTopics({ busy: false, note: planTopicsNote({ found, ticked, cap, term: asked.term }) })
   }
   // Switching to the drop-down clears any half-typed free text so it can't
   // silently leak into the generated paper (topicList folds a non-empty
@@ -684,6 +760,8 @@ export default function CreatePaperModal({
     // the server-side reservation in generateAssessment.js is what actually
     // guarantees one Anthropic call + one saved paper + one usage charge per
     // logical request; this is the client-side belt on top of that buckle.
+    const askedForm = form
+    if (!resuming) setAiPaperWriting(uid, true)
     const promise = resuming ? previous.promise : runGenerateLocked({
       fingerprint,
       action: async (idempotencyKey) => {
@@ -705,6 +783,15 @@ export default function CreatePaperModal({
     const request = resuming ? previous : { fingerprint, promise }
     requestRef.current = request
     const lockResult = await promise
+    // Kept before anything else, because by now the teacher may have pressed
+    // Stop, closed this window or left the page.
+    if (!resuming) {
+      if (lockResult.ok && lockResult.data?.data?.assessment) {
+        keepAiPaper(uid, {
+          id: lockResult.data.data.generationId, form: askedForm, data: lockResult.data.data,
+        })
+      } else if (lockResult.reason !== 'locked') setAiPaperWriting(uid, false)
+    }
     // A failed request must be sent again; one refused because another paper is
     // still being written leaves that other paper as the one to pick up.
     if (!lockResult.ok && requestRef.current === request) {
@@ -753,28 +840,62 @@ export default function CreatePaperModal({
       setError(res.error || 'Zed could not write the paper. Please try again.')
       return
     }
-    const assessment = res.data?.assessment
-    const blocks = aiAssessmentToStudioBlocks(assessment)
-    if (blocks.questionCount === 0) {
+    if (!showResult(res.data, askedForm)) {
+      forgetAiPaper(uid)
       setStatus('error')
       setError('The AI returned no usable questions — try again or adjust the topics.')
       return
     }
+    if (res.data?.preview) capture('free_preview_generated', { tool: 'assessment' })
+    noteStudioItemMade('assessment')
+  }
+
+  // Put a finished paper on screen. False when it holds no usable question.
+  function showResult(data, askedForm) {
+    const assessment = data?.assessment
+    const blocks = aiAssessmentToStudioBlocks(assessment)
+    if (blocks.questionCount === 0) return false
     setResult({
       assessment,
       blocks,
-      warning: res.data?.warning || '',
-      sourcing: res.data?.sourcing || null,
-      quality: res.data?.quality || null,
+      form: askedForm,
+      warning: data.warning || '',
+      sourcing: data.sourcing || null,
+      quality: data.quality || null,
       // Server-stamped free-preview marker (5-question short test) — drives
       // the post-generation upgrade prompt below.
-      preview: res.data?.preview || null,
+      preview: data.preview || null,
       // What the generator planned before writing — see blueprintDrift.js.
-      blueprint: res.data?.blueprint || null,
+      blueprint: data.blueprint || null,
     })
-    if (res.data?.preview) capture('free_preview_generated', { tool: 'assessment' })
+    setError('')
     setStatus('done')
-    noteStudioItemMade('assessment')
+    return true
+  }
+
+  // The paper Zed finished earlier: from memory, or after a refresh from the
+  // teacher's own saved documents.
+  async function openKept() {
+    const paper = kept.paper
+    if (!paper) return
+    setKeptError('')
+    let data = paper.data
+    if (!data) {
+      setOpeningKept(true)
+      try {
+        data = answerFromSaved(await getGeneration(paper.id))
+      } catch {
+        setOpeningKept(false)
+        setKeptError('We could not open your paper. Check your connection and try again.')
+        return
+      }
+      setOpeningKept(false)
+    }
+    // Nothing more can be done from here: the document was deleted, or is empty.
+    if (!data || !showResult(data, paper.form)) {
+      forgetAiPaper(uid)
+      setKeptError('That paper is no longer there. You can plan a new one.')
+    }
   }
 
   function apply(mode) {
@@ -784,9 +905,10 @@ export default function CreatePaperModal({
     onApply({
       blocks: result.blocks,
       assessment: result.assessment,
-      form: { ...form, blueprint: result.blueprint || null },
+      form: { ...result.form, blueprint: result.blueprint || null },
       mode,
     })
+    forgetAiPaper(uid)
   }
 
   // Any change to what is being asked for invalidates the plan on screen. A
@@ -812,16 +934,33 @@ export default function CreatePaperModal({
     })
   }, [planKey])
 
+  // Never throws a paper away: while Zed writes, or once a paper is on screen,
+  // closing asks first, and the paper is kept either way.
+  const paperAtStake = status === 'generating' || status === 'done'
+  function requestClose() {
+    if (paperAtStake) setAskClose(true)
+    else onClose()
+  }
+  useStudioDialog(panelRef, { open: true, onEscape: requestClose })
+
+  // Each step starts at its top: the button that led here was at the bottom. An
+  // error shows beside that button, so it must not move the page.
+  useEffect(() => {
+    if (status !== 'planning' && status !== 'error') panelRef.current?.scrollTo?.({ top: 0 })
+  }, [status])
+
   const showAddAll = topicMode === 'pick' && cumulative &&
     topicOptions.some((t) => !form.topics.includes(t)) &&
     form.topics.length < maxTopics
 
   return (
-    <div className="sv-cpm-overlay" onClick={status === 'generating' ? undefined : onClose}>
-      <div className="sv-cpm-modal" onClick={(e) => e.stopPropagation()}>
+    <>
+    <div className="sv-cpm-overlay" onClick={paperAtStake ? undefined : onClose}>
+      <div className="sv-cpm-modal" onClick={(e) => e.stopPropagation()}
+        ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="cpm-title" tabIndex={-1}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
-            <h3 style={{ margin: 0, fontWeight: 900, fontSize: 19, color: 'var(--sv-text)' }}>
+            <h3 id="cpm-title" style={{ margin: 0, fontWeight: 900, fontSize: 19, color: 'var(--sv-text)' }}>
               {isExam ? '🎓 Create exam with AI' : '📄 Create paper with AI'}
             </h3>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--sv-muted)' }}>
@@ -833,10 +972,34 @@ export default function CreatePaperModal({
                   'and lands as editable blocks — review every question before saving.'}
             </p>
           </div>
-          <button type="button" onClick={onClose} disabled={status === 'generating'}
-            style={{ fontSize: 22, lineHeight: 1, border: 'none', background: 'none', cursor: 'pointer' }}
-            aria-label="Close">×</button>
+          <button type="button" onClick={requestClose} className="sv-cpm-close" aria-label="Close">×</button>
         </div>
+
+        {status !== 'done' && status !== 'generating' && kept.writing && (
+          <div className="sv-cpm-kept" role="status">
+            <span>Zed is still writing your paper. It will show here when it is ready.</span>
+          </div>
+        )}
+        {status !== 'done' && status !== 'generating' && kept.paper && (
+          <div className="sv-cpm-kept" role="status">
+            <span>
+              <strong>Your AI paper is ready.</strong>
+              {kept.paper.title ? ` ${kept.paper.title}` : ''}
+              {keptError && <span className="sv-cpm-kept-error">{keptError}</span>}
+            </span>
+            <button type="button" className="sv-btn sv-btn-primary" onClick={openKept} disabled={openingKept}>
+              {openingKept ? 'Opening…' : 'Open it'}
+            </button>
+            <button type="button" className="sv-btn" onClick={() => forgetAiPaper(uid)}
+              title="It stays in My Library">
+              Hide
+            </button>
+          </div>
+        )}
+
+        {!kept.paper && keptError && status === 'idle' && (
+          <div className="sv-cpm-kept" role="status"><span>{keptError}</span></div>
+        )}
 
         {(status === 'idle' || status === 'error' || status === 'planning') && (
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -921,7 +1084,7 @@ export default function CreatePaperModal({
               <div>
                 <label className="sv-cpm-label">Term</label>
                 <select className="sv-cpm-input" value={form.term}
-                  onChange={(e) => set('term', e.target.value)}>
+                  onChange={(e) => { set('term', e.target.value); setPlanTopics({ busy: false, note: '' }) }}>
                   {['1', '2', '3'].map((t) => <option key={t} value={t}>Term {t}</option>)}
                 </select>
               </div>
@@ -938,6 +1101,15 @@ export default function CreatePaperModal({
                 <p style={{ fontSize: 12, color: 'var(--sv-muted)', margin: '0 0 6px' }}>
                   This is a cumulative paper — add every topic the class has covered.
                 </p>
+              )}
+              {uid && topicOptions.length > 0 && (
+                <div className="sv-cpm-from-plans">
+                  <button type="button" className="sv-btn sv-btn-outline" onClick={addTopicsFromPlans}
+                    disabled={planTopics.busy}>
+                    {planTopics.busy ? 'Looking…' : 'Add topics from my scheme'}
+                  </button>
+                  {planTopics.note && <p className="sv-cpm-hint" role="status">{planTopics.note}</p>}
+                </div>
               )}
               {form.topics.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
@@ -1167,8 +1339,7 @@ export default function CreatePaperModal({
               {status === 'planning' ? 'Working out the plan…' : '✦ Plan the paper'}
             </button>
             <p className="sv-cpm-hint" style={{ textAlign: 'center', margin: 0 }}>
-              You’ll see what the paper will cover before it’s written — nothing is
-              generated yet.
+              You’ll see what the paper will cover before it’s written.
             </p>
           </div>
         )}
@@ -1179,6 +1350,15 @@ export default function CreatePaperModal({
               <div style={{ borderRadius: 10, border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', padding: '8px 12px', fontSize: 13 }}>
                 ⚠️ {error}
               </div>
+            )}
+            {status === 'generating' && (
+              <LiveGenerationCanvas
+                variant="embedded"
+                tool="assessment"
+                status="generating"
+                title={isExam ? 'Writing your exam…' : 'Writing your paper…'}
+                onStop={() => { runRef.current += 1; setStatus('plan'); }}
+              />
             )}
             <PaperPlanPanel
               blueprint={plan?.blueprint || null}
@@ -1192,96 +1372,30 @@ export default function CreatePaperModal({
               replanning={replanning}
               generating={status === 'generating'}
             />
-            {status === 'generating' && (
-              <LiveGenerationCanvas
-                variant="embedded"
-                tool="assessment"
-                status="generating"
-                title={isExam ? 'Writing your exam…' : 'Writing your paper…'}
-                onStop={() => { runRef.current += 1; setStatus('plan'); }}
-              />
-            )}
           </div>
         )}
 
         {status === 'done' && result && (
-          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <LiveGenerationCanvas
-              variant="embedded"
-              tool="assessment"
-              status="success"
-              result={result.assessment}
-              docTitle={result.assessment?.header?.title}
-              title={isExam ? 'Your exam' : 'Your paper'}
-            />
-            {result.preview && (
-              <FreePreviewUpsell
-                context="short-test"
-                title={`Your ${result.blocks.questionCount}-question short test is ready.`}
-                text="Upgrade to add more questions, sections, marking keys, diagrams and Word downloads — you can save this short test either way."
-              />
-            )}
-            <div style={{ borderRadius: 10, border: '1px solid var(--sv-border)', padding: 12, fontSize: 14, color: 'var(--sv-text)' }}>
-              <strong>{result.assessment?.header?.title || 'Paper ready'}</strong>
-              <div style={{ fontSize: 13, color: 'var(--sv-muted)', marginTop: 4 }}>
-                {result.blocks.questionCount} questions · {result.blocks.totalMarks} marks ·{' '}
-                {result.blocks.parts.length} section{result.blocks.parts.length === 1 ? '' : 's'} —
-                with answers and a marking guide on every question.
-              </div>
-              {result.sourcing?.fromBank > 0 && (
-                <div style={{ fontSize: 12, color: 'var(--success-fg)', marginTop: 6, fontWeight: 700 }}>
-                  ♻️ Reused {result.sourcing.fromBank} approved question{result.sourcing.fromBank === 1 ? '' : 's'} from the Master Bank
-                  {result.sourcing.generated > 0 ? ` · AI wrote the other ${result.sourcing.generated}` : ''}.
-                </div>
-              )}
-              {result.quality && (
-                <div style={{ marginTop: 6 }}>
-                  {result.quality.reordered && (
-                    <div style={{ fontSize: 12, color: 'var(--success-fg)', fontWeight: 700 }}>
-                      🔀 Mixed the topics through the paper so it reads like a real test, not a worksheet.
-                    </div>
-                  )}
-                  {result.quality.verdict === 'pass' ? (
-                    <div style={{ fontSize: 12, color: 'var(--success-fg)', fontWeight: 700 }}>
-                      ✓ Quality checks passed — topics mixed, thinking skills varied, coverage balanced.
-                    </div>
-                  ) : (
-                    Array.isArray(result.quality.warnings) && result.quality.warnings.length > 0 && (
-                      <ul style={{ margin: '2px 0 0', paddingLeft: 18, fontSize: 12, color: '#92400e' }}>
-                        {result.quality.warnings.slice(0, 4).map((w, i) => (
-                          <li key={i}>{w}</li>
-                        ))}
-                      </ul>
-                    )
-                  )}
-                </div>
-              )}
-              {result.warning && (
-                <div style={{ fontSize: 12, color: '#92400e', marginTop: 6 }}>⚠️ {result.warning}</div>
-              )}
-              {result.blocks.warnings.length > 0 && (
-                <div style={{ fontSize: 12, color: '#92400e', marginTop: 6 }}>
-                  {result.blocks.warnings.length} question(s) flagged for your review
-                  (diagrams to attach or answers to confirm) — they're marked in the builder.
-                </div>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="sv-btn sv-btn-primary" style={{ flex: 1 }}
-                onClick={() => apply('replace')}>
-                Use as the paper (replace)
-              </button>
-              <button type="button" className="sv-btn" style={{ flex: 1 }}
-                onClick={() => apply('append')}>
-                Add to existing questions
-              </button>
-            </div>
-            <button type="button" className="sv-btn" onClick={() => { setResult(null); setStatus('idle') }}>
-              ← Change settings and regenerate
-            </button>
-          </div>
+          <AiPaperResult
+            result={result}
+            onUse={apply}
+            onBack={() => { setResult(null); setStatus('idle') }}
+          />
         )}
       </div>
     </div>
+    <ConfirmDialog
+      open={askClose}
+      variant="primary"
+      title={status === 'generating' ? 'Close while Zed is writing?' : 'Close without using this paper?'}
+      message={status === 'generating'
+        ? 'Zed will finish the paper. Open “Create paper with AI” again in a minute or two to see it.'
+        : 'The paper is kept. Open “Create paper with AI” again to see it.'}
+      cancelLabel="Stay here"
+      confirmLabel="Close"
+      onCancel={() => setAskClose(false)}
+      onConfirm={() => { setAskClose(false); onClose() }}
+    />
+    </>
   )
 }

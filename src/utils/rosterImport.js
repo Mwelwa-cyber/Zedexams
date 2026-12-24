@@ -195,23 +195,41 @@ export function normalizePhone(raw) {
 const HEADER_PATTERNS = {
   admissionNumber: /^(adm(ission)?\s*(no\.?|number|#)?|admission|reg(istration)?\s*(no\.?|number)?|pupil\s*(no\.?|number)|student\s*(no\.?|id)|nrc)$/i,
   learnerNumber: /^(learner\s*(no\.?|number)?|no\.?|sn|s\/n|#|number|index|position)$/i,
-  fullName: /^(full\s*name|name|pupil(\s*name)?|learner\s*name|student(\s*name)?)$/i,
+  fullName: /^(full\s*names?|names?|pupil|student|(pupil|learner|student)s?'?s?\s*(full\s*)?names?|names?\s*of\s*(the\s*)?(pupil|learner|student)s?)$/i,
   gender: /^(gender|sex|m\/f)$/i,
   parentPhone: /^(parent\s*phone|phone|contact|mobile|guardian(\s*phone)?|parent(\s*contact)?|cell)$/i,
   admissionDate: /^(admission\s*date|date\s*(of\s*)?admi(tted|ssion)|date\s*joined|joined(\s*on)?|enrol(l)?ed(\s*on)?)$/i,
   status: /^(status|state|enrol(l)?ment)$/i,
 }
 
+// Many schools keep the name in two or three columns. These are joined, in the
+// order the sheet has them, so "Banda | Mary" comes in the way it is written.
+const NAME_PART = /^(sur\s*name|(last|family|first|other|given|middle|fore|christian)\s*names?|initials?)$/i
+const SURNAME = /^(sur\s*name|(last|family)\s*names?)$/i
+
+/** How far down a sheet the headings can be, under the school and class name. */
+const HEADER_SEARCH_ROWS = 8
+
+/** "Learner’s Name (surname first)" → "Learner's Name", "Sex:" → "Sex". */
+function headerToken(cell) {
+  return String(cell ?? '').replace(/\(.*?\)/g, ' ').replace(/[’`]/g, "'").replace(/[:*]+\s*$/, '')
+    .replace(/[_\s]+/g, ' ').trim()
+}
+
 /**
- * If the first row looks like a header, return a { field: colIndex } map.
- * Returns null when no recognised header token is present.
+ * If a row looks like the headings, return { map, matched }: a
+ * { field: colIndex } map and how many headings were known. A name kept in
+ * several columns comes back as `nameParts: [colIndex, …]`. Null when no
+ * heading was known.
  */
-function detectHeaderMap(firstRow) {
-  if (!Array.isArray(firstRow)) return null
+function detectHeaderMap(row) {
+  if (!Array.isArray(row)) return null
   const map = {}
   let matched = 0
-  firstRow.forEach((cell, i) => {
-    const token = String(cell ?? '').trim()
+  const tokens = row.map(headerToken)
+  const parts = tokens.flatMap((t, i) => (NAME_PART.test(t) ? [i] : []))
+  tokens.forEach((token, i) => {
+    if (parts.includes(i)) return
     for (const [field, re] of Object.entries(HEADER_PATTERNS)) {
       if (map[field] == null && re.test(token)) {
         map[field] = i
@@ -220,9 +238,50 @@ function detectHeaderMap(firstRow) {
       }
     }
   })
-  // Require a name column to trust the header — otherwise a data row whose
-  // first cell happens to be "1" or a name could be mis-read as a header.
-  return matched >= 1 && map.fullName != null ? map : null
+  // "Name | Surname": the plain Name column is the first name here.
+  const plainName = map.fullName != null && /^names?$/i.test(tokens[map.fullName])
+  if (parts.length && (map.fullName == null || (plainName && parts.every((i) => SURNAME.test(tokens[i]))))) {
+    map.nameParts = [...parts, ...(map.fullName != null ? [map.fullName] : [])].sort((a, b) => a - b)
+    delete map.fullName
+  }
+  matched += parts.length
+  // A column headed only "Learner" holds the names, unless another one does.
+  const learner = tokens.findIndex((t) => /^learners?$/i.test(t))
+  if (learner >= 0 && map.fullName == null && !map.nameParts) {
+    if (map.learnerNumber === learner) delete map.learnerNumber
+    else matched += 1
+    map.fullName = learner
+  }
+  return matched ? { map, matched } : null
+}
+
+const hasName = (map) => map.fullName != null || map.nameParts != null
+
+/**
+ * Find the headings. Returns { map, dataFrom } or null.
+ *
+ * The first row counts as headings as soon as one of them is known, so a row
+ * reading "Surname, Sex, No." is never read as a learner. Lower down, under a
+ * school name and a class name, it takes a name column and one more heading.
+ * When no heading names the learners' column, it is the one that reads like
+ * people's names.
+ */
+function findHeader(rows) {
+  const first = detectHeaderMap(rows[0])
+  if (first && hasName(first.map)) return { map: first.map, dataFrom: 1 }
+  for (let i = 1; i < Math.min(rows.length, HEADER_SEARCH_ROWS); i += 1) {
+    const found = detectHeaderMap(rows[i])
+    if (found && found.matched >= 2 && hasName(found.map)) return { map: found.map, dataFrom: i + 1 }
+  }
+  if (!first || rows.length < 2) return null
+  const taken = new Set(Object.values(first.map))
+  const nameLike = (col) => rows.slice(1).filter((r) => /\p{L}{2,}/u.test(r[col] ?? '') && !/\d/.test(r[col])).length
+  let best = null
+  for (let col = 0; col < rows.reduce((m, r) => Math.max(m, r.length), 0); col += 1) {
+    const score = taken.has(col) ? 0 : nameLike(col)
+    if (score > (best?.score ?? 0)) best = { col, score }
+  }
+  return best ? { map: { ...first.map, fullName: best.col }, dataFrom: 1 } : null
 }
 
 /** Heuristic mapping when there is no header row. */
@@ -257,7 +316,10 @@ export function rowToRosterEntry(cells, mapping, { bareName = false, date1904 = 
   const warnings = []
 
   let learnerNumber = cellAt(cells, mapping.learnerNumber)
-  let fullName = cellAt(cells, mapping.fullName)
+  // One name of the two is still a learner; the review is where it is completed.
+  let fullName = mapping.nameParts
+    ? mapping.nameParts.map((i) => cellAt(cells, i)).filter(Boolean).join(' ')
+    : cellAt(cells, mapping.fullName)
 
   if (bareName && !learnerNumber) {
     const m = LEADING_NUMBER_RE.exec(fullName)
@@ -316,13 +378,13 @@ export function rowsToRoster(grid, { date1904 = false } = {}) {
     return { headerDetected: false, rows: [], summary: { total: 0, ok: 0, warning: 0, error: 0 } }
   }
 
-  const headerMap = detectHeaderMap(cleaned[0])
+  const header = findHeader(cleaned)
   let mapping
   let dataRows
   let bareName = false
-  if (headerMap) {
-    mapping = headerMap
-    dataRows = cleaned.slice(1)
+  if (header) {
+    mapping = header.map
+    dataRows = cleaned.slice(header.dataFrom)
   } else {
     mapping = inferPositionalMap(cleaned)
     dataRows = cleaned
@@ -339,7 +401,7 @@ export function rowsToRoster(grid, { date1904 = false } = {}) {
   const summary = { total: rows.length, ok: 0, warning: 0, error: 0 }
   rows.forEach((r) => { summary[r.status] += 1 })
 
-  return { headerDetected: Boolean(headerMap), rows, summary }
+  return { headerDetected: Boolean(header), rows, summary }
 }
 
 /**

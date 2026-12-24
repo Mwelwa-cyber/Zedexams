@@ -181,6 +181,42 @@ test('the downloadable template round-trips through the parser', () => {
   assert(parsed.rows.length >= 3, 'template should include example rows')
 })
 
+test('a name kept in separate columns is joined in the order of the sheet', () => {
+  const parsed = parseRosterText('No,Surname,First name,Sex,Date of birth,Guardian phone\n1,BANDA,Mary,F,2014-03-02,0977 123 456\n2,PHIRI,,M,,\n3,,Grace,F,,')
+  eq(parsed.headerDetected, true)
+  eq(parsed.rows.map((r) => r.entry.fullName).join('|'), 'BANDA Mary|PHIRI|Grace')
+  eq(parsed.rows.map((r) => r.entry.gender).join(''), 'FMF')
+  eq(parsed.rows[0].entry.parentPhone, '0977123456')
+  eq(parsed.summary.error, 0)
+  const other = parseRosterText('First Name\tOther names\tLast name\nMary\tChola\tBanda')
+  eq(other.rows[0].entry.fullName, 'Mary Chola Banda')
+  const plain = parseRosterText('Name,Surname\nMary,Banda')
+  eq(plain.rows[0].entry.fullName, 'Mary Banda')
+})
+
+test('a full name column wins over the separate ones', () => {
+  const parsed = parseRosterText('Full name,Surname,Sex\nMary Banda,Banda,F')
+  eq(parsed.rows[0].entry.fullName, 'Mary Banda')
+})
+
+test('headings under a school and class name are found', () => {
+  const parsed = parseRosterText('CHILENJE PRIMARY SCHOOL,,\nGrade 5A class list 2027,,\nS/N,Learner’s Name (surname first),Sex\n1,Banda Mary,F\n2,Phiri John,M')
+  eq(parsed.rows.length, 2)
+  eq(parsed.rows[0].entry.fullName, 'Banda Mary')
+  eq(parsed.rows[1].entry.gender, 'M')
+})
+
+test('headings are never a learner, even when none names the learners', () => {
+  const parsed = parseRosterText('No.,Class members,Sex\n1,Mary Banda,F\n2,John Phiri,M')
+  eq(parsed.rows.map((r) => r.entry.fullName).join('|'), 'Mary Banda|John Phiri')
+})
+
+test('a plain list of names still has every name in it', () => {
+  eq(parseRosterText('Mary Banda\nJohn Phiri').rows.length, 2)
+  eq(parseRosterText('Surname Banda,F\nJohn Phiri,M').rows.length, 2)
+  eq(parseRosterText('Names\nMary Banda').rows.length, 1)
+})
+
 // ── positional (no header) ───────────────────────────────────────
 
 console.log('\npositional mode')
@@ -314,6 +350,13 @@ test('a real Excel date arrives as a day number and is read as a date', () => {
   eq(parsed.rows[0].status, 'ok')
   // A workbook made on an old Mac counts from 1904.
   eq(rowsToRoster([grid[0], ['Alex Lobela', '44572']], { date1904: true }).rows[0].entry.admissionDate, '2026-01-12')
+})
+
+test('a column headed only "Learner" is the names, unless another one is', () => {
+  const names = (grid) => rowsToRoster(grid).rows.map((r) => `${r.entry.learnerNumber || ''}/${r.entry.fullName}`).join()
+  eq(names([['Learner', 'Sex', 'Village'], ['Mary Banda', 'F', 'Chawama'], ['John Phiri', 'M', 'Kanyama']]), '/Mary Banda,/John Phiri')
+  eq(names([['No.', 'Learner', 'Village'], ['1', 'Mary Banda', 'Chawama'], ['2', 'John Phiri', 'Kanyama']]), '1/Mary Banda,2/John Phiri')
+  eq(names([['Learner', 'Name'], ['1', 'Mary Banda'], ['2', 'John Phiri']]), '1/Mary Banda,2/John Phiri')
 })
 
 // ── summary ──────────────────────────────────────────────────────

@@ -38,7 +38,7 @@ import {
   timetableLevelLabel,
   MINISTRY_HEADER_TEXT,
 } from '../../shared/utils/timetablePrintTemplates.js'
-import { buildAbbreviationLegend, legendLine } from '../../utils/subjectAbbreviations.js'
+import { timetableLegend, legendLine } from '../../utils/subjectAbbreviations.js'
 
 const ATTRIBUTION_TEXT =
   'Made with ZedExams — free CBC teacher tools at zedexams.com/teachers'
@@ -198,13 +198,7 @@ function daysAsRowsTable(model, tints, settings) {
 
 /** The abbreviation key printed under an abbreviated grid. */
 function legendHtml(model) {
-  const used = new Set(model.subjects)
-  const entries = buildAbbreviationLegend(
-    model.subjectAllocations?.length
-      ? model.subjectAllocations
-      : model.subjects.map((label) => ({ label })),
-    used,
-  )
+  const entries = timetableLegend(model)
   if (!entries.length) return ''
   return `<div class="legend"><b>KEY:</b> ${escapeHtml(legendLine(entries))}</div>`
 }

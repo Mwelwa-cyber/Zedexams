@@ -382,4 +382,16 @@ test("bank questions take slots, so plan + bank is still the planned paper", () 
   assert.equal(insertPlacedQuestions([written[0]], placed, plan), null);
 });
 
+test("a ticked kind of question the plan does not use is named, with why", () => {
+  const plan = blueprint({activityTypes: ["multiple_choice", "short_answer", "matching"]});
+  assert.deepEqual(plan.unusedActivities, [{id: "matching", label: "Matching", reason: "format"}]);
+  const used = blueprint({activityTypes: ["multiple_choice", "short_answer"]});
+  assert.deepEqual(used.unusedActivities, []);
+  // Kinds the level adds by itself were never ticked, so they are not named.
+  const widened = blueprint({
+    activityTypes: ["multiple_choice", "short_answer", "matching"], askedActivities: ["multiple_choice"],
+  });
+  assert.deepEqual(widened.unusedActivities, []);
+});
+
 console.log(`\n✓ paper blueprint — ${passed} tests passed`);

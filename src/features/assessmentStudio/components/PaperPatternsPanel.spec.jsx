@@ -60,6 +60,32 @@ describe('PaperPatternsPanel', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  it('offers to mix a question whose answers are printed in order', () => {
+    const onMixOrder = vi.fn()
+    const { rerender } = render(
+      <PaperPatternsPanel answerKey={null} topics={null} order={[{ number: 4, type: 'matching' }]} onMixOrder={onMixOrder} />,
+    )
+    expect(screen.getByText('Question 4 gives its answer away.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Mix the order' }))
+    expect(onMixOrder).toHaveBeenCalledTimes(1)
+    rerender(
+      <PaperPatternsPanel answerKey={null} topics={null}
+        order={[{ number: 4, type: 'matching' }, { number: 7, type: 'sequence' }]} onMixOrder={onMixOrder} />,
+    )
+    expect(screen.getByText('Questions 4, 7 give their answers away.')).toBeTruthy()
+  })
+
+  it('offers to put short choices on one line, and says how many there are', () => {
+    const onChoicesOnOneLine = vi.fn()
+    render(
+      <PaperPatternsPanel answerKey={null} topics={null} order={[]}
+        shortChoices={{ short: 8, total: 10 }} onChoicesOnOneLine={onChoicesOnOneLine} />,
+    )
+    expect(screen.getByText('8 of 10 questions have short choices. This saves paper.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Put short choices on one line' }))
+    expect(onChoicesOnOneLine).toHaveBeenCalledTimes(1)
+  })
+
   it('Spread the answers clears the pattern in the real studio state', () => {
     render(<Harness initial={[mcq(2), mcq(2), mcq(2), mcq(2), mcq(2), mcq(2)]} />)
     fireEvent.click(screen.getByRole('button', { name: /Spread the answers/ }))

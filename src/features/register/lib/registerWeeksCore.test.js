@@ -86,7 +86,9 @@ console.log('one learner, one week')
   const w1 = learnerWeekTally({ learner, week: weeks[0], term: TERM })
   assert(w1.text === '4/5' && w1.state === 'counted' && !w1.low, 'late counts as came: 4/5')
   const w2 = learnerWeekTally({ learner, week: weeks[1], term: TERM })
-  assert(w2.text === '1/3' && w2.unmarked === 1 && w2.low, 'the week in progress counts only the days so far, and flags a low week')
+  assert(w2.text === '1/2' && w2.unmarked === 1 && w2.low, 'the week in progress counts only the days marked so far, and flags a low week')
+  const old = learnerWeekTally({ learner, week: weeks[1], term: TERM, policy: { unmarkedCountsInDenominator: true } })
+  assert(old.text === '1/3', 'a term locked under the old rule still counts the unmarked day')
   const w3 = learnerWeekTally({ learner, week: weeks[2], term: TERM })
   assert(w3.state === 'upcoming' && w3.text === '–', 'a week that has not begun shows a dash')
 
@@ -95,7 +97,7 @@ console.log('one learner, one week')
   mark('2027-01-18', 'b', 'not_applicable')
   mark('2027-01-19', 'b', 'present')
   const j2 = learnerWeekTally({ learner: joiner, week: weeks[1], term: TERM })
-  assert(j2.text === '1/2', 'a not-applicable day leaves the week’s total')
+  assert(j2.text === '1/1' && j2.unmarked === 1, 'a not-applicable day leaves the week’s total')
 }
 
 console.log('the term summary table')
@@ -138,6 +140,7 @@ console.log('the term summary table')
   // A day with one learner still unmarked is not a marked day.
   delete days.find((d) => d.date === '2027-01-22').records.b
   const partial = buildTermWeekSummary({ learners, weeks: buildTermWeeks(days, termInfo.startDate), days, term: TERM })
+  assert(partial.marking.part === 1 && partial.marking.none === 0 && partial.marking.soFar === 10, 'and is told apart from a day with no marks at all')
   assert(partial.daysMarked.marked === 9, 'a day with a learner still unmarked is not counted as marked')
 
   // Nothing marked at all: no rates, nobody "below 80%", no lowest week.
@@ -145,7 +148,7 @@ console.log('the term summary table')
   const blank = buildTermWeekSummary({ learners, weeks: buildTermWeeks(blankDays, termInfo.startDate), days: blankDays, term: TERM })
   assert(blank.classRow.percentage === null && blank.lowestWeek === null && blank.belowThreshold.length === 0, 'an unmarked register has no rates and accuses nobody')
   assert(blank.rows[0].weeks[0].state === 'unmarked' && blank.rows[0].weeks[0].text === '·' && !blank.rows[0].weeks[0].low, 'a week nobody marked shows a dot, never 0/5')
-  assert(blank.rows[0].weeks[0].eligible === 5 && blank.rows[0].hasMarks === false, 'but its days still count toward the term total')
+  assert(blank.rows[0].weeks[0].eligible === 0 && blank.rows[0].weeks[0].unmarked === 5 && blank.rows[0].hasMarks === false, 'its days are reported as not marked, never as days away')
   assert(blank.daysMarked.marked === 0 && blank.daysMarked.soFar === 10, 'and none of the ten days so far is marked')
 
   const empty = buildTermWeekSummary({ learners: [], weeks, days, term: TERM })

@@ -1,11 +1,11 @@
 /**
- * PaperPatternsPanel — the answer key and the topic order, read at a glance,
- * each with the one-tap fix beside it.
+ * PaperPatternsPanel — the answer key, the topic order, answers printed already
+ * in order and choices that could share a line, each with its one-tap fix.
  *
  * Lives inside the Paper health panel because that is where a teacher goes to
  * ask "is this paper ready?", and a key that runs B, B, B, B is part of the
- * answer. The decisions are the pure modules' (answerKeyBalance, topicSpread);
- * this renders them and hands the two buttons back to the studio.
+ * answer. The decisions are the pure modules' (answerKeyBalance, topicSpread,
+ * orderGiveaway, shortChoices); this renders them and hands the buttons back to the studio.
  */
 
 import Icon from './studioIcons'
@@ -28,14 +28,25 @@ function KeyStrip({ analysis }) {
   )
 }
 
-export default function PaperPatternsPanel({ answerKey, topics, onSpreadAnswers, onMixTopics }) {
+function inOrderDetail(order) {
+  const numbers = order.map((item) => item.number).join(', ')
+  return order.length === 1
+    ? `Question ${numbers} gives its answer away.`
+    : `Questions ${numbers} give their answers away.`
+}
+
+export default function PaperPatternsPanel({
+  answerKey, topics, onSpreadAnswers, onMixTopics,
+  order = [], onMixOrder, shortChoices = null, onChoicesOnOneLine,
+}) {
   const showKey = answerKey && answerKey.total > 0
   const showTopics = topics && topics.checkable
-  if (!showKey && !showTopics) return null
+  const showOrder = order?.length > 0
+  if (!showKey && !showTopics && !showOrder && !shortChoices) return null
 
   return (
-    <section className="sv-health-group sv-patterns" aria-label="Answer key and topic order">
-      <h4><Icon name="key" size={14} /> Answer key and topic order</h4>
+    <section className="sv-health-group sv-patterns" aria-label={showKey || showTopics ? 'Answer key and topic order' : 'Order and choices'}>
+      <h4><Icon name="key" size={14} /> {showKey || showTopics ? 'Answer key and topic order' : 'Order and choices'}</h4>
 
       {showKey && (
         <div className="sv-pattern-row">
@@ -95,6 +106,34 @@ export default function PaperPatternsPanel({ answerKey, topics, onSpreadAnswers,
               </small>
             </div>
           )}
+        </div>
+      )}
+
+      {showOrder && (
+        <div className="sv-pattern-row">
+          <div className="sv-pattern-text">
+            <strong>Answers are already in order</strong>
+            <small>{inOrderDetail(order)}</small>
+          </div>
+          <div className="sv-pattern-action">
+            <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={onMixOrder} disabled={!onMixOrder}>
+              Mix the order
+            </button>
+          </div>
+        </div>
+      )}
+
+      {shortChoices && (
+        <div className="sv-pattern-row">
+          <div className="sv-pattern-text">
+            <strong>Short choices can share a line</strong>
+            <small>{shortChoices.short} of {shortChoices.total} questions have short choices. This saves paper.</small>
+          </div>
+          <div className="sv-pattern-action">
+            <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={onChoicesOnOneLine} disabled={!onChoicesOnOneLine}>
+              Put short choices on one line
+            </button>
+          </div>
         </div>
       )}
     </section>

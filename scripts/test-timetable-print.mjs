@@ -14,9 +14,14 @@ import {
   deriveAbbreviation,
   resolveSubjectAbbreviation,
   buildAbbreviationLegend,
+  timetableLegend,
   legendLine,
 } from '../src/utils/subjectAbbreviations.js'
-import { curriculumSubjectsForGrade } from '../src/shared/utils/classTimetable.js'
+import { Packer } from 'docx'
+import JSZip from 'jszip'
+import { buildPeriods, buildTimetableArtifact, curriculumSubjectsForGrade, DEFAULT_TIMING } from '../src/shared/utils/classTimetable.js'
+import { buildTimetableGridModel } from '../src/shared/utils/timetableGridModel.js'
+import { buildClassTimetableDocument } from '../src/engines/export-engine/classTimetableToDocx.js'
 import {
   PRINT_TEMPLATES,
   DEFAULT_PRINT_TEMPLATE,
@@ -65,6 +70,13 @@ test('the more specific pattern wins — the Lower Primary English area is ENG, 
     'it is the English area, whatever the framework calls it')
   eq(deriveAbbreviation('Literacy and Language — Zambian Language'), 'ZIL',
     'and its Zambian counterpart')
+})
+
+test('the usual school activities have codes a reader knows', () => {
+  eq(deriveAbbreviation('Library'), 'LIB', 'not LIBRA')
+  eq(deriveAbbreviation('Assembly'), 'ASSY', 'not ASSEM')
+  eq(deriveAbbreviation('Remedial work'), 'REM', 'not RW')
+  eq(deriveAbbreviation('Guided reading'), 'READ', 'not GR')
 })
 
 test('a subject the school invented falls back to its initials', () => {
@@ -265,6 +277,45 @@ test('a timetable saved before this pass resolves to the modern template', () =>
   const settings = resolvePrintSettings({ days: ['Monday'], rows: [], displayPreferences: {} })
   eq(settings.template.id, DEFAULT_PRINT_TEMPLATE, 'nothing declared means the modern template')
   eq(settings.layout, DEFAULT_PRINT_LAYOUT, 'printed days-left, as the brief asks')
+})
+
+/* A nine-lesson week, days down the left: the widest grid teachers print. */
+const wideTiming = { ...DEFAULT_TIMING, lessonPeriods: 9, breaks: DEFAULT_TIMING.breaks.map((b) => ({ ...b, enabled: true })) }
+const wide = buildTimetableArtifact({
+  header: { school: 'Matero', grade: 'G5', className: '5 Blue', term: 1, year: '2027' },
+  days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+  periods: buildPeriods(wideTiming),
+  blocks: [
+    { blockId: 'a', day: 'Monday', startSlot: 1, length: 1, label: 'Mathematics', type: 'curriculum' },
+    { blockId: 'b', day: 'Monday', startSlot: 2, length: 1, label: 'Library', type: 'school-activity' },
+    { blockId: 'c', day: 'Tuesday', startSlot: 1, length: 2, label: 'Clubs', type: 'school-activity' },
+  ],
+  subjectAllocations: curriculumSubjectsForGrade('G5'),
+  timing: wideTiming,
+  displayPreferences: { layout: 'days-as-rows' },
+})
+
+test('the key explains the activities whose code is not their name', () => {
+  eq(legendLine(timetableLegend(buildTimetableGridModel(wide))), 'MATHS = Mathematics · LIB = Library', 'Clubs prints as CLUBS')
+})
+
+const wideXml = await (await JSZip.loadAsync(await Packer.toBuffer(buildClassTimetableDocument(wide))))
+  .file('word/document.xml').async('string')
+
+test('Word keeps every break name on one line of its column', () => {
+  const column = Number([...wideXml.matchAll(/<w:gridCol w:w="(\d+)"/g)][1][1])
+  assert(wideXml.includes('<w:tblLayout w:type="fixed"/>'), 'fixed columns')
+  const sizes = [...wideXml.matchAll(/<w:sz w:val="(\d+)"\/>(?:(?!<\/w:r>).)*<w:t[^>]*>ASSEMBLY</g)].map((m) => Number(m[1]))
+  eq(sizes.length, 6, 'the heading and one for each day')
+  // Capitals in a bold sans run to about two thirds of the letter size.
+  for (const size of sizes) assert(8 * (size / 2) * 20 * 0.66 <= column - 120, `ASSEMBLY at ${size / 2}pt fits ${column}`)
+})
+
+test('Word shares the page height between the day rows', () => {
+  const heights = [...wideXml.matchAll(/<w:trHeight w:val="(\d+)"/g)].map((m) => Number(m[1]))
+  eq(heights.length, 5, 'one for each day')
+  assert(heights.every((h) => h >= 1000), `tall enough to read on a wall (${heights})`)
+  assert(heights.reduce((a, b) => a + b, 0) < 11906 - 1440, 'and all on one page')
 })
 
 console.log('')

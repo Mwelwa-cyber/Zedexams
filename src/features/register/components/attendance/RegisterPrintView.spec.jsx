@@ -66,8 +66,8 @@ const TODAY = '2026-06-15'
 const termInfo = resolveTermInfo({ term: 'Term 2', year: 2026 })
 const days = buildTermDays({ termInfo, todayIso: TODAY })
 const roster = [
-  { id: 'b', fullName: 'Bwalya Mwansa', learnerNumber: 'ADM-2', order: 2, status: 'active' },
-  { id: 'a', fullName: 'Amos Banda', learnerNumber: 'ADM-1', order: 1, status: 'active' },
+  { id: 'b', fullName: 'Bwalya Mwansa', admissionNumber: 'ADM-2', learnerNumber: '2', order: 2, status: 'active' },
+  { id: 'a', fullName: 'Amos Banda', admissionNumber: 'ADM-1', learnerNumber: '1', order: 1, status: 'active' },
 ]
 const register = { id: 'c1', className: 'Grade 4 Blue', grade: '4', school: 'Jemareen Academy' }
 const hook = {
@@ -102,7 +102,7 @@ describe('RegisterPrintView', () => {
     await renderView()
     const docs = screen.getByRole('radiogroup', { name: 'Document' })
     expect(within(docs).getAllByRole('radio').map((r) => r.textContent)).toEqual([
-      'Monthly registerThe official sheet, one month per page',
+      'Monthly registerThe official sheet, month by month',
       'Term summaryTotals and rates for every learner',
       'One learnerA report to send home to a parent',
     ])

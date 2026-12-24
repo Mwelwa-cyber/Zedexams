@@ -8,18 +8,18 @@
  * opens the learner to edit; everything else is behind a full-width action
  * sheet with 48px targets.
  *
- * The same windowing as the table, for the same reason — these are the
- * cheapest phones the product supports and 120 cards is a lot of DOM.
+ * Every learner is on the page, with no box to scroll inside and no pages to
+ * turn. `content-visibility` lets a cheap phone skip drawing the cards that
+ * are off the screen.
  */
 
-import { memo, useCallback, useRef, useState } from 'react'
-import { learnerInitials, learnerMissingFields, windowRange } from '../../../utils/classListCore'
+import { memo } from 'react'
+import { learnerInitials, learnerMissingFields } from '../../../utils/classListCore'
 import { isActiveLearner } from '../../../utils/learnerStatus'
 import { GENDER_LABEL, StatusBadge } from './ClassListTable'
 import { Check, MoreVertical } from '../../../shared/icons/classListIcons'
 
 const CARD_HEIGHT = 72
-const VIEWPORT = 560
 
 /**
  * The line under the name. Says what is MISSING when something is, because on
@@ -42,9 +42,8 @@ function factsLine(learner) {
 }
 
 const LearnerCard = memo(function LearnerCard({
-  learner, position, selecting, selected, onToggleSelect, onEdit, onOpenMenu,
+  learner, number, selecting, selected, onToggleSelect, onEdit, onOpenMenu,
 }) {
-  const number = learner.learnerNumber || position
   const facts = factsLine(learner)
   // "Active" is the ordinary case and says nothing; the badge is kept for the
   // learners a teacher has to treat differently.
@@ -52,7 +51,7 @@ const LearnerCard = memo(function LearnerCard({
 
   return (
     <li
-      style={{ height: CARD_HEIGHT }}
+      style={{ height: CARD_HEIGHT, contentVisibility: 'auto', containIntrinsicSize: `auto ${CARD_HEIGHT}px` }}
       className={`flex items-center gap-2 pl-3 pr-1 border-b theme-border ${selected ? 'theme-bg-subtle' : ''} ${learner.needsReview ? 'bg-amber-50/50' : ''}`}
     >
       {selecting && (
@@ -107,43 +106,22 @@ const LearnerCard = memo(function LearnerCard({
 })
 
 export default function ClassListMobileList({
-  rows, rangeStart, selecting, selectedIds, onToggleSelect, onEdit, onOpenMenu,
+  rows, numberOf, selecting, selectedIds, onToggleSelect, onEdit, onOpenMenu,
 }) {
-  const scrollRef = useRef(null)
-  const [scrollTop, setScrollTop] = useState(0)
-  const onScroll = useCallback((e) => setScrollTop(e.currentTarget.scrollTop), [])
-
-  const win = windowRange({
-    total: rows.length,
-    rowHeight: CARD_HEIGHT,
-    viewportHeight: VIEWPORT,
-    scrollTop,
-  })
-  const mounted = rows.slice(win.startIndex, win.endIndex)
-
   return (
-    <div
-      ref={scrollRef}
-      onScroll={onScroll}
-      className="theme-card border theme-border rounded-radius-lg overflow-y-auto"
-      style={{ maxHeight: VIEWPORT }}
-    >
-      <ul aria-label="Learners">
-        {win.paddingTop > 0 && <li aria-hidden="true" style={{ height: win.paddingTop }} />}
-        {mounted.map((learner, i) => (
-          <LearnerCard
-            key={learner.id}
-            learner={learner}
-            position={rangeStart + win.startIndex + i}
-            selecting={selecting}
-            selected={selectedIds.has(learner.id)}
-            onToggleSelect={onToggleSelect}
-            onEdit={onEdit}
-            onOpenMenu={onOpenMenu}
-          />
-        ))}
-        {win.paddingBottom > 0 && <li aria-hidden="true" style={{ height: win.paddingBottom }} />}
-      </ul>
-    </div>
+    <ul aria-label="Learners" className="theme-card border theme-border rounded-radius-lg overflow-hidden">
+      {rows.map((learner) => (
+        <LearnerCard
+          key={learner.id}
+          learner={learner}
+          number={numberOf.get(learner.id)}
+          selecting={selecting}
+          selected={selectedIds.has(learner.id)}
+          onToggleSelect={onToggleSelect}
+          onEdit={onEdit}
+          onOpenMenu={onOpenMenu}
+        />
+      ))}
+    </ul>
   )
 }

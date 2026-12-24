@@ -14,15 +14,19 @@ const sameStream = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?
 
 /**
  * @returns {Promise<{ id: string, fields: object, added: number, skipped: number, leftBehind: number }>}
+ * `className` is the new class's name when the teacher changed the suggestion.
  * Throws an Error with a teacher-readable message when the class cannot move up
  * or its next-grade class already exists. If the class is created but copying
  * learners fails part-way, the thrown error carries `newClassId` so the caller
  * can still open the new class.
  */
-export async function promoteClass(register, teacherUid) {
+export async function promoteClass(register, teacherUid, { className } = {}) {
   const roster = await listRoster(register.id)
   const plan = planClassPromotion(register, roster)
   if (!plan) throw new Error('This is the last grade on the register, so there is no next class to move to.')
+  // The name the teacher settled on, checked for a clash and saved as typed.
+  const chosen = String(className ?? '').trim()
+  if (chosen) plan.fields.className = chosen
 
   // Only a live class of the same name counts as "already moved up": an
   // archived one, or a parallel class (Grade 5 Red beside Grade 5 Blue), is not.

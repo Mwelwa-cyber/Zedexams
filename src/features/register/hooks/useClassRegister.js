@@ -42,6 +42,8 @@ import {
   resolveTermInfo,
   termNumberFromLabel,
 } from '../../../utils/attendanceCalendarResolver'
+import { policyForTerm } from '../../../utils/attendanceConstants'
+import { withAssumedLastDays } from '../../../utils/attendanceCalculator'
 import { isEceClassGrade } from '../../../shared/schemas/classRegister'
 
 const AUTOSAVE_DELAY_MS = 900
@@ -124,7 +126,7 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     : null
 
   // ── realtime data ──────────────────────────────────────────────
-  const [roster, setRoster] = useState(null) // null until first snapshot
+  const [storedRoster, setRoster] = useState(null) // null until first snapshot
   const [termDoc, setTermDoc] = useState(undefined) // undefined = loading, null = none yet
   const [termDayDocs, setTermDayDocs] = useState(null)
   const [selectedDate, setSelectedDate] = useState(null)
@@ -471,7 +473,7 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   // skeleton forever; with nothing to select there is nothing to wait for.
   const hasMarkableDay = useMemo(() => markableDays(days).length > 0, [days])
   const dayReady = selectedDayDoc !== undefined || (termInfo !== null && !hasMarkableDay)
-  const hydrated = roster !== null && dayReady && termDoc !== undefined
+  const hydrated = storedRoster !== null && dayReady && termDoc !== undefined
 
   // Work restored from this device is sent as soon as the register has loaded,
   // not left waiting for the teacher's next tap.
@@ -485,7 +487,22 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   // kept in a ref so mutation callbacks read fresh state without re-creating.
   const displayedRecordsRef = useRef({})
 
-  const mutate = useCallback((date, learnerId, record, { correctionReason = '' } = {}) => {
+  /**
+   * One undo step: everything one action changed, so Undo takes back the
+   * action and not one learner of it. `noteKey` joins the letters typed into
+   * one note into a single step.
+   */
+  const startUndoStep = useCallback((date, noteKey = null) => {
+    const steps = undoRef.current
+    const last = steps[steps.length - 1]
+    if (noteKey && last?.noteKey === noteKey) return null // still typing it
+    const step = { date, noteKey, items: [] }
+    steps.push(step)
+    if (steps.length > 100) steps.shift()
+    return step
+  }, [])
+
+  const mutate = useCallback((date, learnerId, record, { correctionReason = '' } = {}, undoStep = undefined) => {
     if (!hydrated) return // never mutate before stored data has loaded
     const queue = outboxRef.current
     if (!queue.has(date)) {
@@ -501,8 +518,8 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     }
     const entry = queue.get(date)
     const prev = entry.changes[learnerId] || entry.base[learnerId] || null
-    undoRef.current.push({ date, learnerId, prev })
-    if (undoRef.current.length > 100) undoRef.current.shift()
+    const step = undoStep === undefined ? startUndoStep(date) : undoStep
+    step?.items.push({ learnerId, prev })
     putChange(entry, learnerId, { status: record.status, note: record.note ?? prev?.note ?? '' })
     if (correctionReason) entry.reason = sanitizeNote(correctionReason)
     // A fresh edit un-rejects the entry — it re-validates on next submit.
@@ -511,7 +528,7 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     persist()
     setMutation((m) => m + 1)
     scheduleSave()
-  }, [hydrated, serverRecordsFor, serverVersionFor, scheduleSave, persist])
+  }, [hydrated, serverRecordsFor, serverVersionFor, scheduleSave, persist, startUndoStep])
 
   const setStatus = useCallback((learnerId, status, opts = {}) => {
     if (!selectedDate) return
@@ -523,8 +540,10 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     if (!selectedDate) return
     const current = displayedRecordsRef.current[learnerId]
     if (!current?.status) return // a note needs a mark to attach to
-    mutate(selectedDate, learnerId, { status: current.status, note }, opts)
-  }, [selectedDate, mutate])
+    if (!hydrated) return
+    const step = startUndoStep(selectedDate, `${selectedDate}:${learnerId}`)
+    mutate(selectedDate, learnerId, { status: current.status, note }, opts, step)
+  }, [selectedDate, hydrated, mutate, startUndoStep])
 
   /** Mark a cell on ANY date (term grid view). */
   const setStatusOn = useCallback((date, learnerId, status, opts = {}) => {
@@ -536,15 +555,17 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   const markAllPresent = useCallback((opts = {}) => {
     if (!selectedDate || !hydrated) return 0
     const changes = buildMarkAllPresent({
-      roster: roster || [],
+      roster: storedRoster || [],
       records: displayedRecordsRef.current,
       date: selectedDate,
       termInfo,
     })
     const ids = Object.keys(changes)
-    for (const learnerId of ids) mutate(selectedDate, learnerId, changes[learnerId], opts)
+    if (!ids.length) return 0
+    const step = startUndoStep(selectedDate)
+    for (const learnerId of ids) mutate(selectedDate, learnerId, changes[learnerId], opts, step)
     return ids.length
-  }, [selectedDate, hydrated, roster, termInfo, mutate])
+  }, [selectedDate, hydrated, storedRoster, termInfo, mutate, startUndoStep])
 
   const undoLast = useCallback(() => {
     const last = undoRef.current.pop()
@@ -564,7 +585,7 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     const entry = queue.get(last.date)
     // A row that was unmarked before goes back to unmarked: the pending change
     // is dropped, or, if it already saved, the saved mark is cleared.
-    putChange(entry, last.learnerId, last.prev)
+    for (const item of last.items) putChange(entry, item.learnerId, item.prev)
     if (entry.state === 'rejected') { entry.state = 'queued'; entry.code = null }
     if (!Object.keys(entry.changes).length) queue.delete(last.date)
     persist()
@@ -576,17 +597,26 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   // ── conflict / rejection handling ──────────────────────────────
   /**
    * Resolve a conflicted date: 'mine' resubmits the teacher's rows over the
-   * rebased server copy; 'theirs' keeps the other editor's rows (drops only
-   * the conflicting local changes, keeps the rest queued).
+   * rebased server copy; 'theirs' keeps the other device's rows (drops only
+   * the conflicting local changes, keeps the rest queued). With a learnerId
+   * the choice is for that learner alone, and nothing is sent until every
+   * learner of the day has one.
    */
-  const resolveConflict = useCallback((date, choice) => {
+  const resolveConflict = useCallback((date, choice, learnerId = null) => {
     const entry = outboxRef.current.get(date)
     if (!entry || entry.state !== 'conflict') return
+    const chosen = entry.conflictLearnerIds.filter((id) => learnerId === null || id === learnerId)
     if (choice === 'theirs') {
-      for (const learnerId of entry.conflictLearnerIds) delete entry.changes[learnerId]
+      for (const id of chosen) delete entry.changes[id]
       if (!Object.keys(entry.changes).length) outboxRef.current.delete(date)
     }
+    entry.conflictLearnerIds = entry.conflictLearnerIds.filter((id) => !chosen.includes(id))
     if (outboxRef.current.has(date)) {
+      if (entry.conflictLearnerIds.length) {
+        persist()
+        setMutation((m) => m + 1)
+        return
+      }
       entry.state = 'queued'
       entry.code = null
       entry.conflictLearnerIds = []
@@ -652,6 +682,15 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     })
   }, [days, termDayDocs, selectedDate, displayedRecords, mutation])
 
+  // The class list the register works from: a learner who left with no last day
+  // written down drops off the days after they were last marked. A term locked
+  // under the old percentage rule is left exactly as it was closed.
+  const oldRule = policyForTerm(termDoc || null).unmarkedCountsInDenominator === true
+  const roster = useMemo(
+    () => (oldRule ? (storedRoster || []) : withAssumedLastDays(storedRoster, daysWithRecords)),
+    [oldRule, storedRoster, daysWithRecords],
+  )
+
   const pendingCount = useMemo(() => {
     void mutation
     let n = 0
@@ -671,7 +710,18 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     const issues = []
     for (const [date, entry] of outboxRef.current.entries()) {
       if (entry.state === 'conflict') {
-        issues.push({ date, kind: 'conflict', code: entry.code, learnerIds: entry.conflictLearnerIds })
+        issues.push({
+          date,
+          kind: 'conflict',
+          code: entry.code,
+          learnerIds: entry.conflictLearnerIds,
+          // After the rebase, `base` is the other device's day.
+          rows: entry.conflictLearnerIds.map((learnerId) => ({
+            learnerId,
+            mine: entry.changes[learnerId] || null,
+            theirs: entry.base[learnerId] || null,
+          })),
+        })
       } else if (entry.state === 'rejected') {
         issues.push({ date, kind: 'rejected', code: entry.code, learnerIds: Object.keys(entry.changes) })
       }
@@ -698,8 +748,8 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     termId,
     isEceClass,
     // data
-    roster: roster || [],
-    rosterLoaded: roster !== null,
+    roster,
+    rosterLoaded: storedRoster !== null,
     termDoc: termDoc === undefined ? null : termDoc,
     termDocLoaded: termDoc !== undefined,
     termState: termDoc?.state || 'draft',

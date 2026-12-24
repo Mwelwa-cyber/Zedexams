@@ -232,8 +232,12 @@ export async function removeRosterEntry(classId, rosterId) {
  * account or same name) so a re-import / double-tap doesn't silently double the
  * class list, assigns sequential order from the current max, and commits in
  * chunks (Firestore batch cap is 500). Returns { added, skipped, duplicates }.
+ *
+ * `onWritten` is called once every learner has been handed to the device. With
+ * no internet that is as far as it gets until later: the promise itself waits
+ * for the server.
  */
-export async function bulkAddRoster(classId, teacherUid, entries, { dedupe = true } = {}) {
+export async function bulkAddRoster(classId, teacherUid, entries, { dedupe = true, onWritten } = {}) {
   // One roster read up front, reused for both duplicate detection and the
   // starting `order` (avoids a second getDocs via nextOrder).
   const existingSnap = await getDocs(rosterCol(classId))
@@ -257,6 +261,7 @@ export async function bulkAddRoster(classId, teacherUid, entries, { dedupe = tru
   const now = serverTimestamp()
   let added = 0
   let skipped = 0
+  const commits = []
 
   // Chunk to stay under the 500-write batch limit (one write per entry).
   for (let i = 0; i < fresh.length; i += 450) {
@@ -273,10 +278,14 @@ export async function bulkAddRoster(classId, teacherUid, entries, { dedupe = tru
       batch.set(doc(rosterCol(classId)), { ...payload, createdAt: now, updatedAt: now })
       added += 1
     })
-    await batch.commit()
+    commits.push(batch.commit())
   }
+  onWritten?.()
+  await Promise.all(commits)
 
-  await recountRegister(classId)
+  // The learners are saved. A count that could not be refreshed must not be
+  // reported as an import that failed: the teacher would add them all again.
+  await recountRegister(classId).catch((err) => console.warn('[classRoster] recount failed', err))
   return { added, skipped, duplicates }
 }
 

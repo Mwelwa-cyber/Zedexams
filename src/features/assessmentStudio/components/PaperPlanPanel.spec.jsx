@@ -49,6 +49,15 @@ function plan(over = {}) {
 }
 
 describe('PaperPlanPanel', () => {
+  it('says which ticked kinds of question the plan leaves out, and why', () => {
+    render(<PaperPlanPanel blueprint={plan({ unusedActivities: [
+      { id: 'essay', label: 'Essay / Composition', reason: 'format' },
+      { id: 'matching', label: 'Matching', reason: 'space' },
+    ] })} />)
+    expect(screen.getByText(/Essay \/ Composition/)).toBeInTheDocument()
+    expect(screen.getByText(/Matching/)).toBeInTheDocument()
+  })
+
   it('states what the paper will be before it is written', () => {
     render(<PaperPlanPanel blueprint={plan()} topicsOnFile={6} />)
     expect(screen.getByText(/Here’s the plan for your paper/i)).toBeInTheDocument()
@@ -64,7 +73,7 @@ describe('PaperPlanPanel', () => {
     expect(screen.getByText('Plants')).toBeInTheDocument()
     expect(screen.getByText('Weather')).toBeInTheDocument()
     // Weather carries two of the three questions.
-    expect(screen.getByText('2 · 6 marks')).toBeInTheDocument()
+    expect(screen.getByText('2 questions · 6 marks')).toBeInTheDocument()
   })
 
   it('describes difficulty in words rather than internal tier ids', () => {

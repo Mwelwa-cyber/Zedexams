@@ -112,12 +112,13 @@ const YEAR_LONG_TYPES = new Set(['sba', 'sba_final'])
 /**
  * Records in the class's CURRENT term/year (and the year's SBA sheets, which
  * belong to no term) that don't yet include a given learner — i.e. the records a newly-added learner could be synced into.
- * Used to decide whether to prompt the teacher at all.
+ * A class with no term of its own passes `includeNoTerm`, for its older records
+ * filed with none. Used to decide whether to prompt the teacher at all.
  */
-export async function recordsMissingLearner(classId, rosterId, { term, year }) {
+export async function recordsMissingLearner(classId, rosterId, { term, year, includeNoTerm = false }) {
   const all = await listRecords(classId)
   return all.filter((r) =>
-    (r.term === term || (!r.term && YEAR_LONG_TYPES.has(r.type)))
+    (r.term === term || (!r.term && (includeNoTerm || YEAR_LONG_TYPES.has(r.type))))
     && Number(r.year) === Number(year)
     && !(r.rosterSnapshot || []).some((s) => s.rosterId === rosterId),
   )
@@ -135,7 +136,7 @@ export async function recordsMissingLearner(classId, rosterId, { term, year }) {
  * `entry` is the roster entry { id, learnerNumber, fullName, gender }.
  * Returns the number of records updated.
  */
-export async function reconcileNewLearner(classId, entry, { scope, recordId = null, term, year } = {}) {
+export async function reconcileNewLearner(classId, entry, { scope, recordId = null, term, year, includeNoTerm = false } = {}) {
   if (scope === 'none' || !scope) return 0
   const snapshotEntry = {
     rosterId: entry.id,
@@ -149,7 +150,7 @@ export async function reconcileNewLearner(classId, entry, { scope, recordId = nu
     const rec = await getRecord(classId, recordId)
     if (rec) targets = [rec]
   } else if (scope === 'all-term') {
-    targets = await recordsMissingLearner(classId, entry.id, { term, year })
+    targets = await recordsMissingLearner(classId, entry.id, { term, year, includeNoTerm })
   }
 
   let updated = 0

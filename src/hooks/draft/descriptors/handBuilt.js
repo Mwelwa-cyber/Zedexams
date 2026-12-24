@@ -38,7 +38,7 @@ export const markScheduleDescriptor = {
   studioId: 'mark_schedule',
   schemaVersion: 1,
   ttl: 30 * DAY,
-  serialize: (s) => ({ header: s.header, subjects: s.subjects, pupils: s.pupils, mode: s.mode, generationId: s.generationId }),
+  serialize: (s) => ({ header: s.header, subjects: s.subjects, pupils: s.pupils, mode: s.mode, generationId: s.generationId, newDocId: s.newDocId }),
   hydrate: identity,
   isNonEmpty: (p) => (p?.pupils || []).some((pu) => pu?.name?.trim()),
 }
@@ -52,7 +52,7 @@ export const classTimetableDescriptor = {
   // or this client restoring an old draft — keeps working.
   serialize: (s) => ({
     header: s.header, days: s.days, timing: s.timing, subjects: s.subjects,
-    slots: s.slots, blocks: s.blocks, generationId: s.generationId,
+    slots: s.slots, blocks: s.blocks, generationId: s.generationId, newDocId: s.newDocId,
     curriculumId: s.curriculumId, selectedOptions: s.selectedOptions,
     weekMode: s.weekMode, dayCounts: s.dayCounts, activities: s.activities,
     displayPreferences: s.displayPreferences, dayTemplate: s.dayTemplate,

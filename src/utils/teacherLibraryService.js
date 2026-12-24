@@ -541,12 +541,13 @@ async function saveClientToolGeneration({ uid, existingId, newId, tool, artifact
   return ref.id
 }
 
-export async function saveMarkScheduleGeneration({ uid, existingId, artifact }) {
+export async function saveMarkScheduleGeneration({ uid, existingId, newId, artifact }) {
   if (!artifact?.pupils?.length) throw new Error('Add at least one pupil before saving.')
   const header = artifact.header || {}
   return saveClientToolGeneration({
     uid,
     existingId,
+    newId,
     tool: 'mark_schedule',
     artifact,
     inputs: {
@@ -611,7 +612,7 @@ export async function saveRecordOfWorkGeneration({ uid, existingId, newId, artif
   })
 }
 
-export async function saveClassTimetableGeneration({ uid, existingId, artifact, publishState }) {
+export async function saveClassTimetableGeneration({ uid, existingId, newId, artifact, publishState }) {
   const hasLesson = artifact?.slots && Object.values(artifact.slots)
     .some((row) => row && Object.values(row).some(Boolean))
   if (!hasLesson) throw new Error('Fill at least one lesson before saving.')
@@ -630,6 +631,7 @@ export async function saveClassTimetableGeneration({ uid, existingId, artifact, 
   return saveClientToolGeneration({
     uid,
     existingId,
+    newId,
     tool: 'class_timetable',
     artifact: stamped,
     inputs: {

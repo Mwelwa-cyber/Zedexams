@@ -80,6 +80,53 @@ test('a custom name without the grade in it is kept as typed', () => {
   eq(planClassPromotion(named, roster).fields.className, 'Eagles')
 })
 
+test('a name that starts with the grade number moves up with it', () => {
+  const name = (className, grade = '5', stream = null) => planClassPromotion({ ...register, className, grade, stream }, roster).fields.className
+  eq(name('5B'), '6B')
+  eq(name('5 Blue'), '6 Blue')
+  eq(name('7 Red', '7'), '1 Red')
+  eq(name('1A', 'form-1'), '2A')
+  // A number that is not the grade is left alone.
+  eq(name('50 Stars'), '50 Stars')
+  eq(name('Room 5'), 'Room 5')
+})
+
+test('a longer stream is written with a space, including in names joined up before', () => {
+  eq(planClassPromotion({ ...register, grade: '6', stream: 'Blue', className: 'Grade 6Blue' }, roster).fields.className, 'Grade 7 Blue')
+  eq(planClassPromotion({ ...register, grade: '6', stream: 'Blue', className: 'Grade 6 Blue' }, roster).fields.className, 'Grade 7 Blue')
+})
+
+console.log('\nwhich term a register opens on')
+
+const { currentPeriod, recordsInView, registerPeriod } = await import('../src/features/register/lib/registerPeriod.js')
+const period = (p) => `${p.term} ${p.year}`
+test('in a term it is that term; in the holiday the one that just closed', () => {
+  eq(period(currentPeriod(new Date(2027, 0, 20))), 'Term 1 2027')
+  eq(period(currentPeriod(new Date(2026, 11, 24))), 'Term 3 2026')
+})
+test('the next term, once it opens within two weeks', () => {
+  eq(period(currentPeriod(new Date(2027, 0, 5))), 'Term 1 2027')
+})
+test('the term on the class wins; another year opens on its nearest term', () => {
+  const holiday = new Date(2026, 11, 24)
+  eq(period(registerPeriod({ term: 'Term 2', year: 2026 }, holiday)), 'Term 2 2026')
+  eq(period(registerPeriod({ term: '', year: 2026 }, holiday)), 'Term 3 2026')
+  eq(period(registerPeriod({ term: '', year: 2027 }, holiday)), 'Term 1 2027')
+  eq(period(registerPeriod({ term: '', year: 2025 }, holiday)), 'Term 3 2025')
+})
+
+test('"This term" shows the records a class with no term of its own files now', () => {
+  const holiday = new Date(2026, 11, 24)
+  const records = [{ id: 'now', term: 'Term 3', year: 2026 }, { id: 'untermed', term: '', year: 2026 }, { id: 'old', term: 'Term 1', year: 2026 }]
+  const ids = (view, term) => recordsInView(records, view, { term, year: 2026 }, holiday).map((r) => r.id).join()
+  eq(ids('current', ''), 'now,untermed')
+  eq(ids('Term 1|2026', ''), 'old')
+  eq(ids('all', ''), 'now,untermed,old')
+  eq(ids('current', 'Term 1'), 'old')
+})
+
+console.log('\nwho travels')
+
 test('only active learners travel, in their original order', () => {
   const { entries } = planClassPromotion(register, roster)
   eq(entries.map((e) => e.fullName).join(), 'Bright Kapaso,Alex Lobela')

@@ -192,7 +192,8 @@ describe('AttendanceGridView — layout', () => {
     expect(legend.getByText('P').className).toContain('bg-green-100')
     expect(legend.getByText('A').className).toContain('bg-red-600')
     expect(legend.getByText('–').className).toContain('bg-gray-100')
-    expect(legend.getByText('Present and rate fill in as you mark')).toBeInTheDocument()
+    // The rate counts marked days only, so the key says how many are not marked.
+    expect(legend.getByText(/school days? not marked.*Percentages count marked days only\./)).toBeInTheDocument()
   })
 })
 

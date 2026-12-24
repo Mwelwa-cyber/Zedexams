@@ -16,7 +16,7 @@
  * to, and which blocks survive the filter — not the browser's layout.
  */
 import { describe, it, expect, beforeEach } from 'vitest'
-import { measureBlocks } from './paperPaginationMeasure'
+import { measureBlocks, missingImageIssue } from './paperPaginationMeasure'
 
 /** A document whose elements report the geometry we give them. */
 function docWith(blocks) {
@@ -124,5 +124,20 @@ describe('measureBlocks', () => {
 
   it('an empty or unrecognised document measures nothing rather than guessing', () => {
     expect(measureBlocks({ querySelector: () => null, querySelectorAll: () => [] })).toEqual([])
+  })
+})
+
+describe('missingImageIssue', () => {
+  const img = { getAttribute: () => 'https://example.test/heart.png' }
+
+  it('asks for a new picture only when there is a connection', () => {
+    expect(missingImageIssue(img, false)).toMatchObject({ offline: false, src: 'https://example.test/heart.png' })
+    expect(missingImageIssue(img, false).message).toMatch(/Replace or re-upload/)
+  })
+
+  it('says you are offline when you are, and blames nothing on the picture', () => {
+    const { message } = missingImageIssue(img, true)
+    expect(message).toMatch(/You are offline/)
+    expect(message).not.toMatch(/Replace|re-upload/)
   })
 })

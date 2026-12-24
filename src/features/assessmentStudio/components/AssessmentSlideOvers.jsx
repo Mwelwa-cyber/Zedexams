@@ -43,6 +43,9 @@ import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue, patchForTypeChange, answ
 import { choiceCountFor, withOption } from '../lib/optionSlots.js'
 import { sectionPartId } from '../lib/sectionPart.js'
 import AiReviewPanel from './AiReviewPanel'
+import StudioSlide from './StudioSlide'
+import { assessServerExportSupport } from '../../../utils/serverExportSupport'
+import { isNativePlatform } from '../../../utils/runtime'
 import { CurriculumPicker } from '../../../shared/components/CurriculumPicker'
 import '../../../shared/styles/lessonStudio.css'
 
@@ -56,6 +59,7 @@ import '../../../shared/styles/lessonStudio.css'
 export function PaperRenderView({
   mode, blocks, assessment, changeView, onExport, onExportAnswerSheet, onExportTeacherScript, onSave, saving,
   exporting, showSave, exportGate, printGate, document: paperDocument = null, pagination = null,
+  questions = null,
 }) {
   const isKey = mode === 'scheme'
   // The document's resolved layout tokens, when the caller passes the canonical
@@ -84,6 +88,13 @@ export function PaperRenderView({
   // not wired pagination yet loses nothing.
   const printBlocked = Boolean(printGate ? printGate.blocked : blocked)
   const printTitle = printBlocked ? (printGate?.message || blockTitle) : undefined
+  // "Download PDF" gives a file only when the server can draw this paper. With a
+  // diagram, a table or a cover page it opened the print window, the same as the
+  // button beside it, so there it is left out. (`questions` is null until the
+  // caller passes them; then nothing is hidden.)
+  const pdfFile = useMemo(() => !questions ||
+    assessServerExportSupport(assessment, questions, { format: 'pdf', mode: 'paper' }).supported,
+  [assessment, questions])
   return (
     <section className="sv-view">
       {/* No view chips here: the page's StudioTabs row sits above every view.
@@ -103,17 +114,6 @@ export function PaperRenderView({
       )}
 
       <div className="sv-preview-shell">
-        {/* Real A4 sheets, with the breaks the measurement found in the print
-            renderer — not a continuous column that hides every page boundary
-            until the teacher is standing at the photocopier (§1). */}
-        <PaperPagesPreview
-          blocks={bodyPreviewBlocks}
-          layout={layout}
-          pagination={pagination}
-          pageNumbering={paperDocument?.pageNumbering || null}
-          footerCode={footerCode}
-        />
-
         {blocked && (
           <div className="sv-export-block" role="status">
             <Icon name="warn" size={15} />
@@ -135,7 +135,7 @@ export function PaperRenderView({
           <button className="sv-btn sv-btn-primary" onClick={() => onExport('docx')} disabled={exporting || blocked} title={blockTitle}>
             <Icon name={exporting ? 'spinner' : 'download'} size={15} spin={exporting} /> {exporting ? 'Working…' : (isKey ? 'Download key (Word)' : 'Download Word')}
           </button>
-          {!isKey && (
+          {!isKey && pdfFile && (
             <button className="sv-btn sv-btn-outline" onClick={() => onExport('pdf')} disabled={exporting || printBlocked} title={printTitle || 'Download a PDF from zedexams.com — cached, so repeat downloads are instant'}>
               <Icon name={exporting ? 'spinner' : 'download'} size={15} spin={exporting} /> Download PDF
             </button>
@@ -172,6 +172,23 @@ export function PaperRenderView({
             <Icon name="edit" size={15} /> Edit paper
           </button>
         </div>
+
+        {!isKey && !pdfFile && !isNativePlatform() && (
+          <p className="sv-export-hint">
+            For a PDF, press “Print / Save as PDF” and choose “Save as PDF” as the printer.
+          </p>
+        )}
+
+        {/* Real A4 sheets, with the breaks the measurement found in the print
+            renderer — not a continuous column that hides every page boundary
+            until the teacher is standing at the photocopier (§1). */}
+        <PaperPagesPreview
+          blocks={bodyPreviewBlocks}
+          layout={layout}
+          pagination={pagination}
+          pageNumbering={paperDocument?.pageNumbering || null}
+          footerCode={footerCode}
+        />
       </div>
     </section>
   )
@@ -203,7 +220,7 @@ function EarlyYearsPickerGroup({ onPick }) {
 export function BlockPickerSlide({ open, onClose, onPick, earlyYears = false }) {
   const earlyGroup = <EarlyYearsPickerGroup onPick={onPick} />
   return (
-    <aside className={`sv-slideover ${open ? 'open' : ''}`}>
+    <StudioSlide open={open} onClose={onClose} label="Add a block">
       <div className="sv-slideover-head">
         <button className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close"><Icon name="remove" size={20} /></button>
         <h3 className="serif">Add a block<small>Drop into the document at the chosen position</small></h3>
@@ -233,7 +250,7 @@ export function BlockPickerSlide({ open, onClose, onPick, earlyYears = false }) 
 
         <div className="sv-block-cat">Stimulus &amp; source</div>
         <div className="sv-block-picker-grid">
-          <BlockPickerItem icon="science" title="Diagram-Based Question" hint="Instruction → diagram → follow-up sub-questions" onClick={() => onPick('diagram_stimulus')} />
+          <BlockPickerItem icon="science" title="Diagram with questions" hint="Instruction → diagram → follow-up sub-questions" onClick={() => onPick('diagram_stimulus')} />
           <BlockPickerItem icon="source" title="Source-Based Question" hint="Passage / table / map / chart → follow-up sub-questions" onClick={() => onPick('source_stimulus')} />
           <BlockPickerItem icon="labelledDiagram" title="Labelled Diagram" hint="Name labelled parts (P: __, Q: __, R: __)" onClick={() => onPick('labelled_diagram')} />
         </div>
@@ -241,7 +258,7 @@ export function BlockPickerSlide({ open, onClose, onPick, earlyYears = false }) 
         <div className="sv-block-cat">Media &amp; reading</div>
         <div className="sv-block-picker-grid">
           <BlockPickerItem icon="comprehension" title="Passage" hint="Comprehension passage" onClick={() => onPick('passage')} />
-          <BlockPickerItem icon="shape" title="Diagram-based" hint="Label or describe an image" onClick={() => onPick('diagram_image')} />
+          <BlockPickerItem icon="shape" title="Label a picture" hint="Label or describe an image" onClick={() => onPick('diagram_image')} />
           <BlockPickerItem icon="drawLabel" title="Draw & Label" hint="Blank canvas for students to draw + label" onClick={() => onPick('draw_label')} />
           <BlockPickerItem icon="map" title="Map Question" hint="Image-based passage with map questions" onClick={() => onPick('map')} />
           <BlockPickerItem icon="table" title="Data / Table" hint="Attach a data table to a question" onClick={() => onPick('data_table')} />
@@ -278,7 +295,7 @@ export function BlockPickerSlide({ open, onClose, onPick, earlyYears = false }) 
           <BlockPickerItem icon="diagrams" title="Generate diagram" hint="Describe a figure — AI draws it" gold onClick={() => onPick('generate_diagram')} />
         </div>
       </div>
-    </aside>
+    </StudioSlide>
   )
 }
 
@@ -309,7 +326,7 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
   const mcqCount = preview.filter(q => q.type === 'mcq').length
   const saCount  = preview.filter(q => q.type === 'short_answer').length
   const essayCount = preview.filter(q => q.type === 'essay').length
-  const tfCount  = preview.filter(q => q.type === 'true_false').length
+  const tfCount  = preview.filter(q => q.type === 'tf' || q.type === 'true_false').length
   const toCheck = preview.flatMap((q, i) => (q.requiresReview ? [i + 1] : []))
 
   const handleInsert = useCallback(() => {
@@ -319,7 +336,7 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
   }, [preview, onInsert])
 
   return (
-    <aside className={`sv-slideover ${open ? 'open' : ''}`}>
+    <StudioSlide open={open} onClose={onClose} label="Paste questions">
       <div className="sv-slideover-head">
         <button className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close">
           <Icon name="remove" size={20} />
@@ -341,24 +358,15 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
           onChange={e => setText(e.target.value)}
           rows={16}
           placeholder={`1. What is the capital of Zambia? [2]\nA) Lusaka\nB) Ndola\nC) Kitwe\nD) Livingstone\nAnswer: A\n\n2. Explain the water cycle. (5 marks)\nAnswer: Water evaporates…`}
-          style={{
-            width: '100%', resize: 'vertical', fontFamily: 'monospace',
-            fontSize: 12, lineHeight: 1.55, padding: '10px 12px',
-            border: '1.5px solid var(--sv-border, #d4cfc8)',
-            borderRadius: 10, background: 'var(--sv-surface, #fff)',
-            color: 'var(--sv-text, #0e2a32)',
-          }}
+          className="sv-paste-box"
         />
 
         {preview.length > 0 && (
-          <div style={{
-            background: '#f0faf4', border: '1.5px solid #6ee7b7',
-            borderRadius: 10, padding: '10px 14px', fontSize: 12,
-          }}>
-            <strong style={{ color: '#065f46' }}>
+          <div className="sv-paste-found">
+            <strong>
               {preview.length} question{preview.length !== 1 ? 's' : ''} detected
             </strong>
-            <span style={{ color: '#3f4f55', marginLeft: 8 }}>
+            <span>
               {[
                 mcqCount  && `${mcqCount} MCQ`,
                 saCount   && `${saCount} short-answer`,
@@ -370,14 +378,14 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
         )}
 
         {toCheck.length > 0 && (
-          <p className="text-xs" role="status" style={{ color: '#b91c1c' }}>
+          <p className="text-xs sv-paste-warn" role="status">
             The answer for {toCheck.length === 1 ? 'question' : 'questions'} {toCheck.join(', ')} in
             this list does not match any option. Correct it above, or set the right answer after inserting.
           </p>
         )}
 
         {text.trim() && !preview.length && (
-          <p className="text-xs" style={{ color: '#b91c1c' }}>
+          <p className="text-xs sv-paste-warn">
             No questions detected. Make sure each question starts with a number followed by a period or bracket (e.g. <code>1.</code> or <code>1)</code>).
           </p>
         )}
@@ -391,7 +399,7 @@ export function PasteImportSlide({ open, onClose, onInsert }) {
           Insert {preview.length > 0 ? preview.length : ''} question{preview.length !== 1 ? 's' : ''}
         </button>
       </div>
-    </aside>
+    </StudioSlide>
   )
 }
 
@@ -405,11 +413,11 @@ const AI_COUNT_PRESETS = [5, 10, 15, 20, 25]
 function AiTopicModeToggle({ value, onChange, pickDisabled = false }) {
   const baseBtn = {
     border: 'none', background: 'none', fontSize: 11, fontWeight: 700,
-    padding: '3px 9px', borderRadius: 999, lineHeight: 1.6, color: '#475569', cursor: 'pointer',
+    padding: '3px 9px', borderRadius: 999, lineHeight: 1.6, color: 'var(--sv-muted)', cursor: 'pointer',
   }
   const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px #d88962' }
   return (
-    <div style={{ display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999, background: '#f1f5f9' }}>
+    <div style={{ display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999, background: 'var(--sv-soft, var(--sv-canvas-2))' }}>
       <button type="button"
         onClick={() => !pickDisabled && onChange('pick')}
         disabled={pickDisabled}
@@ -635,7 +643,7 @@ export function AiSlide({ open, onClose, aiForm, setAiForm, form, questions, que
   // must be accepted or discarded before the tool list distracts from them.
   if (review) {
     return (
-      <aside className={`sv-slideover ${open ? 'open' : ''}`}>
+      <StudioSlide open={open} onClose={onClose} label="Review generated questions">
         <div className="sv-slideover-head">
           <button className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close"><Icon name="remove" size={20} /></button>
           <h3 className="serif">
@@ -646,11 +654,11 @@ export function AiSlide({ open, onClose, aiForm, setAiForm, form, questions, que
         <div className="sv-slideover-body">
           <AiReviewPanel review={review} onConfirm={onConfirmReview} onDiscard={onDiscardReview} />
         </div>
-      </aside>
+      </StudioSlide>
     )
   }
   return (
-    <aside className={`sv-slideover ${open ? 'open' : ''}`}>
+    <StudioSlide open={open} onClose={onClose} label="Zed AI Assistant">
       <div className="sv-slideover-head">
         <button className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close"><Icon name="remove" size={20} /></button>
         <h3 className="serif"><Icon name="ai" size={17} /> Zed AI Assistant<small>Context-aware help for this paper</small></h3>
@@ -862,7 +870,7 @@ export function AiSlide({ open, onClose, aiForm, setAiForm, form, questions, que
           <DetectDuplicatesAction questions={questions} questionNumbers={questionNumbers} />
         </div>
       </div>
-    </aside>
+    </StudioSlide>
   )
 }
 
@@ -906,7 +914,7 @@ function DiagramGeneratorAction({ disabled, onGenerate }) {
             onChange={e => setPrompt(e.target.value)}
             placeholder="Describe the image (e.g. Cross-section of human skin labelled epidermis, dermis, hypodermis)"
             rows={3}
-            style={{ width: '100%', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: 8, fontSize: 13, background: 'var(--sv-paper)', fontFamily: 'inherit', resize: 'vertical' }}
+            style={{ width: '100%', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: 8, fontSize: 13, background: 'var(--sv-paper)', color: 'var(--sv-text)', fontFamily: 'inherit', resize: 'vertical' }}
             disabled={disabled}
           />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -978,7 +986,7 @@ export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStanda
 
   if (!open || !target) {
     return (
-      <aside className={`sv-slideover ${open ? 'open' : ''}`}>
+      <StudioSlide open={open} onClose={onClose} label="Edit Question">
         <div className="sv-slideover-head">
           <button className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close"><Icon name="remove" size={20} /></button>
           <h3 className="serif">Edit Question<small>Select a question to edit</small></h3>
@@ -986,7 +994,7 @@ export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStanda
         <div className="sv-slideover-body">
           <p style={{ color: 'var(--sv-muted)', fontSize: 13 }}>No question selected.</p>
         </div>
-      </aside>
+      </StudioSlide>
     )
   }
 
@@ -1001,12 +1009,13 @@ export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStanda
   const num = questionNumbers[target.question.localId] || ''
   const question = target.question
   const type = question.type || 'mcq'
+  const typeLabel = STUDIO_QUESTION_TYPE_OPTIONS.find(o => o.value === typeSelectValue(type))?.label || ''
 
   return (
-    <aside className={`sv-slideover ${open ? 'open' : ''}`}>
+    <StudioSlide open={open} onClose={onClose} label="Edit Question">
       <div className="sv-slideover-head">
         <button className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close"><Icon name="remove" size={20} /></button>
-        <h3 className="serif">Edit Question<small>Q{num} · {type.toUpperCase()}</small></h3>
+        <h3 className="serif">Edit Question<small>Q{num}{typeLabel ? ` · ${typeLabel}` : ''}</small></h3>
       </div>
       <div className="sv-slideover-body">
         <div className="sv-field">
@@ -1070,7 +1079,7 @@ export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStanda
           </select>
         </div>
 
-        {type === 'mcq' && (
+        {(type === 'mcq' || type === 'tf') && (
           <>
             <div className="sv-block-cat" style={{ marginTop: 16 }}>Options</div>
             <McqOptions
@@ -1176,6 +1185,6 @@ export function EditorSlide({ open, onClose, targetKey, sections, onUpdateStanda
       <div className="sv-slideover-foot">
         <button className="sv-btn sv-btn-primary sv-btn-full" onClick={onClose}>Done</button>
       </div>
-    </aside>
+    </StudioSlide>
   )
 }

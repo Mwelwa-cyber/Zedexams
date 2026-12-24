@@ -5,7 +5,7 @@ import { paperGradeLabel } from '../../../shared/utils/paperTaxonomy.js'
  * HOME VIEW
  * ================================================================== */
 export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi, onTemplate, onLibrary, onBank, onHelp, eyebrow = 'Teacher-only · Assessment Paper Studio' }) {
-  const draftCount = recentPapers.filter(p => (p.importStatus || '') === 'needs_review' || !p.questionCount).length
+  const reviewCount = recentPapers.filter(p => p.importStatus === 'needs_review').length
   const totalQuestions = recentPapers.reduce((sum, p) => sum + (p.questionCount || 0), 0)
 
   return (
@@ -44,9 +44,9 @@ export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi
         </div>
 
         <div className="sv-stat-strip">
-          <Stat value={recentPapers.length} label="Papers" />
-          <Stat value={draftCount} label="Need review" />
-          <Stat value={totalQuestions} label="Questions saved" />
+          <Stat value={recentPapers.length} label={recentPapers.length === 1 ? 'Recent paper' : 'Recent papers'} />
+          <Stat value={reviewCount} label="Imports to check" />
+          <Stat value={totalQuestions} label={totalQuestions === 1 ? 'Question in them' : 'Questions in them'} />
         </div>
 
         <div className="sv-eyebrow">
@@ -88,7 +88,10 @@ export function Stat({ value, label }) {
 }
 
 export function PaperCard({ paper, onClick }) {
-  const status = paper.importStatus === 'needs_review' ? 'draft' : (paper.questionCount > 0 ? 'ready' : 'draft')
+  // Whether a paper can be printed is not known here (its questions are not
+  // loaded), so the card never says "Ready": it says what the paper holds.
+  const questions = Number(paper.questionCount) || 0
+  const marks = Number(paper.totalMarks) || 0
   const tag = [paper.subject, paperGradeLabel(paper.grade)].filter(Boolean).join(' · ')
   const updatedAt = paper.updatedAt?.toDate ? paper.updatedAt.toDate() : (paper.createdAt?.toDate ? paper.createdAt.toDate() : null)
   const ago = updatedAt ? formatAgo(updatedAt) : ''
@@ -106,10 +109,14 @@ export function PaperCard({ paper, onClick }) {
       <div className="sv-info">
         <h3 className="serif">{paper.title || 'Untitled paper'}</h3>
         <div className="sv-meta">
-          {paper.questionCount || 0} questions · {paper.totalMarks || 0} marks · {paper.duration || 0} mins
+          {[
+            questions ? `${questions} question${questions === 1 ? '' : 's'}` : 'No questions yet',
+            marks ? `${marks} mark${marks === 1 ? '' : 's'}` : '',
+            paper.duration ? `${paper.duration} min` : '',
+          ].filter(Boolean).join(' · ')}
         </div>
         <div className="sv-row">
-          <span><span className={`sv-status-pill ${status}`}>{status === 'ready' ? 'Ready' : 'Draft'}</span></span>
+          {paper.importStatus === 'needs_review' && <span className="sv-status-pill draft">Needs review</span>}
           {ago && <span style={{ marginLeft: 'auto', color: 'var(--sv-muted-2)' }}>{ago}</span>}
         </div>
       </div>

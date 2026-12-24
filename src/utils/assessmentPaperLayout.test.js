@@ -10,6 +10,7 @@
 
 import {
   computeSmartWarnings, buildPaperLayout, buildPaperHeadBlocks, buildPaperCoverBlock, paperCoverFacts,
+  passageParagraphs,
 } from './assessmentPaperLayout.js'
 import { latexToReadableText } from './quizRichText.js'
 
@@ -554,6 +555,44 @@ console.log('\nbuildPaperLayout — cover pages (paperCoverDesign.js)')
   assert(facts.questionCount === 2 && facts.sections.length === 2, 'paperCoverFacts reads sections and questions off the blocks')
   const again = buildPaperCoverBlock({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, { design: 'bold', totalMarks: 5, ...facts, minHeightMm: cover.minHeightMm })
   assert(JSON.stringify(again) === JSON.stringify(cover), 'buildPaperCoverBlock returns the cover block the paper gets')
+}
+
+console.log('\nTrue/False, passages, the marking key and the paper code')
+{
+  const block = (q, mode = 'paper', extra = {}) => buildPaperLayout({ ...baseAssessment, ...extra }, [{ id: 'q1', order: 1, marks: 2, ...q }], { mode })
+  const question = (...args) => block(...args).find((b) => b.kind === 'question')
+
+  const old = question({ type: 'mcq', text: 'Ice is cold.', options: ['True', 'False', '', ''], correctAnswer: 1 })
+  assert(old.type === 'tf' && old.options.length === 2 && old.correctAnswer === 1, 'a True/False saved as a multiple choice prints True and False only')
+  assert(question({ type: 'mcq', text: 'Q', options: ['True', 'False', 'Not sure', ''], correctAnswer: 0 }).type === 'mcq', 'a third choice keeps it a multiple choice')
+
+  const passage = buildPaperLayout({
+    ...baseAssessment, passages: [{ id: 'p1', order: 0, passageText: 'One  day.\nIt rained.\n\n\nThe river rose.' }],
+  }, [], { mode: 'paper' }).find((b) => b.kind === 'passage')
+  assert(JSON.stringify(passageParagraphs(passage.text)) === JSON.stringify([['One day.', 'It rained.'], ['The river rose.']]),
+    'a passage keeps its paragraphs and its lines')
+  assert(passageParagraphs('').length === 0, 'an empty passage has no paragraphs')
+
+  const essay = { type: 'essay', text: 'Write.', correctAnswer: 'Any', answerLines: 6, drawingHeight: 200 }
+  const key = block(essay, 'scheme', { coverInstructions: 'Write your name.', headerStyle: { design: 'bold' } })
+  assert(!key.some((b) => b.kind === 'learnerFields'), 'the marking key has no name line')
+  const notice = key.find((b) => b.kind === 'instructions')
+  assert(notice.isMarkingKey && notice.text === 'Total marks: 2', 'the marking key says so and gives the total, not the learner instructions')
+  assert(!key[0].design.marksBox, 'the marking key has no box to write the marks in')
+  const keyQ = key.find((b) => b.kind === 'question')
+  assert(keyQ.answerFormat === 'none' && keyQ.drawingHeight === null, 'the marking key leaves no room to answer')
+  const paperQ = question(essay)
+  assert(paperQ.answerFormat !== 'none' && paperQ.drawingHeight === 200, 'the learner copy still does')
+  const parts = { type: 'short_answer', text: 'Answer.', subParts: [{ text: 'A ____ flies.', answer: 'bird', marks: 1 }, { text: 'Why?', answer: 'x', marks: 1 }] }
+  assert(question(parts, 'scheme').subParts.map((p) => p.answerFormat).join() === 'inline,none', 'a gap typed inside the sentence stays on the marking key')
+
+  const oral = block({ type: 'short_answer', text: 'Count.', oral: true })
+  assert(oral.find((b) => b.kind === 'question').keepWithNext === true && oral.some((b) => b.kind === 'teacherCheck'), 'an oral item is kept with its tick line')
+  assert(!block({ type: 'short_answer', text: 'Count.', oral: true }, 'scheme').some((b) => b.kind === 'teacherCheck'), 'the marking key has no tick line')
+
+  const code = (extra) => buildPaperLayout({ ...baseAssessment, ...extra }, [], { mode: 'paper' }).find((b) => b.kind === 'footerCode').code
+  assert(code({ grade: 'ECE_R', footerCode: 'ECE_R/Pre-Mathematics/Term 3/2026' }) === 'Reception/Pre-Mathematics/Term 3/2026', 'a saved code that starts with the curriculum code prints the level')
+  assert(code({ footerCode: 'KPS/SCI/01' }) === 'KPS/SCI/01', 'a code the teacher typed prints as typed')
 }
 
 if (failures > 0) {

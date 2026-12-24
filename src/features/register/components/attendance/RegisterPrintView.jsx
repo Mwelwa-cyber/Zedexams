@@ -4,7 +4,7 @@
  * One question first — "What do you need?" — because a teacher arrives here
  * wanting a thing, not a format:
  *
- *   Monthly register — the official sheet, one month per page
+ *   Monthly register — the official sheet, month by month
  *   Term summary     — totals and rates for every learner
  *   One learner      — a report to send home to a parent
  *
@@ -35,6 +35,7 @@ import {
 import { defaultExportMonthKey, exportDatesLabel, exportFileName } from '../../lib/registerExportNames'
 import { groupDaysByMonth } from '../../../../utils/attendanceCalendarResolver'
 import { formatPercent } from '../../../../utils/attendanceCalculator'
+import { classPercentageNote, learnerMarkingText } from '../../../../utils/attendanceMarkingText'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 import PaperSheetFrame from './PaperSheetFrame'
@@ -42,7 +43,7 @@ import { useAuth } from '../../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../../engines/payment-engine/teacherDownloads'
 
 const DOCUMENTS = [
-  { id: 'month', label: 'Monthly register', hint: 'The official sheet, one month per page' },
+  { id: 'month', label: 'Monthly register', hint: 'The official sheet, month by month' },
   { id: 'term', label: 'Term summary', hint: 'Totals and rates for every learner' },
   { id: 'learner', label: 'One learner', hint: 'A report to send home to a parent' },
 ]
@@ -117,13 +118,14 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
   const fileName = (ext) => exportFileName(stem, ext)
 
   // ── the sheet on the right ──
-  const previewMonths = model.months
-  const safePage = Math.min(pageIndex, Math.max(0, previewMonths.length - 1))
-  const sheet = useMemo(() => {
-    if (doc === 'term') return buildPaperPreview(model, { doc: 'summary' })
-    if (doc === 'learner') return buildLearnerReportPreview(model, pickedLearnerId, { comment })
-    return buildPaperPreview(model, { doc: 'register', monthKey: previewMonths[safePage]?.key || null })
-  }, [doc, model, pickedLearnerId, comment, previewMonths, safePage])
+  // One printed page at a time; the builder knows how many there are.
+  const sheet = useMemo(() => (
+    doc === 'learner'
+      ? buildLearnerReportPreview(model, pickedLearnerId, { comment })
+      : buildPaperPreview(model, { doc: doc === 'term' ? 'summary' : 'register', pageIndex })
+  ), [doc, model, pickedLearnerId, comment, pageIndex])
+  const pageCount = (doc !== 'learner' && sheet?.pages) || 1
+  const safePage = Math.min(pageIndex, pageCount - 1)
 
   async function run(key, fn) {
     // Every PDF, Word, Excel, CSV and print here is a download, which is for
@@ -162,7 +164,6 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
   const rows = () => (doc === 'month' ? registerMatrixRows(model) : termSummaryRows(model))
   const hasSheets = doc !== 'learner'
   const blocked = busy !== null || (doc === 'learner' && !learnerRow)
-  const pageCount = doc === 'month' ? Math.max(1, previewMonths.length) : 1
 
   const labelCls = 'block text-sm font-bold theme-text mb-1.5'
   const fieldCls = 'w-full rounded-radius-md border theme-border theme-card theme-text px-3 py-2.5 text-sm font-bold min-h-[44px]'
@@ -201,14 +202,15 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
                 className={fieldCls} disabled={!sortedRoster.length}>
                 {sortedRoster.length === 0 && <option value="">No learners on the Class List yet</option>}
                 {sortedRoster.map((l) => (
-                  <option key={l.id} value={l.id}>{l.fullName}{l.learnerNumber ? ` (${l.learnerNumber})` : ''}</option>
+                  <option key={l.id} value={l.id}>{l.fullName}{l.admissionNumber ? ` (${l.admissionNumber})` : ''}</option>
                 ))}
               </select>
               {learnerRow && (
                 <p className="theme-text-muted text-xs mt-1.5">
                   Term so far: <b className="theme-text">{learnerRow.totals.presentDays + learnerRow.totals.lateDays}</b> of{' '}
-                  <b className="theme-text">{learnerRow.totals.eligibleDays}</b> days attended ·{' '}
-                  <b className="theme-text">{formatPercent(learnerRow.totals.attendancePercentage)}</b>
+                  <b className="theme-text">{learnerRow.totals.eligibleDays}</b> {model.countsMarkedOnly ? 'marked days' : 'days'} attended ·{' '}
+                  <b className="theme-text">{formatPercent(learnerRow.totals.attendancePercentage)}</b>.{' '}
+                  {learnerMarkingText(learnerRow.totals.unmarkedDays)}
                 </p>
               )}
             </div>
@@ -225,7 +227,7 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
             <select id="export-range" value={rangeMode} onChange={(e) => setRangeMode(e.target.value)} className={fieldCls}>
               {doc === 'term' && <option value="term">Whole term</option>}
               {months.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-              {doc === 'month' && <option value="term">Whole term, one page per month</option>}
+              {doc === 'month' && <option value="term">Whole term, month by month</option>}
               <option value="custom">Choose dates</option>
             </select>
             {rangeMode === 'custom' && (
@@ -240,6 +242,11 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
             <p className="theme-text-muted text-xs mt-1.5">
               {model.days.length} register day{model.days.length === 1 ? '' : 's'} in these dates
             </p>
+            {!noData && (
+              <p className="theme-text-muted text-xs mt-1.5">
+                {classPercentageNote(doc === 'term' ? model.summary.marking : model.termMarking, model.policy)}
+              </p>
+            )}
           </div>
         )}
 
@@ -293,7 +300,7 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
       <section aria-label="Preview" className="min-w-0 rounded-radius-lg bg-slate-200 p-3 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center gap-2 min-h-[44px]">
           <p className="text-slate-700 text-xs font-bold flex-1">
-            Preview · page {doc === 'month' ? safePage + 1 : 1} of {pageCount}
+            Preview · page {safePage + 1} of {pageCount}
             {doc === 'month' && sheet?.label ? ` · ${sheet.label}` : ''}
           </p>
           {pageCount > 1 && (

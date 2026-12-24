@@ -54,6 +54,19 @@ describe('usePaperPagination', () => {
     expect(result.current.status).not.toBe(PAGINATION_STATES.READY)
   })
 
+  it('looks again by itself when the connection comes back', async () => {
+    const measure = vi.fn().mockResolvedValueOnce({
+      status: PAGINATION_STATES.FAILED, pageCount: 0, pages: [],
+      issues: [{ code: 'image-unloaded', offline: true, message: 'offline' }],
+    }).mockResolvedValue(ready(3))
+    const { result } = renderHook(() => usePaperPagination({ ...paper(), measure }))
+    await waitFor(() => expect(result.current.status).toBe(PAGINATION_STATES.FAILED))
+    act(() => { window.dispatchEvent(new Event('online')) })
+    await waitFor(() => expect(result.current.pageCount).toBe(3))
+    act(() => { window.dispatchEvent(new Event('online')) })
+    expect(measure).toHaveBeenCalledTimes(2)
+  })
+
   it('typing measures once, not once per keystroke', async () => {
     const measure = vi.fn().mockResolvedValue(ready(2))
     const { rerender } = renderHook((props) => usePaperPagination(props), {

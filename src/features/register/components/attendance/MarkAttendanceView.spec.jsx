@@ -314,10 +314,51 @@ describe('MarkAttendanceView — days and enrolment', () => {
   })
 
   it('asks for a reason when a past day is being corrected', () => {
-    const hook = makeHook({ selectedDate: '2026-05-12', todayIso: TODAY })
+    const hook = makeHook({
+      selectedDate: '2026-05-12', todayIso: TODAY, displayedRecords: { l1: { status: 'present' } },
+    })
     render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
     expect(screen.getByLabelText(/Reason for correcting a past day/i)).toBeInTheDocument()
     expect(screen.getByText(/recorded in the audit trail/i)).toBeInTheDocument()
+  })
+})
+
+describe('MarkAttendanceView — filling in a day that was missed', () => {
+  it('is not called a correction, before or after the first mark', async () => {
+    const over = { selectedDate: '2026-05-12', todayIso: TODAY }
+    const { rerender } = render(<MarkAttendanceView registerHook={makeHook(over)} canMark={CAN_MARK} />)
+    expect(screen.queryByLabelText(/Reason for correcting/i)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Present — Learner 1' }))
+    rerender(<MarkAttendanceView registerHook={makeHook({ ...over, displayedRecords: { l1: { status: 'present' } } })} canMark={CAN_MARK} />)
+    expect(screen.queryByLabelText(/Reason for correcting/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('MarkAttendanceView — the quiet line', () => {
+  const day = (date, records = {}) => ({ date, markable: true, isFuture: false, records })
+
+  it('names the days not finished and who is away, with a number to call', async () => {
+    const away = { l1: { status: 'absent' } }
+    const daysWithRecords = [
+      day('2026-05-11', away), day('2026-05-12', { ...away, l2: { status: 'present' }, l3: { status: 'present' } }),
+      day('2026-05-13', { ...away, l2: { status: 'present' }, l3: { status: 'present' } }), day(TODAY),
+    ]
+    const roster = makeRoster(3)
+    roster[0].parentPhone = '097 712 3456'
+    const hook = makeHook({ daysWithRecords, roster })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    const line = screen.getByRole('button', { name: /1 earlier day not finished · 1 away 3 days or more/ })
+    expect(screen.queryByText(/Learner 1, 3 days/)).not.toBeInTheDocument()
+    await userEvent.click(line)
+    expect(screen.getByText('Learner 1, 3 days')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Call 097 712 3456' })).toHaveAttribute('href', 'tel:0977123456')
+    await userEvent.click(screen.getByRole('button', { name: /11 May/ }))
+    expect(hook.setSelectedDate).toHaveBeenCalledWith('2026-05-11')
+  })
+
+  it('is not there when there is nothing to say', () => {
+    render(<MarkAttendanceView registerHook={makeHook({ daysWithRecords: [day(TODAY)] })} canMark={CAN_MARK} />)
+    expect(screen.queryByRole('region', { name: 'Worth a look' })).not.toBeInTheDocument()
   })
 })
 
@@ -389,6 +430,29 @@ describe('MarkAttendanceView — offline and sync', () => {
   })
 })
 
+describe('MarkAttendanceView — two devices, one learner', () => {
+  it('shows both marks for each learner and keeps the one pressed', async () => {
+    const hook = makeHook({
+      saveState: 'conflict',
+      syncIssues: [{
+        kind: 'conflict', date: TODAY, learnerIds: ['l1', 'l2'],
+        rows: [
+          { learnerId: 'l1', mine: { status: 'present' }, theirs: { status: 'absent' } },
+          { learnerId: 'l2', mine: { status: null }, theirs: { status: 'late' } },
+        ],
+      }],
+    })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    const box = screen.getByRole('alert')
+    expect(box).toHaveTextContent('This device: PresentOther device: Absent')
+    expect(box).toHaveTextContent('This device: No markOther device: Late')
+    await userEvent.click(within(box).getByRole('button', { name: 'Keep Absent from the other device for Learner 1' }))
+    expect(hook.resolveConflict).toHaveBeenCalledWith(TODAY, 'theirs', 'l1')
+    await userEvent.click(within(box).getByRole('button', { name: 'Keep all from this device' }))
+    expect(hook.resolveConflict).toHaveBeenLastCalledWith(TODAY, 'mine')
+  })
+})
+
 describe('MarkAttendanceView — a class of 100', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -444,6 +508,27 @@ describe('MarkAttendanceView — on a phone', () => {
     expect(within(cards[1]).getByText('Not marked')).toBeInTheDocument()
     await userEvent.click(within(group).getByRole('button', { name: 'Excused — Learner 2' }))
     expect(hook.setStatus).toHaveBeenCalledWith('l2', 'excused', {})
+  })
+
+  it('keeps search, filters and the date behind Find, so the learners come first', async () => {
+    render(<MarkAttendanceView registerHook={makeHook()} canMark={CAN_MARK} />)
+    expect(screen.queryByLabelText('Search learner')).not.toBeInTheDocument()
+    const find = screen.getByRole('button', { name: 'Find' })
+    expect(find).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(find)
+    await userEvent.type(screen.getByLabelText('Search learner'), 'Learner 2')
+    expect(screen.getByLabelText('Choose a date')).toBeInTheDocument()
+    // A search in use is never folded away: the list would look short for no reason.
+    await userEvent.click(find)
+    expect(screen.getByLabelText('Search learner')).toHaveValue('Learner 2')
+  })
+
+  it('the save bar waits for the first change, so it never covers a learner', () => {
+    const { rerender } = render(<MarkAttendanceView registerHook={makeHook()} canMark={CAN_MARK} />)
+    expect(screen.queryByText('All changes saved')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo last' })).not.toBeInTheDocument()
+    rerender(<MarkAttendanceView registerHook={makeHook({ saveState: 'saving', canUndo: true })} canMark={CAN_MARK} />)
+    expect(screen.getByRole('button', { name: 'Undo last' })).toBeEnabled()
   })
 
   it('keeps the Saved and Undo bar above the site’s bottom bar, and leaves keyboard marking off', async () => {

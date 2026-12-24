@@ -1,9 +1,13 @@
 /**
  * /teacher/register/:classId[/:tab] — a single Class Register.
  *
- * Tab shell for the in-class surfaces: Class List · SBA · Assessment Results ·
- * Mark Schedules · Reports · Progress. Class List is live; the rest land in
- * later phases (they read the same roster so learner names never get retyped).
+ * Tab shell for the in-class surfaces: Class List · Attendance · SBA · Results ·
+ * Mark Schedules · Reports · Progress. They all read the same roster, so
+ * learner names never get retyped.
+ *
+ * ON A PHONE every tab but Class List is daily work, so the class title is one
+ * line and Edit, Move up, the term, Archive and Delete sit behind one "More"
+ * menu. The computer and the Class List tab show them all.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -18,10 +22,12 @@ import {
 } from '../../../utils/classRegister'
 import { SUBJECTS } from '../../../config/curriculum'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
-import { nextRegisterGrade } from '../lib/classPromotion'
+import { nextRegisterGrade, promotedClassName } from '../lib/classPromotion'
 import { promoteClass } from '../lib/promoteClass'
 import { TERMS, nextPeriod, formatPeriod } from '../../../utils/classTerms'
 import { useToast } from '../../../shared/components/Toast'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
+import ActionMenu from '../../../shared/components/ActionMenu'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
@@ -33,13 +39,14 @@ import ReportsTab from '../components/ReportsTab'
 import SbaTab from '../components/SbaTab'
 import AssessmentResultsTab from '../components/AssessmentResultsTab'
 import ProgressTab from '../components/ProgressTab'
+import { LoadFailed, StillLoading } from '../components/LoadState'
 import DeleteClassMessage from '../components/DeleteClassMessage'
 
 const TABS = [
   { key: 'class-list', label: 'Class List' },
   { key: 'attendance', label: 'Attendance' },
   { key: 'sba', label: 'SBA' },
-  { key: 'results', label: 'Assessment Results' },
+  { key: 'results', label: 'Results' },
   { key: 'schedules', label: 'Mark Schedules' },
   { key: 'reports', label: 'Reports' },
   { key: 'progress', label: 'Progress' },
@@ -54,12 +61,30 @@ export default function ClassRegisterDetail() {
   const [reg, setReg] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [confirmArchive, setConfirmArchive] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Set when the server refuses a delete because a term is locked.
+  const [deleteLocked, setDeleteLocked] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmMoveUp, setConfirmMoveUp] = useState(false)
   const [movingUp, setMovingUp] = useState(false)
+  const [newName, setNewName] = useState('')
   const moveUpInFlight = useRef(false)
+
+  const isMobile = useIsMobile()
+  const compact = isMobile && activeTab !== 'class-list'
+  const [termOpen, setTermOpen] = useState(false)
+
+  // Seven tabs do not fit a phone: keep the open one in view in the strip.
+  // Only the strip moves, never the page.
+  const tabsRef = useRef(null)
+  useEffect(() => {
+    const strip = tabsRef.current
+    const tabLink = strip?.querySelector('[aria-current="page"]')
+    if (!strip || !tabLink) return
+    strip.scrollLeft = tabLink.offsetLeft - strip.offsetLeft - (strip.clientWidth - tabLink.offsetWidth) / 2
+  }, [activeTab, reg])
 
   // Unsaved-marks guard: MarkEntryGrid (mounted deep inside a tab) publishes
   // its dirty flag here so the tab links / back / Edit / Archive confirm before
@@ -69,19 +94,29 @@ export default function ClassRegisterDetail() {
 
   useEffect(() => {
     let cancelled = false
+    // The class as saved on this device, if the server is slow to answer.
+    let saved = null
     setLoading(true)
     setLoadError(false)
-    getRegister(classId)
-      .then((r) => { if (!cancelled) setReg(r) })
+    getRegister(classId, {
+      onSaved: (r) => { if (!cancelled) { saved = r; setReg(r); setLoading(false) } },
+    })
+      .then((r) => {
+        // Keep the object already on screen when nothing in it has changed.
+        if (!cancelled && !(saved && JSON.stringify(saved) === JSON.stringify(r))) setReg(r)
+      })
       .catch((err) => {
         console.warn('[ClassRegisterDetail] load failed', err)
         // The rules refuse a class that is gone just as they refuse somebody
         // else's, so a refusal is "not found" and only the rest is a failure.
-        if (!cancelled) setLoadError(err?.code !== 'permission-denied')
+        const gone = err?.code === 'permission-denied'
+        if (cancelled || (saved && !gone)) return
+        setReg(null)
+        setLoadError(!gone)
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [classId])
+  }, [classId, attempt])
 
   // Switch the class's current term/year. New marking records file under the
   // new period; existing records keep the period they were created in, so past
@@ -103,7 +138,7 @@ export default function ClassRegisterDetail() {
     moveUpInFlight.current = true
     setMovingUp(true)
     try {
-      const { id, fields, added, leftBehind } = await promoteClass(reg, reg.teacherUid)
+      const { id, fields, added, leftBehind } = await promoteClass(reg, reg.teacherUid, { className: newName })
       toast.success(`${fields.className} is ready with ${added} learner${added === 1 ? '' : 's'}${leftBehind ? ` (${leftBehind} not carried over)` : ''}.`)
       setConfirmMoveUp(false)
       navigate(`/teacher/register/${id}`)
@@ -129,6 +164,7 @@ export default function ClassRegisterDetail() {
       toast.error(`Could not archive: ${err.message || 'unexpected error'}`)
     } finally {
       setConfirmArchive(false)
+      setDeleteLocked(false)
     }
   }
 
@@ -150,7 +186,9 @@ export default function ClassRegisterDetail() {
       setConfirmDelete(false)
       navigate('/teacher/register')
     } catch (err) {
-      toast.error(deleteRegisterErrorMessage(err))
+      // An archived class is already where a locked one has to stay.
+      if (err?.details?.code === 'ATTENDANCE_LOCKED' && reg.status !== 'archived') setDeleteLocked(true)
+      else toast.error(deleteRegisterErrorMessage(err))
       setConfirmDelete(false)
     } finally {
       setDeleting(false)
@@ -158,23 +196,14 @@ export default function ClassRegisterDetail() {
   }
 
   if (loading) {
-    return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-64" /></div>
+    return <StillLoading><Skeleton className="h-10" /><Skeleton className="h-64" /></StillLoading>
   }
   if (loadError) {
     return (
-      <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-8 text-center">
-        <p className="theme-text font-black">Couldn&apos;t load this class</p>
-        <p className="theme-text-muted text-sm mt-2">Your class is safe. Check your internet and try again.</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="theme-accent-fill theme-on-accent rounded-xl px-5 py-2.5 text-sm font-black mt-4 mb-1"
-        >
-          Try again
-        </button>
-        <br />
-        <Link to="/teacher/register" className="theme-accent-text text-sm font-black mt-2 inline-block">← Back to my classes</Link>
-      </div>
+      <LoadFailed title="Couldn’t load this class" note="Your class is safe. Check your internet connection, then try again."
+        onRetry={() => setAttempt((n) => n + 1)}>
+        <Link to="/teacher/register" className="theme-accent-text text-sm font-black inline-block">← Back to my classes</Link>
+      </LoadFailed>
     )
   }
   if (!reg) {
@@ -194,6 +223,15 @@ export default function ClassRegisterDetail() {
     .filter(Boolean)
     .sort((a, b) => a - b)
 
+  const nextGrade = nextRegisterGrade(reg.grade)
+  const archived = reg.status === 'archived'
+  // Marks typed but not saved are asked about before any of these leave the tab.
+  const guarded = (fn) => () => { if (guard.confirmDiscardIfDirty()) fn() }
+  const openMoveUp = guarded(() => { setNewName(promotedClassName(reg)); setConfirmMoveUp(true) })
+  const openArchive = guarded(() => setConfirmArchive(true))
+  const openDelete = guarded(() => setConfirmDelete(true))
+  const learnerWords = `${reg.learnerCount || 0} learner${reg.learnerCount === 1 ? '' : 's'}`
+
   return (
     // Marks this subtree as "already guards its own links" (the tab links,
     // ← Class List and Edit all call guardLink; Archive gates imperatively).
@@ -201,9 +239,35 @@ export default function ClassRegisterDetail() {
     // it doesn't double-prompt here — while still gating shared chrome rendered
     // inside <main> (e.g. TeacherTopBar's Quick Create links), which is NOT
     // register-owned and would otherwise discard unsaved marks.
-    <div className="space-y-5" data-register-self-guarded>
+    <div className={compact ? 'space-y-3' : 'space-y-5'} data-register-self-guarded>
       <SeoHelmet title={reg.className} path={`/teacher/register/${classId}`} noIndex />
 
+      {compact && (
+        <div className="flex items-center gap-1">
+          <Link to="/teacher/register" onClick={guardLink} aria-label="Back to Class List"
+            className="-ml-3 grid place-items-center w-11 h-11 shrink-0 theme-text-muted text-xl font-black">
+            ←
+          </Link>
+          <h1 className="min-w-0 flex-1 truncate theme-text font-display font-black text-lg">
+            {reg.className}
+            <span className="theme-text-muted text-xs font-bold ml-2">{reg.term ? `${reg.term} · ` : ''}{learnerWords}</span>
+          </h1>
+          <ActionMenu
+            label="⋯"
+            ariaLabel="More for this class"
+            buttonClassName="grid place-items-center w-11 h-11 theme-text text-2xl font-black leading-none"
+            items={[
+              { label: 'Edit class', onSelect: guarded(() => navigate(`/teacher/register/${classId}/edit`)) },
+              { label: 'Change term or year', hint: `Now ${formatPeriod(reg)}`, onSelect: () => setTermOpen(true) },
+              nextGrade && { label: 'Move class up', onSelect: openMoveUp },
+              archived ? { label: 'Restore', onSelect: handleRestore } : { label: 'Archive', onSelect: openArchive },
+              { label: 'Delete', danger: true, onSelect: openDelete },
+            ]}
+          />
+        </div>
+      )}
+
+      {!compact && (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Link to="/teacher/register" onClick={guardLink} className="theme-text-muted text-xs font-black uppercase tracking-wider hover:theme-accent-text">
@@ -214,7 +278,7 @@ export default function ClassRegisterDetail() {
             {formatClassGrade(reg.grade)}
             {subjectMeta ? ` · ${subjectMeta.label}` : ''}
             {reg.school ? ` · ${reg.school}` : ''}
-            {` · ${reg.learnerCount || 0} learner${reg.learnerCount === 1 ? '' : 's'}`}
+            {` · ${learnerWords}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -222,32 +286,34 @@ export default function ClassRegisterDetail() {
             className="text-sm font-black theme-text-muted hover:theme-accent-text px-3 py-1.5">
             Edit
           </Link>
-          {nextRegisterGrade(reg.grade) && (
-            <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmMoveUp(true) }}
+          {nextGrade && (
+            <button type="button" onClick={openMoveUp}
               className="text-sm font-black theme-accent-text px-3 py-1.5">
               Move class up ▸
             </button>
           )}
-          {reg.status === 'archived' ? (
+          {archived ? (
             <button type="button" onClick={handleRestore}
               className="text-sm font-black theme-accent-text px-3 py-1.5">
               Restore
             </button>
           ) : (
-            <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmArchive(true) }}
+            <button type="button" onClick={openArchive}
               className="text-sm font-black theme-text-muted hover:text-red-500 px-3 py-1.5">
               Archive
             </button>
           )}
-          <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmDelete(true) }}
+          <button type="button" onClick={openDelete}
             className="text-sm font-black text-red-600 hover:text-red-700 px-3 py-1.5">
             Delete
           </button>
         </div>
       </div>
+      )}
 
       {/* Current term/year — new records file under this period; switching
           here never touches records already saved in other terms. */}
+      {(!compact || termOpen) && (
       <div className="theme-card border theme-border rounded-radius-md p-3 flex flex-wrap items-center gap-2">
         <span className="text-xs font-black theme-text-muted uppercase tracking-wider">Current term</span>
         <select
@@ -274,10 +340,16 @@ export default function ClassRegisterDetail() {
         >
           Advance to next term ▸
         </button>
+        {compact && (
+          <button type="button" onClick={() => setTermOpen(false)} className="theme-text-muted text-xs font-black px-2 py-1.5 ml-auto min-h-[44px]">
+            Close
+          </button>
+        )}
       </div>
+      )}
 
       {/* Tab nav — horizontally scrollable on small screens */}
-      <nav className="flex gap-1 overflow-x-auto -mx-1 px-1 border-b theme-border">
+      <nav ref={tabsRef} aria-label="Class pages" className="flex gap-1 overflow-x-auto -mx-1 px-1 border-b theme-border">
         {TABS.map((t) => {
           const isActive = t.key === activeTab
           return (
@@ -285,6 +357,7 @@ export default function ClassRegisterDetail() {
               key={t.key}
               to={`/teacher/register/${classId}/${t.key}`}
               onClick={guardLink}
+              aria-current={isActive ? 'page' : undefined}
               className={`whitespace-nowrap px-3 py-2.5 text-sm font-black border-b-2 transition-colors ${
                 isActive ? 'theme-accent-text border-current' : 'theme-text-muted border-transparent hover:theme-text'
               }`}
@@ -312,10 +385,20 @@ export default function ClassRegisterDetail() {
       <ConfirmDialog
         open={confirmMoveUp}
         variant="primary"
-        title={`Move ${reg.className} up to ${formatClassGrade(nextRegisterGrade(reg.grade))}?`}
-        message={`This creates a new ${formatClassGrade(nextRegisterGrade(reg.grade))} class for ${(Number(reg.year) || new Date().getFullYear()) + 1} and copies the active learners into it. ${reg.className} and all its marks stay exactly as they are, and last year's SBA marks fill in automatically when you build the Final SBA.`}
+        title={`Move ${reg.className} up to ${formatClassGrade(nextGrade)}?`}
+        message={(
+          <>
+            <label htmlFor="move-up-name" className="block theme-text text-xs font-black mb-1">Name of the new class</label>
+            <input id="move-up-name" value={newName} maxLength={120} onChange={(e) => setNewName(e.target.value)}
+              className="w-full rounded-radius-md border theme-border theme-card theme-text px-3 min-h-[44px] text-sm font-bold mb-3" />
+            This makes a new {formatClassGrade(nextGrade)} class for {(Number(reg.year) || thisYear) + 1} and
+            copies the active learners into it. {reg.className} and all its marks stay exactly as they are, and
+            last year&apos;s SBA marks fill in automatically when you build the Final SBA.
+          </>
+        )}
         confirmLabel="Move class up"
         loading={movingUp}
+        confirmDisabled={!newName.trim()}
         onConfirm={handleMoveUp}
         onCancel={() => setConfirmMoveUp(false)}
       />
@@ -335,6 +418,15 @@ export default function ClassRegisterDetail() {
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
+      />
+      <ConfirmDialog
+        open={deleteLocked}
+        variant="primary"
+        title="This class can’t be deleted"
+        message="This class has a locked attendance register, so it can only be archived. The class and its learners are kept for your records, out of your active list."
+        confirmLabel="Archive class"
+        onConfirm={handleArchive}
+        onCancel={() => setDeleteLocked(false)}
       />
     </div>
   )

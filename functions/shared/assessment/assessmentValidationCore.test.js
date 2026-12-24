@@ -206,6 +206,18 @@ test('paper details are required', () => {
   }
 })
 
+test('an old True/False with blank C and D is finished on a paper, and only there', () => {
+  const question = { _id: 'q1', type: 'mcq', text: 'Zambia has ten provinces.', options: ['True', 'False', '', ''], correctAnswer: 0 }
+  const { issues } = collectAssessmentIssues({
+    paper: { title: 'T', subject: 'S', grade: 7 }, entries: entriesFromStoredQuestions([question]),
+  })
+  assert.deepEqual(issues, [])
+  // A learner quiz draws the blank rows, so there they are still a fault.
+  assert.deepEqual(check(question).map((i) => i.id), ['opt-empty-q1-2', 'opt-empty-q1-3'])
+  assert.deepEqual(collectQuestionIssues({ ...question, correctAnswer: 3 }, { identity: 'q1', label: 'Q', paper: true })
+    .map((i) => i.id), ['correct-q1'])
+})
+
 test('a passage needs its text and at least one question', () => {
   const { issues } = collectAssessmentIssues({
     paper: { title: 'T', subject: 'S', grade: 7 },

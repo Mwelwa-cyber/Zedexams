@@ -107,6 +107,20 @@ describe('TermWeekSummary', () => {
     expect(card('Lowest week')).toHaveTextContent('80% of the class came')
   })
 
+  it('says "for the whole term" only when every day is marked, once the term is over', () => {
+    const card = () => screen.getByText('Class attendance').closest('div')
+    const over = (marked) => {
+      const days = buildTermDays({ termInfo, todayIso: '2027-04-20' })
+        .map((d, i) => ({ ...d, records: marked(i) ? { a: { status: 'present' } } : {} }))
+      return { roster: ROSTER.slice(0, 1), termInfo, daysWithRecords: days, todayIso: '2027-04-20' }
+    }
+    const { unmount } = renderSummary(over((i) => i < 10))
+    expect(card()).toHaveTextContent('of the days marked')
+    unmount()
+    renderSummary(over(() => true))
+    expect(card()).toHaveTextContent('for the whole term')
+  })
+
   it('says which weeks are short, so 4/4 is not read as a missed day', () => {
     renderSummary()
     expect(screen.getByText(/Shorter weeks: Week 9 \(3 days\), Week 11 \(4 days\), Week 12 \(4 days\)\./)).toBeInTheDocument()

@@ -28,6 +28,8 @@ import CameraCaptureModal from './CameraCaptureModal'
 import PictureCropModal from './PictureCropModal'
 import ImageEditorModal from '../../../shared/components/ImageEditorModal'
 import { DifficultySelect } from './AssessmentAnalysisActions'
+import { slotForQuestion } from '../lib/questionRegeneration.js'
+import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint'
 import {
   CardQuestionText,
   ListTextInput,
@@ -310,7 +312,8 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
   // check — collectQuizIssues — so the three never disagree.
   const blockers = questionIssues?.get?.(question.localId) || []
   const type = question.type || 'mcq'
-  const isMcq = type === 'mcq'
+  // True / False is a choice question with two fixed choices.
+  const isMcq = type === 'mcq' || type === 'tf'
   const isEssay = type === 'essay'
   const isFillBlanks = type === 'fill_blanks'
   const isShortAnswer = type === 'short_answer' || type === 'fill' || type === 'short'
@@ -319,6 +322,14 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
   const isMatching = type === 'matching'
   const isSequence = type === 'sequence'
   const imageInputRef = useRef(null)
+  // Most questions have no picture, so an empty one is a single button until it
+  // is pressed. A diagram question, or one Zed wrote for a figure, needs it.
+  const [pictureOpen, setPictureOpen] = useState(isStructured || Boolean(question.diagramBrief))
+  // The oral part is for young children. On other papers it shows once it is
+  // used, or asked for from the question's menu.
+  const [oralOpen, setOralOpen] = useState(false)
+  const showOral = oralOpen || Boolean(question.oral) || Boolean(question.teacherScript) ||
+    isEarlyYearsLevel(paperMeta?.grade)
   // Picture-bank picker target: null (closed) | 'question' | option index.
   const [bankTarget, setBankTarget] = useState(null)
   // Diagram-library picker target: null (closed) | 'question' | option index.
@@ -537,7 +548,9 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
     setSuggesting(true)
     try {
       const payload = {
-        type,
+        // True / False is asked as the choice question it is, so the answer
+        // comes back as the number of a choice, which is what the key stores.
+        type: isMcq ? 'mcq' : type,
         text,
         options,
         wordBank: Array.isArray(question.wordBank) ? question.wordBank : undefined,
@@ -605,6 +618,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
 
   const typeMeta = {
     mcq: { tag: 'mcq', label: 'Multiple Choice', icon: 'mcq' },
+    tf: { tag: 'mcq', label: 'True / False', icon: 'mcq' },
     short_answer: { tag: 'struct', label: 'Short Answer', icon: 'shortAnswer' },
     diagram: { tag: 'struct', label: 'Structured / Diagram', icon: 'structured' },
     essay: { tag: 'essay', label: 'Essay', icon: 'essay' },
@@ -661,6 +675,10 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
               onToggleLock ? {
                 label: question.locked ? 'Unlock this question' : 'Lock this question',
                 onSelect: () => onToggleLock(question.localId, !question.locked),
+              } : null,
+              !showOral ? {
+                label: 'Ask it aloud (oral question)',
+                onSelect: () => setOralOpen(true),
               } : null,
               onSaveToBank ? {
                 label: 'Save to your question bank',
@@ -731,7 +749,8 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
             // Rewrite THIS question only. Every other question on the paper —
             // including the teacher's edits to them — is left exactly as it is.
             // Refused outright on a locked question.
-            onRewriteQuestion ? {
+            // Offered only where a rewrite can keep the kind of question it is.
+            onRewriteQuestion && slotForQuestion(question) ? {
               label: question.locked ? 'Locked — unlock to rewrite' : 'Rewrite just this question',
               disabled: rewriting || question.locked,
               disabledReason: question.locked ? 'Unlock this question first' : 'A rewrite is already running',
@@ -858,33 +877,42 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
           // the drop zone on every question — four controls for something most
           // questions never use. They are now the three routes INSIDE the row.
           <div className="sv-q-media-row">
-            <button type="button" className="sv-q-media" onClick={() => imageInputRef.current?.click()}>
-              <div className="sv-ic"><Icon name="diagrams" size={24} /></div>
-              <div>Add a diagram or image (optional)</div>
-              <small>JPG, PNG or WEBP · up to 15 MB</small>
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                style={{ display: 'none' }}
-                onChange={e => {
-                  const file = e.target.files?.[0]
-                  if (file) setCropTarget({ file, option: null })
-                  e.target.value = ''
-                }}
-              />
-            </button>
-            <div className="sv-q-media-routes">
-              <button type="button" className="sv-q-media-route" onClick={() => setBankTarget('question')}>
-                <Icon name="pictureBank" size={13} /> Picture bank
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={e => {
+                const file = e.target.files?.[0]
+                if (file) setCropTarget({ file, option: null })
+                e.target.value = ''
+              }}
+            />
+            {!pictureOpen && (
+              <button type="button" className="sv-q-media-route" aria-expanded="false" onClick={() => setPictureOpen(true)}>
+                <Icon name="diagrams" size={13} /> Add picture
               </button>
-              <button type="button" className="sv-q-media-route" onClick={() => setDiagramTarget('question')}>
-                <Icon name="shape" size={13} /> Shape · diagram
-              </button>
-              <button type="button" className="sv-q-media-route" onClick={() => setCameraOpen(true)}>
-                <Icon name="camera" size={13} /> Camera
-              </button>
-            </div>
+            )}
+            {pictureOpen && (
+              <>
+                <button type="button" className="sv-q-media" onClick={() => imageInputRef.current?.click()}>
+                  <div className="sv-ic"><Icon name="diagrams" size={24} /></div>
+                  <div>Add a diagram or image (optional)</div>
+                  <small>JPG, PNG or WEBP · up to 15 MB</small>
+                </button>
+                <div className="sv-q-media-routes">
+                  <button type="button" className="sv-q-media-route" onClick={() => setBankTarget('question')}>
+                    <Icon name="pictureBank" size={13} /> Picture bank
+                  </button>
+                  <button type="button" className="sv-q-media-route" onClick={() => setDiagramTarget('question')}>
+                    <Icon name="shape" size={13} /> Shape · diagram
+                  </button>
+                  <button type="button" className="sv-q-media-route" onClick={() => setCameraOpen(true)}>
+                    <Icon name="camera" size={13} /> Camera
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )
       )}
@@ -1145,7 +1173,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
         />
       )}
 
-      <OralItemControl question={question} onUpdate={updateQuestion} />
+      {showOral && <OralItemControl question={question} onUpdate={updateQuestion} />}
 
       <div className="sv-q-footer">
         {question.topic && <span className="sv-q-mapping-tag"><Icon name="target" size={12} /> {question.topic}</span>}

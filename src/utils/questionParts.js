@@ -82,8 +82,11 @@ export function splitPartBlanks(text) {
 export function normalizeSubPart(raw = {}) {
   const r = raw && typeof raw === 'object' ? raw : {}
   const answerFormat = SUBPART_FORMATS.has(r.answerFormat) ? r.answerFormat : 'inline'
+  // 0 means "not set", never "no lines": Number(null) is 0, so a part whose
+  // lines were never chosen printed no space at all once it had been read twice,
+  // and some papers were saved that way. "No space" is its own answer format.
   const rawLines = Number(r.answerLines)
-  const answerLines = Number.isFinite(rawLines) && rawLines >= 0
+  const answerLines = Number.isFinite(rawLines) && rawLines > 0
     ? Math.min(20, Math.round(rawLines))
     : null
   const rawMarks = Number(r.marks)

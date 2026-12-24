@@ -192,7 +192,7 @@ export default function LiveGenerationCanvas({
                 className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-xl border-2 text-danger px-3.5 py-2 text-sm font-bold transition-colors hover:bg-danger hover:text-white"
                 style={{ borderColor: 'var(--danger)' }}
               >
-                ✕ Stop generation
+                ✕ Stop
               </button>
             )}
           </header>

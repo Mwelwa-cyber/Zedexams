@@ -235,4 +235,26 @@ describe('BuilderView — "Add another question"', () => {
     fireEvent.click(here[here.length - 1])
     expect(onAddBlock).toHaveBeenLastCalledWith(0, 'part-a')
   })
+
+  it('the "+" above the paper adds at the top, in the section that prints first', () => {
+    const onAddBlock = vi.fn()
+    // The list holds Section A first, but the loose question prints above it.
+    renderBar({
+      onAddBlock,
+      parts: [{ id: 'part-a', title: 'Section A', order: 1 }],
+      sections: [
+        { id: 's1', kind: 'standalone', question: { localId: 'q1', text: 'In A', marks: 1, partId: 'part-a' } },
+        { id: 's2', kind: 'standalone', question: { localId: 'q2', text: 'Loose', marks: 1 } },
+      ],
+    })
+    fireEvent.click(document.querySelector('.sv-add-here button'))
+    expect(onAddBlock).toHaveBeenCalledWith(0, null)
+  })
+
+  it('says "1 question" and "1 mark"', () => {
+    renderBar({ questionCount: 1, totalMarks: 1 })
+    const bar = document.querySelector('.sv-totals-bar')
+    expect(bar.textContent).toContain('1 question')
+    expect(bar.textContent).not.toMatch(/\b1 (questions|marks)/)
+  })
 })

@@ -13,7 +13,7 @@
 // does that, under test) and owns no server calls.
 
 import { useMemo } from 'react'
-import { summarizePlan, DIFFICULTY_PRESETS } from '../lib/blueprintSummary'
+import { listWords, summarizePlan, DIFFICULTY_PRESETS } from '../lib/blueprintSummary'
 import TableOfSpecificationPanel from './TableOfSpecificationPanel'
 
 function Bar({ percent }) {
@@ -26,6 +26,24 @@ function Bar({ percent }) {
         background: 'var(--sv-primary)', borderRadius: 999,
       }} />
     </div>
+  )
+}
+
+const marksOf = (n) => `${n} mark${n === 1 ? '' : 's'}`
+
+// The kinds of question the teacher ticked that got no place, and why.
+function UnusedKinds({ blueprint }) {
+  const unused = Array.isArray(blueprint?.unusedActivities) ? blueprint.unusedActivities : []
+  const say = (reason, end) => {
+    const names = unused.filter((u) => u.reason === reason).map((u) => u.label)
+    if (names.length === 0) return null
+    return <p className="sv-cpm-hint" role="note">{listWords(names)} {names.length === 1 ? 'is' : 'are'} {end}</p>
+  }
+  return (
+    <>
+      {say('format', 'not used in this kind of paper.')}
+      {say('space', 'not on this paper: there are too few questions to fit every kind.')}
+    </>
   )
 }
 
@@ -85,8 +103,8 @@ export default function PaperPlanPanel({
             </ul>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="sv-btn sv-btn-primary" style={{ flex: 1 }}
+        <div className="sv-cpm-actions">
+          <button type="button" className="sv-btn sv-btn-primary"
             onClick={onGenerate} disabled={generating}>
             {generating ? '✦ Writing the paper…' : '✦ Write the paper anyway'}
           </button>
@@ -122,15 +140,6 @@ export default function PaperPlanPanel({
         </div>
       </div>
 
-      {/* The filing copy, shown rather than only offered as a download — and
-          editable, because the figures are a suggestion the teacher signs. */}
-      <TableOfSpecificationPanel
-        blueprint={blueprint}
-        meta={tosMeta}
-        defaultTaxonomy={suggestedTaxonomy}
-        disabled={generating || replanning}
-      />
-
       {plan.sections.length > 0 && (
         <Rows title="Parts of the paper">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -140,8 +149,8 @@ export default function PaperPlanPanel({
                 fontSize: 13, color: 'var(--sv-text)',
               }}>
                 <span style={{ fontWeight: 700 }}>{s.label}</span>
-                <span style={{ color: 'var(--sv-muted)' }}>
-                  {s.questions} question{s.questions === 1 ? '' : 's'} · {s.marks} marks
+                <span style={{ color: 'var(--sv-muted)', flex: '0 0 auto' }}>
+                  {s.questions} question{s.questions === 1 ? '' : 's'} · {marksOf(s.marks)}
                 </span>
               </div>
             ))}
@@ -161,7 +170,7 @@ export default function PaperPlanPanel({
                   {t.topic}
                 </span>
                 <span style={{ color: 'var(--sv-muted)', flex: '0 0 auto' }}>
-                  {t.questions} · {t.marks} marks
+                  {t.questions} question{t.questions === 1 ? '' : 's'} · {marksOf(t.marks)}
                 </span>
               </div>
               <Bar percent={plan.totalMarks > 0 ? (t.marks / plan.totalMarks) * 100 : 0} />
@@ -219,7 +228,23 @@ export default function PaperPlanPanel({
             </span>
           ))}
         </div>
+        <UnusedKinds blueprint={blueprint} />
       </Rows>
+
+      {/* The filing copy: editable, because the figures are a suggestion the
+          teacher signs. Folded, so the plan and its button come first; it stays
+          mounted, so folding it never loses what was typed. */}
+      <details className="sv-cpm-tos">
+        <summary>Table of Specifications (for your file)</summary>
+        <div>
+          <TableOfSpecificationPanel
+            blueprint={blueprint}
+            meta={tosMeta}
+            defaultTaxonomy={suggestedTaxonomy}
+            disabled={generating || replanning}
+          />
+        </div>
+      </details>
 
       {plan.notes.length > 0 && (
         <ul style={{
@@ -230,8 +255,8 @@ export default function PaperPlanPanel({
         </ul>
       )}
 
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" className="sv-btn sv-btn-primary" style={{ flex: 1 }}
+      <div className="sv-cpm-actions">
+        <button type="button" className="sv-btn sv-btn-primary"
           onClick={onGenerate} disabled={generating || replanning}>
           {generating ? '✦ Writing the paper… (about a minute)' : '✦ Write this paper'}
         </button>

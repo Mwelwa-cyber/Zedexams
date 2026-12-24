@@ -31,6 +31,7 @@
  */
 
 import { getQuestionKey } from '../../../utils/quizSections.js'
+import { sumSubPartMarks } from '../../../utils/questionParts.js'
 
 /** Every question in a section, whether it is standalone or under a passage. */
 function sectionQuestions(section) {
@@ -63,6 +64,82 @@ export function slotForQuestionNumber(blueprint, number) {
   const n = Number(number)
   if (!Number.isInteger(n) || n < 1 || n > items.length) return null
   return items[n - 1] || null
+}
+
+// What the studio calls each kind, against the structures a rewrite can write
+// (functions/teacherTools/assessmentSchema.js). A kind that is missing here,
+// such as sequence or numeric, cannot be rewritten as itself.
+const RENDER_TYPES = {
+  mcq: 'multiple_choice', true_false: 'true_false', tf: 'true_false',
+  short_answer: 'short_answer', essay: 'essay', matching: 'matching',
+  fill_blanks: 'fill_blanks', structured: 'structured', calculation: 'calculation',
+  diagram: 'structured',
+}
+
+/** The structure a rewrite of this question must keep, or '' when it has none. */
+export function renderTypeOf(question) {
+  if (!question || typeof question !== 'object') return ''
+  if (Array.isArray(question.subParts) && question.subParts.length > 0) return 'structured'
+  const kind = question.subtype || question.detectedType || question.type
+  return RENDER_TYPES[kind] || RENDER_TYPES[question.type] || ''
+}
+
+const nameKey = (value) => String(value || '').toLowerCase()
+  .replace(/^\s*\d+(?:\.\d+)*[.):]?\s+/, '').replace(/[^a-z0-9]/g, '')
+
+// Short and long answers share one box in the studio, so either may stand for
+// the other when a slot is compared with the question now in its place.
+const WRITTEN = new Set(['short_answer', 'structured', 'calculation', 'essay'])
+const sameKind = (a, b) => a === b || (WRITTEN.has(a) && WRITTEN.has(b))
+
+/** Does the plan's slot still describe this question? */
+function slotStillFits(slot, question, { renderType, marks }) {
+  if (Number(slot.marks) !== marks) return false
+  if (!sameKind(slot.renderType, renderType)) return false
+  const outcome = nameKey(question.learningOutcome)
+  if (outcome && slot.learningOutcome && nameKey(slot.learningOutcome) !== outcome) return false
+  return nameKey(slot.topic) === nameKey(question.topic)
+}
+
+const TIER_OF = {
+  easy: 'recall', medium: 'understanding', hard: 'analysis',
+  recall: 'recall', understanding: 'understanding', analysis: 'analysis', challenge: 'challenge',
+}
+const BLOOM_KEYS = ['remember', 'understand', 'apply', 'analyse', 'evaluate', 'create']
+
+/**
+ * The slot a rewrite of this question must fill (T3-10).
+ *
+ * The plan is a list of positions, and a paper stops matching it as soon as a
+ * question is added, deleted or moved: question 17 was then rewritten to slot
+ * 17's topic, marks and level. So the plan's slot is used only while it still
+ * describes the question. Otherwise the question describes itself, which is also
+ * what makes a rewrite work on a paper that was never planned.
+ *
+ * @returns {object|null} null when the question cannot be rewritten as the kind
+ *   it is, or carries nothing to say what it is about
+ */
+export function slotForQuestion(question, { blueprint = null, number = null, topic = '' } = {}) {
+  const renderType = renderTypeOf(question)
+  const marks = Number(question?.subParts?.length ? sumSubPartMarks(question.subParts) : question?.marks)
+  if (!renderType || !Number.isInteger(marks) || marks < 1 || marks > 50) return null
+
+  const planned = slotForQuestionNumber(blueprint, number)
+  if (planned && slotStillFits(planned, question, { renderType, marks })) return planned
+
+  const about = String(question.topic || topic || '').trim()
+  if (!about && !plainStem(question.text)) return null
+  const bloom = String(question.bloomLevel || question.bloom || '').toLowerCase().replace('analyze', 'analyse')
+  return {
+    topic: about,
+    subtopic: String(question.subtopic || '').trim(),
+    learningOutcome: String(question.learningOutcome || question.specificOutcome || '').trim(),
+    activityType: question.activityType || renderType,
+    renderType,
+    marks,
+    bloomLevel: BLOOM_KEYS.includes(bloom) ? bloom : 'understand',
+    difficulty: TIER_OF[question.difficulty] || 'understanding',
+  }
 }
 
 /**
@@ -159,6 +236,8 @@ export function mergeRegeneratedQuestion(existing = {}, incoming = {}, options =
   // question when the question says they are empty.
   next.oral = incoming.oral === true
   next.teacherScript = incoming.teacherScript || ''
+  // The old lettered parts would print under the new question.
+  if (existing.subParts?.length && !incoming.subParts) next.subParts = []
 
   // The slot is the authority on what this position is worth and what it
   // assesses — that is what keeps the paper balanced across a rewrite.

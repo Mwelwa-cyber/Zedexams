@@ -123,6 +123,7 @@ export default function ClassRegisterEditor() {
   }, [editing, currentUser?.uid, autosaveOn])
   // null = no error; 'notfound' = register resolved null; 'error' = load rejected
   const [loadError, setLoadError] = useState(null)
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   // Retained so an existing class keeps values this form no longer edits.
   const [legacy, setLegacy] = useState({ term: '', subject: null })
@@ -150,6 +151,7 @@ export default function ClassRegisterEditor() {
       return () => { cancelled = true }
     }
     setLoading(true)
+    setLoadError(null)
     getRegister(classId)
       .then((reg) => {
         if (cancelled) return
@@ -173,7 +175,7 @@ export default function ClassRegisterEditor() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [classId, editing, currentYear, currentUser?.uid, userProfile?.displayName])
+  }, [classId, editing, currentYear, currentUser?.uid, userProfile?.displayName, attempt])
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -252,10 +254,13 @@ export default function ClassRegisterEditor() {
         <SeoHelmet title="Edit class" path="/teacher/register/new" noIndex />
         <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-6 text-center">
           <p className="theme-text font-black">
-            {loadError === 'notfound'
-              ? 'This class could not be found.'
-              : 'We couldn’t load this class — refresh and try again.'}
+            {loadError === 'notfound' ? 'This class could not be found.' : 'Couldn’t load this class.'}
           </p>
+          {loadError !== 'notfound' && (
+            <div className="mt-3">
+              <Button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -370,17 +375,12 @@ export default function ClassRegisterEditor() {
           </p>
         </div>
 
-        {(legacy.subject || legacy.term) && (
+        {legacy.subject && (
           <div className="rounded-radius-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 space-y-1">
-            <p className="font-black">This class still carries older settings.</p>
+            <p className="font-black">This class still carries an older setting.</p>
             <p>
-              {legacy.subject ? `Subject "${legacy.subject}"` : ''}
-              {legacy.subject && legacy.term ? ' and ' : ''}
-              {legacy.term ? `term "${legacy.term}"` : ''}
-              {' '}
-              {legacy.subject && legacy.term ? 'were' : 'was'} saved on the class itself. Nothing is lost —
-              subjects belong to your teaching assignments and terms are chosen when you open the register,
-              so these values stay on the record until they have been moved.
+              Subject &ldquo;{legacy.subject}&rdquo; was saved on the class itself. Nothing is lost. Subjects now belong
+              to your teaching assignments, so it stays on the class until it has been moved.
             </p>
           </div>
         )}

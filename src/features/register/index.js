@@ -11,6 +11,8 @@
  *
  *   • `NewLearnerSyncModal` — `features/classList/components/ClassListWorkspace`
  *     opens it when a roster import turns up learners with no account yet.
+ *   • `newLearnerScope` — the same workspace asks it which records a learner just
+ *     added is missing from, so it looks in the term the class pages file under.
  *   • the seven attendance panels — `features/classList/pages/ClassListRegisterPreview`
  *     (`/teacher/register-preview`) renders the Class List and Class Register
  *     redesign against mock fixtures, and most of the screens it shows are
@@ -35,6 +37,8 @@
  */
 
 export { default as NewLearnerSyncModal } from './components/NewLearnerSyncModal'
+
+export { newLearnerScope } from './lib/registerPeriod'
 
 export { default as MarkAttendanceView } from './components/attendance/MarkAttendanceView'
 export { default as AttendanceGridView } from './components/attendance/AttendanceGridView'

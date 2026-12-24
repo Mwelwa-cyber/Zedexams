@@ -289,11 +289,14 @@ export function validateStandaloneQuestion(question, label, { onError } = {}) {
  * @param {Array}  input.sections   — the editor's in-memory `sections` array
  * @param {Array}  input.parts      — `parts` array
  * @param {Object<string,string|number>} input.questionNumbers — map of localId → display number
+ * @param {boolean} [input.paper]   — these questions PRINT on a paper, so an old
+ *   True/False saved with two blank choices is read as True/False. Never set for
+ *   a learner quiz, which draws every stored choice.
  * @returns {{ issues: Array, summary: Array }}
  *   issues   — { id, severity:'error'|'warn', label }[]
  *   summary  — { label, ok }[] for the "checklist" view
  */
-export function collectQuizIssues({ form = {}, sections = [], parts = [], questionNumbers = {} } = {}) {
+export function collectQuizIssues({ form = {}, sections = [], parts = [], questionNumbers = {}, paper = false } = {}) {
   const issues = []
   // Per-issue `localId` is the question (or passage) localId the issue
   // attaches to, or null for quiz-level issues. Lets the UI map an issue
@@ -367,7 +370,7 @@ export function collectQuizIssues({ form = {}, sections = [], parts = [], questi
       } else {
         for (const question of passage.questions) {
           const label = `Passage question ${questionNumbers[question.localId] ?? '?'}`
-          collectQuestionIssues(question, label, push)
+          collectQuestionIssues(question, label, push, paper)
         }
       }
       continue
@@ -376,7 +379,7 @@ export function collectQuizIssues({ form = {}, sections = [], parts = [], questi
     const question = section?.question
     if (!question) continue
     const label = `Question ${questionNumbers[question.localId] ?? '?'}`
-    collectQuestionIssues(question, label, push)
+    collectQuestionIssues(question, label, push, paper)
   }
 
   // Summary checklist: high-level "ready" view. We use issue presence to
@@ -405,7 +408,7 @@ export function collectQuizIssues({ form = {}, sections = [], parts = [], questi
  * asked to reason about it would be reasoning about a state that cannot reach
  * it.
  */
-function collectQuestionIssues(question, label, push) {
+function collectQuestionIssues(question, label, push, paper = false) {
   const localId = question?.localId || null
   if (question?.imageUploading) {
     push(`question-uploading-${question.localId}`,
@@ -415,7 +418,7 @@ function collectQuestionIssues(question, label, push) {
     push(`opt-uploading-${question.localId}`,
       `${label}: option image is still uploading.`, { localId })
   }
-  for (const issue of sharedQuestionIssues(question, { identity: localId, label })) {
+  for (const issue of sharedQuestionIssues(question, { identity: localId, label, paper })) {
     push(issue.id, issue.label, { severity: issue.severity, localId: issue.localId })
   }
 }

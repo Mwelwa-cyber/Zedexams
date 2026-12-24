@@ -60,6 +60,7 @@ function renderWorkspace(over = {}) {
     onExportXlsx: vi.fn(),
     onSaveDraft: vi.fn(),
     onFinalCheckAndSave: vi.fn(),
+    onNewTimetable: vi.fn(),
     onEditSetup: vi.fn(),
     schoolDayContent: <p>day times drawer body</p>,
     subjectsContent: <p>subjects drawer body</p>,
@@ -264,5 +265,36 @@ describe('TimetableWorkspace — the conflicts drawer gets out of the way', () =
     expect(document.querySelector('.fixed.inset-0[aria-modal="true"]')).not.toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Change teacher' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('TimetableWorkspace — on a phone', () => {
+  it('keeps the name, Save and the menu in the bar, and moves the rest under it', () => {
+    const { container } = renderWorkspace({ isPhone: true, filled: 3 })
+    const bar = container.querySelector('.tt-topbar')
+    expect(within(bar).getByRole('button', { name: /^Save$/ })).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'More actions' })).toBeInTheDocument()
+    expect(within(bar).queryByRole('button', { name: 'Subjects' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Subjects' })).toHaveLength(1)
+    expect(screen.getAllByText('3/4 placed')).toHaveLength(1)
+  })
+
+  it('offers one day at a time only there', () => {
+    const { unmount } = renderWorkspace({ isPhone: true, mobileDay: 'Monday', visibleDays: ['Monday'] })
+    expect(screen.getByRole('button', { name: 'Mon' })).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+    renderWorkspace()
+    expect(screen.queryByRole('button', { name: 'Mon' })).toBeNull()
+  })
+})
+
+describe('TimetableWorkspace — a new timetable', () => {
+  it('is the first thing in the menu', async () => {
+    const { props } = renderWorkspace({ filled: 3 })
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const first = within(screen.getByRole('menu')).getAllByRole('menuitem')[0]
+    expect(first).toHaveTextContent('New timetable')
+    await userEvent.click(first)
+    expect(props.onNewTimetable).toHaveBeenCalled()
   })
 })

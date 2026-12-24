@@ -10,6 +10,8 @@
  * Takes one `card` from buildReportCards() plus the schedule `header`.
  */
 
+import { NO_MARK, reportCardHeading } from '../utils/markSchedule'
+
 const DOC_FONT = { fontFamily: "Georgia, 'Times New Roman', serif" }
 const TD = 'border border-black p-1.5 align-top'
 const BLANK = '____________________'
@@ -28,7 +30,7 @@ export default function ReportCardView({ card, header }) {
       <div className="text-center">
         <div className="text-lg font-bold tracking-[0.06em] uppercase">{h.school}</div>
         <div className="mt-1 text-[13px] font-bold uppercase">
-          End of Term {h.term} Progress Report — {h.year}
+          {reportCardHeading(h)}
         </div>
       </div>
 
@@ -38,10 +40,14 @@ export default function ReportCardView({ card, header }) {
           <strong className="font-bold">NAME:</strong> {card.name || BLANK}
           <span className="ml-6"><strong className="font-bold">GRADE:</strong> {gradeLabel}</span>
         </div>
-        <div>
-          <strong className="font-bold">POSITION IN CLASS:</strong> {card.position} of {card.classSize}
-          <span className="ml-6"><strong className="font-bold">AVERAGE:</strong> {card.averagePercent}%</span>
-        </div>
+        {card.hasMarks ? (
+          <div>
+            <strong className="font-bold">POSITION IN CLASS:</strong> {card.position} of {card.classSize}
+            <span className="ml-6"><strong className="font-bold">AVERAGE:</strong> {card.averagePercent}%</span>
+          </div>
+        ) : (
+          <div><strong className="font-bold">MARKS:</strong> Absent or not marked</div>
+        )}
       </div>
 
       {/* Marks table */}
@@ -65,9 +71,9 @@ export default function ReportCardView({ card, header }) {
           ))}
           <tr>
             <td className={`${TD} font-bold text-left`}>TOTAL</td>
-            <td className={`${TD} font-bold text-center`}>{card.total}</td>
+            <td className={`${TD} font-bold text-center`}>{card.total ?? NO_MARK}</td>
             <td className={`${TD} font-bold text-center`}>{card.maxTotal}</td>
-            <td className={`${TD} font-bold text-center`}>{card.averagePercent}</td>
+            <td className={`${TD} font-bold text-center`}>{card.averagePercent ?? NO_MARK}</td>
           </tr>
         </tbody>
       </table>

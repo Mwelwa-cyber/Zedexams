@@ -82,10 +82,12 @@ describe('where a saved document opens for editing', () => {
     expect(studioForDocument({ id: 'p1', tool: 'lesson_plan', data: {} })).toBe('/teacher/lesson-plans/p1/edit')
     expect(studioForDocument({ id: 's 1', tool: 'scheme_of_work', output: out })).toBe('/teacher/generate/scheme-of-work?gen=s%201')
     expect(studioForDocument({ id: 'm1', tool: 'sba_mark_sheet', output: out })).toBe('/teacher/generate/sba-tracker?gen=m1')
+    expect(studioForDocument({ id: 'k1', tool: 'mark_schedule', output: out })).toBe('/teacher/generate/mark-schedule?gen=k1')
+    expect(studioForDocument({ id: 't1', tool: 'class_timetable', output: out })).toBe('/teacher/generate/class-timetable?gen=t1')
   })
 
   it('offers nothing for a type that does not reopen, or a document with no content', () => {
-    for (const tool of ['mark_schedule', 'class_timetable', 'sba_task', 'assessment']) {
+    for (const tool of ['sba_task', 'assessment']) {
       expect(studioForDocument({ id: 'x', tool, output: out }), tool).toBe('')
     }
     expect(studioForDocument({ id: 'p1', tool: 'lesson_plan', output: out })).toBe('')

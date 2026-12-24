@@ -11,6 +11,8 @@ const {
   weekdayPattern,
   attendanceDrop,
   buildAttendanceInsights,
+  learnersAwayNow,
+  daysNotFinished,
 } = await import('../src/features/register/lib/attendanceInsights.js')
 const { resolveAttendancePolicy } = await import('../src/utils/attendanceConstants.js')
 
@@ -255,6 +257,47 @@ test('a register nobody has marked says nothing about a learner', () => {
 test('an empty register produces no insights rather than throwing', () => {
   eq(buildAttendanceInsights({ learners: [], days: [], policy: POLICY, term: TERM }).length, 0)
   eq(buildAttendanceInsights({}).length, 0)
+})
+
+console.log('\nwhat the Mark screen says in one line')
+
+test('learners away now: the latest marked days, longest first', () => {
+  const dates = weekdays(6)
+  const row = (s) => Object.fromEntries(dates.map((d, i) => [d, s[i] ? { status: s[i] } : undefined]))
+  const [P, A, S] = ['present', 'absent', 'sick']
+  const marks = {
+    long: row([P, A, A, A, A, null]), // today not marked yet: still away
+    three: row([P, P, P, A, S, A]),
+    back: row([A, A, A, A, A, P]), // back in class this morning
+    two: row([P, P, P, P, A, A]),
+    gone: row([A, A, A, A, A, A]),
+  }
+  const days = dates.map((date) => ({
+    date, markable: true, isFuture: false,
+    records: Object.fromEntries(Object.entries(marks).filter(([, r]) => r[date]).map(([id, r]) => [id, r[date]])),
+  }))
+  const learners = Object.keys(marks).map((id) => ({ id, fullName: id, status: id === 'gone' ? 'withdrawn' : 'active' }))
+  const away = learnersAwayNow({ learners, days })
+  eq(away.map((a) => `${a.learner.id}:${a.days}`).join(), 'long:4,three:3')
+})
+
+test('days not finished: past days with somebody unmarked, leavers and joiners aside', () => {
+  const [d1, d2, d3, d4] = weekdays(4)
+  const days = [
+    { date: d1, markable: true, records: { a: { status: 'present' }, left: { status: 'present' } } },
+    { date: d2, markable: true, records: { a: { status: 'present' } } }, // the leaver is not expected
+    { date: d3, markable: true, records: {} },
+    { date: d4, markable: true, isFuture: true, records: {} },
+  ]
+  const learners = [{ id: 'a' }, { id: 'b', joinedClassOn: d3 }, { id: 'left', status: 'transferred', assumedLastDay: d1 }]
+  eq(daysNotFinished({ learners, days }).map((d) => d.date).join(), d3)
+})
+
+test('a day nobody marked never lowers a rate, and never makes a full record', () => {
+  const dates = weekdays(12)
+  const days = dates.map((date, i) => ({ date, markable: true, records: i < 11 ? { a: { status: 'present' } } : {} }))
+  const insights = buildAttendanceInsights({ learners: [{ id: 'a', fullName: 'A Learner' }], days, policy: POLICY, term: TERM })
+  eq(insights.map((i) => i.kind).join(), 'unmarked_days')
 })
 
 // ── summary ──────────────────────────────────────────────────────

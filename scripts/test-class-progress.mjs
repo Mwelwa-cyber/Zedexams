@@ -80,6 +80,19 @@ test('computes class average per record', () => {
   eq(r2.classAverage, 60) // (80+40)/2
 })
 
+test('a learner with no marks in a record has no figure for it, never 0%', () => {
+  const withAbsent = [
+    { ...records[0], rosterSnapshot: [...records[0].rosterSnapshot, { rosterId: 'c', fullName: 'Zed' }], marks: { a: { t: 80 }, c: { t: '' } } },
+    records[1],
+  ]
+  const prog = buildClassProgress(withAbsent)
+  eq(prog.cells.b.r2, undefined)
+  eq(prog.averages.b, 50) // r1 only
+  eq(prog.averages.c, null)
+  eq(overallGrade(prog.averages.c), '')
+  eq(prog.records.find((r) => r.id === 'r2').classAverage, 80)
+})
+
 test('overallGrade maps an average to a CBC label', () => {
   eq(overallGrade(70), 'Good')
   eq(overallGrade(45), 'Needs Improvement')

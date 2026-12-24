@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import QuestionBankBrowser from './QuestionBankBrowser.jsx'
+import QuestionBankView from './QuestionBankView.jsx'
 import { _resetSearchCachesForTests } from '../../../utils/cache/searchCache.js'
 
 // `data` carries the full question as a JSON string, exactly as the bank
@@ -295,5 +296,31 @@ describe('QuestionBankBrowser', () => {
     await waitFor(() => expect(screen.getByText(/No questions found/i)).toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: /Clear all filters/i }))
     await waitFor(() => expect(screen.getByText('Add 1/2 and 1/4')).toBeInTheDocument())
+  })
+
+  it('says when a question is already in the open paper, and as which number', async () => {
+    renderBrowser({ inPaper: { 'q-frac-2': 4 } })
+    await waitFor(() => expect(screen.getByText('Simplify 6/8')).toBeInTheDocument())
+    expect(within(card('Simplify 6/8')).getByText('Already in this paper (question 4)')).toBeInTheDocument()
+    expect(screen.getAllByText(/Already in this paper/)).toHaveLength(1)
+    // Using it again is still the teacher's choice.
+    expect(within(card('Simplify 6/8')).getByRole('button', { name: 'Use' })).toBeEnabled()
+  })
+
+  it('the Bank tab opens on the open paper’s class and subject, with a way to see everything', async () => {
+    const elsewhere = { ...ROWS[1], id: 'q-else', grade: '7', subject: 'Social Studies', preview: 'Name a lake', data: JSON.stringify({ text: 'Name a lake', type: 'short_answer', marks: 1 }) }
+    searchQuestionBank.mockResolvedValue({ rows: [...ROWS, elsewhere], error: null })
+    const view = (props) => <QuestionBankView uid="u1" hasOpenPaper context={{ grade: '4', subject: 'Mathematics' }} {...props} />
+    const { unmount } = render(view())
+    await waitFor(() => expect(screen.getByText('Simplify 6/8')).toBeInTheDocument())
+    expect(screen.queryByText('Name a lake')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all classes and subjects' }))
+    expect(screen.getByText('Name a lake')).toBeInTheDocument()
+    unmount()
+
+    // An address that names its own filters is obeyed.
+    render(view({ initialFilters: { grade: '7' } }))
+    await waitFor(() => expect(screen.getByText('Name a lake')).toBeInTheDocument())
+    expect(screen.queryByText('Simplify 6/8')).toBeNull()
   })
 })

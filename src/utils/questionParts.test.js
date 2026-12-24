@@ -57,6 +57,11 @@ function runNormalizeTest() {
   // Bad format falls back to inline; lines clamp to 0..20.
   assert.equal(normalizeSubPart({ answerFormat: 'bogus' }).answerFormat, 'inline')
   assert.equal(normalizeSubPart({ answerFormat: 'lines', answerLines: 99 }).answerLines, 20)
+  // Read twice (saved, then laid out) and still "not set", so the paper prints
+  // the usual lines and not an empty space.
+  const once = normalizeSubPart({ answerFormat: 'lines' })
+  assert.equal(normalizeSubPart(once).answerLines, null)
+  assert.equal(normalizeSubPart({ answerFormat: 'lines', answerLines: 0 }).answerLines, null)
   assert.equal(normalizeSubPart({ marks: -3 }).marks, 1, 'negative marks fall back to default 1')
   assert.equal(normalizeSubPart({ marks: 5000 }).marks, 99, 'marks clamp to 99')
   assert.ok(SUBPART_FORMATS.has('inline') && SUBPART_FORMATS.has('lines') && SUBPART_FORMATS.has('none'))

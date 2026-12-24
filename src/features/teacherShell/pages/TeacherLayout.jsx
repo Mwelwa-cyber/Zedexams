@@ -168,7 +168,8 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
     root.style.setProperty('--teacher-dock-h', '0px')
     return () => {
       delete root.dataset.teacherSidebar
-      root.style.removeProperty('--teacher-dock-h')
+      // The phone menu may have set its own height already: leave that alone.
+      if (root.style.getPropertyValue('--teacher-dock-h') === '0px') root.style.removeProperty('--teacher-dock-h')
     }
   }, [isMobile, collapsed])
 

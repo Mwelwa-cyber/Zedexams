@@ -3,9 +3,9 @@
   "family": "docx",
   "copy": "paper",
   "identity": "docx/libreoffice-24.2.7.2",
-  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
-  "source": "3236",
-  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
+  "sourceCommit": "16b982f6f5556c9a0a21d8cfad8b74843aadf597",
+  "source": "3395",
+  "reason": "Planned print changes: number, question and marks on one line, no second title or empty badge space, page numbers, full-width answer lines in Word, true picture shape, marking key without answer lines. All pages compared before and after.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
@@ -51,7 +51,7 @@
     "timeZone": "Africa/Lusaka",
     "fixedDate": "2026-01-15"
   },
-  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-005-ptvcx5/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-005-ptvcx5 /tmp/visual-vr-005-ptvcx5/vr-005.docx",
+  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-005-F2eqKS/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-005-F2eqKS /tmp/visual-vr-005-F2eqKS/vr-005.docx",
   "pageCount": 1,
   "anchors": {
     "question_1": 1,
@@ -59,10 +59,11 @@
     "header": 1,
     "diagram_1": 1,
     "diagram_1.2": 1,
+    "diagram_1.3": 1,
     "diagram_2": 1
   },
   "inkByPage": {
-    "1": 0.03902140729024901
+    "1": 0.04112489425092875
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -87,26 +88,35 @@
           "x": 168,
           "y": 400,
           "width": 288,
-          "height": 144,
-          "cells": 147,
+          "height": 152,
+          "cells": 148,
           "source": "ink",
           "anchor": "diagram_1"
         },
         {
           "x": 488,
           "y": 400,
-          "width": 648,
-          "height": 160,
-          "cells": 395,
+          "width": 312,
+          "height": 152,
+          "cells": 178,
           "source": "ink",
           "anchor": "diagram_1.2"
         },
         {
+          "x": 832,
+          "y": 400,
+          "width": 304,
+          "height": 152,
+          "cells": 159,
+          "source": "ink",
+          "anchor": "diagram_1.3"
+        },
+        {
           "x": 456,
-          "y": 720,
+          "y": 728,
           "width": 328,
           "height": 264,
-          "cells": 682,
+          "cells": 698,
           "source": "ink",
           "anchor": "diagram_2"
         }
@@ -115,7 +125,7 @@
   },
   "hashes": {
     "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
-    "layout.json": "c6b04cf33d40fa9e1b67dc92adccbcd6a2bdd0e0520d8f8a0bd9d6e635bb0f61",
-    "page-01.png": "107946f9b5550c2e026789eb9c8564ac38a43365698f232f807bbc83365496f2"
+    "layout.json": "a75dc32c5a900324131d3f907be6d5b4e29eaafe33376360bd3c1ffeef04f6eb",
+    "page-01.png": "17942a0a1e6799a3bd544eedd3717e37e4cfa708f941f3075c4d14e7759fd2ac"
   }
 }

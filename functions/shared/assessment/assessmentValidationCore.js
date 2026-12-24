@@ -36,6 +36,7 @@
 import { richTextHasContent } from './richTextContentCore.js'
 import { canonicalizeQuestionType, questionTypeLabel } from './questionTypeCore.js'
 import { countBlanks, fillBlanksAnswerKey } from './fillBlanksCore.js'
+import { asTrueFalseQuestion } from './answerChoicesCore.js'
 
 /* ── canonical type tokens ─────────────────────────────────────────────── */
 
@@ -167,13 +168,17 @@ function diagramLabelIssue(question) {
  * @param {object} context
  * @param {string} context.identity the key the CALLER uses to find this question again
  * @param {string} context.label    what the teacher is shown, e.g. "Question 3"
+ * @param {boolean} context.paper   this question prints on a paper, so an old
+ *        True/False stored with blank C and D is read as True/False. Off for a
+ *        learner quiz, whose runner draws the blank rows.
  * @returns {Array<{id, label, severity, localId}>}
  *
  * `localId` on the returned issue is the adapter's identity under the field name
  * the studio already reads. Renaming it would have been tidier and would have
  * touched every consumer for no gain in meaning.
  */
-export function collectQuestionIssues(question, { identity, label } = {}) {
+export function collectQuestionIssues(stored, { identity, label, paper = false } = {}) {
+  const question = paper ? asTrueFalseQuestion(stored) : stored
   const issues = []
   const push = (id, text) => issues.push({ id, label: text, severity: 'error', localId: identity ?? null })
   const key = identity ?? 'unknown'
@@ -292,7 +297,7 @@ export function collectAssessmentIssues({ paper = {}, entries = [], passages = [
     // The number is the adapter's, and it is the DISPLAY-ORDER number, so a
     // stored question carrying no localId still reads as "Question 3".
     const label = entry.label || `Question ${entry.number ?? '?'}`
-    issues.push(...collectQuestionIssues(entry.question, { identity: entry.identity, label }))
+    issues.push(...collectQuestionIssues(entry.question, { identity: entry.identity, label, paper: true }))
   }
 
   return { issues }

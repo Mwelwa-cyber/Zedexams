@@ -102,7 +102,8 @@ export function buildCrossYearIndex(registers, subject, curriculum = 'obc') {
       const rowById = new Map(rows.map((r) => [r.rosterId, r]))
       for (const snap of rec.rosterSnapshot || []) {
         const row = rowById.get(snap.rosterId)
-        if (!row) continue
+        // No marks at all is a learner who was absent, not one who scored 0.
+        if (!row || !row.sat) continue
         const figure = isCbc ? scaleToBlueprint(row.total, max, subject, grade) : convertSbaMark(row.total, max).rounded
         noteNameOwner(owners, grade, snap)
         for (const k of matchKeys(snap)) {

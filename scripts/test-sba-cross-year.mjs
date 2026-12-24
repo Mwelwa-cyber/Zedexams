@@ -75,6 +75,15 @@ test('indexes /10 per grade by name and uid', () => {
   eq(index[7].get('uid:uid-mary'), 10)
 })
 
+test('a learner with no marks is not carried on as 0', () => {
+  const absent = { grade: '5', sbaRecords: [sbaRecord({
+    snapshot: [{ rosterId: 'a', fullName: 'Absent Child' }, { rosterId: 'z', fullName: 'Zero Child' }], marks: { a: {}, z: { t: 0 } },
+  })] }
+  const index = buildCrossYearIndex([absent], 'english')
+  eq(index[5].has('name:absent child'), false)
+  eq(index[5].get('name:zero child'), 0)
+})
+
 test('only matches the requested subject', () => {
   const index = buildCrossYearIndex([g5], 'mathematics')
   eq(index[5].size, 0)
