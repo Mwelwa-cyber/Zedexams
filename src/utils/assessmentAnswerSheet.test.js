@@ -4,7 +4,7 @@
  * Run: node src/utils/assessmentAnswerSheet.test.js
  */
 
-import { buildAnswerSheet, answerSheetOptionCount } from './assessmentAnswerSheet.js'
+import { answerSheetLayout, buildAnswerSheet, answerSheetOptionCount } from './assessmentAnswerSheet.js'
 
 let failures = 0
 function assert(cond, msg) {
@@ -67,6 +67,25 @@ console.log('\nbuildAnswerSheet — a paper whose first page is a cover')
   assert(covered.totalMarks === 5, 'cover → the sheet keeps the paper total')
   assert(covered.name === true && covered.date === false, 'cover → the sheet follows the paper\'s name and date switches')
   assert(JSON.stringify(covered) === JSON.stringify(plain), 'cover → the answer sheet is the one the paper has without a cover')
+}
+
+console.log('\nanswerSheetLayout — numbers run down, two copies when they fit')
+{
+  const mcq = (n, optionCount = 4) => Array.from({ length: n }, (_, i) => ({ number: i + 1, kind: 'mcq', optionCount }))
+  const five = answerSheetLayout(mcq(5))
+  assert(five.copies === 2 && five.rows.map((r) => r.map((c) => c?.number ?? '-').join(' ')).join('|') === '1 4|2 5|3 -',
+    'five questions: 1 2 3 down the first column, then 4 5')
+  const fifty = answerSheetLayout(mcq(50))
+  assert(fifty.copies === 2 && fifty.rows[0].length === 4, 'fifty MCQs fit twice in four columns')
+  assert(answerSheetLayout(mcq(50), { allowTwo: false }).copies === 1, 'one to a page when asked')
+  const written = Array.from({ length: 40 }, (_, i) => ({ number: i + 1, kind: 'written' }))
+  const w = answerSheetLayout(written)
+  assert(w.copies === 1 && w.rows[0].length === 2, 'write-in lines need two wide columns, so forty take the page')
+  assert(answerSheetLayout(mcq(40, 6)).rows[0].length === 2, 'six choices need two wide columns')
+  assert(answerSheetLayout(mcq(40), { textScale: 1.4 }).copies === 1, 'large text takes more room')
+  const all = answerSheetLayout(mcq(130)).rows.flat().filter(Boolean).map((c) => c.number).sort((a, b) => a - b)
+  assert(all.length === 130 && all[129] === 130, 'no question is ever left off')
+  assert(answerSheetLayout([]).rows.length === 0, 'no questions, no rows')
 }
 
 if (failures > 0) {

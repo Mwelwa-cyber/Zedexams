@@ -46,6 +46,11 @@ const PATTERNS = [
   [/\bhistor/i, 'HIST'],
   [/\bcivic/i, 'CIVIC'],
   [/\bbusiness\b/i, 'BUS'],
+  // School activities, which share the grid's narrow cells with the subjects.
+  [/\blibrary\b/i, 'LIB'],
+  [/\bremedial\b/i, 'REM'],
+  [/\bguided\s*reading\b/i, 'READ'],
+  [/\bassembly\b/i, 'ASSY'],
 ]
 
 const STOP_WORDS = new Set(['and', 'or', 'of', 'the', 'for', 'a', 'an', 'in', 'with'])
@@ -150,4 +155,24 @@ export function legendLine(entries) {
   return (Array.isArray(entries) ? entries : [])
     .map((e) => `${e.abbr} = ${e.label}`)
     .join(' · ')
+}
+
+/**
+ * The whole key of one printed timetable: the subjects on the grid, then the
+ * school activities whose code does not already say what they are. Every
+ * renderer of an abbreviated grid prints this.
+ *
+ * @param {object} model  buildTimetableGridModel's result
+ * @returns {Array<{abbr:string, label:string}>}
+ */
+export function timetableLegend(model) {
+  const rows = model.subjectAllocations?.length ? model.subjectAllocations : model.subjects.map((label) => ({ label }))
+  const entries = buildAbbreviationLegend(rows, new Set(model.subjects))
+  const placed = Object.values(model.cells || {}).flatMap((day) => Object.values(day)).map((c) => c.block)
+  const activities = new Set(placed.filter((b) => b?.type === 'school-activity' && b.label).map((b) => b.label))
+  for (const label of activities) {
+    const abbr = resolveSubjectAbbreviation({ label })
+    if (abbr && abbr !== label.toUpperCase()) entries.push({ abbr, label })
+  }
+  return entries
 }

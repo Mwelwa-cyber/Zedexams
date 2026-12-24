@@ -61,12 +61,14 @@ vi.mock('../../../hooks/useFirestore', () => ({
 const exportSpies = vi.hoisted(() => ({
   startBrandedDownload: vi.fn().mockResolvedValue(undefined),
   downloadAssessmentDocx: vi.fn().mockResolvedValue({}),
+  downloadAnswerSheetDocx: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('../../../utils/assessmentExportClient', () => ({
   startBrandedDownload: exportSpies.startBrandedDownload,
 }))
 vi.mock('../../../utils/assessmentToDocx', () => ({
   downloadAssessmentDocx: exportSpies.downloadAssessmentDocx,
+  downloadAnswerSheetDocx: exportSpies.downloadAnswerSheetDocx,
 }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -246,6 +248,30 @@ describe('AssessmentList — export readiness', () => {
     // Named, not merely blocked — this is what the localId hydration buys.
     expect(toast.error.mock.calls[0][0]).toMatch(/Question 2 is not finished/)
     await expectNothingDelivered()
+    // And the way to it stays on the card after the message has gone.
+    expect(screen.getByRole('link', { name: 'Show me what to fix' }))
+      .toHaveAttribute('href', expect.stringMatching(/^\/teacher\/assessment-papers\/[^/]+\/edit\?health=1$/))
+  })
+
+  it('an older True / False question, stored with two empty choices, can be downloaded', async () => {
+    mockGetQuestions.mockResolvedValueOnce([
+      storedQuestion('q1', { type: 'mcq', text: 'The sun is a star.', options: ['True', 'False', '', ''], correctAnswer: 0 }),
+    ])
+    await clickExport()
+    await waitFor(() => expect(exportSpies.downloadAssessmentDocx).toHaveBeenCalled())
+    // Built here from the two choices, not on the server from the stored four.
+    expect(exportSpies.startBrandedDownload).not.toHaveBeenCalled()
+    expect(exportSpies.downloadAssessmentDocx.mock.calls[0][1][0].options).toEqual(['True', 'False'])
+  })
+
+  it('the answer sheet and the marking key are in the Download menu', async () => {
+    mockGetQuestions.mockResolvedValueOnce([storedQuestion('q1')])
+    await clickExport('Answer sheet (Word)')
+    await waitFor(() => expect(exportSpies.downloadAnswerSheetDocx).toHaveBeenCalledTimes(1))
+    expect(exportSpies.downloadAssessmentDocx).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByRole('button', { name: /Download/ })[0])
+    expect(screen.getByRole('menuitem', { name: 'Marking key (Word)' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Marking key (PDF)' })).toBeInTheDocument()
   })
 
   it('a missing required figure cannot export, with the same sentence as the studio', async () => {

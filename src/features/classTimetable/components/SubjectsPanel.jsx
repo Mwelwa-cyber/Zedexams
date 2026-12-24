@@ -10,6 +10,7 @@
  * Presentational: state and handlers stay in ClassTimetableStudio.
  */
 
+import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { FRAMEWORK_SOURCE } from '../../../utils/curriculumFramework'
 import { SCHOOL_ACTIVITIES } from '../../../shared/utils/timetableBlocks'
@@ -22,6 +23,9 @@ import {
 } from '../lib/timetableCoverage'
 import { resolveSubjectAbbreviation } from '../../../utils/subjectAbbreviations'
 import { clampInt } from '../../../utils/inputs.js'
+
+/** The choice that opens a box to type a language not on the list. */
+const OTHER = '__other__'
 
 export default function SubjectsPanel({
   curriculum,
@@ -64,6 +68,9 @@ export default function SubjectsPanel({
 }) {
   const targetById = new Map((targets.rows || []).map((r) => [r.id, r]))
   const hasLanguageSubject = subjects.some(isZambianLanguageSubject)
+  const [otherLanguage, setOtherLanguage] = useState(false)
+  const typingLanguage = otherLanguage
+    || Boolean(languageName && !ZAMBIAN_LANGUAGE_SUGGESTIONS.includes(languageName))
   return (
     <section className="studio-card space-y-3 p-4 sm:p-5">
       <div className="min-w-0">
@@ -177,19 +184,27 @@ export default function SubjectsPanel({
           Cells, palette, key and print show the language name; the week is
           still accounted for as the Zambian Language provision. */}
       {hasLanguageSubject && (
-        <div className="theme-border flex flex-wrap items-end gap-2 rounded-xl border bg-white px-3 py-2.5">
-          <div className="min-w-[180px] flex-1">
+        <div className="theme-border grid gap-2 rounded-xl border bg-white px-3 py-2.5 sm:grid-cols-[1fr_2fr] sm:items-end">
+          <div>
             <label className="studio-label" htmlFor="tt-language-name">Language taught (Zambian Language)</label>
-            <input id="tt-language-name" type="text" value={languageName} maxLength={40}
-              list="tt-language-suggestions"
-              placeholder="e.g. Chinyanja"
-              onChange={(e) => onLanguageNameChange(e.target.value)}
-              className="studio-input !py-1.5 text-xs" />
-            <datalist id="tt-language-suggestions">
-              {ZAMBIAN_LANGUAGE_SUGGESTIONS.map((l) => <option key={l} value={l} />)}
-            </datalist>
+            <select id="tt-language-name" value={typingLanguage ? OTHER : languageName}
+              onChange={(e) => {
+                setOtherLanguage(e.target.value === OTHER)
+                onLanguageNameChange(e.target.value === OTHER ? '' : e.target.value)
+              }}
+              className="studio-input">
+              <option value="">Zambian Language</option>
+              {ZAMBIAN_LANGUAGE_SUGGESTIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+              <option value={OTHER}>Another language…</option>
+            </select>
+            {typingLanguage && (
+              <input type="text" value={languageName} maxLength={40}
+                aria-label="Name of the language" placeholder="Type the language"
+                onChange={(e) => onLanguageNameChange(e.target.value)}
+                className="studio-input mt-2" />
+            )}
           </div>
-          <p className="flex-[2] text-[11px]" style={{ color: 'var(--zt-text-muted)' }}>
+          <p className="text-[11px]" style={{ color: 'var(--zt-text-muted)' }}>
             The name printed on the grid, the key and every export. The curriculum still counts it as
             Zambian Language, so the weekly allocation and the checks are unaffected.
           </p>

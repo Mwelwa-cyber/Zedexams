@@ -24,14 +24,15 @@
  * This component keeps owning ALL state and handlers — the components
  * under ./timetable/ are presentational and receive props.
  *
- * Outputs the official timetable grid on screen and as DOCX / XLSX / PDF,
- * and saves to the teacher's library. Drafts autosave (universal draft
- * manager) so a half-built week survives a refresh; undo/redo covers the
- * current editing session.
+ * Outputs the official timetable grid on screen and as DOCX / XLSX / PDF.
+ * A week that has never been saved is kept as a draft (Universal Draft
+ * Manager). From the first lesson on it is in My Library and its address is
+ * ?gen=<id>: the library's Edit button opens it here and every change saves
+ * over that same copy. Undo/redo covers the current editing session.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Grid3x3, AlertTriangle } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import {
@@ -112,8 +113,17 @@ import TimetableConflictPanel from '../components/TimetableConflictPanel'
 import BlockDetailsModal from '../components/BlockDetailsModal'
 import { useTeachingProfile } from '../../teacherSettings'
 import { buildTimetableGridModel, subjectTintMap } from '../../../shared/utils/timetableGridModel'
-import { saveClassTimetableGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
-import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
+import { saveClassTimetableGeneration, newGenerationId, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
+import { listTeacherRegisters } from '../../../utils/classRegister'
+import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
+import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
+import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
+import {
+  DEFAULT_ACTIVITIES, currentTimetableTerm, curriculumForGrade, knockOffChosen, openingDay,
+  readLanguage, rememberLanguage, startFromClass, timetableFromSaved,
+} from '../lib/timetableStudioCore.js'
 import { downloadClassTimetableDocx } from '../../../engines/export-engine/classTimetableToDocx'
 import { downloadClassTimetableXlsx } from '../../../engines/export-engine/classTimetableToXlsx'
 import { buildDownloadName } from '../../../utils/downloadFilename'
@@ -131,6 +141,8 @@ import { useToast } from '../../../shared/components/Toast'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { classTimetableDescriptor } from '../../../hooks/draft/descriptors/handBuilt'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
+import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
+import LibrarySaveStatus from '../../../shared/components/LibrarySaveStatus'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import { buildRequestKey, toDisplayMessage } from '../../../utils/requestControl.js'
 import { deduplicatedRequest } from '../../../utils/requestDeduplication.js'
@@ -142,9 +154,9 @@ import SubjectsPanel from '../components/SubjectsPanel'
 import TimetableLayoutPanel from '../components/TimetableLayoutPanel'
 import TimetableWorkspace from '../components/TimetableWorkspace'
 import WorkspaceDrawer from '../components/WorkspaceDrawer'
+import { foldFormCodeToGrade } from '../../../shared/utils/curriculumSelectorConstants'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
-const DEFAULT_ACTIVITIES = ['Remedial work', 'Library', 'Clubs']
 const HISTORY_LIMIT = 60
 
 /** "08:00" + 60 → "09:00". Used to seed a newly inserted custom row. */
@@ -155,6 +167,10 @@ function minutesToTimeSafe(start, minutes) {
 /** Where the setup-vs-workspace progress for one timetable is remembered. */
 function phaseStorageKey(uid, generationId) {
   return `zx:tt-phase:${uid || 'anon'}:${generationId || 'new'}`
+}
+
+function forgetPhase(uid) {
+  try { window.localStorage.removeItem(phaseStorageKey(uid, null)) } catch { /* storage unavailable */ }
 }
 
 function readPhasePref(uid, generationId) {
@@ -200,46 +216,66 @@ function lessonPeriodsForGrade(grade, days, curriculumId) {
   return fw ? recommendedLessonPeriods(fw.totalPeriods, days) : DEFAULT_TIMING.lessonPeriods
 }
 
+/** The timing a new timetable starts with, sized to the grade's weekly load. */
+function startingTiming(grade, curriculumId) {
+  return {
+    session: DEFAULT_TIMING.session,
+    timingMode: DEFAULT_TIMING.timingMode,
+    startTime: DEFAULT_TIMING.startTime,
+    endTime: DEFAULT_TIMING.endTime,
+    // Nobody has chosen that knock-off time yet (see knockOffChosen).
+    endTimeSet: false,
+    fitToEndTime: DEFAULT_TIMING.fitToEndTime,
+    periodMinutes: DEFAULT_TIMING.periodMinutes,
+    lessonPeriods: lessonPeriodsForGrade(grade, DEFAULT_DAYS, curriculumId),
+    customRows: [],
+    breaks: DEFAULT_TIMING.breaks.map((b) => ({ ...b, enabled: true })),
+  }
+}
+
+/** The grade and curriculum the teacher works with most, from their Teaching
+ * Profile; Grade 5 for a teacher who has not said. */
+function startingLevel(uid, userProfile) {
+  const seed = resolveStudioSeed({
+    activeSeed: readActiveAssignmentSeed(uid),
+    profileSeed: curriculumSeedFromProfile(userProfile),
+  })
+  const grade = foldFormCodeToGrade(seed?.grade) || 'G5'
+  const wanted = seed?.curriculum === 'previous' ? 'obc-2013' : DEFAULT_CURRICULUM_ID
+  return { grade, curriculumId: curriculumForGrade(grade, wanted) }
+}
+
 export default function ClassTimetableStudio() {
   const { currentUser, userProfile, isAdmin } = useAuth()
   const toast = useToast()
   const uid = currentUser?.uid
 
-  const initialGrade = 'G5'
-  const [curriculumId, setCurriculumId] = useState(DEFAULT_CURRICULUM_ID)
-  const [selectedOptions, setSelectedOptions] = useState({})
-  const [header, setHeader] = useState(() => ({
+  const [start] = useState(() => startingLevel(uid, userProfile))
+  const freshHeader = (grade) => ({
     school: userProfile?.school || userProfile?.schoolName || '',
-    grade: initialGrade,
+    grade,
     className: '',
-    term: '',
-    year: String(new Date().getFullYear()),
+    ...currentTimetableTerm(),
     teacherName: userProfile?.displayName || userProfile?.fullName || '',
     preparedBy: '',
     approvedBy: '',
-  }))
+  })
+  const [curriculumId, setCurriculumId] = useState(start.curriculumId)
+  const [selectedOptions, setSelectedOptions] = useState({})
+  const [header, setHeader] = useState(() => freshHeader(start.grade))
   const [days, setDays] = useState(DEFAULT_DAYS)
-  const [timing, setTiming] = useState(() => ({
-    session: DEFAULT_TIMING.session,
-    timingMode: DEFAULT_TIMING.timingMode,
-    startTime: DEFAULT_TIMING.startTime,
-    endTime: DEFAULT_TIMING.endTime,
-    fitToEndTime: DEFAULT_TIMING.fitToEndTime,
-    periodMinutes: DEFAULT_TIMING.periodMinutes,
-    // Right-size the grid to the framework's weekly load for the starting grade.
-    lessonPeriods: lessonPeriodsForGrade(initialGrade, DEFAULT_DAYS, DEFAULT_CURRICULUM_ID),
-    customRows: [],
-    breaks: DEFAULT_TIMING.breaks.map((b) => ({ ...b, enabled: true })),
-  }))
+  const [timing, setTiming] = useState(() => startingTiming(start.grade, start.curriculumId))
   // The language a school actually teaches under the Zambian Language
   // provision (Chinyanja, IciBemba, …). Display only — the week is still
   // accounted for as Zambian Language.
-  const [languageName, setLanguageName] = useState('')
+  const [languageName, setLanguageName] = useState(() => readLanguage(uid, window.localStorage))
   // How a shift session's shortfall is shared out (timetableCoverage.js).
   const [allocationStrategy, setAllocationStrategy] = useState(DEFAULT_ALLOCATION_STRATEGY)
   const [shiftNoteDismissed, setShiftNoteDismissed] = useState(false)
   const [dayTemplate, setDayTemplate] = useState('full-day-break-lunch')
-  const [subjects, setSubjects] = useState(() => seedSubjects(initialGrade, DEFAULT_CURRICULUM_ID, {}))
+  const [subjects, setSubjects] = useState(() => withLanguageName(
+    seedSubjects(start.grade, start.curriculumId, {}), languageName,
+  ))
   // Week mode: 'exact' = Mode A (per-day lesson counts sum to the curriculum
   // total); 'activities' = Mode B (full grid, spare slots become labelled
   // school activities); 'flat' = no special handling (manual curricula).
@@ -305,9 +341,21 @@ export default function ClassTimetableStudio() {
     })
   }
 
+  // The saved copy in My Library, and the id a new timetable is first saved
+  // under. Each new timetable gets its own.
+  const [searchParams] = useSearchParams()
+  const openGenId = searchParams.get('gen') || ''
+  const openedRef = useRef('') // the saved timetable on screen, by its address
   const [generationId, setGenerationId] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const [dirtySinceSave, setDirtySinceSave] = useState(false)
+  const [newDocId, setNewDocId] = useState(newGenerationId)
+  const showDocument = (id) => {
+    setGenerationId(id)
+    setNewDocId(newGenerationId())
+  }
+  // The teacher's classes (null until they have loaded), and whether the
+  // teacher has already chosen or typed anything a class would overwrite.
+  const [registers, setRegisters] = useState(null)
+  const startTouchedRef = useRef(false)
   const [confirmClear, setConfirmClear] = useState(false)
 
   /* ── Cross-timetable conflict checking ── */
@@ -338,12 +386,12 @@ export default function ClassTimetableStudio() {
   // the current catalog — surfaced as "Needs review" instead of silently
   // generating from stale values.
   const [recoveredReview, setRecoveredReview] = useState(null) // { curriculumId, grade, gradeValid, missing[] }
-  const [mobileDay, setMobileDay] = useState('all')
+  // On a phone the week shows one day at a time, starting with today's.
+  const isPhone = useIsMobile()
+  const [pickedDay, setPickedDay] = useState(null)
+  const mobileDay = pickedDay && (pickedDay === 'all' || days.includes(pickedDay)) ? pickedDay : openingDay(days)
   const lastTargetKeyRef = useRef(null) // see the weekly-targets effect below
-  const lastSeedKeyRef = useRef(`${DEFAULT_CURRICULUM_ID}|${initialGrade}`)
-  // Skip the mount + draft-restore runs of the dirty-marking effect so a
-  // freshly-loaded saved timetable isn't flagged "Update in library".
-  const dirtySkipRef = useRef(1)
+  const lastSeedKeyRef = useRef(`${start.curriculumId}|${start.grade}`)
 
   const periods = useMemo(() => buildPeriods(timing), [timing])
   const curriculum = useMemo(
@@ -446,12 +494,14 @@ export default function ClassTimetableStudio() {
    * built day against the teacher's own knock-off time for THIS session, so
    * an afternoon session ending 16:50 against a 16:50 target is simply
    * correct. Fit and custom modes end exactly when they were told to, so
-   * there is nothing to check. */
+   * there is nothing to check. Nor is there until the teacher has chosen a
+   * knock-off time: a new timetable is never late against a time nobody set. */
+  const knockOffSet = knockOffChosen(timing)
   const knockOffDelta = useMemo(() => {
-    if (timing.timingMode === 'custom' || timing.fitToEndTime) return null
+    if (timing.timingMode === 'custom' || timing.fitToEndTime || !knockOffSet) return null
     if (!computedEnd || !timing.endTime) return null
     return timeToMinutes(computedEnd) - timeToMinutes(timing.endTime)
-  }, [timing.timingMode, timing.fitToEndTime, timing.endTime, computedEnd])
+  }, [timing.timingMode, timing.fitToEndTime, timing.endTime, knockOffSet, computedEnd])
   const allocated = useMemo(() => totalAllocated(subjects), [subjects])
   const filled = useMemo(
     () => blocks.reduce((n, b) => n + (b.type === BLOCK_TYPES.CURRICULUM ? b.length : 0), 0),
@@ -509,12 +559,8 @@ export default function ClassTimetableStudio() {
     timing,
     languageName,
     allocationStrategy: allocationScaled ? allocationStrategy : null,
-  }), [header, days, periods, blocks, dayStructure, displayPreferences, curriculumId, selectedOptions, subjects, calendarOverrides, timing, languageName, allocationScaled, allocationStrategy])
-
-  // The latest artifact, so a save that finishes can tell whether the teacher
-  // changed anything while it was running.
-  const artifactRef = useRef(artifact)
-  artifactRef.current = artifact
+    setup: { weekMode, dayCounts, activities, dayTemplate },
+  }), [header, days, periods, blocks, dayStructure, displayPreferences, curriculumId, selectedOptions, subjects, calendarOverrides, timing, languageName, allocationScaled, allocationStrategy, weekMode, dayCounts, activities, dayTemplate])
 
   // The editable grid + preview render from the same shared model.
   const gridModel = useMemo(() => buildTimetableGridModel(artifact), [artifact])
@@ -592,8 +638,91 @@ export default function ClassTimetableStudio() {
     return () => clearTimeout(t)
   }, [uid, header.school, header.year, header.term])
 
-  // Universal Draft Manager: cross-device auto-save + recovery. The library
-  // copy (aiGenerations) is saved separately by useLibraryAutoSave below.
+  /* Put a timetable on screen: a restored draft, or one opened from My
+   * Library. Both come in the shape the draft is kept in. */
+  function applyTimetable(p) {
+    // Set the seed key BEFORE setHeader so the reseed effect below sees the
+    // restored curriculum+grade as "current" and doesn't wipe the recovered
+    // subjects/blocks.
+    const restoredCurriculum = p.curriculumId || DEFAULT_CURRICULUM_ID
+    const restoredGrade = p.header?.grade ?? lastSeedKeyRef.current.split('|')[1]
+    lastSeedKeyRef.current = `${restoredCurriculum}|${restoredGrade}`
+    startTouchedRef.current = true
+    if (p.curriculumId) setCurriculumId(p.curriculumId)
+    // Always a fresh object, so the weekly-targets effect runs once after the
+    // restore. Clearing its key makes that pass only RECORD the restored
+    // structure; compared against the mount defaults it would recompute the
+    // periods the teacher set by hand.
+    setSelectedOptions({ ...(p.selectedOptions || {}) })
+    lastTargetKeyRef.current = null
+    if (['generate', 'upload', 'blank'].includes(p.entryMode)) setEntryMode(p.entryMode)
+    if (p.header) setHeader((h) => ({ ...h, ...p.header }))
+    if (Array.isArray(p.days) && p.days.length) setDays(p.days)
+    // Coerce any legacy break durations (numeric strings, "20 min" labels)
+    // back to integer minutes as the draft loads, so the dropdowns and the
+    // grid builder only ever see whole numbers.
+    if (p.timing) {
+      const restoredTiming = normalizeTimingBreaks(p.timing)
+      // An uploaded timetable used to be stored with no break rows at all,
+      // which left nothing on the School day step to switch on.
+      if (Array.isArray(restoredTiming.breaks) && !restoredTiming.breaks.length) restoredTiming.breaks = standardBreaksOff()
+      // Kept before the knock-off time knew who had chosen it: decided once, now.
+      setTiming((t) => ({ ...t, ...restoredTiming, endTimeSet: knockOffChosen(restoredTiming) }))
+    }
+    if (Array.isArray(p.subjects) && p.subjects.length) setSubjects(withUniqueSubjectIds(p.subjects))
+    if (p.weekMode) setWeekMode(p.weekMode)
+    if (p.dayCounts) setDayCounts(p.dayCounts)
+    if (Array.isArray(p.activities)) setActivities(p.activities)
+    if (p.displayPreferences) setDisplayPreferences((d) => ({ ...d, ...p.displayPreferences }))
+    if (p.dayTemplate) setDayTemplate(p.dayTemplate)
+    if (typeof p.languageName === 'string') setLanguageName(p.languageName)
+    if (p.allocationStrategy) setAllocationStrategy(p.allocationStrategy)
+    if (p.daySchedules && typeof p.daySchedules === 'object') setDaySchedules(normalizeDaySchedulesBreaks(p.daySchedules))
+    if (Array.isArray(p.calendarOverrides)) setCalendarOverrides(p.calendarOverrides)
+    let restoredBlocks = []
+    if (Array.isArray(p.blocks)) {
+      restoredBlocks = p.blocks
+      setBlocksRaw(p.blocks)
+    } else if (p.slots && typeof p.slots === 'object') {
+      // An old draft carries per-cell slots only — migrate to single blocks.
+      const restoredPeriods = buildPeriods({ ...timing, ...(p.timing || {}) })
+      restoredBlocks = slotsToBlocks(p.slots, restoredPeriods, p.days || days)
+      setBlocksRaw(restoredBlocks)
+    }
+    historyRef.current = { past: [], future: [] }
+
+    // Lessons already placed land straight in the workspace; a setup-stage
+    // draft resumes the wizard.
+    if (p.generationId || restoredBlocks.length > 0) setPhase('workspace')
+    setShowRecoveryPreview(false)
+
+    // Reconcile it against the CURRENT catalog. A stale curriculum/grade (e.g.
+    // an old CBC Grade 7, or a Grades 1–4 grouping) or an incomplete subject
+    // set must not silently generate — flag it "Needs review" so the teacher
+    // confirms before replacing valid selections.
+    const restoredMode = gradeStructureModeFor(restoredCurriculum)
+    const gradeValid = isGradeInCurriculum(restoredGrade, restoredMode)
+    const restoredCurriculumFw = resolveTimetableCurriculum({
+      curriculumId: restoredCurriculum, grade: restoredGrade, selectedOptions: p.selectedOptions || {},
+    })
+    const restoredReadiness = resolveAllocationReadiness({
+      subjects: Array.isArray(p.subjects) ? p.subjects : [],
+      curriculum: restoredCurriculumFw,
+    })
+    const stale = !gradeValid
+      || (getCurriculum(restoredCurriculum)?.hasAllocations && (!restoredCurriculumFw || !restoredReadiness.ready))
+    setRecoveredReview(stale
+      ? {
+          curriculumId: restoredCurriculum,
+          grade: restoredGrade,
+          gradeValid,
+          missing: restoredReadiness.missing || [],
+        }
+      : null)
+  }
+
+  // Universal Draft Manager: recovery for a week that is not in My Library
+  // yet. An opened one is kept by useLibraryDocSave below.
   const { featureFlags } = usePlatformSettings().settings
   const draft = useDraftManager({
     studioId: 'class_timetable',
@@ -601,93 +730,152 @@ export default function ClassTimetableStudio() {
     draftId: 'class_timetable-current',
     descriptor: classTimetableDescriptor,
     state: {
-      header, days, timing, subjects, generationId, blocks,
+      header, days, timing, subjects, generationId, newDocId, blocks,
       curriculumId, selectedOptions, weekMode, dayCounts, activities,
       displayPreferences, dayTemplate, daySchedules, calendarOverrides,
       languageName, allocationStrategy, entryMode,
       slots: artifact.slots, // legacy readers of old drafts
     },
-    enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
+    enabled: Boolean(uid && !openGenId && !openedRef.current && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
-      // Set the seed key BEFORE setHeader so the reseed effect below sees the
-      // restored curriculum+grade as "current" and doesn't wipe the recovered
-      // subjects/blocks.
-      const restoredCurriculum = p.curriculumId || DEFAULT_CURRICULUM_ID
-      const restoredGrade = p.header?.grade || lastSeedKeyRef.current.split('|')[1]
-      lastSeedKeyRef.current = `${restoredCurriculum}|${restoredGrade}`
-      if (p.curriculumId) setCurriculumId(p.curriculumId)
-      // Always a fresh object, so the weekly-targets effect runs once after the
-      // restore. Clearing its key makes that pass only RECORD the restored
-      // structure; compared against the mount defaults it would recompute the
-      // periods the teacher set by hand.
-      setSelectedOptions({ ...(p.selectedOptions || {}) })
-      lastTargetKeyRef.current = null
-      if (['generate', 'upload', 'blank'].includes(p.entryMode)) setEntryMode(p.entryMode)
-      if (p.header) setHeader((h) => ({ ...h, ...p.header }))
-      if (Array.isArray(p.days) && p.days.length) setDays(p.days)
-      // Coerce any legacy break durations (numeric strings, "20 min" labels)
-      // back to integer minutes as the draft loads, so the dropdowns and the
-      // grid builder only ever see whole numbers.
-      if (p.timing) {
-        const restoredTiming = normalizeTimingBreaks(p.timing)
-        // An uploaded timetable used to be stored with no break rows at all,
-        // which left nothing on the School day step to switch on.
-        if (Array.isArray(restoredTiming.breaks) && !restoredTiming.breaks.length) restoredTiming.breaks = standardBreaksOff()
-        setTiming((t) => ({ ...t, ...restoredTiming }))
-      }
-      if (Array.isArray(p.subjects) && p.subjects.length) setSubjects(withUniqueSubjectIds(p.subjects))
-      if (p.weekMode) setWeekMode(p.weekMode)
-      if (p.dayCounts) setDayCounts(p.dayCounts)
-      if (Array.isArray(p.activities)) setActivities(p.activities)
-      if (p.displayPreferences) setDisplayPreferences((d) => ({ ...d, ...p.displayPreferences }))
-      if (p.dayTemplate) setDayTemplate(p.dayTemplate)
-      if (typeof p.languageName === 'string') setLanguageName(p.languageName)
-      if (p.allocationStrategy) setAllocationStrategy(p.allocationStrategy)
-      if (p.daySchedules && typeof p.daySchedules === 'object') setDaySchedules(normalizeDaySchedulesBreaks(p.daySchedules))
-      if (Array.isArray(p.calendarOverrides)) setCalendarOverrides(p.calendarOverrides)
-      let restoredBlocks = []
-      if (Array.isArray(p.blocks)) {
-        restoredBlocks = p.blocks
-        setBlocksRaw(p.blocks)
-      } else if (p.slots && typeof p.slots === 'object') {
-        // An old draft carries per-cell slots only — migrate to single blocks.
-        const restoredPeriods = buildPeriods({ ...timing, ...(p.timing || {}) })
-        restoredBlocks = slotsToBlocks(p.slots, restoredPeriods, p.days || days)
-        setBlocksRaw(restoredBlocks)
-      }
-      if (p.generationId !== undefined) setGenerationId(p.generationId)
-      dirtySkipRef.current += 1
-
-      // A saved timetable reopened — or a draft with lessons already placed —
-      // lands straight in the workspace; a setup-stage draft resumes the wizard.
-      if (p.generationId || restoredBlocks.length > 0) setPhase('workspace')
-      setShowRecoveryPreview(false)
-
-      // Reconcile the recovered draft against the CURRENT catalog. A stale
-      // curriculum/grade (e.g. an old CBC Grade 7, or a Grades 1–4 grouping) or
-      // an incomplete subject set must not silently generate — flag it "Needs
-      // review" so the teacher confirms before replacing valid selections.
-      const restoredMode = gradeStructureModeFor(restoredCurriculum)
-      const gradeValid = isGradeInCurriculum(restoredGrade, restoredMode)
-      const restoredCurriculumFw = resolveTimetableCurriculum({
-        curriculumId: restoredCurriculum, grade: restoredGrade, selectedOptions: p.selectedOptions || {},
-      })
-      const restoredReadiness = resolveAllocationReadiness({
-        subjects: Array.isArray(p.subjects) ? p.subjects : [],
-        curriculum: restoredCurriculumFw,
-      })
-      const stale = !gradeValid
-        || (getCurriculum(restoredCurriculum)?.hasAllocations && (!restoredCurriculumFw || !restoredReadiness.ready))
-      setRecoveredReview(stale
-        ? {
-            curriculumId: restoredCurriculum,
-            grade: restoredGrade,
-            gradeValid,
-            missing: restoredReadiness.missing || [],
-          }
-        : null)
+      applyTimetable(p)
+      showDocument(p.generationId || null)
+      if (p.newDocId) setNewDocId(p.newDocId)
+      library.adopt({ saved: Boolean(p.generationId) })
     },
   })
+
+  /* ── My Library ── */
+  const finalSaveRef = useRef(false) // this save passed the final check
+  const library = useLibraryDocSave({
+    doc: filled > 0 ? artifact : null,
+    docId: generationId,
+    newDocId,
+    write: (id, doc, newId) => saveClassTimetableGeneration({
+      uid, existingId: id, newId, artifact: doc, publishState: finalSaveRef.current ? 'final' : undefined,
+    }),
+    onSaved: (id, { created }) => {
+      if (!created) return
+      openedRef.current = id
+      setGenerationId(id)
+      rememberGeneration(id)
+      // The next new timetable starts at its setup, not in an empty week.
+      forgetPhase(uid)
+    },
+    // My Library has it all now, so the draft would only offer it a second time.
+    onSettled: (id, { created, onScreen }) => {
+      const done = created && onScreen ? draft.clear() : draft.clearMatching((p) => p.newDocId === id)
+      done.catch(() => {})
+    },
+  })
+
+  const { restoring, openFailed, rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'class_timetable',
+    uid,
+    onRestore: (output, gen) => {
+      // Admins can read any teacher's document; saving over it is not for here.
+      if (gen.ownerUid && gen.ownerUid !== uid) { forgetGeneration(); return }
+      library.flush()
+      openedRef.current = gen.id
+      applyTimetable(timetableFromSaved(output, seedSubjects))
+      setPhase('workspace')
+      showDocument(gen.id)
+      library.adopt()
+    },
+  })
+
+  // The studio's own menu link leads here without an address: a new timetable.
+  useEffect(() => {
+    if (!openGenId && openedRef.current) startFresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openGenId])
+
+  function startFresh() {
+    library.flush()
+    openedRef.current = ''
+    forgetGeneration()
+    const first = registers?.[0]
+    const cls = first ? startFromClass(first, start.curriculumId, currentTimetableTerm()) : null
+    const nextHeader = { ...freshHeader(start.grade), ...cls?.header }
+    const nextCurriculum = cls?.curriculumId || start.curriculumId
+    const language = readLanguage(uid, window.localStorage)
+    lastSeedKeyRef.current = `${nextCurriculum}|${nextHeader.grade}`
+    lastTargetKeyRef.current = null
+    startTouchedRef.current = false
+    historyRef.current = { past: [], future: [] }
+    setHeader(nextHeader)
+    setCurriculumId(nextCurriculum)
+    setSelectedOptions({})
+    setDays(DEFAULT_DAYS)
+    setTiming(startingTiming(nextHeader.grade, nextCurriculum))
+    setSubjects(withLanguageName(seedSubjects(nextHeader.grade, nextCurriculum, {}), language))
+    setLanguageName(language)
+    setBlocksRaw([])
+    setWeekMode('activities')
+    setDayCounts({})
+    setActivities(DEFAULT_ACTIVITIES)
+    setDayTemplate('full-day-break-lunch')
+    setDaySchedules({})
+    setCalendarOverrides([])
+    setAllocationStrategy(DEFAULT_ALLOCATION_STRATEGY)
+    setRecoveredReview(null)
+    setSelectedConflict(null)
+    setPickedDay(null)
+    setEntryMode('generate')
+    setWizardStep(0)
+    setPhase('wizard')
+    showDocument(null)
+    library.adopt()
+  }
+
+  /* "New timetable" keeps the one on screen: it is in My Library before the
+   * page is cleared. A first save with no connection waits on this device, so
+   * it is given a few seconds and then left to finish by itself. */
+  const [startingNew, setStartingNew] = useState(false)
+  async function onNewTimetable() {
+    if (startingNew) return
+    if (filled > 0 && !library.hasCopy) {
+      setStartingNew(true)
+      try {
+        await Promise.race([library.save(), new Promise((done) => { setTimeout(done, 6000) })])
+      } catch (err) {
+        console.error('[ClassTimetableStudio] save before a new timetable failed', err)
+        toast.error('This timetable could not be saved, so it is still open. Check your connection and try again.')
+        return
+      } finally {
+        setStartingNew(false)
+      }
+    }
+    const kept = filled > 0
+    startFresh()
+    toast.info(kept ? 'Starting a new timetable. The last one is in My Library.' : 'Starting a new timetable.')
+  }
+
+  /* ── the teacher's own classes ── */
+  function applyClass(register) {
+    const next = startFromClass(register, curriculumId, currentTimetableTerm())
+    if (next.curriculumId !== curriculumId) {
+      setCurriculumId(next.curriculumId)
+      setSelectedOptions({})
+    }
+    setHeader((h) => ({ ...h, ...next.header }))
+    setRecoveredReview(null)
+  }
+  const applyClassRef = useRef(applyClass)
+  applyClassRef.current = applyClass
+  useEffect(() => {
+    if (!uid) return undefined
+    let on = true
+    listTeacherRegisters(uid)
+      .then((list) => {
+        if (!on) return
+        setRegisters(list)
+        // Start from their class, unless they have started already.
+        if (list.length && !startTouchedRef.current && !openedRef.current) applyClassRef.current(list[0])
+      })
+      .catch(() => { if (on) setRegisters([]) }) // the class can still be typed
+    return () => { on = false }
+  }, [uid])
 
   /* Persist the setup-vs-workspace progress per timetable so the teacher
    * lands where they left off (G2). */
@@ -709,7 +897,7 @@ export default function ClassTimetableStudio() {
     const key = `${curriculumId}|${header.grade}`
     if (key === lastSeedKeyRef.current) return
     lastSeedKeyRef.current = key
-    setSubjects(seedSubjects(header.grade, curriculumId, selectedOptions))
+    setSubjects(withLanguageName(seedSubjects(header.grade, curriculumId, selectedOptions), languageName))
     setTiming((t) => ({ ...t, lessonPeriods: lessonPeriodsForGrade(header.grade, days, curriculumId) }))
     setDayCounts({})
     setBlocks([], { history: false })
@@ -767,14 +955,17 @@ export default function ClassTimetableStudio() {
     })
   }
 
-  /* Any data edit marks the library copy stale. */
-  useEffect(() => {
-    if (dirtySkipRef.current > 0) { dirtySkipRef.current -= 1; return }
-    setDirtySinceSave(true)
-  }, [header, days, timing, subjects, blocks, curriculumId, selectedOptions, weekMode, dayCounts, activities, displayPreferences, daySchedules, calendarOverrides, languageName, allocationStrategy])
-
-  const setH = (field, value) => setHeader((h) => ({ ...h, [field]: value }))
-  const setT = (field, value) => setTiming((t) => ({ ...t, [field]: value }))
+  const setH = (field, value) => {
+    startTouchedRef.current = true
+    setHeader((h) => ({ ...h, [field]: value }))
+  }
+  const setT = (field, value) => setTiming((t) => ({
+    ...t, [field]: value, ...(field === 'endTime' ? { endTimeSet: Boolean(value) } : {}),
+  }))
+  const chooseLanguage = (name) => {
+    setLanguageName(name)
+    rememberLanguage(uid, name, window.localStorage)
+  }
   const setPref = (field, value) => setDisplayPreferences((d) => ({ ...d, [field]: value }))
 
   function toggleDay(day) {
@@ -788,11 +979,22 @@ export default function ClassTimetableStudio() {
     if (kind === 'curriculum' && value === curriculumId) return
     if (kind === 'grade' && value === header.grade) return
     if (kind === 'option' && selectedOptions[groupId] === value) return
+    startTouchedRef.current = true
+    if (kind === 'class') {
+      // The same level keeps its lessons: only the names on the page change.
+      const next = startFromClass(value, curriculumId, currentTimetableTerm())
+      if (next.curriculumId === curriculumId && (next.header.grade || header.grade) === header.grade) {
+        applyClass(value)
+        return
+      }
+    }
     if (filled > 0) { setPendingSwitch({ kind, value, groupId }); return }
     applySwitch({ kind, value, groupId })
   }
   function applySwitch({ kind, value, groupId }) {
-    if (kind === 'curriculum') {
+    if (kind === 'class') {
+      applyClass(value)
+    } else if (kind === 'curriculum') {
       setCurriculumId(value)
       // Curriculum is the top of the dependency chain: clear optional-subject
       // choices, and drop a grade that isn't valid in the new curriculum's
@@ -837,7 +1039,7 @@ export default function ClassTimetableStudio() {
     setSubjects((list) => list.filter((x) => x.id !== id))
   }
   function resetSubjectsFromCurriculum() {
-    setSubjects(seedSubjects(header.grade, curriculumId, selectedOptions))
+    setSubjects(withLanguageName(seedSubjects(header.grade, curriculumId, selectedOptions), languageName))
     setRecoveredReview(null)
     toast.info('Subjects reset from the curriculum for this grade.')
   }
@@ -866,6 +1068,8 @@ export default function ClassTimetableStudio() {
       // Stated even when the template leaves it out: the week's own mode is
       // already set and would otherwise win over the template's times.
       timingMode: resolveTimingMode(tpl.timing),
+      // The school day picked has its own knock-off time.
+      endTimeSet: true,
       // A template that states its own lesson count means it (a 12:40
       // afternoon session holds six 40-minute periods and no more);
       // otherwise the grade-sized grid is kept.
@@ -878,14 +1082,17 @@ export default function ClassTimetableStudio() {
 
   /* ── School session (shift) ── */
   function changeSession(sessionId) {
-    setTiming((t) => applySessionToTiming(t, sessionId))
+    setTiming((t) => ({ ...applySessionToTiming(t, sessionId), endTimeSet: true }))
     setShiftNoteDismissed(false)
   }
 
   /* ── Timing mode: fixed length / fit to knock-off / custom times ── */
   function changeTimingMode(mode) {
     setTiming((t) => {
-      const next = { ...t, timingMode: mode, fitToEndTime: mode === 'fit' }
+      // With no knock-off time chosen, the day is fitted to where it ends now,
+      // so switching moves nothing until the teacher types a time.
+      const base = mode === 'fit' && !knockOffChosen(t) ? timingAsFit(t) : t
+      const next = { ...base, timingMode: mode, fitToEndTime: mode === 'fit' }
       // Entering custom mode with nothing typed yet: seed the rows from the
       // day the teacher is looking at, so they EDIT their day rather than
       // rebuilding it from an empty list.
@@ -1206,12 +1413,13 @@ export default function ClassTimetableStudio() {
    * tell the teacher whether the upload matches the requirements. */
   function onUploadExtracted(result) {
     if (!result) return
+    startTouchedRef.current = true
     if (Array.isArray(result.days) && result.days.length) setDays(result.days)
     // An uploaded grid carries explicit period lengths, not a knock-off time —
     // reproduce it with the fixed-length builder.
     const nextTiming = { ...timing, ...(result.timing || {}), timingMode: 'fixed', fitToEndTime: false }
     if (result.timing) setTiming(nextTiming)
-    setSubjects(seedSubjects(header.grade, curriculumId, selectedOptions))
+    setSubjects(withLanguageName(seedSubjects(header.grade, curriculumId, selectedOptions), languageName))
     const nextPeriods = buildPeriods(nextTiming)
     const migrated = slotsToBlocks(result.slots || {}, nextPeriods, result.days || days)
     setBlocks(migrated)
@@ -1263,34 +1471,26 @@ export default function ClassTimetableStudio() {
   }
 
   /* ── persistence + export ── */
-  async function onSaveToLibrary({ silent = false, publishState } = {}) {
-    if (saving) return
-    if (filled === 0) { if (!silent) toast.error('Fill at least one lesson before saving.'); return }
-    setSaving(true)
+  async function onSaveToLibrary({ publishState } = {}) {
+    if (filled === 0) { toast.error('Fill at least one lesson before saving.'); return }
+    const update = library.hasCopy
+    finalSaveRef.current = publishState === 'final'
     try {
-      const id = await saveClassTimetableGeneration({ uid, existingId: generationId, artifact, publishState })
-      setGenerationId(id)
-      // Only what was SAVED is clean. A lesson placed while the write was
-      // running is not in it, so the flag stays up and autosave runs again.
-      if (artifactRef.current === artifact) setDirtySinceSave(false)
-      if (!silent) {
-        // Draft saves are allowed with conflicts — but never silently.
-        const blocking = blockingConflicts(conflictResult.conflicts)
-        if (!publishState && blocking.length) {
-          toast.info(`Saved with ${blocking.length} unresolved conflict${blocking.length === 1 ? '' : 's'} — see the Timetable conflicts panel.`)
-        } else if (publishState === 'final') {
-          toast.success('Final timetable saved — no blocking conflicts.')
-        } else {
-          toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
-        }
+      await library.save()
+      // Draft saves are allowed with conflicts — but never silently.
+      const blocking = blockingConflicts(conflictResult.conflicts)
+      if (!publishState && blocking.length) {
+        toast.info(`Saved with ${blocking.length} unresolved conflict${blocking.length === 1 ? '' : 's'} — see the Timetable conflicts panel.`)
+      } else if (publishState === 'final') {
+        toast.success('Final timetable saved — no blocking conflicts.')
+      } else {
+        toast.success(update ? 'Your changes are saved.' : 'Saved in My Library.')
       }
-      return id
     } catch (err) {
       console.error('[ClassTimetableStudio] save failed', err)
-      if (!silent) toast.error(err?.message || 'Could not save to your library. Please try again.')
-      return null
+      toast.error('Could not save to My Library. Check your connection and try again.')
     } finally {
-      setSaving(false)
+      finalSaveRef.current = false
     }
   }
 
@@ -1298,7 +1498,7 @@ export default function ClassTimetableStudio() {
    * data), re-run the engine against the fresh set, and block the final
    * save while error-level conflicts remain. */
   async function onFinalCheckAndSave() {
-    if (finalChecking || saving) return
+    if (finalChecking || library.state === 'saving') return
     if (filled === 0) { toast.error('Fill the timetable first.'); return }
     if (offline) {
       toast.error('You are offline. Cross-class conflict results may be outdated — reconnect before a final save.')
@@ -1329,14 +1529,6 @@ export default function ClassTimetableStudio() {
       setFinalChecking(false)
     }
   }
-
-  // Auto-save to the library so a hand-built timetable is never lost.
-  useLibraryAutoSave({
-    enabled: filled > 0,
-    dirty: dirtySinceSave,
-    saving,
-    onSave: () => onSaveToLibrary({ silent: true }),
-  })
 
   function fileBase(ext = 'docx') {
     return buildDownloadName({
@@ -1395,8 +1587,7 @@ export default function ClassTimetableStudio() {
   const canUndo = historyRef.current.past.length > 0
   const canRedo = historyRef.current.future.length > 0
   const spareSlots = Math.max(0, capacity - allocated)
-  const filteredDays = mobileDay === 'all' ? days : days.filter((d) => d === mobileDay)
-  const visibleDays = filteredDays.length ? filteredDays : days
+  const visibleDays = isPhone && days.includes(mobileDay) ? [mobileDay] : days
   const tints = useMemo(() => (gridModel ? subjectTintMap(gridModel) : {}), [gridModel])
 
   /* Palette pills for the workspace: each selected subject with its live
@@ -1628,7 +1819,7 @@ export default function ClassTimetableStudio() {
       allocationStrategy={allocationStrategy}
       onAllocationStrategyChange={setAllocationStrategy}
       languageName={languageName}
-      onLanguageNameChange={setLanguageName}
+      onLanguageNameChange={chooseLanguage}
       allocated={allocated}
       overAllocated={overAllocated}
       spareSlots={spareSlots}
@@ -1700,7 +1891,16 @@ export default function ClassTimetableStudio() {
   return (
     <div className="studio-page">
       <SeoHelmet title="Class timetable" noIndex />
-      <div className="w-full">
+      {restoring && (
+        <p role="status" className="studio-card p-5 text-sm font-bold">Opening your timetable…</p>
+      )}
+      <div className="w-full" hidden={restoring}>
+        {openFailed && !filled && (
+          <p role="alert" className="studio-card mb-3 p-4 text-sm font-bold" style={{ color: 'var(--danger-fg)' }}>
+            That timetable did not open. Check your connection, then open it again from{' '}
+            <Link to="/teacher/library" className="underline">My Library</Link>.
+          </p>
+        )}
         {phase === 'wizard' ? (
           <>
             <StudioPageHeader
@@ -1732,6 +1932,8 @@ export default function ClassTimetableStudio() {
                   gradeStages={gradeStages}
                   days={days}
                   toggleDay={toggleDay}
+                  classes={registers}
+                  onPickClass={(cls) => requestSwitch('class', cls)}
                   uploadSubjectLabels={uploadSubjectLabels}
                   onUploadExtracted={onUploadExtracted}
                 />
@@ -1769,7 +1971,8 @@ export default function ClassTimetableStudio() {
               days={days}
               visibleDays={visibleDays}
               mobileDay={mobileDay}
-              setMobileDay={setMobileDay}
+              setMobileDay={setPickedDay}
+              isPhone={isPhone}
               displayPreferences={displayPreferences}
               selectedConflict={selectedConflict}
               onSetCell={setCell}
@@ -1782,16 +1985,19 @@ export default function ClassTimetableStudio() {
               canUndo={canUndo}
               canRedo={canRedo}
               onRequestClear={() => setConfirmClear(true)}
-              draftStatus={{ status: draft.status, savedAt: draft.savedAt, online: draft.online }}
+              saveStatus={library.hasCopy
+                ? <LibrarySaveStatus state={library.state} />
+                : <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />}
               onExportPdf={onExportPdf}
               onExportDocx={onExportDocx}
               onExportXlsx={onExportXlsx}
               onSaveDraft={() => onSaveToLibrary()}
               onFinalCheckAndSave={onFinalCheckAndSave}
-              saving={saving}
+              saving={library.state === 'saving' || startingNew}
               finalChecking={finalChecking}
               generationId={generationId}
-              dirtySinceSave={dirtySinceSave}
+              dirtySinceSave={library.dirty}
+              onNewTimetable={onNewTimetable}
               onEditSetup={() => { setPhase('wizard'); setWizardStep(0) }}
               validationPanel={validationPanel}
               schoolDayContent={schoolDayContent}
@@ -1831,7 +2037,7 @@ export default function ClassTimetableStudio() {
       />
       <ConfirmDialog
         open={pendingSwitch !== null}
-        title={pendingSwitch?.kind === 'option' ? 'Change the optional subject?' : `Change ${pendingSwitch?.kind === 'curriculum' ? 'curriculum' : 'grade'} and reset the grid?`}
+        title={pendingSwitch?.kind === 'option' ? 'Change the optional subject?' : `Change ${{ curriculum: 'curriculum', class: 'class' }[pendingSwitch?.kind] || 'grade'} and reset the grid?`}
         message={pendingSwitch?.kind === 'option'
           ? 'The selected optional subject changes its weekly allocation. Lessons already on the grid are kept, but the timetable will need revalidation — the check below will flag anything that no longer complies.'
           : 'Switching reseeds the subject list from the curriculum and clears every placed lesson on the timetable. This can\'t be undone.'}

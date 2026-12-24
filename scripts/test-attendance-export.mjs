@@ -26,7 +26,10 @@ const school = { schoolName: 'Chilenje Basic School', address: 'Plot 12, Chilenj
 // 60 learners; learner 2 is always absent on Fridays, learner 3 joined mid-term.
 const roster = Array.from({ length: 60 }, (_, i) => ({
   id: `L${i + 1}`,
-  learnerNumber: `ADM-${String(i + 1).padStart(4, '0')}`,
+  // The row number and the admission number are two things: the printed
+  // "Adm No." column used to carry the first.
+  learnerNumber: String(i + 1),
+  admissionNumber: i === 3 ? null : `ADM-${String(i + 1).padStart(4, '0')}`,
   fullName: `Learner ${i + 1}`,
   gender: i % 2 === 0 ? 'M' : 'F',
   order: i + 1,
@@ -78,18 +81,40 @@ assert.ok(registerHtml.includes(formatPercent(l2.attendancePercentage)), 'regist
 assert.ok(registerHtml.includes('size: A4 landscape'));
 assert.ok(registerHtml.includes('Headteacher signature'));
 assert.ok(registerHtml.includes('= Present'), 'legend present');
-// one page per month, headers repeated on each page
-const pageCount = (registerHtml.match(/class="page"/g) || []).length;
-assert.equal(pageCount, model.months.length);
-assert.equal((registerHtml.match(/Learner name/g) || []).length, model.months.length);
-assert.ok(registerHtml.includes(`Page 1 of ${model.months.length}`));
-assert.ok(registerHtml.includes(`Page ${model.months.length} of ${model.months.length}`));
+// 60 learners do not fit one sheet: each month takes two, headings repeated,
+// and the page numbers count sheets, not months.
+const SHEETS = model.months.length * 2;
+const sheetCount = (html) => (html.match(/<section class="page/g) || []).length;
+assert.equal(sheetCount(registerHtml), SHEETS);
+assert.equal((registerHtml.match(/Learner name/g) || []).length, SHEETS);
+assert.ok(registerHtml.includes(`Page 1 of ${SHEETS}`));
+assert.ok(registerHtml.includes(`Page ${SHEETS} of ${SHEETS}`));
+assert.ok(registerHtml.includes('1 to 30 of 60'));
+assert.ok(registerHtml.includes('31 to 60 of 60'));
+assert.equal((registerHtml.match(/Present \+ late per day/g) || []).length, model.months.length, 'one class total per month');
+assert.equal((registerHtml.match(/Headteacher signature/g) || []).length, 1, 'signed once, on the last sheet');
+
+// Up to 50 learners stay on one sheet a month.
+for (const size of [1, 42, 50]) {
+  const m = buildRegisterExportModel({
+    register, school, teacherName: 'T', termInfo, daysWithRecords, roster: roster.slice(0, size), printedOn: TODAY,
+  });
+  assert.equal(sheetCount(buildOfficialRegisterHtml(m)), m.months.length, `${size} learners: one sheet a month`);
+  assert.equal(sheetCount(buildTermSummaryHtml(m)), 1, `${size} learners: one summary sheet`);
+  assert.ok(!buildOfficialRegisterHtml(m).includes('Learners:</b>'), 'nothing is said about a split that did not happen');
+}
+
+// The admission number prints in its own column, blank when there is none.
+assert.ok(registerHtml.includes('<td>2</td>\n          <td>ADM-0002</td>'));
+assert.ok(registerHtml.includes('<td>4</td>\n          <td></td>'));
 
 // ── term summary HTML ───────────────────────────────────────────────────────
 const summaryHtml = buildTermSummaryHtml(model);
 assert.ok(summaryHtml.includes('TERM ATTENDANCE SUMMARY'));
 assert.ok(summaryHtml.includes(formatPercent(model.summary.averageAttendancePercentage)));
 assert.ok(summaryHtml.includes('CLASS TOTALS'));
+assert.equal(sheetCount(summaryHtml), 2);
+assert.ok(summaryHtml.includes('Page 2 of 2'));
 
 // ── learner report HTML ─────────────────────────────────────────────────────
 const reportHtml = buildLearnerReportHtml(model, 'L2', { comment: 'Improving <steadily>' });
@@ -117,6 +142,8 @@ assert.equal(matrix[2]['2026-06-15'], 'P');
 const summaryRows = termSummaryRows(model);
 assert.equal(summaryRows.length, 60);
 assert.equal(summaryRows[1].Absent, l2.absentDays);
+assert.equal(summaryRows[1]['Admission No.'], 'ADM-0002');
+assert.equal(summaryRows[3]['Admission No.'], '');
 assert.equal(summaryRows[1]['Attendance %'], Math.round(l2.attendancePercentage * 10) / 10);
 
 // ── month-range export ──────────────────────────────────────────────────────
@@ -134,9 +161,65 @@ assert.equal(mayModel.months.length, 1);
   const mayHtml = buildOfficialRegisterHtml(mayModel);
   assert.ok(mayHtml.includes('Term totals'));
   assert.ok(mayHtml.includes(`<td>${l2.eligibleDays}</td>`));
+  // The spreadsheet carries both, each saying which dates it covers, so the
+  // term figure can be checked against the printed one.
+  const may = registerMatrixRows(mayModel)[1];
+  assert.equal(may['Present (this month)'], totals.presentDays);
+  assert.equal(may['Present (term so far)'], l2.presentDays);
+  assert.equal(may['Attendance % (term so far)'], Math.round(l2.attendancePercentage * 10) / 10);
+  assert.ok(!('Present' in may), 'no column that leaves the reader guessing');
+  assert.ok('Present' in registerMatrixRows(model)[1], 'the whole term needs no label');
+  assert.ok('Present (this month)' in termSummaryRows(mayModel)[1]);
+  const week = buildRegisterExportModel({
+    register, school, teacherName: 'T', termInfo, daysWithRecords, roster,
+    range: { from: '2026-05-11', to: '2026-05-15' }, printedOn: TODAY,
+  });
+  assert.ok('Present (these dates)' in registerMatrixRows(week)[1]);
   // A summary of some of the term says which dates it covers.
   assert.ok(!buildTermSummaryHtml(mayModel).includes('TERM ATTENDANCE SUMMARY'));
   assert.ok(buildTermSummaryHtml(mayModel).includes('ATTENDANCE SUMMARY: '));
+}
+
+// ── days nobody marked: left out of the percentage, and said so ─────────────
+{
+  // L1 is present on every marked day. Two days have no marks at all and one
+  // was half done.
+  const [a, b, c] = markableDays(allDays).map((d) => d.date);
+  const gaps = daysWithRecords.map((d) => {
+    if (d.date === a || d.date === b) return { ...d, records: {} };
+    if (d.date === c) return { ...d, records: { L2: d.records.L2 } };
+    return d;
+  });
+  const build = (policy) => buildRegisterExportModel({
+    register, school, teacherName: 'T', termInfo, daysWithRecords: gaps, roster, policy, printedOn: TODAY,
+  });
+  const open = build(undefined);
+  const l1 = open.learners[0].totals;
+  assert.equal(l1.attendancePercentage, 100);
+  assert.equal(l1.unmarkedDays, 3);
+  const classLine = '2 school days not marked, 1 only partly marked. Percentages count marked days only.';
+  assert.ok(buildOfficialRegisterHtml(open).includes(classLine));
+  assert.ok(buildTermSummaryHtml(open).includes(classLine));
+  const report = buildLearnerReportHtml(open, 'L1');
+  assert.ok(report.includes('3 school days not marked. Percentages count marked days only.'));
+  assert.ok(report.includes('<b>100.0%</b>'));
+  assert.equal(termSummaryRows(open)[0]['Days Not Marked'], 3);
+  assert.equal(termSummaryRows(open)[0]['Days Marked'], l1.eligibleDays);
+  assert.ok(registerHtml.includes('Every school day so far is marked.'));
+
+  // A term locked under the old rule prints the figures it was signed with,
+  // in the months of a learner's report as well as in the total.
+  const locked = build({ unmarkedCountsInDenominator: true });
+  assert.ok(locked.learners[0].totals.attendancePercentage < 100);
+  const oldReport = buildLearnerReportHtml(locked, 'L1');
+  assert.ok(!oldReport.includes('Percentages count marked days only.'));
+  assert.ok(oldReport.includes('In this register a day not marked counts as a day away.'));
+  assert.ok(oldReport.includes('<th>Eligible</th>'));
+  const may = computeLearnerTotals({
+    learner: roster[0], days: locked.months[0].weeks.flatMap((w) => w.days), term: termWindow,
+    policy: { unmarkedCountsInDenominator: true },
+  });
+  assert.ok(oldReport.includes(`<td>${formatPercent(may.attendancePercentage)}</td>`), 'the month row uses the term’s own rule');
 }
 
 // ── empty roster (14) ───────────────────────────────────────────────────────
@@ -190,12 +273,14 @@ for (const html of [registerHtml, summaryHtml, reportHtml]) {
   assert.ok(model.months.length >= 2, 'fixture term should span several months');
   for (const [i, month] of model.months.entries()) {
     const preview = buildPaperPreview(model, { monthKey: month.key });
-    assert.equal(preview.page, i + 1);
-    assert.equal(preview.pages, model.months.length);
+    assert.equal(preview.page, i * 2 + 1);
+    assert.equal(preview.lastPage, i * 2 + 2);
+    assert.equal(preview.pages, SHEETS);
+    assert.equal(sheetCount(preview.html), 2, 'the month shows every sheet it takes');
     assert.equal(preview.monthKey, month.key);
     assert.equal(preview.label, month.label);
     const section = preview.html.slice(
-      preview.html.indexOf('<section class="page">'),
+      preview.html.indexOf('<section class="page'),
       preview.html.indexOf('</section>') + '</section>'.length,
     );
     assert.ok(section.includes(`CLASS REGISTER — ${month.label}`));
@@ -204,6 +289,14 @@ for (const html of [registerHtml, summaryHtml, reportHtml]) {
       `preview page for ${month.label} must be the same markup the printer gets`,
     );
   }
+
+  // One page of the document at a time, for the page-by-page preview.
+  const third = buildPaperPreview(model, { pageIndex: 2 });
+  assert.equal(third.page, 3);
+  assert.equal(third.lastPage, 3);
+  assert.equal(sheetCount(third.html), 1);
+  assert.equal(third.monthKey, model.months[1].key);
+  assert.equal(buildPaperPreview(model, { pageIndex: 99 }).page, SHEETS);
 
   // Signatures belong on the last page only — in the preview exactly as in print.
   const first = buildPaperPreview(model, { monthKey: model.months[0].key });
@@ -220,10 +313,10 @@ for (const html of [registerHtml, summaryHtml, reportHtml]) {
 
   // The summary preview is the summary document's page.
   const summaryPreview = buildPaperPreview(model, { doc: 'summary' });
-  assert.equal(summaryPreview.pages, 1);
+  assert.equal(summaryPreview.pages, 2);
   assert.equal(summaryPreview.doc, 'summary');
   const summarySection = summaryPreview.html.slice(
-    summaryPreview.html.indexOf('<section class="page">'),
+    summaryPreview.html.indexOf('<section class="page'),
     summaryPreview.html.indexOf('</section>') + '</section>'.length,
   );
   assert.ok(summaryHtml.includes(summarySection), 'summary preview must be the printed summary page');

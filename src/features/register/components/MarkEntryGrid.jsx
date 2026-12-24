@@ -6,10 +6,26 @@
  * class stats (average, highest, lowest, pass rate) recompute live as marks
  * are entered (src/utils/classRecordMath.js), then persist on Save.
  *
+ * A box keeps what was typed. A mark that cannot be right (55 out of 50) is
+ * never changed: it turns red, says why, counts as no mark and is left out of
+ * the save, which keeps the mark already saved for that box.
+ *
+ * What is typed and not saved is kept on the device (lib/markDraft.js) and
+ * offered back. A save made with no internet is held by the device too: the
+ * draft stays until the server has the marks.
+ *
  * Wide by nature — uses overflow-x-auto so it scrolls horizontally on phones.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
+import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
+import { sendOrQueue } from '../../../shared/utils/sendOrQueue'
+import {
+  applyTyped, countCells, markDraftKey, mergeCells, readMarkDraft, settleMarkDraft, withoutCell, writeMarkDraft,
+} from '../lib/markDraft'
 import { computeRecord, maxTotalOf } from '../../../utils/classRecordMath'
 import { saveRecordMarks } from '../../../utils/classRecords'
 import { sbaYearFigure, sbaYearLabel, sbaFinalOutOf30, recordCurriculum } from '../lib/sbaRecordConversion'
@@ -45,15 +61,61 @@ function Stat({ label, value, suffix = '' }) {
   )
 }
 
-export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpenAnalysis = null }) {
+const cellId = (rosterId, colKey) => `mark-${rosterId}-${colKey}`
+
+const draftTime = (ms) => new Date(ms).toLocaleString('en-GB', {
+  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+})
+
+const countMarks = (n) => `${n} mark${n === 1 ? '' : 's'}`
+
+export default function MarkEntryGrid({
+  classId, record, onClose, onSaved, onOpenAnalysis = null, backLabel = 'Back to mark schedules',
+}) {
   const toast = useToast()
+  const { currentUser } = useAuth() || {}
+  const autosave = useAutosavePreference()
+  const online = useNetworkStatus()
   const columns = useMemo(() => record.columns || [], [record.columns])
   const snapshot = useMemo(() => record.rosterSnapshot || [], [record.rosterSnapshot])
-  const [marks, setMarks] = useState(() => ({ ...(record.marks || {}) }))
-  const [dirty, setDirty] = useState(false)
+  // The marks the server has, and those a save has handed to the device but
+  // the server has not confirmed yet (no internet).
+  const [saved, setSaved] = useState(() => record.marks || {})
+  const [queued, setQueued] = useState(null)
+  // The text in every box touched since the record was opened.
+  const [typed, setTyped] = useState({})
   const [saving, setSaving] = useState(false)
   const [view, setView] = useState(() => (startsNarrow() ? 'one' : 'table'))
   const [learnerIndex, setLearnerIndex] = useState(0)
+
+  const draftKey = markDraftKey(currentUser?.uid, classId, record.id)
+  const [offer, setOffer] = useState(() => (autosave ? readMarkDraft(draftKey, record) : null))
+
+  const { live: marks, toSave, wrong } = useMemo(
+    () => applyTyped(typed, queued || saved, columns), [typed, queued, saved, columns],
+  )
+  const unsaved = useMemo(() => applyTyped(typed, saved, columns).unsaved, [typed, saved, columns])
+  const changes = useMemo(
+    () => countCells(applyTyped(typed, queued || saved, columns).unsaved) - wrong.length,
+    [typed, queued, saved, columns, wrong],
+  )
+  const dirty = changes > 0 || wrong.length > 0
+  const errorByCell = useMemo(
+    () => new Map(wrong.map((w) => [cellId(w.rosterId, w.colKey), w.error])), [wrong],
+  )
+  const textFor = (rosterId, colKey) => typed[rosterId]?.[colKey]
+    ?? String((queued || saved)[rosterId]?.[colKey] ?? '')
+  const errorFor = (rosterId, colKey) => errorByCell.get(cellId(rosterId, colKey)) || ''
+
+  // Kept on the device as they are typed. While an earlier draft is waiting for
+  // an answer it stays in there too, under anything typed since.
+  const draft = useMemo(() => mergeCells(offer?.cells, unsaved), [offer, unsaved])
+  useDebouncedDraftWrite({
+    enabled: autosave,
+    delay: 400,
+    payload: draft,
+    write: (cells) => writeMarkDraft(draftKey, cells),
+  })
 
   const { rows, stats } = useMemo(
     () => computeRecord({ snapshot, columns, marks }),
@@ -71,12 +133,13 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
   const sbaLabel = sbaYearLabel(record)
   const sba10 = (total) => sbaYearFigure(record, total, sbaMax)
   const sbaClassAvg = useMemo(() => {
-    if (!isSba || rows.length === 0) return 0
-    return Math.round(rows.reduce((sum, r) => sum + sba10(r.total), 0) / rows.length)
+    const marked = rows.filter((r) => r.sat)
+    if (!isSba || marked.length === 0) return 0
+    return Math.round(marked.reduce((sum, r) => sum + sba10(r.total), 0) / marked.length)
   }, [isSba, rows, sbaMax]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Marks live only in local state until Save, so warn before a tab close /
-  // reload discards typed-but-unsaved marks.
+  // Marks reach the class record only on Save, so ask before a tab close or a
+  // reload leaves some behind.
   useEffect(() => {
     if (!dirty) return undefined
     const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = '' }
@@ -90,42 +153,75 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
   // shell (the grid's own Back button + beforeunload still cover those paths).
   useMarkUnsaved(dirty)
 
-  function setMark(rosterId, colKey, raw, max) {
-    setDirty(true)
-    setMarks((prev) => {
-      const next = { ...prev, [rosterId]: { ...(prev[rosterId] || {}) } }
-      if (raw === '') {
-        delete next[rosterId][colKey]
-      } else {
-        let n = Number(raw)
-        if (!Number.isFinite(n)) return prev
-        n = Math.max(0, Math.min(Number(max) || 0, n))
-        next[rosterId][colKey] = n
-      }
-      return next
-    })
+  const setMark = useCallback((rosterId, colKey, text) => {
+    setTyped((prev) => ({ ...prev, [rosterId]: { ...(prev[rosterId] || {}), [colKey]: text } }))
+    // What is typed now replaces the older mark waiting to be put back here.
+    setOffer((prev) => withoutCell(prev, rosterId, colKey))
+  }, [])
+
+  function putDraftBack() {
+    setTyped((prev) => mergeCells(offer.cells, prev))
+    setOffer(null)
   }
 
-  // The marks on screen now, so a save can tell whether any were typed while it
-  // was on its way.
-  const latestMarksRef = useRef(marks)
-  latestMarksRef.current = marks
+  function goToWrong({ rosterId, colKey }) {
+    setLearnerIndex(Math.max(0, snapshot.findIndex((s) => s.rosterId === rosterId)))
+    setTimeout(() => document.getElementById(cellId(rosterId, colKey))?.focus(), 0)
+  }
+
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   async function handleSave() {
+    const sending = toSave
+    const left = wrong.length
+    const skipped = left ? ` ${countMarks(left)} still to correct ${left === 1 ? 'was' : 'were'} not saved.` : ''
     setSaving(true)
+    const write = saveRecordMarks(classId, record.id, { marks: sending, snapshot, columns })
+    // Runs whenever the server answers, even after this screen is closed.
+    write.then((savedStats) => {
+      settleMarkDraft(draftKey, record, sending)
+      if (!mounted.current) return
+      setSaved(sending)
+      setQueued((q) => (q === sending ? null : q))
+      onSaved?.(savedStats)
+    }).catch(() => { /* a refusal is reported below */ })
     try {
-      const savedStats = await saveRecordMarks(classId, record.id, { marks, snapshot, columns })
-      if (latestMarksRef.current === marks) setDirty(false)
-      toast.success('Marks saved.')
-      if (onSaved) onSaved(savedStats)
+      const result = await sendOrQueue(write, {
+        onLateError: (err) => {
+          console.warn('[MarkEntryGrid] a queued save was refused', err)
+          toast.error(`Your marks for ${record.title} did not upload. Open it and press Save marks again.`)
+          if (mounted.current) setQueued((q) => (q === sending ? null : q))
+        },
+      })
+      if (result === 'sent') toast.success(`Marks saved.${skipped}`)
+      else if (mounted.current) setQueued(sending)
     } catch (err) {
       toast.error(`Could not save marks: ${err.message || 'unexpected error'}`)
     } finally {
-      setSaving(false)
+      if (mounted.current) setSaving(false)
     }
   }
 
-  const cellInput = 'w-16 rounded border theme-border theme-card theme-text px-1.5 py-1 text-sm text-center'
+  // One line that is always true about where the marks are.
+  const status = queued && !dirty
+    ? (online ? 'Saved on this device. Still uploading.' : 'Saved on this device. They will upload when you are online.')
+    : changes > 0
+      ? `${countMarks(changes)} not saved yet.${autosave ? ' Kept on this device while you type.' : ''}`
+      : ''
+  const saveButton = (extra = '') => (
+    <Button onClick={handleSave} loading={saving} disabled={changes === 0} className={extra}>
+      {dirty ? 'Save marks' : 'Saved'}
+    </Button>
+  )
+  const dash = (value) => (value == null ? '–' : value)
+  // With nobody marked there is no average to show, and 0% would read as one.
+  const statOf = (value) => (stats.count ? value : '–')
+
+  const cellInput = 'w-16 rounded border theme-card theme-text px-1.5 py-1 text-sm text-center'
 
   return (
     <div className="space-y-4">
@@ -138,7 +234,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
             }}
             className="theme-text-muted text-xs font-black uppercase tracking-wider hover:theme-accent-text"
           >
-            ← Back to mark schedules
+            ← {backLabel}
           </button>
           <h3 className="theme-text font-display font-black text-xl mt-1">{record.title}</h3>
         </div>
@@ -146,20 +242,48 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
           {onOpenAnalysis && (
             <Button variant="secondary" onClick={() => onOpenAnalysis(marks)}>Results analysis</Button>
           )}
-          <Button onClick={handleSave} loading={saving} disabled={!dirty}>
-            {dirty ? 'Save marks' : 'Saved'}
-          </Button>
+          {saveButton()}
         </div>
       </div>
 
+      {offer && (
+        <div role="status" className="rounded-radius-md border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm">
+          <p className="font-bold">
+            You typed {countMarks(offer.count)} here that {offer.count === 1 ? 'was' : 'were'} not saved ({draftTime(offer.savedAt)}).
+          </p>
+          <div className="flex flex-wrap gap-x-4 mt-1">
+            <button type="button" onClick={putDraftBack} className="min-h-[44px] font-black underline">Put {offer.count === 1 ? 'it' : 'them'} back</button>
+            <button type="button" onClick={() => setOffer(null)} className="min-h-[44px] font-bold underline">Throw {offer.count === 1 ? 'it' : 'them'} away</button>
+          </div>
+        </div>
+      )}
+
+      {wrong.length > 0 && (
+        <div role="status" className="rounded-radius-md border border-red-300 bg-red-50 text-red-900 px-4 py-3 text-sm">
+          <p className="font-bold">
+            {countMarks(wrong.length)} to correct. {wrong.length === 1 ? 'It is' : 'They are'} not counted or saved until then.
+          </p>
+          <ul>
+            {wrong.slice(0, 5).map((w) => (
+              <li key={cellId(w.rosterId, w.colKey)}>
+                <button type="button" onClick={() => goToWrong(w)} className="min-h-[36px] underline text-left">
+                  {snapshot.find((s) => s.rosterId === w.rosterId)?.fullName}, {columns.find((c) => c.key === w.colKey)?.label}: {w.text}. {w.error}.
+                </button>
+              </li>
+            ))}
+          </ul>
+          {wrong.length > 5 && <p>And {wrong.length - 5} more, shown in red.</p>}
+        </div>
+      )}
+
       {/* Live class stats */}
       <div className={`grid grid-cols-3 gap-2 ${isSba ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`}>
-        <Stat label="Learners" value={stats.count} />
-        <Stat label="Class avg" value={stats.classAverage} suffix="%" />
-        <Stat label="Highest" value={stats.highest} />
-        <Stat label="Lowest" value={stats.lowest} />
-        <Stat label="Pass rate" value={stats.passRate} suffix="%" />
-        {isSba && <Stat label={isCbcSba ? 'Avg %' : 'SBA avg'} value={sbaClassAvg} suffix={isCbcSba ? '%' : '/10'} />}
+        <Stat label="Have marks" value={`${stats.count} of ${stats.enrolled}`} />
+        <Stat label="Class avg" value={statOf(stats.classAverage)} suffix={stats.count ? '%' : ''} />
+        <Stat label="Highest" value={statOf(stats.highest)} />
+        <Stat label="Lowest" value={statOf(stats.lowest)} />
+        <Stat label="Pass rate" value={statOf(stats.passRate)} suffix={stats.count ? '%' : ''} />
+        {isSba && <Stat label={isCbcSba ? 'Avg %' : 'SBA avg'} value={statOf(sbaClassAvg)} suffix={!stats.count ? '' : isCbcSba ? '%' : '/10'} />}
       </div>
       {isSba && (
         <p className="theme-text-muted text-xs -mt-1">
@@ -196,6 +320,9 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
             marks={marks}
             rowByRoster={rowByRoster}
             setMark={setMark}
+            textFor={textFor}
+            errorFor={errorFor}
+            cellId={cellId}
             index={learnerIndex}
             setIndex={setLearnerIndex}
           />
@@ -205,7 +332,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
             <thead>
               <tr className="theme-text-muted text-[11px] uppercase tracking-wider text-left border-b theme-border">
                 <th className="px-2 py-2 w-10">#</th>
-                <th className="px-2 py-2 min-w-[140px]">Learner</th>
+                <th className="px-2 py-2 min-w-[7.5rem] sticky left-0 z-10 theme-card">Learner</th>
                 <th className="px-2 py-2 text-center" title="From the class list">Sex</th>
                 {columns.map((c) => (
                   <th key={c.key} className="px-2 py-2 text-center whitespace-nowrap">
@@ -226,32 +353,39 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
                 return (
                   <tr key={s.rosterId} className="border-b theme-border last:border-0">
                     <td className="px-2 py-1.5 theme-text-muted">{s.learnerNumber || i + 1}</td>
-                    <td className="px-2 py-1.5 theme-text font-bold min-w-[8rem] max-w-[14rem] break-words">{s.fullName}</td>
+                    <td className="px-2 py-1.5 theme-text font-bold min-w-[7.5rem] max-w-[9rem] sm:max-w-[14rem] break-words sticky left-0 z-10 theme-card">{s.fullName}</td>
                     <td className="px-2 py-1.5 text-center theme-text-muted text-xs">{SEX_LABEL[s.gender] || ''}</td>
-                    {columns.map((c) => (
-                      <td key={c.key} className="px-2 py-1.5 text-center">
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          max={c.max}
-                          value={marks[s.rosterId]?.[c.key] ?? ''}
-                          onChange={(e) => setMark(s.rosterId, c.key, e.target.value, c.max)}
-                          className={cellInput}
-                          aria-label={`${c.label} mark for ${s.fullName}`}
-                        />
-                      </td>
-                    ))}
-                    <td className="px-2 py-1.5 text-center theme-text font-black">{r.total}</td>
-                    <td className="px-2 py-1.5 text-center theme-text-muted">{r.percentage}%</td>
-                    {isSba && <td className="px-2 py-1.5 text-center theme-accent-text font-black">{sba10(r.total)}</td>}
-                    {isSbaFinal && isCbcSba && <td className="px-2 py-1.5 text-center theme-accent-text font-black">{sbaFinalOutOf30(record, r.total)}</td>}
+                    {columns.map((c) => {
+                      const error = errorFor(s.rosterId, c.key)
+                      const id = cellId(s.rosterId, c.key)
+                      return (
+                        <td key={c.key} className="px-2 py-1.5 text-center align-top">
+                          <input
+                            id={id}
+                            type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            value={textFor(s.rosterId, c.key)}
+                            onChange={(e) => setMark(s.rosterId, c.key, e.target.value)}
+                            className={`${cellInput} ${error ? 'border-red-500' : 'theme-border'}`}
+                            aria-label={`${c.label} mark for ${s.fullName}`}
+                            aria-invalid={Boolean(error)}
+                            aria-describedby={error ? `${id}-error` : undefined}
+                          />
+                          {error && <p id={`${id}-error`} className="text-red-600 text-[11px] font-bold leading-tight mt-0.5 w-16 mx-auto">{error}</p>}
+                        </td>
+                      )
+                    })}
+                    <td className="px-2 py-1.5 text-center theme-text font-black">{dash(r.total)}</td>
+                    <td className="px-2 py-1.5 text-center theme-text-muted">{r.sat ? `${r.percentage}%` : '–'}</td>
+                    {isSba && <td className="px-2 py-1.5 text-center theme-accent-text font-black">{r.sat ? sba10(r.total) : '–'}</td>}
+                    {isSbaFinal && isCbcSba && <td className="px-2 py-1.5 text-center theme-accent-text font-black">{r.sat ? sbaFinalOutOf30(record, r.total) : '–'}</td>}
                     {!isSbaFinal && (
                       <td className={`px-2 py-1.5 text-center text-xs font-black ${GRADE_TONE[r.gradeLabel] || 'theme-text-muted'}`}>
                         {r.gradeLabel}
                       </td>
                     )}
-                    <td className="px-2 py-1.5 text-center theme-text font-black">{r.position}</td>
+                    <td className="px-2 py-1.5 text-center theme-text font-black">{dash(r.position)}</td>
                   </tr>
                 )
               })}
@@ -259,6 +393,16 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
           </table>
         </div>
         )}
+        {view === 'table' && stats.count < stats.enrolled && (
+          <p className="theme-text-muted text-xs">
+            – means absent or not marked. A learner with no marks is left out of the average, the pass rate and the positions.
+          </p>
+        )}
+        {/* The end of a long list is where a teacher finishes typing. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {saveButton('w-full sm:w-auto min-h-[48px]')}
+          {status && <p role="status" className="theme-text-muted text-xs">{status}</p>}
+        </div>
         </>
       )}
     </div>

@@ -24,7 +24,7 @@ import {
   displayLabelFor,
 } from '../../shared/utils/timetableGridModel.js'
 import { resolvePrintSettings, timetableLevelLabel } from '../../shared/utils/timetablePrintTemplates.js'
-import { buildAbbreviationLegend } from '../../utils/subjectAbbreviations.js'
+import { timetableLegend } from '../../utils/subjectAbbreviations.js'
 
 const XML_HEAD ='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 
@@ -311,7 +311,7 @@ function detailsSheet(model, timetable, validation, settings = { cellText: 'full
   }
 
   if (settings.cellText === 'abbrev') {
-    const legend = buildAbbreviationLegend(allocations.length ? allocations : model.subjects.map((label) => ({ label })), new Set(model.subjects))
+    const legend = timetableLegend(model)
     if (legend.length) {
       section('Key')
       for (const e of legend) line(e.abbr, e.label)

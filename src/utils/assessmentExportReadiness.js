@@ -92,7 +92,7 @@ export function buildAssessmentExportReadiness({
   const questions = paper.questions || []
   const questionNumbers = buildQuestionNumberMap(questions)
   const issues = validationIssues || collectQuizIssues({
-    form: paperDetails, sections, parts, questionNumbers,
+    form: paperDetails, sections, parts, questionNumbers, paper: true,
   }).issues
   const unresolvedFigures = unresolvedRequiredFigures(paper, diagramResolver)
   // The paper's arithmetic and structure (numbering continuity, answer-choice

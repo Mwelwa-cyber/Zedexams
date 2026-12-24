@@ -10,7 +10,7 @@
  * Firestore.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -36,7 +36,7 @@ vi.mock('../../../utils/classRoster', () => ({
   removeRosterEntry: (...a) => removeRosterEntry(...a),
 }))
 vi.mock('../../../utils/classRecords', () => ({ recordsMissingLearner: vi.fn(() => Promise.resolve([])) }))
-vi.mock('../../register', () => ({ NewLearnerSyncModal: () => null }))
+vi.mock('../../register', () => ({ NewLearnerSyncModal: () => null, newLearnerScope: () => ({}) }))
 // The Add learner pop-up has its own tests; here it only needs to show it opened.
 vi.mock('./LearnerFormDialog', () => ({
   default: ({ mode, learner }) => <div role="dialog" aria-label="learner form">{mode}:{learner?.fullName || 'new'}</div>,
@@ -108,12 +108,39 @@ describe('ClassListWorkspace — on a computer', () => {
     renderList()
     expect(screen.getByText('2027 Academic Year · Jemareen Academy · Class teacher: Mahenga Mwelwa')).toBeInTheDocument()
     const summary = screen.getByTestId('class-list-summary')
-    expect(summary).toHaveTextContent('5 learners')
+    // The number the register gives; whoever left is said apart.
+    expect(summary).toHaveTextContent('4 learners')
+    expect(summary).toHaveTextContent('+ 1 who left')
     expect(summary).toHaveTextContent('2 girls')
-    expect(summary).toHaveTextContent('3 boys')
-    expect(summary).toHaveTextContent('4 active')
+    expect(summary).toHaveTextContent('2 boys')
     expect(summary).toHaveTextContent('1 missing a parent phone')
     expect(screen.getByText(/Linked to Class Register/)).toBeInTheDocument()
+  })
+
+  it('asks for the last day in class when a group leaves, and saves it', async () => {
+    const user = userEvent.setup()
+    renderList({ roster: [learner(1, 'Bwalya Banda'), learner(2, 'Chanda Mulenga', { leftClassOn: '2027-01-20' }), learner(3, 'Kondwani Tembo')] })
+    for (const name of ['Bwalya Banda', 'Chanda Mulenga']) {
+      await user.click(within(screen.getByRole('row', { name: new RegExp(name) })).getByRole('checkbox'))
+    }
+    await user.click(screen.getByRole('button', { name: 'Mark transferred' }))
+    const box = screen.getByRole('alertdialog')
+    const date = within(box).getByLabelText('Last day in class')
+    expect(date.value).toMatch(/^\d{4}-\d\d-\d\d$/)
+    fireEvent.change(date, { target: { value: '2027-01-08' } })
+    expect(within(box).getByRole('alert')).toHaveTextContent('Bwalya Banda joined after this day.')
+    expect(within(box).getByRole('button', { name: 'Apply' })).toBeDisabled()
+    fireEvent.change(date, { target: { value: '2027-02-05' } })
+    await user.click(within(box).getByRole('button', { name: 'Apply' }))
+    expect(updateRosterEntry.mock.calls).toEqual([
+      ['c1', 'l1', { status: 'transferred', leftClassOn: '2027-02-05' }],
+      ['c1', 'l2', { status: 'transferred' }],
+    ])
+  })
+
+  it('opens this class’s own register', () => {
+    renderList()
+    expect(screen.getByRole('link', { name: 'Open the register' })).toHaveAttribute('href', '/teacher/register/c1/attendance')
   })
 
   it('puts Add learner first, with every other way in beside it', async () => {
@@ -221,7 +248,29 @@ describe('ClassListWorkspace — on a phone', () => {
     expect(within(list).getByText('ADM-001 · Girl')).toBeInTheDocument()
     expect(within(list).getByText('Parent phone missing')).toBeInTheDocument()
     expect(within(list).getByText('BB')).toBeInTheDocument()
-    expect(screen.getByText(/· 2 girls · 3 boys/)).toBeInTheDocument()
+    expect(screen.getByText(/\+ 1 who left · 2 girls · 2 boys/)).toBeInTheDocument()
+  })
+
+  it('puts the whole class on the page, with no pages to turn', () => {
+    renderList({ roster: Array.from({ length: 45 }, (_, i) => learner(i + 1, `Learner ${i + 1}`)) })
+    expect(within(screen.getByRole('list', { name: 'Learners' })).getAllByRole('listitem')).toHaveLength(45)
+    expect(screen.queryByText(/Rows per page/)).toBeNull()
+  })
+
+  it('numbers the learners in class now, as the marking list does', async () => {
+    renderList({
+      roster: [
+        learner(1, 'Bwalya Banda', { learnerNumber: '' }),
+        learner(2, 'Mutale Phiri', { learnerNumber: '', status: 'transferred' }),
+        learner(3, 'Lubona Mwale', { learnerNumber: '' }),
+      ],
+    })
+    const list = screen.getByRole('list', { name: 'Learners' })
+    const numbers = () => within(list).getAllByRole('listitem').map((li) => li.textContent.match(/([\d–]+)\./)[1])
+    expect(numbers()).toEqual(['1', '–', '2'])
+    // A search does not renumber anyone.
+    await userEvent.type(screen.getByRole('searchbox'), 'mwale')
+    expect(within(screen.getByRole('list', { name: 'Learners' })).getByRole('listitem')).toHaveTextContent('2. Lubona Mwale')
   })
 
   it('only badges the learners who are not simply active', () => {

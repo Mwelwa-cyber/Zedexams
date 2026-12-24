@@ -14,7 +14,7 @@
  */
 
 import { useEditorState } from '@tiptap/react'
-import { useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 // Real icons (Heroicons via the shared wrapper) instead of Unicode glyphs.
 // Unicode characters were rendering as literal text in many browsers
 // ("↩↪ BIUS • ≡ 1.≡ ⬅≡≡≡➡ H1H2") — which looked like toolbar bleed even
@@ -409,6 +409,18 @@ export default function EditorToolbar({
       }
     },
   }) || EMPTY_TOOLBAR_STATE
+
+  // Tiptap sets isInitialized a moment AFTER its `create` event, with no event
+  // of its own, so a toolbar drawn first stayed an empty strip until the first
+  // key press. Look again until it is ready.
+  const [, wake] = useReducer((n) => n + 1, 0)
+  useEffect(() => {
+    if (!editor || editor.isInitialized || editor.isDestroyed) return undefined
+    const timer = setInterval(() => {
+      if (editor.isInitialized || editor.isDestroyed) { clearInterval(timer); wake() }
+    }, 50)
+    return () => clearInterval(timer)
+  }, [editor])
 
   if (!editor?.isInitialized) return <div className="toolbar" />
 

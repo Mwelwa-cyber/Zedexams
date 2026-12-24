@@ -11,6 +11,7 @@ import {
   downloadAttendancePdf,
 } from '../../lib/attendanceExportService'
 import { formatPercent } from '../../../../utils/attendanceCalculator'
+import { learnerMarkingText } from '../../../../utils/attendanceMarkingText'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 
@@ -48,15 +49,16 @@ export default function LearnerAttendanceReport({ model, roster, baseName, onClo
           <span className="theme-text-muted text-xs font-black uppercase tracking-wider">Learner</span>
           <select value={learnerId} onChange={(e) => setLearnerId(e.target.value)}
             className="mt-1 w-full rounded-radius-md border theme-border theme-card theme-text px-2.5 py-2 text-sm font-bold">
-            {sorted.map((l) => <option key={l.id} value={l.id}>{l.fullName}{l.learnerNumber ? ` (${l.learnerNumber})` : ''}</option>)}
+            {sorted.map((l) => <option key={l.id} value={l.id}>{l.fullName}{l.admissionNumber ? ` (${l.admissionNumber})` : ''}</option>)}
           </select>
         </label>
 
         {row && (
           <p className="theme-text-muted text-sm">
             Term so far: <b className="theme-text">{row.totals.presentDays + row.totals.lateDays}</b> of{' '}
-            <b className="theme-text">{row.totals.eligibleDays}</b> days attended ·{' '}
-            <b className="theme-text">{formatPercent(row.totals.attendancePercentage)}</b>
+            <b className="theme-text">{row.totals.eligibleDays}</b> {model.countsMarkedOnly ? 'marked days' : 'days'} attended ·{' '}
+            <b className="theme-text">{formatPercent(row.totals.attendancePercentage)}</b>.{' '}
+            {learnerMarkingText(row.totals.unmarkedDays)}
           </p>
         )}
 

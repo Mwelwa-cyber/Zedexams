@@ -116,8 +116,28 @@ test('header pulls school/grade/term/year', () => {
   const s = recordToSchedule(markRecord, register)
   eq(s.header.school, 'Test Basic')
   eq(s.header.grade, '7')
-  eq(s.header.term, 'Term 1')
+  eq(s.header.term, '1') // the headings print the word "TERM" themselves
   eq(s.header.year, 2026)
+})
+
+test('the header says what the record is, and an SBA has no term of its own', () => {
+  const s = recordToSchedule({ ...markRecord, title: 'Mid-term test', assessmentType: 'mid_term' }, register)
+  eq(s.header.title, 'Mid-term test')
+  eq(s.header.assessmentType, 'mid_term')
+  const sba = recordToSchedule({ ...markRecord, type: 'sba', term: '' }, { ...register, term: 'Term 2' })
+  eq(sba.header.term, '')
+})
+
+test('a learner with no marks has no SBA mark, place or comment', () => {
+  const two = [{ rosterId: 'a', fullName: 'Mary' }, { rosterId: 'b', fullName: 'John' }]
+  for (const type of ['sba', 'mark_schedule']) {
+    const s = recordToSchedule({ ...markRecord, type, rosterSnapshot: two }, register)
+    const john = s.pupils.find((p) => p.name === 'John')
+    eq(Object.keys(john.marks).length, 0)
+    eq(john.total, null)
+    eq(john.position, null)
+    eq(john.comment, '')
+  }
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)

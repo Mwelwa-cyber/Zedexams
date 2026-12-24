@@ -35,7 +35,7 @@ import {
   timetableLevelLabel,
   MINISTRY_HEADER_TEXT,
 } from '../../../shared/utils/timetablePrintTemplates'
-import { buildAbbreviationLegend, legendLine } from '../../../utils/subjectAbbreviations'
+import { timetableLegend, legendLine } from '../../../utils/subjectAbbreviations'
 
 // The sheet is a picture of the printed page, so it stays black on white in
 // every theme. Inline, because Night repaints the bg-white / text-black classes
@@ -283,10 +283,7 @@ function DaysAsRows({ model, tints, settings }) {
 
 /** The abbreviation key — printed only when the grid actually uses codes. */
 function Legend({ model }) {
-  const entries = buildAbbreviationLegend(
-    model.subjectAllocations?.length ? model.subjectAllocations : model.subjects.map((label) => ({ label })),
-    new Set(model.subjects),
-  )
+  const entries = timetableLegend(model)
   if (!entries.length) return null
   return (
     <div className="mt-2 text-[10px] leading-relaxed">

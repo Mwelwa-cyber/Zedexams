@@ -14,6 +14,7 @@
 // for ordering (and no timezone drift is possible).
 
 import { ATTENDANCE_STATUSES, resolveAttendancePolicy } from './attendanceConstants.js';
+import { isActiveLearner } from './learnerStatus.js';
 
 const EMPTY_TOTALS = Object.freeze({
   eligibleDays: 0,
@@ -41,16 +42,36 @@ const STATUS_TOTAL_KEYS = {
  * The window of term dates a learner is enrolled for. Eligibility begins on
  * the later of the term start and joinedClassOn, and ends on the earlier of
  * the term end and leftClassOn. Legacy learners without enrolment dates get
- * the whole term.
+ * the whole term. A learner who left with no last day written down ends on
+ * `assumedLastDay` (see withAssumedLastDays), when the caller worked one out.
  */
 export function learnerEligibilityWindow(learner, term) {
   if (!term?.startDate || !term?.endDate) return null;
   let start = term.startDate;
   let end = term.endDate;
   if (learner?.joinedClassOn && learner.joinedClassOn > start) start = learner.joinedClassOn;
-  if (learner?.leftClassOn && learner.leftClassOn < end) end = learner.leftClassOn;
+  const last = learner?.leftClassOn || learner?.assumedLastDay;
+  if (last != null && last < end) end = last;
   if (start > end) return null; // joined after leaving / outside the term entirely
   return { start, end };
+}
+
+/**
+ * Learners recorded as transferred, withdrawn and so on, but with no last day
+ * in class written down. They must drop off the days after they went without
+ * anything already marked changing, so their last day is taken to be the last
+ * day anybody marked them; one never marked this term ('' sorts before every
+ * date) is not expected on any of its days. Everybody else comes back as is.
+ */
+export function withAssumedLastDays(roster, days) {
+  return (roster || []).map((learner) => {
+    if (learner.leftClassOn || isActiveLearner(learner)) return learner;
+    let last = '';
+    for (const day of days || []) {
+      if (day.date > last && day.records?.[learner.id]?.status) last = day.date;
+    }
+    return { ...learner, assumedLastDay: last };
+  });
 }
 
 export function isLearnerEligibleOn(learner, date, term) {
@@ -122,6 +143,28 @@ export function computeLearnerTotals({ learner, days, term, policy: policyOverri
     ? (attendedWeighted / eligibleWeighted) * 100
     : null; // never divide by zero — display layers render '—'
   return totals;
+}
+
+/**
+ * How complete the marking is, day by day: of the school days so far, how many
+ * have a mark for every learner expected (`full`), some of them (`part`), or
+ * nobody (`none`). Optional-attendance days are left out, because a day nobody
+ * had to come to is not missing paperwork. `days` must already be limited to
+ * register days up to today.
+ */
+export function countMarkedDays({ learners, days, term }) {
+  const counts = { soFar: 0, full: 0, part: 0, none: 0 };
+  for (const day of days || []) {
+    if (day.classification === 'optional_attendance_day') continue;
+    const expected = (learners || []).filter((l) => isLearnerEligibleOn(l, day.date, term));
+    if (!expected.length) continue;
+    const marked = expected.filter((l) => day.records?.[l.id]?.status).length;
+    counts.soFar += 1;
+    if (marked === expected.length) counts.full += 1;
+    else if (marked > 0) counts.part += 1;
+    else counts.none += 1;
+  }
+  return counts;
 }
 
 /** Per-status counts for one day's records map (stored on the day doc). */
@@ -237,6 +280,9 @@ export function computeClassSummary({ learners, days, term, policy: policyOverri
   const genderOf = (l) => (l.gender || '').trim().toUpperCase().charAt(0);
 
   return {
+    // How many of these school days are still not (fully) marked — printed
+    // beside every percentage, which counts marked days only.
+    marking: countMarkedDays({ learners: list, days, term }),
     enrolment: activeLearners.length,
     boys: activeLearners.filter((l) => genderOf(l) === 'M').length,
     girls: activeLearners.filter((l) => genderOf(l) === 'F').length,

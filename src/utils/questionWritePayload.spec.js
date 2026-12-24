@@ -21,6 +21,8 @@
 import { describe, it, expect } from 'vitest'
 import { normalizeQuestionPayload } from './questionWritePayload.js'
 import { coerceQuestion } from '../editor/schema/question.js'
+import { mapAiQuestion } from './aiPaperToSections.js'
+import { richTextToPlainText } from './quizRichText.js'
 
 /** A minimal valid MCQ, so each test states only what it is about. */
 function question(overrides = {}) {
@@ -120,5 +122,28 @@ describe('normalizeQuestionPayload — extra figures', () => {
       width: 'full',
     })
     expect(out.images[0]).not.toHaveProperty('imageAssetId')
+  })
+})
+
+describe('normalizeQuestionPayload — thinking level', () => {
+  it('saves an AI question tagged "analyse" instead of refusing it', async () => {
+    const { overrides } = mapAiQuestion({
+      type: 'short_answer', prompt: 'Compare the two maps.', marks: 2, answer: 'One is larger.', bloomLevel: 'analyse',
+    })
+    expect((await normalizeQuestionPayload(question(overrides), 1)).bloom).toBe('analyze')
+    // A paper already open with the old spelling on it still saves.
+    expect((await normalizeQuestionPayload(question({ bloom: 'analyse' }), 1)).bloom).toBe('analyze')
+    expect((await normalizeQuestionPayload(question({ bloom: 'thinking' }), 1)).bloom).toBeUndefined()
+  })
+})
+
+describe('normalizeQuestionPayload — words in angle brackets', () => {
+  it('keeps a typed <word>, and still reads real formatting', async () => {
+    const typed = await normalizeQuestionPayload(question({ text: 'Write the <noun> that fits.' }), 1)
+    expect(richTextToPlainText(typed.text)).toContain('<noun>')
+    const compared = await normalizeQuestionPayload(question({ text: 'Is a<b and c>d true?' }), 1)
+    expect(richTextToPlainText(compared.text)).toContain('a<b and c>d')
+    const rich = await normalizeQuestionPayload(question({ text: '<p>A <strong>bold</strong> word</p>' }), 1)
+    expect(richTextToPlainText(rich.text).trim()).toBe('A bold word')
   })
 })

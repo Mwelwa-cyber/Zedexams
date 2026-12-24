@@ -7,6 +7,7 @@
  * scripts/test-class-progress.mjs can unit-test it with node.
  */
 
+import { hasAnyMark } from '../../../shared/utils/markSchedule.js'
 import { computeRecordRows } from '../../../utils/classRecordMath.js'
 import { gradeLabelForPercent } from '../../../config/grading.js'
 
@@ -17,8 +18,7 @@ function num(v) {
 
 /** True when any learner has at least one mark entered in the record. */
 function isMarked(record) {
-  const marks = record?.marks || {}
-  return Object.values(marks).some((m) => m && Object.values(m).some((v) => num(v) > 0))
+  return Object.values(record?.marks || {}).some((m) => hasAnyMark(m, record?.columns))
 }
 
 /**
@@ -30,8 +30,10 @@ function isMarked(record) {
  *     records: [{ id, title, term, type, classAverage }],  // oldest → newest
  *     learners: [{ rosterId, fullName }],                  // sorted by name
  *     cells: { [rosterId]: { [recordId]: { percentage, gradeLabel } } },
- *     averages: { [rosterId]: number },                    // mean % across present records
+ *     averages: { [rosterId]: number | null },             // mean % across present records
  *   }
+ * A learner with no marks in a record has no cell for it, and one with none in
+ * any record has a null average: nothing was scored, so nothing reads as 0%.
  */
 export function buildClassProgress(allRecords) {
   const records = (allRecords || []).filter(isMarked)
@@ -49,9 +51,12 @@ export function buildClassProgress(allRecords) {
       marks: record.marks || {},
     })
     let sum = 0
+    let marked = 0
     rows.forEach((r) => {
       if (r.fullName) learnerName.set(r.rosterId, r.fullName)
       if (!cells[r.rosterId]) cells[r.rosterId] = {}
+      if (!r.sat) return
+      marked += 1
       cells[r.rosterId][record.id] = { percentage: r.percentage, gradeLabel: r.gradeLabel }
       sum += num(r.percentage)
     })
@@ -60,7 +65,7 @@ export function buildClassProgress(allRecords) {
       title: record.title || 'Untitled',
       term: record.term || '',
       type: record.type || 'mark_schedule',
-      classAverage: rows.length ? Math.round(sum / rows.length) : 0,
+      classAverage: marked ? Math.round(sum / marked) : 0,
     })
   }
 
@@ -73,7 +78,7 @@ export function buildClassProgress(allRecords) {
     const present = Object.values(cells[rosterId] || {})
     averages[rosterId] = present.length
       ? Math.round(present.reduce((s, c) => s + num(c.percentage), 0) / present.length)
-      : 0
+      : null
   }
 
   return { records: recordMeta, learners, cells, averages }
@@ -81,5 +86,6 @@ export function buildClassProgress(allRecords) {
 
 /** Convenience: a learner's overall grade label from their average. */
 export function overallGrade(averagePercent) {
+  if (averagePercent == null) return ''
   return gradeLabelForPercent(averagePercent)
 }

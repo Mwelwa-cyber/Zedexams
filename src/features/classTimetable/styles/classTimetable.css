@@ -1,0 +1,18 @@
+/* Class Timetable workspace. Colours come from the workspace theme, so the
+   grid reads in Night as it does by day. */
+
+/* The bar that stays in view. On a phone the website's header slides away on
+   the way down and back on the way up, and the bar sits just under it. */
+.tt-topbar { position: sticky; top: 0; z-index: 30; }
+@media (max-width: 767px) {
+  html[data-teacher-mobile-header='shown'] .tt-topbar { top: var(--teacher-mobile-header-h, 65px); }
+}
+
+/* The time column and the day names, which the lessons slide under. */
+.tt-fixed-cell { background: var(--zt-card); }
+
+/* Assembly, break and lunch, and the part of a short day with no lessons. */
+.tt-band { background: var(--zt-surface); color: var(--zt-text-muted); }
+
+/* A subject's pale colour, over the card so its dark letters read in Night too. */
+.tt-pill { background-color: #fff; color: #33474d; }

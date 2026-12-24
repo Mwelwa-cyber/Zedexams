@@ -121,9 +121,10 @@ await test('a free copy keeps its credit line beside the code', async () => {
 
 await test('answer lines run to the right-hand margin', async () => {
   const { body } = await wordParts(await buildSbaTaskDocument(task, { includeAnswers: false }))
-  // Two lines for the 2-mark task and ten for the 10-mark one.
+  // Two lines for the 2-mark task, ten for the 10-mark one, and the Name and
+  // Date line, whose last rule ends at the same margin.
   const rules = body.match(/<w:tab w:val="right" w:pos="9026" w:leader="underscore"\/>/g) || []
-  assert.equal(rules.length, 12)
+  assert.equal(rules.length, 13)
   assert.ok(!/<w:t[^>]*>_{54}<\/w:t>/.test(body), 'no fixed-length underscore lines')
 })
 

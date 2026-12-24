@@ -26,7 +26,7 @@ const crypto = require("node:crypto");
  * new answer-line defaults, image-embedding change). Bumping it invalidates
  * every cached export so the next download regenerates against the new template.
  */
-const EXPORT_TEMPLATE_VERSION = "2026-12-23.1";
+const EXPORT_TEMPLATE_VERSION = "2026-12-24.1";
 
 /**
  * Stable JSON stringify: object keys are emitted in sorted order at every depth

@@ -55,12 +55,13 @@ test('the marking key is the same document in a different mode, not a second lay
     'the same questions, in the same order, worth the same, offering the same choices',
   )
   assert.equal(key.totalMarks, learner.totalMarks)
-  // The one structural difference is deliberate and it is the marking-key
-  // notice: a key always carries an instructions block, a learner paper only
-  // when the teacher wrote instructions.
+  // The one structural difference is deliberate: a key opens with its MARKING
+  // KEY notice where the learner's paper has the name lines.
   assert.ok(key.blocks.some((b) => b.kind === 'instructions' && b.isMarkingKey))
   assert.ok(!learner.blocks.some((b) => b.kind === 'instructions'))
-  assert.equal(key.blocks.length, learner.blocks.length + 1)
+  assert.ok(!key.blocks.some((b) => b.kind === 'learnerFields'))
+  assert.ok(learner.blocks.some((b) => b.kind === 'learnerFields'))
+  assert.equal(key.blocks.length, learner.blocks.length)
 })
 
 test('the learner paper never carries an answer', () => {

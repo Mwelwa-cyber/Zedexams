@@ -20,13 +20,14 @@ import {
   createPassageSection,
   emptyPassageQuestion,
 } from '../../../utils/quizSections.js'
+import { TRUE_FALSE_SEED } from './optionSlots.js'
 
 // Seed shapes per question type — mirrors AssessmentStudio's handleBlockPick so
 // a templated MCQ / short-answer / structured / essay block behaves exactly
 // like one added from the block picker.
 const TYPE_SEEDS = {
   mcq: { type: 'mcq', detectedType: 'mcq', options: ['', '', '', ''], correctAnswer: 0 },
-  true_false: { type: 'mcq', detectedType: 'mcq', options: ['True', 'False', '', ''], correctAnswer: 0 },
+  true_false: { ...TRUE_FALSE_SEED, options: [...TRUE_FALSE_SEED.options] },
   short_answer: { type: 'short_answer', detectedType: 'short_answer', options: [], correctAnswer: '' },
   // "structured" is the studio's diagram-type multi-mark question.
   structured: { type: 'diagram', detectedType: 'diagram', options: [], correctAnswer: '' },

@@ -10,17 +10,22 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  HeightRule,
   Packer,
   PageOrientation,
   Paragraph,
   Table,
   TableCell,
   TableRow,
+  TextDirection,
   TextRun,
+  VerticalAlign,
   WidthType,
 } from 'docx'
 import { attributionSection } from '../../utils/docxAttribution.js'
-import { percentFor, averagePercent, scheduleClassLabel } from '../../shared/utils/markSchedule.js'
+import {
+  NO_MARK, averagePercent, commentToPrint, hasAnyMark, hasMark, noMarkNote, percentFor, scheduleHeading,
+} from '../../shared/utils/markSchedule.js'
 
 // Solid black grid — the schedule is a formal school record.
 const CELL_BORDER = {
@@ -37,8 +42,9 @@ const para = (runs, opts = {}) => new Paragraph({
   ...opts,
 })
 
-function headCell(label, widthPct) {
+function headCell(label, widthPct, { upright = false } = {}) {
   return new TableCell({
+    ...(upright ? { textDirection: TextDirection.BOTTOM_TO_TOP_LEFT_TO_RIGHT, verticalAlign: VerticalAlign.CENTER } : {}),
     children: [para(text(label, { bold: true }), { alignment: AlignmentType.CENTER })],
     width: { size: widthPct, type: WidthType.PERCENTAGE },
     borders: CELL_BORDER,
@@ -61,6 +67,24 @@ function titleBlock(lines) {
   }))
 }
 
+// The A4 landscape page less its margins and each cell's own (points), and how
+// wide one bold capital is in the headings.
+const GRID_WIDTH_PT = 698
+const CELL_PADDING_PT = 11
+const CAPITAL_PT = 6.6
+
+const longestOf = (parts) => Math.max(0, ...parts.map((s) => s.length))
+
+/**
+ * Subject names are turned to read upwards when a word is wider than its
+ * column, as on a printed schedule with many subjects. Word would otherwise
+ * break MATHEMATICS in the middle.
+ */
+function headingsUpright(labels, widthPct) {
+  const room = (GRID_WIDTH_PT * widthPct) / 100 - CELL_PADDING_PT
+  return longestOf(labels.flatMap((l) => String(l || '').split(/\s+/))) * CAPITAL_PT > room
+}
+
 function scheduleTable(schedule, mode) {
   const subjects = schedule.subjects || []
   const pupils = schedule.pupils || []
@@ -72,12 +96,16 @@ function scheduleTable(schedule, mode) {
   const totalW = 9
   const subjW = Math.max(6, Math.floor((100 - nameW - snW - posW - totalW) / (subjects.length || 1)))
 
+  const labels = subjects.map((s) => (isPercent ? `${s.label} %` : s.label))
+  const upright = headingsUpright(labels, subjW)
+
   const headerRow = new TableRow({
     tableHeader: true,
+    ...(upright ? { height: { value: Math.min(20 * (longestOf(labels) * CAPITAL_PT + 14), 2600), rule: HeightRule.ATLEAST } } : {}),
     children: [
       headCell('SN', snW),
       headCell("PUPIL'S NAME", nameW),
-      ...subjects.map((s) => headCell(isPercent ? `${s.label} %` : s.label, subjW)),
+      ...labels.map((label) => headCell(label, subjW, { upright })),
       headCell(isPercent ? 'AVERAGE %' : 'TOTAL', totalW),
       headCell('POSITION', posW),
     ],
@@ -93,18 +121,24 @@ function scheduleTable(schedule, mode) {
     ],
   })
 
-  const pupilRows = pupils.map((p) => new TableRow({
-    children: [
-      cell(p.sn, { center: true }),
-      cell(p.name, { bold: true }),
-      ...subjects.map((s) => cell(
-        isPercent ? percentFor(p.marks?.[s.key], s.max) : (p.marks?.[s.key] ?? ''),
-        { center: true },
-      )),
-      cell(isPercent ? averagePercent(p.marks, subjects) : p.total, { bold: true, center: true }),
-      cell(p.position, { bold: true, center: true }),
-    ],
-  }))
+  const pupilRows = pupils.map((p) => {
+    // Asked of the marks, not of a saved total: a schedule saved before this
+    // rule holds a total of 0 and a last place for a learner who was absent.
+    const marked = hasAnyMark(p.marks, subjects)
+    const total = isPercent ? averagePercent(p.marks, subjects) : p.total
+    return new TableRow({
+      children: [
+        cell(p.sn, { center: true }),
+        cell(p.name, { bold: true }),
+        ...subjects.map((s) => {
+          const mark = p.marks?.[s.key]
+          return cell(!hasMark(mark) ? '' : isPercent ? percentFor(mark, s.max) : mark, { center: true })
+        }),
+        cell(marked ? total : NO_MARK, { bold: true, center: true }),
+        cell(marked ? p.position : NO_MARK, { bold: true, center: true }),
+      ],
+    })
+  })
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -114,6 +148,7 @@ function scheduleTable(schedule, mode) {
 
 function commentsTable(schedule) {
   const pupils = schedule.pupils || []
+  const subjects = schedule.subjects || []
   const headerRow = new TableRow({
     tableHeader: true,
     children: [
@@ -127,8 +162,8 @@ function commentsTable(schedule) {
     children: [
       cell(p.sn, { center: true }),
       cell(p.name, { bold: true }),
-      cell(p.position, { bold: true, center: true }),
-      cell(p.comment || ''),
+      cell(hasAnyMark(p.marks, subjects) ? p.position : NO_MARK, { bold: true, center: true }),
+      cell(commentToPrint(p, subjects)),
     ],
   }))
   return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [headerRow, ...rows] })
@@ -136,9 +171,9 @@ function commentsTable(schedule) {
 
 export function buildMarkScheduleDocument(schedule, { mode = 'marks', attribution = false } = {}) {
   const h = schedule.header || {}
-  // scheduleClassLabel prefers the saved human label ("Form 1"); legacy
-  // artifacts without one keep the historical G-strip ('G4' → "GRADE 4").
-  const heading = `${scheduleClassLabel(h).toUpperCase()} · TERM ${h.term ?? ''} MARK SCHEDULE — ${h.year ?? ''}`
+  const heading = scheduleHeading(h)
+  const note = noMarkNote(schedule.pupils, schedule.subjects)
+  const noteLine = note ? [para(text(note), { spacing: { before: 120 } })] : []
 
   return new Document({
     sections: [
@@ -152,6 +187,7 @@ export function buildMarkScheduleDocument(schedule, { mode = 'marks', attributio
         children: [
           ...titleBlock([[h.school || '', 28], [heading, 24]]),
           scheduleTable(schedule, mode),
+          ...noteLine,
         ],
       },
       {
@@ -162,6 +198,7 @@ export function buildMarkScheduleDocument(schedule, { mode = 'marks', attributio
         children: [
           ...titleBlock([[h.school || '', 28], ['REPORT COMMENTS SHEET', 24]]),
           commentsTable(schedule),
+          ...noteLine,
         ],
       },
     ],

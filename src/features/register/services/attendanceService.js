@@ -36,7 +36,7 @@ import {
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
 import { sanitizeNote } from '../lib/attendanceDayCore'
-import { ATTENDANCE_ERROR_MESSAGES, REGISTER_STATES } from '../../../utils/attendanceConstants'
+import { ATTENDANCE_ERROR_MESSAGES, LOCKED_POLICY_STAMP, REGISTER_STATES } from '../../../utils/attendanceConstants'
 
 const fns = getFunctions(app, 'us-central1')
 const saveClassAttendanceCallable = httpsCallable(fns, 'saveClassAttendance')
@@ -206,6 +206,10 @@ export async function setAttendanceTermState(classId, uid, termMeta, { state, re
     term: termMeta.term ?? '',
     year: termMeta.year ?? null,
     state,
+    // Which percentage rule this register was closed under, so the figures it
+    // was printed with never change (policyForTerm). Merged, so the teacher's
+    // own warning level stays.
+    ...(state === 'locked' ? { policy: LOCKED_POLICY_STAMP } : {}),
     ...(state === 'reopened' ? { reopenReason: reason.trim() } : {}),
     ...(stamps ? { [stamps.at]: serverTimestamp(), [stamps.by]: uid } : {}),
     updatedAt: serverTimestamp(),

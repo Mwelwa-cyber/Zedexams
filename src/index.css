@@ -1490,6 +1490,9 @@ body {
     padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     margin-inline: -0.75rem;
   }
+  /* On a phone it sits on top of the floating menu, which publishes the room it
+     takes (0 while it is hidden, for the keyboard or on the way down). */
+  @media (max-width: 767px) { .studio-theme .studio-sticky-bar { bottom: var(--teacher-dock-h, 0px); } }
   @media (min-width: 640px)  { .studio-theme .studio-sticky-bar { margin-inline: -1.25rem; padding-inline: 1.25rem; } }
   @media (min-width: 1024px) { .studio-theme .studio-sticky-bar { margin-inline: -2rem; padding-inline: 2rem; } }
   .studio-theme .studio-sticky-bar__progress-track {

@@ -8,7 +8,9 @@
  *                          SUMPRODUCT, so editing a mark in Excel
  *                          re-totals and re-ranks the whole class (ties
  *                          share a place — the thing teachers get wrong
- *                          when ranking by hand).
+ *                          when ranking by hand). A learner with no marks
+ *                          shows a dash and is not ranked, and gets a total
+ *                          and a place as soon as a mark is typed.
  *   2. "Percentages"     — each subject as % of its maximum + AVERAGE %,
  *                          derived by formula from sheet 1; positions
  *                          stay anchored to the raw totals.
@@ -22,7 +24,9 @@
  */
 
 import { saveBlob } from '../../utils/saveBlob.js'
-import { scheduleClassLabel } from '../../shared/utils/markSchedule.js'
+import {
+  NO_MARK, commentToPrint, noMarkNote, scheduleClassLabel, scheduleHeading, termNumber,
+} from '../../shared/utils/markSchedule.js'
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 
@@ -132,9 +136,21 @@ const sheet1Ref = (cellRef) => `'${SHEET1}'!${cellRef}`
 // the historical "GRADE " + G-strip rendering ('G4' → "GRADE 4").
 const classLabelOf = (header) => scheduleClassLabel(header).toUpperCase()
 
-function headingOf(schedule) {
+const headingOf = (schedule) => scheduleHeading(schedule.header)
+
+/** The comments sheet's heading: the class, then the record or the term. */
+function commentsHeadingOf(schedule) {
   const h = schedule.header || {}
-  return `${classLabelOf(h)} · TERM ${h.term ?? ''} MARK SCHEDULE — ${h.year ?? ''}`
+  const term = termNumber(h.term)
+  const what = String(h.title || '').trim().toUpperCase() || (term ? `TERM ${term}` : '')
+  return ['REPORT COMMENTS SHEET —', classLabelOf(h), what, what.includes(String(h.year ?? '')) ? '' : h.year]
+    .filter(Boolean).join(' ')
+}
+
+/** A line under the grid explaining the dashes, two rows below the last learner. */
+function noteRow(schedule, afterRow) {
+  const note = noMarkNote(schedule.pupils, schedule.subjects)
+  return note ? [{ r: afterRow + 2, cells: [strCell(`B${afterRow + 2}`, note, S.DEFAULT)] }] : []
 }
 
 /** Sheet 1 — the official grid with live total + dense-rank formulas. */
@@ -148,6 +164,7 @@ function scheduleSheet(schedule) {
   const firstDataRow = 5
   const lastDataRow = 4 + pupils.length
   const totalsRange = `${totalCol}$${firstDataRow}:${totalCol}$${lastDataRow}`
+  const markCells = (r) => `${colLetter(2)}${r}:${colLetter(1 + subjects.length)}${r}`
   const maxTotal = subjects.reduce((sum, s) => sum + (Number(s.max) || 0), 0)
 
   const rows = [
@@ -184,14 +201,17 @@ function scheduleSheet(schedule) {
             const mark = p.marks?.[s.key]
             return numCell(`${colLetter(2 + i)}${r}`, mark == null || mark === '' ? '' : Number(mark), S.CELL_C)
           }),
-          // Live total — edit a mark in Excel and the row re-totals.
-          formulaCell(`${totalCol}${r}`, `SUM(${colLetter(2)}${r}:${colLetter(1 + subjects.length)}${r})`, S.CELL_BC),
+          // Live total — edit a mark in Excel and the row re-totals. No
+          // marks at all is a dash, not 0: the learner was absent.
+          formulaCell(`${totalCol}${r}`, `IF(COUNT(${markCells(r)})=0,"${NO_MARK}",SUM(${markCells(r)}))`, S.CELL_BC),
           // Dense rank: distinct totals above mine + 1, so ties share a
           // position and the next distinct total takes the next number.
-          formulaCell(`${posCol}${r}`, `SUMPRODUCT((${totalsRange}>${totalCol}${r})/COUNTIF(${totalsRange},${totalsRange}))+1`, S.CELL_BC),
+          // ISNUMBER keeps the dashes out (Excel counts text as larger).
+          formulaCell(`${posCol}${r}`, `IF(ISNUMBER(${totalCol}${r}),SUMPRODUCT(ISNUMBER(${totalsRange})*(${totalsRange}>${totalCol}${r})/COUNTIF(${totalsRange},${totalsRange}))+1,"${NO_MARK}")`, S.CELL_BC),
         ],
       }
     }),
+    ...noteRow(schedule, lastDataRow),
   ]
 
   return sheetXml({
@@ -245,17 +265,20 @@ function percentSheet(schedule) {
           strCell(`B${r}`, p.name || '', S.NAME),
           ...subjects.map((s, i) => {
             const c = colLetter(2 + i)
-            // % of the subject max on sheet 1; IFERROR guards a 0 max.
+            // % of the subject max on sheet 1; blank when there is no mark,
+            // and IFERROR guards a 0 max.
             return formulaCell(`${c}${r}`,
-              `IFERROR(ROUND(${sheet1Ref(`${c}${r}`)}/${sheet1Ref(`${c}$4`)}*100,0),0)`, S.CELL_C)
+              `IF(${sheet1Ref(`${c}${r}`)}="","",IFERROR(ROUND(${sheet1Ref(`${c}${r}`)}/${sheet1Ref(`${c}$4`)}*100,0),0))`, S.CELL_C)
           }),
+          // Over every subject, as averagePercent() counts it in the app.
           formulaCell(`${totalCol}${r}`,
-            `IFERROR(ROUND(AVERAGE(${colLetter(2)}${r}:${colLetter(1 + subjects.length)}${r}),0),0)`, S.CELL_BC),
+            `IF(ISNUMBER(${sheet1Ref(`${totalCol}${r}`)}),ROUND(SUM(${colLetter(2)}${r}:${colLetter(1 + subjects.length)}${r})/${subjects.length || 1},0),"${NO_MARK}")`, S.CELL_BC),
           // Positions are always anchored to the raw totals on sheet 1.
           formulaCell(`${posCol}${r}`, sheet1Ref(`${s1PosCol}${r}`), S.CELL_BC),
         ],
       }
     }),
+    ...noteRow(schedule, 4 + pupils.length),
   ]
 
   return sheetXml({
@@ -276,7 +299,7 @@ function commentsSheet(schedule) {
 
   const rows = [
     { r: 1, cells: [strCell('A1', h.school || '', S.TITLE)] },
-    { r: 2, cells: [strCell('A2', `REPORT COMMENTS SHEET — ${classLabelOf(h)} TERM ${h.term ?? ''} ${h.year ?? ''}`, S.SUBTITLE)] },
+    { r: 2, cells: [strCell('A2', commentsHeadingOf(schedule), S.SUBTITLE)] },
     {
       r: 3,
       cells: [
@@ -294,7 +317,7 @@ function commentsSheet(schedule) {
           numCell(`A${r}`, p.sn ?? pi + 1, S.CELL_C),
           strCell(`B${r}`, p.name || '', S.NAME),
           formulaCell(`C${r}`, sheet1Ref(`${s1PosCol}${4 + pi + 1}`), S.CELL_BC),
-          strCell(`D${r}`, p.comment || '', S.WRAP),
+          strCell(`D${r}`, commentToPrint(p, subjects), S.WRAP),
         ],
       }
     }),

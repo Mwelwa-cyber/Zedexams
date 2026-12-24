@@ -76,11 +76,11 @@ test('all required parts are present', () => {
 console.log('\nschedule sheet (live formulas)')
 test('TOTAL is a live =SUM over the subject columns', () => {
   // 3 subjects → marks C..E, TOTAL F, POSITION G; pupils from row 5.
-  assert(sheet1.includes('<c r="F5" s="6"><f>SUM(C5:E5)</f></c>'), `SUM formula for row 5 (got: ${(sheet1.match(/<c r="F5"[^/]*\/?>(<f>[^<]*<\/f>)?/) || ['?'])[0]})`)
-  assert(sheet1.includes('<f>SUM(C7:E7)</f>'), 'SUM formula for the last pupil row')
+  assert(sheet1.includes('<c r="F5" s="6"><f>IF(COUNT(C5:E5)=0,"–",SUM(C5:E5))</f></c>'), `SUM formula for row 5 (got: ${(sheet1.match(/<c r="F5"[^/]*\/?>(<f>[^<]*<\/f>)?/) || ['?'])[0]})`)
+  assert(sheet1.includes('SUM(C7:E7))</f>'), 'SUM formula for the last pupil row')
 })
 test('POSITION is a dense-rank SUMPRODUCT over the totals', () => {
-  assert(sheet1.includes('<f>SUMPRODUCT((F$5:F$7&gt;F5)/COUNTIF(F$5:F$7,F$5:F$7))+1</f>'), 'dense-rank formula, absolute totals range, escaped >')
+  assert(sheet1.includes('<f>IF(ISNUMBER(F5),SUMPRODUCT(ISNUMBER(F$5:F$7)*(F$5:F$7&gt;F5)/COUNTIF(F$5:F$7,F$5:F$7))+1,"–")</f>'), 'dense-rank formula, absolute totals range, escaped >')
 })
 test('out-of row carries each max and the grand max', () => {
   assert(sheet1.includes('<c r="C4" s="5"><v>100</v></c>'), 'maths max 100')
@@ -112,10 +112,10 @@ test('header.gradeLabel is preferred in headings (Form 1, not GRADE F1)', () => 
 
 console.log('\npercentages sheet')
 test('subject % cells divide sheet-1 marks by sheet-1 maxima', () => {
-  assert(sheet2.includes(`<f>IFERROR(ROUND('Mark Schedule'!C5/'Mark Schedule'!C$4*100,0),0)</f>`), 'percent formula references sheet 1')
+  assert(sheet2.includes(`<f>IF('Mark Schedule'!C5="","",IFERROR(ROUND('Mark Schedule'!C5/'Mark Schedule'!C$4*100,0),0))</f>`), 'percent formula references sheet 1')
 })
 test('AVERAGE % averages this sheet’s percent cells', () => {
-  assert(sheet2.includes('<f>IFERROR(ROUND(AVERAGE(C5:E5),0),0)</f>'), 'average formula')
+  assert(sheet2.includes(`<f>IF(ISNUMBER('Mark Schedule'!F5),ROUND(SUM(C5:E5)/3,0),"–")</f>`), 'average formula')
 })
 test('positions on the percent view come straight from sheet 1', () => {
   assert(sheet2.includes(`<f>'Mark Schedule'!G5</f>`), 'position cross-reference')
@@ -130,6 +130,13 @@ test('comments land verbatim with live positions', () => {
   assert(sheet3.includes(`<f>'Mark Schedule'!G5</f>`), 'first pupil position referenced from sheet 1')
   assert(sheet3.includes(`<f>'Mark Schedule'!G7</f>`), 'last pupil position referenced from sheet 1')
   assert(sheet3.includes('REPORT COMMENTS SHEET — GRADE 4 TERM 2 2026'), 'comments sheet heading')
+})
+
+console.log('\na learner with no marks')
+test('gets a line under the grid saying what the dash means', () => {
+  assert(!sheet1.includes('absent or not marked'), 'no line when everybody has marks')
+  const f = buildMarkScheduleWorkbookFiles({ ...SCHEDULE, pupils: [...SCHEDULE.pupils, { sn: 4, name: 'Andy', marks: {}, total: 0, position: 4, comment: '' }] })
+  for (const n of [1, 2]) assert(f[`xl/worksheets/sheet${n}.xml`].includes('– means absent or not marked (1 learner).'), `sheet ${n}`)
 })
 
 console.log('\nzip round-trip')

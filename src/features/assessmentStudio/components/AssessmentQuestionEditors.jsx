@@ -14,6 +14,8 @@ import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import { SECTION_LETTERS } from '../lib/assessmentStudioMeta'
 import { optionRows } from '../lib/optionSlots.js'
 import ActionMenu from '../../../shared/components/ActionMenu'
+import { listWords } from '../lib/blueprintSummary'
+import '../styles/questionCard.css'
 import Icon from './studioIcons'
 import { richTextToPlainText, richTextHasFormatting } from '../../../utils/quizRichText.js'
 import MathsRichField from './MathsRichField.jsx'
@@ -197,14 +199,20 @@ function McqOptionRow({ optIndex, option, media, isCorrect, onChangeOption, onSe
           />
         </div>
       ) : (
-        <input
-          className="sv-opt-text"
-          type="text"
-          value={option}
-          onChange={e => onChangeOption(optIndex, e.target.value)}
-          onClick={e => e.stopPropagation()}
-          placeholder={media?.imageUrl ? `Optional caption for ${SECTION_LETTERS[optIndex]}` : `Option ${SECTION_LETTERS[optIndex]}`}
-        />
+        // One row that grows with the text, so a long choice can be read on a
+        // phone. A choice prints as one line of text: Enter and pasted line
+        // breaks add none. The hidden copy (CSS, data-text) sets the height.
+        <span className="sv-opt-grow" data-text={option || ''}>
+          <textarea
+            className="sv-opt-text"
+            rows={1}
+            value={option}
+            onChange={e => onChangeOption(optIndex, e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
+            onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }}
+            onClick={e => e.stopPropagation()}
+            placeholder={media?.imageUrl ? `Optional caption for ${SECTION_LETTERS[optIndex]}` : `Option ${SECTION_LETTERS[optIndex]}`}
+          />
+        </span>
       )}
       {isCorrect && <div className="sv-check"><Icon name="check" size={13} /></div>}
     </div>
@@ -656,10 +664,10 @@ export function SubPartsEditor({ question, onUpdate }) {
               {part.answerFormat === 'lines' && (
                 <input
                   type="number"
-                  min="0"
+                  min="1"
                   max="20"
                   value={part.answerLines ?? 2}
-                  onChange={e => updatePart(i, 'answerLines', clampInt(e.target.value, 0, 20, 2))}
+                  onChange={e => updatePart(i, 'answerLines', clampInt(e.target.value, 1, 20, 2))}
                   title="Number of ruled answer lines"
                   style={{ width: 52, padding: '2px 6px', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', fontSize: 11 }}
                 />
@@ -1014,11 +1022,11 @@ export function MatchingInputs({ left, right, answer, onChangeLeft, onChangeRigh
 
   return (
     <div className="sv-answer-lines">
-      <div className="sv-answer-meta"><Icon name="matching" size={13} /> Matching pairs — students draw lines from left to right on the printed paper</div>
+      <div className="sv-answer-meta"><Icon name="matching" size={13} /> Matching pairs — learners draw lines from left to right on the printed paper</div>
       <p className="sv-input-hint">
         Type each prompt on the left and its option on the right, then pick the letter it pairs with under <strong>Match →</strong>. The marking key lists the correct pairs.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: '24px 1fr 24px 1fr 90px 28px', gap: 6, alignItems: 'center', marginBottom: 4, fontSize: 11, color: 'var(--sv-muted)' }}>
+      <div className="sv-match-row sv-match-head" aria-hidden="true">
         <div></div>
         <div>Left (prompt)</div>
         <div></div>
@@ -1027,41 +1035,47 @@ export function MatchingInputs({ left, right, answer, onChangeLeft, onChangeRigh
         <div></div>
       </div>
       {leftPadded.map((_, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 24px 1fr 90px 28px', gap: 6, alignItems: 'center', marginBottom: 4 }}>
-          <strong style={{ textAlign: 'right', fontSize: 12, color: 'var(--sv-muted)' }}>{i + 1}.</strong>
+        <div key={i} className="sv-match-row">
+          <strong className="sv-match-n">{i + 1}.</strong>
           <input
             type="text"
             value={leftPadded[i]}
             onChange={e => setLeftAt(i, e.target.value)}
             placeholder={`Left ${i + 1}`}
-            style={{ width: '100%', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '4px 6px', fontSize: 13, background: 'var(--sv-paper)' }}
+            aria-label={`Left ${i + 1}`}
+            className="sv-match-left"
           />
-          <strong style={{ textAlign: 'right', fontSize: 12, color: 'var(--sv-muted)' }}>{SECTION_LETTERS[i] || '?'}.</strong>
+          <strong className="sv-match-l">{SECTION_LETTERS[i] || '?'}.</strong>
           <input
             type="text"
             value={rightPadded[i]}
             onChange={e => setRightAt(i, e.target.value)}
             placeholder={`Right ${SECTION_LETTERS[i] || ''}`}
-            style={{ width: '100%', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '4px 6px', fontSize: 13, background: 'var(--sv-paper)' }}
+            aria-label={`Right ${SECTION_LETTERS[i] || ''}`}
+            className="sv-match-right"
           />
-          <select
-            value={answerPadded[i] >= 0 ? answerPadded[i] : ''}
-            onChange={e => setAnswerAt(i, e.target.value)}
-            style={{ border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '4px 6px', fontSize: 12, background: 'var(--sv-paper)' }}
-          >
-            <option value="">— pick —</option>
-            {rightPadded.map((r, j) => (
-              <option key={j} value={j} disabled={!String(r || '').trim()}>
-                {SECTION_LETTERS[j]}{String(r || '').trim() ? ` (${String(r).trim().slice(0, 18)})` : ''}
-              </option>
-            ))}
-          </select>
+          <label className="sv-match-pick">
+            <span className="sv-match-pick-label">Match for {i + 1}</span>
+            <select
+              value={answerPadded[i] >= 0 ? answerPadded[i] : ''}
+              onChange={e => setAnswerAt(i, e.target.value)}
+              aria-label={`Match for ${i + 1}`}
+            >
+              <option value="">— pick —</option>
+              {rightPadded.map((r, j) => (
+                <option key={j} value={j} disabled={!String(r || '').trim()}>
+                  {SECTION_LETTERS[j]}{String(r || '').trim() ? ` (${String(r).trim().slice(0, 18)})` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => removeRow(i)}
             disabled={rows <= 2}
             title="Remove this pair"
-            style={{ width: 24, height: 24, border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', background: 'transparent', cursor: rows <= 2 ? 'default' : 'pointer', color: 'var(--sv-muted)', fontSize: 14 }}
+            aria-label={`Remove pair ${i + 1}`}
+            className="sv-match-x"
           >×</button>
         </div>
       ))}
@@ -1146,42 +1160,47 @@ export function SequenceInputs({ items, answer, onChangeItems, onChangeAnswer })
 
   return (
     <div className="sv-answer-lines">
-      <div className="sv-answer-meta"><Icon name="sequence" size={13} /> Sequence — students write the correct position in the blanks on the printed paper</div>
+      <div className="sv-answer-meta"><Icon name="sequence" size={13} /> Sequence — learners write the correct position in the blanks on the printed paper</div>
       <p className="sv-input-hint">
         Type the items in any order, then set each one&apos;s <strong>correct position</strong> (1 = first). The paper prints them as typed; the key shows the right order.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: '24px 1fr 110px 28px', gap: 6, alignItems: 'center', marginBottom: 4, fontSize: 11, color: 'var(--sv-muted)' }}>
+      <div className="sv-match-row sv-match-head is-sequence" aria-hidden="true">
         <div></div>
         <div>Item (as printed)</div>
         <div>Correct position</div>
         <div></div>
       </div>
       {itemsPadded.map((_, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '24px 1fr 110px 28px', gap: 6, alignItems: 'center', marginBottom: 4 }}>
-          <strong style={{ textAlign: 'right', fontSize: 12, color: 'var(--sv-muted)' }}>{i + 1}.</strong>
+        <div key={i} className="sv-match-row is-sequence">
+          <strong className="sv-match-n">{i + 1}.</strong>
           <input
             type="text"
             value={itemsPadded[i]}
             onChange={e => setItemAt(i, e.target.value)}
             placeholder={`Item ${i + 1}`}
-            style={{ width: '100%', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '4px 6px', fontSize: 13, background: 'var(--sv-paper)' }}
+            aria-label={`Item ${i + 1}`}
+            className="sv-match-left"
           />
-          <select
-            value={answerPadded[i] >= 1 ? answerPadded[i] : ''}
-            onChange={e => setPositionAt(i, e.target.value)}
-            style={{ border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '4px 6px', fontSize: 12, background: 'var(--sv-paper)' }}
-          >
-            <option value="">— position —</option>
-            {Array.from({ length: rows }).map((_, p) => (
-              <option key={p} value={p + 1}>{p + 1}{p === 0 ? ' (first)' : p === rows - 1 ? ' (last)' : ''}</option>
-            ))}
-          </select>
+          <label className="sv-match-pick">
+            <span className="sv-match-pick-label">Position</span>
+            <select
+              value={answerPadded[i] >= 1 ? answerPadded[i] : ''}
+              onChange={e => setPositionAt(i, e.target.value)}
+              aria-label={`Correct position of item ${i + 1}`}
+            >
+              <option value="">— position —</option>
+              {Array.from({ length: rows }).map((_, p) => (
+                <option key={p} value={p + 1}>{p + 1}{p === 0 ? ' (first)' : p === rows - 1 ? ' (last)' : ''}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => removeRow(i)}
             disabled={rows <= 2}
             title="Remove this item"
-            style={{ width: 24, height: 24, border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', background: 'transparent', cursor: rows <= 2 ? 'default' : 'pointer', color: 'var(--sv-muted)', fontSize: 14 }}
+            aria-label={`Remove item ${i + 1}`}
+            className="sv-match-x"
           >×</button>
         </div>
       ))}
@@ -1218,6 +1237,9 @@ export function DataTableInputs({ tableData, onChange }) {
   const headers = Array.isArray(data.headers) ? data.headers : []
   const rows = Array.isArray(data.rows) ? data.rows : []
   const cols = headers.length
+
+  // A new table starts with stand-in headings, and they print.
+  const standIns = headers.filter((h) => /^Column [A-F]$/.test(String(h || '').trim()))
 
   function setHeader(i, value) {
     const nextHeaders = [...headers]
@@ -1266,6 +1288,11 @@ export function DataTableInputs({ tableData, onChange }) {
       <p className="sv-input-hint">
         Edit headers and cells directly; use <strong>+</strong> to add a column or row. The table prints above the question for students to read from.
       </p>
+      {standIns.length > 0 && (
+        <p className="sv-input-hint" role="note">
+          <strong>{listWords(standIns)} will print on the paper.</strong> Type your own {standIns.length === 1 ? 'heading' : 'headings'} instead.
+        </p>
+      )}
       <div style={{ overflowX: 'auto', marginTop: 4 }}>
         <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
@@ -1396,9 +1423,30 @@ export function NumericInputs({ correctAnswer, tolerance, unit, onChangeAnswer, 
   )
 }
 
+// What is typed in the plain question box is text, never page code. A word in
+// angle brackets ("protect the <heart>") would be read as a tag and disappear
+// from the paper, so text that looks like one is stored as an escaped
+// paragraph. Everything else stays the plain string it always was.
+const LOOKS_LIKE_A_TAG = /<[a-z/!?]/i
+const TYPED_PARAGRAPH = /^<p>((?:[^<]|<br>)*)<\/p>$/
+
+export function fromTypedText(text) {
+  const value = String(text ?? '')
+  if (!LOOKS_LIKE_A_TAG.test(value)) return value
+  const safe = value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return `<p>${safe.replace(/\n/g, '<br>')}</p>`
+}
+
 export function toEditableText(value) {
   if (!value) return ''
   if (typeof value === 'string') {
+    // Our own escaped paragraph, given back exactly as it was typed (the reader
+    // below collapses the space a teacher has just pressed).
+    const typed = value.match(TYPED_PARAGRAPH)
+    if (typed && !/&(?!lt;|gt;|amp;)/.test(value) && value.includes('&lt;')) {
+      return typed[1].replace(/<br>/g, '\n')
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    }
     // If it looks like rich text (HTML or Tiptap JSON), strip to plain text.
     // The new builder uses plain textarea; rich formatting is preserved
     // round-trip only on questions that aren't edited here.
@@ -1458,7 +1506,7 @@ export function CardQuestionText({ value, onChange, onEditDetail, placeholder = 
     <textarea
       className="sv-q-text-input"
       value={toEditableText(value)}
-      onChange={e => onChange(e.target.value)}
+      onChange={e => onChange(fromTypedText(e.target.value))}
       placeholder={placeholder}
     />
   )

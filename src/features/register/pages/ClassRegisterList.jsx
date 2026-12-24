@@ -23,6 +23,7 @@ import Skeleton from '../../../shared/components/Skeleton'
 import { Users } from '../../../shared/components/icons'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { useToast } from '../../../shared/components/Toast'
+import { LoadFailed } from '../components/LoadState'
 import DeleteClassMessage from '../components/DeleteClassMessage'
 
 // How long a card waits for the live learner count before showing the number
@@ -105,10 +106,12 @@ export default function ClassRegisterList() {
   const [classes, setClasses] = useState([])
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   // Archived classes load only when the teacher opens that section.
   const [showArchived, setShowArchived] = useState(false)
   const [archived, setArchived] = useState(null)
   const [archivedErrored, setArchivedErrored] = useState(false)
+  const [archivedAttempt, setArchivedAttempt] = useState(0)
   const [busyId, setBusyId] = useState(null)
   const [pendingDelete, setPendingDelete] = useState(null)
   // classId → live Active-learner count, or COUNT_UNAVAILABLE.
@@ -133,7 +136,7 @@ export default function ClassRegisterList() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [currentUser])
+  }, [currentUser, attempt])
 
   useEffect(() => {
     if (!loading) return undefined
@@ -176,7 +179,7 @@ export default function ClassRegisterList() {
         if (!cancelled) setArchivedErrored(true)
       })
     return () => { cancelled = true }
-  }, [currentUser, showArchived, archived])
+  }, [currentUser, showArchived, archived, archivedAttempt])
 
   async function handleRestore(klass) {
     setBusyId(klass.id)
@@ -239,17 +242,15 @@ export default function ClassRegisterList() {
           </p>
         </div>
       ) : errored ? (
-        <div role="alert" className="theme-card border theme-border rounded-radius-md p-6 text-center text-sm theme-text-muted">
-          We couldn&apos;t load your classes. Please refresh and try again.
-        </div>
+        <LoadFailed title="Couldn’t load your classes" onRetry={() => { setErrored(false); setAttempt((n) => n + 1) }} />
       ) : classes.length === 0 ? (
         <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
           <div className="text-5xl mb-3">📋</div>
           <h2 className="theme-text font-black text-lg">No classes yet</h2>
           <p className="theme-text-muted text-sm mt-2 max-w-md mx-auto">
             Create your first class — for example &ldquo;Grade 4 Blue&rdquo; — then
-            add learners by typing, pasting, uploading a CSV/Excel file, or
-            importing existing accounts.
+            add learners by typing, pasting names, uploading an Excel file or
+            taking a photo of your list.
           </p>
           <Link
             to="/teacher/register/new"
@@ -259,7 +260,7 @@ export default function ClassRegisterList() {
           </Link>
         </div>
       ) : (
-        <ul className="theme-card border theme-border rounded-radius-md divide-y divide-current/10 overflow-hidden">
+        <ul className="theme-card border theme-border rounded-radius-md divide-y divide-[var(--border)] overflow-hidden">
           {classes.map((k) => <RegisterRow key={k.id} klass={k} liveCount={liveCounts[k.id]} />)}
         </ul>
       )}
@@ -276,13 +277,13 @@ export default function ClassRegisterList() {
           </button>
           {showArchived && (
             archivedErrored ? (
-              <p role="alert" className="theme-text-muted text-sm">We couldn&apos;t load your archived classes. Please refresh and try again.</p>
+              <LoadFailed title="Couldn’t load your archived classes" onRetry={() => setArchivedAttempt((n) => n + 1)} />
             ) : archived === null ? (
               <Skeleton className="h-16 rounded-radius-md" />
             ) : archived.length === 0 ? (
               <p className="theme-text-muted text-sm">No archived classes.</p>
             ) : (
-              <ul className="theme-card border theme-border rounded-radius-md divide-y divide-current/10 overflow-hidden">
+              <ul className="theme-card border theme-border rounded-radius-md divide-y divide-[var(--border)] overflow-hidden">
                 {archived.map((k) => (
                   <ArchivedRow
                     key={k.id}

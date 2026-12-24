@@ -14,7 +14,7 @@ import { richTextToPlainText, richTextHasFormatting } from './quizRichText.js'
 import { richTextToPaperHtml } from '../editor/utils/safeRender.js'
 import { analyzeTiming } from './assessmentTiming.js'
 import { canonicalizeQuestionType } from '../editor/schema/question.js'
-import { normalizeSubParts, sumSubPartMarks } from './questionParts.js'
+import { normalizeSubParts, sumSubPartMarks, countPartBlanks } from './questionParts.js'
 import { hydrateTableData } from './tableData.js'
 import { parsePaperContent } from './paperContentModel.js'
 import { orderPaperGroups } from './quizSections.js'
@@ -27,7 +27,7 @@ import {
 } from './paperHeaderDesign.js'
 import { resolveCoverDesign, coverInstructionLines, titleWithoutLevel } from './paperCoverDesign.js'
 import { figureMentionWarnings } from './paperFigureMentions.js'
-import { resolveConfiguredChoiceCount, paperChoiceSettings } from './mcqChoices.js'
+import { resolveConfiguredChoiceCount, paperChoiceSettings, asTrueFalseQuestion } from './mcqChoices.js'
 import { computeMarksModel, resolveQuestionMarks, showMarksFor } from './paperMarksModel.js'
 import { normalizeFigureSpec, resolveFigureBox } from './figureLayoutModel.js'
 import { resolvePaperLayout } from '../config/paperLayoutTokens.js'
@@ -97,6 +97,20 @@ export function buildFooterCode(assessment = {}) {
     `Term ${assessment.term || ''}`,
     String(year),
   ].filter(Boolean).join('/')
+}
+
+/**
+ * The paper code that prints. A code the studio filed before it knew the level
+ * names starts with the stored curriculum code ("ECE_R/…"); that part prints as
+ * the level's name. A code the teacher typed is printed as typed.
+ */
+function printedFooterCode(assessment) {
+  const code = String(assessment.footerCode || '').trim()
+  if (!code) return buildFooterCode(assessment)
+  const [first, ...rest] = code.split('/')
+  return rest.length && /^G?ECE_\w+$/i.test(first)
+    ? [footerLevelCode(assessment.grade) || first, ...rest].join('/')
+    : code
 }
 
 function plain(value) {
@@ -462,7 +476,7 @@ export function buildPaperHeadBlocks(assessment = {}, { mode = 'paper', totalMar
       durationMinutes: Number(assessment.duration) > 0 ? Number(assessment.duration) : 0,
       // Design D moves the marks out of the name line into a box beside the
       // title — only when the paper shows a marks field at all.
-      marksBox: headerDesign.id === 'bold' && learnerFields.marks.show
+      marksBox: headerDesign.id === 'bold' && learnerFields.marks.show && mode !== 'scheme'
         ? { label: learnerFields.marks.label, total: totalMarks }
         : null,
     }
@@ -520,16 +534,41 @@ export function paperCoverFacts(blocks = []) {
 }
 
 /**
- * The General instructions as text that still has its line breaks.
+ * Text from a plain textarea that still has its line breaks.
  *
- * The field is a plain textarea, and on a cover one line of it is one numbered
- * instruction — so the usual `plain()`, which collapses every run of whitespace
- * to a space, would glue them into one. Anything that is not plain typed text
- * (rich-text JSON, legacy HTML) still goes through the extractor.
+ * On a cover one line of the General instructions is one numbered instruction,
+ * and a passage is a story in paragraphs — so the usual `plain()`, which
+ * collapses every run of whitespace to a space, would glue them into one.
+ * Anything that is not plain typed text (rich-text JSON, legacy HTML) still
+ * goes through the extractor.
  */
-function instructionTextWithLines(value) {
+function textWithLines(value) {
   if (typeof value === 'string' && !/^\s*[{[]/.test(value) && !/<[a-z][^>]*>/i.test(value)) return value
   return String(richTextToPlainText(value) || '')
+}
+
+/**
+ * A passage as the teacher laid it out: a blank line starts a new paragraph, a
+ * single Enter a new line (a poem). Spaces inside a line are still tidied.
+ */
+function passageText(value) {
+  return textWithLines(value)
+    .split(/\r\n?|\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/**
+ * The paragraphs of a passage block, each as its lines. The one place the
+ * preview, the print window and Word learn where a passage breaks.
+ */
+export function passageParagraphs(text) {
+  return String(text || '')
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.split('\n').filter((line) => line.trim()))
+    .filter((lines) => lines.length > 0)
 }
 
 /**
@@ -576,7 +615,7 @@ export function buildPaperCoverBlock(assessment = {}, {
     fields,
     // Split BEFORE whitespace is collapsed: one line of the field is one
     // numbered instruction on the cover.
-    instructions: coverInstructionLines(cleanCoverInstructions(instructionTextWithLines(assessment.coverInstructions))),
+    instructions: coverInstructionLines(cleanCoverInstructions(textWithLines(assessment.coverInstructions))),
     sections: (Array.isArray(sections) ? sections : []).map((s) => ({ label: String(s.label || ''), marks: s.marks })),
     questionCount: Number(questionCount) || 0,
     minHeightMm: Number(minHeightMm) || 0,
@@ -643,16 +682,22 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
 
   if (!coverDesign) {
     // 1 + 2. The header and the learner-info row (buildPaperHeadBlocks, above).
-    blocks.push(...buildPaperHeadBlocks(assessment, { mode, totalMarks: ctx.marks.totalMarks }))
+    const [headerBlock, learnerBlock] = buildPaperHeadBlocks(assessment, { mode, totalMarks: ctx.marks.totalMarks })
+    blocks.push(headerBlock)
 
-    // 3. Instructions
-    const instructions = cleanCoverInstructions(plain(assessment.coverInstructions))
-    if (instructions || includeAnswers) {
+    if (includeAnswers) {
+      // The marking key is the teacher's: it says so, gives the total, and has
+      // no name line and no "write your name" instruction.
       blocks.push({
         kind: 'instructions',
-        text: instructions,
-        isMarkingKey: includeAnswers,
+        text: `Total marks: ${ctx.marks.totalMarks}`,
+        isMarkingKey: true,
       })
+    } else {
+      blocks.push(learnerBlock)
+      // 3. Instructions
+      const instructions = cleanCoverInstructions(plain(assessment.coverInstructions))
+      if (instructions) blocks.push({ kind: 'instructions', text: instructions, isMarkingKey: false })
     }
   }
 
@@ -736,7 +781,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
         blocks.push({
           kind: 'passage',
           title: plain(item.passage.title),
-          text: plain(item.passage.passageText),
+          text: passageText(item.passage.passageText),
           imageUrl: item.passage.imageUrl || '',
           imageAlt: plain(item.passage.imageAlt) || plain(item.passage.title) || '',
           // Catalog shape diagram on the passage stimulus (e.g. a geometry
@@ -752,7 +797,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
         for (const q of passageQuestions) {
           runningNumber += 1
           blocks.push(buildQuestionBlock(q, runningNumber, includeAnswers, mcqOpts, section))
-          if (q.oral) blocks.push(teacherCheckBlock(runningNumber))
+          if (q.oral && !includeAnswers) blocks.push(teacherCheckBlock(runningNumber))
         }
         const footer = passageTotalFooter(item.passage, passageQuestions, section)
         if (footer) blocks.push(footer)
@@ -761,7 +806,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
       } else {
         runningNumber += 1
         blocks.push(buildQuestionBlock(item.q, runningNumber, includeAnswers, mcqOpts, section))
-        if (item.q.oral) blocks.push(teacherCheckBlock(runningNumber))
+        if (item.q.oral && !includeAnswers) blocks.push(teacherCheckBlock(runningNumber))
       }
     }
   })
@@ -773,7 +818,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
     blocks.push({
       kind: 'passage',
       title: plain(passage.title),
-      text: plain(passage.passageText),
+      text: passageText(passage.passageText),
       imageUrl: passage.imageUrl || '',
       imageAlt: plain(passage.imageAlt) || plain(passage.title) || '',
       imageDiagram: passage.imageDiagram && passage.imageDiagram.libraryKey
@@ -789,7 +834,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
     blocks.push({ kind: 'endOfPaper', text: String(assessment.endOfPaperText) })
   }
   if (assessment.footerCode || (assessment.subject && assessment.grade)) {
-    blocks.push({ kind: 'footerCode', code: assessment.footerCode || buildFooterCode(assessment) })
+    blocks.push({ kind: 'footerCode', code: printedFooterCode(assessment) })
   }
   // School footer line (Teacher Settings → My School → Branding) — printed
   // last, under the paper code.
@@ -857,7 +902,10 @@ function teacherCheckBlock(number) {
   return { kind: 'teacherCheck', number, text: TEACHER_CHECK_TEXT }
 }
 
-function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = null) {
+function buildQuestionBlock(stored, number, includeAnswer, mcqOpts = {}, section = null) {
+  // A True/False saved as a multiple choice with blank C and D prints as
+  // True/False — the same reading the export gate makes.
+  const q = asTrueFalseQuestion(stored)
   // Fold any authoring alias ('truefalse' → 'tf', 'fill_in_blank' →
   // 'fill_blanks') onto the canonical type so every downstream renderer (the
   // preview, the PDF print window, the DOCX export, the answer sheet) switches
@@ -934,7 +982,9 @@ function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = nu
     text: plain(p.text),
     answer: plain(p.answer),
     marks: p.marks,
-    answerFormat: p.answerFormat,
+    // The marking key prints the answer, so it leaves no space to write one.
+    // A gap typed inside the sentence stays: it is part of the question.
+    answerFormat: includeAnswer && !(p.answerFormat === 'inline' && countPartBlanks(p.text)) ? 'none' : p.answerFormat,
     answerLines: p.answerLines,
   }))
 
@@ -982,7 +1032,7 @@ function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = nu
     optionsMode,
     // Paper-level layout hint for text MCQ options ('vertical' | 'horizontal'
     // | null). Null means "use the renderer's auto behaviour".
-    mcqLayout: type === 'mcq' ? mcqLayout : null,
+    mcqLayout: isChoice ? mcqLayout : null,
     // 'upper' (A, B, C) or 'lower' (a, b, c). Early-years papers letter their
     // choices in lower case unless the teacher chose otherwise (earlyYearsPrint).
     letterCase: resolveOptionLetterCase(assessment),
@@ -1043,8 +1093,12 @@ function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = nu
     // 'labelled_blanks' prints one "Label: ____" row per blankLabels entry.
     // An oral item is asked and watched by the teacher, so the learner gets no
     // answer lines — the tick line under it (teacherCheckBlock) is the record.
-    answerFormat: q.oral ? 'none' : (q.answerFormat === 'none' || q.answerFormat === 'labelled_blanks' ? q.answerFormat : 'lines'),
+    // Nor does the marking key: the expected answer prints in its place.
+    answerFormat: q.oral || includeAnswer ? 'none' : (q.answerFormat === 'none' || q.answerFormat === 'labelled_blanks' ? q.answerFormat : 'lines'),
     oral: Boolean(q.oral),
+    // The teacher's tick line follows an oral item and must not turn the page
+    // without it.
+    keepWithNext: Boolean(q.oral) && !includeAnswer,
     blankLabels: Array.isArray(q.blankLabels)
       ? q.blankLabels.map(l => plain(l)).map(l => l.trim()).filter(Boolean)
       : [],
@@ -1099,7 +1153,7 @@ function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = nu
         : null
     })(),
     // Draw & Label canvas height in points (null = no canvas).
-    drawingHeight: Number.isFinite(Number(q.drawingHeight)) && Number(q.drawingHeight) > 0
+    drawingHeight: !includeAnswer && Number.isFinite(Number(q.drawingHeight)) && Number(q.drawingHeight) > 0
       ? Math.max(80, Math.min(500, Math.round(Number(q.drawingHeight))))
       : null,
     showAnswer: includeAnswer,

@@ -215,7 +215,8 @@ check('a stacked fraction still reaches every renderer', async () => {
   await survivesEverywhere(
     '<p>Calculate <span class="math-frac" data-math-fraction="1" data-num="3" data-den="5"></span>.</p>',
     (s, stage) => (stage === 'docx'
-      ? /w:val="superscript"/.test(s)
+      // Raised and lowered by position, not Word superscript (too small to read).
+      ? /<w:position w:val="[1-9]\d*"\/>/.test(s) && /<w:position w:val="-[1-9]\d*"\/>/.test(s)
       : /math-frac|data-num/.test(s)),
     'a stacked fraction',
     { title: 'Maths', subject: 'mathematics', grade: '7' },

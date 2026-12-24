@@ -29,16 +29,17 @@ vi.mock('../../../utils/classRoster', () => ({
 }))
 const recordsMissingLearner = vi.fn()
 vi.mock('../../../utils/classRecords', () => ({ recordsMissingLearner: (...a) => recordsMissingLearner(...a) }))
-vi.mock('../../register', () => ({
+vi.mock('../../register', async () => ({
+  newLearnerScope: (await vi.importActual('../../register/lib/registerPeriod')).newLearnerScope,
   NewLearnerSyncModal: ({ learner }) => <div role="dialog" aria-label="sync records">{learner.fullName}</div>,
 }))
 
 const REGISTER = { id: 'c1', className: 'Grade 3', grade: '3', year: 2027, term: 'Term 1' }
 
-async function openAdd(user) {
+async function openAdd(user, register = REGISTER) {
   render(
     <MemoryRouter>
-      <ClassListWorkspace register={REGISTER} onCapture={() => {}} onImportFile={() => {}} onPasteNames={() => {}} />
+      <ClassListWorkspace register={register} onCapture={() => {}} onImportFile={() => {}} onPasteNames={() => {}} />
     </MemoryRouter>,
   )
   await user.click(screen.getAllByRole('button', { name: 'Add learner' })[0])
@@ -84,6 +85,16 @@ describe('ClassListWorkspace — Save and add another', () => {
 
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'sync records' })).toHaveTextContent('Chanda Mulenga'))
     expect(screen.queryByRole('dialog', { name: 'Add a learner' })).toBeNull()
+  })
+
+  it('looks in the school term when the class has no term saved', async () => {
+    const user = userEvent.setup()
+    await openAdd(user, { ...REGISTER, term: '' })
+    await user.type(screen.getByLabelText(/Full name/), 'Chanda Mulenga')
+    await user.click(screen.getByRole('button', { name: 'Save and add another' }))
+    await waitFor(() => expect(recordsMissingLearner).toHaveBeenCalledWith('c1', 'new-1', {
+      term: expect.stringMatching(/^Term [123]$/), year: 2027, includeNoTerm: true,
+    }))
   })
 
   it('keeps the pop-up and what was typed when the save fails', async () => {

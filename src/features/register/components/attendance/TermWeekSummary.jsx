@@ -21,6 +21,7 @@
 import { useMemo } from 'react'
 import { ATTENDANCE_STATUSES } from '../../../../utils/attendanceConstants'
 import { formatPercent } from '../../../../utils/attendanceCalculator'
+import { classPercentageNote, countsMarkedDaysOnly } from '../../../../utils/attendanceMarkingText'
 import { buildTermWeekSummary, buildTermWeeks, formatDayMonth } from '../../lib/registerWeeksCore'
 import useIsMobile from '../../../../shared/hooks/useIsMobile'
 
@@ -88,9 +89,12 @@ export default function TermWeekSummary({ registerHook, policy }) {
     policy,
   }), [learners, weeks, daysWithRecords, termInfo, policy])
 
-  const { daysMarked, classRow, belowThreshold, threshold, lowestWeek, shortWeeks } = summary
+  const { daysMarked, marking, classRow, belowThreshold, threshold, lowestWeek, shortWeeks } = summary
   const termOver = daysMarked.total > 0 && daysMarked.soFar === daysMarked.total
   const notFullyMarked = daysMarked.soFar - daysMarked.marked
+  const rateHint = classRow.percentage == null ? 'fills in as you mark'
+    : !termOver ? 'so far this term'
+      : notFullyMarked > 0 && countsMarkedDaysOnly(policy) ? 'of the days marked' : 'for the whole term'
   const daysHint = notFullyMarked > 0
     ? `${plural(notFullyMarked, 'day')} so far not fully marked`
     : termOver
@@ -132,7 +136,7 @@ export default function TermWeekSummary({ registerHook, policy }) {
         <StatCard
           label="Class attendance"
           value={classRow.percentage == null ? '—' : formatPercent(classRow.percentage)}
-          hint={classRow.percentage == null ? 'fills in as you mark' : termOver ? 'for the whole term' : 'so far this term'}
+          hint={rateHint}
         />
         <StatCard
           label="Days marked"
@@ -256,9 +260,11 @@ export default function TermWeekSummary({ registerHook, policy }) {
             </table>
           </div>
 
+          <p className="theme-text text-xs sm:text-[13px] font-bold">{classPercentageNote(marking, policy)}</p>
+
           <p className="theme-text-muted text-xs sm:text-[13px]">
             {isMobile && 'Swipe the table to see every week. Names stay in place. '}
-            Each box shows the days a learner came that week, out of its school days.
+            Each box shows the days a learner came that week, out of {countsMarkedDaysOnly(policy) ? 'the days marked' : 'its school days'}.
             {shortWeeks.length > 0 && ` Shorter weeks: ${shortWeeks
               .map((w) => `Week ${w.weekNumber} (${plural(w.schoolDays, 'day')})`).join(', ')}.`}
           </p>

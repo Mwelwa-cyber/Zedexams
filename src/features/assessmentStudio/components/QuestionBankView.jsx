@@ -28,7 +28,7 @@ function PaperChooser({ target, papers, onPick, onStartNew, onCancel }) {
       >
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-black text-gray-800 m-0">Insert into…</h2>
-          <button type="button" onClick={onCancel} className="text-gray-400 text-xl leading-none" aria-label="Cancel">✕</button>
+          <button type="button" onClick={onCancel} className="grid h-11 w-11 -mt-2 -mr-2 shrink-0 place-items-center text-gray-500 text-xl leading-none" aria-label="Cancel">✕</button>
         </div>
         <p className="text-[13px] text-gray-500 m-0">
           No paper is open. Pick one to insert this question into — you choose the exact position next.
@@ -85,6 +85,10 @@ function PaperChooser({ target, papers, onPick, onStartNew, onCancel }) {
  * @param {object}   props.initialFilters   seeded from the URL (the old
  *                                          standalone route redirects here with
  *                                          its filters intact)
+ * @param {object}   props.context          the open paper's `{ grade, subject }`:
+ *                                          what the list opens on when the URL
+ *                                          asks for nothing
+ * @param {object}   props.inPaper          bank id → its number in the open paper
  * @param {boolean}  props.hasOpenPaper     is there a paper worth inserting into?
  * @param {Array}    props.recentPapers     the teacher's saved papers
  * @param {Function} props.onUse            `(row, question)` — placement flow
@@ -97,6 +101,8 @@ function PaperChooser({ target, papers, onPick, onStartNew, onCancel }) {
 export default function QuestionBankView({
   uid,
   initialFilters = null,
+  context = null,
+  inPaper = null,
   hasOpenPaper = false,
   recentPapers = [],
   onUse,
@@ -106,6 +112,12 @@ export default function QuestionBankView({
   busyUseId = '',
 }) {
   const [chooserTarget, setChooserTarget] = useState(null)
+  // Read once, on opening: a filter the teacher changes here stays changed.
+  const [startFilters] = useState(() => {
+    const asked = Object.keys(initialFilters || {}).length > 0
+    if (asked || !context) return initialFilters
+    return { grade: context.grade || '', subject: context.subject || '' }
+  })
 
   function handleUse(row, question) {
     if (hasOpenPaper) { onUse?.(row, question); return }
@@ -126,7 +138,8 @@ export default function QuestionBankView({
         <QuestionBankBrowser
           uid={uid}
           variant="page"
-          initialFilters={initialFilters}
+          initialFilters={startFilters}
+          inPaper={inPaper}
           onUse={handleUse}
           useLabel="Use"
           busyUseId={busyUseId}

@@ -79,7 +79,24 @@ async function test(name, fn) {
 
   await test("schemeAnswer resolves mcq / true_false", () => {
     assert.match(schemeAnswer({correctAnswer: 1, options: ["a", "b"]}, "mcq"), /B\. b/);
-    assert.strictEqual(schemeAnswer({correctAnswer: true}, "true_false"), "True");
+    // Lettered, as the studio prints it.
+    assert.strictEqual(schemeAnswer({correctAnswer: true}, "true_false"), "A. True");
+    assert.strictEqual(schemeAnswer({correctAnswer: 1, options: ["True", "False"]}, "true_false"), "B. False");
+    assert.strictEqual(schemeAnswer({correctAnswer: ""}, "true_false"), "");
+  });
+
+  await test("a True/False question prints its two lettered choices", () => {
+    const tf = buildServerPaperModel(assessment, questions, "paper").blocks.find((b) => b.n === 2);
+    assert.deepStrictEqual(tf.options, ["True", "False"]);
+  });
+
+  await test("the marking key has no name line and no answer lines", () => {
+    const key = buildServerPaperModel({...assessment, showClassField: true}, questions, "scheme");
+    assert.deepStrictEqual([key.learnerFields.name, key.learnerFields.date, key.learnerFields.className], [false, false, false]);
+    assert.ok(key.blocks.filter((b) => b.kind === "question").every((b) => b.answerLines === 0));
+    const paper = buildServerPaperModel(assessment, questions, "paper");
+    assert.strictEqual(paper.learnerFields.name, true);
+    assert.strictEqual(paper.blocks.find((b) => b.n === 4).answerLines, 8);
   });
 
   // ── DOCX ───────────────────────────────────────────────────

@@ -30,7 +30,7 @@
 
 import { DAY_CLASSIFICATIONS, resolveAttendancePolicy } from '../../../utils/attendanceConstants.js'
 import { addDaysIso, mondayOf } from '../../../utils/attendanceCalendarResolver.js'
-import { computeLearnerTotals, learnerEligibilityWindow } from '../../../utils/attendanceCalculator.js'
+import { computeLearnerTotals, countMarkedDays, learnerEligibilityWindow } from '../../../utils/attendanceCalculator.js'
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -157,9 +157,10 @@ export function weekWindowStart(index, size, total) {
  * state:
  *   'counted'       — text is 'attended/eligible'
  *   'unmarked'      — the week has passed (or begun) and nothing is marked for
- *                     this learner yet. The engine still counts those days in
- *                     the term total, so `eligible` is kept for the sums — but
- *                     the box shows a dot, not "0/5": unmarked is not absent.
+ *                     this learner yet. The box shows a dot, not "0/5":
+ *                     unmarked is not absent, and by the percentage rule
+ *                     (attendanceConstants) those days are not in `eligible`.
+ *                     Only a term locked under the old rule still counts them.
  *   'not_enrolled'  — the learner was not in the class that week (N/A)
  *   'upcoming'      — no day of the week can be marked yet
  *   'closed'        — the week has no school day at all
@@ -288,6 +289,8 @@ export function buildTermWeekSummary({
       soFar: markable.length,
       total: schoolDays.length,
     },
+    // The same days, told apart: no marks at all, or only some learners.
+    marking: countMarkedDays({ learners: roster, days: markable, term }),
     shortWeeks,
   }
 }

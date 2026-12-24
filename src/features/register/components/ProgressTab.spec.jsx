@@ -47,5 +47,25 @@ describe('ProgressTab', () => {
     render(<ProgressTab register={{ id: 'c-err', term: 'Term 1', year: 2026 }} />)
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
     expect(screen.queryByText(/No progress to show yet/i)).not.toBeInTheDocument()
+    // Trying again reads the records again.
+    screen.getByRole('button', { name: 'Try again' }).click()
+    expect(await screen.findByText('Mary Banda')).toBeInTheDocument()
+  })
+
+  it('leaves a learner with no marks out of the class average', async () => {
+    const mod = await import('../../../utils/classRecords')
+    mod.listRecords.mockResolvedValueOnce([{ ...records[0], marks: { a: { t: 80 } } }])
+    render(<ProgressTab register={{ id: 'c4', term: 'Term 1', year: 2026 }} />)
+    const row = (await screen.findByText('John Phiri')).closest('tr')
+    expect(row).toHaveTextContent('John Phiri——')
+    expect(screen.queryByText('0%')).toBeNull()
+    expect(screen.getByText('Class average').closest('tr')).toHaveTextContent('Class average80%80%')
+  })
+
+  it('prints each test name in full', async () => {
+    const mod = await import('../../../utils/classRecords')
+    mod.listRecords.mockResolvedValueOnce([{ ...records[0], title: 'Mid-term test, Social Studies' }])
+    render(<ProgressTab register={{ id: 'c3', term: 'Term 1', year: 2026 }} />)
+    expect(await screen.findByText('Mid-term test, Social Studies')).toBeInTheDocument()
   })
 })

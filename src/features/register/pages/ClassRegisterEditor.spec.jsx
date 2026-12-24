@@ -86,8 +86,11 @@ describe('ClassRegisterEditor — edit-mode load failure', () => {
     getRegisterMock.mockRejectedValueOnce(new Error('permission-denied'))
     render(<ClassRegisterEditor />)
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
-    expect(screen.getByText(/refresh and try again/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Save changes/i })).not.toBeInTheDocument()
+    // Trying again loads the class without reloading the page.
+    getRegisterMock.mockResolvedValueOnce(LOADED)
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: /Save changes/i })).toBeInTheDocument()
   })
 })
 
@@ -125,7 +128,7 @@ describe('ClassRegisterEditor — a class is not a subject and not a term', () =
   it('tells the teacher when a class still carries the older settings', async () => {
     getRegisterMock.mockResolvedValueOnce(LOADED)
     render(<ClassRegisterEditor />)
-    await waitFor(() => expect(screen.getByText(/still carries older settings/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/still carries an older setting/i)).toBeInTheDocument())
     expect(screen.getByText(/Nothing is lost/i)).toBeInTheDocument()
   })
 
@@ -144,10 +147,10 @@ describe('ClassRegisterEditor — a class is not a subject and not a term', () =
     expect(fields.grade).toBe('5')
   })
 
-  it('shows no legacy notice for a class that never had a subject or term', async () => {
-    getRegisterMock.mockResolvedValueOnce({ ...LOADED, subject: null, term: '' })
+  it('shows no notice for a class with no subject, whatever its term', async () => {
+    getRegisterMock.mockResolvedValueOnce({ ...LOADED, subject: null })
     render(<ClassRegisterEditor />)
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Edit Class' })).toBeInTheDocument())
-    expect(screen.queryByText(/still carries older settings/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/still carries an older setting/i)).not.toBeInTheDocument()
   })
 })

@@ -21,7 +21,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { buildPrintableHtml } from './assessmentToPdf.js'
+import { buildPrintableHtml, picturesReady } from './assessmentToPdf.js'
 import { DEFAULT_ANSWER_LINES } from './assessmentPaperLayout.js'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -471,6 +471,77 @@ console.log('\nCover pages — a full first sheet, then the questions on page 2'
   // The marking key keeps its ordinary header, whatever the paper opens with.
   const scheme = html({ ...fields, firstPage: { kind: 'cover', cover: 'classic' } }, q, 'scheme')
   ok(scheme.includes('class="banner"') && !scheme.includes('pcv'), 'the marking key prints the ordinary header, never a cover')
+}
+
+console.log('\nHow the sheet reads: one line per question, whole questions, the right order')
+{
+  const css = html()
+  ok(/\.qbody > p:first-child \{ display: inline; \}/.test(css), 'the number, the question and its marks start on one line')
+  ok(/\.question \.qline:last-child \{ break-after: auto;/.test(css), 'a question with nothing under it does not hold on to the next one')
+  ok(css.includes('object-fit: contain') && /\.has-labels \{ width: fit-content; \}/.test(css), 'pictures keep their shape')
+  ok(css.includes('"Page " counter(page) " of " counter(pages)'), 'every sheet has a page number')
+  ok(!css.includes('@page :first'), 'a paper with no cover numbers its first sheet')
+  ok(html({ firstPage: { kind: 'cover', cover: 'classic' } }).includes('@page :first { @top-right { content: none; } }'), 'a cover has no page number')
+
+  const plain = html()
+  ok(plain.includes('class="banner-top no-badge"') && !plain.includes('<div class="logo"'), 'no badge: no empty box, and the names sit in the middle')
+  ok(!html({ schoolLogoUrl: 'https://example.com/b.png' }).includes('class="banner-top no-badge"'), 'a school with a badge keeps its column')
+  ok(!plain.includes('class="line-2"') && plain.split('END OF TERM 1 TEST').length === 2 + (plain.match(/<title>[^<]*END OF TERM 1 TEST/) ? 1 : 0), 'the title prints once')
+
+  const draw = html({}, [makeQ({ type: 'diagram', drawingHeight: 200, answerLines: 2 })])
+  const body = draw.slice(draw.indexOf('class="qline"'))
+  ok(body.indexOf('class="draw-canvas"') > 0 && body.indexOf('class="draw-canvas"') < body.indexOf('class="answer-lines"'), 'the drawing box comes before the answer lines')
+
+  const cls = (q) => (html({}, [makeQ(q)]).match(/class="(question[^"]*)"/) || [])[1]
+  ok(cls({ type: 'short_answer', answerLines: 3 }).includes('q-short'), 'a short answer and its lines stay on one sheet')
+  ok(!cls({ type: 'short_answer', answerLines: 12 }).includes('q-short') && !cls({ type: 'essay' }).includes('q-short'), 'a long answer may run on')
+  ok(cls({ type: 'short_answer', oral: true }).includes('keep-next'), 'an oral item is kept with its tick line')
+
+  const passage = html({ passages: [{ id: 'p', order: 0, passageText: 'One day.\nIt rained.\n\nThe river rose.' }] })
+  ok(passage.includes('<p>One day.<br>It rained.</p><p>The river rose.</p>'), 'a passage keeps its paragraphs and lines')
+
+  const across = html({ mcqOptionLayout: 'horizontal' }, [makeQ({ type: 'mcq', options: ['a', 'b', 'c'], correctAnswer: 0 })])
+  ok(across.includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'choices set side by side print side by side')
+
+  const key = html({ showNameField: true, coverInstructions: 'Write your name.' }, [makeQ({ type: 'essay', correctAnswer: 'Any' })], 'scheme')
+  ok(key.includes('>Marking key</span>') && key.includes('Total marks: 1'), 'the marking key is headed and gives the total')
+  ok(!key.includes('Write your name.') && !key.includes('class="learner-row"') && !key.includes('class="answer-lines"'), 'and has no name line, learner instructions or answer lines')
+}
+
+console.log('\nPrinting waits for the pictures')
+{
+  const picture = (complete) => ({
+    complete, on: {}, addEventListener(type, fn) { this.on[type] = fn },
+  })
+  const fakeWindow = (images) => {
+    const notes = []
+    return {
+      notes,
+      document: {
+        images,
+        body: { prepend: (el) => notes.push(el) },
+        createElement: () => ({ setAttribute() {}, remove() { notes.length = 0 } }),
+      },
+    }
+  }
+  const settled = async (promise) => {
+    let done = false
+    promise.finally(() => { done = true })
+    await new Promise((r) => setTimeout(r, 0))
+    return done
+  }
+  ok(await settled(picturesReady(fakeWindow([picture(true)]))), 'pictures already there: no wait')
+  const a = picture(false)
+  const b = picture(false)
+  const win = fakeWindow([a, b])
+  const waiting = picturesReady(win)
+  ok(!(await settled(waiting)) && win.notes[0]?.textContent === 'Getting the pictures ready…', 'it waits, and says why')
+  a.on.load()
+  ok(!(await settled(waiting)), 'one of two is not enough')
+  b.on.error()
+  ok(await settled(waiting) && win.notes.length === 0, 'a picture that fails does not hold the paper back, and the note goes')
+  await picturesReady(fakeWindow([picture(false)]), 5)
+  ok(true, 'a picture that never answers is given up on')
 }
 
 // ─── Result ───────────────────────────────────────────────────────────────────

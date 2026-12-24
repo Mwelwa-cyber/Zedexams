@@ -23,8 +23,15 @@
  * the item label.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useClickAway from '../../hooks/useClickAway'
+
+// Would the menu run past the bottom of the screen, where the phone dock covers
+// its last rows, and is there room for all of it above the button instead?
+export function shouldOpenUpward({ triggerTop, triggerBottom, menuHeight, viewportHeight, dockHeight = 0 }) {
+  const roomBelow = viewportHeight - dockHeight - triggerBottom
+  return menuHeight + 8 > roomBelow && triggerTop > menuHeight + 72 // 72: the phone header
+}
 
 export default function ActionMenu({
   label = null,
@@ -37,9 +44,23 @@ export default function ActionMenu({
   disabled = false,
 }) {
   const [open, setOpen] = useState(false)
+  const [upward, setUpward] = useState(false)
   const rootRef = useRef(null)
   const menuRef = useRef(null)
   useClickAway(rootRef, () => setOpen(false))
+
+  useLayoutEffect(() => {
+    if (!open || !rootRef.current || !menuRef.current) return
+    const box = rootRef.current.getBoundingClientRect()
+    const dock = getComputedStyle(document.documentElement).getPropertyValue('--teacher-dock-h')
+    setUpward(shouldOpenUpward({
+      triggerTop: box.top,
+      triggerBottom: box.bottom,
+      menuHeight: menuRef.current.offsetHeight,
+      viewportHeight: window.innerHeight,
+      dockHeight: parseFloat(dock) || 0,
+    }))
+  }, [open])
 
   useEffect(() => {
     if (!open) return undefined
@@ -49,7 +70,7 @@ export default function ActionMenu({
     document.addEventListener('keydown', onKey)
     // Focus the first enabled item so keyboard users land inside the menu.
     const first = menuRef.current?.querySelector('button:not(:disabled)')
-    first?.focus()
+    first?.focus({ preventScroll: true })
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
@@ -75,7 +96,7 @@ export default function ActionMenu({
         <div
           ref={menuRef}
           role="menu"
-          className={`absolute top-full z-50 mt-1.5 min-w-[200px] overflow-hidden rounded-xl border-2 py-1 shadow-elev-xl ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute z-50 ${upward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} min-w-[200px] overflow-hidden rounded-xl border-2 py-1 shadow-elev-xl ${align === 'right' ? 'right-0' : 'left-0'}`}
           style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-card-border)' }}
         >
           {usable.map((item, i) => (

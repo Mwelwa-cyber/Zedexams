@@ -16,7 +16,7 @@
 
 import { Document, ImageRun, Packer, Paragraph } from 'docx'
 import { unzipSync, strFromU8 } from 'fflate'
-import { buildDocxDocument, buildDiagramIdentifySvg, detectImageType, sanitizeXmlText } from './assessmentToDocx.js'
+import { buildDocxDocument, buildAnswerSheetDocument, buildDiagramIdentifySvg, detectImageType, sanitizeXmlText } from './assessmentToDocx.js'
 import { DEFAULT_ANSWER_LINES } from './assessmentPaperLayout.js'
 import { clearImageBytesCache } from './fetchImageBytes.js'
 
@@ -84,6 +84,9 @@ console.log('\nWEBP picture is never embedded as a broken media part')
 // harness) the exporter must skip the WEBP image rather than ship raw WEBP
 // bytes under a .png/.undefined name that Word would render broken.
 const realFetch = globalThis.fetch
+
+// A ruled answer line: a tab to the right-hand margin with an underscore leader.
+const RULED_LINE = /<w:tab w:val="right" w:pos="\d+" w:leader="underscore"\/>/g
 clearImageBytesCache()
 globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => WEBP_HEADER.buffer.slice(0) })
 try {
@@ -402,7 +405,8 @@ console.log('\nFree-plan export composes the watermark INTO the paper headers')
   const files = unzipSync(new Uint8Array(await Packer.toBuffer(doc)))
   const headerXml = Object.keys(files).filter((n) => /word\/header\d+\.xml/.test(n)).map((n) => strFromU8(files[n])).join('')
   assert(!headerXml.includes('textpath'), 'paid export has no watermark in the header')
-  assert(!Object.keys(files).some((n) => /word\/footer\d+\.xml/.test(n)), 'paid export has no footer')
+  const footerXml = Object.keys(files).filter((n) => /word\/footer\d+\.xml/.test(n)).map((n) => strFromU8(files[n])).join('')
+  assert(footerXml.includes('NUMPAGES') && !footerXml.includes('ZedExams'), 'paid export has the page number in its footer and no attribution')
 }
 
 console.log('\nInstructions box matches the preview label (Instructions vs Marking key)')
@@ -413,17 +417,16 @@ console.log('\nInstructions box matches the preview label (Instructions vs Marki
     { mode: 'paper' },
   )
   const paperXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(paper)))['word/document.xml'])
-  assert(paperXml.includes('Instructions') && !paperXml.includes('Marking key'), 'paper mode prints the "Instructions" label')
+  assert(paperXml.includes('Instructions') && !/marking key/i.test(paperXml), 'paper mode prints the "Instructions" label')
 
-  // Scheme mode with NO cover instructions still prints the "Marking key" label,
-  // matching the preview — the DOCX used to drop the whole block when text was empty.
+  // The marking key always says so, with or without cover instructions.
   const scheme = await buildDocxDocument(
     { subject: 'Science', grade: '7' },
     [{ id: 'q1', order: 1, type: 'mcq', text: 'Q', options: ['a', 'b'], correctAnswer: 0, marks: 1 }],
     { mode: 'scheme' },
   )
   const schemeXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(scheme)))['word/document.xml'])
-  assert(schemeXml.includes('Marking key'), 'scheme mode prints the "Marking key" label even with no cover text')
+  assert(schemeXml.includes('MARKING KEY'), 'scheme mode prints "MARKING KEY" even with no cover text')
 }
 
 console.log('\nEssay answer space honours the shared line-count constant (preview parity)')
@@ -435,7 +438,7 @@ console.log('\nEssay answer space honours the shared line-count constant (previe
     { mode: 'paper' },
   )
   const docXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(doc)))['word/document.xml'])
-  const ruled = (docXml.match(/_{50,}/g) || []).length
+  const ruled = (docXml.match(RULED_LINE) || []).length
   assert(ruled === DEFAULT_ANSWER_LINES.essay, `essay prints DEFAULT_ANSWER_LINES.essay (${DEFAULT_ANSWER_LINES.essay}) ruled lines, got ${ruled}`)
 }
 
@@ -448,7 +451,7 @@ console.log('\nDrawing canvas prints ABOVE the ruled answer lines (preview block
   )
   const docXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(doc)))['word/document.xml'])
   const canvasAt = docXml.indexOf('w:trHeight')   // the fixed-height drawing-canvas table row
-  const firstLineAt = docXml.search(/_{50,}/)      // the first ruled answer line
+  const firstLineAt = docXml.search(RULED_LINE)      // the first ruled answer line
   assert(canvasAt > -1 && firstLineAt > -1, 'both the drawing canvas and the ruled lines are present')
   assert(canvasAt < firstLineAt, 'drawing canvas comes before the ruled answer lines, like the preview')
 }
@@ -885,8 +888,13 @@ console.log('\nCover pages (paperCoverDesign.js) — a full first sheet in Word,
       `${cover}: the school name is on the cover, in the body, not in a Word header`)
     assert(/INTEGRATED SCIENCE|Integrated Science/.test(out.body) && out.body.includes('END OF TERM 1 TEST'), `${cover}: subject and test line`)
     assert(out.body.includes('Answer all the questions.') && out.body.includes('Use a pen.'), `${cover}: the paper\'s own instructions`)
-    assert((out.body.match(/<w:br w:type="page"\/>/g) || []).length === 1, `${cover}: one page break, after the cover`)
-    assert(out.body.indexOf(PAGE_BREAK) < out.body.indexOf('Name a planet.'), `${cover}: the questions start after the break`)
+    // The framed cover is a Word section of its own, because its frame is a page
+    // border; the end of a section is its page break.
+    const breakTag = cover === 'framed' ? '<w:sectPr' : PAGE_BREAK
+    const inBody = cover === 'framed' ? 2 : 1
+    assert(out.body.split(breakTag).length - 1 === inBody, `${cover}: one page break, after the cover`)
+    assert(out.body.indexOf(breakTag) < out.body.indexOf('Name a planet.'), `${cover}: the questions start after the break`)
+    assert(out.body.includes('w:pgBorders') === (cover === 'framed'), `${cover}: only the framed cover has a page border`)
     assert(!out.body.includes('TOTAL MARKS: _________'), `${cover}: the standard marks line is not printed as well`)
   }
 
@@ -912,6 +920,69 @@ console.log('\nCover pages (paperCoverDesign.js) — a full first sheet in Word,
     globalThis.fetch = realFetch
     clearImageBytesCache()
   }
+}
+
+console.log('\nPages, choices, passages and headings in Word')
+{
+  const pack = async (extra, qs, mode = 'paper') => {
+    const built = await buildDocxDocument({
+      schoolName: 'Kabulonga Primary', subject: 'English', grade: '5', footerCode: 'G5/English/T1', ...extra,
+    }, qs, { mode })
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(built)))
+    const footers = Object.keys(files).filter((k) => /word\/footer\d+\.xml$/.test(k)).map((k) => strFromU8(files[k]))
+    return { body: strFromU8(files['word/document.xml']), footers }
+  }
+  const paragraphWith = (xml, text) => xml.split('<w:p>').find((p) => p.includes(`>${text}</w:t>`)) || ''
+
+  const parts = [{ id: 'pA', order: 0, title: 'Reading' }]
+  const passages = [{ id: 'ps1', partId: 'pA', order: 0, title: 'The river', passageText: 'One day.\nIt rained.\n\nThe river rose.' }]
+  const mcq = { id: 'q1', order: 1, partId: 'pA', type: 'mcq', text: 'Pick one.', options: ['alpha', 'beta', 'gamma', 'delta'], correctAnswer: 1, marks: 1 }
+  const written = { id: 'q2', order: 2, partId: 'pA', type: 'short_answer', text: 'Say why.', correctAnswer: 'Because', marks: 2 }
+  const out = await pack({ parts, passages }, [mcq, written])
+
+  assert(out.footers.length === 2 && out.footers.every((x) => x.includes('G5/English/T1') && x.includes('NUMPAGES') && x.includes('PAGE')),
+    'every sheet carries the paper code and "Page X of Y" in its footer')
+  assert(!out.body.includes('G5/English/T1'), 'the code is not printed again under the last question')
+
+  assert(['alpha', 'beta', 'gamma'].every((t) => paragraphWith(out.body, t).includes('<w:keepNext/>')),
+    'each choice is kept with the next, so a question is not split between A-B and C-D')
+  assert(!paragraphWith(out.body, 'delta').includes('<w:keepNext/>'), 'the last choice is not, or the paper would be one block')
+
+  assert(paragraphWith(out.body, 'One day.').includes('It rained.') && paragraphWith(out.body, 'One day.').includes('<w:br/>'),
+    'a new line in a passage is a new line in Word')
+  assert(!paragraphWith(out.body, 'One day.').includes('The river rose.'), 'a blank line in a passage starts a new paragraph')
+
+  const heading = out.body.split('<w:p>').find((p) => p.includes('SECTION A')) || ''
+  assert(heading.includes('w:color w:val="000000"'), 'section headings print black, not in Word blue')
+
+  const name = out.body.split('<w:p>').find((p) => p.includes('Date: ')) || ''
+  assert((name.match(/w:leader="underscore"/g) || []).length === 2 && name.includes('<w:tab w:val="left"'),
+    'the Name and Date lines are two ruled tabs with a space between them')
+
+  const key = await pack({ parts, passages, coverInstructions: 'Write your name.' }, [mcq, written], 'scheme')
+  assert(key.body.includes('MARKING KEY') && key.body.includes('Total marks: 3'), 'the marking key is headed and gives the total')
+  assert(!key.body.includes('Write your name.') && !key.body.includes('w:leader="underscore"'),
+    'the marking key has no learner instructions, no name line and no answer lines')
+
+  const oral = await pack({}, [{ id: 'o1', order: 1, type: 'short_answer', text: 'Count to ten.', oral: true, marks: 1 }])
+  assert(oral.body.split('<w:p>').find((p) => p.includes('Count to ten.')).includes('<w:keepNext/>'), 'an oral item stays with its tick line')
+  assert(!oral.body.includes('<w:tab w:val="right" w:pos="9026"'), 'ruled lines use the paper\'s own width')
+
+  const tf = await pack({}, [{ id: 't1', order: 1, type: 'mcq', text: 'Ice is cold.', options: ['True', 'False', '', ''], correctAnswer: 0, marks: 1 }])
+  assert(tf.body.includes('B. ') && !tf.body.includes('C. '), 'a True/False saved with blank C and D prints two choices')
+}
+
+console.log('\nThe answer sheet: two to an A4 page when it fits')
+{
+  const qs = (n) => Array.from({ length: n }, (_, i) => ({ id: `q${i}`, order: i, type: 'mcq', text: 'Q', options: ['a', 'b', 'c', 'd'], correctAnswer: 0, marks: 1 }))
+  const sheet = async (n, opts) => strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(
+    await buildAnswerSheetDocument({ schoolName: 'Kabulonga Primary', subject: 'Science', grade: '7' }, qs(n), opts),
+  )))['word/document.xml'])
+  const copies = (xml) => xml.split('ANSWER SHEET').length - 1
+  const fifty = await sheet(50)
+  assert(copies(fifty) === 2 && fifty.includes('Cut here'), 'fifty multiple choice questions: two sheets and a line to cut along')
+  assert(copies(await sheet(50, { copies: 1 })) === 1, 'copies: 1 prints one to a page')
+  assert(copies(await sheet(90)) === 1, 'ninety questions need the whole page')
 }
 
 if (failures > 0) {

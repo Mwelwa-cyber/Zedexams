@@ -57,7 +57,21 @@ console.log('aiPaperToSections')
   })
   assert.deepStrictEqual(tf.overrides.options, ['True', 'False'])
   assert.strictEqual(tf.overrides.correctAnswer, 0)
-  ok('true/false becomes a 2-option MCQ', true)
+  assert.strictEqual(tf.overrides.type, 'tf')
+  ok('true/false becomes a True / False question with its two choices', true)
+
+  const notGiven = mapAiQuestion({
+    type: 'true_false', prompt: 'The hare won.', marks: 1,
+    options: ['True', 'False', 'Not given'], answer: 'Not given',
+  })
+  assert.strictEqual(notGiven.overrides.type, 'mcq')
+  assert.deepStrictEqual(notGiven.overrides.options, ['True', 'False', 'Not given'])
+  assert.strictEqual(notGiven.overrides.correctAnswer, 2)
+  ok('other choices are kept, as a multiple choice', true)
+
+  const analyse = mapAiQuestion({ type: 'short_answer', prompt: 'Compare.', marks: 2, answer: 'x', bloomLevel: 'analyse' })
+  assert.strictEqual(analyse.overrides.bloom, 'analyze')
+  ok('"analyse" is stored under its one saved spelling', true)
 
   const calc = mapAiQuestion({
     type: 'calculation',

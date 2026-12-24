@@ -12,7 +12,7 @@
 
 const {
   AlignmentType, BorderStyle, Document, Footer, HeadingLevel, ImageRun,
-  Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType,
+  Packer, PageNumber, Paragraph, Table, TableCell, TableRow, TextRun, WidthType,
 } = require("docx");
 const {sanitizeXmlText} = require("../teacherTools/xmlText");
 const {buildServerPaperModel} = require("./renderModel");
@@ -20,16 +20,21 @@ const {imagePixelSize, fitImage} = require("./imageSize");
 
 const S = (t) => sanitizeXmlText(String(t == null ? "" : t));
 
-function attributionFooter() {
-  return new Footer({
-    children: [new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [new TextRun({
-        text: "Made with ZedExams — free CBC teacher tools at zedexams.com/teachers",
-        size: 14, color: "888888",
-      })],
-    })],
-  });
+/** The foot of every page: the paper's code, then "Page 1 of 3". */
+function paperFooter(model, attribution) {
+  const line = (children) => new Paragraph({alignment: AlignmentType.CENTER, children});
+  const children = [];
+  if (model.footerCode) children.push(line([new TextRun({text: S(model.footerCode), size: 16})]));
+  children.push(line([new TextRun({
+    children: ["Page ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES], size: 16,
+  })]));
+  if (attribution) {
+    children.push(line([new TextRun({
+      text: "Made with ZedExams — free CBC teacher tools at zedexams.com/teachers",
+      size: 14, color: "888888",
+    })]));
+  }
+  return new Footer({children});
 }
 
 /** Split plain text into paragraphs on blank lines, each a docx Paragraph. */
@@ -48,10 +53,15 @@ function textParagraphs(text, opts = {}) {
 /** Ruled answer lines (underscored rows) for written questions. */
 function answerLineParagraphs(count) {
   const out = [];
+  const rule = {style: BorderStyle.SINGLE, size: 6, color: "999999", space: 1};
   for (let i = 0; i < count; i += 1) {
     out.push(new Paragraph({
       spacing: {after: 60},
-      border: {bottom: {style: BorderStyle.SINGLE, size: 6, color: "999999", space: 1}},
+      // A short answer space is not split over two pages.
+      keepNext: count <= 6 && i < count - 1,
+      // Word joins neighbours with the same border into one box and draws only
+      // its foot, so "between" is what rules every line but the last.
+      border: {bottom: rule, between: rule},
       children: [new TextRun({text: "", size: 22})],
     }));
   }
@@ -136,20 +146,20 @@ function renderQuestion(b, images) {
     ...lineRuns(b.text, {size: 22}),
   ];
   if (b.marks) stemRuns.push(new TextRun({text: `   [${b.marks}]`, bold: true, size: 20, color: "555555"}));
-  out.push(new Paragraph({spacing: {before: 120, after: 60}, children: stemRuns}));
+  // The question stays on the page its choices, lines or answer start on.
+  const hasMore = b.options.length > 0 || b.answerLines > 0 || (b.isScheme && Boolean(b.answer));
+  out.push(new Paragraph({spacing: {before: 120, after: 60}, keepNext: hasMore && !b.imageUrl, children: stemRuns}));
 
   if (b.imageUrl) out.push(imageParagraph({url: b.imageUrl}, images));
 
-  if (b.type === "mcq" && b.options.length) {
+  if ((b.type === "mcq" || b.type === "true_false") && b.options.length) {
     b.options.forEach((opt, i) => {
       out.push(new Paragraph({
         indent: {left: 360}, spacing: {after: 30},
+        keepNext: i < b.options.length - 1 || (b.isScheme && Boolean(b.answer)),
         children: [new TextRun({text: `${b.optionLetters[i]}. ${S(opt)}`, size: 22})],
       }));
     });
-  } else if (b.type === "true_false") {
-    out.push(new Paragraph({indent: {left: 360},
-      children: [new TextRun({text: "True  /  False", size: 22})]}));
   } else if (b.type !== "mcq") {
     out.push(...answerLineParagraphs(b.answerLines));
   }
@@ -179,7 +189,7 @@ function buildBodyChildren(model, images) {
   // Title
   children.push(new Paragraph({
     alignment: AlignmentType.CENTER, heading: HeadingLevel.HEADING_1, spacing: {before: 120, after: 40},
-    children: [new TextRun({text: S(model.title), bold: true, size: 30})],
+    children: [new TextRun({text: S(model.title), bold: true, size: 30, color: "000000"})],
   }));
   const subtitle = [model.subject, model.paperName].filter(Boolean).join(" — ");
   if (subtitle) {
@@ -205,7 +215,7 @@ function buildBodyChildren(model, images) {
       const label = [b.letter ? `SECTION ${b.letter}` : "", b.title].filter(Boolean).join(": ");
       children.push(new Paragraph({
         spacing: {before: 160, after: 40}, heading: HeadingLevel.HEADING_2,
-        children: [new TextRun({text: S(label || "SECTION"), bold: true, size: 24}),
+        children: [new TextRun({text: S(label || "SECTION"), bold: true, size: 24, color: "000000"}),
           ...(b.marks ? [new TextRun({text: `   [${b.marks} marks]`, size: 20, color: "555555"})] : [])],
       }));
       if (b.instructions) children.push(...textParagraphs(b.instructions, {italics: true, size: 20}));
@@ -216,6 +226,12 @@ function buildBodyChildren(model, images) {
     } else if (b.kind === "question") {
       children.push(...renderQuestion(b, images));
     }
+  }
+  if (model.endOfPaper) {
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER, spacing: {before: 200},
+      children: [new TextRun({text: S(model.endOfPaper), italics: true, size: 20, color: "555555"})],
+    }));
   }
   return children;
 }
@@ -236,7 +252,7 @@ async function buildAssessmentDocxBuffer(assessment, questions, opts = {}) {
     title: model.title,
     sections: [{
       properties: {page: {margin: {top: 720, bottom: 720, left: 720, right: 720}}},
-      footers: opts.attribution ? {default: attributionFooter()} : undefined,
+      footers: {default: paperFooter(model, opts.attribution)},
       children,
     }],
   });

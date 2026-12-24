@@ -124,6 +124,16 @@ export function usePaperPagination({
     return () => clearTimeout(timerRef.current)
   }, [fingerprint, enabled, debounceMs, run])
 
+  // A picture that could not be loaded without a connection leaves the count
+  // unknown. When the connection comes back, look again without being asked.
+  const waitingForConnection = Boolean(result.issues?.some?.((issue) => issue?.offline))
+  useEffect(() => {
+    if (!enabled || !waitingForConnection) return undefined
+    const again = () => { run(fingerprint) }
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [enabled, waitingForConnection, fingerprint, run])
+
   useEffect(() => () => { inFlightRef.current = null }, [])
 
   const remeasure = useCallback(() => {

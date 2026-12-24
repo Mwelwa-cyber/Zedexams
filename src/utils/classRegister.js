@@ -19,6 +19,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromCache,
   getDocs,
   limit as fsLimit,
   orderBy,
@@ -75,9 +76,29 @@ export async function listTeacherRegisters(teacherUid, { status = 'active', limi
   return snap.docs.map((d) => ({ id: d.id, ...coerceClassRegister(d.data()) }))
 }
 
-export async function getRegister(classId) {
-  const snap = await getDoc(doc(db, COLLECTION, classId))
-  return snap.exists() ? { id: snap.id, ...coerceClassRegister(snap.data()) } : null
+/**
+ * One class, from the server.
+ *
+ * `onSaved` is for the page that SHOWS a class: when the server has not
+ * answered within `CLASS_LIST_CACHE_WAIT_MS` it is handed the copy saved on
+ * this device, and the promise still brings the server's answer when it comes.
+ * The class editor must not pass it: it writes the whole form back.
+ */
+export async function getRegister(classId, { onSaved = null } = {}) {
+  const ref = doc(db, COLLECTION, classId)
+  const read = (snap) => (snap.exists() ? { id: snap.id, ...coerceClassRegister(snap.data()) } : null)
+  let answered = false
+  const timer = onSaved && setTimeout(() => {
+    getDocFromCache(ref)
+      .then((snap) => { if (!answered && snap.exists()) onSaved(read(snap)) })
+      .catch(() => {}) // not saved on this device: keep waiting for the server
+  }, CLASS_LIST_CACHE_WAIT_MS)
+  try {
+    return read(await getDoc(ref))
+  } finally {
+    answered = true
+    if (timer) clearTimeout(timer)
+  }
 }
 
 /**

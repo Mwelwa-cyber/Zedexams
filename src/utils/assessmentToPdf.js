@@ -11,7 +11,7 @@
  *   - 'scheme': marking key for teachers (correct answer + explanation per Q).
  */
 
-import { DEFAULT_ANSWER_LINES } from './assessmentPaperLayout.js'
+import { DEFAULT_ANSWER_LINES, passageParagraphs } from './assessmentPaperLayout.js'
 import { renderDiagramSvg } from '../curriculum/diagrams/diagramCatalog.js'
 import { splitStatementSegments, statementLabel } from './fillBlanks.js'
 import { subPartLabel, splitPartBlanks } from './questionParts.js'
@@ -101,7 +101,9 @@ export function printAssessmentAsPdf(assessment, questions, { mode = 'paper', wi
   win.document.write(html)
   win.document.close()
 
-  const ready = () => {
+  const ready = async () => {
+    await picturesReady(win)
+    if (win.closed) return
     try {
       win.focus()
       win.print()
@@ -111,6 +113,46 @@ export function printAssessmentAsPdf(assessment, questions, { mode = 'paper', wi
   }
   if (win.document.readyState === 'complete') setTimeout(ready, 200)
   else win.addEventListener('load', () => setTimeout(ready, 200))
+}
+
+/** How long the print dialog waits for pictures on a slow connection. */
+export const PICTURE_WAIT_MS = 10000
+
+/**
+ * Resolves when every picture on the page has arrived, or after ten seconds.
+ *
+ * The page is written into the window rather than loaded, so the browser calls
+ * it finished while its pictures are still on their way, and the print dialog
+ * opened on a paper with holes in it. While it waits, one line at the top of
+ * the window says why; it is gone before anything prints. A picture that fails
+ * does not hold the paper back — the studio has already named it.
+ */
+export function picturesReady(win, limitMs = PICTURE_WAIT_MS) {
+  const doc = win.document
+  const waiting = Array.from(doc.images || []).filter((img) => !img.complete)
+  if (waiting.length === 0) return Promise.resolve()
+  const note = doc.createElement('p')
+  note.className = 'pictures-note'
+  note.setAttribute('role', 'status')
+  note.textContent = 'Getting the pictures ready…'
+  doc.body.prepend(note)
+  return new Promise((resolve) => {
+    let left = waiting.length
+    const finish = () => {
+      clearTimeout(timer)
+      note.remove()
+      resolve()
+    }
+    const timer = setTimeout(finish, limitMs)
+    const settled = () => {
+      left -= 1
+      if (left === 0) finish()
+    }
+    for (const img of waiting) {
+      img.addEventListener('load', settled, { once: true })
+      img.addEventListener('error', settled, { once: true })
+    }
+  })
 }
 
 // Free-plan attribution — the same branding contract as the DOCX exporters
@@ -142,15 +184,16 @@ export function buildPrintableHtml(assessment, questions, mode, { attribution = 
   // chose one, so a paper on the current header gets the same document, byte
   // for byte, that it got before designs existed.
   // A cover page (paperCoverDesign.js) brings its own stylesheet the same way.
+  const hasCover = blocks.some((b) => b && b.kind === 'cover')
   const designCss = (blocks.some((b) => b && b.kind !== 'cover' && b.design) ? HEADER_DESIGN_CSS : '')
-    + (blocks.some((b) => b && b.kind === 'cover') ? COVER_DESIGN_CSS : '')
+    + (hasCover ? COVER_DESIGN_CSS : '')
 
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(docTitle)}</title>
-  <style>${documentCss(layout)}${PRINT_CSS}${designCss}</style>
+  <style>${documentCss(layout, { hasCover })}${PRINT_CSS}${designCss}</style>
 </head>
 <body>
 ${attribution ? attributionHtml() : ''}
@@ -216,10 +259,22 @@ function isPaperBody(block) {
  * margins paperPageGeometry derives, 11.5pt Times at 1.45. That is what makes
  * this safe to land under the visual gate.
  */
-function documentCss(layout) {
+function documentCss(layout, { hasCover = false } = {}) {
   const t = layout.typography
   return `
-@page { size: ${layout.page.cssSize}; margin: ${layout.margins.cssRule}; }
+@page {
+  size: ${layout.page.cssSize}; margin: ${layout.margins.cssRule};
+  /* In the TOP margin: the foot of the sheet belongs to the paper code, and its
+     margin is too narrow for a home printer to reach. A browser that has no
+     margin boxes (Safari, Firefox, Chrome before 131) skips this rule only. */
+  @top-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8.5pt;
+    color: #555;
+  }
+}
+${hasCover ? '@page :first { @top-right { content: none; } }' : ''}
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: white; }
 body {
@@ -235,6 +290,8 @@ body {
 
 const PRINT_CSS = `
 * { box-sizing: border-box; }
+.pictures-note { margin: 0 0 10pt; font: 600 12pt Arial, Helvetica, sans-serif; text-align: center; }
+@media print { .pictures-note { display: none; } }
 
 .banner {
   margin-bottom: 10pt;
@@ -257,6 +314,8 @@ const PRINT_CSS = `
   background: #ececec;
   padding: 6pt 10pt;
 }
+/* No school badge: no empty box either, and the names sit in the middle. */
+.banner-top.no-badge { grid-template-columns: 1fr; }
 .banner-text {
   text-align: center;
   min-width: 0;
@@ -316,10 +375,6 @@ const PRINT_CSS = `
   font-weight: 700;
   text-transform: uppercase;
 }
-.banner-code .line-2 {
-  margin-top: 8pt;
-  text-transform: none;
-}
 .banner-duration {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10.5pt;
@@ -351,8 +406,15 @@ const PRINT_CSS = `
   page-break-inside: avoid;
 }
 .instructions .label {
-  display: none;
+  display: block;
+  font-weight: 700;
+  font-size: 10pt;
+  text-transform: uppercase;
+  letter-spacing: 0.4pt;
+  margin-bottom: 2pt;
 }
+.instructions.marking-key { text-align: center; }
+.instructions.marking-key .label { font-size: 14pt; }
 .instructions ol {
   margin: 0;
   padding-left: 18pt;
@@ -397,6 +459,8 @@ const PRINT_CSS = `
   margin-bottom: 6pt;
   font-weight: 700;
 }
+.passage p { margin: 0; }
+.passage p + p { margin-top: 6pt; }
 .passage img { max-width: 100%; max-height: 240pt; object-fit: contain; }
 
 .question {
@@ -411,6 +475,9 @@ const PRINT_CSS = `
   break-after: avoid;
   page-break-after: avoid;
 }
+/* With nothing after it in the question, that rule would hold this question to
+   the NEXT one, and a paper of vertical sums went to page 2 as one block. */
+.question .qline:last-child { break-after: auto; page-break-after: auto; }
 .question .qline strong { font-weight: 700; }
 .question .qmarks {
   white-space: nowrap;
@@ -429,7 +496,18 @@ const PRINT_CSS = `
 .question .word-bank strong { margin-right: 4pt; }
 .question .q-image { margin: 6pt 0; text-align: center; }
 .question .q-image .q-image-frame { position: relative; display: block; max-width: 100%; margin-inline: auto; }
-.question .q-image .q-image-frame img { width: 100%; max-height: 240pt; display: block; }
+/* contain, or a picture taller than the cap is squashed to the frame's width. */
+.question .q-image .q-image-frame img { width: 100%; max-height: 240pt; object-fit: contain; display: block; }
+/* Labels sit at a fraction of the frame, so with labels the frame is exactly the
+   picture. Otherwise they are placed on the white space beside a tall one. */
+.question .q-image .q-image-frame.has-labels { width: fit-content; }
+.question .q-image .q-image-frame.has-labels img { width: auto; max-width: 100%; }
+/* A small picture still grows to the size an unlabelled one gets, or its labels
+   would cover it: eight times its own size, then held to the frame and to the
+   same 240pt (30pt before the zoom). */
+@supports (zoom: 8) {
+  .question .q-image .q-image-frame.has-labels img { zoom: 8; max-height: 30pt; }
+}
 .diagram-leaders {
   position: absolute; inset: 0; width: 100%; height: 100%;
   overflow: visible; pointer-events: none;
@@ -471,10 +549,11 @@ const PRINT_CSS = `
   font-size: 11pt;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 4pt;
-  margin: 5pt 0 8pt;
+  gap: 2pt;
+  margin: 4pt 0 8pt;
 }
 .options-text.stacked { grid-template-columns: 1fr; padding-left: 26pt; }
+.options-text.side-by-side { column-gap: 14pt; }
 .options-text > div { white-space: normal; }
 .options-text .letter { display: inline-block; width: 16pt; font-weight: 700; margin-right: 8pt; }
 
@@ -524,6 +603,8 @@ const PRINT_CSS = `
 
 .answer-lines { margin: 6pt 0 12pt; }
 .answer-line { border-bottom: 1px solid #000; height: 18pt; margin-bottom: 4pt; }
+/* The first line to write on stays under its question. */
+.answer-lines > .answer-line:first-child { page-break-before: avoid; break-before: avoid; }
 .numeric-line { display: flex; align-items: flex-end; gap: 8pt; margin: 6pt 0 12pt; }
 .numeric-line .answer-line.numeric { display: inline-block; flex: 0 0 160pt; margin-bottom: 0; }
 .numeric-unit { font-size: 11pt; }
@@ -536,6 +617,9 @@ const PRINT_CSS = `
 
 /* ── Grade-7 math blocks (must match editor.css visually) ── */
 .qbody p { margin: 0; }
+/* The number, the question and its marks start on one line, as in the preview.
+   Later paragraphs still begin a line of their own. */
+.qbody > p:first-child { display: inline; }
 .qbody p + p { margin-top: 4pt; }
 .opt-rich, .opt-rich p { display: inline; margin: 0; }
 .opt-rich .vert-arith, .opt-rich .math-frac, .opt-rich .num-base {
@@ -723,8 +807,8 @@ const PRINT_CSS = `
 
 .end-of-paper {
   text-align: center;
-  margin-top: 18pt;
-  padding-top: 8pt;
+  margin-top: 10pt;
+  padding-top: 5pt;
   border-top: 1pt solid #000;
   font-style: italic;
   font-size: 10pt;
@@ -854,11 +938,24 @@ const PRINT_CSS = `
   page-break-inside: avoid;
   break-inside: avoid;
 }
+/* A short written question moves whole too: its answer lines on the next sheet
+   are lines nobody can match to a question. */
+.question.q-short {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+/* An oral item and the tick line the teacher marks under it. */
+.question.keep-next {
+  page-break-inside: avoid;
+  break-inside: avoid;
+  page-break-after: avoid;
+  break-after: avoid;
+}
 .question.has-subparts {
   page-break-inside: auto;
   break-inside: auto;
 }
-.question.has-subparts .subpart {
+.question.has-subparts .subpart-row {
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -901,6 +998,7 @@ function renderBlock(block) {
     case 'pagebreak': return '<div class="pagebreak"></div>'
     case 'endOfPaper': return `<div class="end-of-paper">${escapeHtml(block.text)}</div>`
     case 'footerCode': return `<div class="footer-code">${escapeHtml(block.code)}</div>`
+    // The tick line stays with the question above it: see .question.keep-next.
     case 'teacherCheck': return `<div class="teacher-check" style="margin:2px 0 10px 7mm;font-style:italic;font-size:0.92em;">${escapeHtml(block.text)}</div>`
     case 'schoolFooter': return `<div class="end-of-paper" style="border-top:none;font-style:normal;">${escapeHtml(block.text)}</div>`
     default: return ''
@@ -936,12 +1034,9 @@ function renderHeader(b) {
   const logoSrc = b.logoUrl || b.schoolLogoUrl
   const logoHtml = logoSrc
     ? `<div class="logo"${logoStyle}><img src="${escapeHtml(logoSrc)}" alt=""></div>`
-    : `<div class="logo"${logoStyle}></div>`
+    : ''
   const codeLine = b.footerCode
     ? `<div class="line-1">${escapeHtml(String(b.footerCode).toUpperCase())}</div>`
-    : ''
-  const titleCodeLine = b.title
-    ? `<div class="line-2">${escapeHtml(b.title)}</div>`
     : ''
   const durationLine = b.duration ? `<div class="banner-duration">${escapeHtml(String(b.duration))} MINUTES</div>` : ''
   // School identity lines from Teacher Settings → My School (all optional) —
@@ -955,7 +1050,7 @@ function renderHeader(b) {
     ? `<div style="font-size:9pt;font-style:italic;margin-bottom:2pt;">“${escapeHtml(b.motto)}”</div>`
     : ''
   return `<div class="banner">
-  <div class="banner-top">
+  <div class="banner-top${logoSrc ? '' : ' no-badge'}">
     ${logoHtml}
     <div class="banner-text">
     <div class="school">${escapeHtml(school).toUpperCase()}</div>
@@ -967,7 +1062,7 @@ function renderHeader(b) {
   </div>
   </div>
   <div class="banner-meta">
-    <div class="banner-code">${codeLine}${titleCodeLine}</div>
+    <div class="banner-code">${codeLine}</div>
     ${durationLine}
   </div>
 </div>`
@@ -1009,8 +1104,8 @@ function renderInstructionsBlock(b) {
   const content = items.length > 1
     ? `<ol>${items.map(item => `<li>${renderInstructionsHtml(item)}</li>`).join('')}</ol>`
     : renderInstructionsHtml(b.text)
-  return `<div class="instructions">
-  <span class="label">Instructions</span>
+  return `<div class="instructions${b.isMarkingKey ? ' marking-key' : ''}">
+  <span class="label">${b.isMarkingKey ? 'Marking key' : 'Instructions'}</span>
   ${content}
 </div>`
 }
@@ -1029,7 +1124,7 @@ function renderSectionHeader(b) {
 function renderPassage(b) {
   return `<div class="passage">
     ${b.title ? `<strong class="h">${escapeHtml(b.title)}</strong>` : ''}
-    ${b.text ? `<div>${b.text.split('\n\n').map(p => `<p>${escapeHtml(p)}</p>`).join('')}</div>` : ''}
+    ${b.text ? `<div>${passageParagraphs(b.text).map(lines => `<p>${lines.map(escapeHtml).join('<br>')}</p>`).join('')}</div>` : ''}
     ${b.imageUrl ? `<div style="margin-top:6pt; text-align:center;"><img src="${escapeHtml(b.imageUrl)}" alt=""></div>` : ''}
     ${diagramHtml(b.imageDiagram)}
   </div>`
@@ -1051,6 +1146,35 @@ function figureFrameStyle(block, widthPreset) {
   const percent = resolveImageWidthPercent(widthPreset ?? block?.imageWidth)
   const floorPx = Number(block?.figureMinWidthPx) || 0
   return `width:${percent}%;${floorPx > 0 ? `min-width:${floorPx}px;` : ''}`
+}
+
+/** A labelled figure's frame shrinks to the picture, up to the same preset width. */
+function labelledFrameStyle(block) {
+  return `max-width:${resolveImageWidthPercent(block?.imageWidth)}%;`
+}
+
+function drawCanvasHtml(b) {
+  const height = Math.round(Number(b.drawingHeight))
+  return height > 0 ? `<div class="draw-canvas" style="height:${height}pt"></div>` : ''
+}
+
+/** Six ruled lines, or six rows, is still a question that can move whole. */
+const SHORT_QUESTION_ROWS = 6
+
+/** A written question small enough to go to the next sheet in one piece. */
+function isShortQuestion(b) {
+  if (b.tableData || Number(b.drawingHeight) > 0 || (b.subParts || []).length) return false
+  switch (b.type) {
+    case 'numeric': return true
+    case 'matching': return (b.matchingLeft || []).length <= SHORT_QUESTION_ROWS
+    case 'sequence': return (b.sequenceItems || []).length <= SHORT_QUESTION_ROWS
+    case 'fill_blanks': return (b.statements || []).length <= SHORT_QUESTION_ROWS
+    case 'short_answer':
+    case 'short':
+    case 'fill': return (b.answerLines ?? DEFAULT_ANSWER_LINES.short) <= SHORT_QUESTION_ROWS
+    case 'diagram': return (b.answerLines ?? DEFAULT_ANSWER_LINES.diagram) <= SHORT_QUESTION_ROWS
+    default: return false
+  }
 }
 
 function renderQuestion(b) {
@@ -1094,8 +1218,8 @@ function renderQuestion(b) {
           `<circle cx="${(l.leader.x2 * 100).toFixed(2)}%" cy="${(l.leader.y2 * 100).toFixed(2)}%" r="2.5" fill="#000"/>`
         : '')).join('')}</svg>`
       : ''
-    body += `<div class="q-image"><div class="q-image-frame" style="${figureFrameStyle(b)}"><img src="${escapeHtml(b.imageUrl)}" alt="">${leaderHtml}${labelHtml}</div></div>`
-    if (isIdentify && labels.length) {
+    body += `<div class="q-image"><div class="q-image-frame${labels.length ? ' has-labels' : ''}" style="${labels.length ? labelledFrameStyle(b) : figureFrameStyle(b)}"><img src="${escapeHtml(b.imageUrl)}" alt="">${leaderHtml}${labelHtml}</div></div>`
+    if (isIdentify && labels.length && !b.showAnswer) {
       const blanks = labels.map(() => `<li><span class="identify-blank"></span></li>`).join('')
       body += `<ol class="identify-list">${blanks}</ol>`
     }
@@ -1130,28 +1254,27 @@ function renderQuestion(b) {
     // in green — mirrors PaperFillBlanks in PaperBlocks.jsx ~:372-419 and the
     // DOCX renderQuestion fill_blanks branch in assessmentToDocx.js ~:1065-1092.
     body += renderFillBlanksHtml(b)
-  } else if (b.type === 'short_answer' || b.type === 'fill') {
+  } else if (b.type === 'short_answer' || b.type === 'short' || b.type === 'fill') {
     // Short-answer: sub-parts take priority if present; otherwise a plain answer
     // space honouring answerFormat / blankLabels / explicit answerLines (incl. 0).
     body += b.subParts?.length > 0
       ? renderSubParts(b)
       : answerSpaceHtml(b, DEFAULT_ANSWER_LINES.short)
   } else if (b.type === 'diagram') {
-    body += answerSpaceHtml(b, DEFAULT_ANSWER_LINES.diagram)
+    // The box to draw in comes first, then the lines about the drawing — the
+    // order of the preview and Word.
+    body += drawCanvasHtml(b) + answerSpaceHtml(b, DEFAULT_ANSWER_LINES.diagram)
   } else if (b.type === 'essay') {
-    body += answerSpaceHtml(b, DEFAULT_ANSWER_LINES.essay)
+    body += drawCanvasHtml(b) + answerSpaceHtml(b, DEFAULT_ANSWER_LINES.essay)
   } else if (b.type === 'numeric') {
-    body += renderNumericLine(b)
+    if (!b.showAnswer) body += renderNumericLine(b)
   } else if (b.type === 'matching') {
     body += renderMatchingColumns(b)
   } else if (b.type === 'sequence') {
     body += renderSequenceList(b)
   }
 
-  if (Number.isFinite(Number(b.drawingHeight)) && Number(b.drawingHeight) > 0) {
-    const h = Math.round(Number(b.drawingHeight))
-    body += `<div class="draw-canvas" style="height:${h}pt"></div>`
-  }
+  if (b.type !== 'diagram' && b.type !== 'essay') body += drawCanvasHtml(b)
 
   if (b.showAnswer) {
     body += renderAnswerBlock(b)
@@ -1172,6 +1295,8 @@ function renderQuestion(b) {
   // moves whole to the next page rather than splitting — or a long structured
   // one, which may split, but only between its sub-parts.
   if (b.type === 'mcq' || b.type === 'tf') questionClasses.push('q-choice')
+  if (isShortQuestion(b)) questionClasses.push('q-short')
+  if (b.keepWithNext) questionClasses.push('keep-next')
   if (b.imageUrl || b.imageDiagram || (b.images || []).length) questionClasses.push('has-figure')
   if ((b.subParts || []).length) questionClasses.push('has-subparts')
   // Identity, for the pagination measurement. The printed sheet carries no
@@ -1256,8 +1381,11 @@ function renderOptionsHtml(b) {
       }).join('')}
     </div>`
   }
-  const long = opts.some((_, i) => optLength(i) > 18)
-  return `<div class="options-text ${long ? 'stacked' : ''}">
+  // "Side by side" in Page setup: one row, a column for each choice.
+  const sideBySide = b.mcqLayout === 'horizontal'
+  const long = !sideBySide && opts.some((_, i) => optLength(i) > 18)
+  const columns = sideBySide ? ` style="grid-template-columns:repeat(${Math.max(1, opts.length)},minmax(0,1fr))"` : ''
+  return `<div class="options-text ${sideBySide ? 'side-by-side' : ''}${long ? 'stacked' : ''}"${columns}>
     ${opts.map((opt, i) => {
       const correctMark = (b.showAnswer && correct === i) ? ' <span class="correct-mark">✓</span>' : ''
       return `<div><span class="letter">${optLetter(b, i)}.</span> <span class="opt-rich">${optHtml(i)}</span>${correctMark}</div>`

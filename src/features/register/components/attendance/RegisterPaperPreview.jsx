@@ -180,9 +180,9 @@ export default function RegisterPaperPreview({
         <div className="px-3 pb-3 space-y-2">
           <p className="theme-text-muted text-xs">
             {sheet
-              ? `A4 landscape · page ${sheet.page} of ${sheet.pages}${sheet.pages > 1 ? ' (one page per month)' : ''}`
+              ? `A4 landscape · ${sheet.lastPage > sheet.page ? `pages ${sheet.page} to ${sheet.lastPage}` : `page ${sheet.page}`} of ${sheet.pages}`
               : 'Building the sheet…'}
-            {sheet && ' · a grey line marks where a second sheet starts.'}
+            {sheet && ' · a grey line marks where the next sheet of paper starts.'}
           </p>
           <div ref={wrapRef} className={`bg-slate-200 rounded-radius-md p-2 sm:p-4 ${zoom === 'actual' ? 'overflow-x-auto' : 'overflow-hidden'}`}>
             {sheet ? (

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 import NewLearnerSyncModal from './NewLearnerSyncModal'
+import { currentPeriod } from '../lib/registerPeriod'
 
 const reconcileNewLearner = vi.fn(async () => 2)
 vi.mock('../../../utils/classRecords', () => ({
@@ -28,6 +29,15 @@ describe('NewLearnerSyncModal', () => {
     await waitFor(() => expect(reconcileNewLearner).toHaveBeenCalledTimes(1))
     expect(reconcileNewLearner).toHaveBeenCalledWith('c1', learner, expect.objectContaining({ scope: 'all-term', term: 'Term 2', year: 2026 }))
     expect(onDone).toHaveBeenCalled()
+  })
+
+  it('uses the school term for a class that has none saved', async () => {
+    const now = currentPeriod()
+    const filed = records.map((r) => ({ ...r, term: now.term }))
+    render(<NewLearnerSyncModal register={{ id: 'c1', term: '', year: now.year }} learner={learner} records={filed} onClose={() => {}} onDone={() => {}} />)
+    expect(screen.getByText(`All ${now.term} ${now.year} records`)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add learner' }))
+    await waitFor(() => expect(reconcileNewLearner).toHaveBeenCalledWith('c1', learner, { scope: 'all-term', recordId: 'rec1', ...now, includeNoTerm: true }))
   })
 
   it('"don\'t add" passes scope none', async () => {

@@ -8,6 +8,10 @@ import {
 import { ALL_QUESTION_TYPES } from '../../../config/assessmentBands.js'
 import { presetById } from '../lib/blueprintSummary'
 import { paywall } from '../../../engines/payment-engine/paywall'
+import { forgetAiPaper, setAiPaperWriting, __resetLastAiPaper } from '../lib/lastAiPaper'
+
+// A paper kept by one test must not be offered in the next.
+beforeEach(() => { forgetAiPaper('test-uid'); setAiPaperWriting('test-uid', false); __resetLastAiPaper() })
 
 // Topics/sub-topics the mocked syllabus hook serves up. The modal's "From
 // syllabus" mode now renders these as checkboxes so a teacher can tick several
@@ -81,7 +85,10 @@ vi.mock('../../../hooks/useGenerationGate', () => ({
 
 vi.mock('../../../utils/aiPaperToSections', () => ({
   aiAssessmentToStudioBlocks: vi.fn(),
+  aiPaperToStudioDoc: () => ({ doc: {}, questions: [] }),
 }))
+const library = vi.hoisted(() => ({ getGeneration: vi.fn(), listMyGenerations: vi.fn() }))
+vi.mock('../../../utils/teacherLibraryService', () => library)
 
 vi.mock('../../../shared/components/AiGenerationProgress', () => ({ default: () => null }))
 
@@ -571,7 +578,7 @@ describe('CreatePaperModal — question types follow the band', () => {
     }
     // A child who cannot read cannot be set an essay, a comprehension or a
     // structured multi-part question.
-    for (const tooHard of ['Essay / Composition', 'Structured', 'Comprehension']) {
+    for (const tooHard of ['Essay / Composition', 'Structured', 'Comprehension questions']) {
       expect(chip(tooHard)).toBeNull()
     }
     // …nor a reading passage.
@@ -732,5 +739,166 @@ describe('CreatePaperModal: who Zed can write for', () => {
     account.usage = null
     renderModal()
     expect(notice()).toBeNull()
+  })
+})
+
+// T3-2: a finished paper has used one of the month's papers.
+describe('CreatePaperModal — a finished paper is never thrown away', () => {
+  const answer = {
+    generationId: 'gen-1', warning: '',
+    assessment: { header: { title: 'Grade 4 test' }, sections: [] },
+  }
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    const { generateAssessment } = await import('../../../utils/teacherTools')
+    const { aiAssessmentToStudioBlocks } = await import('../../../utils/aiPaperToSections')
+    generateAssessment.mockResolvedValue({ ok: true, data: answer })
+    aiAssessmentToStudioBlocks.mockReturnValue({
+      questionCount: 2, totalMarks: 4, sections: [], parts: [{}], warnings: [],
+    })
+  })
+
+  async function writePaper(props) {
+    const onClose = vi.fn()
+    const onApply = vi.fn()
+    const view = renderModal({ onClose, onApply, ...props })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Numbers' }))
+    await planAndWrite()
+    return { ...view, onClose, onApply }
+  }
+  const windowPanel = () => screen.getByRole('dialog', { name: /Create paper with AI/ })
+  const escape = () => fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' })
+  const reopen = () => renderModal()
+
+  it('a tap beside the window does nothing, and × asks', async () => {
+    const { container, onClose } = await writePaper()
+    fireEvent.click(container.querySelector('.sv-cpm-overlay'))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Close without using this paper/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByText(/Close without using this paper/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stay here' }))
+    expect(screen.getByRole('button', { name: /Use as the paper/ })).toBeInTheDocument()
+  })
+
+  it('Escape (and the phone’s back button) asks, then keeps the paper for the next visit', async () => {
+    const { onClose, unmount } = await writePaper()
+    windowPanel().focus()
+    escape()
+    expect(onClose).not.toHaveBeenCalled()
+    const ask = screen.getByText(/Close without using this paper/).closest('[role="dialog"], [role="alertdialog"]')
+    fireEvent.click(within(ask).getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    unmount()
+
+    reopen()
+    expect(screen.getByText('Your AI paper is ready.')).toBeInTheDocument()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open it' })) })
+    expect(screen.getByRole('button', { name: /Use as the paper/ })).toBeInTheDocument()
+    expect(library.getGeneration).not.toHaveBeenCalled()
+  })
+
+  it('after a refresh it is read back from the saved documents, with the settings it was made with', async () => {
+    const { unmount } = await writePaper()
+    unmount()
+    __resetLastAiPaper()
+    library.getGeneration.mockResolvedValue({ id: 'gen-1', output: answer.assessment })
+    const onApply = vi.fn()
+    renderModal({ onApply, paperMeta: { grade: '7', subject: 'mathematics', term: '3' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open it' })) })
+    expect(library.getGeneration).toHaveBeenCalledWith('gen-1')
+    fireEvent.click(screen.getByRole('button', { name: /Use as the paper/ }))
+    expect(onApply.mock.calls[0][0].form).toMatchObject({ grade: '4', term: '1' })
+  })
+
+  it('a slow connection keeps the offer; a used paper is not offered again', async () => {
+    const { unmount } = await writePaper()
+    unmount()
+    __resetLastAiPaper()
+    library.getGeneration.mockRejectedValue(new Error('offline'))
+    const second = renderModal()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open it' })) })
+    expect(screen.getByText(/could not open your paper/)).toBeInTheDocument()
+    library.getGeneration.mockResolvedValue({ id: 'gen-1', output: answer.assessment })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open it' })) })
+    fireEvent.click(screen.getByRole('button', { name: /Add to existing questions/ }))
+    second.unmount()
+    reopen()
+    expect(screen.queryByText('Your AI paper is ready.')).toBeNull()
+  })
+
+  it('a kept paper that has been deleted is said to be gone, and no longer offered', async () => {
+    const { unmount } = await writePaper()
+    unmount()
+    __resetLastAiPaper()
+    library.getGeneration.mockResolvedValue(null)
+    reopen()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open it' })) })
+    expect(screen.getByText(/no longer there/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open it' })).toBeNull()
+  })
+
+  it('a paper that finishes after the window was closed is still kept', async () => {
+    const { generateAssessment } = await import('../../../utils/teacherTools')
+    let finish
+    generateAssessment.mockImplementation(() => new Promise((res) => { finish = res }))
+    const { unmount } = await writePaper()
+    escape()
+    expect(screen.getByText(/Close while Zed is writing/)).toBeInTheDocument()
+    unmount()
+    reopen()
+    expect(screen.getByText(/Zed is still writing your paper/)).toBeInTheDocument()
+    await act(async () => { finish({ ok: true, data: answer }) })
+    expect(screen.getByText('Your AI paper is ready.')).toBeInTheDocument()
+  })
+
+  it('with nothing at stake, Escape closes at once', () => {
+    const onClose = vi.fn()
+    renderModal({ onClose })
+    windowPanel().focus()
+    escape()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+// T3-27
+describe('CreatePaperModal — topics from the teacher’s own scheme', () => {
+  const scheme = (over = {}) => ({
+    id: 's1', tool: 'scheme_of_work',
+    inputs: { grade: 'G4', subject: 'mathematics', term: 1 },
+    output: {
+      header: { grade: 'Grade 4', subject: 'Mathematics', term: 1 },
+      weeks: [
+        { week: 1, topic: '4.1 NUMBERS' }, { week: 2, topic: 'Fractions' },
+        { week: 3, topic: 'Money' }, { week: 4, topic: 'Revision' },
+      ],
+    },
+    ...over,
+  })
+  const press = () => act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Add topics from my scheme' }))
+  })
+  beforeEach(() => vi.clearAllMocks())
+
+  it('ticks the topics on the syllabus list and names the rest', async () => {
+    library.listMyGenerations.mockImplementation(async ({ tool }) => (tool === 'scheme_of_work' ? [scheme()] : []))
+    renderModal()
+    await press()
+    expect(screen.getByRole('checkbox', { name: 'Numbers' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Fractions' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Geometry' })).not.toBeChecked()
+    expect(screen.getByText(/Not on this syllabus list: Money/)).toBeInTheDocument()
+  })
+
+  it('says so when there is none, or when it could not look, and ticks nothing', async () => {
+    library.listMyGenerations.mockResolvedValue([])
+    renderModal()
+    await press()
+    expect(screen.getByText(/You have no saved scheme of work/)).toBeInTheDocument()
+    library.listMyGenerations.mockRejectedValue(new Error('offline'))
+    await press()
+    expect(screen.getByText(/could not open your saved schemes/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Numbers' })).not.toBeChecked()
   })
 })

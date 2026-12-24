@@ -489,7 +489,7 @@ export const VISUAL_FIXTURES = [
     //
     // Per TARGET, because the two engines paginate this paper differently and
     // both are correct: eighteen short-answer questions with four ruled lines
-    // each fit in three pages through LibreOffice and need five through
+    // each fit in three pages through LibreOffice and need four through
     // Chromium. A single number was wrong for at least one of them, and an
     // allowed set would have passed while one drifted onto the other's page.
     //
@@ -506,7 +506,7 @@ export const VISUAL_FIXTURES = [
     expectedAnchorPages: {
       question_1: 1,
       question_8: { 'browser-print/paper': 2, 'docx/paper': 2 },
-      question_14: { 'browser-print/paper': 4, 'docx/paper': 2 },
+      question_14: { 'browser-print/paper': 3, 'docx/paper': 2 },
     },
     together: [],
     assessment: {

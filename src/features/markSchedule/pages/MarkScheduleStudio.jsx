@@ -18,27 +18,39 @@
  * Comments: each pupil row's comment input shows the suggestion as its
  * placeholder; typing replaces it, clearing falls back to the suggestion.
  *
- * Drafts autosave (Universal Draft Manager) so an 80-pupil class survives
- * a refresh.
+ * A schedule that has never been saved is kept as a draft (Universal Draft
+ * Manager). Once it is in My Library its address is ?gen=<id>: the library's
+ * Edit button opens it here and every change saves over that same copy.
+ *
+ * A mark that cannot be right (above its maximum) stays as typed, in a red box. It is left out of the
+ * totals, the saved schedule and the downloads until it is corrected.
  */
 
 import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { SUBJECTS } from '../../../config/curriculum'
-import { buildSchedule, suggestComment, rankPupils, marksAboveMax } from '../../../shared/utils/markSchedule'
+import { NO_MARK, buildSchedule, lastPositionOf, rankPupils, readMark, suggestComment } from '../../../shared/utils/markSchedule'
 import { downloadMarkScheduleDocx } from '../../../engines/export-engine/markScheduleToDocx'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { downloadMarkScheduleXlsx } from '../../../engines/export-engine/markScheduleToXlsx'
 import { downloadReportCardsDocx } from '../../../engines/export-engine/reportCardsToDocx'
-import { saveMarkScheduleGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
+import { saveMarkScheduleGeneration, newGenerationId, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
+import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
+import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
 import { listTeacherRegisters } from '../../../utils/classRegister'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
-import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
+import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
 import { clampInt } from '../../../utils/inputs.js'
 import { Link } from 'react-router-dom'
 import { Calculator, Users, Download, Plus } from 'lucide-react'
 import MarkScheduleView from '../components/MarkScheduleView'
+import {
+  DEFAULT_MAX, classPickerSeed, currentMarksTerm, lastSubjects, nextTermOpensFor,
+  periodFromClass, rememberSubjects, scheduleFromSaved, subjectsForClass, usableMarks, withPeriod,
+} from '../lib/markScheduleStudioCore.js'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import ImportFromClassListModal from'../../../shared/components/ImportFromClassListModal'
@@ -51,15 +63,8 @@ import { markScheduleDescriptor } from '../../../hooks/draft/descriptors/handBui
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
+import LibrarySaveStatus from '../../../shared/components/LibrarySaveStatus'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
-
-const DEFAULT_SUBJECTS = [
-  { key: 's1', label: 'MATHS', max: 25 },
-  { key: 's2', label: 'ENGLISH', max: 25 },
-  { key: 's3', label: 'SCIENCE', max: 26 },
-  { key: 's4', label: 'SOCIAL STUDIES', max: 26 },
-  { key: 's5', label: 'C.T.S', max: 25 },
-]
 
 // Combobox suggestions for the "Subjects and maximum marks" row. Both fields
 // stay free-text (rendered as inputs backed by a <datalist>), so a teacher can
@@ -76,6 +81,8 @@ const MAX_MARK_SUGGESTIONS = [10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 100]
 
 let rowSeq = 0
 const newPupil = () => ({ id: `p${Date.now()}-${rowSeq += 1}`, name: '', marks: {}, comment: '' })
+/** 30.299999999999997 is 30.3. */
+const tidy = (total) => (total === null ? null : Math.round(total * 100) / 100)
 const blankPupils = (n) => Array.from({ length: n }, () => newPupil())
 
 /**
@@ -97,64 +104,76 @@ export default function MarkScheduleStudio() {
   const toast = useToast()
   const uid = currentUser?.uid
 
-  const [header, setHeader] = useState(() => ({
-    school: userProfile?.school || userProfile?.schoolName || '',
-    grade: 'G4',
-    term: 1,
-    year: String(new Date().getFullYear()),
-    nextTermOpens: '',
-  }))
-  const [subjects, setSubjects] = useState(DEFAULT_SUBJECTS)
+  const freshHeader = () => {
+    const now = currentMarksTerm()
+    return {
+      school: userProfile?.school || userProfile?.schoolName || '',
+      grade: 'G4',
+      ...now,
+      nextTermOpens: nextTermOpensFor(now.year, now.term),
+    }
+  }
+  const [header, setHeader] = useState(freshHeader)
+  const [subjects, setSubjects] = useState(() => subjectsForClass(''))
+  // The subject row still follows the class picked. False once the teacher
+  // changes it, and for a restored or opened schedule.
+  const subjectsFollowRef = useRef(true)
   const [pupils, setPupils] = useState(() => blankPupils(5))
   const [mode, setMode] = useState('marks')
   // Standardized curriculum selection (curriculum → grade; the marks grid
   // keeps its own per-column subjects, so the selector's subject step is off).
+  // It reads its seed once, so putting another class on it is a new key.
   const [curr, setCurr] = useState({})
+  const [picker, setPicker] = useState(() => {
+    const seed = resolveStudioSeed({
+      activeSeed: readActiveAssignmentSeed(uid),
+      profileSeed: curriculumSeedFromProfile(userProfile),
+    })
+    return { key: 0, seed: seed?.grade ? classPickerSeed(seed.grade, seed.curriculum) : null }
+  })
+  const showClass = (grade, curriculum) => setPicker(({ key }) => ({ key: key + 1, seed: classPickerSeed(grade, curriculum) }))
   const [confirmClear, setConfirmClear] = useState(false)
   // Class Register import: the teacher's registers (null until the lazy
   // fire-and-forget fetch lands — silent on failure, the modal refetches).
   const [registers, setRegisters] = useState(null)
   const [importOpen, setImportOpen] = useState(false)
-  // Library persistence: the saved generation id (create once, then
-  // update) and whether edits happened after the last save.
-  const [generationId, setGenerationId] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const [dirtySinceSave, setDirtySinceSave] = useState(false)
-  // The dirty-marking effect below fires on the initial mount and again on the
-  // re-render the draft-restore triggers. Skip those runs so a freshly-loaded
-  // saved sheet shows "Saved" rather than "Update in library".
-  const dirtySkipRef = useRef(1)
-  // Counts the schedules on screen: up by one on Clear all. A save that finishes
-  // after that belongs to the schedule that was cleared.
-  const scheduleRef = useRef(0)
 
-  // Universal Draft Manager: cross-device auto-save + recovery (replaces the old
-  // localStorage-only draft). The library copy (aiGenerations) is saved
-  // separately by useLibraryAutoSave below.
+  // The saved copy in My Library, and the id a new schedule is first saved
+  // under. Each new schedule gets its own.
+  const [searchParams] = useSearchParams()
+  const openGenId = searchParams.get('gen') || ''
+  const openedRef = useRef('') // the saved schedule on screen, by its address
+  const [generationId, setGenerationId] = useState(null)
+  const [newDocId, setNewDocId] = useState(newGenerationId)
+  const showDocument = (id) => {
+    setGenerationId(id)
+    setNewDocId(newGenerationId())
+  }
+
+  // Universal Draft Manager: recovery for a schedule that is not in My Library
+  // yet. An opened one is kept by useLibraryDocSave below.
   const { featureFlags } = usePlatformSettings().settings
   const draft = useDraftManager({
     studioId: 'mark_schedule',
     uid,
     draftId: 'mark_schedule-current',
     descriptor: markScheduleDescriptor,
-    state: { header, subjects, pupils, mode, generationId },
-    enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
+    state: { header, subjects, pupils, mode, generationId, newDocId },
+    enabled: Boolean(uid && !openGenId && !openedRef.current && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
-      if (p.header) setHeader((h) => ({ ...h, ...p.header }))
+      subjectsFollowRef.current = false
+      if (p.header) {
+        setHeader((h) => ({ ...h, ...p.header }))
+        if (p.header.gradeLabel) showClass(p.header.grade, p.header.curriculum)
+      }
       if (Array.isArray(p.subjects) && p.subjects.length) setSubjects(p.subjects)
       if (Array.isArray(p.pupils) && p.pupils.length) setPupils(p.pupils)
       if (p.mode) setMode(p.mode)
-      if (p.generationId !== undefined) setGenerationId(p.generationId)
-      dirtySkipRef.current += 1
+      showDocument(p.generationId || null)
+      if (p.newDocId) setNewDocId(p.newDocId)
+      library.adopt({ saved: Boolean(p.generationId) })
     },
   })
-
-  // Any data edit marks the library copy stale. (Skips the mount + restore
-  // runs via dirtySkipRef so a just-loaded saved sheet isn't flagged dirty.)
-  useEffect(() => {
-    if (dirtySkipRef.current > 0) { dirtySkipRef.current -= 1; return }
-    setDirtySinceSave(true)
-  }, [header, subjects, pupils])
 
   const setH = (field, value) => setHeader((h) => ({ ...h, [field]: value }))
 
@@ -165,11 +184,16 @@ export default function MarkScheduleStudio() {
   // overwrite once the selector yields a value so the default grade isn't
   // wiped beforehand. (The selector's subject step is hidden here — the old
   // header.subject write was dead: nothing ever read it.)
+  const pupilsRef = useRef(pupils)
+  pupilsRef.current = pupils
   useEffect(() => {
-    if (curr.grade) {
-      setHeader((h) => ({ ...h, grade: curr.grade, gradeLabel: curr.gradeLabel || '' }))
-    }
-  }, [curr.grade, curr.gradeLabel])
+    if (!curr.grade) return
+    const picked = { grade: curr.grade, gradeLabel: curr.gradeLabel || '', curriculum: curr.curriculumMode || 'cbc' }
+    setHeader((h) => (Object.keys(picked).every((k) => h[k] === picked[k]) ? h : { ...h, ...picked }))
+    // The class's own subjects, while nothing has been marked under others.
+    if (!subjectsFollowRef.current || pupilsRef.current.some((p) => Object.keys(p.marks || {}).length)) return
+    setSubjects(lastSubjects(uid, curr.grade, window.localStorage) || subjectsForClass(curr.grade, curr.curriculumMode))
+  }, [curr.grade, curr.gradeLabel, curr.curriculumMode, uid])
 
   // Lazy learner-count badge for the Import button: fire-and-forget, silent
   // on failure (the modal does its own fetch if this one never landed).
@@ -190,12 +214,15 @@ export default function MarkScheduleStudio() {
 
   /* ── subjects ── */
   function updateSubject(key, field, value) {
+    subjectsFollowRef.current = false
     setSubjects((list) => list.map((s) => (s.key === key ? { ...s, [field]: value } : s)))
   }
   function addSubject() {
-    setSubjects((list) => [...list, { key: `s${Date.now()}`, label: `SUBJECT ${list.length + 1}`, max: 100 }])
+    subjectsFollowRef.current = false
+    setSubjects((list) => [...list, { key: `s${Date.now()}`, label: `SUBJECT ${list.length + 1}`, max: list[list.length - 1]?.max || DEFAULT_MAX }])
   }
   function removeSubject(key) {
+    subjectsFollowRef.current = false
     setSubjects((list) => (list.length > 1 ? list.filter((s) => s.key !== key) : list))
   }
 
@@ -203,12 +230,12 @@ export default function MarkScheduleStudio() {
   function updatePupil(id, updater) {
     setPupils((list) => list.map((p) => (p.id === id ? updater(p) : p)))
   }
-  function setMark(id, subjectKey, raw, max) {
-    const value = raw === '' ? undefined : clampInt(raw, 0, max)
+  // What is typed is what stays in the box, too high or not (see readMark).
+  function setMark(id, subjectKey, typed) {
     updatePupil(id, (p) => {
       const marks = { ...p.marks }
-      if (value === undefined) delete marks[subjectKey]
-      else marks[subjectKey] = value
+      if (typed === '') delete marks[subjectKey]
+      else marks[subjectKey] = typed
       return { ...p, marks }
     })
   }
@@ -218,10 +245,15 @@ export default function MarkScheduleStudio() {
   /**
    * Apply a Class Register import: active learners become pupil rows in
    * register order. REPLACES rows with no name, APPENDS after existing named
-   * rows — typed data is never wiped. Header school/year/grade are seeded
-   * only where the teacher hasn't set them (grade only while it is still the
-   * untouched default AND the selector hasn't been used).
+   * rows — typed data is never wiped. The school and the class are filled in
+   * only where the teacher hasn't set them. "Set" means a class with pupils in
+   * it: a class picked with nobody named yet gives way to the one brought in.
    */
+  const termChosenRef = useRef(false)
+  const choosePeriod = (patch) => {
+    termChosenRef.current = true
+    setHeader((h) => withPeriod(h, patch))
+  }
   function applyImport({ register, entries }) {
     setImportOpen(false)
     if (!entries.length) {
@@ -236,16 +268,13 @@ export default function MarkScheduleStudio() {
     setPupils([...kept, ...imported])
 
     const wire = registerGradeToWire(register.grade)
-    const gradeStillDefault = !curr.grade && !header.gradeLabel && (!header.grade || header.grade === 'G4')
+    if (wire && (!kept.length || !curr.grade)) {
+      setHeader((h) => ({ ...h, ...wire }))
+      showClass(wire.grade, curr.curriculumMode)
+    }
     setHeader((h) => {
-      const next = { ...h }
-      if (!String(h.school || '').trim() && register.school) next.school = register.school
-      if (register.year) next.year = String(register.year)
-      if (wire && gradeStillDefault) {
-        next.grade = wire.grade
-        next.gradeLabel = wire.gradeLabel
-      }
-      return next
+      const next = String(h.school || '').trim() || !register.school ? h : { ...h, school: register.school }
+      return termChosenRef.current || kept.length ? next : withPeriod(next, periodFromClass(register, currentMarksTerm()))
     })
     toast.success(`Imported ${imported.length} learner${imported.length === 1 ? '' : 's'} from ${register.className}.`)
   }
@@ -259,22 +288,24 @@ export default function MarkScheduleStudio() {
     () => subjects.reduce((sum, s) => sum + (Number(s.max) || 0), 0),
     [subjects],
   )
-  const rankedById = useMemo(() => {
-    if (!named.length) return new Map()
-    return new Map(rankPupils(named, subjects).map((p) => [p.id, p]))
-  }, [named, subjects])
+  // Marks that cannot be right (above the maximum) are counted nowhere, and a
+  // pupil with no marks at all is not ranked.
+  const { usable, toFix } = useMemo(() => usableMarks(named, subjects), [named, subjects])
+  const rankedById = useMemo(
+    () => new Map(rankPupils(usable, subjects).map((p) => [p.id, { ...p, total: tidy(p.total) }])),
+    [usable, subjects],
+  )
 
   // Suggested comment per row (placeholder text) follows live ranking.
   const suggestions = useMemo(() => {
-    if (!named.length) return {}
-    const ranked = rankPupils(named, subjects)
-    const last = ranked[ranked.length - 1].position
+    const ranked = rankPupils(usable, subjects)
+    const last = lastPositionOf(ranked)
     return Object.fromEntries(ranked.map((p) => [p.id, suggestComment(p, subjects, last)]))
-  }, [named, subjects])
+  }, [usable, subjects])
 
   const artifact = useMemo(() => {
     if (!named.length) return null
-    const completed = buildSchedule(named, subjects)
+    const completed = buildSchedule(usable, subjects)
     // Print order = entry order (SN follows the class register, like the
     // real schedules), positions already computed from totals.
     const byId = new Map(completed.map((p) => [p.id, p]))
@@ -282,69 +313,111 @@ export default function MarkScheduleStudio() {
       schemaVersion: 'mark-schedule-1.0',
       header,
       subjects,
-      pupils: named.map((p, i) => ({ ...byId.get(p.id), sn: i + 1 })),
+      pupils: usable.map((p, i) => ({ ...byId.get(p.id), total: tidy(byId.get(p.id).total), sn: i + 1 })),
+      // Kept beside the schedule, so the red boxes are there when it is opened
+      // again. Nothing prints or counts them.
+      ...(toFix.length ? { marksToFix: toFix } : {}),
     }
-  }, [named, subjects, header])
+  }, [named, usable, toFix, subjects, header])
 
-  // The artifact as it is NOW, for a save that finishes after another edit.
-  const artifactRef = useRef(artifact)
-  artifactRef.current = artifact
+  /* ── My Library ── */
+  const library = useLibraryDocSave({
+    doc: artifact,
+    docId: generationId,
+    newDocId,
+    write: (id, doc, newId) => saveMarkScheduleGeneration({ uid, existingId: id, newId, artifact: doc }),
+    onSaved: (id, { created }) => {
+      if (!subjectsFollowRef.current) rememberSubjects(uid, header.grade, subjects, window.localStorage)
+      if (!created) return
+      noteStudioItemMade('mark_schedule')
+      openedRef.current = id
+      setGenerationId(id)
+      rememberGeneration(id)
+    },
+    // My Library has it all now, so the draft would only offer it a second time.
+    onSettled: (id, { created, onScreen }) => {
+      const done = created && onScreen ? draft.clear() : draft.clearMatching((p) => p.newDocId === id)
+      done.catch(() => {})
+    },
+  })
 
-  // Marks above their subject's maximum (the maximum was lowered later).
-  const overMax = useMemo(() => marksAboveMax(named, subjects), [named, subjects])
-  const overMaxCells = useMemo(
-    () => new Set(overMax.map((m) => `${m.pupilId}|${m.subjectKey}`)),
-    [overMax],
-  )
+  const { restoring, rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'mark_schedule',
+    uid,
+    onRestore: (output, gen) => {
+      // Admins can read any teacher's document; saving over it is not for here.
+      if (gen.ownerUid && gen.ownerUid !== uid) { forgetGeneration(); return }
+      library.flush()
+      const saved = scheduleFromSaved(output)
+      openedRef.current = gen.id
+      subjectsFollowRef.current = false
+      setHeader(saved.header)
+      setSubjects(saved.subjects)
+      setPupils(saved.pupils)
+      showClass(saved.header.grade, saved.header.curriculum)
+      showDocument(gen.id)
+      setOpenFailed(false)
+      library.adopt()
+    },
+  })
 
-  function clearAll() {
-    scheduleRef.current += 1
-    // The class picker keeps its choice, so the header keeps it too.
-    const grade = curr.grade ? { grade: curr.grade, gradeLabel: curr.gradeLabel || '' } : { grade: 'G4' }
-    setHeader({ school: userProfile?.school || userProfile?.schoolName || '', ...grade, term: 1, year: String(new Date().getFullYear()), nextTermOpens: '' })
-    setSubjects(DEFAULT_SUBJECTS)
+  // An address that names a schedule we could not open says so.
+  const [openFailed, setOpenFailed] = useState(false)
+  const askedForRef = useRef(openGenId)
+  useEffect(() => {
+    if (openGenId) { askedForRef.current = openGenId; return }
+    // The studio's own menu link leads here without an address: a new schedule.
+    if (openedRef.current) startFresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openGenId])
+  useEffect(() => {
+    if (restoring || !askedForRef.current) return
+    if (openedRef.current !== askedForRef.current) setOpenFailed(true)
+    askedForRef.current = ''
+  }, [restoring])
+
+  function startFresh() {
+    library.flush()
+    openedRef.current = ''
+    forgetGeneration()
+    // The class picker keeps its choice, so the header and subjects keep it too.
+    const grade = curr.grade
+      ? { grade: curr.grade, gradeLabel: curr.gradeLabel || '', curriculum: curr.curriculumMode || 'cbc' }
+      : {}
+    setHeader({ ...freshHeader(), ...grade })
+    setSubjects((curr.grade && lastSubjects(uid, curr.grade, window.localStorage)) || subjectsForClass(curr.grade, curr.curriculumMode))
+    subjectsFollowRef.current = true
+    termChosenRef.current = false
     setPupils(blankPupils(5))
     setMode('marks')
-    setGenerationId(null) // the library copy (if any) stays; a new save creates a fresh entry
-    draft.clear().catch(() => {})
-    setConfirmClear(false)
-    toast.info('Cleared. Starting a fresh schedule.')
+    setOpenFailed(false)
+    showDocument(null)
+    library.adopt()
   }
 
-  async function onSaveToLibrary({ silent = false } = {}) {
-    if (!artifact || saving) return
-    setSaving(true)
-    const schedule = scheduleRef.current
+  function clearAll() {
+    const wasSaved = library.hasCopy
+    startFresh()
+    if (!wasSaved) draft.clear().catch(() => {})
+    setConfirmClear(false)
+    toast.info(wasSaved ? 'Starting a new schedule. The last one is in My Library.' : 'Cleared. Starting a fresh schedule.')
+  }
+
+  async function onSaveToLibrary() {
+    if (!artifact) return
+    const update = Boolean(generationId)
     try {
-      const id = await saveMarkScheduleGeneration({ uid, existingId: generationId, artifact })
-      if (!generationId) noteStudioItemMade('mark_schedule')
-      // Cleared while saving: that copy stays in the library, and the new
-      // schedule must not be written over it.
-      if (schedule !== scheduleRef.current) return
-      setGenerationId(id)
-      // A mark typed while saving is not in this copy, so it stays unsaved and
-      // the auto-save runs again.
-      if (artifactRef.current === artifact) setDirtySinceSave(false)
-      if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
+      await library.save()
+      toast.success(update ? 'Your changes are saved.' : 'Saved in My Library.')
     } catch (err) {
       console.error('[MarkScheduleStudio] save failed', err)
-      if (!silent) toast.error(err?.message || 'Could not save to your library. Please try again.')
-    } finally {
-      setSaving(false)
+      toast.error('Could not save to My Library. Check your connection and try again.')
     }
   }
-
-  // Auto-save to the library so a hand-built schedule is never lost.
-  useLibraryAutoSave({
-    enabled: !!artifact,
-    dirty: dirtySinceSave,
-    saving,
-    onSave: () => onSaveToLibrary({ silent: true }),
-  })
 
   async function onExportDocx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
-    if (!artifact || overMax.length) return
+    if (!artifact || toFix.length) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year })
     try {
       await downloadMarkScheduleDocx(artifact, name, { mode, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
@@ -357,7 +430,7 @@ export default function MarkScheduleStudio() {
 
   async function onExportXlsx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
-    if (!artifact || overMax.length) return
+    if (!artifact || toFix.length) return
     const name = buildDownloadName({ docType: 'Mark Schedule', grade: header.grade, term: header.term, year: header.year, ext: 'xlsx' })
     try {
       await downloadMarkScheduleXlsx(artifact, name)
@@ -370,7 +443,7 @@ export default function MarkScheduleStudio() {
 
   async function onExportReportCards() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'mark_schedule' })) return
-    if (!artifact || overMax.length) return
+    if (!artifact || toFix.length) return
     const name = buildDownloadName({ docType: 'Report Cards', grade: header.grade, term: header.term, year: header.year })
     try {
       await downloadReportCardsDocx(artifact, name, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
@@ -381,8 +454,8 @@ export default function MarkScheduleStudio() {
     }
   }
 
-  const exportDisabledReason = overMax.length
-    ? 'Fix the marks above the maximum first'
+  const exportDisabledReason = toFix.length
+    ? 'Correct the marks in red first'
     : 'Add pupils and marks first'
 
   return (
@@ -396,8 +469,17 @@ export default function MarkScheduleStudio() {
           icon={Calculator}
         />
 
-        <div className="space-y-6">
-          <DraftRecoveryPrompt {...draft} label="mark schedule" />
+        {restoring && (
+          <p role="status" className="studio-card p-5 text-sm font-bold">Opening your mark schedule…</p>
+        )}
+        <div className="space-y-6" hidden={restoring}>
+          {openFailed && (
+            <p role="alert" className="studio-card p-4 text-sm font-bold" style={{ color: 'var(--danger-fg)' }}>
+              That mark schedule did not open. Check your connection, then open it again from{' '}
+              <Link to="/teacher/library" className="underline">My Library</Link>.
+            </p>
+          )}
+          {!openGenId && <DraftRecoveryPrompt {...draft} label="mark schedule" />}
           {/* ── Class details ── */}
           <section className="studio-card p-5 space-y-4">
             {/* Segmented curriculum row on top (CBC pre-selected so the grade
@@ -407,6 +489,8 @@ export default function MarkScheduleStudio() {
                 grid — the toggle spans the full row, the grade takes column 1. */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <StudioCurriculumSelector
+                key={picker.key}
+                value={picker.seed}
                 curriculumPickerVariant="segmented"
                 defaultCurriculumMode="cbc"
                 showSubject={false}
@@ -416,14 +500,14 @@ export default function MarkScheduleStudio() {
               />
               <div>
                 <label className="studio-label">Term</label>
-                <select value={String(header.term)} onChange={(e) => setH('term', Number(e.target.value))} className="studio-input">
+                <select value={String(header.term)} aria-label="Term" onChange={(e) => choosePeriod({ term: Number(e.target.value) })} className="studio-input">
                   {[1, 2, 3].map((t) => <option key={t} value={t}>Term {t}</option>)}
                 </select>
               </div>
               <div>
                 <label className="studio-label">Year</label>
                 <input type="text" value={header.year} maxLength={4}
-                  onChange={(e) => setH('year', e.target.value.replace(/[^\d]/g, ''))}
+                  aria-label="Year" onChange={(e) => choosePeriod({ year: e.target.value.replace(/[^\d]/g, '') })}
                   className="studio-input" />
               </div>
             </div>
@@ -435,8 +519,8 @@ export default function MarkScheduleStudio() {
                   placeholder="School name" className="studio-input" />
               </div>
               <div>
-                <label className="studio-label">Next term opens (printed on report cards, optional)</label>
-                <input type="text" value={header.nextTermOpens || ''} maxLength={40}
+                <label className="studio-label" htmlFor="ms-next-term">Next term opens (printed on report cards, optional)</label>
+                <input id="ms-next-term" type="text" value={header.nextTermOpens || ''} maxLength={40}
                   onChange={(e) => setH('nextTermOpens', e.target.value)}
                   placeholder="e.g. Monday 12th January 2027" className="studio-input" />
               </div>
@@ -446,7 +530,7 @@ export default function MarkScheduleStudio() {
             <div>
               <label className="studio-label">Subjects and maximum marks</label>
               <p className="text-xs mb-1.5" style={{ color: 'var(--zt-text-muted)' }}>
-                Pick a subject and an out-of mark from the dropdowns, or type your own.
+                These follow the class you pick. Change any name or out-of mark, or type your own.
               </p>
               {/* Shared option lists for the comboboxes below — a teacher chooses
                   from the dropdown or keeps typing (both fields stay free-text). */}
@@ -466,7 +550,7 @@ export default function MarkScheduleStudio() {
                       maxLength={20}
                       aria-label="Subject name"
                       onChange={(e) => updateSubject(s.key, 'label', e.target.value)}
-                      className="w-28 text-xs font-bold outline-none bg-transparent"
+                      className="w-40 text-xs font-bold outline-none bg-transparent"
                     />
                     <span className="text-xs theme-text-secondary">/</span>
                     <input
@@ -524,14 +608,17 @@ export default function MarkScheduleStudio() {
                   <Plus size={13} aria-hidden="true" />
                   Add 5
                 </button>
-                <button type="button" onClick={() => setConfirmClear(true)} className="studio-btn-ghost text-xs text-rose-700">Clear all</button>
+                <button type="button" onClick={() => setConfirmClear(true)} className={`studio-btn-ghost text-xs${generationId ? '' : ' text-rose-700'}`}>
+                  {generationId ? 'New schedule' : 'Clear all'}
+                </button>
               </div>
             </div>
 
-            {overMax.length > 0 && (
+            {toFix.length > 0 && (
               <p role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
-                {overMax.length === 1 ? '1 mark is' : `${overMax.length} marks are`} higher than the
-                maximum for the subject. Correct {overMax.length === 1 ? 'it' : 'them'}, or raise the maximum, before you download.
+                {toFix.length === 1 ? '1 mark in red needs' : `${toFix.length} marks in red need`} correcting.{' '}
+                {toFix.length === 1 ? 'It is' : 'They are'} not counted, and downloads wait until {toFix.length === 1 ? 'it is' : 'they are'} right.
+                If the test was out of more, raise the maximum above.
               </p>
             )}
 
@@ -540,7 +627,7 @@ export default function MarkScheduleStudio() {
                 <thead>
                   <tr className="text-left text-[11px] font-black uppercase tracking-wide" style={{ color: 'var(--zt-text-muted)' }}>
                     <th className="py-1.5 pr-2 w-8">SN</th>
-                    <th className="py-1.5 pr-2">Pupil's name</th>
+                    <th className="sticky left-0 z-10 min-w-[9rem] py-1.5 pr-2 sm:min-w-[14rem]" style={{ background: 'var(--zt-card)' }}>Pupil's name</th>
                     {subjects.map((s) => (
                       <th key={s.key} className="py-1.5 px-1 text-center">{s.label || '—'} /{s.max}</th>
                     ))}
@@ -554,45 +641,58 @@ export default function MarkScheduleStudio() {
                 <tbody>
                   {pupils.map((p, idx) => {
                     const ranked = rankedById.get(p.id) || null
-                    const percent = ranked && maxTotal > 0 ? Math.round((ranked.total / maxTotal) * 100) : null
+                    const percent = ranked?.position && maxTotal > 0 ? Math.round((ranked.total / maxTotal) * 100) : null
                     return (
                       <tr key={p.id} className="border-t theme-border align-middle">
                         <td className="py-1.5 pr-2 text-xs theme-text-secondary">{idx + 1}</td>
-                        <td className="py-1.5 pr-2">
-                          <input
-                            type="text"
+                        {/* Stays in view while the marks move sideways, two
+                            lines tall so a full name can be read on a phone. */}
+                        <td className="sticky left-0 z-10 py-1.5 pr-2" style={{ background: 'var(--zt-card)' }}>
+                          <textarea
+                            rows={2}
                             value={p.name}
                             maxLength={60}
                             placeholder="Full name"
                             aria-label={`Pupil ${idx + 1} name`}
-                            onChange={(e) => updatePupil(p.id, (row) => ({ ...row, name: e.target.value }))}
-                            className="studio-input !py-1.5 text-sm"
+                            onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+                            onChange={(e) => updatePupil(p.id, (row) => ({ ...row, name: e.target.value.replace(/\s*\n\s*/g, ' ') }))}
+                            className="studio-input !px-2 !py-1 text-[13px] leading-tight block resize-none"
                           />
                         </td>
-                        {subjects.map((s) => (
-                          <td key={s.key} className="py-1.5 px-1 text-center">
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              max={s.max}
-                              value={p.marks?.[s.key] ?? ''}
-                              aria-label={`${p.name || `Pupil ${idx + 1}`} ${s.label} mark`}
-                              onChange={(e) => setMark(p.id, s.key, e.target.value, s.max)}
-                              aria-invalid={overMaxCells.has(`${p.id}|${s.key}`) || undefined}
-                              className={`studio-input !py-1.5 !px-1 text-sm text-center w-16${overMaxCells.has(`${p.id}|${s.key}`) ? ' ring-2 ring-rose-500' : ''}`}
-                            />
-                          </td>
-                        ))}
+                        {subjects.map((s) => {
+                          const problem = readMark(p.marks?.[s.key], s.max).error
+                          const errorId = problem ? `mark-error-${p.id}-${s.key}` : undefined
+                          return (
+                            <td key={s.key} className="py-1.5 px-1 text-center">
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                maxLength={7}
+                                value={p.marks?.[s.key] ?? ''}
+                                aria-label={`${p.name || `Pupil ${idx + 1}`} ${s.label} mark`}
+                                onChange={(e) => setMark(p.id, s.key, e.target.value)}
+                                aria-invalid={problem ? true : undefined}
+                                aria-describedby={errorId}
+                                className={`studio-input !py-1.5 !px-1 text-sm text-center w-16${problem ? ' ring-2 ring-rose-500' : ''}`}
+                              />
+                              {problem && (
+                                <span id={errorId} className="mt-0.5 block whitespace-nowrap text-[11px] font-bold" style={{ color: 'var(--danger-fg)' }}>
+                                  {problem}
+                                </span>
+                              )}
+                            </td>
+                          )
+                        })}
                         {/* Live computed columns — visually distinct from the inputs. */}
-                        <td data-testid={`pupil-total-${idx}`} className="py-1.5 px-2 text-center font-bold tabular-nums bg-[#FDFBF5]">
-                          {ranked ? ranked.total : '—'}
+                        <td data-testid={`pupil-total-${idx}`} className="py-1.5 px-2 text-center font-bold tabular-nums" style={{ background: 'var(--zt-surface)' }}>
+                          {ranked?.total ?? NO_MARK}
                         </td>
-                        <td data-testid={`pupil-percent-${idx}`} className="py-1.5 px-2 text-center font-bold tabular-nums bg-[#FDFBF5]">
-                          {percent == null ? '—' : `${percent}%`}
+                        <td data-testid={`pupil-percent-${idx}`} className="py-1.5 px-2 text-center font-bold tabular-nums" style={{ background: 'var(--zt-surface)' }}>
+                          {percent == null ? NO_MARK : `${percent}%`}
                         </td>
-                        <td data-testid={`pupil-pos-${idx}`} className="py-1.5 px-2 text-center font-bold tabular-nums bg-[#FDFBF5]">
-                          {ranked ? ranked.position : '—'}
+                        <td data-testid={`pupil-pos-${idx}`} className="py-1.5 px-2 text-center font-bold tabular-nums" style={{ background: 'var(--zt-surface)' }}>
+                          {ranked?.position ?? NO_MARK}
                         </td>
                         <td className="py-1.5 pl-2">
                           <input
@@ -633,7 +733,9 @@ export default function MarkScheduleStudio() {
                 </p>
               </div>
               <div className="flex gap-2 flex-wrap items-center">
-                <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />
+                {generationId
+                  ? <LibrarySaveStatus state={library.state} />
+                  : <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />}
                 <div className="inline-flex gap-1 rounded-full bg-white border theme-border p-1" role="group" aria-label="Schedule view">
                   {[['marks', 'Raw marks'], ['percent', 'Percentages']].map(([key, label]) => (
                     <button
@@ -652,10 +754,10 @@ export default function MarkScheduleStudio() {
                 <button
                   type="button"
                   onClick={onSaveToLibrary}
-                  disabled={!artifact || saving || (generationId && !dirtySinceSave)}
+                  disabled={!artifact || library.state === 'saving' || library.state === 'waiting' || (generationId && !library.dirty)}
                   className="studio-btn-primary disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : generationId ? (dirtySinceSave ? 'Update in library' : 'Saved') : 'Save to library'}
+                  {library.state === 'saving' ? 'Saving…' : generationId ? (library.dirty ? 'Save changes' : 'Saved') : 'Save to My Library'}
                 </button>
                 <ActionMenu
                   label="Download"
@@ -667,19 +769,19 @@ export default function MarkScheduleStudio() {
                     {
                       label: 'Excel (live formulas)',
                       onSelect: onExportXlsx,
-                      disabled: !artifact || overMax.length > 0,
+                      disabled: !artifact || toFix.length > 0,
                       disabledReason: exportDisabledReason,
                     },
                     {
                       label: 'Word (landscape)',
                       onSelect: onExportDocx,
-                      disabled: !artifact || overMax.length > 0,
+                      disabled: !artifact || toFix.length > 0,
                       disabledReason: exportDisabledReason,
                     },
                     {
                       label: 'Report cards (.docx)',
                       onSelect: onExportReportCards,
-                      disabled: !artifact || overMax.length > 0,
+                      disabled: !artifact || toFix.length > 0,
                       disabledReason: exportDisabledReason,
                     },
                   ]}
@@ -714,10 +816,12 @@ export default function MarkScheduleStudio() {
 
       <ConfirmDialog
         open={confirmClear}
-        title="Clear the whole schedule?"
-        message="Every pupil, mark and comment is removed, and the saved draft is deleted. This cannot be undone."
-        confirmLabel="Clear everything"
-        variant="danger"
+        title={library.hasCopy ? 'Start a new mark schedule?' : 'Clear the whole schedule?'}
+        message={library.hasCopy
+          ? 'This one stays in My Library. You can open it again from there.'
+          : 'Every pupil, mark and comment is removed, and the saved draft is deleted. This cannot be undone.'}
+        confirmLabel={library.hasCopy ? 'Start new' : 'Clear everything'}
+        variant={library.hasCopy ? 'primary' : 'danger'}
         onConfirm={clearAll}
         onCancel={() => setConfirmClear(false)}
       />

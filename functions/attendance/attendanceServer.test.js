@@ -192,6 +192,20 @@ ok("client-supplied counts/metadata are ignored; totals recomputed server-side",
   assert.deepEqual(v.auditEntries, [{ learnerId: "a", prevStatus: "absent", newStatus: "present", prevNote: "", newNote: "" }]);
 });
 
+ok("a learner who left with no last day is not waited for, unless they were marked that day", () => {
+  const withLeavers = [
+    ...roster,
+    { id: "left", status: "transferred" },
+    { id: "left-marked", status: "withdrawn" },
+  ];
+  const existingDay = { version: 1, records: { "left-marked": { status: "present", note: "" } } };
+  const v = mutate({ existingDay, top: { roster: withLeavers }, payload: { baseVersion: 1 } });
+  assert.equal(v.ok, true);
+  // a (marked now) and left-marked; "left" would otherwise stay unmarked for ever.
+  assert.equal(v.counts.eligible, 2);
+  assert.equal(v.counts.unmarked, 0);
+});
+
 ok("a null status takes the mark away, recounts and audits it", () => {
   const existingDay = { version: 1, records: { a: { status: "absent", note: "flu" } } };
   const v = mutate({ existingDay, payload: { baseVersion: 1, records: { a: { status: null, note: "" } } } });

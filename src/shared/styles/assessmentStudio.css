@@ -137,9 +137,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   align-items: stretch;
   gap: 2px;
   padding: 0 var(--sv-s3);
-  background: color-mix(in srgb, var(--sv-canvas) 95%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: var(--sv-canvas); /* solid: the paper scrolls behind it */
   border-bottom: 1px solid var(--sv-border);
   overflow-x: auto;
   scrollbar-width: none;
@@ -191,12 +189,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   top: 0;
   z-index: 50;
   height: var(--sv-topbar-h);
-  /* color-mix, not the token straight: `backdrop-filter` below needs this to
-     stay translucent for the frost to show, and the literal it replaces pinned
-     that tint cream on every theme. */
-  background: color-mix(in srgb, var(--sv-canvas) 92%, transparent);
-  backdrop-filter: saturate(180%) blur(14px);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  background: var(--sv-canvas); /* solid: the paper scrolls behind it */
   border-bottom: 1px solid var(--sv-border);
   display: flex;
   align-items: center;
@@ -212,7 +205,12 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   font-size: 17px;
   color: var(--sv-ink);
   transition: background 0.15s;
+  position: relative;
 }
+/* A finger's worth of room (44px) round the 38px and 32px circles, with no
+   change to how the bars are laid out. */
+.studio-v2 .sv-icon-btn::after { content: ''; position: absolute; inset: -3px; }
+.studio-v2 .sv-icon-btn.sv-icon-btn-sm::after { inset: -6px; }
 .studio-v2 .sv-icon-btn:hover { background: rgba(14,44,48,0.06); }
 .studio-v2 .sv-icon-btn:disabled { opacity: 0.32; cursor: default; }
 .studio-v2 .sv-icon-btn:disabled:hover { background: transparent; }
@@ -495,7 +493,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
 
 .studio-v2 .sv-stat-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1px;
   background: var(--sv-border);
   border-radius: var(--sv-r-lg);
@@ -568,6 +566,8 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   box-shadow: 0 6px 14px rgba(0,0,0,0.25);
   padding: 8px 6px;
   z-index: 1;
+  /* Below the subject label, which sits across the top of the picture. */
+  transform: translateY(28px);
 }
 .studio-v2 .sv-mini-doc::before {
   content: '';
@@ -680,8 +680,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   top: calc(var(--sv-stack-top) + var(--sv-top-stack-h, var(--sv-topbar-h)));
   transition: top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 30;
-  background: color-mix(in srgb, var(--sv-canvas) 95%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--sv-canvas);
   border-bottom: 1px solid var(--sv-border);
   padding: var(--sv-s2) var(--sv-s4);
   display: flex;
@@ -743,6 +742,9 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   font-size: 11.5px;
   color: var(--sv-muted);
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .studio-v2 .sv-doc-canvas {
@@ -768,17 +770,15 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   display: flex;
   align-items: center;
   gap: var(--sv-s2);
+  /* The type, "Not finished", "Locked" and the menu do not always fit in one
+     line, at any width: a long type name ran over the buttons beside it. */
+  flex-wrap: wrap;
   margin-bottom: var(--sv-s3);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--sv-muted);
   font-family: 'Geist Mono', monospace;
-}
-/* On a phone the type, "Not finished" and "Locked" do not fit beside the menu,
-   and pushed the whole page wider than the screen. */
-@media (max-width: 480px) {
-  .studio-v2 .sv-block-head { flex-wrap: wrap; }
 }
 .studio-v2 .sv-block-head .sv-ic { font-size: 13px; opacity: 0.8; }
 .studio-v2 .sv-block-head .sv-tools {
@@ -1123,6 +1123,10 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
 .studio-v2 .sv-preset-pill {
   font-size: 12px;
   padding: 5px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
   border-radius: 99px;
   background: var(--sv-gold-soft);
   color: var(--sv-ink);
@@ -1175,6 +1179,11 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   display: flex;
   gap: var(--sv-s3);
   flex-wrap: wrap;
+}
+.studio-v2 .sv-section-name .sv-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .studio-v2 .sv-section-name input.sv-inline-title {
   font-family: 'Fraunces', serif;
@@ -1491,21 +1500,6 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   color: white;
   border-color: var(--sv-sage);
 }
-.studio-v2 .sv-mcq-option input.sv-opt-text {
-  flex: 1;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  font-family: inherit;
-  color: inherit;
-  padding: 4px 0;
-  width: 100%;
-}
-.studio-v2 .sv-mcq-option input.sv-opt-text:focus {
-  background: rgba(14,44,48,0.04);
-  border-radius: 4px;
-  padding: 4px 6px;
-}
 .studio-v2 .sv-mcq-option .sv-check { font-size: 14px; color: var(--sv-sage); }
 
 /* Per-option alt-text row, shown under an option once it carries an image. */
@@ -1695,10 +1689,17 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   z-index: 101;
   background: var(--sv-paper);
   box-shadow: var(--sv-shadow-lg);
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+/* Closed means gone once it has slid away: no shadow down the edge of the
+   page, and nothing in it for the keyboard or a screen reader to reach. */
+.studio-v2 .sv-slideover:not(.open) {
+  visibility: hidden;
+  box-shadow: none;
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.3s;
 }
 
 @media (max-width: 768px) {
@@ -2074,6 +2075,67 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   font-weight: 700;
   color: #000;
   margin-right: 2px;
+}
+
+/* ── Matching pairs editor ────────────────────────────────────────────────
+ * One line for each pair where there is room. On a phone the six columns left
+ * the two typing boxes a few letters wide, so there each pair is a small block:
+ * the left words, the right words, then which letter it matches. */
+.studio-v2 .sv-match-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px minmax(0, 1fr) 110px 28px;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.studio-v2 .sv-match-row.is-sequence { grid-template-columns: 24px minmax(0, 1fr) 118px 28px; }
+.studio-v2 .sv-match-head { font-size: 11px; color: var(--sv-muted); }
+.studio-v2 .sv-match-n,
+.studio-v2 .sv-match-l { text-align: right; font-size: 12px; color: var(--sv-muted); }
+.studio-v2 .sv-match-row input,
+.studio-v2 .sv-match-row select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-r-sm);
+  padding: 4px 6px;
+  font-size: 13px;
+  background: var(--sv-paper);
+  color: var(--sv-text);
+}
+.studio-v2 .sv-match-pick { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.studio-v2 .sv-match-pick-label { display: none; font-size: 12px; color: var(--sv-muted); white-space: nowrap; }
+.studio-v2 .sv-match-x {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-r-sm);
+  color: var(--sv-muted);
+  font-size: 14px;
+}
+.studio-v2 .sv-match-x:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 640px) {
+  .studio-v2 .sv-match-head { display: none; }
+  .studio-v2 .sv-match-row {
+    grid-template-columns: 24px minmax(0, 1fr) 44px;
+    grid-template-areas: "n left x" "l right right" ". pick pick";
+    padding: 8px 0;
+    margin-bottom: 0;
+    border-top: 1px dashed var(--sv-border);
+  }
+  .studio-v2 .sv-match-row.is-sequence {
+    grid-template-columns: 24px minmax(0, 1fr) 44px;
+    grid-template-areas: "n left x" ". pick pick";
+  }
+  .studio-v2 .sv-match-n { grid-area: n; }
+  .studio-v2 .sv-match-row .sv-match-left { grid-area: left; }
+  .studio-v2 .sv-match-l { grid-area: l; }
+  .studio-v2 .sv-match-row .sv-match-right { grid-area: right; }
+  .studio-v2 .sv-match-pick { grid-area: pick; }
+  .studio-v2 .sv-match-pick-label { display: inline; }
+  .studio-v2 .sv-match-x { grid-area: x; width: 44px; height: 44px; }
+  .studio-v2 .sv-match-row input,
+  .studio-v2 .sv-match-row select { min-height: 44px; font-size: 16px; }
 }
 
 /* ── Mathematics-aware fields ─────────────────────────────────────────────
@@ -2933,7 +2995,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   .studio-v2 .sv-canvas-area,
   .studio-v2 .sv-doc-canvas { padding: var(--sv-s3); }
   .studio-v2 .sv-welcome { padding: var(--sv-s5) var(--sv-s4); }
-  .studio-v2 .sv-stat-strip { grid-template-columns: 1fr 1fr; }
+  .studio-v2 .sv-stat-strip .sv-stat { padding: var(--sv-s3); }
   .studio-v2 .sv-block { padding: var(--sv-s3); }
   .studio-v2 .sv-block.b-part,
   .studio-v2 .sv-block.b-question.nested { margin-left: var(--sv-s3); }
@@ -3467,7 +3529,8 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   line-height: 1.2;
 }
 .studio-v2 .sv-tos-table .sn { width: 40px; }
-.studio-v2 .sv-tos-table .topic { width: 30%; text-align: left; }
+.studio-v2 .sv-tos-table th.topic,
+.studio-v2 .sv-tos-table td.topic { width: 30%; text-align: left; }
 .studio-v2 .sv-tos-abbr { display: block; }
 .studio-v2 .sv-tos-full {
   display: block;
@@ -3675,7 +3738,6 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
    second line — the chip would be saying it twice, in the room the title needs. */
 @media (max-width: 639px) {
   .studio-v2 .sv-app-bar-status { display: none; }
-  .studio-v2 .sv-app-bar-save-label { display: none; }
   /* Measured at 320px: the help button cost the title a whole extra line on
      every view. On a phone "How this works" is reached from Home instead. */
   .studio-v2 .sv-app-bar-help { display: none; }
@@ -3781,7 +3843,10 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 70;
+  /* Over its own scrim (100), or the form shows grey and no tap reaches it.
+     Level with the slide-overs, which come later in the page: the first-page
+     designs, opened from this form, open on top of it. */
+  z-index: 101;
   width: min(560px, 100vw);
   display: flex;
   flex-direction: column;
@@ -3812,7 +3877,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 70;
+  z-index: 101; /* over its scrim, like the drawer above */
   max-height: 82vh;
   overflow-y: auto;
   border-radius: var(--sv-r-xl) var(--sv-r-xl) 0 0;

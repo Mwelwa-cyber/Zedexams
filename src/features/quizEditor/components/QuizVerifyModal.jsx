@@ -71,6 +71,22 @@ function buildVerifyPayload(sections, parts) {
   return { questions: questionsPayload, passages: passagesPayload }
 }
 
+// The words around the result. The quiz editor uses these; the Assessment Paper
+// Studio passes its own `wording`, because a paper is printed, never published.
+const QUIZ_WORDING = {
+  badge: 'Vex',
+  title: 'Quiz Quality Check',
+  checking: 'Vex is reviewing your quiz…',
+  errorNote: 'You can still publish if you trust the quiz — Vex is an aide, not a gate.',
+  blockers: count => `Blockers (${count}) — must fix before publishing`,
+  blockerBadge: 'blocker',
+  warnings: count => `Warnings (${count}) — publishing still allowed`,
+  warningBadge: 'warning',
+  unreadable: 'Vex couldn\'t parse a verdict — only structural checks ran. Review the quiz manually before publishing.',
+  low: 'Vex didn\'t flag specific issues, but the overall quality score is mediocre. Review the category bars above and re-read each question before publishing.',
+  clean: 'This quiz looks ready to publish.',
+}
+
 function scoreColor(score) {
   if (score >= 90) return 'bg-emerald-500'
   if (score >= 75) return 'bg-amber-500'
@@ -106,15 +122,16 @@ function ScoreBar({ score }) {
   )
 }
 
-function IssueRow({ issue }) {
+function IssueRow({ issue, words, onGoToQuestion }) {
+  const index = Number(issue.questionIndex || 0)
   return (
     <li className={`rounded-xl border-2 p-3 text-sm ${severityBadge(issue.severity)}`}>
       <div className="flex flex-wrap items-start gap-2">
         <span className="rounded-full border bg-white/70 px-2 py-0.5 text-xs font-black uppercase">
-          {issue.severity}
+          {issue.severity === 'blocker' ? words.blockerBadge : words.warningBadge}
         </span>
         <span className="rounded-full border bg-white/70 px-2 py-0.5 text-xs font-bold">
-          Q{Number(issue.questionIndex || 0) + 1}
+          Q{index + 1}
         </span>
         <span className="rounded-full border bg-white/70 px-2 py-0.5 text-xs font-bold">
           {issue.category}
@@ -123,6 +140,15 @@ function IssueRow({ issue }) {
       <p className="mt-2 break-words font-semibold leading-snug">{issue.message}</p>
       {issue.suggestion ? (
         <p className="mt-1 break-words text-xs italic opacity-90">Fix: {issue.suggestion}</p>
+      ) : null}
+      {onGoToQuestion ? (
+        <button
+          type="button"
+          onClick={() => onGoToQuestion(index)}
+          className="mt-2 min-h-11 rounded-xl border-2 border-current bg-white/70 px-3 text-sm font-black"
+        >
+          Go to question {index + 1}
+        </button>
       ) : null}
     </li>
   )
@@ -137,7 +163,11 @@ export default function QuizVerifyModal({
   onClose,
   onPublish,
   onFixIssues,
+  wording,
+  // `(index) => void`, counting the questions from 0. Omit it for no button.
+  onGoToQuestion,
 }) {
+  const words = { ...QUIZ_WORDING, ...wording }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
@@ -214,10 +244,12 @@ export default function QuizVerifyModal({
       <div className="theme-card theme-border w-full max-w-2xl overflow-hidden rounded-3xl border-2 shadow-elev-md">
         <div className="theme-accent-fill theme-on-accent flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-black uppercase tracking-wide">
-              Vex
-            </span>
-            <h2 className="truncate text-base font-black sm:text-lg">Quiz Quality Check</h2>
+            {words.badge && (
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-black uppercase tracking-wide">
+                {words.badge}
+              </span>
+            )}
+            <h2 className="truncate text-base font-black sm:text-lg">{words.title}</h2>
           </div>
           <button
             type="button"
@@ -232,7 +264,7 @@ export default function QuizVerifyModal({
           {loading && (
             <div className="theme-text flex flex-col items-center gap-3 py-10">
               <div className="theme-accent-fill h-3 w-3 animate-ping rounded-full" />
-              <p className="font-semibold">Vex is reviewing your quiz…</p>
+              <p className="font-semibold">{words.checking}</p>
               <p className="theme-text-muted text-xs">Checking answers, grade fit, clarity, grammar, options, and CBC alignment.</p>
             </div>
           )}
@@ -242,7 +274,7 @@ export default function QuizVerifyModal({
               <p className="font-black">Could not run the AI check.</p>
               <p className="mt-1 text-sm">{error}</p>
               <p className="mt-2 text-xs italic">
-                You can still publish if you trust the quiz — Vex is an aide, not a gate.
+                {words.errorNote}
               </p>
             </div>
           )}
@@ -280,11 +312,11 @@ export default function QuizVerifyModal({
               {blockers.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="font-black text-rose-700">
-                    Blockers ({blockers.length}) — must fix before publishing
+                    {words.blockers(blockers.length)}
                   </h3>
                   <ul className="space-y-2">
                     {blockers.map((b, i) => (
-                      <IssueRow key={`b-${i}`} issue={b} />
+                      <IssueRow key={`b-${i}`} issue={b} words={words} onGoToQuestion={onGoToQuestion} />
                     ))}
                   </ul>
                 </div>
@@ -298,7 +330,7 @@ export default function QuizVerifyModal({
                     className="flex w-full items-center justify-between rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2 text-amber-900"
                   >
                     <span className="font-black">
-                      Warnings ({warnings.length}) — publishing still allowed
+                      {words.warnings(warnings.length)}
                     </span>
                     <span className="text-xs font-bold">
                       {warningsExpanded ? 'Hide' : 'Show'}
@@ -307,7 +339,7 @@ export default function QuizVerifyModal({
                   {warningsExpanded && (
                     <ul className="space-y-2">
                       {warnings.map((w, i) => (
-                        <IssueRow key={`w-${i}`} issue={w} />
+                        <IssueRow key={`w-${i}`} issue={w} words={words} onGoToQuestion={onGoToQuestion} />
                       ))}
                     </ul>
                   )}
@@ -318,8 +350,7 @@ export default function QuizVerifyModal({
                 <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-4 text-amber-800">
                   <p className="font-black">AI response was unreadable.</p>
                   <p className="mt-1 text-sm">
-                    Vex couldn&apos;t parse a verdict — only structural checks
-                    ran. Review the quiz manually before publishing.
+                    {words.unreadable}
                   </p>
                 </div>
               )}
@@ -328,10 +359,7 @@ export default function QuizVerifyModal({
                 <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-4 text-amber-800">
                   <p className="font-black">Quality score is below 80%.</p>
                   <p className="mt-1 text-sm">
-                    Vex didn&apos;t flag specific issues, but the overall
-                    quality score ({overall}%) is mediocre. Review the
-                    category bars above and re-read each question before
-                    publishing.
+                    {words.low}
                   </p>
                 </div>
               )}
@@ -339,7 +367,7 @@ export default function QuizVerifyModal({
               {cleanPass && (
                 <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
                   <p className="font-black">No issues detected.</p>
-                  <p className="mt-1 text-sm">This quiz looks ready to publish.</p>
+                  <p className="mt-1 text-sm">{words.clean}</p>
                 </div>
               )}
             </>

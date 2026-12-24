@@ -13,7 +13,7 @@
  * raw mark columns as-is.
  */
 
-import { buildSchedule } from '../../../shared/utils/markSchedule.js'
+import { buildSchedule, termNumber } from '../../../shared/utils/markSchedule.js'
 import { computeRecordRows, maxTotalOf } from '../../../utils/classRecordMath.js'
 import { sbaYearFigure, sbaFinalOutOf30, recordCurriculum } from './sbaRecordConversion.js'
 import { classGradeShortLabel, formatClassGrade } from '../../../shared/schemas/classRegister.js'
@@ -26,8 +26,13 @@ function header(record, register) {
     // prefer this over `grade`, so non-"Grade N" classes don't print as
     // "GRADE Form 1" / "GRADE Baby Class".
     gradeLabel: register.grade ? formatClassGrade(register.grade) : '',
-    term: record.term || register.term || '',
+    // The headings print the word themselves, so "Term 3" goes in as "3". An
+    // SBA record runs all year: it never borrows the class's current term.
+    term: termNumber(record.term || (String(record.type || '').startsWith('sba') ? '' : register.term)),
     year: record.year || register.year || '',
+    // What the record is, so a mid-term test is not headed "End of term".
+    title: record.title || '',
+    assessmentType: record.assessmentType || '',
   }
 }
 
@@ -51,7 +56,7 @@ export function recordToSchedule(record, register) {
       rows.map((r, i) => ({
         sn: i + 1,
         name: r.fullName || '',
-        marks: { sba10: isCbc ? r.total : sbaYearFigure(record, r.total, rawMax) },
+        marks: r.sat ? { sba10: isCbc ? r.total : sbaYearFigure(record, r.total, rawMax) } : {},
       })),
       subjects,
     )
@@ -68,7 +73,7 @@ export function recordToSchedule(record, register) {
       marks: record.marks || {},
     })
     const pupils = buildSchedule(
-      rows.map((r, i) => ({ sn: i + 1, name: r.fullName || '', marks: { final30: sbaFinalOutOf30(record, r.total) } })),
+      rows.map((r, i) => ({ sn: i + 1, name: r.fullName || '', marks: r.sat ? { final30: sbaFinalOutOf30(record, r.total) } : {} })),
       subjects,
     )
     return { header: header(record, register), subjects, pupils }

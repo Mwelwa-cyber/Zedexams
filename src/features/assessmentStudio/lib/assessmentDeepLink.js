@@ -9,8 +9,8 @@
 // with no studio equivalent (secondary-only subjects) still fall back to the
 // form default. This module owns that mapping so it stays unit-testable.
 
-import { normalizePaperGrade, isPaperGrade } from '../../../shared/utils/paperTaxonomy'
-import { resolveStoredSubject, subjectName } from '../../../config/canonicalEducation'
+import { normalizePaperGrade, isPaperGrade } from '../../../shared/utils/paperTaxonomy.js'
+import { resolveStoredSubject, subjectName } from '../../../config/canonicalEducation.js'
 
 /**
  * A lesson kit's subject slug → the name the studio prints on the paper.

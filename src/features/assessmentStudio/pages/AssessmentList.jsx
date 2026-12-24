@@ -31,6 +31,7 @@ import ActionMenu from '../../../shared/components/ActionMenu'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import { subjectVisual } from '../lib/subjectVisuals'
 import { ASSESSMENT_TYPE_LABELS } from '../lib/assessmentStudioMeta'
+import { asTrueFalse } from '../lib/optionSlots.js'
 import { assessmentCategory } from '../../../shared/utils/paperTaxonomy'
 import { readPaperTerm } from '../lib/assessmentTitle'
 import { paperCardTitle } from '../lib/paperNaming'
@@ -43,6 +44,14 @@ function formatDate(ts) {
   const d = ts.toDate ? ts.toDate() : new Date(ts)
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
+
+// With the time: two papers of one class and term can share a name and a date.
+function formatDateTime(ts) {
+  const d = ts?.toDate ? ts.toDate() : new Date(ts)
+  return `${formatDate(ts)}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+}
+
+const countOf = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`
 
 function assessmentFileName(assessment, variant, ext = 'docx') {
   return buildAssessmentName({
@@ -62,6 +71,7 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
   const visual = subjectVisual(assessment.subject)
   const SubjectIcon = visual.icon
   const [exporting, setExporting] = useState(null)
+  const [blocked, setBlocked] = useState(false)
   const toast = useToast()
 
   async function handleExport(format, mode) {
@@ -78,7 +88,8 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
     }
     setExporting(`${format}-${mode}`)
     try {
-      await onExport(assessment, format, mode, win)
+      const result = await onExport(assessment, format, mode, win)
+      setBlocked(result?.blocked === true)
     } catch (err) {
       toast.error(err?.message || 'Export failed — please try again.')
     } finally {
@@ -105,9 +116,9 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Chip variant="neutral">{typeLabel}{term ? ` · T${term}` : ''}</Chip>
             {assessment.copiedFrom && <Chip variant="neutral" title={assessment.copiedFromTitle ? `Copied from ${assessment.copiedFromTitle}` : undefined}>Copy</Chip>}
-            {assessment.totalMarks != null && <Chip variant="amber">{assessment.totalMarks} marks</Chip>}
+            {assessment.totalMarks != null && <Chip variant="amber">{countOf(assessment.totalMarks, 'mark')}</Chip>}
             {assessment.duration != null && <Chip variant="blue">{assessment.duration} min</Chip>}
-            <Chip variant="neutral">{assessment.questionCount ?? 0} questions</Chip>
+            <Chip variant="neutral">{countOf(assessment.questionCount ?? 0, 'question')}</Chip>
             {/* Phase 7: surface import-review state on the list so the teacher
                 doesn't have to open every imported draft to find the ones that
                 flagged warnings during parsing. One red chip, not a chip AND
@@ -118,8 +129,9 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
           </div>
           <p className="text-xs" style={{ color: 'var(--zt-text-muted)', margin: '6px 0 0' }}>
             {assessment.updatedAt
-              ? `Updated ${formatDate(assessment.updatedAt)}`
-              : `Created ${formatDate(assessment.createdAt)}`}
+              ? `Edited ${formatDateTime(assessment.updatedAt)}`
+              : `Created ${formatDateTime(assessment.createdAt)}`}
+            {assessment.topic ? ` · ${String(assessment.topic).split(/[;,]/)[0].trim()}` : ''}
           </p>
         </div>
 
@@ -134,7 +146,7 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
             Open
           </Link>
           <ActionMenu
-            label={exporting ? (exporting === 'pdf-paper' ? 'Opening…' : 'Building…') : 'Download'}
+            label={exporting ? (exporting.startsWith('pdf') ? 'Opening…' : 'Building…') : 'Download'}
             icon={Download}
             caret
             disabled={!!exporting || busy}
@@ -144,7 +156,9 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
               // The PDF item opens its print window synchronously inside
               // handleExport, before any await — see the comment there.
               { label: 'Paper (PDF)', icon: FileText, onSelect: () => handleExport('pdf', 'paper') },
-              { label: 'Marking scheme (Word)', icon: FileText, onSelect: () => handleExport('docx', 'scheme') },
+              { label: 'Marking key (Word)', icon: FileText, onSelect: () => handleExport('docx', 'scheme') },
+              { label: 'Marking key (PDF)', icon: FileText, onSelect: () => handleExport('pdf', 'scheme') },
+              { label: 'Answer sheet (Word)', icon: FileText, onSelect: () => handleExport('docx', 'answersheet') },
             ]}
           />
           <ActionMenu
@@ -159,6 +173,21 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
           />
         </div>
       </div>
+      {blocked && (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-1.5 text-xs font-bold"
+          style={{ background: 'var(--warning-bg)', color: 'var(--warning-fg)' }}
+        >
+          <span className="flex-1 basis-40">This paper is not finished, so it cannot be downloaded yet.</span>
+          <Link
+            to={`${routeBase}/${id}/edit?health=1`}
+            className="inline-flex min-h-11 items-center underline"
+            style={{ color: 'inherit' }}
+          >
+            Show me what to fix
+          </Link>
+        </div>
+      )}
     </div>
   )
 }
@@ -417,8 +446,12 @@ export default function AssessmentList() {
       return
     }
     try {
-      const questions = await getAssessmentQuestions(assessment.id)
-      if (!questions || questions.length === 0) {
+      const stored = await getAssessmentQuestions(assessment.id)
+      // An older paper can hold True / False as a four-choice question. It is
+      // read as two choices here, as it is in the studio, so it can be printed.
+      const questions = (stored || []).map(asTrueFalse)
+      const sameAsStored = questions.every((question, i) => question === stored[i])
+      if (questions.length === 0) {
         try { win?.close() } catch { /* already gone */ }
         toast.error('This assessment has no questions to export yet.')
         return
@@ -439,6 +472,13 @@ export default function AssessmentList() {
         // not treat it as a popup. Blocked means no export, so it must not be
         // left standing empty.
         try { win?.close() } catch { /* already gone */ }
+        return { blocked: true }
+      }
+      const attribution = isFreePlanTeacher({ userProfile, isAdmin })
+      if (mode === 'answersheet') {
+        const { downloadAnswerSheetDocx } = await import('../../../utils/assessmentToDocx')
+        await downloadAnswerSheetDocx(assessment, questions, assessmentFileName(assessment, 'Answer Sheet'), { attribution })
+        toast.success('Answer sheet download started.')
         return
       }
       const variant = mode === 'paper' ? undefined : 'Marking Key'
@@ -448,23 +488,23 @@ export default function AssessmentList() {
         // back to the in-browser build if the server path is unavailable.
         // Skipped for a paper the server cannot draw as the teacher made it (a
         // diagram, a table, sub-questions, a cover page…).
-        if (assessServerExportSupport(assessment, questions, { format: 'docx', mode }).supported) {
+        if (sameAsStored && assessServerExportSupport(assessment, questions, { format: 'docx', mode }).supported) {
           try {
             const { startBrandedDownload } = await import('../../../utils/assessmentExportClient')
             await startBrandedDownload({ assessmentId: assessment.id, exportType: mode === 'paper' ? 'paper-docx' : 'scheme-docx' })
-            toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking scheme download started.')
+            toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking key download started.')
             return
           } catch { /* fall through to the in-browser download */ }
         }
         const { downloadAssessmentDocx } = await import('../../../utils/assessmentToDocx')
-        await downloadAssessmentDocx(assessment, questions, assessmentFileName(assessment, variant), { mode, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
-        toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking scheme download started.')
+        await downloadAssessmentDocx(assessment, questions, assessmentFileName(assessment, variant), { mode, attribution })
+        toast.success(mode === 'paper' ? 'Paper download started.' : 'Marking key download started.')
       } else {
         // Pass the pre-opened window so the browser doesn't treat this as a
         // popup (window.open was already called before the async fetch above).
         // Free-plan prints carry the same attribution as the Word export.
         const { printAssessmentAsPdf } = await import('../../../utils/assessmentToPdf')
-        printAssessmentAsPdf(assessment, questions, { mode, win, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
+        printAssessmentAsPdf(assessment, questions, { mode, win, attribution })
       }
     } catch (err) {
       try { win?.close() } catch { /* already gone */ }
@@ -491,7 +531,7 @@ export default function AssessmentList() {
         title={cfg.heroTitle}
         subtitle="Topic tests, end-of-term tests and exams for your class — private to you, never shown to learners."
         icon={ClipboardList}
-        metaItems={['Word & PDF export', 'Marking scheme', 'Teacher-private']}
+        metaItems={['Word & PDF export', 'Marking key', 'Teacher-private']}
         backTo="/teacher"
         backLabel="Dashboard"
         primaryAction={(

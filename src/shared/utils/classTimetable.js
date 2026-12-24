@@ -1958,7 +1958,7 @@ export function buildTimetableArtifact({
   dayStructure = null, displayPreferences = null,
   curriculumId = null, selectedOptions = null, subjectAllocations = null,
   calendarOverrides = null,
-  timing = null, languageName = null, allocationStrategy = null,
+  timing = null, languageName = null, allocationStrategy = null, setup = null,
 }) {
   const dayList = Array.isArray(days) ? days : []
   const periodList = Array.isArray(periods) ? periods : []
@@ -1979,6 +1979,9 @@ export function buildTimetableArtifact({
     timing: timing || null,
     languageName: String(languageName || '').trim() || null,
     allocationStrategy: allocationStrategy || null,
+    // How the week was set up (spare periods, counts per day). Read only when
+    // the studio opens the timetable again; nothing prints it.
+    ...(setup ? { setup } : {}),
     // Derived, kept for legacy readers (old library views + exporters).
     slots: blocksToSlots(blockList, periodList, dayList),
     dayStructure: dayStructure || null,

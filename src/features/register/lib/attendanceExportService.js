@@ -19,6 +19,7 @@
 import {
   computeLearnerTotals,
   computeClassSummary,
+  countMarkedDays,
   formatPercent,
   isLearnerEligibleOn as isEligible,
   monthLabel,
@@ -30,6 +31,9 @@ import {
   formatDateLong,
 } from '../../../utils/attendanceCalendarResolver.js'
 import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER } from '../../../utils/attendanceConstants.js'
+import {
+  classPercentageNote, countsMarkedDaysOnly, learnerPercentageNote,
+} from '../../../utils/attendanceMarkingText.js'
 
 function esc(value) {
   return String(value ?? '')
@@ -79,6 +83,15 @@ export function buildRegisterExportModel({
       termTotals: computeLearnerTotals({ learner, days: termDays, term: termWindow, policy }),
     }))
 
+  // What the "how did they do in these dates" columns are called beside the
+  // term's own. Null when the dates ARE the whole term so far.
+  const part = days.length !== termDays.length
+  const monthOf = (d) => d.date.slice(0, 7)
+  const wholeMonth = part && days.length > 0
+    && days.length === termDays.filter((d) => monthOf(d) === monthOf(days[0])).length
+    && days.every((d) => monthOf(d) === monthOf(days[0]))
+  const rangeName = !part ? null : wholeMonth ? 'this month' : 'these dates'
+
   const summary = computeClassSummary({
     learners: roster || [],
     days,
@@ -108,6 +121,15 @@ export function buildRegisterExportModel({
     academicYear: termInfo?.year ?? register?.year ?? '',
     termLabel: termInfo?.termLabel || register?.term || '',
     termWindow,
+    // The rule this register's percentages follow, for anything worked out
+    // from the model later (the learner report's months).
+    policy,
+    countsMarkedOnly: countsMarkedDaysOnly(policy),
+    // School days still not marked, over the whole term so far: what a month
+    // page prints beside its term percentages. `summary.marking` is the same
+    // count for the chosen dates.
+    termMarking: countMarkedDays({ learners: roster || [], days: termDays, term: termWindow }),
+    rangeName,
     printedOn: printedOn || '',
     // Part of a term is never headed as the whole of it.
     summaryTitle: (range?.from || range?.to) && days.length
@@ -131,18 +153,68 @@ const BASE_PRINT_CSS = `
   header.reg .sub { font-size: 11px; color: #374151; }
   .meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; margin-bottom: 8px; }
   .meta b { font-weight: 700; }
-  table.reg { border-collapse: collapse; width: 100%; }
-  table.reg th, table.reg td { border: 1px solid #6b7280; font-size: 9px; padding: 2px 3px; text-align: center; }
+  /* Each cell draws its right and bottom line only: the PDF maker draws both
+     lines of a collapsed border, side by side. */
+  table.reg { border-collapse: separate; border-spacing: 0; width: 100%; border: solid #6b7280; border-width: 1px 0 0 1px; }
+  table.reg th, table.reg td { border: solid #6b7280; border-width: 0 1px 1px 0; font-size: 9px; padding: 2px 3px; text-align: center; }
   table.reg th { background: #f3f4f6; font-weight: 700; }
   table.reg td.name, table.reg th.name { text-align: left; white-space: nowrap; max-width: 150px; overflow: hidden; }
-  .legend { font-size: 10px; margin-top: 8px; }
+  .note { font-size: 10px; margin-top: 8px; }
+  .legend { font-size: 10px; margin-top: 4px; }
   .legend span { margin-right: 12px; }
   .signatures { display: flex; gap: 40px; margin-top: 26px; font-size: 11px; }
-  .signatures .line { border-top: 1px solid #111827; padding-top: 3px; min-width: 200px; }
+  .signatures .line { border-top: 1px solid #111827; padding-top: 3px; flex: 0 1 200px; }
+  .page.dense header.reg { gap: 10px; padding-bottom: 4px; margin-bottom: 5px; }
+  .page.dense header.reg img { height: 40px; width: 40px; }
+  .page.dense header.reg h1 { font-size: 14px; }
+  .page.dense header.reg .sub { font-size: 10px; line-height: 1.15; }
+  .page.dense .meta { font-size: 10px; margin-bottom: 4px; }
+  .page.dense table.reg th { padding: 0 2px; font-size: 8.5px; line-height: 1.15; }
+  .page.dense table.reg td { height: var(--row); font-size: var(--row-font); padding: 0 3px 1.5px; line-height: 1; }
+  .page.dense .note { font-size: 9px; margin-top: 4px; }
+  .page.dense .legend { font-size: 9px; margin-top: 2px; }
+  .page.dense .signatures { margin-top: 16px; font-size: 10px; }
   .pagefoot { position: absolute; bottom: 10px; left: 28px; right: 28px; display: flex; justify-content: space-between; font-size: 9px; color: #6b7280; }
 `
 
-function headerHtml(model, title) {
+/**
+ * How many learners one landscape sheet holds with the key and the signature
+ * lines still on it. A bigger class is split evenly over sheets that each
+ * repeat the headings, so no sheet ends with two learners on it.
+ */
+const LEARNERS_PER_SHEET = 50
+/** From here the sheet closes up: smaller heading, rows sized to fit. */
+const DENSE_FROM = 24
+/** Room for table rows on a closed-up sheet, in CSS px (A4 landscape). */
+const DENSE_ROWS_PX = 518
+
+function learnerSheets(learners) {
+  const total = learners.length
+  const sheets = Math.max(1, Math.ceil(total / LEARNERS_PER_SHEET))
+  const size = Math.ceil(total / sheets) || 1
+  return Array.from({ length: sheets }, (_, i) => ({
+    learners: learners.slice(i * size, (i + 1) * size),
+    lastSheet: i === sheets - 1,
+    // Only a class split over sheets needs to say which learners these are.
+    learnersLabel: sheets === 1 ? '' : `${i * size + 1} to ${Math.min(total, (i + 1) * size)} of ${total}`,
+  }))
+}
+
+/** The <section> tag of one sheet of `count` learners, rows sized to fit. */
+function sheetTag(count) {
+  if (count < DENSE_FROM) return '<section class="page">'
+  // One more row than learners: the class totals underneath.
+  const height = Math.min(15, Math.floor((DENSE_ROWS_PX / (count + 1)) * 10) / 10)
+  const font = Math.min(9.5, Math.round((height - 2.6) * 10) / 10)
+  return `<section class="page dense" style="--row:${height}px;--row-font:${font}px">`
+}
+
+/** The learner's admission number, which is not their row number. */
+function admissionNo(learner) {
+  return learner.admissionNumber || ''
+}
+
+function headerHtml(model, title, learnersLabel = '') {
   return `<header class="reg">
     ${model.school.logoUrl ? `<img src="${esc(model.school.logoUrl)}" alt="" />` : ''}
     <div>
@@ -156,6 +228,7 @@ function headerHtml(model, title) {
     <span><b>Term:</b> ${esc(model.termLabel)}</span>
     <span><b>Class:</b> ${esc(model.className)}</span>
     <span><b>Class teacher:</b> ${esc(model.teacherName)}</span>
+    ${learnersLabel ? `<span><b>Learners:</b> ${esc(learnersLabel)}</span>` : ''}
   </div>`
 }
 
@@ -178,12 +251,12 @@ function pageFootHtml(model, page, pages) {
   return `<div class="pagefoot"><span>${esc(model.school.name)} — ${esc(model.className)} class register</span><span>Page ${page} of ${pages}</span></div>`
 }
 
-const TOTAL_HEADERS = ['P', 'A', 'S', 'L', 'E', 'Elig', '%']
+const totalHeaders = (model) => ['P', 'A', 'S', 'L', 'E', model.countsMarkedOnly ? 'Days marked' : 'Elig', 'Not marked', '%']
 
 function totalsCells(totals) {
   return `<td>${totals.presentDays}</td><td>${totals.absentDays}</td><td>${totals.sickDays}</td>
     <td>${totals.lateDays}</td><td>${totals.excusedDays}</td><td>${totals.eligibleDays}</td>
-    <td>${formatPercent(totals.attendancePercentage)}</td>`
+    <td>${totals.unmarkedDays}</td><td>${formatPercent(totals.attendancePercentage)}</td>`
 }
 
 const EMPTY_MONTH = { key: null, label: 'No register days', weeks: [], days: [] }
@@ -195,16 +268,31 @@ function documentHtml({ title, pageCss, extraCss = '', body }) {
 }
 
 /**
- * ONE month page of the official register — the single source of that page's
+ * Every sheet of the official register, in print order: one per month, or more
+ * when the class is too big for one sheet. The printed document and the
+ * preview both walk this list, so "Page 2 of 3" is always the page it says.
+ */
+function registerSheets(model) {
+  const months = model.months.length ? model.months : [EMPTY_MONTH]
+  const sheets = months.flatMap((month) => learnerSheets(model.learners).map((part) => ({ month, ...part })))
+  return sheets.map((sheet, i) => ({
+    ...sheet, page: i + 1, pages: sheets.length, signatures: i === sheets.length - 1,
+  }))
+}
+
+/**
+ * ONE sheet of the official register — the single source of that page's
  * markup, used by both the printed document and the on-screen preview.
  */
-function registerMonthPageHtml(model, month, { page, pages, signatures }) {
+function registerMonthPageHtml(model, sheet) {
+  const { month, learners, learnersLabel, lastSheet, page, pages, signatures } = sheet
+  const headers = totalHeaders(model)
   const monthDays = month.weeks.flatMap((w) => w.days)
   const weekHead = month.weeks.map((w) =>
     `<th colspan="${w.days.length}">Week ${w.weekNumber}</th>`).join('')
   const dayHead = monthDays.map((d) =>
     `<th title="${esc(d.holidayName || '')}">${Number(d.date.slice(8, 10))}</th>`).join('')
-  const rows = model.learners.map(({ learner, position, termTotals }) => {
+  const rows = learners.map(({ learner, position, termTotals }) => {
     const cells = monthDays.map((day) => {
       const eligible = isEligible(learner, day.date, model.termWindow)
       const { text, color } = symbolCell(day.records?.[learner.id], eligible)
@@ -212,7 +300,7 @@ function registerMonthPageHtml(model, month, { page, pages, signatures }) {
     }).join('')
     return `<tr>
           <td>${position}</td>
-          <td>${esc(learner.learnerNumber)}</td>
+          <td>${esc(admissionNo(learner))}</td>
           <td class="name">${esc(learner.fullName)}</td>
           ${cells}
           ${totalsCells(termTotals)}
@@ -226,29 +314,35 @@ function registerMonthPageHtml(model, month, { page, pages, signatures }) {
     }
     return `<td><b>${attended}</b></td>`
   }).join('')
-  return `<section class="page">
-        ${headerHtml(model, `CLASS REGISTER — ${month.label}`)}
+  return `${sheetTag(learners.length)}
+        ${headerHtml(model, `CLASS REGISTER — ${month.label}`, learnersLabel)}
         <table class="reg">
           <thead>
-            <tr><th rowspan="2">No.</th><th rowspan="2">Adm No.</th><th rowspan="2" class="name">Learner name</th>${weekHead}<th colspan="7">Term totals</th></tr>
-            <tr>${dayHead}${TOTAL_HEADERS.map((h) => `<th>${h}</th>`).join('')}</tr>
+            <tr><th rowspan="2">No.</th><th rowspan="2">Adm No.</th><th rowspan="2" class="name">Learner name</th>${weekHead}<th colspan="${headers.length}">Term totals</th></tr>
+            <tr>${dayHead}${headers.map((h) => `<th>${h}</th>`).join('')}</tr>
           </thead>
           <tbody>
             ${rows}
-            <tr><td colspan="3" class="name"><b>Present + late per day</b></td>${classTotals}<td colspan="7"></td></tr>
+            ${lastSheet ? `<tr><td colspan="3" class="name"><b>Present + late per day</b></td>${classTotals}<td colspan="${headers.length}"></td></tr>` : ''}
           </tbody>
         </table>
+        <p class="note">${esc(classPercentageNote(model.termMarking, model.policy))}</p>
         ${legendHtml()}
         ${signatures ? signaturesHtml(model) : ''}
         ${pageFootHtml(model, page, pages)}
       </section>`
 }
 
-/** The single page of the term attendance summary. */
-function termSummaryPageHtml(model) {
-  const rows = model.learners.map(({ learner, position, totals }) => `<tr>
+/** Every sheet of the term attendance summary. */
+function summarySheets(model) {
+  const sheets = learnerSheets(model.learners)
+  return sheets.map((sheet, i) => ({ ...sheet, page: i + 1, pages: sheets.length }))
+}
+
+function termSummaryPageHtml(model, { learners, learnersLabel, lastSheet, page, pages }) {
+  const rows = learners.map(({ learner, position, totals }) => `<tr>
     <td>${position}</td>
-    <td>${esc(learner.learnerNumber)}</td>
+    <td>${esc(admissionNo(learner))}</td>
     <td class="name">${esc(learner.fullName)}</td>
     <td>${esc(learner.gender || '')}</td>
     <td>${totals.eligibleDays}</td>
@@ -261,48 +355,42 @@ function termSummaryPageHtml(model) {
     <td><b>${formatPercent(totals.attendancePercentage)}</b></td>
   </tr>`).join('')
   const s = model.summary
-  return `<section class="page">
-    ${headerHtml(model, model.summaryTitle)}
+  return `${sheetTag(learners.length)}
+    ${headerHtml(model, model.summaryTitle, learnersLabel)}
     <table class="reg">
       <thead><tr>
         <th>No.</th><th>Adm No.</th><th class="name">Learner name</th><th>Gender</th>
-        <th>Eligible days</th><th>Present</th><th>Absent</th><th>Sick</th><th>Late</th><th>Excused</th><th>Unmarked</th><th>Attendance %</th>
+        <th>${model.countsMarkedOnly ? 'Days marked' : 'Eligible days'}</th><th>Present</th><th>Absent</th><th>Sick</th><th>Late</th><th>Excused</th><th>Days not marked</th><th>Attendance %</th>
       </tr></thead>
       <tbody>${rows}
-        <tr><td colspan="4" class="name"><b>CLASS TOTALS</b></td>
+        ${lastSheet ? `<tr><td colspan="4" class="name"><b>CLASS TOTALS</b></td>
           <td><b>${s.possibleAttendance}</b></td>
           <td colspan="6" class="name">Actual attendance: <b>${s.actualAttendance}</b> · Absences: <b>${s.totalAbsences}</b> · Sick days: <b>${s.totalSickDays}</b></td>
-          <td><b>${formatPercent(s.averageAttendancePercentage)}</b></td></tr>
+          <td><b>${formatPercent(s.averageAttendancePercentage)}</b></td></tr>` : ''}
       </tbody>
     </table>
+    <p class="note">${esc(classPercentageNote(s.marking, model.policy))}</p>
     ${legendHtml()}
-    ${signaturesHtml(model)}
-    ${pageFootHtml(model, 1, 1)}
+    ${lastSheet ? signaturesHtml(model) : ''}
+    ${pageFootHtml(model, page, pages)}
   </section>`
 }
 
 const SUMMARY_CSS = `
-      table.reg th, table.reg td { font-size: 11px; padding: 3px 6px; }
+      .page:not(.dense) table.reg th, .page:not(.dense) table.reg td { font-size: 11px; padding: 3px 6px; }
     `
 
 /**
  * Official class register — A4 landscape, ONE PAGE PER MONTH so a long term
- * stays readable; learner-identification columns and date headers repeat on
- * every page. Month pages show the month's marks + whole-term totals.
+ * stays readable (more when the class needs more than one sheet);
+ * learner-identification columns and date headers repeat on every page. Month
+ * pages show the month's marks + whole-term totals.
  */
 export function buildOfficialRegisterHtml(model) {
-  const months = model.months.length ? model.months : [EMPTY_MONTH]
-  const body = months
-    .map((month, mi) => registerMonthPageHtml(model, month, {
-      page: mi + 1,
-      pages: months.length,
-      signatures: mi === months.length - 1,
-    }))
-    .join('')
   return documentHtml({
     title: `Class register — ${model.className}`,
     pageCss: '@page { size: A4 landscape; margin: 8mm; }',
-    body,
+    body: registerSheets(model).map((sheet) => registerMonthPageHtml(model, sheet)).join(''),
   })
 }
 
@@ -312,7 +400,7 @@ export function buildTermSummaryHtml(model) {
     title: `Term attendance summary — ${model.className}`,
     pageCss: '@page { size: A4 landscape; margin: 10mm; }',
     extraCss: SUMMARY_CSS,
-    body: termSummaryPageHtml(model),
+    body: summarySheets(model).map((sheet) => termSummaryPageHtml(model, sheet)).join(''),
   })
 }
 
@@ -365,51 +453,42 @@ export const PREVIEW_DOCUMENTS = [
 ]
 
 /**
- * One sheet of a register document, laid out for the screen.
+ * A register document laid out for the screen, on sheets of its own size.
  *
- * `doc` picks the document ('register' | 'summary'); for the register,
- * `monthKey` picks which month's page to show (defaults to the first).
- * Returns the page's own geometry and its position in the full document so
- * the caller can scale the sheet and say "Page 2 of 3" without re-deriving
- * anything the builder already knows.
+ * `doc` picks the document ('register' | 'summary'). `pageIndex` shows that
+ * one page of it. For the register, `monthKey` shows a month instead: every
+ * sheet it takes, one under the other (the first month when unknown).
+ * Returns the sheet geometry and which pages these are, so the caller can say
+ * "Page 2 of 3" without re-deriving anything the builder already knows.
  */
-export function buildPaperPreview(model, { doc = 'register', monthKey = null } = {}) {
+export function buildPaperPreview(model, { doc = 'register', monthKey = null, pageIndex = null } = {}) {
   const geo = paperGeometry('landscape')
-  if (doc === 'summary') {
-    return {
-      doc,
-      html: documentHtml({
-        title: `Term attendance summary — ${model.className}`,
-        pageCss: previewSheetCss(geo, 10),
-        extraCss: SUMMARY_CSS,
-        body: termSummaryPageHtml(model),
-      }),
-      geometry: geo,
-      page: 1,
-      pages: 1,
-      monthKey: null,
-      label: 'Term attendance summary',
-    }
+  const summary = doc === 'summary'
+  const all = summary ? summarySheets(model) : registerSheets(model)
+  let shown
+  if (pageIndex != null) shown = [all[Math.max(0, Math.min(pageIndex, all.length - 1))]]
+  else if (summary) shown = all
+  else {
+    shown = all.filter((sheet) => sheet.month.key === monthKey)
+    if (!shown.length) shown = all.filter((sheet) => sheet.month.key === all[0].month.key)
   }
-  const months = model.months.length ? model.months : [EMPTY_MONTH]
-  const index = Math.max(0, months.findIndex((m) => m.key === monthKey))
-  const month = months[index]
+  const month = summary ? null : shown[0].month
   return {
-    doc: 'register',
+    doc,
     html: documentHtml({
-      title: `Class register — ${model.className}`,
-      pageCss: previewSheetCss(geo, 8),
-      body: registerMonthPageHtml(model, month, {
-        page: index + 1,
-        pages: months.length,
-        signatures: index === months.length - 1,
-      }),
+      title: `${summary ? 'Term attendance summary' : 'Class register'} — ${model.className}`,
+      pageCss: previewSheetCss(geo, summary ? 10 : 8),
+      extraCss: summary ? SUMMARY_CSS : '',
+      body: shown.map((sheet) => (
+        summary ? termSummaryPageHtml(model, sheet) : registerMonthPageHtml(model, sheet)
+      )).join(''),
     }),
     geometry: geo,
-    page: index + 1,
-    pages: months.length,
-    monthKey: month.key,
-    label: month.label,
+    page: shown[0].page,
+    lastPage: shown[shown.length - 1].page,
+    pages: all.length,
+    monthKey: month ? month.key : null,
+    label: month ? month.label : 'Term attendance summary',
   }
 }
 
@@ -423,7 +502,7 @@ export function buildLearnerReportHtml(model, learnerId, { comment = '' } = {}) 
       learner,
       days: month.days,
       term: model.termWindow,
-      policy: undefined,
+      policy: model.policy,
     })
     return { key: month.key, label: month.label, totals: monthTotals }
   })
@@ -431,6 +510,7 @@ export function buildLearnerReportHtml(model, learnerId, { comment = '' } = {}) 
     <td class="name">${esc(m.label)}</td>
     <td>${m.totals.eligibleDays}</td><td>${m.totals.presentDays}</td><td>${m.totals.absentDays}</td>
     <td>${m.totals.sickDays}</td><td>${m.totals.lateDays}</td><td>${m.totals.excusedDays}</td>
+    <td>${m.totals.unmarkedDays}</td>
     <td>${formatPercent(m.totals.attendancePercentage)}</td>
   </tr>`).join('')
   const trend = monthly.map((m) => {
@@ -449,19 +529,21 @@ export function buildLearnerReportHtml(model, learnerId, { comment = '' } = {}) 
     ${headerHtml(model, 'LEARNER ATTENDANCE REPORT')}
     <div class="block meta">
       <span><b>Learner:</b> ${esc(learner.fullName)}</span>
-      <span><b>Admission no.:</b> ${esc(learner.learnerNumber || '—')}</span>
+      <span><b>Admission no.:</b> ${esc(admissionNo(learner) || '—')}</span>
       <span><b>Gender:</b> ${esc(learner.gender || '—')}</span>
     </div>
     <div class="block">
       <table class="reg">
-        <thead><tr><th class="name">Month</th><th>Eligible</th><th>Present</th><th>Absent</th><th>Sick</th><th>Late</th><th>Excused</th><th>%</th></tr></thead>
+        <thead><tr><th class="name">Month</th><th>${model.countsMarkedOnly ? 'Days marked' : 'Eligible'}</th><th>Present</th><th>Absent</th><th>Sick</th><th>Late</th><th>Excused</th><th>Not marked</th><th>%</th></tr></thead>
         <tbody>${monthRows}
           <tr><td class="name"><b>Term total</b></td>
             <td><b>${totals.eligibleDays}</b></td><td><b>${totals.presentDays}</b></td><td><b>${totals.absentDays}</b></td>
             <td><b>${totals.sickDays}</b></td><td><b>${totals.lateDays}</b></td><td><b>${totals.excusedDays}</b></td>
+            <td><b>${totals.unmarkedDays}</b></td>
             <td><b>${formatPercent(totals.attendancePercentage)}</b></td></tr>
         </tbody>
       </table>
+      <p class="note">${esc(learnerPercentageNote(totals.unmarkedDays, model.policy))}</p>
     </div>
     <div class="block"><b style="font-size:11px;">Attendance trend</b><div style="margin-top:6px;">${trend}</div></div>
     <div class="block" style="font-size:11px;"><b>Teacher comment</b><div style="border:1px solid #6b7280;min-height:60px;padding:6px;margin-top:4px;">${esc(comment)}</div></div>
@@ -495,12 +577,33 @@ export function buildLearnerReportPreview(model, learnerId, { comment = '' } = {
 
 // ── tabular exports (CSV / Excel share these rows) ───────────────
 
-/** Register matrix: one row per learner, one column per date + totals. */
+const percentCell = (value) => (value == null ? '' : Math.round(value * 10) / 10)
+
+/** The totals columns; `suffix` says which dates they cover when it matters. */
+function totalsColumns(model, totals, suffix = '') {
+  const label = (name) => (suffix ? `${name} (${suffix})` : name)
+  return {
+    [label('Present')]: totals.presentDays,
+    [label('Absent')]: totals.absentDays,
+    [label('Sick')]: totals.sickDays,
+    [label('Late')]: totals.lateDays,
+    [label('Excused')]: totals.excusedDays,
+    [label(model.countsMarkedOnly ? 'Days Marked' : 'Eligible Days')]: totals.eligibleDays,
+    [label('Days Not Marked')]: totals.unmarkedDays,
+    [label('Attendance %')]: percentCell(totals.attendancePercentage),
+  }
+}
+
+/**
+ * Register matrix: one row per learner, one column per date + totals. A sheet
+ * of one month carries that month's totals AND the term's, each saying which it
+ * is, because the PDF of the same month prints the term's.
+ */
 export function registerMatrixRows(model) {
-  return model.learners.map(({ learner, position, totals }) => {
+  return model.learners.map(({ learner, position, totals, termTotals }) => {
     const row = {
       'No.': position,
-      'Admission No.': learner.learnerNumber || '',
+      'Admission No.': admissionNo(learner),
       'Learner Name': learner.fullName,
       Gender: learner.gender || '',
     }
@@ -510,15 +613,9 @@ export function registerMatrixRows(model) {
         ? ATTENDANCE_STATUSES[day.records[learner.id].status].symbol
         : '') : '–'
     }
-    row.Present = totals.presentDays
-    row.Absent = totals.absentDays
-    row.Sick = totals.sickDays
-    row.Late = totals.lateDays
-    row.Excused = totals.excusedDays
-    row['Eligible Days'] = totals.eligibleDays
-    row['Attendance %'] = totals.attendancePercentage == null
-      ? '' : (Math.round(totals.attendancePercentage * 10) / 10)
-    return row
+    return model.rangeName
+      ? { ...row, ...totalsColumns(model, totals, model.rangeName), ...totalsColumns(model, termTotals, 'term so far') }
+      : { ...row, ...totalsColumns(model, totals) }
   })
 }
 
@@ -526,18 +623,10 @@ export function registerMatrixRows(model) {
 export function termSummaryRows(model) {
   return model.learners.map(({ learner, position, totals }) => ({
     'No.': position,
-    'Admission No.': learner.learnerNumber || '',
+    'Admission No.': admissionNo(learner),
     'Learner Name': learner.fullName,
     Gender: learner.gender || '',
-    'Eligible Days': totals.eligibleDays,
-    Present: totals.presentDays,
-    Absent: totals.absentDays,
-    Sick: totals.sickDays,
-    Late: totals.lateDays,
-    Excused: totals.excusedDays,
-    Unmarked: totals.unmarkedDays,
-    'Attendance %': totals.attendancePercentage == null
-      ? '' : (Math.round(totals.attendancePercentage * 10) / 10),
+    ...totalsColumns(model, totals, model.rangeName || ''),
   }))
 }
 

@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react'
 import QuestionBankBrowser, { EMPTY_BANK_FILTERS } from './QuestionBankBrowser'
 
 export default function QuestionBankPanel({
-  open, onClose, uid, context = {}, onUse, busyUseId = '',
+  open, onClose, uid, context = {}, inPaper = null, onUse, busyUseId = '',
 }) {
   const { grade = '', subject = '', topic = '' } = context
 
@@ -53,12 +53,14 @@ export default function QuestionBankPanel({
       )}
       <aside
         className={[
-          'fixed z-50 bg-slate-50 shadow-2xl flex flex-col transition-transform duration-200',
+          'fixed z-50 bg-slate-50 flex flex-col transition-[transform,visibility] duration-200',
           // Phone: a bottom sheet that covers the lower 85% of the screen.
           'inset-x-0 bottom-0 top-[15vh] rounded-t-2xl border-t theme-border',
           // Desktop: the full-height right-hand drawer.
           'md:inset-x-auto md:top-0 md:right-0 md:bottom-0 md:w-[min(460px,100%)] md:rounded-none md:border-t-0 md:border-l',
-          open ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full',
+          // Closed, it is hidden once it has slid away: no shadow down the page's
+          // edge, and nothing for the keyboard to land on.
+          open ? 'visible shadow-2xl translate-y-0 md:translate-x-0' : 'invisible translate-y-full md:translate-y-0 md:translate-x-full',
         ].join(' ')}
         aria-hidden={!open}
         aria-label="Question bank"
@@ -78,7 +80,7 @@ export default function QuestionBankPanel({
           <button
             type="button"
             onClick={onClose}
-            className="text-2xl leading-none text-gray-400 hover:text-gray-700"
+            className="grid h-11 w-11 -mr-2 shrink-0 place-items-center text-2xl leading-none text-gray-500 hover:text-gray-700"
             aria-label="Close question bank"
           >
             ×
@@ -92,6 +94,7 @@ export default function QuestionBankPanel({
               uid={uid}
               variant="drawer"
               initialFilters={initialFilters}
+              inPaper={inPaper}
               onUse={onUse}
               useLabel="Use"
               busyUseId={busyUseId}

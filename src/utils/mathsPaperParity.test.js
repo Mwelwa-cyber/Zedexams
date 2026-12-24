@@ -148,11 +148,14 @@ function visibleText(html) {
   return el.textContent || ''
 }
 
-/** Does the Word XML carry a real superscript/subscript run for this text? */
-function hasScriptRun(xml, text, kind) {
-  const val = kind === 'sub' ? 'subscript' : 'superscript'
+/**
+ * Half of a Word fraction: raised or lowered by position, at four fifths of the
+ * text size. Not superscript/subscript, which Word draws too small to read.
+ */
+function hasFractionPart(xml, text, half) {
+  const sign = half === 'denominator' ? '-' : ''
   return new RegExp(
-    `<w:vertAlign w:val="${val}"\\s*/>[\\s\\S]{0,200}?<w:t[^>]*>${text}</w:t>`,
+    `<w:position w:val="${sign}[1-9]\\d*"/>(?:(?!</w:r>)[\\s\\S])*<w:t[^>]*>${text}</w:t>`,
   ).test(xml)
 }
 
@@ -177,7 +180,7 @@ const PRECOMPOSED_WITHOUT_SOLIDUS = /[½¼¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞
 /**
  * @param {object} [opts]
  * @param {boolean} [opts.allowSolidus] Word ONLY, and a recorded gap rather than
- *   a permission. Word's fraction is superscript / U+2044 / subscript, which is
+ *   a permission. Word's fraction is raised / U+2044 / lowered, which is
  *   the form §5 rules out; the OMML equation that would replace it could not be
  *   verified through LibreOffice (see `fractionRuns` in assessmentToDocx.js).
  *   Naming the exception here keeps it visible in the suite that enforces the
@@ -343,8 +346,8 @@ await checkAsync('a fraction reaches Word with both its parts, never flattened t
   // both parts of every fraction arrive, as real superscript and subscript
   // runs, and nothing is lost. The bar is a Phase 2 item and needs a confirmed
   // LibreOffice render behind it.
-  assert.ok(hasScriptRun(g7DocxPaper, '3', 'sup'), 'a numerator is missing from Word')
-  assert.ok(hasScriptRun(g7DocxPaper, '5', 'sub'), 'a denominator is missing from Word')
+  assert.ok(hasFractionPart(g7DocxPaper, '3', 'numerator'), 'a numerator is missing from Word')
+  assert.ok(hasFractionPart(g7DocxPaper, '5', 'denominator'), 'a denominator is missing from Word')
   assert.ok(g7DocxPaper.includes('⁄'), 'the fraction has no separator at all')
 })
 
@@ -403,7 +406,7 @@ check('the plain question stays plain all the way to the page', () => {
 
 await checkAsync('the Grade 2 paper reaches Word with its columns and its fraction', async () => {
   const xml = await renderDocxXml(GRADE_2_META, GRADE_2_QUESTIONS, 'paper')
-  assert.ok(hasScriptRun(xml, '1', 'sup') && hasScriptRun(xml, '2', 'sub'), 'the half lost its parts')
+  assert.ok(hasFractionPart(xml, '1', 'numerator') && hasFractionPart(xml, '2', 'denominator'), 'the half lost its parts')
   const visible = xml.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)?.join(' ') || ''
   assert.ok(visible.includes('Name two animals'), 'the plain question was lost')
   assertNoForbiddenForms(visible, 'Grade 2 Word paper', { allowSolidus: true })

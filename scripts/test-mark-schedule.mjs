@@ -20,7 +20,15 @@ import {
   buildReportCards,
   marksAboveMax,
   scheduleClassLabel,
+  scheduleHeading,
+  reportCardHeading,
+  commentToPrint,
+  hasAnyMark,
+  lastPositionOf,
+  noMarkNote,
+  readMark,
 } from '../src/shared/utils/markSchedule.js'
+import { learnerSat } from '../src/features/register/lib/resultsAnalysis.js'
 
 let pass = 0
 let fail = 0
@@ -189,6 +197,88 @@ test('marksAboveMax finds marks left above a lowered maximum', () => {
     { id: 'c', marks: {} },
   ], subjects)
   assert(over.length === 1 && over[0].pupilId === 'a' && over[0].subjectKey === 'maths', JSON.stringify(over))
+})
+
+console.log('\nreading a typed mark')
+test('a mark that cannot be right is refused, never changed', () => {
+  assert(readMark('40', 40).value === 40 && readMark('40', 40).error === '', 'the maximum is fine')
+  assert(readMark('0', 40).value === 0, '0 is a mark')
+  assert(readMark('12,5', 40).value === 12.5, 'a comma is read as a point')
+  assert(readMark('', 40).value === undefined && readMark('', 40).error === '', 'blank is no mark and no error')
+  assert(readMark('50', 40).value === undefined && readMark('50', 40).error === 'The highest is 40', 'too high')
+  assert(readMark('-3', 40).error === 'The lowest is 0', 'too low')
+  assert(readMark('abc', 40).error === 'Type a number' && readMark('4e1', 40).error === 'Type a number', 'not a number')
+})
+
+console.log('\nlearners with no marks')
+test('are not ranked, not commented on, and listed last', () => {
+  const pupils = buildSchedule([
+    { id: 'x', name: 'Absent Andy', marks: {} },
+    { id: 'z', name: 'Zero Zoe', marks: { maths: 0 } },
+    { id: 'a', name: 'Anna', marks: { maths: 20 } },
+  ], SUBJECTS)
+  assert(pupils.map((p) => p.id).join() === 'a,z,x', 'order')
+  assert(pupils[1].total === 0 && pupils[1].position === 2, 'a real 0 is ranked')
+  assert(pupils[2].total === null && pupils[2].position === null && pupils[2].comment === '', 'absent has nothing')
+  assert(lastPositionOf(pupils) === 2, 'the last place is the last one given')
+  const cards = buildReportCards({ subjects: SUBJECTS, pupils })
+  assert(cards[0].classSize === 2 && cards[2].hasMarks === false && cards[2].averagePercent === null, 'cards')
+  assert(noMarkNote(pupils, SUBJECTS) === '– means absent or not marked (1 learner).', noMarkNote(pupils, SUBJECTS))
+  assert(noMarkNote(pupils.slice(0, 2), SUBJECTS) === '', 'no note when everybody has marks')
+})
+test('a schedule saved before this rule does not print our old comment for them', () => {
+  const absent = { name: 'Andy Phiri', marks: {}, comment: 'Below average. Do not give up, Andy — keep practising every day.' }
+  assert(commentToPrint(absent, SUBJECTS) === '', 'ours is dropped')
+  assert(commentToPrint({ ...absent, comment: 'Was in hospital.' }, SUBJECTS) === 'Was in hospital.', 'the teacher’s stays')
+  assert(commentToPrint({ ...absent, marks: { maths: 1 } }, SUBJECTS) === absent.comment, 'and a marked learner’s stays')
+})
+test('a subject with no mark is not called a weak one', () => {
+  assert(weakestSubject({ maths: 5, english: 20 }, SUBJECTS).key === 'maths', 'maths, not the blank ones')
+})
+test('"has marks" is the same rule as the results analysis', () => {
+  const cols = [{ key: 'a' }, { key: 'b' }]
+  for (const m of [undefined, {}, { a: '' }, { a: null, b: 0 }, { b: 'x' }, { a: 4 }, { c: 4 }]) {
+    assert(hasAnyMark(m, cols) === learnerSat(m, cols), JSON.stringify(m))
+  }
+})
+
+console.log('\nheadings')
+test('the term is never said twice', () => {
+  const h = { gradeLabel: 'Grade 5', term: 'Term 3', year: 2026 }
+  assert(scheduleHeading(h) === 'GRADE 5 · TERM 3 MARK SCHEDULE — 2026', scheduleHeading(h))
+  assert(reportCardHeading(h) === 'END OF TERM 3 PROGRESS REPORT — 2026', reportCardHeading(h))
+})
+test('a record that is not end of term says what it is', () => {
+  const h = { gradeLabel: 'Grade 5', term: '3', year: 2026, title: 'Mid-term test November' }
+  assert(scheduleHeading(h) === 'GRADE 5 · MID-TERM TEST NOVEMBER · TERM 3 MARK SCHEDULE — 2026', scheduleHeading(h))
+  assert(reportCardHeading(h) === 'MID-TERM TEST NOVEMBER · TERM 3 REPORT — 2026', reportCardHeading(h))
+  const sba = { gradeLabel: 'Grade 5', term: '', year: 2026, title: 'Integrated Science SBA 2026' }
+  assert(reportCardHeading(sba) === 'INTEGRATED SCIENCE SBA 2026 REPORT', reportCardHeading(sba))
+  assert(scheduleHeading(sba) === 'GRADE 5 · INTEGRATED SCIENCE SBA 2026 MARK SCHEDULE', scheduleHeading(sba))
+})
+test('titles that already hold the term, or are end of term', () => {
+  const h = { gradeLabel: 'Grade 5', term: '1', year: 2026 }
+  assert(reportCardHeading({ ...h, title: 'End of Term 1 Test' }) === 'END OF TERM 1 PROGRESS REPORT — 2026', 'by title')
+  assert(reportCardHeading({ ...h, title: 'Science', assessmentType: 'end_of_term' }) === 'END OF TERM 1 PROGRESS REPORT — 2026', 'by type')
+  assert(reportCardHeading({ ...h, title: 'Term 1 Mark Schedule' }) === 'TERM 1 PROGRESS REPORT — 2026', reportCardHeading({ ...h, title: 'Term 1 Mark Schedule' }))
+  assert(scheduleHeading({ ...h, title: 'Term 1 Mark Schedule' }) === 'GRADE 5 · TERM 1 MARK SCHEDULE — 2026', scheduleHeading({ ...h, title: 'Term 1 Mark Schedule' }))
+})
+
+// ── the Word file's headings ───────────────────────────────────────────
+const { buildMarkScheduleDocument } = await import('../src/engines/export-engine/markScheduleToDocx.js')
+const { Packer } = await import('docx')
+const { default: JSZip } = await import('jszip')
+async function documentXml(labels) {
+  const zip = await JSZip.loadAsync(await Packer.toBuffer(buildMarkScheduleDocument({
+    header: { grade: 'G5' }, subjects: labels.map((label) => ({ key: label, label, max: 100 })), pupils: [{ sn: 1, name: 'Mary', marks: {} }],
+  })))
+  return zip.file('word/document.xml').async('string')
+}
+const eight = await documentXml(['MATHEMATICS', 'ENGLISH', 'SCIENCE', 'S/STUDIES', 'C.T.S', 'CINYANJA', 'ARTS', 'HOME ECONOMICS'])
+const five = await documentXml(['MATHS', 'ENGLISH', 'SCIENCE', 'S/STUDIES', 'C.T.S'])
+test('a subject name too wide for its column is turned upright, never broken in a word', () => {
+  assert((eight.match(/w:textDirection w:val="btLr"/g) || []).length === 8, 'eight upright headings')
+  assert(!five.includes('w:textDirection'), 'five short names stay level')
 })
 
 console.log('')

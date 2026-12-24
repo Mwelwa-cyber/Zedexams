@@ -41,6 +41,8 @@ export default function WizardStepClass({
   gradeStages,
   days,
   toggleDay,
+  classes = null,
+  onPickClass,
   uploadSubjectLabels,
   onUploadExtracted,
 }) {
@@ -75,6 +77,28 @@ export default function WizardStepClass({
 
       {entryMode === 'upload' && (
         <TimetableUploadPanel grade={header.grade} days={days} subjectLabels={uploadSubjectLabels} onExtracted={onUploadExtracted} />
+      )}
+
+      {classes?.length > 0 && (
+        <div>
+          <h2 className="m-0 text-base font-black">Which class?</h2>
+          <p className="theme-text-secondary m-0 mt-0.5 text-xs">
+            Your classes from the Class List. Pick one to fill in its grade, name, term and teacher.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Your classes">
+            {classes.map((c) => {
+              const on = Boolean(c.className) && c.className === header.className
+              return (
+                <button key={c.id} type="button" onClick={() => onPickClass(c)} aria-pressed={on}
+                  className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-left text-sm font-black transition-all ${
+                    on ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-border bg-white'
+                  }`}>
+                  {c.className}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

@@ -16,13 +16,17 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
   Header,
   HeadingLevel,
   HeightRule,
   ImageRun,
   LeaderType,
   Packer,
+  PageBorderDisplay,
+  PageBorderOffsetFrom,
   PageBreak,
+  PageNumber,
   PageOrientation,
   Paragraph,
   Tab,
@@ -40,10 +44,11 @@ import {
   MathSuperScript,
   MathSubScript,
 } from 'docx'
-import { attributionSection, attributionFooter, attributionWatermarkParagraph } from './docxAttribution.js'
-import { DEFAULT_ANSWER_LINES } from './assessmentPaperLayout.js'
+import { attributionSection, attributionFooterParagraph, attributionWatermarkParagraph } from './docxAttribution.js'
+import { DEFAULT_ANSWER_LINES, passageParagraphs } from './assessmentPaperLayout.js'
 import { buildAssessmentDocument, readLayoutPreferences } from './assessmentDocument.js'
 import { mmToTwip, resolvePaperLayout, BODY_SIZE_PT } from '../config/paperLayoutTokens.js'
+import { PAGE_MM } from '../config/paperPageGeometry.js'
 import { resolveImageWidthPercent } from './imageWidth.js'
 import { figureBox, embedBox } from './figureSizing.js'
 import {
@@ -61,7 +66,7 @@ import {
   parsePaperContent, contentToPlainText, columnWidth,
 } from './paperContentModel.js'
 import { latexToMathTree, needsEquation } from './latexToUnicode.js'
-import { buildAnswerSheet } from './assessmentAnswerSheet.js'
+import { buildAnswerSheet, answerSheetLayout } from './assessmentAnswerSheet.js'
 import { splitStatementSegments, statementLabel } from './fillBlanks.js'
 import { subPartLabel, splitPartBlanks, countPartBlanks } from './questionParts.js'
 import { sanitizeXmlText } from './xmlText.js'
@@ -90,17 +95,22 @@ export { sanitizeXmlText }
 // PDF instead of staying at Form 4 size. 1 for every paper at the normal size,
 // which is byte-identical to the output before this existed.
 let docxTextScale = 1
+// How far a ruled line runs, in twips: the width between this paper's margins.
+// Word's own A4 page unless a paper's layout says otherwise (the SBA export).
+let docxRuleWidth = TabStopPosition.MAX
 // Builds are SERIALISED while the scale is set: a build awaits images, and two
 // overlapping builds (paper + marking key exported together) would otherwise
 // each read the other's scale. Queueing costs nothing a teacher can see.
 let docxBuildQueue = Promise.resolve()
-function withTextScale(scale, build) {
+function withPaperMetrics(layout, build) {
   const run = docxBuildQueue.then(async () => {
-    docxTextScale = scale
+    docxTextScale = textScaleFor(layout)
+    docxRuleWidth = mmToTwip(layout.content.widthMm)
     try {
       return await build()
     } finally {
       docxTextScale = 1
+      docxRuleWidth = TabStopPosition.MAX
     }
   })
   docxBuildQueue = run.catch(() => {})
@@ -215,9 +225,24 @@ function runMarks(marks = {}) {
   return out
 }
 
+const FRACTION_TEXT_SCALE = 0.8
+
+/** Size and offset of half a fraction. `w:position` is in half-points, like a size. */
+function fractionPart(baseOpts, shift) {
+  const size = Number(baseOpts.size) || 22
+  return {
+    size: Math.round(size * FRACTION_TEXT_SCALE),
+    position: String(Math.round(size * shift * docxTextScale)),
+  }
+}
+
 /**
- * A structured fraction in Word: superscript-numerator, solidus,
- * subscript-denominator.
+ * A structured fraction in Word: a raised numerator, solidus, lowered
+ * denominator, each four fifths of the text size.
+ *
+ * They are raised and lowered by position rather than set as Word superscript
+ * and subscript, because Word draws those at under two thirds of the size —
+ * three eighths came out too small for a Grade 4 learner to read.
  *
  * This is NOT the school notation the rest of the phase enforces, and the gap
  * is deliberate rather than overlooked. §5 rules out both the diagonal solidus
@@ -250,9 +275,9 @@ function fractionRuns(node, baseOpts, marks) {
   const den = String(node.denominator ?? '')
   return [
     ...(node.whole ? [runText(`${node.whole} `, { ...baseOpts, ...marks })] : []),
-    runText(num, { ...baseOpts, ...marks, superScript: true }),
+    runText(num, { ...baseOpts, ...marks, ...fractionPart(baseOpts, 0.3) }),
     runText('⁄', { ...baseOpts, ...marks }),
-    runText(den, { ...baseOpts, ...marks, subScript: true }),
+    runText(den, { ...baseOpts, ...marks, ...fractionPart(baseOpts, -0.12) }),
   ]
 }
 
@@ -1030,7 +1055,7 @@ async function diagramLabelImageParagraph(url, labels, opts = {}) {
     })
     const pngBytes = await svgToPngBytes(svg, fit.rasterWidth, fit.rasterHeight)
     const run = imageRun(pngBytes, fit, opts.alt || '')
-    return run ? centeredPara([run]) : null
+    return run ? centeredPara([run], KEEP_WITH_NEXT) : null
   } catch {
     return null
   }
@@ -1138,11 +1163,8 @@ async function renderBlock(block, stats = null) {
     })]
     case 'pagebreak': return [new Paragraph({ children: [new PageBreak()] })]
     case 'endOfPaper': return [centeredPara(runText(block.text, { italics: true, size: 20, color: '555555' }))]
-    case 'footerCode': return [new Paragraph({
-      children: [runText(block.code, { size: 18, color: '555555' })],
-      alignment: AlignmentType.RIGHT,
-      spacing: { before: 200 },
-    })]
+    // In the page footer, on every sheet (paperSectionShell).
+    case 'footerCode': return []
     // School footer line (Teacher Settings → My School → Branding).
     case 'teacherCheck': return [para(runText(block.text, { italics: true, size: 20 }), { spacing: { before: 40, after: 160 }, indent: { left: 400 } })]
     case 'schoolFooter': return [centeredPara(runText(block.text, { size: 18, color: '555555' }), { spacing: { before: 120 } })]
@@ -1422,6 +1444,22 @@ function designedLearnerFields(b) {
   return [new Paragraph({ children: runs, spacing: { before: 120, after: 200 } })]
 }
 
+/** One footer line: the paper code on the left, "Page 2 of 5" on the right. */
+function footerLine(code, { pageNumber = true } = {}) {
+  const opts = { size: 18, color: '555555' }
+  return new Paragraph({
+    children: [
+      runText(code, opts),
+      ...(pageNumber ? [new TextRun({
+        children: [new Tab(), 'Page ', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES],
+        ...opts,
+      })] : []),
+    ],
+    tabStops: [{ type: TabStopType.RIGHT, position: docxRuleWidth }],
+    spacing: { after: 0 },
+  })
+}
+
 /**
  * Build the Word section shell (page headers / footers / title-page flag) for a
  * paper export from its layout blocks. The banner becomes a real **first-page**
@@ -1432,7 +1470,8 @@ function designedLearnerFields(b) {
  * Free-plan exports (`attribution`) keep the diagonal ZedExams watermark: a Word
  * section has only one header per type, so the watermark is composed INTO the
  * first-page header (above the banner) and a running `default` header carries it
- * onto pages 2+. Paid/admin exports stay clean.
+ * onto pages 2+. Paid/admin exports stay clean. Every paper gets a footer with
+ * its code and the page number.
  *
  * Spread into the section literal: `{ ...paperSectionShell(blocks, opts), children }`.
  */
@@ -1469,6 +1508,9 @@ export function paperSectionShell(blocks = [], { attribution = false, logoRun = 
         // the browser reserves in two halves. See paperPageGeometry.js.
         bottom: mmToTwip(layout.margins.bottom + layout.content.footerReserveMm),
         left: mmToTwip(layout.margins.left),
+        // The band the print window's footer sits in. Word's default would lift
+        // the footer into the text.
+        footer: mmToTwip(layout.margins.bottom),
       },
     },
   } : {}
@@ -1484,9 +1526,23 @@ export function paperSectionShell(blocks = [], { attribution = false, logoRun = 
     shell.properties = pageProperties
   }
 
-  if (attribution) {
-    headers.default = new Header({ children: [attributionWatermarkParagraph()] })
-    shell.footers = { default: attributionFooter() }
+  if (attribution) headers.default = new Header({ children: [attributionWatermarkParagraph()] })
+
+  // The paper code and the page number, on every sheet — a loose photocopy can
+  // be put back where it belongs. A first page with a header of its own needs
+  // its footer said separately. A cover carries the code alone, as in print.
+  const code = String(blocks.find((b) => b.kind === 'footerCode')?.code || '').trim()
+  const hasCover = blocks.some((b) => b.kind === 'cover')
+  shell.footers = {
+    default: new Footer({
+      children: [footerLine(code), ...(attribution ? [attributionFooterParagraph()] : [])],
+    }),
+  }
+  if (banner.length) shell.footers.first = new Footer({ children: [footerLine(code)] })
+  else if (hasCover) {
+    shell.footers.first = new Footer({ children: [footerLine(code, { pageNumber: false })] })
+    if (attribution) headers.first = new Header({ children: [attributionWatermarkParagraph()] })
+    shell.properties = { ...shell.properties, titlePage: true }
   }
 
   if (Object.keys(headers).length) shell.headers = headers
@@ -1500,7 +1556,7 @@ export function paperSectionShell(blocks = [], { attribution = false, logoRun = 
 // character — centred or left, boxed details, the marks table, the side bar —
 // but Word decides the vertical spacing, so the instructions follow the name
 // lines rather than sitting at the foot of the sheet. The cover always ends in
-// a page break: the questions start on page 2, as they do in print.
+// a page of its own: the questions start on page 2, as they do in print.
 async function renderCover(b, stats = null) {
   const color = String(b.accent || '#111111').replace('#', '').toUpperCase()
   const serif = b.design === 'classic' || b.design === 'framed'
@@ -1746,51 +1802,90 @@ async function renderCover(b, stats = null) {
     }
   }
 
-  out.push(new Paragraph({ children: [new PageBreak()] }))
+  // The framed cover is a Word section of its own, because the frame is a page
+  // border, and a section already ends its page (coverSection).
+  if (b.design !== 'framed') out.push(new Paragraph({ children: [new PageBreak()] }))
   return out
+}
+
+/**
+ * The framed cover's Word section: the paper's own page, with a border round it.
+ * No footer on it: Word and LibreOffice draw the border round a footer too, which
+ * would put the frame where a printer cannot reach.
+ */
+function coverSection(shell, cover, children) {
+  const edge = {
+    style: BorderStyle.DOUBLE,
+    size: 6,
+    space: 12,
+    color: String(cover.accent || '#111111').replace('#', '').toUpperCase(),
+  }
+  return {
+    ...shell,
+    footers: undefined,
+    properties: {
+      ...shell.properties,
+      page: {
+        ...shell.properties?.page,
+        borders: {
+          pageBorders: { display: PageBorderDisplay.ALL_PAGES, offsetFrom: PageBorderOffsetFrom.TEXT },
+          pageBorderTop: edge,
+          pageBorderBottom: edge,
+          pageBorderLeft: edge,
+          pageBorderRight: edge,
+        },
+      },
+    },
+    children,
+  }
 }
 
 // Pupil's Name / Date / Class render as plain underlined lines — NOT a
 // bordered table. The old version wrapped them in a Word table with grey
 // cell borders, which printed an ugly box around the name/date section.
 // The studio preview and the PDF export both use borderless fill-in lines,
-// so the Word output now matches them: Name on the left, Date pushed to
-// the right margin via a right tab stop (mirrors the preview's
-// space-between row).
+// so the Word output now matches them: Name on the left, Date on the right.
+// The lines are tabs with an underscore leader, so they always fit the page —
+// typed underscores did not, and Name and Date ran into each other.
 function renderLearnerFields(b) {
   // Designs B and D draw the name line their own way (designedLearnerFields).
   if (b.design && designDrawsLearnerFields(b.design.id)) return designedLearnerFields(b)
   if (!b.name && !b.date && !b.classField && !b.marks) return []
   const out = []
+  // The labels come off the block (§9), so Word prints the same words as the
+  // preview and the PDF. The fallbacks are what was hard-coded here.
+  const labels = b.labels || {}
   if (b.name || b.date) {
-    const children = []
-    // The labels come off the block (§9), so Word prints the same words as the
-    // preview and the PDF. The fallbacks are what was hard-coded here, which is
-    // why a paper that has never set a label is byte-identical.
-    const labels = b.labels || {}
-    if (b.name) {
-      children.push(runText(`${labels.name || "Pupil's Name"}: `, { size: 22, bold: true }))
-      children.push(runText('______________________________________', { size: 22 }))
-    }
-    if (b.date) {
-      // Right tab stop at the page margin pushes the date field to the
-      // far right, the way the preview's flex row does.
-      if (b.name) children.push(new Tab())
-      children.push(runText(`${labels.date || 'Date'}: `, { size: 22, bold: true }))
-      children.push(runText('____________________', { size: 22 }))
-    }
     out.push(new Paragraph({
-      children,
-      tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
+      children: [
+        ...(b.name ? [
+          runText(`${labels.name || "Pupil's Name"}: `, { size: 22, bold: true }),
+          ruleTab(22),
+        ] : []),
+        // An empty tab is the space between the two lines.
+        ...(b.name && b.date ? [new TextRun({ children: [new Tab()], size: 22 })] : []),
+        ...(b.date ? [
+          runText(`${labels.date || 'Date'}: `, { size: 22, bold: true }),
+          ruleTab(22),
+        ] : []),
+      ],
+      tabStops: [
+        ...(b.name && b.date ? [
+          { type: TabStopType.LEFT, position: Math.round(docxRuleWidth * 0.6), leader: LeaderType.UNDERSCORE },
+          { type: TabStopType.LEFT, position: Math.round(docxRuleWidth * 0.64) },
+        ] : []),
+        ruleTabStop(),
+      ],
       spacing: { before: 120, after: b.classField ? 80 : 160 },
     }))
   }
   if (b.classField) {
     out.push(new Paragraph({
       children: [
-        runText(`${(b.labels || {}).classField || 'Class'}: `, { size: 22, bold: true }),
-        runText('____________________________________', { size: 22 }),
+        runText(`${labels.classField || 'Class'}: `, { size: 22, bold: true }),
+        ruleTab(22),
       ],
+      tabStops: [{ type: TabStopType.LEFT, position: Math.round(docxRuleWidth * 0.6), leader: LeaderType.UNDERSCORE }],
       spacing: { after: 160 },
     }))
   }
@@ -1812,8 +1907,14 @@ function renderInstructions(b) {
   // otherwise, and shows it even with no prose (the label alone). The DOCX used
   // to hardcode "Instructions" and drop the whole block when the text was empty,
   // so a marking key with no cover instructions lost its "Marking key" heading.
-  const label = b.isMarkingKey ? 'Marking key' : 'Instructions'
-  if (!b.text && !b.isMarkingKey) return []
+  if (b.isMarkingKey) {
+    return [
+      centeredPara(runText('MARKING KEY', { bold: true, size: 30 }), { spacing: { before: 60, after: 40 } }),
+      ...(b.text ? [centeredPara(runText(b.text, { size: 22 }))] : []),
+    ]
+  }
+  if (!b.text) return []
+  const label = 'Instructions'
   const out = [para(runText(label, { bold: true, size: 22 }))]
   if (b.text) out.push(...instructionParagraphs(b.text))
   out.push(new Paragraph({ children: [runText('')], spacing: { after: 100 } }))
@@ -1825,7 +1926,8 @@ function renderSectionHeader(b) {
   const out = [
     new Paragraph({
       children: [
-        runText(title.toUpperCase(), { bold: true, size: 26 }),
+        // Word's heading style is blue; the paper is printed in black.
+        runText(title.toUpperCase(), { bold: true, size: 26, color: '000000' }),
         // A paper that hides marks from learners must not print the section's
         // total in its heading either (§4).
         ...(b.showMarks === false ? [] : [
@@ -1857,8 +1959,10 @@ async function renderPassage(b, stats = null) {
     out.push(para(runText(b.title.toUpperCase(), { bold: true, size: 22 })))
   }
   if (b.text) {
-    b.text.split(/\n\s*\n/).forEach(p => {
-      out.push(para(runText(p.replace(/\n/g, ' '), { size: 22, italics: true })))
+    passageParagraphs(b.text).forEach(lines => {
+      out.push(para(lines.map((line, i) => (
+        runText(line, { size: 22, italics: true, ...(i ? { break: 1 } : {}) })
+      ))))
     })
   }
   if (b.imageUrl) {
@@ -1884,15 +1988,11 @@ async function renderPassage(b, stats = null) {
 
 // Blank answer space for a written-answer question, honouring the teacher's
 // answerFormat: 'none' (no space), 'labelled_blanks' (one "Label: ____" row
-// per blankLabels entry), or the default N ruled underscore lines.
-const ANSWER_RULE = '______________________________________________________'
+// per blankLabels entry), or the default N ruled lines.
 function answerSpaceParas(b, defaultLines) {
   if (b.answerFormat === 'none') return []
   if (b.answerFormat === 'labelled_blanks' && Array.isArray(b.blankLabels) && b.blankLabels.length) {
-    return b.blankLabels.map(label => para([
-      runText(`${label}:  `, { bold: true, size: 20 }),
-      runText('________________________________________', { size: 20 }),
-    ]))
+    return b.blankLabels.map(label => ruleToMarginPara([runText(`${label}:  `, { bold: true, size: 20 })]))
   }
   // `answerLines == null` means "not set → use the default". The `!= null`
   // guard matters because Number(null) is 0, which would otherwise satisfy
@@ -1904,19 +2004,24 @@ function answerSpaceParas(b, defaultLines) {
     : defaultLines
   const out = []
   for (let i = 0; i < n; i += 1) {
-    out.push(b.rulesToMargin ? ruleToMarginPara() : para(runText(ANSWER_RULE, { size: 20 })))
+    out.push(ruleToMarginPara())
   }
   return out
 }
 
-// An answer line that runs from margin to margin: a tab to the right-hand edge
-// with an underscore leader, so it fits the page whatever the font. A block asks
-// for it with `rulesToMargin` (the SBA task sheet does; other papers keep the
-// fixed rule above). Assumes A4 with Word's own 2.54 cm margins.
-function ruleToMarginPara() {
-  return para(new TextRun({ children: [new Tab()], size: 20 }), {
-    tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX, leader: LeaderType.UNDERSCORE }],
-  })
+// An answer line that runs to the right-hand margin: a tab with an underscore
+// leader, so it fits the page whatever the paper size or font. `lead` is what
+// stands before it on the same line ("P: ", "1. ").
+function ruleToMarginPara(lead = []) {
+  return para([...lead, ruleTab(20)], { tabStops: [ruleTabStop()] })
+}
+
+function ruleTab(size) {
+  return new TextRun({ children: [new Tab()], size: Math.round(size * docxTextScale) })
+}
+
+function ruleTabStop() {
+  return { type: TabStopType.RIGHT, position: docxRuleWidth, leader: LeaderType.UNDERSCORE }
 }
 
 // A fixed-width dotted gap for an inline sub-part blank ("called …………… [1]").
@@ -1956,7 +2061,7 @@ function subPartParas(subParts) {
       const lines = part?.answerLines != null && Number.isFinite(Number(part.answerLines)) && Number(part.answerLines) >= 0
         ? Number(part.answerLines)
         : DEFAULT_ANSWER_LINES.short
-      for (let k = 0; k < lines; k += 1) out.push(para(runText(ANSWER_RULE, { size: 20 })))
+      for (let k = 0; k < lines; k += 1) out.push(ruleToMarginPara())
     }
   })
   return out
@@ -2057,11 +2162,9 @@ async function renderQuestion(b, stats = null) {
         // expected answers go into the marking key paragraph (below, in the
         // showAnswer branch). Skipped for MCQs, whose A/B/C/D options already
         // are the answer space.
-        for (let i = 0; i < labels.length; i += 1) {
-          out.push(para([
-            runText(`${i + 1}. `, { bold: true, size: 20 }),
-            runText('______________________________________________________', { size: 20 }),
-          ]))
+        // The marking key names the parts instead.
+        for (let i = 0; !b.showAnswer && i < labels.length; i += 1) {
+          out.push(ruleToMarginPara([runText(`${i + 1}. `, { bold: true, size: 20 })]))
         }
       } else if (!isIdentify && !composited) {
         // Labelled mode, but the on-image pill composite wasn't available (no
@@ -2091,7 +2194,7 @@ async function renderQuestion(b, stats = null) {
   }
   if (b.imageDiagram?.libraryKey) {
     const { run, unresolved } = await diagramImageRun(b.imageDiagram, { maxWidth: 360, maxHeight: 240 })
-    if (run) out.push(centeredPara([run]))
+    if (run) out.push(centeredPara([run], KEEP_WITH_NEXT))
     else {
       const label = b.imageAlt || (b.number != null ? `question ${b.number}` : '')
       recordImageFailure(stats, label || 'diagram')
@@ -2174,6 +2277,10 @@ async function renderQuestion(b, stats = null) {
     // before it existed, in which case the HTML fallback above still applies.
     const optNodes = b.optionsNodes || []
     const optsPlain = b.optionsPlain || []
+    // The choices of one question stay on one page: each is kept with the next,
+    // except the last, which would chain the whole paper into one block.
+    const lastChoice = (b.options || []).length - 1
+    const keepChoice = (i) => (i < lastChoice || b.keepWithNext ? KEEP_WITH_NEXT : { keepLines: true })
     if (b.optionsMode === 'image') {
       const opts = b.options || []
       for (let row = 0; row < Math.ceil(opts.length / 2); row += 1) {
@@ -2185,7 +2292,7 @@ async function renderQuestion(b, stats = null) {
           const cellChildren = []
           if (media?.diagram?.libraryKey) {
             const { run, unresolved } = await diagramImageRun(media.diagram, { maxWidth: 150, maxHeight: 150 })
-            if (run) cellChildren.push(centeredPara([run]))
+            if (run) cellChildren.push(centeredPara([run], KEEP_WITH_NEXT))
             else {
               // An option's figure IS the option. Losing it leaves a lettered
               // choice with nothing to choose between.
@@ -2202,7 +2309,7 @@ async function renderQuestion(b, stats = null) {
             }
           } else if (media?.imageUrl) {
             const run = await loadImageRun(media.imageUrl, { width: 140, height: 140, alt: media.alt || '' })
-            if (run) cellChildren.push(centeredPara([run]))
+            if (run) cellChildren.push(centeredPara([run], KEEP_WITH_NEXT))
             else {
               const label = `option ${SECTION_LETTERS[i]}${b.number != null ? ` of question ${b.number}` : ''}`
               recordImageFailure(stats, label)
@@ -2217,7 +2324,7 @@ async function renderQuestion(b, stats = null) {
             runText(`${optLetter(b, i)}.`, labelOpts),
             ...(optsPlain[i] || opts[i] ? [runText(' ', runOpts), ...optRunsList] : []),
             isCorrect ? runText(' ✓', { bold: true, color: '047857', size: 20 }) : runText(''),
-          ]))
+          ], keepChoice(Math.max(i, row * 2 + 1))))
           cells.push(new TableCell({
             children: cellChildren,
             borders: BORDER,
@@ -2270,7 +2377,7 @@ async function renderQuestion(b, stats = null) {
         }
         runs.push(...optionRuns(optNodes[i] || optsHtml[i], runOpts, optsPlain[i] ?? b.options[i] ?? ''))
         if (isCorrect) runs.push(runText(' ✓', { bold: true, color: '047857', size: 20 }))
-        out.push(para(runs))
+        out.push(para(runs, keepChoice(i)))
       }
     } else if (b.mcqLayout === 'horizontal') {
       // All options on one line, e.g. "A. red    B. blue    C. green".
@@ -2283,7 +2390,7 @@ async function renderQuestion(b, stats = null) {
         runs.push(...optionRuns(optNodes[i] || optsHtml[i], runOpts, optsPlain[i] ?? opt ?? ''))
         if (isCorrect) runs.push(runText(' ✓', { bold: true, color: '047857', size: 20 }))
       })
-      out.push(new Paragraph({ children: runs, spacing: { after: 40 } }))
+      out.push(new Paragraph({ children: runs, spacing: { after: 40 }, ...keepChoice(lastChoice) }))
     } else {
       ;(b.options || []).forEach((opt, i) => {
         const isCorrect = b.showAnswer && Number(b.correctAnswer) === i
@@ -2296,6 +2403,7 @@ async function renderQuestion(b, stats = null) {
             isCorrect ? runText('  ✓', { bold: true, color: '047857', size: 20 }) : runText(''),
           ],
           spacing: { after: 40 },
+          ...keepChoice(i),
         }))
       })
     }
@@ -2309,10 +2417,12 @@ async function renderQuestion(b, stats = null) {
     // One short blank line followed by the unit (if any). Fixed-width
     // underscore run roughly matches the 160pt line in the PDF.
     const unitSuffix = b.numericUnit ? ` ${b.numericUnit}` : ''
-    out.push(para([
-      runText('___________________', { size: 20 }),
-      runText(unitSuffix, { size: 20 }),
-    ]))
+    if (!b.showAnswer) {
+      out.push(para([
+        runText('___________________', { size: 20 }),
+        runText(unitSuffix, { size: 20 }),
+      ]))
+    }
   } else if (b.type === 'matching') {
     // Two-column table with the left prompts and right options. We use
     // a real Word table so the columns stay aligned even when Word
@@ -2498,8 +2608,8 @@ function schemeNotesParagraphs(b) {
  * is one of those renderers, and it returns a Word file, not a model.
  */
 export async function buildDocxDocument(assessment, questions, opts = {}) {
-  return withTextScale(
-    textScaleFor(resolvePaperLayout(readLayoutPreferences(assessment || {}))),
+  return withPaperMetrics(
+    resolvePaperLayout(readLayoutPreferences(assessment || {})),
     () => buildDocxDocumentAtScale(assessment, questions, opts),
   )
 }
@@ -2515,9 +2625,12 @@ async function buildDocxDocumentAtScale(assessment, questions, { mode = 'paper',
   // metadata, the marks or the answer-choice count.
   const paperDocument = buildAssessmentDocument(assessment, questions, { mode })
   const blocks = paperDocument.blocks
-  const children = await renderPaperBlocksToDocx(blocks, stats, {
+  const framedCover = blocks.find((b) => b.kind === 'cover' && b.design === 'framed')
+  const render = (list) => renderPaperBlocksToDocx(list, stats, {
     band: seedBandForLevel(assessment && assessment.grade) || null,
   })
+  const coverChildren = framedCover ? await render([framedCover]) : null
+  const children = await render(blocks.filter((b) => b !== framedCover))
 
   // Pre-fetch the school logo for the Word header. The PDF reads b.logoUrl ||
   // b.schoolLogoUrl; mirror that lookup so both exports stay in step.
@@ -2529,6 +2642,7 @@ async function buildDocxDocumentAtScale(assessment, questions, { mode = 'paper',
     if (!logoRun) recordImageFailure(stats, 'school logo')
   }
 
+  const shell = paperSectionShell(blocks, { attribution, logoRun, layout: paperDocument.layout })
   const title = sanitizeXmlText(mode === 'scheme'
     ? `${assessment.title || 'Assessment'} — Marking Key`
     : (assessment.title || 'Assessment'))
@@ -2546,26 +2660,60 @@ async function buildDocxDocumentAtScale(assessment, questions, { mode = 'paper',
         document: { run: { font: paperDocument.layout?.typography?.bodyFontWord || 'Times New Roman', size: Math.round(22 * docxTextScale) } },
       },
     },
-    sections: [{
-      ...paperSectionShell(blocks, { attribution, logoRun, layout: paperDocument.layout }),
-      children,
-    }],
+    sections: framedCover
+      ? [coverSection(shell, framedCover, coverChildren), {
+        ...paperSectionShell(blocks.filter((b) => b !== framedCover), { attribution, layout: paperDocument.layout }),
+        children,
+      }]
+      : [{ ...shell, children }],
   })
 }
 
-// Build the answer-sheet rows as a two-column table: each cell is
-// "N.  (A) (B) (C) (D)" for an MCQ, or "N.  ____" for a write-in question.
+// One cell of the answer sheet: "N.  (A) (B) (C) (D)" for an MCQ, or
+// "N.  ____" for a write-in question.
 function answerSheetCell(item) {
   if (!item) return new TableCell({ children: [para(runText(''))], borders: NO_BORDER })
   const runs = [runText(`${item.number}.  `, { bold: true, size: 22 })]
   if (item.kind === 'mcq') {
-    ANSWER_SHEET_LETTERS.slice(0, item.optionCount).forEach((letter) => {
-      runs.push(runText(`(${letter})  `, { size: 22 }))
-    })
+    const letters = ANSWER_SHEET_LETTERS.slice(0, item.optionCount)
+    runs.push(runText(letters.map((letter) => `(${letter})`).join('  '), { size: 22 }))
   } else {
     runs.push(runText('______________________', { size: 22 }))
   }
   return new TableCell({ children: [para(runs, { spacing: { after: 40 } })], borders: NO_BORDER })
+}
+
+const ANSWER_SHEET_SIDE_MM = 15
+
+/** One learner's answer sheet: the heading, the name line and the answers. */
+function answerSheetChildren(sheet, rows) {
+  const children = [
+    centeredPara(runText((sheet.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 30 }), { spacing: { after: 60 } }),
+    centeredPara(runText(sheet.title, { bold: true, size: 22 }), { spacing: { after: 60 } }),
+  ]
+  if (sheet.subject) children.push(centeredPara(runText(sheet.subject, { bold: true, size: 24 }), { spacing: { after: 60 } }))
+  children.push(centeredPara(runText('ANSWER SHEET', { bold: true, size: 20, color: '555555' })))
+  children.push(...renderLearnerFields({ name: sheet.name, date: sheet.date, labels: { name: 'Name' } }))
+  if (sheet.mcqCount > 0) children.push(para(runText('Shade or circle the letter of your chosen answer.', { italics: true, size: 18, color: '555555' })))
+  if (!rows.length) {
+    children.push(para(runText('No questions to answer yet.', { italics: true, size: 20, color: '6b7280' })))
+    return children
+  }
+  children.push(new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { ...NO_BORDER, insideHorizontal: NO_BORDER.top, insideVertical: NO_BORDER.top },
+    columnWidths: rows[0].map(() => Math.floor(docxRuleWidth / rows[0].length)),
+    rows: rows.map((cells) => new TableRow({ cantSplit: true, children: cells.map(answerSheetCell) })),
+  }))
+  return children
+}
+
+/** Between two answer sheets on one page. */
+function cutLine() {
+  return centeredPara(runText('Cut here', { size: 16, color: '555555' }), {
+    border: { top: { style: BorderStyle.DASHED, size: 6, color: '888888', space: 4 } },
+    spacing: { before: 280, after: 200 },
+  })
 }
 
 const NO_BORDER = {
@@ -2576,49 +2724,32 @@ const NO_BORDER = {
 }
 
 export async function buildAnswerSheetDocument(assessment, questions, opts = {}) {
-  return withTextScale(
-    textScaleFor(resolvePaperLayout(readLayoutPreferences(assessment || {}))),
+  const layout = resolvePaperLayout(readLayoutPreferences(assessment || {}))
+  return withPaperMetrics(
+    // The answer sheet is always upright A4, with margins of its own.
+    { ...layout, content: { ...layout.content, widthMm: PAGE_MM.width - ANSWER_SHEET_SIDE_MM * 2 } },
     () => buildAnswerSheetAtScale(assessment, questions, opts),
   )
 }
 
-async function buildAnswerSheetAtScale(assessment, questions, { attribution = false } = {}) {
+async function buildAnswerSheetAtScale(assessment, questions, { attribution = false, copies } = {}) {
   const sheet = buildAnswerSheet(assessment, questions)
-  const children = []
-  children.push(centeredPara(runText((sheet.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 30 })))
-  children.push(centeredPara(runText(sheet.title, { bold: true, size: 22 })))
-  if (sheet.subject) children.push(centeredPara(runText(sheet.subject, { bold: true, size: 24 })))
-  children.push(centeredPara(runText('ANSWER SHEET', { bold: true, size: 20, color: '555555' })))
-  children.push(new Paragraph({ children: [runText('')], spacing: { after: 100 } }))
-
-  if (sheet.name || sheet.date) {
-    const parts = []
-    if (sheet.name) parts.push(runText("Name: ______________________________________", { size: 22 }))
-    if (sheet.name && sheet.date) parts.push(runText('    ', { size: 22 }))
-    if (sheet.date) parts.push(runText('Date: ____________________', { size: 22 }))
-    children.push(para(parts, { spacing: { after: 120 } }))
-  }
-  children.push(para(runText('Shade or circle the letter of your chosen answer.', { italics: true, size: 18, color: '555555' })))
-
-  // Two columns: pair up consecutive items left→right.
-  const rows = []
-  for (let i = 0; i < sheet.items.length; i += 2) {
-    rows.push(new TableRow({
-      children: [answerSheetCell(sheet.items[i]), answerSheetCell(sheet.items[i + 1])],
-    }))
-  }
-  if (rows.length) {
-    children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }))
-  } else {
-    children.push(para(runText('No questions to answer yet.', { italics: true, size: 20, color: '6b7280' })))
-  }
-
+  const layout = answerSheetLayout(sheet.items, {
+    textScale: docxTextScale,
+    allowTwo: copies !== 1,
+  })
+  const oneSheet = () => answerSheetChildren(sheet, layout.rows)
+  const children = layout.copies === 2 ? [...oneSheet(), cutLine(), ...oneSheet()] : oneSheet()
   return new Document({
     creator: 'zedexams.com',
     title: sanitizeXmlText(`${sheet.title} — Answer Sheet`),
     description: 'Answer sheet generated by ZedExams Assessment Paper Studio',
     styles: { default: { document: { run: { font: resolvePaperLayout(readLayoutPreferences(assessment || {})).typography.bodyFontWord, size: Math.round(22 * docxTextScale) } } } },
-    sections: [{ ...attributionSection({ attribution }), children }],
+    sections: [{
+      ...attributionSection({ attribution }),
+      properties: { page: { margin: { top: mmToTwip(14), bottom: mmToTwip(14), left: mmToTwip(ANSWER_SHEET_SIDE_MM), right: mmToTwip(ANSWER_SHEET_SIDE_MM), header: mmToTwip(7), footer: mmToTwip(7) } } },
+      children,
+    }],
   })
 }
 

@@ -34,8 +34,8 @@ import {
   CLASS_LIST_SORTS, ROWS_PER_PAGE_OPTIONS, DEFAULT_CLASS_LIST_FILTERS,
 } from '../../../utils/classListCore'
 import { buildRosterCsv } from '../../../utils/rosterImport'
-import { LEARNER_STATUSES, learnerStatusLabel } from '../../../utils/learnerStatus'
-import { resolveTermInfo } from '../../../utils/attendanceCalendarResolver'
+import { LEARNER_STATUSES, isActiveLearner, learnerStatusLabel } from '../../../utils/learnerStatus'
+import { localTodayIso, resolveTermInfo } from '../../../utils/attendanceCalendarResolver'
 import { classDisplayName } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
@@ -46,7 +46,7 @@ import useIsMobile from '../../../shared/hooks/useIsMobile'
 import ClassListTable, { updatedLabel } from './ClassListTable'
 import ClassListMobileList from './ClassListMobileList'
 import LearnerFormDialog from './LearnerFormDialog'
-import { NewLearnerSyncModal } from '../../register'
+import { NewLearnerSyncModal, newLearnerScope } from '../../register'
 import { downloadCsv } from '../services/classListDownload'
 import {
   AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste,
@@ -69,6 +69,21 @@ export function classListFileName(className) {
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * The number beside each learner: the one written on the list, else their
+ * place among the learners in the class now, which is how the marking lists
+ * count. Searching or sorting does not change it.
+ */
+export function learnerNumbers(roster) {
+  const numbers = new Map()
+  let place = 0
+  for (const learner of sortLearners(roster, 'list_order')) {
+    if (isActiveLearner(learner)) place += 1
+    numbers.set(learner.id, learner.learnerNumber || (isActiveLearner(learner) ? String(place) : '–'))
+  }
+  return numbers
+}
 
 /**
  * The four everyday views of a class list. One is always on, the way the tabs
@@ -128,6 +143,32 @@ function FilterChip({ active, count, onClick, children, tone = 'neutral' }) {
       {children}
       {count != null && <span className="tabular-nums opacity-80">{count}</span>}
     </button>
+  )
+}
+
+/** What the group status window says, with the last day for a leaving status. */
+function BulkStatusMessage({ plan, joinedLater, onDate }) {
+  const { changing, unchanged, leftOn } = plan
+  return (
+    <>
+      <p>
+        {changing.length} of the {changing.length + unchanged.length} selected will change.
+        {unchanged.length ? ` ${unchanged.length} already ${unchanged.length === 1 ? 'has' : 'have'} that status.` : ''}
+        {' '}Past attendance is kept for every one of them.
+      </p>
+      {leftOn != null && (
+        <div className="mt-3">
+          <label htmlFor="bulk-left-on" className="block theme-text font-bold text-sm mb-1">Last day in class</label>
+          <input id="bulk-left-on" type="date" value={leftOn} onChange={(e) => onDate(e.target.value)}
+            className="w-full rounded-radius-sm border theme-border theme-card theme-text px-3 text-base min-h-[44px]" />
+          <p className="text-xs mt-1" role={joinedLater ? 'alert' : undefined}>
+            {joinedLater
+              ? `${joinedLater.fullName} joined after this day. Check the date.`
+              : 'After this day the register shows Not applicable.'}
+          </p>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -214,10 +255,26 @@ export default function ClassListWorkspace({
     return unsub
   }, [classId, subscribe])
 
+  // A phone shows the whole class on the page itself.
+  const rowsPerPage = isMobile ? 'all' : pageSize
   const view = useMemo(
-    () => buildClassListView(roster, { filters: { ...filters, query }, sort, page, pageSize }),
-    [roster, filters, query, sort, page, pageSize],
+    () => buildClassListView(roster, { filters: { ...filters, query }, sort, page, pageSize: rowsPerPage }),
+    [roster, filters, query, sort, page, rowsPerPage],
   )
+  const numberOf = useMemo(() => learnerNumbers(roster), [roster])
+
+  // "40 learners" is the class as it is today, the number the register and
+  // the class page give. Those who left stay on the list, and are said apart.
+  const inClass = useMemo(() => {
+    const now = roster.filter(isActiveLearner)
+    return {
+      total: now.length,
+      girls: now.filter((l) => l.gender === 'F').length,
+      boys: now.filter((l) => l.gender === 'M').length,
+      missingPhone: now.filter((l) => !String(l.parentPhone ?? '').trim()).length,
+      left: roster.length - now.length,
+    }
+  }, [roster])
 
   // Any change to what is being shown resets the page, so a teacher is never
   // left looking at page 4 of a one-page result.
@@ -255,7 +312,9 @@ export default function ClassListWorkspace({
 
   function handleJump(e) {
     e.preventDefault()
-    const hit = pageForLearnerNumber(view.visible, jumpTo, pageSize)
+    const hit = pageForLearnerNumber(
+      view.visible.map((l) => ({ ...l, learnerNumber: numberOf.get(l.id) })), jumpTo, pageSize,
+    )
     if (!hit) {
       toast.info(`No learner is numbered ${jumpTo} on this list.`)
       return
@@ -279,7 +338,7 @@ export default function ClassListWorkspace({
         // the new learner into them — existing marks are never touched.
         let missing = []
         try {
-          missing = await recordsMissingLearner(classId, newId, { term: register.term, year: register.year })
+          missing = await recordsMissingLearner(classId, newId, newLearnerScope(register))
         } catch (err) {
           console.warn('[ClassListWorkspace] record sync check failed', err)
         }
@@ -324,13 +383,22 @@ export default function ClassListWorkspace({
     }
   }
 
+  function openBulkConfirm(status) {
+    const plan = planBulkStatusChange(selectedLearners, status)
+    // Leaving needs a date, or the register guesses it from the last day marked.
+    const needDate = plan.nextStatus !== 'active' && plan.changing.some((l) => !l.leftClassOn)
+    setBulkConfirm({ ...plan, leftOn: needDate ? localTodayIso() : null })
+  }
+
   async function applyBulk() {
-    const { changing, nextStatus } = bulkConfirm
+    const { changing, nextStatus, leftOn } = bulkConfirm
     setSaving(true)
     let done = 0
     try {
       for (const learner of changing) {
-        await updateRosterEntry(classId, learner.id, { status: nextStatus })
+        // A learner who already has a leaving date keeps it.
+        const leftClassOn = leftOn && !learner.leftClassOn ? { leftClassOn: leftOn } : {}
+        await updateRosterEntry(classId, learner.id, { status: nextStatus, ...leftClassOn })
         done += 1
       }
       toast.success(`${done} learner${done === 1 ? '' : 's'} set to ${learnerStatusLabel(nextStatus)}.`)
@@ -352,6 +420,11 @@ export default function ClassListWorkspace({
       .then(() => toast.success(`Downloaded ${plural(roster.length, 'learner')}.`))
       .catch(() => toast.error('Could not save the class list. Please try again.'))
   }
+
+  // Somebody who joined after the last day typed: a slip to put right first.
+  const joinedLater = bulkConfirm?.leftOn
+    ? bulkConfirm.changing.find((l) => !l.leftClassOn && l.admissionDate > bulkConfirm.leftOn)
+    : null
 
   const { counts } = view
   const quickKey = quickFilterKey(filters)
@@ -384,11 +457,11 @@ export default function ClassListWorkspace({
 
   const summaryLine = counts.total > 0 && (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm theme-text-muted" data-testid="class-list-summary">
-      <span className="font-bold theme-text">{plural(counts.total, 'learner')}</span>
-      <span>{plural(counts.girls, 'girl')}</span>
-      <span>{plural(counts.boys, 'boy')}</span>
-      {counts.total !== counts.active && <span>{counts.active} active</span>}
-      {counts.missingPhone > 0 && <span>{counts.missingPhone} missing a parent phone</span>}
+      <span className="font-bold theme-text">{plural(inClass.total, 'learner')}</span>
+      {inClass.left > 0 && <span>+ {inClass.left} who left</span>}
+      <span>{plural(inClass.girls, 'girl')}</span>
+      <span>{plural(inClass.boys, 'boy')}</span>
+      {inClass.missingPhone > 0 && <span>{inClass.missingPhone} missing a parent phone</span>}
     </p>
   )
 
@@ -405,7 +478,7 @@ export default function ClassListWorkspace({
       {isMobile ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {syncedPill}
-          <Link to="/teacher/attendance" className="theme-accent-text text-[13px] font-black underline min-h-[44px] inline-flex items-center">
+          <Link to={`/teacher/register/${classId}/attendance`} className="theme-accent-text text-[13px] font-black underline min-h-[44px] inline-flex items-center">
             Open the register
           </Link>
         </div>
@@ -423,7 +496,7 @@ export default function ClassListWorkspace({
           ))}
           <span className="flex-1" />
           {syncedPill}
-          <Link to="/teacher/attendance" className="theme-accent-text text-sm font-black underline">
+          <Link to={`/teacher/register/${classId}/attendance`} className="theme-accent-text text-sm font-black underline">
             Open the register
           </Link>
         </div>
@@ -538,7 +611,7 @@ export default function ClassListWorkspace({
             {LEARNER_STATUSES.filter((s) => !s.adminOnly || isAdmin).filter((s) => s.value !== 'active').map((s) => (
               <Button key={s.value} type="button" size="sm" variant="secondary"
                 leadingIcon={<UserMinus size={14} aria-hidden="true" />}
-                onClick={() => setBulkConfirm(planBulkStatusChange(selectedLearners, s.value))}>
+                onClick={() => openBulkConfirm(s.value)}>
                 Mark {s.label.toLowerCase()}
               </Button>
             ))}
@@ -587,7 +660,7 @@ export default function ClassListWorkspace({
         <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
           <p className="theme-text font-black">No learner matches these filters</p>
           <p className="theme-text-muted text-sm mt-1">
-            {counts.total} learner{counts.total === 1 ? ' is' : 's are'} on this class list.
+            {counts.total} {counts.total === 1 ? 'name is' : 'names are'} on this class list.
           </p>
           <Button type="button" size="sm" variant="ghost" className="mt-3"
             onClick={() => { setFilters(DEFAULT_CLASS_LIST_FILTERS); setSearchInput('') }}>
@@ -598,8 +671,9 @@ export default function ClassListWorkspace({
         <>
           <div className="flex items-center gap-2">
             <p className="theme-text-muted text-[13px] tabular-nums flex-1 min-w-0">
-              <span className="font-black theme-text">{plural(counts.total, 'learner')}</span>
-              {` · ${plural(counts.girls, 'girl')} · ${plural(counts.boys, 'boy')}`}
+              <span className="font-black theme-text">{plural(inClass.total, 'learner')}</span>
+              {inClass.left > 0 ? ` + ${inClass.left} who left` : ''}
+              {` · ${plural(inClass.girls, 'girl')} · ${plural(inClass.boys, 'boy')}`}
               {view.visible.length !== counts.total ? ` · showing ${view.visible.length}` : ''}
             </p>
             <button type="button" onClick={() => setSelecting((v) => !v)}
@@ -613,22 +687,22 @@ export default function ClassListWorkspace({
           </div>
           <ClassListMobileList
             rows={view.rows}
-            rangeStart={view.rangeStart}
+            numberOf={numberOf}
             selecting={selecting}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onEdit={(learner) => setDialog({ mode: 'edit', learner })}
             onOpenMenu={setMenuLearner}
           />
-          {counts.missingPhone > 0 && (
-            <p className="theme-text-muted text-xs">{counts.missingPhone} missing a parent phone</p>
+          {inClass.missingPhone > 0 && (
+            <p className="theme-text-muted text-xs">{inClass.missingPhone} missing a parent phone</p>
           )}
         </>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="theme-text-muted text-xs font-bold tabular-nums">
-              Showing {view.rangeStart}–{view.rangeEnd} of {view.visible.length} learners
+              Showing {view.rangeStart}–{view.rangeEnd} of {view.visible.length}
             </p>
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-1.5 text-xs font-black theme-text-muted">
@@ -647,7 +721,7 @@ export default function ClassListWorkspace({
           </div>
           <ClassListTable
             rows={view.rows}
-            rangeStart={view.rangeStart}
+            numberOf={numberOf}
             duplicateIds={view.duplicateIds}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
@@ -713,7 +787,7 @@ export default function ClassListWorkspace({
           <div className="px-5 pt-5 pb-5 sm:px-6">
           <h2 id="add-learners-title" className="theme-text font-black text-base pr-10">Import or download</h2>
           <p className="theme-text-muted text-xs mt-0.5">You check every name before anything is saved.</p>
-          <div className="mt-3 divide-y divide-current/10">
+          <div className="mt-3 divide-y divide-[var(--border)]">
             {otherActions.map(({ key, label, Icon, onClick, hint, needsLearners }) => (
               <button key={key} type="button"
                 disabled={needsLearners && counts.total === 0}
@@ -754,7 +828,7 @@ export default function ClassListWorkspace({
             {menuLearner.admissionNumber || 'No admission number'} · {learnerStatusLabel(menuLearner.status)}
             {updatedLabel(menuLearner) ? ` · Updated ${updatedLabel(menuLearner)}` : ''}
           </p>
-          <div className="mt-3 divide-y divide-current/10">
+          <div className="mt-3 divide-y divide-[var(--border)]">
             {[
               { label: 'Edit learner', onClick: () => { setDialog({ mode: 'edit', learner: menuLearner }); setMenuLearner(null) } },
               menuLearner.needsReview
@@ -788,11 +862,12 @@ export default function ClassListWorkspace({
         open={Boolean(bulkConfirm)}
         title={bulkConfirm ? `Mark ${bulkConfirm.changing.length} learner${bulkConfirm.changing.length === 1 ? '' : 's'} as ${learnerStatusLabel(bulkConfirm.nextStatus)}?` : ''}
         message={bulkConfirm
-          ? `${bulkConfirm.changing.length} of the ${bulkConfirm.changing.length + bulkConfirm.unchanged.length} selected will change.${
-            bulkConfirm.unchanged.length ? ` ${bulkConfirm.unchanged.length} already ${bulkConfirm.unchanged.length === 1 ? 'has' : 'have'} that status.` : ''
-          } Past attendance is kept for every one of them.`
+          ? <BulkStatusMessage plan={bulkConfirm} joinedLater={joinedLater}
+            onDate={(leftOn) => setBulkConfirm((b) => ({ ...b, leftOn }))} />
           : ''}
         confirmLabel="Apply"
+        confirmDisabled={bulkConfirm?.leftOn != null && (!bulkConfirm.leftOn || Boolean(joinedLater))}
+        loading={saving}
         onConfirm={applyBulk}
         onCancel={() => setBulkConfirm(null)}
       />

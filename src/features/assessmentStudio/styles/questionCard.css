@@ -1,0 +1,26 @@
+/* An answer choice: one row that grows with its text. The box and a hidden copy
+   of the text share one grid cell, so the copy's height is the box's height at
+   any width, with no measuring. */
+.studio-v2 .sv-mcq-option .sv-opt-grow {
+  display: grid; flex: 1; min-width: 0; width: 100%;
+}
+.studio-v2 .sv-mcq-option .sv-opt-grow::after {
+  content: attr(data-text) ' ';
+  visibility: hidden;
+}
+.studio-v2 .sv-mcq-option .sv-opt-grow::after,
+.studio-v2 .sv-mcq-option textarea.sv-opt-text {
+  grid-area: 1 / 1 / 2 / 2;
+  width: 100%; min-width: 0; margin: 0; padding: 4px 6px;
+  border: none; border-radius: 4px;
+  font: inherit; font-size: 14px; line-height: 1.4; letter-spacing: inherit;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.studio-v2 .sv-mcq-option textarea.sv-opt-text {
+  background: transparent; color: inherit;
+  resize: none; overflow: hidden; min-height: 0;
+}
+.studio-v2 .sv-mcq-option textarea.sv-opt-text:focus { background: rgba(14, 44, 48, 0.04); }
+
+/* Easier to hit with a thumb than the row of routes it opens. */
+.studio-v2 .sv-q-media-row > .sv-q-media-route { min-height: 36px; padding: 7px 14px; }

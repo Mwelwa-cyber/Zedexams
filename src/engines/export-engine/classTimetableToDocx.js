@@ -13,10 +13,12 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  HeightRule,
   PageOrientation,
   Packer,
   Paragraph,
   Table,
+  TableLayoutType,
   TableCell,
   TableRow,
   TextRun,
@@ -38,13 +40,61 @@ import {
   timetableLevelLabel,
   MINISTRY_HEADER_TEXT,
 } from '../../shared/utils/timetablePrintTemplates.js'
-import { buildAbbreviationLegend, legendLine } from '../../utils/subjectAbbreviations.js'
+import { timetableLegend, legendLine } from '../../utils/subjectAbbreviations.js'
 
 const CELL_BORDER = {
   top:    { style: BorderStyle.SINGLE, size: 4, color: '000000' },
   bottom: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
   left:   { style: BorderStyle.SINGLE, size: 4, color: '000000' },
   right:  { style: BorderStyle.SINGLE, size: 4, color: '000000' },
+}
+
+/* A4 landscape with narrow margins, in Word's units (1440 to the inch). */
+const PAGE = { width: 16838, height: 11906, margin: 720 }
+const PRINTABLE = { width: PAGE.width - PAGE.margin * 2, height: PAGE.height - PAGE.margin * 2 }
+const CELL_SIDE = 60
+
+/**
+ * The biggest letters, in half-points and no more than `max`, that keep a word
+ * on one line of a column. `em` is how wide a letter of it is at size 1.
+ */
+function lettersThatFit(word, columnWidth, max, em = 0.68) {
+  const points = (columnWidth - CELL_SIDE * 2) / 20 / (String(word).length * em)
+  return Math.max(9, Math.min(max, Math.floor(points * 2)))
+}
+
+/**
+ * Letters and rows sized to the page. The timetable goes on the classroom
+ * wall, so the rows share the height that the heading, key and signatures
+ * leave; a wide week gets smaller letters rather than broken words.
+ */
+function pageSizes(model, settings, attribution) {
+  const daysDown = model.layout === 'days-as-rows'
+  const columns = daysDown ? model.rows.length : model.days.length
+  const bands = model.rows.filter((p) => p.kind === 'break')
+  const bandRows = daysDown ? 0 : bands.length
+  const rowCount = Math.max(1, daysDown ? model.days.length : model.rows.length - bandRows)
+  const taken = (settings.template.id === 'government' ? 1900 : 1700) + (settings.showLegend ? 700 : 0)
+    + (settings.signatures ? 1500 : 500) + (attribution ? 300 : 0) + 620 + bandRows * 420
+  const rowHeight = Math.max(380, Math.min(1500, Math.floor((PRINTABLE.height - taken) / rowCount)))
+  const firstColumn = Math.floor(PRINTABLE.width * (daysDown ? 0.09 : 0.14))
+  const column = Math.floor((PRINTABLE.width - firstColumn) / Math.max(1, columns))
+  // Codes are six letters at most. Whole names wrap between words.
+  const byWidth = settings.cellText === 'abbrev'
+    ? lettersThatFit('MATHS2', column, 26)
+    : columns <= 6 ? 24 : columns <= 9 ? 20 : columns <= 12 ? 18 : 16
+  // Two lines of words and a small one have to fit in a row.
+  const base = Math.max(14, Math.min(byWidth, Math.floor(rowHeight / 20 / 3.4 * 2)))
+  const longestBand = bands.reduce((w, p) => (p.label.length > w.length ? p.label : w), '')
+  return {
+    rowHeight,
+    bandRowHeight: 420,
+    base,
+    small: Math.max(12, Math.round(base * 0.7)),
+    time: lettersThatFit('00:00–00:00', column, 15, 0.5),
+    band: daysDown ? lettersThatFit(longestBand, column, base) : base,
+    columnWidths: [firstColumn, ...Array.from({ length: columns }, () => column)],
+  }
 }
 
 const text = (str, opts = {}) => new TextRun({ text: sanitizeXmlText(str), size: 18, ...opts })
@@ -54,18 +104,20 @@ const centred = (runs) => new Paragraph({
   spacing: { after: 20 },
 })
 
-function cell(content, { bold = false, italics = false, shade, colSpan, verticalMerge, widthPct } = {}) {
-  const runs = Array.isArray(content) ? content : [text(content, { bold, italics })]
+function cell(content, { bold = false, italics = false, size = 18, shade, colSpan, verticalMerge, width } = {}) {
+  const runs = Array.isArray(content) ? content : [text(content, { bold, italics, size })]
   return new TableCell({
     children: [centred(runs)],
     borders: CELL_BORDER,
     ...(shade ? { shading: { fill: shade } } : {}),
     ...(colSpan ? { columnSpan: colSpan } : {}),
     ...(verticalMerge ? { verticalMerge } : {}),
-    ...(widthPct ? { width: { size: widthPct, type: WidthType.PERCENTAGE } } : {}),
+    ...(width ? { width: { size: width, type: WidthType.DXA } } : {}),
     verticalAlign: 'center',
   })
 }
+
+const rowHeight = (value) => ({ value, rule: HeightRule.ATLEAST })
 
 function titleBlock(h, settings, curriculumId) {
   const gradeLabel = timetableLevelLabel({ grade: h.grade, className: h.className, curriculumId })
@@ -115,10 +167,7 @@ function titleBlock(h, settings, curriculumId) {
 /** The abbreviation key printed under an abbreviated grid. */
 function legendBlock(model, settings) {
   if (!settings.showLegend) return []
-  const entries = buildAbbreviationLegend(
-    model.subjectAllocations?.length ? model.subjectAllocations : model.subjects.map((label) => ({ label })),
-    new Set(model.subjects),
-  )
+  const entries = timetableLegend(model)
   if (!entries.length) return []
   return [new Paragraph({
     children: [text('KEY: ', { bold: true, size: 16 }), text(legendLine(entries), { size: 16 })],
@@ -193,16 +242,16 @@ function dayTimeCaption(model, day, slot) {
 }
 
 /** Content runs for a placed block cell. */
-function blockCellOpts(model, block, span, layout, caption, settings, tints) {
+function blockCellOpts(model, block, span, layout, caption, settings, tints, sizes) {
   const isActivity = block.type === 'school-activity'
-  const runs = [text(cellTextFor(model, block.label, settings.cellText), { bold: !isActivity, italics: isActivity })]
+  const runs = [text(cellTextFor(model, block.label, settings.cellText), { bold: !isActivity, italics: isActivity, size: sizes.base })]
   if (span > 1) {
     runs.push(new TextRun({ break: 1 }))
-    runs.push(text('DOUBLE PERIOD', { size: 12, color: '666666' }))
+    runs.push(text('DOUBLE PERIOD', { size: sizes.small, color: '666666' }))
   }
   if (caption) {
     runs.push(new TextRun({ break: 1 }))
-    runs.push(text(caption, { size: 12, color: '888888' }))
+    runs.push(text(caption, { size: sizes.small, color: '666666' }))
   }
   const shade = settings.colour
     ? (isActivity ? 'F6F3EA' : (tints[block.label] || '').replace('#', '').toUpperCase() || null)
@@ -218,44 +267,46 @@ function blockCellOpts(model, block, span, layout, caption, settings, tints) {
 
 /** A day that has a non-teaching row where the other days have a lesson —
  * the assembly occupying Period 1 on Monday only. */
-function dayBandCell(label, settings) {
-  return cell(label, { bold: true, ...(settings.colour ? { shade: 'F1ECE0' } : {}) })
+function dayBandCell(label, settings, sizes) {
+  return cell(label, { bold: true, size: sizes.band, ...(settings.colour ? { shade: 'F1ECE0' } : {}) })
 }
 
-function timeLabelRuns(model, p) {
+function timeLabelRuns(model, p, sizes) {
   const runs = []
-  if (model.labelMode !== 'period') runs.push(text(`${p.start}–${p.end}`, { bold: true }))
+  if (model.labelMode !== 'period') runs.push(text(`${p.start}–${p.end}`, { bold: true, size: sizes.base }))
   if (model.labelMode !== 'time') {
     if (runs.length) runs.push(new TextRun({ break: 1 }))
-    runs.push(text(`Period ${p.slot}`, { size: 14, color: '555555' }))
+    runs.push(text(`Period ${p.slot}`, { size: sizes.small, color: '555555' }))
   }
   return runs
 }
 
-function daysAsColumnsRows(model, settings, tints) {
-  const dayWidth = model.days.length ? Math.floor(86 / model.days.length) : 86
+function daysAsColumnsRows(model, settings, tints, sizes) {
+  const [timeWidth, dayWidth] = sizes.columnWidths
   const headShade = settings.colour ? 'E2E8F0' : undefined
   const bandShade = settings.colour ? 'F1ECE0' : undefined
   const headerRow = new TableRow({
     tableHeader: true,
     children: [
-      cell('TIME', { bold: true, shade: headShade, widthPct: 14 }),
-      ...model.days.map((d) => cell(d.toUpperCase(), { bold: true, shade: headShade, widthPct: dayWidth })),
+      cell('TIME', { bold: true, size: sizes.base, shade: headShade, width: timeWidth }),
+      ...model.days.map((d) => cell(d.toUpperCase(), { bold: true, size: sizes.base, shade: headShade, width: dayWidth })),
     ],
   })
 
   const bodyRows = model.rows.map((p) => {
     if (p.kind === 'break') {
       return new TableRow({
+        height: rowHeight(sizes.bandRowHeight),
         children: [
-          cell(`${p.start}–${p.end}`, { bold: true }),
-          cell(p.label, { bold: true, shade: bandShade, colSpan: model.days.length || 1 }),
+          cell(`${p.start}–${p.end}`, { bold: true, size: sizes.base }),
+          cell(p.label, { bold: true, size: sizes.band, shade: bandShade, colSpan: model.days.length || 1 }),
         ],
       })
     }
     return new TableRow({
+      height: rowHeight(sizes.rowHeight),
       children: [
-        cell(timeLabelRuns(model, p), {}),
+        cell(timeLabelRuns(model, p, sizes), {}),
         ...model.days.map((d) => {
           const c = resolveDayCell(model, d, p)
           if (c.state === 'covered') {
@@ -263,11 +314,11 @@ function daysAsColumnsRows(model, settings, tints) {
             return cell('', { verticalMerge: VerticalMergeType.CONTINUE })
           }
           if (c.state === 'off') return cell('—', { shade: settings.colour ? 'EFECE3' : undefined })
-          if (c.state === 'band') return dayBandCell(c.bandLabel, settings)
+          if (c.state === 'band') return dayBandCell(c.bandLabel, settings, sizes)
           if (!c.block) return cell('', {})
           const slot = c.row?.slot ?? p.slot
           const { runs, opts } = blockCellOpts(
-            model, c.block, c.block.length, 'days-as-columns', dayTimeCaption(model, d, slot), settings, tints,
+            model, c.block, c.block.length, 'days-as-columns', dayTimeCaption(model, d, slot), settings, tints, sizes,
           )
           return cell(runs, {
             ...opts,
@@ -280,30 +331,29 @@ function daysAsColumnsRows(model, settings, tints) {
   return [headerRow, ...bodyRows]
 }
 
-function daysAsRowsRows(model, settings, tints) {
-  const n = model.rows.length || 1
-  const colWidth = Math.floor(91 / n)
+function daysAsRowsRows(model, settings, tints, sizes) {
+  const [dayWidth, colWidth] = sizes.columnWidths
   const headShade = settings.colour ? 'E2E8F0' : undefined
   const bandShade = settings.colour ? 'F1ECE0' : undefined
   const headerRow = new TableRow({
     tableHeader: true,
     children: [
-      cell('DAY', { bold: true, shade: headShade, widthPct: 9 }),
+      cell('DAY', { bold: true, shade: headShade, width: dayWidth }),
       ...model.rows.map((p) => {
         if (p.kind === 'break') {
           return cell([
-            text(p.label, { bold: true, size: 12 }),
+            text(p.label, { bold: true, size: sizes.band }),
             new TextRun({ break: 1 }),
-            text(`${p.start}–${p.end}`, { size: 11, color: '555555' }),
-          ], { shade: bandShade, widthPct: colWidth })
+            text(`${p.start}–${p.end}`, { size: sizes.time, color: '555555' }),
+          ], { shade: bandShade, width: colWidth })
         }
         const runs = []
-        if (model.labelMode !== 'time') runs.push(text(`P${p.slot}`, { bold: true, size: 14 }))
+        if (model.labelMode !== 'time') runs.push(text(`P${p.slot}`, { bold: true, size: 16 }))
         if (model.labelMode !== 'period') {
           if (runs.length) runs.push(new TextRun({ break: 1 }))
-          runs.push(text(`${p.start}–${p.end}`, { size: 11, color: '555555' }))
+          runs.push(text(`${p.start}–${p.end}`, { size: sizes.time, color: '555555' }))
         }
-        return cell(runs, { shade: headShade, widthPct: colWidth })
+        return cell(runs, { shade: headShade, width: colWidth })
       }),
     ],
   })
@@ -317,22 +367,23 @@ function daysAsRowsRows(model, settings, tints) {
   }
 
   const bodyRows = model.days.map((day, dayIndex) => new TableRow({
+    height: rowHeight(sizes.rowHeight),
     children: [
-      cell(day.toUpperCase(), { bold: true }),
+      cell(day.toUpperCase(), { bold: true, size: lettersThatFit(day, dayWidth, 18) }),
       ...model.rows.map((p) => {
         if (p.kind === 'break') {
           const letters = bandLetters.get(p.id)
-          if (letters) return cell(letters[dayIndex] || '', { bold: true, shade: bandShade })
-          return cell(p.label, { bold: true, shade: bandShade })
+          if (letters) return cell(letters[dayIndex] || '', { bold: true, size: sizes.base + 6, shade: bandShade })
+          return cell(p.label, { bold: true, size: sizes.band, shade: bandShade })
         }
         const c = resolveDayCell(model, day, p)
         if (c.state === 'covered') return null // consumed by the colSpan
         if (c.state === 'off') return cell('—', { shade: settings.colour ? 'EFECE3' : undefined })
-        if (c.state === 'band') return dayBandCell(c.bandLabel, settings)
+        if (c.state === 'band') return dayBandCell(c.bandLabel, settings, sizes)
         if (!c.block) return cell('', {})
         const slot = c.row?.slot ?? p.slot
         const { runs, opts } = blockCellOpts(
-          model, c.block, c.block.length, 'days-as-rows', dayTimeCaption(model, day, slot), settings, tints,
+          model, c.block, c.block.length, 'days-as-rows', dayTimeCaption(model, day, slot), settings, tints, sizes,
         )
         return cell(runs, opts)
       }).filter(Boolean),
@@ -350,11 +401,16 @@ export function buildClassTimetableDocument(timetable, opts = {}) {
   const h = model?.header || {}
   const tints = settings.colour ? subjectTintMap(model) : {}
 
+  const sizes = pageSizes(model, settings, opts.attribution)
   const rows = model.layout === 'days-as-rows'
-    ? daysAsRowsRows(model, settings, tints)
-    : daysAsColumnsRows(model, settings, tints)
+    ? daysAsRowsRows(model, settings, tints, sizes)
+    : daysAsColumnsRows(model, settings, tints, sizes)
   const table = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    width: { size: sizes.columnWidths.reduce((a, w) => a + w, 0), type: WidthType.DXA },
+    // Fixed, so a long name cannot take its neighbours' room.
+    layout: TableLayoutType.FIXED,
+    columnWidths: sizes.columnWidths,
+    margins: { left: CELL_SIDE, right: CELL_SIDE },
     rows,
   })
 
@@ -365,7 +421,12 @@ export function buildClassTimetableDocument(timetable, opts = {}) {
     styles: { default: { document: { run: { font: 'Calibri', size: 20 } } } },
     sections: [{
       ...attributionSection(opts),
-      properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
+      properties: {
+        page: {
+          size: { orientation: PageOrientation.LANDSCAPE },
+          margin: { top: PAGE.margin, right: PAGE.margin, bottom: PAGE.margin, left: PAGE.margin },
+        },
+      },
       children: [
         ...titleBlock(h, settings, model.curriculumId),
         table,

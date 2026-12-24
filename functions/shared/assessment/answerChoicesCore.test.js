@@ -17,7 +17,7 @@ import {
   paperChoiceSettings,
   recommendedChoiceCount,
   resolveChoiceCount,
-  validateChoices,
+  validateChoices, asTrueFalseQuestion,
 } from './answerChoicesCore.js'
 
 const codes = (issues) => issues.map((i) => i.code)
@@ -145,5 +145,23 @@ assert.deepEqual(validateChoices({ options: [], type: 'short' }, 4, { number: 9,
 
 // True/False validates against two whatever the paper is set to.
 assert.deepEqual(validateChoices({ options: ['True', 'False'], correctAnswer: 0, type: 'tf' }, 5, { number: 10, type: 'tf' }), [])
+
+/* ── True/False saved as a multiple choice ───────────────────────────────── */
+
+// How the studio stored it: two choices filled, two blank rows.
+const oldTrueFalse = { type: 'mcq', options: ['True', 'False', '', ''], correctAnswer: 1, optionMedia: [null, null, null, null] }
+assert.deepEqual(asTrueFalseQuestion(oldTrueFalse), { type: 'tf', options: ['True', 'False'], correctAnswer: 1, optionMedia: [] })
+assert.equal(asTrueFalseQuestion({ options: ['<p>true</p>', ' False. '] }).type, 'tf')
+assert.deepEqual(asTrueFalseQuestion({ type: 'tf', options: ['True', 'False', '', ''] }).options, ['True', 'False'])
+// Everything else is handed back untouched, as the same object.
+for (const other of [
+  { type: 'mcq', options: ['True', 'False', 'Not given', ''] },
+  { type: 'mcq', options: ['Yes', 'No', '', ''] },
+  { type: 'mcq', options: ['True', '', 'False', ''] },
+  { type: 'mcq', options: ['True', 'False', '', ''], optionMedia: [null, null, { imageUrl: 'x' }] },
+  { type: 'short_answer', options: ['True', 'False'] },
+  { type: 'tf', options: ['True', 'False'] },
+  null,
+]) assert.equal(asTrueFalseQuestion(other), other)
 
 console.log('mcqChoices: all assertions passed')

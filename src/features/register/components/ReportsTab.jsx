@@ -10,7 +10,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { listRecords } from '../../../utils/classRecords'
-import { filterRecordsByPeriod } from '../../../utils/classTerms'
+import { recordsInView, registerPeriod } from '../lib/registerPeriod'
+import { computeRecord } from '../../../utils/classRecordMath'
 import { recordToSchedule } from '../lib/classRecordExport'
 import { downloadMarkScheduleXlsx } from '../../../engines/export-engine/markScheduleToXlsx'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -20,10 +21,30 @@ import { downloadReportCardsDocx } from '../../../engines/export-engine/reportCa
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import Skeleton from '../../../shared/components/Skeleton'
+import { LoadFailed, StillLoading } from './LoadState'
 import TermPeriodFilter from './TermPeriodFilter'
+
+const KIND_LABELS = {
+  assessment: 'Test or exam',
+  mark_schedule: 'Mark schedule',
+  sba: 'SBA',
+  sba_final: 'SBA final',
+}
 
 function safeName(s) {
   return String(s || 'class').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'class'
+}
+
+/**
+ * Worked out from the marks, not read from the record: figures stored before
+ * absent learners were left out count them as 0.
+ */
+function recordLine(rec) {
+  const { stats } = computeRecord({ snapshot: rec.rosterSnapshot, columns: rec.columns, marks: rec.marks })
+  const learners = `${stats.enrolled} learner${stats.enrolled === 1 ? '' : 's'}`
+  if (!stats.count) return `${learners} · not marked yet`
+  const who = stats.count < stats.enrolled ? `${stats.count} of ${stats.enrolled} have marks` : learners
+  return `${who} · avg ${stats.classAverage}%`
 }
 
 export default function ReportsTab({ register }) {
@@ -33,13 +54,14 @@ export default function ReportsTab({ register }) {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [busyId, setBusyId] = useState(null)
   const [viewPeriod, setViewPeriod] = useState('current')
 
-  const currentPeriod = { term: register.term, year: register.year }
+  const currentPeriod = registerPeriod(register)
   const visibleRecords = useMemo(
-    () => filterRecordsByPeriod(records, viewPeriod, currentPeriod),
-    [records, viewPeriod, currentPeriod.term, currentPeriod.year], // eslint-disable-line react-hooks/exhaustive-deps
+    () => recordsInView(records, viewPeriod, register),
+    [records, viewPeriod, register],
   )
 
   useEffect(() => {
@@ -51,7 +73,7 @@ export default function ReportsTab({ register }) {
       .catch((err) => { console.warn('[ReportsTab] load failed', err); if (!cancelled) setLoadError(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [classId])
+  }, [classId, attempt])
 
   async function run(record, kind) {
     // Downloads are for trial, Pro and Max teachers (teacherDownloads.js).
@@ -71,18 +93,9 @@ export default function ReportsTab({ register }) {
     }
   }
 
-  if (loading) return <Skeleton className="h-24 rounded-radius-md" />
+  if (loading) return <StillLoading><Skeleton className="h-24 rounded-radius-md" /></StillLoading>
 
-  if (loadError) {
-    return (
-      <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-6 text-center">
-        <p className="theme-text font-black">Couldn&apos;t load records</p>
-        <p className="theme-text-muted text-sm mt-1">
-          Something went wrong. Refresh the page and try again.
-        </p>
-      </div>
-    )
-  }
+  if (loadError) return <LoadFailed title="Couldn’t load the records" onRetry={() => setAttempt((n) => n + 1)} />
 
   if (records.length === 0) {
     return (
@@ -112,11 +125,9 @@ export default function ReportsTab({ register }) {
           <li key={rec.id} className="theme-card border theme-border rounded-radius-md p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="theme-text font-black text-sm truncate">{rec.title}</p>
+                <p className="theme-text font-black text-sm break-words">{rec.title}</p>
                 <p className="theme-text-muted text-xs mt-0.5">
-                  {rec.type.replace('_', ' ')}
-                  {` · ${rec.rosterSnapshot?.length || 0} learners`}
-                  {rec.stats?.count ? ` · avg ${rec.stats.classAverage}%` : ''}
+                  {KIND_LABELS[rec.type] || 'Class record'} · {recordLine(rec)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

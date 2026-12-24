@@ -16,6 +16,8 @@ const STUDIO_ROUTES = Object.freeze({
   weekly_forecast: '/teacher/generate/weekly-forecast',
   record_of_work: '/teacher/generate/record-of-work',
   sba_mark_sheet: '/teacher/generate/sba-tracker',
+  mark_schedule: '/teacher/generate/mark-schedule',
+  class_timetable: '/teacher/generate/class-timetable',
   sba_plan: '/teacher/generate/sba-planner',
 })
 
@@ -25,6 +27,8 @@ export const EDIT_LABELS = Object.freeze({
   weekly_forecast: 'Edit forecast',
   record_of_work: 'Edit record',
   sba_mark_sheet: 'Edit marks',
+  mark_schedule: 'Edit marks',
+  class_timetable: 'Edit timetable',
   sba_plan: 'Edit SBA plan',
 })
 
