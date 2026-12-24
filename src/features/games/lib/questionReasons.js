@@ -55,7 +55,7 @@ const QUIZ_REASONS = {
     ['Which of these is a renewable source of energy?', 'Solar', 'Energy from the sun does not run out. Coal, diesel and petrol do.'],
     ['Pure water boils at sea level at…', '100 °C', 'Water freezes at 0 °C and boils at 100 °C.'],
     ['Animals that eat only plants are called…', 'herbivores', 'Carnivores eat meat. Omnivores eat both plants and meat.'],
-    ['Which mineral is needed for strong bones and teeth?', 'Calcium', 'Bones and teeth are made mostly of calcium. Milk and kapenta have a lot of it.'],
+    ['Which mineral is needed for strong bones and teeth?', 'Calcium', 'Calcium makes bones and teeth hard. Milk and kapenta have a lot of it.'],
     ['Which part of the plant takes in water from the soil?', 'The roots', 'The roots grow in the soil and take in water. The stem carries it up.'],
   ],
   social_zambia_civics_g7: [

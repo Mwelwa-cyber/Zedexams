@@ -168,6 +168,32 @@ export function topicOpenTarget(topic) {
   return { kind: 'note', id: noteId, path: `/notes/${noteId}` }
 }
 
+/**
+ * Is this topic ready for a learner?
+ *
+ * Ready means it opens something, or the learner already has work in it, so
+ * what they did is never left out. These are the rows the subject screen lists;
+ * the rest sit under its closed "Coming soon" row.
+ */
+export function isReadyTopic(topic) {
+  return Boolean(topicOpenTarget(topic))
+    || topic?.status === 'completed' || topic?.status === 'in-progress'
+}
+
+/**
+ * The topics a subject's numbers are counted over: only the ready ones (owner,
+ * 2026-12-24). A learner who has done everything there is to do reads 100%, not
+ * the share of a syllabus that is still being written. When no topic of the
+ * term has a note, every topic with a quiz or a mark counts instead: one passed
+ * quiz must not read as the whole subject while other quizzes are waiting.
+ */
+export function countedTopics(topics) {
+  const list = (Array.isArray(topics) ? topics : []).filter(Boolean)
+  return list.some((t) => topicOpenTarget(t))
+    ? list.filter(isReadyTopic)
+    : list.filter((t) => t.hasMaterial)
+}
+
 /** Normalize a term value from Firestore docs ('Term 1', '1', 1) → 1|2|3|null */
 export function normalizeTerm(value) {
   if (value == null) return null
@@ -373,6 +399,7 @@ export function pickStartHere(subjects, { skipNoteIds = new Set() } = {}) {
     const index = s.topics.findIndex(startable)
     if (index < 0) continue
     const topic = s.topics[index]
+    const counted = countedTopics(s.topics)
     const doneBefore = s.topics.slice(0, index).some((t) => t.status === 'completed')
     return {
       kind: 'start',
@@ -382,8 +409,9 @@ export function pickStartHere(subjects, { skipNoteIds = new Set() } = {}) {
       topicName: topic.name,
       subjectId: s.id,
       subjectLabel: s.label,
-      position: Number(topic.position) || index + 1,
-      total: s.topics.length,
+      // Counted over the ready topics, as the subject row and percentage are.
+      position: counted.indexOf(topic) + 1,
+      total: counted.length,
     }
   }
   return null
@@ -434,8 +462,8 @@ export function buildHolidayRevision({
 
   const list = (Array.isArray(subjects) ? subjects : [])
     .filter((s) => s && Array.isArray(s.topics))
-  // Only topics with something to do count, the same rule the subject rows use.
-  const counted = list.flatMap((s) => s.topics.filter((t) => t && t.hasMaterial))
+  // Only ready topics count, the same rule the subject rows use.
+  const counted = list.flatMap((s) => countedTopics(s.topics))
   const total = counted.length
   const done = counted.filter((t) => t.status === 'completed').length
 

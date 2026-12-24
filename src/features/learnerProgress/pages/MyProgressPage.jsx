@@ -61,7 +61,7 @@ function SummaryTiles({ overall, term, streak, best, finished }) {
         <div className="zs-prog-tile-s">
           {overall == null
             ? 'Fills in as you finish topics'
-            : `of ${term ? `${term} ` : ''}topics, all subjects`}
+            : `of the ${term ? `${term} ` : ''}topics ready now`}
         </div>
       </div>
       <div className="zs-prog-tile is-amber">

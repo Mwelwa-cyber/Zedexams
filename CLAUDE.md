@@ -1570,7 +1570,12 @@ learner who has read a locked note's free part is not offered that note again.
 **Learner pages, small rules (2026-12-24).**
 - A subject page with no `?term=` opens on a term that has a note
   (`bestOpenTerm`) and says so; `?term=` is always obeyed. Topics with nothing to
-  open are folded under "Coming soon (N)". The percentage still divides by every row.
+  open are folded under "Coming soon (N)". **The percentage counts only topics that
+  are ready** (owner, 2026-12-24): the rows above that fold, so a learner who has
+  read everything reads 100%, and the figure can drop when new notes come out. In
+  a term with no notes, topics with a quiz or a mark count. One rule,
+  `countedTopics` in `learnerHomeCore.js`, for the subject page, Home, My progress,
+  the Guardian Zone and Holiday revision (`test:subject-progress`).
 - The learner's paid plan is called **Premium**, the teacher's **Pro**. What
   Premium opens is ONE list, `src/engines/payment-engine/learnerBenefits.js`
   (`test:plan-claims`, which also reads `/grade-7` and `/pricing`).
