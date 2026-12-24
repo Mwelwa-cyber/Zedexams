@@ -67,9 +67,13 @@ function isHelperOn(control) {
 }
 
 const ASK_WHO = "Hello, this is ZedExams. Who is writing, please? Reply with" +
-  " one word: parent, teacher or learner. Then send your question.";
+  " one number:\n1 = parent or guardian\n2 = teacher\n3 = learner";
 
-const THANK_ADULT = "Thank you. How can we help you?";
+// Sent when the last thing we said was the question above.
+const ASK_AGAIN = "Please reply with only the number 1, 2 or 3, so that we know" +
+  " who is writing:\n1 = parent or guardian\n2 = teacher\n3 = learner";
+
+const THANK_ADULT = "Thank you. Please send your question.";
 
 const LEARNER_REPLY = "Hello! This number is only for parents and teachers. For" +
   " your schoolwork, open zedexams.com: it has notes, quizzes and past papers." +
@@ -301,6 +305,7 @@ async function runBongaReply({inbound, history = [], draftReply}) {
 module.exports = {
   isHelperOn,
   ASK_WHO,
+  ASK_AGAIN,
   THANK_ADULT,
   LEARNER_REPLY,
   runBongaReply,

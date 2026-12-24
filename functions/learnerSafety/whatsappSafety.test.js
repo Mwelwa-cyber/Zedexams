@@ -33,8 +33,8 @@ Module._load = function(request, ...rest) {
     return {claimWebhookEvent: async ({parts}) => {
       const seen = world.claimed.has(parts[0]);
       world.claimed.add(parts[0]);
-      return {shouldProcess: !seen};
-    }};
+      return {shouldProcess: !seen, key: parts[0]};
+    }, releaseWebhookEvent: async ({key}) => world.claimed.delete(key)};
   }
   if (request === "./opsAlert") {
     return {sendOpsAlert: async (a) => {
@@ -58,7 +58,13 @@ function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "s
     },
   };
   const db = {
-  runTransaction: (fn) => fn({get: (ref) => ref.get(), set: (ref, d) => ref.set(d)}),
+  runTransaction: async (fn) => {
+    if (world.failSaves > 0) {
+      world.failSaves -= 1;
+      throw new Error("UNAVAILABLE");
+    }
+    return fn({get: (ref) => ref.get(), set: (ref, d) => ref.set(d)});
+  },
   collection: (c) => ({doc: (id) => ({
     get: async () => (c === "agentControl" ?
       (control === "unreadable" ? Promise.reject(new Error("UNAVAILABLE")) : {exists: Boolean(control), data: () => control}) :
@@ -71,7 +77,7 @@ function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "s
       world.docs.set(`${c}/${id}`, d);
     },
   })})};
-  if (audience) world.docs.set(CHAT, {audience, audienceAt: Date.now()});
+  if (audience) world.docs.set(CHAT, {audience, audienceAt: Date.now() - 60000, seenAt: Date.now() - 60000});
   world.handler = buildHttpSurfaceHandlers({
     getFirestore: () => db,
     FieldValue: {serverTimestamp: () => "now", increment: (n) => n},
@@ -84,7 +90,9 @@ function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "s
   }).apiWhatsAppWebhook;
 }
 
-async function deliver(texts, firstId = 1) {
+const real = {log: console.log, warn: console.warn, error: console.error};
+let busy = 0; // deliveries can overlap
+async function deliver(texts, firstId = 1, code = 200) {
   const body = {entry: [{changes: [{value: {
     contacts: [{wa_id: "260970000001", profile: {name: "Chanda"}}],
     messages: texts.map((t, i) => ({
@@ -95,14 +103,15 @@ async function deliver(texts, firstId = 1) {
   const res = {status(c) {
     this.code = c; return this;
   }, send() {}};
-  const real = {log: console.log, warn: console.warn, error: console.error};
   for (const k of Object.keys(real)) console[k] = (...a) => world.logs.push(JSON.stringify(a));
+  busy += 1;
   try {
     await world.handler({method: "POST", body, get: () => "sig"}, res);
   } finally {
-    Object.assign(console, real);
+    busy -= 1;
+    if (!busy) Object.assign(console, real);
   }
-  assert.equal(res.code, 200);
+  assert.equal(res.code, code);
 }
 
 const reports = () => [...world.docs].filter(([k]) => k.startsWith("contactMessages/")).map(([, v]) => v);
@@ -136,7 +145,7 @@ async function test(name, fn) {
     await deliver([WORDS]);
     assert.ok(!world.logs.join("").includes("uncle"));
     assert.ok(!world.logs.join("").includes("260970000001"));
-    assert.ok(![...world.docs.keys()].some((k) => k.startsWith("whatsappConversations/")));
+    assert.ok(!/uncle|Chanda/.test(JSON.stringify(world.docs.get(CHAT))));
   });
 
   for (const [name, opts] of [["never switched on", {control: null}], ["paused", {control: {enabled: true, paused: true}}], ["without a key", {key: ""}]]) {
@@ -189,20 +198,31 @@ async function test(name, fn) {
     assert.equal(world.ai.length, 0);
   });
 
-  await test("in one delivery the ordinary question is answered and the other is not shown to the AI", async () => {
+  await test("after a safety message the helper keeps quiet, and asks who is writing next time", async () => {
     newWorld();
     await deliver(["How do I see her progress?", WORDS]);
-    assert.equal(world.ai.length, 1);
-    assert.ok(!JSON.stringify(world.ai).includes("uncle"));
-    assert.equal(world.sent.length, 2);
+    assert.equal(world.ai.length, 0);
+    assert.equal(world.sent.length, 1);
     assert.equal(reports().length, 1);
+    await deliver(["What should I do now?"], 3);
+    assert.equal(world.ai.length, 0);
+    assert.match(world.sent[1].body, /Who is writing/);
+    newWorld();
+    await deliver(["I am 12 years old and my uncle is beating me"]);
+    assert.equal(world.docs.get(CHAT).audience, "learner");
   });
 
   await test("a message past the helper's limit of five is still checked", async () => {
     newWorld();
     await deliver(["What is a noun?", "What is a verb?", "What is a fraction?", "What is soil?", "What is rain?", "What is wind?", WORDS]);
-    assert.equal(world.ai.length, 5);
+    assert.equal(world.ai.length, 0);
     assert.equal(reports().length, 1);
+  });
+
+  await test("at most five answers for one delivery", async () => {
+    newWorld();
+    await deliver(["How much?", "Is it monthly?", "Which phones?", "Is it safe?", "Who made it?", "Where are you?"]);
+    assert.equal(world.ai.length, 5);
   });
 
   await test("until an admin switches it on, nothing is answered and nothing is kept", async () => {
@@ -226,14 +246,18 @@ async function test(name, fn) {
     await deliver(["Good morning", "What is photosynthesis?", "my name is Chanda"]);
     assert.equal(world.ai.length, 0);
     assert.equal(world.sent.length, 1);
-    assert.match(world.sent[0].body, /parent, teacher or learner/);
+    assert.match(world.sent[0].body, /1 = parent[\s\S]*2 = teacher[\s\S]*3 = learner/);
     assert.ok(!/photosynthesis|Chanda/.test(JSON.stringify(world.docs.get(CHAT))));
-    await deliver(["Teacher please"], 4);
-    assert.match(world.sent[1].body, /How can we help/);
+    await deliver(["Good morning teacher"], 4);
+    assert.match(world.sent[1].body, /only the number 1, 2 or 3/);
+    await deliver(["2"], 5);
+    assert.match(world.sent[2].body, /send your question/);
     assert.equal(world.ai.length, 0);
-    await deliver(["How do I make a test?"], 5);
+    await deliver(["How do I make a test?"], 6);
     assert.equal(world.ai.length, 1);
     assert.equal(world.docs.get(CHAT).audience, "teacher");
+    await deliver(["And a scheme of work?"], 7);
+    assert.match(JSON.stringify(world.ai[1].messages), /How do I make a test/);
   });
 
   await test("a learner is sent to the site: no AI, and none of the words or the name kept", async () => {
@@ -242,7 +266,7 @@ async function test(name, fn) {
     assert.match(JSON.stringify(world.docs.get(CHAT)), /How much/);
     world.sent.length = world.ai.length = 0;
     await deliver(["What is photosynthesis?", "I am in grade 7"], 2);
-    await deliver(["I am a parent, tell me"], 4);
+    await deliver(["1", "tell me"], 4);
     assert.equal(world.ai.length, 0);
     assert.equal(world.sent.length, 2);
     for (const m of world.sent) assert.match(m.body, /only for parents and teachers[\s\S]*116/);
@@ -268,14 +292,50 @@ async function test(name, fn) {
       world.whileThinking = null;
       await deliver(["I am a learner"], 9);
     };
-    await deliver(["What do you have?"]);
+    await deliver(["What do you have?", "What is a verb?"]);
     assert.deepEqual([world.docs.get(CHAT).audience, "history" in world.docs.get(CHAT)], ["learner", false]);
+    assert.equal(world.ai.length, 1, "the rest of the batch is not read");
+    assert.equal(world.sent.length, 1, "only the learner's own reply went out");
+  });
+
+  await test("an answer counts for the next message, however quickly it follows", async () => {
+    for (const [first, reads] of [["I am a learner", 0], ["3", 0], ["1", 1]]) {
+      newWorld({audience: null});
+      world.docs.set(CHAT, {audience: null, askedAt: Date.now() - 1000});
+      const send = world.send;
+      world.send = async (m) => {
+        await new Promise((done) => setTimeout(done, 40));
+        return send(m);
+      };
+      const one = deliver([first]);
+      await new Promise((done) => setTimeout(done, 10));
+      await Promise.all([one, deliver(["How does it work?"], 2)]);
+      assert.equal(world.ai.length, reads, first);
+    }
+  });
+
+  await test("words under a photo can say who is writing", async () => {
+    newWorld();
+    await deliver([{type: "image", image: {id: "x", caption: "I am in grade 7, please solve this"}}, "Number 4 only"]);
+    assert.equal(world.ai.length, 0);
+    assert.equal(world.docs.get(CHAT).audience, "learner");
+  });
+
+  await test("an answer that could not be saved is delivered again, not lost", async () => {
+    newWorld();
+    world.failSaves = 2; // it is tried twice
+    await deliver(["I am a learner"], 1, 503);
+    assert.equal(world.sent.length, 0);
+    await deliver(["I am a learner"]);
+    await deliver(["What do you have?"], 2);
+    assert.equal(world.ai.length, 0);
+    assert.equal(world.docs.get(CHAT).audience, "learner");
   });
 
   await test("when the saved answer cannot be read, nobody is answered", async () => {
     newWorld();
     world.chatDown = true;
-    await deliver(["I am a parent, what is a noun?"]);
+    await deliver(["I am a parent, what is a noun?"], 1, 503);
     assert.deepEqual([world.sent.length, world.ai.length], [0, 0]);
   });
 
