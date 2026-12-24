@@ -74,6 +74,23 @@ const HERO_CHIPS = [
   { icon: ShieldCheck, label: 'Secure & private', sub: 'learner data never sold' },
 ]
 
+function HeroChips({ className }) {
+  return (
+    <ul className={`m-0 list-none flex-wrap gap-2.5 p-0 ${className}`} aria-label="ZedExams highlights">
+      {HERO_CHIPS.map(({ icon, label, sub }) => (
+        <li
+          key={label}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur"
+        >
+          <Icon as={icon} size="sm" className="text-[#F9A825]" />
+          <span className="text-sm font-black text-white">{label}</span>
+          <span className="hidden text-xs text-white/60 sm:inline">{sub}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // Teacher studios and class tools, grouped for the "what you can make" grid.
 // No studio counts: the list changes (Notes, Homework, Flashcards and
 // Worksheets were removed from the teacher tools in 2026-12, see
@@ -180,7 +197,7 @@ const FAQ = [
   },
   {
     q: 'What grades are supported?',
-    a: "Learners study Grade 7 today, with full CBC alignment — Grades 4 to 6 open next, as their content is finished. Teachers can generate material far wider — Nursery through Form 4 on the 2023 CBC, plus the 2013 Outcome-Based Curriculum for Grades 1 to 12. More learner grades are on the roadmap — WhatsApp us if you'd like to be notified when your grade is ready.",
+    a: "Learners study Grade 7 today, with full CBC alignment — Grades 4, 5, 6 and 12 open next, as their content is finished. Teachers can generate material far wider — Nursery through Form 4 on the 2023 CBC, plus the 2013 Outcome-Based Curriculum for Grades 1 to 12. More learner grades are on the roadmap — WhatsApp us if you'd like to be notified when your grade is ready.",
   },
 ]
 
@@ -514,7 +531,7 @@ export default function Marketing() {
     <div className="marketing-page min-h-screen theme-bg theme-text font-body">
       <SeoHelmet
         title="Zambian CBC exam prep that fits the classroom"
-        description="Z-Study, a daily CBC quiz, past papers and educational games for Grade 7 learners. Lesson plans, tests and a class register for Zambian teachers, all in one place."
+        description="Past papers with quizzes, short notes and learning games for Grade 7 learners in Zambia. AI lesson plans, tests and a class register for teachers."
         path="/"
       />
       {/* Top nav */}
@@ -562,46 +579,37 @@ export default function Marketing() {
               className="marketing-hero-title"
               style={{ maxWidth: '15ch', fontSize: 'clamp(min(2.5rem, 12.5vw), 4.8vw, 4.25rem)' }}
             >
-              The AI partner for{' '}
-              <span style={{ color: '#66BB6A' }}>Teachers</span>{' '}
-              &amp;{' '}
-              <span style={{ color: '#F9A825' }}>Learners</span>
+              {/* No grade in the headline: it stays right as grades open. The
+                  line under it is the one to change. */}
+              Get ready for your <span style={{ color: '#F9A825' }}>exams</span>
             </h1>
             <p className="marketing-hero-copy">
-              AI lesson plans, schemes of work, tests and exams, and a class register for
-              teachers, plus Z-Study, past papers and educational games for Grade 7 learners.
-              Grades 4–6 are coming next. All aligned to the CBC (2023) and OBC (2013) curricula.
+              Past papers, notes and games for Grade 7 learners. Grades 4, 5, 6 and 12 are
+              coming. Teachers get AI lesson plans, tests and a class register.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button as={Link} to="/papers" variant="primary" size="lg">
                 Try a free past paper quiz
               </Button>
-              <Button as={Link} to="/teachers" variant="secondary" size="lg">
-                I am a teacher
-              </Button>
-              <Button as="a" href="#for-parents" variant="secondary" size="lg">
-                I am a parent
-              </Button>
+              {/* One group, so the two never end up on different lines. */}
+              <div className="flex flex-wrap gap-3">
+                <Button as={Link} to="/teachers" variant="secondary" size="lg">
+                  I am a teacher
+                </Button>
+                <Button as="a" href="#for-parents" variant="secondary" size="lg">
+                  I am a parent
+                </Button>
+              </div>
             </div>
             <p className="mt-3 text-sm text-white/60">
               No card needed. Learners can try a free day; teachers get a {TEACHER_TRIAL}.
             </p>
-            <div className="mt-8 flex flex-wrap gap-2.5" aria-label="ZedExams highlights">
-              {HERO_CHIPS.map(({ icon, label, sub }) => (
-                <div
-                  key={label}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur"
-                >
-                  <Icon as={icon} size="sm" className="text-[#F9A825]" />
-                  <span className="text-sm font-black text-white">{label}</span>
-                  <span className="hidden text-xs text-white/60 sm:inline">{sub}</span>
-                </div>
-              ))}
-            </div>
+            {/* On a phone the tags come after the photo, so the photo shows sooner. */}
+            <HeroChips className="mt-8 hidden lg:flex" />
           </div>
 
           {/* Mobile/tablet: stacked photo under the text */}
-          <div className="mt-10 lg:hidden">
+          <div className="mt-8 lg:hidden">
             {/* Below the hero text on a phone, so not the first thing seen:
                 normal priority, and a size picked for the screen instead of
                 the full 1280 px photo. */}
@@ -616,6 +624,7 @@ export default function Marketing() {
               loading="eager"
               decoding="async"
             />
+            <HeroChips className="mt-6 flex" />
           </div>
         </Section>
       </section>

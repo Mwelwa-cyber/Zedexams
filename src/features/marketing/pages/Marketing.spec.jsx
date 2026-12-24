@@ -28,6 +28,9 @@ describe('home page', () => {
     expect(screen.getByRole('link', { name: 'Try a free past paper quiz' })).toHaveAttribute('href', '/papers')
     expect(screen.getByRole('link', { name: 'I am a teacher' })).toHaveAttribute('href', '/teachers')
     expect(screen.getByRole('link', { name: 'I am a parent' })).toHaveAttribute('href', '#for-parents')
+    // The headline speaks to learners and names no grade, so it stays right as grades open.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Get ready for your exams$/)
+    expect(screen.getByText(/Grades 4, 5, 6 and 12 are\s+coming/)).toBeInTheDocument()
     expect(document.getElementById('for-parents')).toBeInTheDocument()
   })
 
