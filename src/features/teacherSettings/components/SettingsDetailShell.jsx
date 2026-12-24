@@ -4,7 +4,7 @@ import Icon from '../../../shared/components/Icon'
 import { ArrowLeft } from '../../../shared/components/icons'
 import { useGoUp } from '../../../shared/hooks/useGoBack'
 import { ALL_SETTINGS_ROWS } from '../settingsSections'
-import { useUnsavedGuard } from '../lib/useUnsavedGuard'
+import { useUnsavedGuard } from '../../../shared/hooks/useUnsavedGuard'
 import UnsavedChangesDialog from './UnsavedChangesDialog'
 
 // Chrome shared by every detail panel: back link to the hub, the row's badge

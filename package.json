@@ -671,6 +671,7 @@
     "test:register-draft": "node src/features/register/lib/registerDraftCore.test.js",
     "test:register-weeks": "node src/features/register/lib/registerWeeksCore.test.js",
     "test:register-export-names": "node src/features/register/lib/registerExportNames.test.js",
+    "test:live-read": "node src/shared/utils/liveRead.test.js",
     "test:lesson-draft": "node src/features/lessons/lib/lessonDraftCore.test.js",
     "test:lesson-count": "node functions/teacherTools/lessonCount.test.js",
     "test:notes-plan-source": "node functions/teacherTools/notesPlanSource.test.js",

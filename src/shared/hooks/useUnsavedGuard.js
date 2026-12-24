@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import useBackHandler from '../../../shared/hooks/useBackHandler'
-import { setPopGuard } from '../../../shared/utils/navHistoryCore.js'
-import { isPlainInAppLinkClick, setActiveShellNavGuard } from '../../../shared/utils/shellNavGuardCore'
+import useBackHandler from './useBackHandler'
+import { setPopGuard } from '../utils/navHistoryCore.js'
+import { isPlainInAppLinkClick, setActiveShellNavGuard } from '../utils/shellNavGuardCore'
 
 export const UNSAVED_SETTINGS_MESSAGE = 'You have changes that are not saved. Leave without saving?'
 
@@ -15,7 +15,7 @@ const pathOf = (href) => {
   }
 }
 
-// Asks before a settings page with unsaved changes is left. Four ways out:
+// Asks before a page with unsaved changes is left. Four ways out:
 //   • a link (the page's own, the menus') → caught on `window`, ahead of the
 //     router and the shell, and asked in the page's dialog;
 //   • the browser's or phone's back button → navHistoryCore.setPopGuard, and
@@ -24,10 +24,10 @@ const pathOf = (href) => {
 //     needs an answer at once, so window.confirm;
 //   • closing or reloading the tab → the browser's own question.
 //
-// `goUp` is what the page's "Settings" arrow does; `backLinkRef` is that arrow.
+// `goUp` is what the page's back arrow does; `backLinkRef` is that arrow.
 export function useUnsavedGuard({ dirty, goUp, backLinkRef }) {
   const navigate = useNavigate()
-  // The way out that was stopped, kept until the teacher answers. null = no dialog.
+  // The way out that was stopped, kept until the person answers. null = no dialog.
   const [pending, setPending] = useState(null)
   const clearPopRef = useRef(null)
   const dirtyRef = useRef(dirty)
