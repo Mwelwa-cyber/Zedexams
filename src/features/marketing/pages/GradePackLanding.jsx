@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import { PLANS, PAYMENT_DETAILS } from '../../../engines/payment-engine/subscriptionConfig'
@@ -12,21 +12,21 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 
 const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ default: m.UpgradeModal })))
 
-// One row per grade we have a product for. Keys match the URL slug
-// (/grade-7, /grade-12) and each gets an explicit <Route> in App.jsx.
+// One row per grade page. Grade 7 sells Premium Monthly, the plan sold
+// everywhere else; its own dearer pack left sale on 2026-12-24 (owner).
+// Keys match the URL slug (/grade-7, /grade-12) and each gets an explicit <Route> in App.jsx.
 // When a grade's content isn't ready we set `available: false` to show
 // a "coming soon" page that still collects WhatsApp signups.
 //
 // Grade 9 was phased out of the Zambian curriculum (ECZ no longer runs
-// the Grade 9 exam), so there is no Grade 9 pack — /grade-9 404s, which
+// the Grade 9 exam), so there is no Grade 9 page — /grade-9 404s, which
 // is correct. ECZ exam grades are now Grade 7 and Grade 12.
 const GRADE_PACKS = {
   '7': {
     grade: 7,
-    title: 'Grade 7 ECZ Exam Pack',
+    title: 'Grade 7 ECZ exam revision',
     eyebrow: 'Composite exam · End of Primary',
-    monthlyPlanId: 'grade7_monthly',
-    termlyPlanId: 'grade7_termly',
+    planId: 'monthly',
     // The subjects a Grade 7 learner really finds in the app.
     subjects: getGradeSubjects(7).map((s) => s.label),
     examMonth: 'October–November',
@@ -36,8 +36,7 @@ const GRADE_PACKS = {
     grade: 12,
     title: 'Grade 12 ECZ Exam Pack',
     eyebrow: 'School-leaver exam',
-    monthlyPlanId: 'grade12_monthly',
-    termlyPlanId: null,
+    planId: 'grade12_monthly',
     subjects: [
       'English',
       'Mathematics',
@@ -78,7 +77,7 @@ const WHAT_YOU_GET = [
 const FAQ = [
   {
     q: 'How do I pay?',
-    a: 'Pick a plan and pay through our secure checkout with Airtel Money, MTN MoMo or Zamtel. Approve the prompt on your phone and your account unlocks instantly — no sending money to a number, no waiting. In the Android app, payment goes through Google Play.',
+    a: 'Press Get Premium and pay through our secure checkout with Airtel Money, MTN MoMo or Zamtel. Approve the prompt on your phone and your account unlocks instantly — no sending money to a number, no waiting. In the Android app, payment goes through Google Play.',
   },
   {
     q: 'Is this all the subjects?',
@@ -166,14 +165,9 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
   const { currentUser } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  // Back from sign-up with the pack they had chosen: the checkout opens on it.
-  const chosenPlanId = useLocation().state?.planId
-  const [showUpgrade, setShowUpgrade] = useState(() => (
-    currentUser && pack && [pack.monthlyPlanId, pack.termlyPlanId].includes(chosenPlanId) ? chosenPlanId : false
-  ))
-  // Android shell: grade packs have no Google Play product (v1) — the CTA
-  // opens the Play subscription panel (learner weekly/monthly fallback), so
-  // ZMW pack prices and the mobile-money/WhatsApp flow stay off-screen.
+  const [showUpgrade, setShowUpgrade] = useState(false)
+  // Android shell: the CTA opens the Play subscription panel, so ZMW prices
+  // and the mobile-money flow stay off-screen.
   const native = isNativePlatform()
 
   // Capture ?ref=ABC12345 → localStorage so the eventual /register
@@ -190,23 +184,24 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
   if (!pack) return <Navigate to="/pricing" replace />
   if (!pack.available) return <ComingSoon pack={pack} />
 
-  const monthly = PLANS[pack.monthlyPlanId]
-  const termly = pack.termlyPlanId ? PLANS[pack.termlyPlanId] : null
+  const plan = PLANS[pack.planId]
 
-  function handleStart(planId) {
+  // Signed out, the choice waits through sign-up and SignupPlanReturn opens the
+  // checkout on it.
+  function handleStart() {
     if (!currentUser) {
-      rememberSignupPlan({ role: 'learner', planId })
-      navigate(`/register?intent=upgrade&plan=${planId}`)
+      rememberSignupPlan({ role: 'learner', planId: pack.planId })
+      navigate(`/register?intent=upgrade&plan=${pack.planId}`)
       return
     }
-    setShowUpgrade(planId)
+    setShowUpgrade(true)
   }
 
   return (
     <>
       <SeoHelmet
-        title={`${pack.title} — K${monthly.priceZMW}/month`}
-        description={`Grade ${pack.grade} ECZ revision pack — notes, past paper quizzes, exam mode and practice quizzes. Pay K${monthly.priceZMW} by mobile money and it opens straight away.`}
+        title={`${pack.title} — K${plan.priceZMW}/month`}
+        description={`Grade ${pack.grade} ECZ exam revision: notes, past paper quizzes, exam mode and practice quizzes. Pay K${plan.priceZMW} by mobile money and it opens straight away.`}
         path={`/grade-${pack.grade}`}
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
@@ -241,39 +236,24 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
               <p className="text-xs uppercase tracking-wider theme-text-muted font-bold">Premium access</p>
               <p className="text-2xl font-black theme-text mt-1">Billed through Google Play</p>
               <p className="text-sm theme-text-muted mt-2">Choose a plan on the next screen — manage or cancel anytime in the Play Store.</p>
-              <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={() => handleStart(pack.monthlyPlanId)}>
+              <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={handleStart}>
                 Get started
               </Button>
             </div>
           ) : (
-            <>
-              <div className={`grid gap-4 ${termly ? 'sm:grid-cols-2' : ''}`}>
-                <div className="theme-card rounded-2xl border-2 theme-border p-6 hover:border-[#B8860B] transition-colors">
-                  <p className="text-xs uppercase tracking-wider theme-text-muted font-bold">{monthly.tagline}</p>
-                  <p className="text-4xl font-black theme-text mt-1">K{monthly.priceZMW}<span className="text-base font-bold theme-text-muted"> / 30 days</span></p>
-                  <p className="text-sm theme-text-muted mt-2">Pay once. No auto-renewal. Cancel just by not topping up.</p>
-                  <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={() => handleStart(pack.monthlyPlanId)}>
-                    Get the pack · K{monthly.priceZMW}
-                  </Button>
-                </div>
-                {termly && (
-                  <div className="bg-gradient-to-br from-[#0B1A2C] to-[#1F3A5F] text-white rounded-2xl p-6 relative">
-                    <span className="absolute -top-2 right-4 bg-[#F4E4BC] text-[#0B1A2C] text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
-                      Save K{(monthly.priceZMW * 3) - termly.priceZMW}
-                    </span>
-                    <p className="text-xs uppercase tracking-wider text-white/70 font-bold">{termly.tagline}</p>
-                    <p className="text-4xl font-black mt-1">K{termly.priceZMW}<span className="text-base font-bold text-white/70"> / 90 days</span></p>
-                    <p className="text-sm text-white/80 mt-2">One payment covers 90 days.</p>
-                    <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={() => handleStart(pack.termlyPlanId)}>
-                      Get the term · K{termly.priceZMW}
-                    </Button>
-                  </div>
-                )}
+            <div className="max-w-xl">
+              <div className="theme-card rounded-2xl border-2 theme-border p-6 hover:border-[#B8860B] transition-colors">
+                <p className="text-xs uppercase tracking-wider theme-text-muted font-bold">Premium Monthly</p>
+                <p className="text-4xl font-black theme-text mt-1">K{plan.priceZMW}<span className="text-base font-bold theme-text-muted"> / 30 days</span></p>
+                <p className="text-sm theme-text-muted mt-2">Pay once. No auto-renewal. Cancel just by not topping up.</p>
+                <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={handleStart}>
+                  Get Premium · K{plan.priceZMW}
+                </Button>
               </div>
               <p className="text-xs theme-text-muted mt-4 text-center">
                 Airtel Money, MTN MoMo or Zamtel · Approve on your phone · Unlocks instantly
               </p>
-            </>
+            </div>
           )}
         </Section>
 
@@ -283,7 +263,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           <p className="theme-text-muted mb-8 max-w-xl">
             {native
               ? 'One plan opens all of this, and every quiz and game too.'
-              : `K${monthly.priceZMW} opens all of this, and every quiz and game too.`}
+              : `K${plan.priceZMW} opens all of this, and every quiz and game too.`}
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             {WHAT_YOU_GET.map((item) => (
@@ -299,7 +279,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
         {/* Subjects covered */}
         <Section className="py-12">
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-2">Grade {pack.grade} subjects</h2>
-          <p className="theme-text-muted mb-6">All in one pack. We keep adding notes and papers.</p>
+          <p className="theme-text-muted mb-6">One plan opens them all. We keep adding notes and papers.</p>
           <div className="flex flex-wrap gap-2">
             {pack.subjects.map((subject) => (
               <span key={subject} className="inline-flex items-center gap-1.5 theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-bold theme-text">
@@ -320,10 +300,10 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                   { n: 3, h: 'Start studying', b: 'Your account unlocks immediately — notes, quizzes and past papers are ready.' },
                 ]
               : [
-                  { n: 1, h: 'Pick a plan', b: termly ? `K${monthly.priceZMW} monthly or K${termly.priceZMW} for a whole term.` : `K${monthly.priceZMW} for 30 days.` },
+                  { n: 1, h: 'Get Premium', b: `Premium Monthly is K${plan.priceZMW} for 30 days.` },
                   { n: 2, h: 'Enter your number', b: 'Pay in our secure checkout with Airtel Money, MTN MoMo or Zamtel.' },
                   { n: 3, h: 'Approve on your phone', b: 'Enter your PIN on the prompt your network sends. There is no number to send money to.' },
-                  { n: 4, h: 'Start studying', b: 'The pack unlocks as soon as the payment goes through.' },
+                  { n: 4, h: 'Start studying', b: 'Everything unlocks as soon as the payment goes through.' },
                 ]
             ).map((step) => (
               <div key={step.n} className="theme-card border theme-border rounded-2xl p-4 flex gap-4 items-start">
@@ -364,10 +344,10 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
             <p className="text-white/80 mb-6 max-w-md mx-auto">
               {native
                 ? 'Everything stays open while you’re subscribed — billed securely through Google Play.'
-                : `K${monthly.priceZMW}, paid once, 30 days with everything open. Pay by mobile money.`}
+                : `K${plan.priceZMW}, paid once, 30 days with everything open. Pay by mobile money.`}
             </p>
-            <Button variant="primary" size="lg" onClick={() => handleStart(pack.monthlyPlanId)}>
-              {native ? 'Get started' : `Get the ${pack.title} → K${monthly.priceZMW}`}
+            <Button variant="primary" size="lg" onClick={handleStart}>
+              {native ? 'Get started' : `Get Premium · K${plan.priceZMW}`}
             </Button>
           </div>
         </Section>
@@ -389,8 +369,8 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
         <Suspense fallback={null}>
           <UpgradeModal
             portal="learner"
-            planIds={[pack.monthlyPlanId, pack.termlyPlanId].filter(Boolean)}
-            defaultPlanId={showUpgrade}
+            planIds={native ? ['weekly', 'monthly'] : [pack.planId]}
+            defaultPlanId={pack.planId}
             onClose={() => setShowUpgrade(false)}
           />
         </Suspense>

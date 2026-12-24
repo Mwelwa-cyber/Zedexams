@@ -23,8 +23,8 @@ import { csvCell } from '../../../utils/csvCell'
 // Products surfaced in the admin grant dropdown. Ordered by what we
 // actually sell most. Each entry resolves to a plan id in PLANS.
 const GRANT_PLAN_IDS = [
-  'grade7_monthly',
-  'grade7_termly',
+  'monthly',
+  'weekly',
   'grade12_monthly',
   'full_platform_termly',
   'single_subject_monthly',

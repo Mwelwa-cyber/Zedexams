@@ -103,9 +103,8 @@ describe('UpgradeBanner', () => {
   it('shows the config-driven entry price on web and fires the upgrade handler', () => {
     const onUpgradeClick = vi.fn()
     render(<UpgradeBanner onUpgradeClick={onUpgradeClick} />)
-    // grade7_monthly.priceZMW === 75 in subscriptionConfig.
-    expect(screen.getByText(/From K75\/mo/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText(/From K75\/mo/))
+    expect(screen.getByText(/K50\/mo/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/K50\/mo/))
     expect(onUpgradeClick).toHaveBeenCalledTimes(1)
   })
 
@@ -113,7 +112,7 @@ describe('UpgradeBanner', () => {
     isNativePlatform.mockReturnValue(true)
     render(<UpgradeBanner onUpgradeClick={vi.fn()} />)
     expect(screen.getByText('Go Premium')).toBeInTheDocument()
-    expect(screen.queryByText(/K75/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/K50/)).not.toBeInTheDocument()
   })
 
   it('can be dismissed', () => {

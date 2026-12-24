@@ -31,8 +31,11 @@ const PLANS = {
   // past the October ECZ papers, which is what "until the exam" promises.
   exam_pass: {id: "exam_pass", name: "Exam Pass", priceZMW: 99, durationDays: 90},
 
-  grade7_monthly: {id: "grade7_monthly", name: "Grade 7 ECZ Pack · Monthly", priceZMW: 75, durationDays: 30},
-  grade7_termly: {id: "grade7_termly", name: "Grade 7 ECZ Pack · Termly", priceZMW: 200, durationDays: 90},
+  // Off sale since 2026-12-24 (owner): the pack opened exactly what `monthly`
+  // opens, for K25 more. Kept so an old payment, invoice or running
+  // subscription still resolves; `retired` is what refuses a new purchase.
+  grade7_monthly: {id: "grade7_monthly", name: "Grade 7 ECZ Pack · Monthly", priceZMW: 75, durationDays: 30, retired: true},
+  grade7_termly: {id: "grade7_termly", name: "Grade 7 ECZ Pack · Termly", priceZMW: 200, durationDays: 90, retired: true},
   grade12_monthly: {id: "grade12_monthly", name: "Grade 12 ECZ Pack", priceZMW: 150, durationDays: 30},
 
   full_platform_termly: {id: "full_platform_termly", name: "Full Platform", priceZMW: 200, durationDays: 90},
@@ -56,4 +59,11 @@ function getPlan(planId) {
   return PLANS[planId] || null;
 }
 
-module.exports = {PLANS, getPlan};
+/** What a new purchase of a retired plan is told, or null when it is on sale. */
+function retiredPlanMessage(plan) {
+  if (!plan || !plan.retired) return null;
+  return `The Grade 7 pack is no longer sold. Monthly is K${PLANS.monthly.priceZMW} and opens the same things. ` +
+    "Please refresh the page and choose Monthly.";
+}
+
+module.exports = {PLANS, getPlan, retiredPlanMessage};

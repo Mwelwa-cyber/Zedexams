@@ -105,12 +105,14 @@ export const PLANS = {
     locked: [],
   },
 
-  // ── Grade 7 ECZ Exam Pack ──────────────────────────────────────────────
-  // First learner-facing product priced around the ECZ Grade 7 composite
-  // exam. Monthly is the volume play; termly locks in the full exam run-up
-  // (Aug–Oct) at a K25 discount.
+  // ── Grade 7 ECZ Exam Pack (off sale since 2026-12-24) ──────────────────
+  // It opened exactly what `monthly` opens, for K25 more, so the owner took it
+  // off sale; /grade-7 sells `monthly`. Kept so learners who bought it still
+  // see their plan's name until it ends. The server refuses a new purchase
+  // (`retired` in functions/plans.js).
   grade7_monthly: {
     id: 'grade7_monthly',
+    retired: true,
     name: 'Grade 7 ECZ Pack · Monthly',
     tagline: 'Full pack · 30 days',
     priceZMW: 75,
@@ -124,6 +126,7 @@ export const PLANS = {
   },
   grade7_termly: {
     id: 'grade7_termly',
+    retired: true,
     name: 'Grade 7 ECZ Pack · Termly',
     tagline: 'Save K25 vs paying monthly',
     priceZMW: 200,
