@@ -1,7 +1,7 @@
 /**
  * The register workspace: the class and term up top, four tabs (with short
- * names on a phone), the week-by-week Term Summary, and a Finalise button that
- * asks first. The data hook and the Firestore service are faked; every panel
+ * names on a phone), the week-by-week Term Summary, and finalising and locking,
+ * which live in Term Summary and ask first. The data hook and the Firestore service are faked; every panel
  * under the tabs is the real one.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -120,9 +120,30 @@ describe('AttendanceWorkspace', () => {
     expect(within(more).getByLabelText('Warn when attendance is below')).toBeInTheDocument()
   })
 
-  it('the header Finalise button asks first; "Not yet" leaves the register a draft', async () => {
+  it('counts learners in class now, and those who left apart; says nothing until the list has loaded', () => {
+    const base = makeHook()
+    const { unmount } = renderWorkspace({ roster: [...base.roster, { id: 'c', order: 3, fullName: 'Left Learner', status: 'transferred' }] })
+    expect(screen.getByRole('link', { name: '✓ 2 learners from Class List' })).toBeInTheDocument()
+    expect(screen.getByText('+ 1 who left')).toBeInTheDocument()
+    unmount()
+    renderWorkspace({ rosterLoaded: false, roster: [], hydrated: false })
+    expect(screen.queryByText(/from Class List/)).not.toBeInTheDocument()
+  })
+
+  it('a failed load offers Try again', async () => {
+    renderWorkspace({ hydrated: false, loadError: new Error('offline') })
+    hookState.current = makeHook()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(tab('Mark Attendance')).toBeInTheDocument()
+  })
+
+  it('keeps Finalise off the marking page and in Term Summary, where it asks first', async () => {
     renderWorkspace()
-    await userEvent.click(screen.getAllByRole('button', { name: 'Finalise term register' })[0])
+    await userEvent.click(tab('Mark Attendance'))
+    expect(screen.queryByRole('button', { name: 'Finalise term register' })).not.toBeInTheDocument()
+    await userEvent.click(tab('Term Summary'))
+    await userEvent.click(screen.getByRole('button', { name: 'Finalise term register' }))
     expect(screen.getByText('Finalise the Term 1 register?')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Not yet' }))
     expect(setState).not.toHaveBeenCalled()
@@ -130,7 +151,8 @@ describe('AttendanceWorkspace', () => {
 
   it('finalises on confirm, through the same service call as before', async () => {
     renderWorkspace()
-    await userEvent.click(screen.getAllByRole('button', { name: 'Finalise term register' })[0])
+    await userEvent.click(tab('Term Summary'))
+    await userEvent.click(screen.getByRole('button', { name: 'Finalise term register' }))
     await userEvent.click(screen.getByRole('button', { name: 'Finalise register' }))
     expect(setState).toHaveBeenCalledWith(
       'class-1', 'teacher-1',
@@ -139,22 +161,47 @@ describe('AttendanceWorkspace', () => {
     )
   })
 
-  it('the header Finalise button will not close a register that has a mark on a closed day', async () => {
+  it('will not lock a register that has a mark on a closed day', async () => {
     const base = makeHook()
     const closed = base.days.find((d) => !d.markable)
     const daysWithRecords = base.days.map((d) => (d === closed ? { ...d, records: { a: { status: 'present' } } } : d))
-    renderWorkspace({ daysWithRecords })
-    await userEvent.click(screen.getAllByRole('button', { name: 'Finalise term register' })[0])
-    expect(screen.queryByText('Finalise the Term 1 register?')).not.toBeInTheDocument()
+    renderWorkspace({ daysWithRecords, termState: 'submitted' })
+    await userEvent.click(tab('Term Summary'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lock register' }))
+    expect(screen.queryByText('Lock the Term 1 register?')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Before you finalise' })).toBeInTheDocument()
     expect(screen.getByText(/is not a teaching day but has 1 mark/)).toBeInTheDocument()
     expect(toast.error).toHaveBeenCalled()
     expect(setState).not.toHaveBeenCalled()
   })
 
-  it('keeps the lock and back-to-draft controls for a submitted register', () => {
-    renderWorkspace({ termState: 'submitted' })
+  it('a finalised register can go back to draft or be locked, and locking says what is not marked', async () => {
+    const base = makeHook()
+    const daysWithRecords = base.days.map((d) => (d.date === '2027-01-13' ? { ...d, records: {} } : d))
+    renderWorkspace({ daysWithRecords, termState: 'submitted' })
+    expect(screen.getByText('Finalised')).toBeInTheDocument()
+    await userEvent.click(tab('Term Summary'))
     expect(screen.getByRole('button', { name: 'Back to draft' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Lock register' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalise term register' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Lock register' }))
+    const box = screen.getByRole('alertdialog')
+    expect(within(box).getByText('1 school day not marked.')).toBeInTheDocument()
+    expect(within(box).getByText(/The term runs until/)).toBeInTheDocument()
+    expect(box).toHaveTextContent('only ZedExams support can reopen it')
+    expect(setState).not.toHaveBeenCalled()
+    await userEvent.click(within(box).getByRole('button', { name: 'Lock register' }))
+    expect(setState).toHaveBeenCalledWith('class-1', 'teacher-1', expect.anything(), { state: 'locked', reason: '' })
+  })
+
+  it('a locked register offers a way to ask for it back, naming the class and term only', () => {
+    renderWorkspace({ termState: 'locked' })
+    const link = screen.getByRole('link', { name: 'Ask ZedExams support to reopen it' })
+    expect(decodeURIComponent(link.getAttribute('href'))).toContain('Grade 3, Term 1 2027')
+  })
+
+  it('never promises a headteacher review', async () => {
+    const { container } = renderWorkspace({ termState: 'submitted' })
+    await userEvent.click(tab('Term Summary'))
+    expect(container.textContent).not.toMatch(/headteacher|for review/i)
   })
 })

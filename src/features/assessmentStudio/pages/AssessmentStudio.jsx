@@ -7,7 +7,7 @@
 // full builder (the standalone EditAssessment view it replaced is retired).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ref as storageRef, getDownloadURL } from 'firebase/storage'
 import { uploadBytes } from '../../../firebase/attestedStorage'
 
@@ -17,14 +17,22 @@ import { isFreePlanTeacher } from '../../../utils/teacherLibraryService'
 import {
   clearAssessmentDraft,
   clearAssessmentDraftRemote,
+  loadAssessmentDraft,
   loadAssessmentDraftMerged,
   saveAssessmentDraft,
   saveAssessmentDraftRemote,
 } from '../hooks/useAssessmentDraft'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { dropRemovedIds, pendingDeletionsAfterRestore, restoreSavedIds, samePaperContent } from '../lib/undoSavedIds.js'
-import { optionsThrough, withOptionMedia } from '../lib/optionSlots.js'
-import { sectionPartId, withSectionPart } from '../lib/sectionPart.js'
+import { TRUE_FALSE_SEED, asTrueFalse, optionsThrough, trueFalseSections, withOptionMedia } from '../lib/optionSlots.js'
+import { endOfPaper, sectionPartId, withSectionPart } from '../lib/sectionPart.js'
+import { linkDefaults, newPaperDefaults, profileDefaults } from '../lib/newPaperDefaults.js'
+import {
+  clearPaperCopy, holdsUnsavedPicture, noteSaveStarted, paperCopyDecision, pruneOldPaperCopies, readPaperCopy, timeMs, writePaperCopy,
+} from '../lib/savedPaperCopy.js'
+import { assignmentSelectorSeed, readActiveAssignmentSeed } from '../../../utils/activeAssignmentSeed'
+import { resolveActiveAssignmentId } from '../../../utils/teachingProfileCore'
+import { getTeachingProfile, listAssignments } from '../../../utils/teachingProfileService'
 import { useRequestLock } from '../../../hooks/useRequestLock'
 import { storage } from '../../../firebase/config'
 import { generateAIQuizQuestions } from '../../../utils/aiAssistant'
@@ -83,7 +91,6 @@ import {
 } from '../lib/questionBankPlacement'
 import CreatePaperModal from '../components/CreatePaperModal'
 import DiagramFixupPanel, { countDiagramsNeeded } from '../components/DiagramFixupPanel'
-import { assessmentDefaultsFromParams } from '../lib/assessmentDeepLink'
 import { bankFiltersFromParams, bankFiltersToParams } from '../../../shared/utils/questionBankDeepLink'
 import DiagramScanner from '../components/DiagramScanner'
 import { uploadBankPicture, PICTURE_BANK_SUBJECTS_GENERIC } from '../../../utils/pictureBankService'
@@ -115,7 +122,7 @@ import { startBrandedDownload, prewarmExports } from '../../../utils/assessmentE
 import { assessServerExportSupport } from '../../../utils/serverExportSupport'
 import { isNativePlatform } from '../../../utils/runtime.js'
 import { printAssessmentAsPdf, openPrintWindow } from '../../../utils/assessmentToPdf'
-import { computeSmartWarnings } from '../../../utils/assessmentPaperLayout'
+import { buildFooterCode, computeSmartWarnings } from '../../../utils/assessmentPaperLayout'
 import { buildAssessmentDocument } from '../../../utils/assessmentDocument'
 import { sanitizePaperStems } from '../lib/inlineOptionStem'
 import { usePaperPagination } from '../hooks/usePaperPagination'
@@ -128,6 +135,10 @@ import {
 import {
   analyseTopicSpread, topicSpreadWarnings, planTopicMix, describeTopicMixResult,
 } from '../lib/topicSpread.js'
+import {
+  findOrderGiveaways, orderGiveawayWarnings, mixOrderGiveaways, describeOrderMix,
+} from '../lib/orderGiveaway.js'
+import { shortChoicesSuggestion } from '../lib/shortChoices.js'
 import { resolveConfiguredChoiceCount } from '../../../utils/mcqChoices.js'
 import { resolveFooterCode, footerCodeSource, footerFormFields } from '../lib/paperFooter.js'
 import { offersTeacherScript } from '../../../utils/teacherScriptCore.js'
@@ -140,7 +151,7 @@ import { buildPrintPdfReadiness, buildWordReadiness } from '../lib/printPdfReadi
 import { resolveFigureForExport } from '../../../curriculum/diagrams/diagramCatalog'
 import { compareToBlueprint } from '../lib/blueprintDrift'
 import {
-  canRegenerateQuestion, slotForQuestionNumber, replaceQuestionInSections,
+  canRegenerateQuestion, slotForQuestion, replaceQuestionInSections,
   mergeRegeneratedQuestion, setQuestionLock, flattenQuestions, avoidList,
   plainStem, isAuthoredEdit,
 } from '../lib/questionRegeneration'
@@ -261,7 +272,8 @@ function assetsById(assets = []) {
   return Object.fromEntries(assets.map(asset => [asset.id, asset]))
 }
 
-function buildStandaloneSection(question = {}) {
+function buildStandaloneSection(raw = {}) {
+  const question = asTrueFalse(raw)
   const type = question.type ?? 'mcq'
   const isTextAnswer = type === 'short_answer' || type === 'diagram' || type === 'essay' || type === 'fill_blanks'
   return createStandaloneSection({
@@ -411,16 +423,6 @@ export function buildHeaderTitleFromForm(form) {
   return buildAssessmentHeaderTitle(form)
 }
 
-function buildFooterCode(form) {
-  const parts = [
-    studioGradeToKbGrade(form.grade) || '',
-    form.subject || '',
-    `Term ${form.term || ''}`,
-    String(form.year || new Date().getFullYear()),
-  ].filter(Boolean)
-  return parts.join('/')
-}
-
 
 /* ------------------------------------------------------------------
  * Form defaults — module-level so startBlankPaper can reference the
@@ -536,22 +538,62 @@ const STUDIO_COPY = {
   NounPlural: 'Assessment papers',
 }
 
+// "Check paper" shares its window with the quiz editor. A paper is printed, not
+// published, so it says so.
+const PAPER_CHECK_WORDING = {
+  badge: '',
+  title: 'Paper check',
+  checking: 'Checking your paper…',
+  errorNote: 'You can still print or download your paper.',
+  blockers: count => `${count} to fix before printing`,
+  blockerBadge: 'Fix',
+  warnings: count => `${count} to look at`,
+  warningBadge: 'Look at',
+  unreadable: 'The full check did not finish. Only the simple checks were done, so read the paper through before you print it.',
+  low: 'Nothing exact was found, but the score is low. Look at the bars above and read each question again.',
+  clean: 'This paper looks ready to print.',
+}
+
 // How long leaving, or a download, waits for a save. A dead connection never
 // answers, and must not hold the teacher or the paper back.
 const LEAVE_SAVE_WAIT_MS = 5000
 const EXPORT_SAVE_WAIT_MS = 6000
+
+const loadWordExporter = () => import('../../../utils/assessmentToDocx')
+
+// The "questions in your bank" hint is for a paper being started, not a
+// finished one.
+const BANK_HINT_UNTIL = 5
 
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
 // One instance per paper. /new and every /:paperId/edit draw the same component
 // in the same place, so without a key React keeps the open paper's questions,
 // header and created id when the teacher moves to another paper.
+//
+// A new paper takes its own address once it is saved (adoptAddress below), and
+// the router does not know: going through it would remount the studio, or reset
+// the page, under a teacher who is typing. So when the router DOES go somewhere
+// after that ("New paper" in the menu), it is a new visit and gets a new paper.
 export default function AssessmentStudio() {
   const { paperId } = useParams()
-  return <AssessmentStudioPaper key={paperId || 'new'} />
+  const { key: visitKey } = useLocation()
+  const [visit, setVisit] = useState(0)
+  const adoptedAtRef = useRef(null)
+  const visitKeyRef = useRef(visitKey)
+  visitKeyRef.current = visitKey
+  const onAdopt = useCallback((adopted) => {
+    adoptedAtRef.current = adopted ? visitKeyRef.current : null
+  }, [])
+  useEffect(() => {
+    if (adoptedAtRef.current === null || adoptedAtRef.current === visitKey) return
+    adoptedAtRef.current = null
+    setVisit(n => n + 1)
+  }, [visitKey])
+  return <AssessmentStudioPaper key={paperId || `new-${visit}`} onAdopt={onAdopt} />
 }
 
-function AssessmentStudioPaper() {
+function AssessmentStudioPaper({ onAdopt }) {
   const cfg = STUDIO_COPY
   const {
     createAssessment, saveAssessmentQuestions, getMyAssessments,
@@ -574,15 +616,14 @@ function AssessmentStudioPaper() {
   })
 
   // View + slide-over state
-  const [view, setView] = useState(
-    // Edit mode still opens on the builder whatever `?view=` says — except for
-    // 'bank', which the retired /teacher/question-bank route redirects into and
-    // which a teacher can open from inside a saved paper. Landing them on the
-    // builder there would drop the request they actually made.
-    isEditing
-      ? (requestedView === 'bank' ? 'bank' : 'builder')
-      : (['home', 'builder', 'preview', 'marking-key', 'tos', 'bank'].includes(requestedView) ? requestedView : 'home'),
-  )
+  const [view, setView] = useState(() => {
+    // A refresh keeps the view the teacher was on. A saved paper has no Home:
+    // it opens on Build.
+    const views = isEditing ? ['builder', 'preview', 'marking-key', 'tos', 'bank'] : ['home', 'builder', 'preview', 'marking-key', 'tos', 'bank']
+    return views.includes(requestedView) ? requestedView : views[0]
+  })
+  const viewRef = useRef(view)
+  viewRef.current = view
   const [slideover, setSlideover] = useState(null) // 'blocks' | 'ai' | 'editor' | 'header-design' | null
   const [editorTargetKey, setEditorTargetKey] = useState(null)
   const [insertAfterIndex, setInsertAfterIndex] = useState(null) // for block picker
@@ -615,10 +656,12 @@ function AssessmentStudioPaper() {
   // deep-link params on top so a "Create for this lesson" link lands correctly.
   const [form, setForm] = useState(() => ({
     ...makeDefaultForm(),
+    // The class, subject and term this teacher is most likely making a paper for.
+    ...(isEditing ? {} : newPaperDefaults({ seed: readActiveAssignmentSeed(currentUser?.uid) })),
     // Pre-fill from a Lesson Plan Studio "Create for this lesson" deep-link
     // (?grade=G5&subject=mathematics&topic=…&term=2). Only values valid for the
     // studio's flat grade/subject/term lists are applied; the rest stay default.
-    ...assessmentDefaultsFromParams(searchParams),
+    ...linkDefaults(searchParams),
   }))
   const [sections, setSections] = useState(() => [createStandaloneSection()])
   const [parts, setParts] = useState([])
@@ -674,6 +717,11 @@ function AssessmentStudioPaper() {
   // a brand-new paper's create single-flight — two concurrent persists could
   // otherwise create two library docs.
   const persistInFlightRef = useRef(null)
+  // Is a library save waiting only for the typing to stop? Then hiding the page
+  // makes it now. False while a removal is held for Undo.
+  const autosaveDueRef = useRef(false)
+  // Edits to a saved paper found on this device when it opened: { copy, ask }.
+  const [foundCopy, setFoundCopy] = useState(null)
   // Paper-health gate. Replaces the old "first error → toast → bail" save flow
   // and the separate pre-publish checklist: one panel folds blocking issues,
   // advisory warnings, the paper stats and the AI quality check together so the
@@ -750,6 +798,9 @@ function AssessmentStudioPaper() {
   // instructions). Loaded once; used to pre-brand a fresh paper and to
   // backfill the header on AI-created papers.
   const [schoolProfile, setSchoolProfile] = useState(null)
+  // The active Teaching Profile class, for this paper and any "New paper" after it.
+  const profileSeedRef = useRef(null)
+  if (profileSeedRef.current === null) profileSeedRef.current = readActiveAssignmentSeed(currentUser?.uid)
 
   // Derived
   const serializedPreview = useMemo(
@@ -884,6 +935,17 @@ function AssessmentStudioPaper() {
     pagebreaks: serializedPreview.pagebreaks,
     mode: 'paper',
   })
+  // The marking key is a different document with its own page breaks, so its
+  // sheets are drawn from its own measurement, taken only while it is on screen.
+  const keyPagination = usePaperPagination({
+    assessment: assessmentDoc,
+    questions: serializedPreview.questions,
+    passages: serializedPreview.passages,
+    parts: serializedPreview.parts,
+    pagebreaks: serializedPreview.pagebreaks,
+    mode: 'scheme',
+    enabled: view === 'marking-key',
+  })
 
   // The canonical AssessmentDocument (§2). The preview, the PDF, Word and the
   // marking key all render THIS — one resolved layout, one set of metadata, one
@@ -914,13 +976,20 @@ function AssessmentStudioPaper() {
     [sections, choiceCountFor],
   )
   const topicSpread = useMemo(() => analyseTopicSpread(sections), [sections])
+  // Matching and sequence questions printed in the order that answers them.
+  const orderGiveaways = useMemo(() => findOrderGiveaways(sections), [sections])
+  const shortChoices = useMemo(
+    () => shortChoicesSuggestion(sections, { mcqOptionLayout: form.mcqOptionLayout }),
+    [sections, form.mcqOptionLayout],
+  )
   const warnings = useMemo(
     () => [
       ...computeSmartWarnings(assessmentDoc, serializedPreview.questions),
       ...answerKeyWarnings(answerKey),
       ...topicSpreadWarnings(topicSpread),
+      ...orderGiveawayWarnings(orderGiveaways),
     ],
-    [assessmentDoc, serializedPreview.questions, answerKey, topicSpread],
+    [assessmentDoc, serializedPreview.questions, answerKey, topicSpread, orderGiveaways],
   )
 
   // Pre-publish validation — every blocking issue at once, folded into the
@@ -935,6 +1004,7 @@ function AssessmentStudioPaper() {
       sections,
       parts,
       questionNumbers,
+      paper: true,
     }),
     [autoTitle, form.subject, form.grade, sections, parts, questionNumbers],
   )
@@ -1047,13 +1117,9 @@ function AssessmentStudioPaper() {
     }
 
     const number = questionNumbers[questionKey] || 0
-    const slot = slotForQuestionNumber(paperBlueprint, number)
+    const slot = slotForQuestion(question, { blueprint: paperBlueprint, number, topic: form.topic })
     if (!slot) {
-      showToast(
-        'This paper has no plan for that position, so a single question cannot ' +
-        'be rewritten on its own. Use the AI panel to change the paper instead.',
-        true,
-      )
+      showToast('Zed cannot rewrite this question. Write what it is about first, or edit it yourself.', true)
       return
     }
 
@@ -1108,7 +1174,7 @@ function AssessmentStudioPaper() {
         // mapAiQuestion is the SAME converter the full-paper path uses, so a
         // rewritten question lands in exactly the shape a generated one does.
         (existing) => mergeRegeneratedQuestion(
-          existing, mapAiQuestion(incoming).overrides, { slot },
+          existing, asTrueFalse(mapAiQuestion(incoming).overrides), { slot },
         )).sections)
       showToast(`Question ${number} rewritten — the rest of the paper is unchanged.`)
     } finally {
@@ -1177,13 +1243,13 @@ function AssessmentStudioPaper() {
   )
 
   /* ------------ helpers ------------ */
-  const showToast = useCallback((message, isErr = false) => {
+  const showToast = useCallback((message, isErr = false, ms = 2500) => {
     setToast({ message, isErr })
     window.clearTimeout(showToast._t)
-    showToast._t = window.setTimeout(() => setToast(null), 2500)
+    showToast._t = window.setTimeout(() => setToast(null), ms)
   }, [])
 
-  // The two one-tap fixes in Paper health. Each is planned against the paper
+  // The one-tap fixes in Paper health. Each is planned against the paper
   // the teacher is looking at and lands as ONE sections change, so Undo takes
   // the whole fix back in one step.
   function handleSpreadAnswers() {
@@ -1195,6 +1261,15 @@ function AssessmentStudioPaper() {
     const result = planTopicMix(sections)
     if (result.sections !== sections) setSections(result.sections)
     showToast(describeTopicMixResult(result), result.moved.length === 0 && !result.before.mixed)
+  }
+  function handleMixOrder() {
+    const result = mixOrderGiveaways(sections)
+    if (result.sections !== sections) setSections(result.sections)
+    showToast(describeOrderMix(result), false, 4000)
+  }
+  function handleChoicesOnOneLine() {
+    setF('mcqOptionLayout', 'horizontal')
+    showToast('Choices now print on one line. Undo puts them back.')
   }
 
   // Visual Studio handoff (src/features/visualStudio): when this studio is
@@ -1237,9 +1312,9 @@ function AssessmentStudioPaper() {
     })
     setView('builder')
     showToast(followUps.length ? 'Diagram + questions added from Visual Studio' : 'Diagram added from Visual Studio')
-    const sp = new URLSearchParams(searchParams)
+    const sp = addressParams()
     sp.delete('from')
-    setSearchParams(sp, { replace: true })
+    writeAddressParams(sp)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -1247,13 +1322,43 @@ function AssessmentStudioPaper() {
     setForm(current => ({ ...current, [field]: value }))
   }, [])
 
+  // ── The paper's own address ─────────────────────────────────────────────
+  // A new paper lives at /new until it is saved. From then on the address bar
+  // names the saved paper, so a refresh, a reopened tab or a copied link opens
+  // that paper and not a blank one. Written straight to the browser's history:
+  // the router would remount the studio under the teacher's cursor.
+  const adoptedIdRef = useRef(null)
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+  const addressParams = useCallback(() => new URLSearchParams(
+    adoptedIdRef.current ? window.location.search : searchParams,
+  ), [searchParams])
+  const writeAddressParams = useCallback((params) => {
+    if (!adoptedIdRef.current) { setSearchParams(params, { replace: true }); return }
+    const query = params.toString()
+    window.history.replaceState(
+      window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}`,
+    )
+  }, [setSearchParams])
+  function adoptAddress(id) {
+    if (editId || !id || adoptedIdRef.current === id || !mountedRef.current) return
+    if (window.location.pathname !== `${cfg.routeBase}/new`) return
+    adoptedIdRef.current = id
+    onAdopt?.(true)
+    const query = viewRef.current === 'home' ? '' : `?view=${viewRef.current}`
+    window.history.replaceState(window.history.state, '', `${cfg.routeBase}/${id}/edit${query}`)
+  }
+
   // Sync view ↔ URL
   function changeView(next) {
     setView(next)
-    const params = new URLSearchParams(searchParams)
+    const params = addressParams()
     if (next === 'home') params.delete('view')
     else params.set('view', next)
-    setSearchParams(params, { replace: true })
+    writeAddressParams(params)
     window.scrollTo({ top: 0, behavior: 'auto' })
   }
 
@@ -1270,10 +1375,10 @@ function AssessmentStudioPaper() {
   // and survives a refresh — `replace` so filtering does not fill the back
   // button with every keystroke.
   const syncBankFiltersToUrl = useCallback((next) => {
-    const params = bankFiltersToParams(next, searchParams)
+    const params = bankFiltersToParams(next, addressParams())
     params.set('view', 'bank')
-    setSearchParams(params, { replace: true })
-  }, [searchParams, setSearchParams])
+    writeAddressParams(params)
+  }, [addressParams, writeAddressParams])
 
   function openSlide(name, opts = {}) {
     if (opts.questionKey != null) setEditorTargetKey(opts.questionKey)
@@ -1383,9 +1488,9 @@ function AssessmentStudioPaper() {
       if (Array.isArray(draft.sections) && draft.sections.length) {
         // A draft is a paper not filed yet. Any saved id in it belongs to
         // another copy, and saving to it would fail.
-        setSections(dropRemovedIds(
+        setSections(trueFalseSections(dropRemovedIds(
           draft.sections, new Set(draft.sections.flatMap(collectSectionFirestoreIds)),
-        ))
+        )))
       }
       if (Array.isArray(draft.parts)) setParts(draft.parts)
       // Restored draft is the new undo baseline — not the empty starter.
@@ -1419,18 +1524,50 @@ function AssessmentStudioPaper() {
   // header without re-typing it. Runs once, only after the draft
   // restore has settled and only on an untouched paper — so it never
   // overwrites a restored draft or anything the teacher has started.
+  // Fill in an untouched paper FOR the teacher. What we put there is not an
+  // edit, so the baseline moves with it: otherwise the paper reads as changed
+  // and the autosave files a paper holding one blank question.
+  function seedUntouchedPaper(fill) {
+    const seeded = fill(livePaperRef.current.form)
+    // Read back at once by a second seed that lands before the next render.
+    livePaperRef.current = { ...livePaperRef.current, form: seeded }
+    setForm(seeded)
+    armPristineBaseline(livePaperRef.current)
+    // Undo must not step back past it: that would read as an edit too.
+    resetUndoBaseline()
+  }
+
+  // The class and subject come from the Teaching Profile. Most teachers have it
+  // on this device already (read as the form is made); on a new device it is
+  // fetched, and used only while the paper is still untouched.
+  useEffect(() => {
+    const uid = currentUser?.uid
+    if (isEditing || !draftSettled || !uid) return undefined
+    if (profileSeedRef.current || !isPaperUntouchedRef.current) return undefined
+    let cancelled = false
+    Promise.all([getTeachingProfile(uid), listAssignments(uid)])
+      .then(([profile, assignments]) => {
+        if (cancelled || !assignments?.length) return
+        const { id } = resolveActiveAssignmentId(profile || {}, assignments)
+        const seed = assignmentSelectorSeed(assignments.find(a => a.id === id))
+        const found = profileDefaults(seed)
+        if (!found.framework) return
+        profileSeedRef.current = seed
+        if (!isPaperUntouchedRef.current) return
+        seedUntouchedPaper(current => ({ ...current, ...found, ...linkDefaults(searchParams) }))
+      })
+      .catch(() => { /* best effort: the teacher can pick them */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftSettled, currentUser?.uid, isEditing])
+
   const schoolDefaultsAppliedRef = useRef(false)
   useEffect(() => {
     if (schoolDefaultsAppliedRef.current) return
     if (!draftSettled || !schoolProfile) return
     schoolDefaultsAppliedRef.current = true
     if (!isPaperUntouchedRef.current) return
-    const seeded = applySchoolProfileDefaults(livePaperRef.current.form, schoolProfile)
-    setForm(seeded)
-    // Branding WE put on the paper is not an edit. Re-arm the baseline to what
-    // we just wrote, or the paper reads as dirty and the autosave files a
-    // phantom holding one blank question — the bug this guards.
-    armPristineBaseline({ ...livePaperRef.current, form: seeded })
+    seedUntouchedPaper(current => applySchoolProfileDefaults(current, schoolProfile))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftSettled, schoolProfile])
 
@@ -1468,6 +1605,16 @@ function AssessmentStudioPaper() {
     return () => clearTimeout(timer)
   }, [form, sections, parts, view, currentUser?.uid, isEditing, paperIsUntouched, autosaveEnabled])
 
+  // ── The same safety for a SAVED paper ───────────────────────────────────
+  // Until the library has an edit, this device does: a refresh, a closed tab or
+  // a dead connection loses nothing. See lib/savedPaperCopy.js.
+  useEffect(() => {
+    if (!autosaveEnabled || !libraryDirty || paperIsUntouched || editLoading) return undefined
+    if (!editId && !createdIdRef.current) return undefined
+    const timer = setTimeout(() => keepOnDeviceRef.current(), 800)
+    return () => clearTimeout(timer)
+  }, [form, sections, parts, saveRound, libraryDirty, paperIsUntouched, autosaveEnabled, editLoading, editId])
+
   // ── Continuous autosave to the durable library ──────────────────────────
   // Files the paper in the teacher's library — and keeps it updated as they
   // edit — without an explicit "Save to library" click, so their work is never
@@ -1493,12 +1640,14 @@ function AssessmentStudioPaper() {
       // Never autosave a paper that's been deleted (here or in another tab).
       deleted: deletedRef.current || isAssessmentDeleted(editId || createdIdRef.current),
     })
+    autosaveDueRef.current = false
     if (!ok) return undefined
     // Saving a removed question or picture deletes the picture's file, so a
     // removal waits long enough for Undo.
     const removed = pendingDeletionsAfterRestore(
       [...savedRef.current.storedIds], [], restoreSavedIds(sections, savedRef.current),
     ).length > 0 || removesPicture(sections, savedRef.current)
+    autosaveDueRef.current = !removed
     const timer = setTimeout(() => {
       // persistAssessment is single-flight via persistInFlightRef, so a manual
       // save/export that fires mid-debounce won't double-create the doc.
@@ -1525,6 +1674,7 @@ function AssessmentStudioPaper() {
     if (!deleted) return
     if (id && (id === editId || id === createdIdRef.current)) {
       deletedRef.current = true
+      clearPaperCopy(currentUser?.uid, id)
       showToast('This paper was deleted from your library.', true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1586,6 +1736,9 @@ function AssessmentStudioPaper() {
           assessment.parts || [],
           assessment.pagebreaks || [],
         )
+        // True / False used to be a multiple choice with two empty choices, which
+        // blocks every download. Read as what it is; saved so on the next edit.
+        hydrated.sections = trueFalseSections(hydrated.sections)
         setSections(hydrated.sections)
         setParts(hydrated.parts)
         savedRef.current = createPaperSession(
@@ -1599,7 +1752,6 @@ function AssessmentStudioPaper() {
         })
         // The loaded paper is the new undo baseline — not the empty starter.
         resetUndoBaseline()
-        setView('builder')
         // The loaded paper is already in the library and not yet edited.
         setSavedToLibrary(true)
         setDirty(false)
@@ -1608,6 +1760,23 @@ function AssessmentStudioPaper() {
         // trigger a draft restore that clobbers it.
         draftRestoredRef.current = true
         dirtyTrackingReadyRef.current = false
+        // Edits this device holds that never reached the library.
+        pruneOldPaperCopies()
+        const copy = autosaveEnabled ? readPaperCopy(currentUser.uid, editId) : null
+        const decision = paperCopyDecision({
+          copy,
+          saved: { form: hydratedForm, sections: hydrated.sections, parts: hydrated.parts },
+          savedAtMs: timeMs(assessment.updatedAt) || timeMs(assessment.createdAt),
+        })
+        if (decision !== 'none') setFoundCopy({ copy, ask: decision === 'ask' })
+        else if (copy) clearPaperCopy(currentUser.uid, editId)
+        if (searchParams.get('health')) {
+          // "Show me", from the papers list: straight to what is left to fix.
+          setHealthOpen(true)
+          const params = addressParams()
+          params.delete('health')
+          writeAddressParams(params)
+        }
         setEditLoading(false)
       })
       .catch((err) => {
@@ -1646,6 +1815,23 @@ function AssessmentStudioPaper() {
     setLibraryDirty(true)
     setSavedToLibrary(false)
   }, [form, sections, parts, paperIsUntouched])
+
+  // Put found edits back, as an edit: Undo takes them away again, and the
+  // autosave files them. Runs after the tracking above has seen the saved paper.
+  function restoreFoundCopy({ copy }) {
+    const stored = savedRef.current.storedIds
+    const gone = new Set(copy.sections.flatMap(collectSectionFirestoreIds).filter(id => !stored.has(id)))
+    setForm({ ...makeDefaultForm(), ...copy.form })
+    setSections(trueFalseSections(dropRemovedIds(copy.sections, gone)))
+    setParts(Array.isArray(copy.parts) ? copy.parts : [])
+    showToast('We brought back changes from this device that were not saved yet. Undo takes them away.', false, 7000)
+  }
+  useEffect(() => {
+    if (!foundCopy || foundCopy.ask || editLoading) return
+    setFoundCopy(null)
+    restoreFoundCopy(foundCopy)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foundCopy, editLoading])
 
   useEffect(() => () => revokeImportedQuizAssets(importedAssets), [importedAssets])
 
@@ -1689,16 +1875,44 @@ function AssessmentStudioPaper() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [undoBaselineToken])
 
-  // Guard against losing unsaved work to a tab close / reload / external
-  // navigation. The autosave covers new papers across devices, but edit-mode
-  // papers have no draft, so a stray reload would otherwise discard every
-  // change with no warning.
+  // Leaving the page: a tab close, a refresh, a switch to another app (which on
+  // a phone may be the last this page hears). Whatever is unsaved is kept on
+  // this device, and the library save that was waiting is started. The browser
+  // asks "Leave site?" only when the device could not keep it, or when the
+  // teacher has autosave off.
+  const keepOnDeviceRef = useRef(null)
+  keepOnDeviceRef.current = () => {
+    const uid = currentUser?.uid
+    if (!uid || !libraryDirty || paperIsUntouched || editLoading || editError) return true
+    const id = editId || createdIdRef.current
+    if (deletedRef.current || isAssessmentDeleted(id)) return true
+    if (!autosaveEnabled) return false
+    const paper = livePaperRef.current
+    if (id) return writePaperCopy(uid, id, paper)
+    const at = Date.now()
+    saveAssessmentDraft(uid, { ...paper, view: viewRef.current })
+    return (loadAssessmentDraft(uid)?.savedAt || 0) >= at && !holdsUnsavedPicture(paper.sections)
+  }
   useEffect(() => {
-    if (!dirty) return undefined
-    const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = '' }
+    const onHide = () => {
+      keepOnDeviceRef.current()
+      if (autosaveDueRef.current) runLibraryPersistRef.current().catch(() => {})
+    }
+    const onVisibility = () => { if (document.visibilityState === 'hidden') onHide() }
+    const onBeforeUnload = (e) => {
+      if (keepOnDeviceRef.current()) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', onHide)
     window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', onHide)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [])
 
   // Global keyboard shortcuts. We deliberately let the browser/TipTap handle
   // Ctrl+Z while focus is in a text field so typing-level undo keeps working;
@@ -1901,15 +2115,32 @@ function AssessmentStudioPaper() {
     setParts([])
   }
 
+  // Every way of adding to the paper goes through here. `afterIndex` null and no
+  // section named means "at the end": after the last block the teacher sees, in
+  // its section. What was added is scrolled into view, and the returned sentence
+  // says which question it is.
+  function insertSectionsAfter(afterIndex, newSections, partId = null) {
+    const place = (prev) => {
+      const spot = afterIndex == null && !partId
+        ? endOfPaper(prev, parts, form.ungroupedOrder ?? 0)
+        : { index: afterIndex, partId }
+      const placed = newSections.map(section => withSectionPart(section, spot.partId))
+      if (hasOnlyEmptyStarterSection(prev)) return placed
+      const at = spot.index == null ? prev.length : spot.index + 1
+      return [...prev.slice(0, at), ...placed, ...prev.slice(at)]
+    }
+    setSections(place)
+    const first = newSections[0]
+    revealBlock(first)
+    const numbers = buildQuestionNumberMap(serializeQuizSections(place(sections), parts).questions)
+    const question = first?.kind === 'passage' ? first.passage?.questions?.[0] : first?.question
+    const number = question ? numbers[getQuestionKey(question)] : 0
+    if (!number) return 'Block added.'
+    if (newSections.length > 1) return `Added ${newSections.length} questions, starting at question ${number}.`
+    return first.kind === 'passage' ? `Added. Its questions start at question ${number}.` : `Added as question ${number}.`
+  }
   function insertSectionAfter(afterIndex, newSection, partId = null) {
-    const section = withSectionPart(newSection, partId)
-    setSections(prev => {
-      if (hasOnlyEmptyStarterSection(prev)) return [section]
-      if (afterIndex == null) return [...prev, section]
-      const next = [...prev]
-      next.splice(afterIndex + 1, 0, section)
-      return next
-    })
+    return insertSectionsAfter(afterIndex, [newSection], partId)
   }
 
   // "Add another question", under the last block of the paper. Repeats the
@@ -1924,17 +2155,18 @@ function AssessmentStudioPaper() {
       openSlide('blocks', { insertAfter: afterIndex, partId: sectionPartId(sections[afterIndex]) })
       return
     }
-    setSections(prev => insertStandaloneSection(prev, spec).sections)
+    const next = insertStandaloneSection(sections, spec)
+    setSections(next.sections)
+    revealQuestion(next.insertedQuestionId)
   }
 
   function addPart() {
+    const part = createPartGroup({ order: parts.length, title: '' })
     // Leave the title blank (the A/B/C letter is derived from position, so it
     // stays correct after a reorder; the title input is for an optional
     // descriptive name like "Multiple Choice"). Matches CreateQuizV2/EditQuizV2.
-    setParts(prev => [
-      ...prev,
-      createPartGroup({ order: prev.length, title: '' }),
-    ])
+    setParts(prev => [...prev, { ...part, order: prev.length }])
+    revealQuestion(part.id)
   }
   // Reorder a whole Section (Part) relative to the other sections AND the block
   // of loose / ungrouped questions. `direction` is -1 (up) or +1 (down).
@@ -2175,7 +2407,8 @@ function AssessmentStudioPaper() {
   // CreatePaperModal: blocks are studio-ready sections/parts from
   // aiPaperToSections. 'replace' swaps the whole paper; 'append' adds
   // after the existing questions (the empty starter section is dropped).
-  function handleApplyAiPaper({ blocks, assessment, form: aiPaperForm, mode }) {
+  function handleApplyAiPaper({ blocks: made, assessment, form: aiPaperForm, mode }) {
+    const blocks = { ...made, sections: trueFalseSections(made.sections) }
     const partOffset = mode === 'append' ? parts.length : 0
     // Does the generated paper stand alone, or join work already here?
     const isWholePaper = mode === 'replace' || hasOnlyEmptyStarterSection(sections)
@@ -2429,9 +2662,7 @@ function AssessmentStudioPaper() {
       ...q,
       options: q.options?.length ? q.options : ['', '', '', ''],
     }))
-    setSections(prev => hasOnlyEmptyStarterSection(prev)
-      ? nextSections
-      : [...prev, ...nextSections])
+    insertSectionsAfter(null, nextSections)
     if (!form.title.trim()) setF('title', `${paperGradeLabel(form.grade)} ${form.subject} - ${aiReview.titleTopic}`)
     const dropped = aiReview.droppedCount
     showToast(dropped
@@ -2476,9 +2707,7 @@ function AssessmentStudioPaper() {
         correctAnswer: '',
         wordBank: [],
       })
-      setSections(prev => hasOnlyEmptyStarterSection(prev)
-        ? [newSection]
-        : [...prev, newSection])
+      insertSectionAfter(null, newSection)
       showToast('Diagram generated. Edit the question text or word bank to label it.')
       closeSlide()
       if (view !== 'builder') changeView('builder')
@@ -2527,7 +2756,7 @@ function AssessmentStudioPaper() {
         correctAnswer: '',
         requiresReview: true,
       })
-      setSections(prev => hasOnlyEmptyStarterSection(prev) ? [newSection] : [...prev, newSection])
+      insertSectionAfter(null, newSection)
       setDiagramScannerOpen(false)
       showToast('Diagram added as a new question. Add the question wording.')
       if (view !== 'builder') changeView('builder')
@@ -2598,7 +2827,7 @@ function AssessmentStudioPaper() {
         importWarnings: imported.warnings,
       }))
       setSections(imported.sections?.length
-        ? imported.sections
+        ? trueFalseSections(imported.sections)
         : imported.questions.map(q => buildStandaloneSection(q)))
       setParts(Array.isArray(imported.parts) ? imported.parts : [])
       // The imported paper is the new undo baseline — not the empty starter.
@@ -2911,6 +3140,7 @@ function AssessmentStudioPaper() {
     const targetId = editId || session.createdId
     let idMap
     if (targetId) {
+      noteSaveStarted(currentUser.uid, targetId)
       // Updates and adds the questions on the screen, and deletes the stored
       // ones that left it.
       idMap = await updateAssessmentWithQuestions(
@@ -2943,7 +3173,12 @@ function AssessmentStudioPaper() {
         clearAssessmentDraftRemote(currentUser.uid)
       }
     }
-    if (!isOpenPaper()) return session.createdId || targetId
+    if (!isOpenPaper()) {
+      clearPaperCopy(currentUser.uid, session.createdId || targetId)
+      return session.createdId || targetId
+    }
+    // Every question is stored: the paper can be opened from its own address.
+    adoptAddress(session.createdId)
 
     // Without this the next autosave would create every new question again —
     // the "30 → 90" duplication — and every on-screen imported figure would
@@ -2967,6 +3202,7 @@ function AssessmentStudioPaper() {
       setLibraryDirty(false)
       setSavedToLibrary(true)
       unsavedRef.current = false
+      clearPaperCopy(currentUser.uid, targetId || session.createdId)
     } else {
       setSaveRound(round => round + 1)
     }
@@ -2980,6 +3216,9 @@ function AssessmentStudioPaper() {
   function runLibraryPersist() {
     return persistInFlightRef.current || startPersist(() => persistAssessment())
   }
+
+  const runLibraryPersistRef = useRef(null)
+  runLibraryPersistRef.current = runLibraryPersist
 
   // The same, but for a caller that needs the LATEST paper stored: it waits for
   // a running save, then saves again. With `paper` it saves that captured paper
@@ -3013,6 +3252,7 @@ function AssessmentStudioPaper() {
     const go = () => navigate(path)
     if (!unsavedRef.current) { go(); return }
     if (!autosaveEnabled) { setLeaveConfirm({ run: go }); return }
+    keepOnDeviceRef.current()
     showToast('Saving your changes…')
     const outcome = await settleWithin(saveLatest(), LEAVE_SAVE_WAIT_MS)
     if (outcome === 'failed') setLeaveConfirm({ run: go, failed: true })
@@ -3024,6 +3264,7 @@ function AssessmentStudioPaper() {
   function replaceOpenPaper(start) {
     if (!unsavedRef.current) { start(); return }
     if (!autosaveEnabled) { setLeaveConfirm({ run: start }); return }
+    if (editId || createdIdRef.current) keepOnDeviceRef.current()
     saveLatest(capturePaper()).catch(error => {
       console.error('Saving the previous paper failed', error)
       showToast(`Your last paper was not saved: ${getErrorMessage(error)}`, true)
@@ -3034,6 +3275,7 @@ function AssessmentStudioPaper() {
   // The teacher chose to leave without saving: nothing may ask, or save, again.
   function giveUpChanges() {
     unsavedRef.current = false
+    clearPaperCopy(currentUser?.uid, editId || createdIdRef.current)
     setDirty(false)
     setLibraryDirty(false)
   }
@@ -3043,7 +3285,11 @@ function AssessmentStudioPaper() {
   // studio closes; with it off, the website's menus ask first.
   const leaveRef = useRef(null)
   leaveRef.current = {
-    flush: () => { if (unsavedRef.current && autosaveEnabled) saveLatest().catch(() => {}) },
+    flush: () => {
+      if (!unsavedRef.current || !autosaveEnabled) return
+      keepOnDeviceRef.current()
+      saveLatest().catch(() => {})
+    },
     mayLeave: () => autosaveEnabled || !unsavedRef.current
       || window.confirm('This paper has changes that are not saved. Leave without saving?'),
   }
@@ -3271,7 +3517,12 @@ function AssessmentStudioPaper() {
       }
       // Loaded on demand so the docx assembler stays out of the Studio's
       // initial chunk — it only arrives when a teacher actually exports.
-      const { downloadAssessmentDocx, downloadAnswerSheetDocx } = await import('../../../utils/assessmentToDocx')
+      const { downloadAssessmentDocx, downloadAnswerSheetDocx } = await loadWordExporter()
+        .catch((cause) => {
+          throw Object.assign(new Error(isOffline()
+            ? 'You are offline. Connect once to download Word.'
+            : 'Word could not be loaded. Check your internet and try again.'), { code: 'word-not-loaded', cause })
+        })
       // Standalone answer sheet (bubble grid) — its own builder, not the
       // full-paper layout.
       if (mode === 'teacherscript') {
@@ -3328,11 +3579,19 @@ function AssessmentStudioPaper() {
       // code rather than by instanceof, because the exporter is loaded through
       // a dynamic import and a duplicated module would break the identity check.
       if (error?.code === 'unresolved-figure') showToast(getErrorMessage(error), true)
+      else if (error?.code === 'word-not-loaded') showToast(error.message, true, 10000)
       else showToast(`Export failed: ${getErrorMessage(error)}`, true)
     } finally {
       setExporting(false)
     }
   }
+
+  // Preview is where Word is downloaded from. Its code is fetched as Preview
+  // opens, so a connection that drops afterwards does not stop the download.
+  useEffect(() => {
+    if (view !== 'preview' && view !== 'marking-key') return
+    loadWordExporter().catch(() => { /* asked again, and reported, on Download */ })
+  }, [view])
 
   /* ------------ block picker ------------ */
   function handleBlockPick(blockKey) {
@@ -3345,8 +3604,8 @@ function AssessmentStudioPaper() {
     // Early-years presets (trace, count, picture sum, …) — each is a question
     // carrying an 'Early Years' catalogue figure, editable like any other.
     if (isEarlyYearsBlockKey(blockKey)) {
-      insertSectionAfter(insertAfterIndex, baseQuestion('diagram', earlyYearsQuestion(blockKey)), insertPartId)
-      showToast('Block added. Use “Edit shape” on the question to change the picture.')
+      const added = insertSectionAfter(insertAfterIndex, baseQuestion('diagram', earlyYearsQuestion(blockKey)), insertPartId)
+      showToast(`${added} Use “Edit shape” on it to change the picture.`)
       closeSlide()
       return
     }
@@ -3364,7 +3623,7 @@ function AssessmentStudioPaper() {
         newSection = baseQuestion('essay', { options: [], correctAnswer: '', marks: 6 })
         break
       case 'true_false':
-        newSection = baseQuestion('mcq', { options: ['True', 'False', '', ''], correctAnswer: 0, marks: 1 })
+        newSection = baseQuestion('tf', { ...TRUE_FALSE_SEED, options: [...TRUE_FALSE_SEED.options], marks: 1 })
         break
       case 'fill_in_blank':
         // Dedicated Fill-in-the-Blanks: an instruction + word bank + a set of
@@ -3374,7 +3633,7 @@ function AssessmentStudioPaper() {
         newSection = baseQuestion('fill_blanks', {
           options: [],
           correctAnswer: '',
-          text: 'Fill in the blanks using the words provided below.',
+          text: 'Fill in the blanks.',
           wordBank: [],
           wordBankReuse: false,
           statements: [
@@ -3514,8 +3773,8 @@ function AssessmentStudioPaper() {
           requiresReview: true,
           reviewNotes: ['Diagram needed: attach a picture or generate one from the question editor.'],
         })
-        insertSectionAfter(insertAfterIndex, section, insertPartId)
-        showToast('Diagram question added — attach or generate its image.')
+        const added = insertSectionAfter(insertAfterIndex, section, insertPartId)
+        showToast(`${added} Now add its picture.`)
         // Open the editor on the new question so the image lands right away
         // instead of being discovered missing at print time.
         openSlide('editor', { questionKey: section.question.localId })
@@ -3537,8 +3796,8 @@ function AssessmentStudioPaper() {
           requiresReview: true,
           reviewNotes: ['Diagram needed: attach a picture or generate one from the question editor.'],
         })
-        insertSectionAfter(insertAfterIndex, identifySection, insertPartId)
-        showToast('Identify-the-diagram question added — attach or generate its image.')
+        const added = insertSectionAfter(insertAfterIndex, identifySection, insertPartId)
+        showToast(`${added} Now add its picture.`)
         openSlide('editor', { questionKey: identifySection.question.localId })
         return
       }
@@ -3571,8 +3830,7 @@ function AssessmentStudioPaper() {
         return
     }
     if (newSection) {
-      insertSectionAfter(insertAfterIndex, newSection, insertPartId)
-      showToast('Block added.')
+      showToast(insertSectionAfter(insertAfterIndex, newSection, insertPartId))
     }
     closeSlide()
   }
@@ -3597,16 +3855,11 @@ function AssessmentStudioPaper() {
 
   // Insert questions parsed from pasted plain text at the captured position.
   function handlePasteInsert(parsedQuestions) {
-    let afterIdx = pasteSlide.afterIndex
-    for (const q of parsedQuestions) {
-      const section = buildStandaloneSection(q)
-      insertSectionAfter(afterIdx, section, pasteSlide.partId)
-      // No spot given means "at the end", for every question in the paste.
-      if (afterIdx != null) afterIdx += 1
-    }
-    setPasteSlide({ open: false, afterIndex: null })
+    if (!parsedQuestions.length) return
     if (view !== 'builder') changeView('builder')
-    showToast(`${parsedQuestions.length} question${parsedQuestions.length === 1 ? '' : 's'} inserted.`)
+    const added = insertSectionsAfter(pasteSlide.afterIndex, parsedQuestions.map(buildStandaloneSection), pasteSlide.partId)
+    setPasteSlide({ open: false, afterIndex: null })
+    showToast(added)
   }
 
   /* ------------ Question Bank: Use → place → insert ------------ */
@@ -3631,7 +3884,7 @@ function AssessmentStudioPaper() {
   // (buildQuestionNumberMap), not stored on the question — so the paper total,
   // the spec table and the marking key all follow from this one splice.
   function insertBankCopyAt(question, row, option) {
-    const copy = buildInsertedQuestion(question, row, { uid: currentUser?.uid })
+    const copy = asTrueFalse(buildInsertedQuestion(question, row, { uid: currentUser?.uid }))
     if (!copy) return null
 
     let insertedQuestionId = null
@@ -3667,16 +3920,30 @@ function AssessmentStudioPaper() {
   // Scroll the freshly inserted card into view and flash it, so a question that
   // landed in the middle of a long paper is visibly THERE rather than reported
   // as inserted somewhere off-screen.
+  function revealBlock(section) {
+    revealQuestion(section?.kind === 'standalone' ? section.question?.localId : section?.id)
+  }
   function revealQuestion(localId) {
     if (!localId || typeof document === 'undefined') return
     setTimeout(() => {
+      if (!mountedRef.current) return
       const escaped = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(localId) : localId
-      const el = document.querySelector(`[data-question-id="${escaped}"]`)
+      const el = document.querySelector(`[data-question-id="${escaped}"], [data-block-id="${escaped}"]`)
       if (!el) return
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       el.classList.add('is-just-inserted')
       setTimeout(() => el.classList.remove('is-just-inserted'), 1800)
     }, 80)
+  }
+
+  // From the paper check: `index` counts the printed questions from 0.
+  function goToQuestionAt(index) {
+    const question = serializedPreview.questions[index]
+    if (!question) return
+    setVerifyOpen(false)
+    if (view !== 'builder') changeView('builder')
+    const key = getQuestionKey(question)
+    revealQuestion(question.localId || key)
   }
 
   function handleConfirmPlacement(option, opts = {}) {
@@ -3717,6 +3984,13 @@ function AssessmentStudioPaper() {
     showToast(`Added a ${placementTypeLabel(type)} section and inserted the question.`)
   }
 
+  // Which bank questions this paper already uses, and as which number.
+  const bankInPaper = {}
+  for (const question of serializedPreview.questions) {
+    const from = question.sourceQuestionId || question.sourceBankId
+    if (from && !bankInPaper[from]) bankInPaper[from] = questionNumbers[getQuestionKey(question)]
+  }
+
   // Use from the bank VIEW with no paper open: start a blank paper and place
   // the question into it. The placement step still runs — a one-question paper
   // has exactly one position, but it is shown rather than assumed.
@@ -3755,9 +4029,9 @@ function AssessmentStudioPaper() {
       .then(row => {
         if (!alive) return
         setBankUseBusyId('')
-        const sp = new URLSearchParams(searchParams)
+        const sp = addressParams()
         sp.delete('bankInsert')
-        setSearchParams(sp, { replace: true })
+        writeAddressParams(sp)
         if (!row) { showToast('That question is no longer in the bank.', true); return }
         handleBankUse(row, parseBankQuestion(row))
       })
@@ -3805,7 +4079,9 @@ function AssessmentStudioPaper() {
     setImportedAssets({})
     // Reset questions + sections to a single empty starter.
     const blankSections = [createStandaloneSection()]
-    const blankForm = applySchoolProfileDefaults(makeDefaultForm(), schoolProfile)
+    const blankForm = applySchoolProfileDefaults(
+      { ...makeDefaultForm(), ...newPaperDefaults({ seed: profileSeedRef.current }) }, schoolProfile,
+    )
     setSections(blankSections)
     setParts([])
     // Reset all form fields to defaults, then re-apply school profile branding.
@@ -3818,6 +4094,10 @@ function AssessmentStudioPaper() {
     // instead of overwriting the paper that was previously saved this session.
     createdIdRef.current = null
     savedRef.current = createPaperSession()
+    // Back to the new-paper address: the next line that writes it is the
+    // router's own, so a refresh here opens a new paper and not the last one.
+    adoptedIdRef.current = null
+    onAdopt?.(false)
     // The paper that was deleted is not this one.
     deletedRef.current = false
     // Clear import state.
@@ -3980,6 +4260,9 @@ function AssessmentStudioPaper() {
           // pristine paper is the blank one every visit starts on, and treating
           // that as open would insert into a paper the teacher never began.
           hasOpenPaper={isEditing || authoredQuestionCount > 0}
+          // The tab opens on this paper's class and subject, as the drawer does.
+          context={isEditing || authoredQuestionCount > 0 ? { grade: form.grade, subject: form.subject } : null}
+          inPaper={bankInPaper}
           recentPapers={recentPapers}
           busyUseId={bankUseBusyId}
           onUse={handleBankUse}
@@ -3988,8 +4271,8 @@ function AssessmentStudioPaper() {
         />
       )}
 
-      {view === 'builder' && bankNudge && !bankPicker.open && nudgeDismissedFor !== (form.topic || '') && (
-        <div className="studio-v2">
+      {view === 'builder' && bankNudge && !bankPicker.open && authoredQuestionCount < BANK_HINT_UNTIL
+        && nudgeDismissedFor !== (form.topic || '') && (
           <div className="mx-auto max-w-3xl mt-3 flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-[13px] text-orange-900">
             <span className="flex-1">
               <strong>{bankNudge.count}</strong> bank question{bankNudge.count === 1 ? '' : 's'} match
@@ -4011,7 +4294,6 @@ function AssessmentStudioPaper() {
               ×
             </button>
           </div>
-        </div>
       )}
 
       {view === 'builder' && (
@@ -4100,6 +4382,7 @@ function AssessmentStudioPaper() {
               : undefined}
             exportGate={exportGate}
             printGate={printGate}
+            questions={serializedPreview.questions}
             onSave={handleSave}
             saving={saving}
             exporting={exporting}
@@ -4114,7 +4397,7 @@ function AssessmentStudioPaper() {
             mode="scheme"
             blocks={markingKeyBlocks}
             document={markingKeyDocument}
-            pagination={pagination}
+            pagination={keyPagination}
             assessment={assessmentDoc}
             changeView={changeView}
             onExport={(kind) => handleExport(kind, 'scheme')}
@@ -4236,6 +4519,8 @@ function AssessmentStudioPaper() {
         }}
         sections={sections}
         parts={parts}
+        wording={PAPER_CHECK_WORDING}
+        onGoToQuestion={goToQuestionAt}
         onClose={() => setVerifyOpen(false)}
       />
       {/* Paper-health gate — the single pre-save/export checklist. Opened from
@@ -4253,6 +4538,10 @@ function AssessmentStudioPaper() {
           topics: topicSpread,
           onSpreadAnswers: handleSpreadAnswers,
           onMixTopics: handleMixTopics,
+          order: orderGiveaways,
+          onMixOrder: handleMixOrder,
+          shortChoices,
+          onChoicesOnOneLine: handleChoicesOnOneLine,
         }}
         primaryAction={{
           label: 'Save to library',
@@ -4290,6 +4579,7 @@ function AssessmentStudioPaper() {
         open={bankPicker.open}
         uid={currentUser?.uid}
         context={{ grade: form.grade, subject: form.subject, topic: form.topic }}
+        inPaper={bankInPaper}
         onUse={handleBankUse}
         busyUseId={bankUseBusyId}
         onClose={() => setBankPicker({ open: false, afterIndex: null })}
@@ -4318,6 +4608,18 @@ function AssessmentStudioPaper() {
           {toast.message}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(foundCopy?.ask) && !editLoading}
+        title="Which changes do you want?"
+        message="This device has changes to this paper that were never saved. The paper was also saved after that, maybe on another device."
+        confirmLabel="Use the changes on this device"
+        cancelLabel="Keep the saved paper"
+        variant="primary"
+        onConfirm={() => { const found = foundCopy; setFoundCopy(null); restoreFoundCopy(found) }}
+        onCancel={() => { clearPaperCopy(currentUser?.uid, editId); setFoundCopy(null) }}
+        onDismiss={() => setFoundCopy(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingImportDoc)}

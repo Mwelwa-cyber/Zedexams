@@ -129,7 +129,7 @@ function renderEditor(sectionType = 'mcq', extras = {}) {
 }
 
 describe('EditorSlide — type select & editors (F2+F4)', () => {
-  it('lists all 8 question types in the type <select>', () => {
+  it('lists all 9 question types in the type <select>', () => {
     renderEditor('mcq')
     // The type select is the first combobox; Bloom level is the second.
     const selects = screen.getAllByRole('combobox')
@@ -143,7 +143,7 @@ describe('EditorSlide — type select & editors (F2+F4)', () => {
     expect(optionValues).toContain('matching')
     expect(optionValues).toContain('sequence')
     expect(optionValues).toContain('fill_blanks')
-    expect(optionValues).toHaveLength(8)
+    expect(optionValues).toHaveLength(9)
   })
 
   it('renders the NumericInputs editor (not a generic textarea) for a numeric question', () => {
@@ -276,6 +276,34 @@ describe('PaperRenderView — export gate', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
+  const view = (over) => render(
+    <PaperRenderView
+      mode="paper" assessment={{ totalMarks: 10 }} changeView={() => {}} onExport={vi.fn()}
+      onSave={vi.fn()} blocks={[{ kind: 'instructions', text: 'Answer all questions.' }]} {...over}
+    />,
+  )
+
+  it('puts the download buttons above the pages', () => {
+    const { container } = view()
+    const inOrder = [...container.querySelector('.sv-preview-shell').children]
+    const buttons = inOrder.findIndex((el) => el.classList.contains('sv-export-actions'))
+    // Nothing but the pages comes last.
+    expect(buttons).toBeGreaterThan(-1)
+    expect(buttons).toBeLessThan(inOrder.length - 1)
+  })
+
+  it('offers Download PDF only when it gives a file, and else says how to get one', () => {
+    const plain = { type: 'mcq', text: 'Name it.', options: ['A', 'B', 'C', 'D'], correctAnswer: 0, marks: 1 }
+    const { unmount } = view({ questions: [plain] })
+    expect(screen.getByRole('button', { name: /Download PDF/ })).toBeEnabled()
+    expect(screen.queryByText(/choose “Save as PDF”/)).toBeNull()
+    unmount()
+    view({ questions: [{ ...plain, tableData: { headers: ['A', 'B'], rows: [['1', '2']] } }] })
+    expect(screen.queryByRole('button', { name: /Download PDF/ })).toBeNull()
+    expect(screen.getByText(/choose “Save as PDF”/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Download Word/ })).toBeEnabled()
+  })
+
   it('stays usable when no gate is supplied at all', () => {
     // Defensive: an older caller that has not been updated must not lock a
     // teacher out of their own downloads.
@@ -301,5 +329,23 @@ describe('PaperRenderView — export gate', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Question 5 requires a diagram, but the figure could not be rendered.',
     )
+  })
+})
+
+describe('The side panels are windows the keyboard and the back button can close', () => {
+  it('an open panel is a named dialog; Escape closes it once', () => {
+    const onClose = vi.fn()
+    render(<BlockPickerSlide open onClose={onClose} onPick={vi.fn()} />)
+    expect(screen.getByRole('dialog', { name: 'Add a block' })).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('a closed panel is not a dialog and does not listen', () => {
+    const onClose = vi.fn()
+    render(<BlockPickerSlide open={false} onClose={onClose} onPick={vi.fn()} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

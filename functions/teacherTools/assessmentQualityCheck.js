@@ -269,11 +269,14 @@ function checkAssessmentQuality(assessment, opts = {}) {
   checks.noDuplicates = {
     ok: dupes.length === 0,
     detail: dupes.length ?
-      `${dupes.length} question(s) repeat another with different wording.` :
+      dupes.length === 1 ? "1 question asks nearly the same thing as another." :
+        `${dupes.length} questions ask nearly the same thing as another.` :
       "No repeated questions.",
   };
   if (dupes.length) {
-    warnings.push(`${dupes.length} question(s) look like reworded duplicates — each question should assess something different.`);
+    warnings.push(dupes.length === 1 ?
+      "2 questions ask nearly the same thing. Change one of them." :
+      `${dupes.length} questions ask nearly the same thing as another. Change them so each one asks something new.`);
   }
 
   // ── Mark allocation ──────────────────────────────────────────────────────

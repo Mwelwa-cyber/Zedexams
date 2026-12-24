@@ -9,6 +9,7 @@
 
 import { useState } from 'react'
 import { reconcileNewLearner } from '../../../utils/classRecords'
+import { newLearnerScope } from '../lib/registerPeriod'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 
@@ -17,6 +18,7 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
   const [scope, setScope] = useState('all-term')
   const [recordId, setRecordId] = useState(records[0]?.id || '')
   const [busy, setBusy] = useState(false)
+  const [target] = useState(() => newLearnerScope(register))
 
   async function handleConfirm() {
     setBusy(true)
@@ -24,8 +26,7 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
       const updated = await reconcileNewLearner(register.id, learner, {
         scope,
         recordId,
-        term: register.term,
-        year: register.year,
+        ...target,
       })
       if (scope !== 'none') {
         toast.success(`Added ${learner.fullName} to ${updated} record${updated === 1 ? '' : 's'}.`)
@@ -39,10 +40,10 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
   }
 
   // SBA sheets cover the whole year and carry no term, so a list holding one
-  // cannot be called "Term 2 records".
-  const period = records.some((r) => !r.term && String(r.type || '').startsWith('sba'))
-    ? `${register.year}`
-    : `${register.term} ${register.year}`
+  // cannot be called "Term 2 records". Nor can older records filed with none.
+  const period = records.some((r) => !r.term && (target.includeNoTerm || String(r.type || '').startsWith('sba')))
+    ? `${target.year}`
+    : `${target.term} ${target.year}`
 
   const radio = 'flex items-start gap-2 p-3 rounded-radius-md border theme-border cursor-pointer'
 

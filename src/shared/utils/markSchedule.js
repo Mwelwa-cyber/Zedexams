@@ -26,6 +26,93 @@ export function scheduleClassLabel(header) {
   return `Grade ${String(header?.grade ?? '').replace(/^G/i, '')}`
 }
 
+/** The number in "Term 3", "3" or 3. The headings below print the word TERM. */
+export function termNumber(term) {
+  return String(term ?? '').replace(/^\s*term\b\s*/i, '').trim()
+}
+
+const saysTerm = (title) => /\bterm\s*\d/i.test(title)
+
+/**
+ * What a schedule or report card is headed. A schedule from the studio has no
+ * title and is the end of term one; a class record says what it is ("Mid-term
+ * test November"), so its own title is printed instead of claiming to be the
+ * end of term. The term and the year are left out when there is none, and when
+ * the title already gives them.
+ */
+export function scheduleHeading(header) {
+  const h = header || {}
+  const title = String(h.title || '').trim()
+  const term = termNumber(h.term)
+  const name = `${title}${term && !saysTerm(title) ? `${title ? ' · ' : ''}Term ${term}` : ''}`
+  const kind = /mark schedule/i.test(title) ? '' : `${name ? ' ' : ''}mark schedule`
+  return `${scheduleClassLabel(h)} · ${name}${kind}${yearTail(h.year, title)}`.toUpperCase()
+}
+
+/** "END OF TERM 3 PROGRESS REPORT — 2026", or the record's own title. */
+export function reportCardHeading(header) {
+  const h = header || {}
+  const title = String(h.title || '').trim()
+  const term = termNumber(h.term)
+  const tail = yearTail(h.year, title)
+  if (!title || h.assessmentType === 'end_of_term' || /\bend[\s-]+of[\s-]+term\b/i.test(title)) {
+    return `End of term ${term ? `${term} ` : ''}progress report${yearTail(h.year, '')}`.toUpperCase()
+  }
+  // "Term 2 Mark Schedule" names the sheet the marks came from, not the card.
+  const own = title.replace(/\bmark schedule\b/i, '').replace(/^[\s\-–—·:,]+|[\s\-–—·:,]+$/g, '')
+  const withTerm = `${own}${term && !saysTerm(own) ? `${own ? ' · ' : ''}Term ${term}` : ''}`
+  if (/^(term\s*\d)?$/i.test(withTerm)) return `${withTerm} progress report${tail}`.trim().toUpperCase()
+  return `${withTerm}${/report$/i.test(withTerm) ? '' : ' report'}${tail}`.toUpperCase()
+}
+
+function yearTail(year, title) {
+  const y = String(year ?? '').trim()
+  return y && !title.includes(y) ? ` — ${y}` : ''
+}
+
+/** Is there a mark here at all? 0 is a mark; a blank is not. */
+export function hasMark(value) {
+  return value !== undefined && value !== null && value !== '' && Number.isFinite(Number(value))
+}
+
+/**
+ * Does this learner have a mark for any of these subjects? One with none was
+ * absent, or has not been marked yet: never a 0, and never in an average, a
+ * pass rate or the positions. (The same rule as learnerSat in the register's
+ * results analysis.)
+ */
+export function hasAnyMark(marks, subjects) {
+  return (subjects || []).some((s) => hasMark(marks?.[s.key]))
+}
+
+/** What a printed document puts where a learner with no marks has no figure. */
+export const NO_MARK = '–'
+
+/** The line under a printed table that has a learner with no marks, or ''. */
+export function noMarkNote(pupils, subjects) {
+  const n = (pupils || []).filter((p) => !hasAnyMark(p.marks, subjects)).length
+  return n ? `${NO_MARK} means absent or not marked (${n} learner${n === 1 ? '' : 's'}).` : ''
+}
+
+/**
+ * Read what a teacher typed in a mark box.
+ *
+ * Returns { value, error }. A mark that cannot be right is never changed into
+ * one that can: 50 typed out of 40 is far more often a slip for 30 or 40 than
+ * a wish for full marks, so the box keeps what was typed and says why.
+ * An empty box is no mark, which is not an error.
+ */
+export function readMark(raw, max) {
+  const text = String(raw ?? '').trim().replace(',', '.')
+  if (text === '') return { value: undefined, error: '' }
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text)) return { value: undefined, error: 'Type a number' }
+  const n = Number(text)
+  const top = Number(max)
+  if (n < 0) return { value: undefined, error: 'The lowest is 0' }
+  if (Number.isFinite(top) && n > top) return { value: undefined, error: `The highest is ${top}` }
+  return { value: n, error: '' }
+}
+
 /** Sum a pupil's marks across the schedule's subjects (missing = 0). */
 export function computeTotal(marks, subjects) {
   return subjects.reduce((sum, s) => sum + (Number(marks?.[s.key]) || 0), 0)
@@ -62,15 +149,25 @@ export function averagePercent(marks, subjects) {
  * distinct total takes the next position number (104, 104 → 3, 3 then
  * 100 → 4).
  *
+ * A pupil with no marks at all is not ranked: total and position are null and
+ * they are listed last. Read the last place with lastPositionOf().
+ *
  * Returns NEW pupil objects ({ ...pupil, total, position }) sorted by
  * position; input order and objects are untouched.
  */
 export function rankPupils(pupils, subjects) {
-  const withTotals = pupils.map((p) => ({ ...p, total: computeTotal(p.marks, subjects) }))
-  withTotals.sort((a, b) => b.total - a.total)
+  const withTotals = pupils.map((p) => ({
+    ...p,
+    total: hasAnyMark(p.marks, subjects) ? computeTotal(p.marks, subjects) : null,
+  }))
+  withTotals.sort((a, b) => {
+    if (a.total === null || b.total === null) return (a.total === null) - (b.total === null)
+    return b.total - a.total
+  })
   let position = 0
   let prevTotal = null
   return withTotals.map((p) => {
+    if (p.total === null) return { ...p, position: null }
     if (p.total !== prevTotal) {
       position += 1
       prevTotal = p.total
@@ -79,11 +176,17 @@ export function rankPupils(pupils, subjects) {
   })
 }
 
-/** The subject (object) where the pupil scored the lowest percentage. */
+/** The last place given in a ranked list (0 when nobody has marks). */
+export function lastPositionOf(ranked) {
+  return (ranked || []).reduce((last, p) => Math.max(last, p.position || 0), 0)
+}
+
+/** The subject (object) where the pupil scored the lowest percentage. A subject with no mark is not a weak one. */
 export function weakestSubject(marks, subjects) {
   let weakest = null
   let weakestPct = Infinity
   for (const s of subjects) {
+    if (!hasMark(marks?.[s.key])) continue
     const p = percentFor(marks?.[s.key], s.max)
     if (p < weakestPct) { weakestPct = p; weakest = s }
   }
@@ -136,6 +239,7 @@ const BAND_TEMPLATES = {
 /** Which comment band a position falls in, given the number of distinct positions. */
 export function bandFor(position, lastPosition) {
   if (position === 1) return 'top'
+  if (!lastPosition) return 'middle'
   if (lastPosition <= 3) return position === lastPosition ? 'bottom' : 'upper'
   const fraction = (position - 1) / (lastPosition - 1)
   if (fraction <= 0.25) return 'upper'
@@ -147,15 +251,28 @@ export function bandFor(position, lastPosition) {
 /**
  * Teacher-voice comment for a ranked pupil. Deterministic for a given
  * name + position so the schedule doesn't reshuffle wording on every
- * keystroke.
+ * keystroke. A pupil with no marks gets none: there is nothing to say yet.
  */
 export function suggestComment(pupil, subjects, lastPosition) {
+  if (!hasAnyMark(pupil.marks, subjects)) return ''
   const band = bandFor(pupil.position, lastPosition)
   const name = FIRST(pupil.name)
   const weakest = (band === 'middle' || band === 'lower') ? weakestSubject(pupil.marks, subjects) : null
   const subjectLabel = weakest ? titleCase(weakest.label) : null
   const template = pick(BAND_TEMPLATES[band], `${pupil.name}|${pupil.position}`)
   return template(name, subjectLabel)
+}
+
+/**
+ * The comment to print for a pupil. Schedules saved before pupils with no
+ * marks were left out of the ranking hold a comment we wrote for them ("Below
+ * average…"); that one is not printed, and the teacher's own words always are.
+ */
+export function commentToPrint(pupil, subjects) {
+  const comment = pupil?.comment || ''
+  if (!comment || hasAnyMark(pupil.marks, subjects)) return comment
+  const ours = Object.values(BAND_TEMPLATES).flat().map((template) => template(FIRST(pupil.name), null))
+  return ours.includes(comment) ? '' : comment
 }
 
 function titleCase(label) {
@@ -173,7 +290,7 @@ function titleCase(label) {
  */
 export function buildSchedule(pupils, subjects) {
   const ranked = rankPupils(pupils, subjects)
-  const lastPosition = ranked.length ? ranked[ranked.length - 1].position : 0
+  const lastPosition = lastPositionOf(ranked)
   return ranked.map((p) => ({
     ...p,
     comment: p.comment?.trim() ? p.comment : suggestComment(p, subjects, lastPosition),
@@ -187,29 +304,37 @@ export function buildSchedule(pupils, subjects) {
  * them home). One card per pupil: every subject's mark, out-of and
  * percentage, the total, average % and class position, plus the class
  * teacher's comment. Pure data — reportCardsToDocx.js does the layout.
+ *
+ * `hasMarks` false = absent or not marked: position, total and average are
+ * null. `classSize` counts the pupils who have marks, the ones a position is
+ * "out of".
  */
 export function buildReportCards(schedule) {
   const subjects = schedule?.subjects || []
   const pupils = schedule?.pupils || []
-  const classSize = pupils.length
+  const classSize = pupils.filter((p) => hasAnyMark(p.marks, subjects)).length
   const maxTotal = subjects.reduce((sum, s) => sum + (Number(s.max) || 0), 0)
-  return pupils.map((p) => ({
-    sn: p.sn,
-    name: p.name || '',
-    position: p.position,
-    classSize,
-    rows: subjects.map((s) => {
-      const mark = p.marks?.[s.key]
-      return {
-        subject: s.label,
-        mark: mark == null || mark === '' ? '' : Number(mark),
-        max: Number(s.max) || 0,
-        percent: percentFor(mark, s.max),
-      }
-    }),
-    total: p.total,
-    maxTotal,
-    averagePercent: averagePercent(p.marks, subjects),
-    comment: p.comment || '',
-  }))
+  return pupils.map((p) => {
+    const hasMarks = hasAnyMark(p.marks, subjects)
+    return {
+      sn: p.sn,
+      name: p.name || '',
+      hasMarks,
+      position: hasMarks ? p.position : null,
+      classSize,
+      rows: subjects.map((s) => {
+        const mark = p.marks?.[s.key]
+        return {
+          subject: s.label,
+          mark: mark == null || mark === '' ? '' : Number(mark),
+          max: Number(s.max) || 0,
+          percent: percentFor(mark, s.max),
+        }
+      }),
+      total: hasMarks ? p.total : null,
+      maxTotal,
+      averagePercent: hasMarks ? averagePercent(p.marks, subjects) : null,
+      comment: commentToPrint(p, subjects),
+    }
+  })
 }

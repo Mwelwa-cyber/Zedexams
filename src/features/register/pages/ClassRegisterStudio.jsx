@@ -7,7 +7,9 @@
  * mark, review, and print through AttendanceWorkspace.
  *
  * The last selection is remembered per teacher and validated on restore — a
- * class the teacher no longer owns (or that was archived) never restores.
+ * class the teacher no longer owns (or that was archived) never restores, and
+ * its term restores only until the school calendar moves on to the next one,
+ * so the first visit of a new term opens on the new term.
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -16,11 +18,13 @@ import { CalendarCheck } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { listTeacherRegisters } from '../../../utils/classRegister'
 import { getSchoolProfile } from '../../../utils/schoolProfileService'
-import { TERMS } from '../../../utils/classTerms'
-import { getActiveTerm } from '../../../utils/moeCalendar'
+import { TERMS, formatPeriod, periodKey } from '../../../utils/classTerms'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import Skeleton from '../../../shared/components/Skeleton'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
+import { LoadFailed, StillLoading } from '../components/LoadState'
+import { currentPeriod, registerPeriod } from '../lib/registerPeriod'
 import AttendanceWorkspace from '../components/attendance/AttendanceWorkspace'
 
 const STORAGE_PREFIX = 'zedexams:registerStudio:'
@@ -48,6 +52,10 @@ export default function ClassRegisterStudio() {
   const [school, setSchool] = useState(null)
   const [loadError, setLoadError] = useState(false)
   const [selection, setSelection] = useState(null) // { classId, term, year }
+  const [attempt, setAttempt] = useState(0)
+  const isMobile = useIsMobile()
+  // On a phone the year and term are one button, so marking starts higher up.
+  const [periodOpen, setPeriodOpen] = useState(false)
 
   useEffect(() => {
     if (!uid) return undefined
@@ -62,19 +70,12 @@ export default function ClassRegisterStudio() {
         setSchool(schoolProfile)
         // Restore the last selection only if the teacher still owns the class.
         const saved = loadSaved(uid)
-        const active = getActiveTerm()
-        const fallbackTerm = active ? TERMS[active.term.number - 1] : TERMS[0]
-        const fallbackYear = active ? active.year : new Date().getFullYear()
         const savedRegister = saved && regs.find((r) => r.id === saved.classId)
-        if (savedRegister && TERMS.includes(saved.term) && Number(saved.year)) {
+        if (savedRegister && TERMS.includes(saved.term) && Number(saved.year) && saved.during === periodKey(currentPeriod())) {
           setSelection({ classId: savedRegister.id, term: saved.term, year: Number(saved.year) })
         } else if (regs.length) {
-          const first = regs[0]
-          setSelection({
-            classId: first.id,
-            term: TERMS.includes(first.term) ? first.term : fallbackTerm,
-            year: Number(first.year) || fallbackYear,
-          })
+          const first = savedRegister || regs[0]
+          setSelection({ classId: first.id, ...registerPeriod(first) })
         }
       })
       .catch((err) => {
@@ -82,10 +83,10 @@ export default function ClassRegisterStudio() {
         if (!cancelled) setLoadError(true)
       })
     return () => { cancelled = true }
-  }, [uid])
+  }, [uid, attempt])
 
   useEffect(() => {
-    if (uid && selection) persist(uid, selection)
+    if (uid && selection) persist(uid, { ...selection, during: periodKey(currentPeriod()) })
   }, [uid, selection])
 
   const register = useMemo(
@@ -108,24 +109,25 @@ export default function ClassRegisterStudio() {
   const selectCls = 'w-full rounded-radius-md border theme-border theme-card theme-text px-2.5 py-2 text-sm font-bold'
 
   return (
-    <div className="studio-page space-y-5">
+    <div className="studio-page space-y-3 sm:space-y-5">
       <SeoHelmet title="Class Register Studio" path="/teacher/attendance" noIndex />
-      <StudioPageHeader
-        eyebrow="Class administration"
-        title="Class Register Studio"
-        subtitle="Record daily attendance, review the term, and print the official register."
-        icon={CalendarCheck}
-      />
+      {/* The phone's top bar already says "Class Register"; the room goes to
+          the learners to mark. */}
+      {isMobile ? <h1 className="sr-only">Class Register Studio</h1> : (
+        <StudioPageHeader
+          eyebrow="Class administration"
+          title="Class Register Studio"
+          subtitle="Record daily attendance, review the term, and print the official register."
+          icon={CalendarCheck}
+        />
+      )}
 
       {loadError && (
-        <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-6 text-center">
-          <p className="theme-text font-black">Couldn&apos;t load your classes.</p>
-          <p className="theme-text-muted text-sm mt-1">Refresh the page and try again.</p>
-        </div>
+        <LoadFailed title="Couldn’t load your classes" onRetry={() => { setLoadError(false); setAttempt((n) => n + 1) }} />
       )}
 
       {!loadError && registers === null && (
-        <div className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-64" /></div>
+        <StillLoading><Skeleton className="h-16" /><Skeleton className="h-64" /></StillLoading>
       )}
 
       {registers !== null && registers.length === 0 && (
@@ -142,7 +144,38 @@ export default function ClassRegisterStudio() {
 
       {registers !== null && registers.length > 0 && selection && (
         <>
-          {/* School → Academic year → Term → Class */}
+          {/* School → Academic year → Term → Class; on a phone, the class and
+              one button that opens the year and term. */}
+          {isMobile ? (
+            <div className="grid grid-cols-2 gap-2">
+              <select className={`${selectCls} min-h-[44px]`} value={selection.classId} aria-label="Class"
+                onChange={(e) => setSelection((s) => ({ ...s, classId: e.target.value }))}>
+                {registers.map((r) => <option key={r.id} value={r.id}>{r.className}</option>)}
+              </select>
+              <button type="button" aria-expanded={periodOpen} onClick={() => setPeriodOpen((v) => !v)}
+                className={`${selectCls} min-h-[44px] flex items-center justify-between gap-2 text-left`}>
+                {formatPeriod(selection)} <span aria-hidden="true">{periodOpen ? '▴' : '▾'}</span>
+              </button>
+              {periodOpen && (
+                <>
+                  <label className="block">
+                    <span className="theme-text-muted text-xs font-black uppercase tracking-wider">Term</span>
+                    <select className={`${selectCls} min-h-[44px]`} value={selection.term}
+                      onChange={(e) => setSelection((s) => ({ ...s, term: e.target.value }))}>
+                      {TERMS.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="theme-text-muted text-xs font-black uppercase tracking-wider">Year</span>
+                    <select className={`${selectCls} min-h-[44px]`} value={selection.year}
+                      onChange={(e) => setSelection((s) => ({ ...s, year: Number(e.target.value) }))}>
+                      {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  </label>
+                </>
+              )}
+            </div>
+          ) : (
           <div className="theme-card border theme-border rounded-radius-md p-3 grid gap-2 sm:grid-cols-4">
             <label className="block">
               <span className="theme-text-muted text-xs font-black uppercase tracking-wider">School</span>
@@ -170,6 +203,7 @@ export default function ClassRegisterStudio() {
               </select>
             </label>
           </div>
+          )}
 
           {register && (
             <AttendanceWorkspace

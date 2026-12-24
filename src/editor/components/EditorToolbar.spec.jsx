@@ -7,7 +7,7 @@
  * word, clearing formatting — not mocks. jsdom hosts the ProseMirror view.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Editor } from '@tiptap/core'
 import { buildExtensions } from '../extensions/buildExtensions.js'
 import EditorToolbar from './EditorToolbar.jsx'
@@ -184,5 +184,19 @@ describe('EditorToolbar — compact (answer-option) variant', () => {
     // Toggling again removes it.
     fireEvent.click(screen.getByTitle('Highlight'))
     expect(editor.getHTML()).not.toContain('<mark')
+  })
+})
+
+describe('EditorToolbar — drawn before the editor is ready', () => {
+  it('fills in its buttons by itself, without a key press', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    editor = new Editor({
+      element: host, extensions: buildExtensions({ placeholder: '', readOnly: true }), content: '<p>Fox</p>', autofocus: false,
+    })
+    expect(editor.isInitialized).toBeFalsy()
+    const { container } = renderToolbar()
+    expect(container.querySelectorAll('.toolbar button')).toHaveLength(0)
+    await waitFor(() => expect(container.querySelectorAll('.toolbar button').length).toBeGreaterThan(5))
   })
 })

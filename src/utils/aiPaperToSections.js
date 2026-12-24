@@ -16,6 +16,7 @@ import {
   importMarkupToOptionHtml,
 } from '../shared/utils/importRichText.js'
 import { stimulusDescriptorFromQuestion, splitSubQuestions } from './stimulusQuestion.js'
+import { normalizeBloomLevel } from '../shared/utils/bloomLevel.js'
 import { normalizeFillStatements, normalizeWordBank } from './fillBlanks.js'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
@@ -213,10 +214,16 @@ function isEarlyYearsFigureKey(key) {
   return /^early_/.test(String(key || ''))
 }
 
+/** No choices given, or exactly "True" then "False". */
+function isTrueFalsePair(options) {
+  const given = (Array.isArray(options) ? options : []).map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
+  return given.length < 2 || given.join('|') === 'true|false'
+}
+
 function mapType(aiType) {
   switch (aiType) {
     case 'multiple_choice': return 'mcq'
-    case 'true_false': return 'mcq' // True/False renders as a 2-option MCQ
+    case 'true_false': return 'tf'
     case 'essay': return 'essay'
     case 'matching': return 'matching'
     case 'fill_blanks': return 'fill_blanks'
@@ -246,7 +253,9 @@ const TIER_TO_STUDIO_DIFFICULTY = {
 export function mapAiQuestion(q, { partId = null } = {}) {
   const warnings = []
   const aiType = String(q?.type || 'short_answer')
-  const type = mapType(aiType)
+  // True / False is its two choices and nothing else. A question the AI called
+  // true/false but gave other choices ("Yes", "No", "Not given") keeps them.
+  const type = aiType === 'true_false' && !isTrueFalsePair(q?.options) ? 'mcq' : mapType(aiType)
   const text = String(q?.prompt || '').trim()
   const marks = Number.isFinite(Number(q?.marks)) && Number(q.marks) > 0 ?
     Math.round(Number(q.marks)) : 1
@@ -350,8 +359,8 @@ export function mapAiQuestion(q, { partId = null } = {}) {
         'AI did not mark the correct picture option.')
     }
     reviewNotes.push(`Picture options needed (${n}) — generate them from the briefs or attach from the picture bank.`)
-  } else if (type === 'mcq') {
-    const options = aiType === 'true_false' && !(Array.isArray(q?.options) && q.options.length >= 2) ?
+  } else if (type === 'mcq' || type === 'tf') {
+    const options = type === 'tf' ?
       ['True', 'False'] :
       (Array.isArray(q?.options) ? q.options.map((o) => String(o ?? '').trim()).filter(Boolean) : [])
     // Match the answer against the PLAIN option text before converting maths
@@ -487,7 +496,7 @@ export function mapAiQuestion(q, { partId = null } = {}) {
   // display + re-check them (they're advisory metadata, absent on older papers).
   const topicTag = String(q?.topic || '').trim()
   if (topicTag) overrides.topic = topicTag.slice(0, 120)
-  const bloomTag = String(q?.bloomLevel || '').trim()
+  const bloomTag = normalizeBloomLevel(q?.bloomLevel)
   // The studio question schema stores the cognitive level as `bloom`; the
   // generator emits `bloomLevel`. Writing the generator's spelling meant every
   // AI-tagged level was invisible to the analysis panel AND dropped on save,

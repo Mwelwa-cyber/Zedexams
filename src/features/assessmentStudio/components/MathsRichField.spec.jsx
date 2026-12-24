@@ -227,7 +227,7 @@ describe('MCQ options on a mathematics paper', () => {
     expect(container.textContent).not.toContain('[object Object]')
     expect(container.querySelector('.math-frac-stack')).toBeTruthy()
     // The plain sibling still gets the ordinary input it always had.
-    expect(container.querySelector('input.sv-opt-text')).toBeTruthy()
+    expect(container.querySelector('textarea.sv-opt-text')).toBeTruthy()
   })
 
   it('a space typed into an option no longer marks that option correct', () => {
@@ -242,7 +242,7 @@ describe('MCQ options on a mathematics paper', () => {
         onSelectCorrect={onSelectCorrect}
       />,
     )
-    const input = container.querySelector('input.sv-opt-text')
+    const input = container.querySelector('textarea.sv-opt-text')
     fireEvent.keyDown(input, { key: ' ' })
     expect(onSelectCorrect).not.toHaveBeenCalled()
 

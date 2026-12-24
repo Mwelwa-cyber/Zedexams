@@ -191,6 +191,26 @@ function whenReady(frame, timeoutMs) {
 }
 
 /**
+ * What the teacher is told about a picture that did not load. With no
+ * connection the picture itself is probably fine, so they are not told to
+ * replace it.
+ */
+export function missingImageIssue(
+  img, offline = typeof navigator !== 'undefined' && navigator.onLine === false,
+) {
+  return {
+    code: PAGINATION_ISSUES.MISSING_BLOCK,
+    message: offline
+      ? 'You are offline, so a picture on this paper cannot be checked. '
+        + 'Connect to the internet to check it.'
+      : 'An image on this paper did not load, so the page layout could not be checked. '
+        + 'Replace or re-upload it before printing.',
+    offline,
+    src: img.getAttribute?.('src') || '',
+  }
+}
+
+/**
  * Measure a paper and return where its pages fall.
  *
  * Takes the CANONICAL PRINTABLE MODEL — the same object the fingerprint
@@ -237,12 +257,7 @@ export async function measurePagination(model, opts = {}) {
     // a page count measured around a hole is a confident wrong answer. Reported
     // as a layout issue so the Print/PDF gate refuses it, in the same shape as
     // every other pagination issue.
-    const imageIssues = brokenImages.map((img) => ({
-      code: PAGINATION_ISSUES.MISSING_BLOCK,
-      message: 'An image on this paper did not load, so the page layout could not be checked. '
-        + 'Replace or re-upload it before printing.',
-      src: img.getAttribute?.('src') || '',
-    }))
+    const imageIssues = brokenImages.map((img) => missingImageIssue(img))
     return {
       ...result,
       issues: [...result.issues, ...imageIssues],

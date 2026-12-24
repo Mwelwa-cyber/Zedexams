@@ -36,6 +36,8 @@ const LEAVE = { color: 'var(--lhx-second-ink, var(--text))' }
  *                  bright one, so it must never be the one that throws them out.
  *   onConfirm    — async or sync handler; parent closes the dialog on success
  *   onCancel     — handler for cancel/backdrop/Escape
+ *   onDismiss    — optional: backdrop/Escape only, where closing the question is
+ *                  not the same as answering it with the cancel button
  *
  * Behaviour
  *   • Escape cancels.
@@ -57,6 +59,7 @@ export default function ConfirmDialog({
   emphasis = 'confirm',
   onConfirm,
   onCancel,
+  onDismiss = onCancel,
 }) {
   const panelRef = useRef(null)
   const cancelRef = useRef(null)
@@ -67,7 +70,7 @@ export default function ConfirmDialog({
   useFocusTrap(panelRef, {
     active: open,
     initialFocusRef: cancelRef,
-    onEscape: () => { if (!loading) onCancel?.() },
+    onEscape: () => { if (!loading) onDismiss?.() },
   })
 
   if (!open) return null
@@ -81,7 +84,7 @@ export default function ConfirmDialog({
       className={`fixed inset-0 z-[100] flex items-center justify-center p-4${stay ? ' learner-ask' : ''}`}
       onMouseDown={(e) => {
         // Only cancel on clicks that started on the backdrop, not on the panel.
-        if (e.target === e.currentTarget && !loading) onCancel?.()
+        if (e.target === e.currentTarget && !loading) onDismiss?.()
       }}
     >
       {/* Backdrop */}

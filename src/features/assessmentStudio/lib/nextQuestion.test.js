@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { nextQuestionSpec } from './nextQuestion.js'
+import { endOfPaper } from './sectionPart.js'
 import { insertStandaloneSection, isQuestionBlank } from '../../../utils/quizSections.js'
 
 let passed = 0
@@ -37,7 +38,9 @@ const q = (id, question) => ({ id, kind: 'standalone', question: { localId: `l-$
 // True / False stays True / False.
 {
   const sections = [q('s1', { type: 'mcq', text: 'x', options: ['True', 'False', '', ''], correctAnswer: 0, marks: 1 })]
-  eq(nextQuestionSpec(sections, 0).overrides.options, ['True', 'False', '', ''], 'true/false is repeated as true/false')
+  const next = nextQuestionSpec(sections, 0).overrides
+  eq(next.options, ['True', 'False'], 'true/false is repeated as true/false, with no empty third and fourth choice')
+  eq(next.type, 'tf', 'and as a True / False question')
 }
 
 // Short answer and essay repeat as themselves.
@@ -78,5 +81,19 @@ eq(nextQuestionSpec([q('s1', { type: 'fill_blanks', statements: [{ text: 'x' }] 
 // Out-of-range and empty inputs.
 eq(nextQuestionSpec([], null).anchorId, null, 'an empty paper gets a first question')
 eq(nextQuestionSpec([q('s1', { type: 'mcq', options: ['', ''] })], 99).anchorId, 's1', 'an out-of-range index means after the last block')
+
+// "At the end" is after the last block the teacher SEES, in its section — not
+// the last one in the list.
+{
+  const parts = [{ id: 'A', order: 0 }, { id: 'B', order: 1 }]
+  const sections = [
+    q('b1', { type: 'mcq', partId: 'B' }), q('a1', { type: 'mcq', partId: 'A' }), q('loose', { type: 'mcq' }),
+  ]
+  const at = (spot) => `${spot.index}:${spot.partId}`
+  eq(at(endOfPaper(sections, parts, 0)), '0:B', 'loose questions first: the paper ends in Section B')
+  eq(at(endOfPaper(sections, parts, 9)), '2:null', 'loose questions last: it ends on them')
+  eq(at(endOfPaper(sections.slice(1, 2), parts, 0)), '0:A', 'an empty last section does not count')
+  eq(at(endOfPaper([], parts, 0)), 'null:null', 'an empty paper has no last block')
+}
 
 console.log(`✓ next-question: ${passed} assertions passed`)

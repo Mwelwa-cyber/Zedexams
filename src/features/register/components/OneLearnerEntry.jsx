@@ -8,24 +8,28 @@
  * tap again to clear); a bigger one is a large number box. Next and
  * Previous move through the class list in order.
  *
- * It edits the same `marks` as the table through the grid's own setMark, so
- * the teacher can switch between the two views at any time.
+ * It edits the same marks as the table through the grid's own setMark, so
+ * the teacher can switch between the two views at any time. `textFor` gives
+ * what is in a box and `errorFor` why it cannot be a mark; a box always keeps
+ * what was typed.
  */
 
 import { useMemo } from 'react'
+import { hasAnyMark, hasMark } from '../../../shared/utils/markSchedule'
 
 const CHIP_MAX = 5
 
-function hasAnyMark(row) {
-  return row && Object.keys(row).length > 0
-}
+/** "3" is shown as Q3; "Q3" and "3b" are question numbers too. */
+const isQuestionNumber = (label) => /^q?\d+[a-z]?$/i.test(String(label).trim())
 
-export default function OneLearnerEntry({ snapshot, columns, marks, rowByRoster, setMark, index, setIndex }) {
+export default function OneLearnerEntry({
+  snapshot, columns, marks, rowByRoster, setMark, textFor, errorFor, cellId, index, setIndex,
+}) {
   const learner = snapshot[Math.min(index, snapshot.length - 1)]
   const row = rowByRoster.get(learner.rosterId) || {}
   const own = marks[learner.rosterId] || {}
-  const markedCount = useMemo(() => snapshot.filter((s) => hasAnyMark(marks[s.rosterId])).length, [snapshot, marks])
-  const done = columns.filter((c) => own[c.key] !== undefined).length
+  const markedCount = useMemo(() => snapshot.filter((s) => hasAnyMark(marks[s.rosterId], columns)).length, [snapshot, marks, columns])
+  const done = columns.filter((c) => hasMark(own[c.key])).length
   const go = (i) => setIndex(Math.max(0, Math.min(snapshot.length - 1, i)))
 
   return (
@@ -68,34 +72,43 @@ export default function OneLearnerEntry({ snapshot, columns, marks, rowByRoster,
             </p>
           </div>
           <div className="text-right shrink-0">
-            <p className="theme-text font-display font-black text-2xl leading-none">{row.total ?? 0}</p>
-            <p className="theme-text-muted text-[11px]">{row.percentage ?? 0}%</p>
+            <p className="theme-text font-display font-black text-2xl leading-none">{row.sat ? row.total : '–'}</p>
+            <p className="theme-text-muted text-[11px]">{row.sat ? `${row.percentage}%` : 'No marks yet'}</p>
           </div>
         </div>
 
-        <ul className="divide-y divide-current/10">
+        <ul className="divide-y divide-[var(--border)]">
           {columns.map((c) => {
-            const value = own[c.key]
+            const text = textFor(learner.rosterId, c.key)
+            const error = errorFor(learner.rosterId, c.key)
+            const id = cellId(learner.rosterId, c.key)
             const label = `${c.label} mark for ${learner.fullName}`
+            const isQuestion = isQuestionNumber(c.label)
+            const chips = Number(c.max) <= CHIP_MAX
             return (
-              <li key={c.key} className="px-4 py-3 flex items-center gap-3">
-                <div className="w-14 shrink-0">
-                  <p className="theme-text font-black text-sm">{/^\d+$/.test(c.label) ? `Q${c.label}` : c.label}</p>
+              // A question number needs a narrow column. A subject or task name
+              // takes the room there is: beside a box, or on its own line above
+              // a row of buttons.
+              <li key={c.key} className={`px-4 py-3 flex gap-3 ${chips && !isQuestion ? 'flex-col' : 'items-center'}`}>
+                <div className={isQuestion ? 'w-14 shrink-0' : 'min-w-0 flex-1'}>
+                  <p className="theme-text font-black text-sm break-words">{/^\d+$/.test(c.label) ? `Q${c.label}` : c.label}</p>
                   <p className="theme-text-muted text-[11px]">out of {c.max}</p>
+                  {c.topic && !isQuestion && <p className="theme-text-muted text-[11px] truncate">{c.topic}</p>}
                 </div>
-                <div className="min-w-0 flex-1">
-                  {c.topic && <p className="theme-text-muted text-[11px] truncate mb-1">{c.topic}</p>}
-                  {Number(c.max) <= CHIP_MAX ? (
+                <div className={isQuestion ? 'min-w-0 flex-1' : 'shrink-0 max-w-full'}>
+                  {c.topic && isQuestion && <p className="theme-text-muted text-[11px] truncate mb-1">{c.topic}</p>}
+                  {chips ? (
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
                       {Array.from({ length: Number(c.max) + 1 }, (_, n) => {
-                        const on = value === n
+                        const on = !error && text !== '' && Number(text) === n
                         const tone = n === 0 ? 'bg-red-500 border-red-500' : n === Number(c.max) ? 'bg-emerald-500 border-emerald-500' : 'bg-amber-500 border-amber-500'
                         return (
                           <button
                             key={n}
+                            id={n === 0 ? id : undefined}
                             type="button"
                             aria-pressed={on}
-                            onClick={() => setMark(learner.rosterId, c.key, on ? '' : String(n), c.max)}
+                            onClick={() => setMark(learner.rosterId, c.key, on ? '' : String(n))}
                             className={`w-11 h-11 rounded-full border-2 font-black text-base ${on ? `${tone} text-white` : 'theme-border theme-text'}`}
                           >
                             {n}
@@ -105,15 +118,22 @@ export default function OneLearnerEntry({ snapshot, columns, marks, rowByRoster,
                     </div>
                   ) : (
                     <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={c.max}
-                      value={value ?? ''}
-                      onChange={(e) => setMark(learner.rosterId, c.key, e.target.value, c.max)}
+                      id={id}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={text}
+                      onChange={(e) => setMark(learner.rosterId, c.key, e.target.value)}
                       aria-label={label}
-                      className="w-24 h-11 rounded-radius-md border-2 theme-border theme-card theme-text text-lg font-black text-center"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                      className={`w-24 h-11 rounded-radius-md border-2 theme-card theme-text text-lg font-black text-center ${error ? 'border-red-500' : 'theme-border'}`}
                     />
+                  )}
+                  {error && (
+                    <p id={`${id}-error`} className="text-red-600 text-xs font-bold mt-1">
+                      {chips ? `${text} was typed. ` : ''}{error}
+                    </p>
                   )}
                 </div>
               </li>
@@ -140,7 +160,7 @@ export default function OneLearnerEntry({ snapshot, columns, marks, rowByRoster,
           Next learner →
         </button>
       </div>
-      <p className="theme-text-muted text-xs text-center">Leave a learner with no marks if they were absent.</p>
+      <p className="theme-text-muted text-xs text-center">Leave every box empty for a learner who was absent. They are not counted as 0.</p>
     </div>
   )
 }

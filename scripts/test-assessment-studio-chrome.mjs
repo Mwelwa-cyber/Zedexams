@@ -16,7 +16,11 @@
  *      back to the sheet, which already has the document's margins.
  *   4. The floating dock and add button are gone, and the view tabs pin at the
  *      top — which is what lets the website's bottom bar stay on a phone.
- *   5. A block's header wraps on a phone instead of widening the page.
+ *   5. A block's header wraps instead of widening the page.
+ *   6. The paper-details drawer and sheet stand over their own scrim.
+ *   7. A closed slide-over is hidden, shadow and all.
+ *   8. The topic box fills its cell, Save keeps its word on a phone, and the
+ *      pinned bars are solid.
  *
  * Run: node scripts/test-assessment-studio-chrome.mjs   (npm run test:assessment-studio-chrome)
  */
@@ -106,10 +110,46 @@ ok(!/\.sv-dock\b/.test(studioCss) && !/\.sv-fab\b/.test(studioCss),
   ok(header.includes('dataset.teacherMobileHeader'), 'the phone header publishes whether it is on screen')
 }
 
-// 5 ── a block's header fits a 320px phone ────────────────────────────────
-// Type + "Not finished" + "Locked" + the menu are wider than a small phone; in
-// one line they made the whole page 347px wide.
-ok(/@media \(max-width: 480px\)\s*\{\s*\.studio-v2 \.sv-block-head\s*\{\s*flex-wrap:\s*wrap/.test(studioCss),
-  'the block header wraps on a phone')
+// 5 ── a block's header fits, at every width ──────────────────────────────
+// Type + "Not finished" + "Locked" + the menu are wider than a small phone (in
+// one line they made the page 347px wide) and, with a long type name, wider
+// than the card on a computer too.
+{
+  const head = ruleBody(studioCss, '\\.studio-v2 \\.sv-block-head')
+  ok(head && /flex-wrap:\s*wrap/.test(head), 'the block header wraps at every width')
+}
+
+// 6 ── a panel stands over its own scrim ──────────────────────────────────
+// The paper-details drawer and sheet sat at 70 under a scrim at 100: the form
+// showed grey and no tap reached a field.
+{
+  const zIndex = (selector) => Number(/z-index:\s*(\d+)/.exec(
+    ruleBody(studioCss, selector, (body) => /z-index/.test(body)) || '')?.[1])
+  const scrim = zIndex('\\.studio-v2 \\.sv-scrim')
+  const slide = zIndex('\\.studio-v2 \\.sv-slideover')
+  for (const name of ['sv-drawer', 'sv-sheet']) {
+    const panel = zIndex(`\\.studio-v2 \\.${name}`)
+    ok(panel > scrim, `.${name} (${panel}) is above .sv-scrim (${scrim})`)
+    ok(panel <= slide, `.${name} is not above a slide-over opened from it`)
+  }
+}
+
+// 7 ── a closed slide-over is gone ────────────────────────────────────────
+{
+  const closed = ruleBody(studioCss, '\\.studio-v2 \\.sv-slideover:not\\(\\.open\\)')
+  ok(closed && /visibility:\s*hidden/.test(closed) && /box-shadow:\s*none/.test(closed),
+    'a closed slide-over is hidden and casts no shadow')
+  ok(closed && /visibility 0s 0\.3s/.test(closed), 'but only after it has slid away')
+}
+
+// 8 ── small ones ─────────────────────────────────────────────────────────
+ok(!/\.sv-tos-table \.topic\s*\{/.test(studioCss),
+  'the 30% topic column width is not also given to the topic box inside it')
+ok(!/\.sv-app-bar-save-label\s*\{\s*display:\s*none/.test(studioCss),
+  'the Save button keeps its word on a phone')
+for (const bar of ['sv-app-bar', 'sv-tabs', 'sv-builder-bar']) {
+  const body = ruleBody(studioCss, `\\.studio-v2 \\.${bar}`, (b) => /background:/.test(b))
+  ok(body && /background:\s*var\(--sv-canvas\)/.test(body), `.${bar} is solid: the paper scrolls behind it`)
+}
 
 console.log(`✓ assessment-studio-chrome: ${passed} assertions passed`)

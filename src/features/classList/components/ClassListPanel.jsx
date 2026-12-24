@@ -16,15 +16,17 @@ import { useCallback, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import {
-  addRosterEntry, updateRosterEntry, listRoster, parseRosterFile,
+  bulkAddRoster, updateRosterEntry, listRoster, parseRosterFile,
 } from '../../../utils/classRoster'
 import { buildRosterCsvTemplate, parseRosterText } from '../../../utils/rosterImport'
 import { mergeLearners } from '../../../utils/learnerDuplicates'
 import { classDisplayName } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
+import { sendOrQueue } from '../../../shared/utils/sendOrQueue'
 import Button from '../../../shared/components/Button'
 import ResponsiveModal from '../../../shared/components/ResponsiveModal'
 import { downloadCsv } from '../services/classListDownload'
+import { questionReasons, savesForReview } from '../lib/importReviewGroups'
 import ClassListWorkspace from './ClassListWorkspace'
 import CaptureClassListFlow from './CaptureClassListFlow'
 import ImportReviewScreen from './ImportReviewScreen'
@@ -233,32 +235,45 @@ export default function ClassListPanel({ register, onRosterChange }) {
   async function commitImport(plan) {
     setSaving(true)
     const done = { added: 0, merged: 0, failed: 0 }
-    // Rows folded into another row of this import are saved, or not, with it.
-    const foldedInto = (row) => plan.mergedInImport.filter((m) => m.intoReviewId === row.reviewId).length
+    let onWritten
+    let waiting = false // held by the device until there is internet
+    const uploadFailed = (err) => {
+      console.warn('[ClassListPanel] a queued import was refused', err)
+      toast.error(`The learners for ${className} did not upload. Please add them again.`)
+    }
     try {
-      for (const row of plan.toAdd) {
+      if (plan.toAdd.length) {
+        const entries = plan.toAdd.map((row) => ({
+          fullName: row.fullName,
+          admissionNumber: row.admissionNumber || null,
+          gender: row.gender || null,
+          parentPhone: row.parentPhone || null,
+          admissionDate: row.admissionDate || null,
+          learnerNumber: row.learnerNumber || '',
+          status: row.status || 'active',
+          source: row.source || 'file',
+          importSessionId: row.importSessionId || null,
+          // Only a real question is flagged. A missing admission number shows
+          // on the class list as missing, and holds nobody up.
+          needsReview: savesForReview(row),
+          reviewReasons: savesForReview(row) ? questionReasons(row) : [],
+        }))
+        const folded = plan.mergedInImport.length
         try {
-          await addRosterEntry(register.id, currentUser.uid, {
-            fullName: row.fullName,
-            admissionNumber: row.admissionNumber || null,
-            gender: row.gender || null,
-            parentPhone: row.parentPhone || null,
-            admissionDate: row.admissionDate || null,
-            learnerNumber: row.learnerNumber || '',
-            status: row.status || 'active',
-            source: row.source || 'file',
-            importSessionId: row.importSessionId || null,
-            // Anything not fully resolved is saved FLAGGED rather than held
-            // back — the register has to work tomorrow morning, and an
-            // admission number can be filled in next week.
-            needsReview: row.bucket !== 'ready',
-            reviewReasons: row.reasons || [],
-          })
-          done.added += 1
-          done.merged += foldedInto(row)
+          // All in one write. The review has already settled who is a double,
+          // so nobody is dropped here for sharing a name.
+          const handedOver = new Promise((resolve) => { onWritten = resolve })
+          const write = bulkAddRoster(register.id, currentUser.uid, entries, { dedupe: false, onWritten })
+          await Promise.race([write, handedOver])
+          const state = await sendOrQueue(write, { onLateError: uploadFailed })
+          const { skipped } = state === 'sent' ? await write : { skipped: 0 }
+          waiting = state === 'queued'
+          done.added += entries.length - skipped
+          done.failed += skipped
+          done.merged += folded
         } catch (err) {
-          console.warn('[ClassListPanel] could not add a learner', err)
-          done.failed += 1 + foldedInto(row)
+          console.warn('[ClassListPanel] could not add the learners', err)
+          done.failed += entries.length + folded
         }
       }
 
@@ -269,7 +284,7 @@ export default function ClassListPanel({ register, onRosterChange }) {
         if (!into?.id) { done.failed += 1; continue }
         try {
           const { merged } = mergeLearners(saved.get(into.id) || into, row)
-          await updateRosterEntry(register.id, into.id, {
+          const state = await sendOrQueue(updateRosterEntry(register.id, into.id, {
             admissionNumber: merged.admissionNumber ?? null,
             gender: merged.gender ?? null,
             parentPhone: merged.parentPhone ?? null,
@@ -277,7 +292,8 @@ export default function ClassListPanel({ register, onRosterChange }) {
             admissionDate: merged.admissionDate ?? null,
             needsReview: merged.needsReview,
             reviewReasons: merged.reviewReasons,
-          })
+          }), { onLateError: uploadFailed })
+          waiting = waiting || state === 'queued'
           saved.set(into.id, merged)
           done.merged += 1
         } catch (err) {
@@ -286,15 +302,23 @@ export default function ClassListPanel({ register, onRosterChange }) {
         }
       }
 
+      const toCheck = plan.toAdd.filter(savesForReview).length
       const parts = [
         done.added ? `${done.added} added` : '',
         done.merged ? `${done.merged} merged` : '',
         plan.summary.skipped ? `${plan.summary.skipped} skipped` : '',
-        plan.summary.needsReview ? `${plan.summary.needsReview} to review` : '',
+        toCheck ? `${toCheck} to check` : '',
       ].filter(Boolean)
 
+      if (done.failed && !done.added && !done.merged) {
+        // Nothing went in, so the checked list stays open to press again.
+        toast.error(`${done.failed === 1 ? 'The learner was' : `The ${done.failed} learners were`} not saved. Please try again.`)
+        return
+      }
       if (done.failed) {
-        toast.error(`${parts.join(', ') || 'Nothing added'} — ${done.failed} could not be saved. Import those again.`)
+        toast.error(`${done.added + done.merged ? `${parts.join(', ')}. ` : ''}${done.failed} could not be saved. Import ${done.failed === 1 ? 'it' : 'those'} again.`)
+      } else if (waiting) {
+        toast.info(`${className}: ${parts.join(', ')} on this device. ${navigator.onLine === false ? 'The upload will finish when you are online.' : 'Still uploading.'}`)
       } else {
         toast.success(`${className}: ${parts.join(', ')}.`)
       }

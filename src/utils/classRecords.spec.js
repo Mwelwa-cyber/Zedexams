@@ -38,6 +38,11 @@ describe('a learner who joins during the year', () => {
     expect(missing.map((r) => r.id)).toEqual(['test-t2', 'sba', 'final'])
   })
 
+  it('is offered records with no term too when the class has none saved', async () => {
+    const missing = await recordsMissingLearner('c1', 'r9', { ...now, includeNoTerm: true })
+    expect(missing.map((r) => r.id)).toEqual(['test-t2', 'sba', 'final', 'no-term'])
+  })
+
   it('is added to them, with no marks', async () => {
     const updated = await reconcileNewLearner('c1', { id: 'r9', fullName: 'New Pupil' }, { scope: 'all-term', ...now })
     expect(updated).toBe(3)

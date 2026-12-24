@@ -13,13 +13,13 @@
  * (e.g. the SBA studio card, the library detail page) still get the styling.
  */
 
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import DiagramSvg from '../../curriculum/diagrams/DiagramSvg'
 import { resolveImageWidthPercent } from '../../utils/imageWidth'
 import { resolveFigureLabels, resolveAnswerKeyLabels } from '../../utils/figureLabelLayout'
 import { splitStatementSegments, statementLabel } from '../../utils/fillBlanks'
 import { subPartLabel, splitPartBlanks, countPartBlanks } from '../../utils/questionParts'
-import { DEFAULT_ANSWER_LINES } from '../../utils/assessmentPaperLayout'
+import { DEFAULT_ANSWER_LINES, passageParagraphs } from '../../utils/assessmentPaperLayout'
 import {
   HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree, designDrawsLearnerFields,
 } from '../../utils/paperHeaderDesign'
@@ -324,7 +324,11 @@ function PaperPassageBlock({ block }) {
   return (
     <div className="sv-paper-passage">
       {block.title && <strong className="sv-pass-h">{block.title}</strong>}
-      {block.text && block.text.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}
+      {passageParagraphs(block.text).map((lines, i) => (
+        <p key={i} style={{ margin: i ? '6pt 0 0' : 0 }}>
+          {lines.map((line, j) => <Fragment key={j}>{j > 0 && <br />}{line}</Fragment>)}
+        </p>
+      ))}
       {block.imageUrl && (
         <div style={{ marginTop: 8, textAlign: 'center' }}>
           <img src={block.imageUrl} alt={block.imageAlt || ''} style={{ maxWidth: '100%' }} />
@@ -342,6 +346,14 @@ function PaperPassageBlock({ block }) {
       )}
     </div>
   )
+}
+
+// A labelled picture at its own shape, grown to the size an unlabelled one gets:
+// eight times its own size, then held to the frame's width and to the same 320px
+// height (40px before the zoom). The print stylesheet does exactly this.
+const LABELLED_PICTURE_STYLE = {
+  width: 'auto',
+  ...(typeof CSS !== 'undefined' && CSS.supports?.('zoom', '8') ? { zoom: 8, maxHeight: 40 } : {}),
 }
 
 function PaperQuestionBlock({ block }) {
@@ -366,6 +378,7 @@ function PaperQuestionBlock({ block }) {
   // On the marking key an identify diagram is NAMED on the picture, not just
   // numbered with a list underneath (§4.3) — the numbers still correspond
   // because the markers resolve identically on both copies.
+  const hasLabels = (block.diagramLabels || []).length > 0
   const isAnswerKeyFigure = block.showAnswer && block.diagramMode === 'identify'
   const placedLabels = useMemo(
     () => resolveFigureLabels(block.diagramLabels || [], { mode: block.diagramMode }).labels,
@@ -402,16 +415,28 @@ function PaperQuestionBlock({ block }) {
             // Word. `minWidth` is the floor the preset cannot go under, and
             // `maxWidth: 100%` keeps the page winning over the floor — a figure
             // the column cannot fit is reported, never overflowed.
+            //
+            // A figure with labels on it is the exception: the labels sit at a
+            // fraction of this box, so the box has to be the picture and not
+            // the white space beside a tall one.
             style={{
               position: 'relative',
               display: 'block',
-              width: `${resolveImageWidthPercent(block.imageWidth)}%`,
-              minWidth: block.figureMinWidthPx ? `${block.figureMinWidthPx}px` : undefined,
-              maxWidth: '100%',
+              ...(hasLabels
+                ? { width: 'fit-content', maxWidth: `${resolveImageWidthPercent(block.imageWidth)}%` }
+                : {
+                  width: `${resolveImageWidthPercent(block.imageWidth)}%`,
+                  minWidth: block.figureMinWidthPx ? `${block.figureMinWidthPx}px` : undefined,
+                  maxWidth: '100%',
+                }),
               marginInline: 'auto',
             }}
           >
-            <img src={block.imageUrl} alt={block.imageAlt || ''} style={{ width: '100%' }} />
+            <img
+              src={block.imageUrl}
+              alt={block.imageAlt || ''}
+              style={hasLabels ? LABELLED_PICTURE_STYLE : { width: '100%' }}
+            />
             {/* Leader lines: a thin line from each label to the part it points
                 at, ending in a small dot ON the part — so the diagram is
                 labelled with a line, never a marker sitting on top of the part.
@@ -488,7 +513,7 @@ function PaperQuestionBlock({ block }) {
               </span>
             ))}
           </div>
-          {block.diagramMode === 'identify' && block.type !== 'mcq' && (block.diagramLabels?.length > 0) && (
+          {block.diagramMode === 'identify' && block.type !== 'mcq' && hasLabels && !block.showAnswer && (
             <ol style={{ margin: '8px 0 0 18pt', padding: 0 }}>
               {block.diagramLabels.map((_, i) => (
                 <li key={i} style={{ marginBottom: 4 }}>
@@ -537,7 +562,7 @@ function PaperQuestionBlock({ block }) {
           ? <PaperSubParts block={block} />
           : <PaperAnswerSpace block={block} defaultLines={DEFAULT_ANSWER_LINES.short} />
       )}
-      {block.type === 'numeric' && (
+      {block.type === 'numeric' && !block.showAnswer && (
         <div className="sv-paper-numeric-line" style={{ display: 'flex', alignItems: 'flex-end', gap: 8, margin: '6px 0' }}>
           <div className="sv-paper-answer-line" style={{ flex: '0 0 180px' }} />
           {block.numericUnit && (
@@ -783,20 +808,15 @@ function PaperMcqOptions({ block }) {
       </div>
     )
   }
-  const long = (block.options || []).some((_, i) => String(optText(i)).length > 18)
-  // Paper-level layout overrides the long-option auto-stack when the
-  // teacher has picked one. Horizontal lays the options out in an N-column
-  // row matching the choice count.
-  const n = (block.options || []).length
-  let stacked = long
-  let colStyle
-  if (block.mcqLayout === 'vertical') stacked = true
-  else if (block.mcqLayout === 'horizontal') {
-    stacked = false
-    colStyle = { gridTemplateColumns: `repeat(${Math.max(1, n)}, minmax(0, 1fr))` }
-  }
+  // One choice per line, as Print and Word draw them (the page count is measured
+  // from the printed page), unless the teacher picked side by side in Page setup:
+  // then one row with a column for each choice.
+  const sideBySide = block.mcqLayout === 'horizontal'
+  const colStyle = sideBySide
+    ? { gridTemplateColumns: `repeat(${Math.max(1, (block.options || []).length)}, minmax(0, 1fr))` }
+    : undefined
   return (
-    <div className={`sv-paper-options ${stacked ? 'stacked' : ''}`} style={colStyle}>
+    <div className={`sv-paper-options ${sideBySide ? '' : 'stacked'}`} style={colStyle}>
       {(block.options || []).map((opt, i) => {
         const isCorrect = block.showAnswer && correct === i
         return (

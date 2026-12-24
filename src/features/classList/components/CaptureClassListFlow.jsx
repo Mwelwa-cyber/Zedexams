@@ -236,7 +236,7 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
   const captured = pages.length
 
   return (
-    <div className="fixed inset-0 z-50 theme-bg flex flex-col" role="dialog" aria-modal="true" aria-label="Capture class list">
+    <div className="fixed inset-0 z-[80] theme-bg flex flex-col" style={{ margin: 0 }} role="dialog" aria-modal="true" aria-label="Capture class list">
       {/* header */}
       <header className="flex items-center gap-2 px-4 py-3 border-b theme-border theme-card shrink-0">
         <button type="button" onClick={onCancel} aria-label="Close capture"
@@ -394,7 +394,7 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
         className="sr-only" onChange={(e) => addFiles(e.target.files)} />
 
       {zoomed && (
-        <div className="fixed inset-0 z-60 bg-black/90 flex flex-col" role="dialog" aria-modal="true"
+        <div className="fixed inset-0 z-[90] bg-black/90 flex flex-col" role="dialog" aria-modal="true"
           aria-label={`Page ${zoomed.position}`}>
           <div className="flex items-center gap-2 px-4 py-3 text-white">
             <button type="button" onClick={() => setZoomed(null)} aria-label="Close page view"

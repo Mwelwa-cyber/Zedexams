@@ -8,8 +8,11 @@ import {
   computeDailyCounts,
   computeClassSummary,
   formatPercent,
+  withAssumedLastDays,
+  countMarkedDays,
 } from '../src/utils/attendanceCalculator.js';
-import { resolveAttendancePolicy, isValidStatus, ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER } from '../src/utils/attendanceConstants.js';
+import { classPercentageNote, learnerPercentageNote } from '../src/utils/attendanceMarkingText.js';
+import { LOCKED_POLICY_STAMP, policyForTerm, resolveAttendancePolicy, isValidStatus, ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER } from '../src/utils/attendanceConstants.js';
 
 const TERM = { startDate: '2026-05-04', endDate: '2026-05-29' };
 
@@ -102,18 +105,80 @@ const TWO_WEEKS = [
   assert.equal(totals.attendancePercentage, 100);
 }
 
-// Unmarked eligible days count in the denominator by default…
+// Only marked days count (owner decision, 24 December 2026): a day the teacher
+// did not mark is not a day the learner was away.
 {
   const learner = { id: 'l5' };
   const days = TWO_WEEKS.slice(0, 5).map((date, i) => day(date, i < 4 ? { l5: rec('present') } : {}));
   const totals = computeLearnerTotals({ learner, days, term: TERM });
-  assert.equal(totals.eligibleDays, 5);
+  assert.equal(totals.eligibleDays, 4);
   assert.equal(totals.unmarkedDays, 1);
-  assert.equal(totals.attendancePercentage, 80);
-  // …but the policy object can exclude them.
-  const lenient = computeLearnerTotals({ learner, days, term: TERM, policy: { unmarkedCountsInDenominator: false } });
-  assert.equal(lenient.eligibleDays, 4);
-  assert.equal(lenient.attendancePercentage, 100);
+  assert.equal(totals.attendancePercentage, 100);
+  // A register locked under the old rule keeps the figures it was printed with.
+  const old = policyForTerm({ state: 'locked' });
+  const locked = computeLearnerTotals({ learner, days, term: TERM, policy: old });
+  assert.equal(locked.eligibleDays, 5);
+  assert.equal(locked.unmarkedDays, 1);
+  assert.equal(locked.attendancePercentage, 80);
+}
+
+// policyForTerm: only a lock with no stamp means "the old rule"
+{
+  const counts = (termDoc) => resolveAttendancePolicy(policyForTerm(termDoc)).unmarkedCountsInDenominator;
+  for (const termDoc of [null, {}, { state: 'draft' }, { state: 'submitted' }, { state: 'reopened' }]) {
+    assert.equal(counts(termDoc), false);
+  }
+  assert.equal(counts({ state: 'locked' }), true);
+  assert.equal(counts({ state: 'locked', policy: { warningThresholdPercent: 75 } }), true);
+  assert.equal(policyForTerm({ state: 'locked', policy: { warningThresholdPercent: 75 } }).warningThresholdPercent, 75);
+  assert.equal(counts({ state: 'locked', policy: LOCKED_POLICY_STAMP }), false);
+}
+
+// A leaver with no last day drops off the days after their last mark, and
+// nothing already marked changes.
+{
+  const roster = [
+    { id: 'stays', status: 'active' },
+    { id: 'left', status: 'transferred' },
+    { id: 'dated', status: 'transferred', leftClassOn: '2026-05-13' },
+    { id: 'never', status: 'withdrawn' },
+  ];
+  const days = TWO_WEEKS.map((date, i) => day(date, {
+    stays: rec('present'), dated: rec('present'), ...(i < 4 ? { left: rec('present') } : {}),
+  }));
+  const [stays, left, dated, never] = withAssumedLastDays(roster, days);
+  assert.equal(stays, roster[0]);
+  assert.equal(dated, roster[2]);
+  assert.equal(left.assumedLastDay, '2026-05-07');
+  assert.equal(isLearnerEligibleOn(left, '2026-05-07', TERM), true);
+  assert.equal(isLearnerEligibleOn(left, '2026-05-08', TERM), false);
+  assert.equal(isLearnerEligibleOn(never, TWO_WEEKS[0], TERM), false);
+  const totals = computeLearnerTotals({ learner: left, days, term: TERM });
+  assert.equal(totals.eligibleDays, 4);
+  assert.equal(totals.unmarkedDays, 0);
+}
+
+// How complete the marking is, in days, and the sentence that says it
+{
+  const learners = [{ id: 'a' }, { id: 'b', joinedClassOn: '2026-05-07' }];
+  const days = [
+    day('2026-05-04', { a: rec('present') }), // b not here yet: full
+    day('2026-05-05', {}),
+    day('2026-05-06', {}, 'optional_attendance_day'),
+    day('2026-05-07', { a: rec('present') }),
+    day('2026-05-08', { a: rec('present'), b: rec('absent') }),
+  ];
+  const marking = countMarkedDays({ learners, days, term: TERM });
+  assert.deepEqual(marking, { soFar: 4, full: 2, part: 1, none: 1 });
+  assert.deepEqual(computeClassSummary({ learners, days, term: TERM }).marking, marking);
+  const only = ' Percentages count marked days only.';
+  assert.equal(classPercentageNote(marking), `1 school day not marked, 1 only partly marked.${only}`);
+  assert.equal(classPercentageNote({ soFar: 4, full: 4, part: 0, none: 0 }), `Every school day so far is marked.${only}`);
+  assert.equal(classPercentageNote({ soFar: 4, full: 1, part: 3, none: 0 }), `3 school days only partly marked.${only}`);
+  assert.equal(classPercentageNote({ soFar: 0 }), only.trim());
+  assert.equal(learnerPercentageNote(3), `3 school days not marked.${only}`);
+  assert.equal(learnerPercentageNote(3, policyForTerm({ state: 'locked' })),
+    '3 school days not marked. In this register a day not marked counts as a day away.');
 }
 
 // Policy: excused can be configured to count as attended

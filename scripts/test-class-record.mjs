@@ -145,12 +145,35 @@ test('empty record yields all-zero stats, not NaN', () => {
   assert(!Number.isNaN(stats.lowest), 'lowest should not be NaN')
 })
 
-test('missing marks count as zero', () => {
+test('a blank beside other marks adds nothing, and a learner with none is not a 0', () => {
   const { rows } = computeRecord({ snapshot, columns, marks: { a: { maths: 50 } } })
   const mary = rows.find((r) => r.rosterId === 'a')
   eq(mary.total, 50)
   const john = rows.find((r) => r.rosterId === 'b')
-  eq(john.total, 0)
+  eq(john.sat, false)
+  eq(john.total, null)
+  eq(john.percentage, null)
+  eq(john.position, null)
+  eq(john.gradeLabel, '')
+})
+
+test('averages, pass rate, lowest and positions are over the learners with marks', () => {
+  const cols = [{ key: 'm', label: 'Maths', max: 100 }]
+  const snap = ['a', 'b', 'c', 'd'].map((id) => ({ rosterId: id, fullName: id }))
+  const { rows, stats } = computeRecord({ snapshot: snap, columns: cols, marks: { a: { m: 80 }, c: { m: 0 }, d: { m: '' } } })
+  eq(stats.count, 2)
+  eq(stats.enrolled, 4)
+  eq(stats.classAverage, 40)
+  eq(stats.lowest, 0) // c really scored 0
+  eq(stats.passRate, 50)
+  eq(rows.map((r) => r.position).join(','), '1,,2,')
+})
+
+test('nothing marked yet gives a count of 0, whatever the class size', () => {
+  const { stats } = computeRecord({ snapshot, columns, marks: {} })
+  eq(stats.count, 0)
+  eq(stats.enrolled, 3)
+  eq(stats.classAverage, 0)
 })
 
 // ── add learner to existing record (new-learner sync) ────────────
@@ -168,10 +191,11 @@ test('appends a learner and recomputes stats; old marks untouched', () => {
   const { rosterSnapshot, stats, changed } = addLearnerToRecord(record, { rosterId: 'd', fullName: 'New Pupil', learnerNumber: '4', gender: 'M' })
   eq(changed, true)
   eq(rosterSnapshot.length, 4)
-  eq(stats.count, 4)
-  // New learner has no marks → lowest becomes 0, pass rate drops (2 of 4 = 50).
-  eq(stats.lowest, 0)
-  eq(stats.passRate, 50)
+  // Enrolled, but not marked: no figure of the class moves because of them.
+  eq(stats.enrolled, 4)
+  eq(stats.count, 3)
+  eq(stats.lowest, before.lowest)
+  eq(stats.passRate, before.passRate)
   // Existing marks are unchanged in the snapshot/marks we passed in.
   eq(record.marks.a.maths, 45)
 })
@@ -180,6 +204,57 @@ test('is idempotent — re-adding the same learner changes nothing', () => {
   const record = { columns, rosterSnapshot: [...snapshot], marks: { ...marks } }
   const { changed } = addLearnerToRecord(record, { rosterId: 'a', fullName: 'Mary', learnerNumber: '1', gender: 'F' })
   eq(changed, false)
+})
+
+// ── marks typed but not saved ────────────────────────────────────
+
+console.log('\nmarks typed but not saved')
+
+const { applyTyped, markDraftKey, readMarkDraft, settleMarkDraft, writeMarkDraft } =
+  await import('../src/features/register/lib/markDraft.js')
+const store = new Map()
+globalThis.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+}
+const sheet = {
+  columns: [{ key: 'p1', max: 30 }, { key: 'p2', max: 20 }],
+  rosterSnapshot: [{ rosterId: 'a' }, { rosterId: 'b' }],
+  marks: { a: { p1: 12 } },
+}
+
+test('a mark over the maximum is kept as typed, never saved, and never removes a good one', () => {
+  const { live, toSave, wrong, unsaved } = applyTyped({ a: { p1: '45' }, b: { p1: '7' } }, sheet.marks, sheet.columns)
+  eq(wrong.length, 1)
+  eq(wrong[0].text, '45')
+  eq(toSave.a.p1, 12)
+  eq(live.a.p1, undefined)
+  eq(toSave.b.p1, 7)
+  eq(unsaved.a.p1, '45')
+})
+
+test('a draft offers back only what the saved record does not hold', () => {
+  const key = markDraftKey('t1', 'c1', 'r1')
+  const typed = { a: { p1: '12', p2: '45' }, b: { p1: '0' }, gone: { p1: '3' } }
+  writeMarkDraft(key, typed)
+  const draft = readMarkDraft(key, sheet)
+  eq(draft.count, 2)
+  eq(JSON.stringify(draft.cells), '{"a":{"p2":"45"},"b":{"p1":"0"}}')
+  // A save the server confirms later clears its own cells and no others.
+  settleMarkDraft(key, sheet, { a: { p1: 12 }, b: { p1: 0 } })
+  eq(readMarkDraft(key, sheet).count, 1)
+  settleMarkDraft(key, sheet, { a: { p1: 12, p2: 45 } })
+  eq(readMarkDraft(key, sheet).count, 1, 'a mark that is too high is never counted as saved')
+  writeMarkDraft(key, {})
+  eq(readMarkDraft(key, sheet), null)
+})
+
+test('a draft is one teacher and one record, and is not kept for ever', () => {
+  eq(markDraftKey('', 'c1', 'r1'), null)
+  const key = markDraftKey('t2', 'c1', 'r1')
+  writeMarkDraft(key, { b: { p1: '7' } }, Date.now() - 31 * 24 * 60 * 60 * 1000)
+  eq(readMarkDraft(key, sheet), null)
 })
 
 // ── summary ──────────────────────────────────────────────────────

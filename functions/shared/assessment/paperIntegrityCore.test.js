@@ -205,6 +205,25 @@ test('a healthy paper reports nothing at all', () => {
   assert.equal(result.marks.totalMarks, 2)
 })
 
+test('an old True/False with blank C and D is two choices, whatever the paper is set to', () => {
+  const result = collectPaperIntegrityIssues({
+    assessment: { answerChoiceCount: 4 },
+    questions: [mcq({ options: ['True', 'False', '', ''] })],
+  })
+  assert.deepEqual(result.issues, [])
+})
+
+test('what the per-question check already names is not said a second time', () => {
+  const found = (question, assessment = {}) =>
+    codes(collectPaperIntegrityIssues({ assessment, questions: [question] }).issues)
+  assert.deepEqual(found(mcq({ options: ['a', '', 'c', ''] })), [])
+  assert.deepEqual(found(mcq({ correctAnswer: null })), [])
+  assert.deepEqual(found(mcq({ correctAnswer: 9 })), [])
+  // Only this check sees these, so they are still said.
+  assert.deepEqual(found(mcq({ correctAnswer: 3 }), { answerChoiceCount: 3 }), [CHOICE_ISSUES.CORRECT_OUT_OF_RANGE])
+  assert.deepEqual(found(mcq({ correctAnswer: [] })), [CHOICE_ISSUES.NO_CORRECT_ANSWER])
+})
+
 test('an empty paper is not an integrity failure — it is the gate’s "empty"', () => {
   const result = collectPaperIntegrityIssues({ assessment: {}, questions: [] })
   assert.deepEqual(result.blockers, [])

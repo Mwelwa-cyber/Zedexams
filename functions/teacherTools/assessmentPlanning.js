@@ -111,11 +111,9 @@ async function resolvePlanningContext(inputs) {
 function buildBlueprintForRequest({
   inputs, band, paperStructure = [], coverage = {}, totalMarks, gradeLabel = "",
 }) {
-  const {permitted} = resolvePermittedActivities({
-    band,
-    requestedBandTypes: inputs.requestedBandTypes || [],
-    questionTypes: inputs.questionTypes || [],
-  });
+  const requestedBandTypes = inputs.requestedBandTypes || [];
+  const questionTypes = inputs.questionTypes || [];
+  const {permitted} = resolvePermittedActivities({band, requestedBandTypes, questionTypes});
   const blueprint = buildPaperBlueprint({
     grade: inputs.grade,
     gradeLabel,
@@ -128,6 +126,7 @@ function buildBlueprintForRequest({
     topics: splitTopicList(inputs.topic),
     subtopics: splitTopicList(inputs.subtopic),
     activityTypes: permitted,
+    askedActivities: requestedBandTypes.length > 0 ? requestedBandTypes : questionTypes,
     band,
     paperStructure,
     outcomesByTopic: coverage.outcomesByTopic || {},

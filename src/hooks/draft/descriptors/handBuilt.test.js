@@ -54,6 +54,11 @@ console.log('\nclassTimetableDescriptor')
   assert(Object.keys(state).every((key) => saved[key] === state[key]), 'customised days and choices are kept in the draft')
 }
 
+console.log('\nnewDocId')
+for (const d of [recordOfWorkDescriptor, markScheduleDescriptor, classTimetableDescriptor, weeklyForecastDescriptor]) {
+  assert(d.serialize({ newDocId: 'n1' }).newDocId === 'n1', `${d.studioId}: a restored draft still saves to its own document`)
+}
+
 console.log('\nweeklyForecastDescriptor — persists derived grade/subjectLabel')
 {
   const s = weeklyForecastDescriptor.serialize({

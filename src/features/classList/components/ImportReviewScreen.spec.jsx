@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ImportReviewScreen from './ImportReviewScreen'
+import { savesForReview } from '../lib/importReviewGroups'
 
 const row = (over = {}) => ({ fullName: 'Alex Lobela', admissionNumber: 'ADM-1', gender: 'M', confidence: 1, ...over })
 
@@ -9,7 +10,45 @@ function show(props) {
   return render(<ImportReviewScreen className="Grade 4A" onCancel={vi.fn()} onConfirm={vi.fn()} {...props} />)
 }
 
+const open = (n) => userEvent.click(screen.getByRole('button', { name: new RegExp(`details for row ${n}$`) }))
+
 describe('ImportReviewScreen', () => {
+  it('is one line for a learner with a name, and says quietly what is missing', async () => {
+    show({ proposed: [row({ admissionNumber: null, gender: null })] })
+    expect(screen.getByText('1 ready')).toBeInTheDocument()
+    expect(screen.getByText('No admission number or gender')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Learner name for row 1')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Boy' }))
+    expect(screen.getByText('No admission number')).toBeInTheDocument()
+    await open(1)
+    expect(screen.getByLabelText('Learner name for row 1')).toHaveValue('Alex Lobela')
+  })
+
+  it('opens a row with a question, and confirms them all together', async () => {
+    const onConfirm = vi.fn()
+    show({
+      onConfirm,
+      proposed: [
+        row({ confidence: 0.4 }),
+        row({ fullName: 'Bright Kapaso', admissionNumber: 'ADM-2', importWarnings: ['Unrecognised gender "x"'] }),
+        row({ fullName: 'Naomi Chipeta', admissionNumber: 'ADM-3' }),
+      ],
+    })
+    expect(screen.getByText('1 ready')).toBeInTheDocument()
+    expect(screen.getByLabelText('Learner name for row 1')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Learner name for row 3')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm all 2' }))
+    expect(screen.getByText('3 ready')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add 3 learners to Grade 4A' }))
+    expect(onConfirm.mock.calls[0][0].toAdd.map(savesForReview)).toEqual([false, false, false])
+  })
+
+  it('keeps a row open while its name is corrected', async () => {
+    show({ proposed: [row({ confidence: 0.4 })] })
+    await userEvent.type(screen.getByLabelText('Learner name for row 1'), 'xy')
+    expect(screen.getByLabelText('Learner name for row 1')).toHaveValue('Alex Lobelaxy')
+  })
+
   it('keeps a row in a filtered list while it is being typed in', async () => {
     show({ proposed: [row({ admissionNumber: null })] })
     await userEvent.click(screen.getByRole('button', { name: /^Missing information/ }))
@@ -22,6 +61,7 @@ describe('ImportReviewScreen', () => {
 
   it('shows a removed row as removed, and puts it back', async () => {
     show({ proposed: [row(), row({ fullName: 'Bright Kapaso', admissionNumber: 'ADM-2' })] })
+    await open(1)
     await userEvent.click(screen.getByRole('button', { name: 'Remove row 1 from this import' }))
     expect(screen.getByText(/Removed, will not be added/)).toBeInTheDocument()
     expect(screen.getByText('1 ready')).toBeInTheDocument()
@@ -42,6 +82,7 @@ describe('ImportReviewScreen', () => {
       proposed: [row({ sourcePagePosition: 1 })],
       pages: [{ position: 1, previewUrl: 'blob:gone', dataUrl: 'data:image/jpeg;base64,AA' }],
     })
+    await open(1)
     await userEvent.click(screen.getByRole('button', { name: 'Page 1' }))
     expect(screen.getByAltText('Page 1 of the class list')).toHaveAttribute('src', 'data:image/jpeg;base64,AA')
   })

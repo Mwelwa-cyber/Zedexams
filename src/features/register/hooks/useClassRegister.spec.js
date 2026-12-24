@@ -168,6 +168,24 @@ describe('useClassRegister', () => {
     expect(result.current.displayedRecords.a).toBeUndefined()
   })
 
+  it('one undo takes back the whole of Mark all present, and one takes back a typed note', () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    act(() => { result.current.setStatus('a', 'late') })
+    act(() => { result.current.setNote('a', 'b') })
+    act(() => { result.current.setNote('a', 'bu') })
+    act(() => { result.current.setNote('a', 'bus') })
+    act(() => { result.current.undoLast() })
+    expect(result.current.displayedRecords.a).toMatchObject({ status: 'late', note: '' })
+    act(() => { result.current.undoLast() })
+    expect(result.current.displayedRecords.a).toBeUndefined()
+    act(() => { result.current.markAllPresent() })
+    expect(result.current.displayedRecords.b.status).toBe('present')
+    act(() => { result.current.undoLast() })
+    expect(result.current.displayedRecords.a).toBeUndefined()
+    expect(result.current.displayedRecords.b).toBeUndefined()
+  })
+
   it('clearing a mark that never reached the server just drops it', async () => {
     const { result } = setup()
     hydrate({ roster: ROSTER })
@@ -385,6 +403,29 @@ describe('useClassRegister', () => {
     expect(lastCall.baseVersion).toBe(2)
     expect(lastCall.records).toEqual({ a: { status: 'sick', note: '' } })
     expect(result.current.saveState).toBe('saved')
+  })
+
+  it('a conflict over two learners shows both marks and is settled learner by learner', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER, day: { date: '2026-06-15', version: 1, records: {} } })
+    submitAttendanceDay.mockRejectedValueOnce(serverError('STALE_VERSION', { currentVersion: 2 }))
+    getAttendanceDay.mockResolvedValue({ date: '2026-06-15', version: 2, records: { a: { status: 'absent', note: '' }, b: { status: 'late', note: '' } } })
+    act(() => { result.current.setStatus('a', 'sick'); result.current.setStatus('b', 'present') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    const [issue] = result.current.syncIssues
+    expect(issue.rows.map((r) => [r.learnerId, r.mine?.status, r.theirs?.status])).toEqual([['a', 'sick', 'absent'], ['b', 'present', 'late']])
+
+    submitAttendanceDay.mockClear().mockResolvedValue({ ok: true, version: 3, counts: {}, termId: '2026-T2', changed: 1 })
+    await act(async () => {
+      result.current.resolveConflict('2026-06-15', 'theirs', 'b')
+      await vi.advanceTimersByTimeAsync(10)
+    })
+    expect(submitAttendanceDay).not.toHaveBeenCalled() // a is still to be chosen
+    await act(async () => {
+      result.current.resolveConflict('2026-06-15', 'mine', 'a')
+      await vi.advanceTimersByTimeAsync(10)
+    })
+    expect(submitAttendanceDay.mock.calls.at(-1)[0].records).toEqual({ a: { status: 'sick', note: '' } })
   })
 
   it('exposes a calendar-not-configured state for uncovered years without custom dates', () => {

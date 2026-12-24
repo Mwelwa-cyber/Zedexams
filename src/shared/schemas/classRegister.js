@@ -217,15 +217,15 @@ export const CLASS_REGISTER_GRADES = GRADES
  * The name a class gets when the teacher has picked a grade and a stream but
  * not typed a name — "Grade 4" + "A" → "Grade 4A", "Form 1" + "B" → "Form 1B".
  *
- * Streams are printed with no space after a numbered level, which is how
- * Zambian schools write them, and with a space after a worded one ("Reception
- * A") where running them together would read as a single word.
+ * A one-letter stream is printed with no space after a numbered level, which is
+ * how Zambian schools write it. A longer stream ("Grade 6 Blue") and a worded
+ * level ("Reception A") take a space, or they would read as a single word.
  */
 export function suggestClassName(grade, stream) {
   const level = formatClassGrade(grade)
   const s = String(stream ?? '').trim()
   if (!s) return level
-  return /\d$/.test(level) ? `${level}${s}` : `${level} ${s}`
+  return /\d$/.test(level) && s.length === 1 ? `${level}${s}` : `${level} ${s}`
 }
 
 /**

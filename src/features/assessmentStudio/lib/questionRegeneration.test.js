@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict'
 import {
   replaceQuestionInSections, mergeRegeneratedQuestion, canRegenerateQuestion,
-  slotForQuestionNumber, flattenQuestions, avoidList, setQuestionLock,
+  slotForQuestionNumber, slotForQuestion, renderTypeOf, flattenQuestions, avoidList, setQuestionLock,
 } from './questionRegeneration.js'
 
 let passed = 0
@@ -317,6 +317,50 @@ test('a rewrite that is not oral clears the old oral flag and script', () => {
   assert.equal(next.oral, false)
   assert.equal(next.teacherScript, '')
   assert.equal('diagramBrief' in next, false)
+})
+
+// ── the slot a rewrite must fill (T3-10) ──────────────────────────────────
+const slot = (number, over = {}) => ({
+  id: `q${number}`, number, topic: 'Plants', marks: 2, bloomLevel: 'apply',
+  difficulty: 'analysis', renderType: 'multiple_choice', activityType: 'multiple_choice', ...over,
+})
+const planOf = (...items) => ({ version: 'blueprint.v1', sections: [{ items }] })
+
+test('a question still in its planned place is rewritten to the plan', () => {
+  const blueprint = planOf(slot(1), slot(2))
+  assert.equal(slotForQuestion(question(2), { blueprint, number: 2 }), blueprint.sections[0].items[1])
+})
+
+test('a question that moved keeps its own topic, marks and kind, not its neighbour’s', () => {
+  const blueprint = planOf(slot(1), slot(2, { topic: '5.2 Weather', marks: 4, renderType: 'essay' }))
+  const got = slotForQuestion(question(1, { difficulty: 'hard', bloom: 'analyze' }), { blueprint, number: 2 })
+  assert.equal(got.topic, 'Plants')
+  assert.equal(got.marks, 2)
+  assert.equal(got.renderType, 'multiple_choice')
+  assert.equal(got.bloomLevel, 'analyse')
+  assert.equal(got.difficulty, 'analysis')
+})
+
+test('a paper that was never planned can still have one question rewritten', () => {
+  assert.equal(slotForQuestion(question(3, { topic: '' }), { topic: 'Animals' }).topic, 'Animals')
+  assert.equal(slotForQuestion(question(3, { topic: '', text: '' })), null)
+})
+
+test('lettered parts are worth their sum and come back as a structured question', () => {
+  const q = question(1, { type: 'short_answer', marks: 1, subParts: [{ text: 'a', marks: 2 }, { text: 'b', marks: 3 }] })
+  assert.equal(renderTypeOf(q), 'structured')
+  assert.equal(slotForQuestion(q).marks, 5)
+})
+
+test('a kind a rewrite cannot write is refused rather than turned into another', () => {
+  assert.equal(slotForQuestion(question(1, { type: 'sequence' })), null)
+  assert.equal(slotForQuestion(question(1, { type: 'numeric' })), null)
+})
+
+test('the old lettered parts do not stay under a rewritten question', () => {
+  const next = mergeRegeneratedQuestion(question(1, { subParts: [{ text: 'old', marks: 2 }] }), { text: 'New' })
+  assert.deepEqual(next.subParts, [])
+  assert.equal('subParts' in mergeRegeneratedQuestion(question(1), { text: 'New' }), false)
 })
 
 console.log(`✓ question regeneration — ${passed} tests passed`)

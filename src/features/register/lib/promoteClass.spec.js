@@ -45,6 +45,13 @@ describe('promoteClass', () => {
     expect(bulkAddRoster.mock.calls[0][3]).toEqual({ dedupe: false })
   })
 
+  it('uses the name the teacher chose, and checks that one for a clash', async () => {
+    await promoteClass(register, 'teacher-1', { className: ' Grade 5 Eagles ' })
+    expect(createRegister.mock.calls[0][0].fields.className).toBe('Grade 5 Eagles')
+    listTeacherRegisters.mockResolvedValue([{ id: 'r5-e', grade: '5', year: 2027, stream: 'A', className: 'Grade 5 Eagles' }])
+    await expect(promoteClass(register, 'teacher-1', { className: 'Grade 5 Eagles' })).rejects.toMatchObject({ existingClassId: 'r5-e' })
+  })
+
   it('does not treat a parallel class of the same grade and year as a clash', async () => {
     listTeacherRegisters.mockResolvedValue([{ id: 'r5-blue', grade: '5', year: 2027, stream: 'A', className: 'Grade 5 Blue' }])
     await expect(promoteClass(register, 'teacher-1')).resolves.toMatchObject({ id: 'r5' })

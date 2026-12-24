@@ -11,12 +11,13 @@ import { HeaderBlock, PassageBlock, FooterBlock } from './AssessmentBlocks.jsx'
 vi.mock('./AssessmentQuestionEditors', () => ({
   toEditableText: (v) => (typeof v === 'string' ? v : ''),
   CardQuestionText: () => null,
-  McqOptions: () => null,
+  McqOptions: ({ question }) => <div data-testid="choices">{question.options.join('|')}</div>,
   ShortAnswerInputs: () => null,
   AnswerSpaceControl: () => null,
 }))
 vi.mock('../lib/assessmentQuestionTypes', () => ({
   STUDIO_QUESTION_TYPE_OPTIONS: [],
+  patchForTypeChange: (q, type) => ({ type, options: type === 'tf' ? ['True', 'False'] : q.options }),
   typeSelectValue: (t) => t || 'mcq',
 }))
 vi.mock('../pages/AssessmentStudio', () => ({
@@ -325,7 +326,7 @@ describe('HeaderBlock — Year and Duration inputs do not clamp mid-typing (F7)'
  * never store 0 while displaying 1.
  * ========================================================= */
 
-function renderPassage({ part = null, marks = 2 } = {}) {
+function renderPassage({ part = null, marks = 2, question = {} } = {}) {
   const onUpdatePassageQuestion = vi.fn()
   const section = {
     id: 'sec-1',
@@ -342,6 +343,7 @@ function renderPassage({ part = null, marks = 2 } = {}) {
         text: 'Q1 stem',
         options: ['A', 'B', 'C', 'D'],
         correctAnswer: 0,
+        ...question,
       }],
     },
   }
@@ -406,6 +408,14 @@ describe('PassageBlock — marks input never stores 0 while displaying 1 (F23)',
  * node (scripts/test-assessment-header-summary.mjs); these cover what the
  * teacher can see and reach in each of the three modes.
  */
+describe('PassageBlock — a True / False question under a passage', () => {
+  it('shows its choices, and names its kind', () => {
+    renderPassage({ question: { type: 'tf', options: ['True', 'False'] } })
+    expect(screen.getByTestId('choices')).toHaveTextContent('True|False')
+    expect(screen.getByRole('option', { name: 'True / False' }).selected).toBe(true)
+  })
+})
+
 describe('HeaderBlock — collapse-when-valid', () => {
   it('mode "form" renders the full form, as a new paper should', () => {
     renderHeader({ mode: 'form' })

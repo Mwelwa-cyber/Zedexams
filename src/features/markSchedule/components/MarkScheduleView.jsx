@@ -23,25 +23,27 @@
  * documents.
  */
 
-import { scheduleClassLabel } from '../../../shared/utils/markSchedule.js'
+import {
+  NO_MARK, averagePercent, commentToPrint, hasAnyMark, hasMark, noMarkNote, percentFor, scheduleHeading,
+} from '../../../shared/utils/markSchedule.js'
 
 const DOC_FONT = { fontFamily: "Georgia, 'Times New Roman', serif" }
-const TD = 'border border-black p-1.5 align-top'
-
-const pct = (mark, max) => (max > 0 ? Math.round((mark / max) * 100) : 0)
+const TD = 'border border-current p-1.5 align-top'
 
 export default function MarkScheduleView({ schedule, mode = 'marks' }) {
   if (!schedule) return null
   const h = schedule.header || {}
-  // Prefer the human label ("Form 1") saved with new schedules; old data
-  // falls back to the historical G-strip of the wire code ('G4' → "Grade 4").
-  const classLabel = scheduleClassLabel(h)
   const subjects = schedule.subjects || []
   const maxTotal = subjects.reduce((sum, s) => sum + (s.max || 0), 0)
   const isPercent = mode === 'percent'
-  const averagePct = (p) => Math.round(
-    subjects.reduce((sum, s) => sum + pct(p.marks?.[s.key] ?? 0, s.max), 0) / (subjects.length || 1),
-  )
+  // Asked of the marks, like the downloads: a schedule saved earlier may hold
+  // a total of 0 and a last place for a pupil who was absent.
+  const place = (p) => (hasAnyMark(p.marks, subjects) ? p.position : NO_MARK)
+  const totalOf = (p) => {
+    if (!hasAnyMark(p.marks, subjects)) return NO_MARK
+    return isPercent ? averagePercent(p.marks, subjects) : p.total
+  }
+  const note = noMarkNote(schedule.pupils, subjects)
 
   return (
     <article
@@ -51,15 +53,15 @@ export default function MarkScheduleView({ schedule, mode = 'marks' }) {
       {/* Document head */}
       <div className="text-center">
         <div className="text-base font-bold uppercase">{h.school}</div>
-        <div className="mt-1 border-y border-black py-1 text-sm font-bold tracking-[0.12em] uppercase">
-          {classLabel} · Term {h.term} Mark Schedule — {h.year}
+        <div className="mt-1 border-y border-current py-1 text-sm font-bold tracking-[0.12em] uppercase">
+          {scheduleHeading(h)}
         </div>
       </div>
 
       {/* Schedule grid — the clean A4 schedule, no comment column: with
           five subjects (and classes of 80+) the page has no room for one. */}
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full border-collapse border border-black min-w-[620px]">
+        <table className="w-full border-collapse border border-current min-w-[620px]">
           <thead>
             <tr className="align-bottom">
               <th className={`${TD} font-bold text-left w-[5%]`}>SN</th>
@@ -90,29 +92,31 @@ export default function MarkScheduleView({ schedule, mode = 'marks' }) {
                 <td className={`${TD} font-bold uppercase`}>{p.name}</td>
                 {subjects.map((s) => (
                   <td key={s.key} className={`${TD} text-center`}>
-                    {isPercent ? pct(p.marks?.[s.key] ?? 0, s.max) : (p.marks?.[s.key] ?? '—')}
+                    {!hasMark(p.marks?.[s.key]) ? '' : isPercent ? percentFor(p.marks[s.key], s.max) : p.marks[s.key]}
                   </td>
                 ))}
-                <td className={`${TD} text-center font-bold`}>{isPercent ? averagePct(p) : p.total}</td>
-                <td className={`${TD} text-center font-bold`}>{p.position}</td>
+                <td className={`${TD} text-center font-bold`}>{totalOf(p)}</td>
+                <td className={`${TD} text-center font-bold`}>{place(p)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
+      {note && <p className="mt-2 text-[11px]">{note}</p>}
+
       {/* Page 2 — the report comments sheet. The schedule stays clean;
           the suggested comments print on their own sheet, one line per
           pupil, ready to copy into report books. */}
-      <div className="mt-6 pt-5 border-t-2 border-dashed border-black/30">
+      <div className="mt-6 pt-5 border-t-2 border-dashed border-current">
         <div className="text-center">
-          <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-black/50">Page 2</div>
-          <div className="mt-1 border-y border-black py-1 text-sm font-bold tracking-[0.12em] uppercase inline-block px-6">
+          <div className="text-[10px] font-bold tracking-[0.2em] uppercase opacity-60">Page 2</div>
+          <div className="mt-1 border-y border-current py-1 text-sm font-bold tracking-[0.12em] uppercase inline-block px-6">
             Report Comments Sheet
           </div>
         </div>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse border border-black min-w-[520px]">
+          <table className="w-full border-collapse border border-current min-w-[520px]">
             <thead>
               <tr>
                 <th className={`${TD} font-bold text-left w-[6%]`}>SN</th>
@@ -126,8 +130,8 @@ export default function MarkScheduleView({ schedule, mode = 'marks' }) {
                 <tr key={p.sn}>
                   <td className={`${TD} text-center`}>{p.sn}</td>
                   <td className={`${TD} font-bold uppercase`}>{p.name}</td>
-                  <td className={`${TD} text-center font-bold`}>{p.position}</td>
-                  <td className={TD}>{p.comment}</td>
+                  <td className={`${TD} text-center font-bold`}>{place(p)}</td>
+                  <td className={TD}>{commentToPrint(p, subjects)}</td>
                 </tr>
               ))}
             </tbody>
@@ -135,7 +139,7 @@ export default function MarkScheduleView({ schedule, mode = 'marks' }) {
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] italic text-black/70">
+      <p className="mt-3 text-[11px] italic opacity-75">
         {isPercent
           ? 'Every subject converts to a percentage of its maximum, with the average per pupil — switch views any time, nothing is retyped. Positions follow the official raw totals; ties share a position. '
           : 'Totals and positions are calculated automatically — ties share a position. '}

@@ -18,10 +18,10 @@ import {
 } from 'lucide-react'
 import Chip from '../../../shared/components/Chip'
 import ActionMenu from '../../../shared/components/ActionMenu'
-import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import WorkspaceDrawer from './WorkspaceDrawer'
 import { BLOCK_TYPES, blockAt, canJoin } from '../../../shared/utils/timetableBlocks'
 import { resolveDayCell, displayLabelFor } from '../../../shared/utils/timetableGridModel'
+import '../styles/classTimetable.css'
 
 export default function TimetableWorkspace({
   classLabel,
@@ -43,6 +43,7 @@ export default function TimetableWorkspace({
   visibleDays = [],
   mobileDay = 'all',
   setMobileDay,
+  isPhone = false,
   displayPreferences = {},
   selectedConflict = null,
   onSetCell,
@@ -55,7 +56,7 @@ export default function TimetableWorkspace({
   canUndo = false,
   canRedo = false,
   onRequestClear,
-  draftStatus = null,
+  saveStatus = null,
   onExportPdf,
   onExportDocx,
   onExportXlsx,
@@ -65,6 +66,7 @@ export default function TimetableWorkspace({
   finalChecking = false,
   generationId = null,
   dirtySinceSave = false,
+  onNewTimetable,
   onEditSetup,
   validationPanel = null,
   schoolDayContent = null,
@@ -99,8 +101,7 @@ export default function TimetableWorkspace({
     if (cell.state === 'covered') return null
     if (cell.state === 'off') {
       return (
-        <td key={day} className="px-1 py-1 text-center text-[10px]"
-          style={{ background: 'var(--zt-surface)', color: '#a89e86' }}>
+        <td key={day} className="tt-band px-1 py-1 text-center text-[10px]">
           day ends
         </td>
       )
@@ -109,8 +110,7 @@ export default function TimetableWorkspace({
     // that occupies Period 1 on Monday only.
     if (cell.state === 'band') {
       return (
-        <td key={day} className="px-1 py-1 text-center text-[10px] font-black uppercase tracking-widest"
-          style={{ background: '#efe9da', color: '#7a6f57' }}>
+        <td key={day} className="tt-band px-1 py-1 text-center text-[10px] font-black uppercase tracking-widest">
           {cell.bandLabel}
         </td>
       )
@@ -217,60 +217,68 @@ export default function TimetableWorkspace({
     )
   }
 
+  // Status and tools: in the bar where there is room, and in a row under it on
+  // a phone, where they scroll away and only the name and Save stay.
+  const tools = (
+    <>
+      <Chip variant={complete ? 'green' : 'amber'}
+        title={sessionIsShift
+          ? 'Coverage for a shift session is measured against the session\u2019s own capacity — filling it well IS the goal.'
+          : (complete ? 'Every allocated period is placed' : 'Not every allocated period is placed yet')}>
+        {coverageText}
+      </Chip>
+
+      <button type="button" onClick={() => setDrawer('conflicts')}
+        className="inline-flex border-0 bg-transparent p-0"
+        aria-label={conflictsCount > 0 ? `${conflictsCount} conflict${conflictsCount === 1 ? '' : 's'} — open the conflicts panel` : 'No conflicts — open the conflicts panel'}>
+        <Chip variant={conflictsCount > 0 ? 'amber' : 'green'}>
+          {conflictsCount > 0
+            ? (<><AlertTriangle size={11} aria-hidden="true" /> {conflictsCount} conflict{conflictsCount === 1 ? '' : 's'}</>)
+            : (<><Check size={11} aria-hidden="true" /> No conflicts</>)}
+        </Chip>
+      </button>
+
+      {knockOffDelta !== null && knockOffDelta > 0 && (
+        <button type="button" onClick={() => setDrawer('daytimes')}
+          className="inline-flex border-0 bg-transparent p-0"
+          aria-label={`The day runs ${knockOffDelta} minutes past knock-off — open Day times`}>
+          <Chip variant="amber">
+            <AlertTriangle size={11} aria-hidden="true" /> {knockOffDelta} min past knock-off
+          </Chip>
+        </button>
+      )}
+
+      <button type="button" onClick={() => setDrawer('daytimes')} className="studio-btn-ghost inline-flex items-center gap-1.5 text-xs">
+        <Settings size={14} aria-hidden="true" /> Day times
+      </button>
+      <button type="button" onClick={() => setDrawer('subjects')} className="studio-btn-ghost inline-flex items-center gap-1.5 text-xs">
+        <LayoutGrid size={14} aria-hidden="true" /> Subjects
+      </button>
+
+      <ActionMenu
+        label="Download"
+        icon={Download}
+        caret
+        buttonClassName="studio-btn-ghost inline-flex items-center gap-1.5 text-xs"
+        ariaLabel="Download"
+        items={[
+          { label: 'PDF', onSelect: onExportPdf, disabled: nothingPlaced, disabledReason: exportDisabledReason },
+          { label: 'Word (landscape)', onSelect: onExportDocx, disabled: nothingPlaced, disabledReason: exportDisabledReason },
+          { label: 'Excel', onSelect: onExportXlsx, disabled: nothingPlaced, disabledReason: exportDisabledReason },
+        ]}
+      />
+    </>
+  )
+
   return (
     <div className="flex min-h-[70vh] flex-col gap-3">
       {/* ── Slim sticky top bar ── */}
-      <div className="studio-card sticky top-0 z-30 flex flex-wrap items-center gap-2 px-3 py-2">
+      <div className="studio-card tt-topbar flex items-center gap-2 px-3 py-2 md:flex-wrap">
         <div className="mr-auto min-w-0">
           <div className="truncate text-sm font-black">{classLabel}</div>
         </div>
 
-        <Chip variant={complete ? 'green' : 'amber'}
-          title={sessionIsShift
-            ? 'Coverage for a shift session is measured against the session\u2019s own capacity — filling it well IS the goal.'
-            : (complete ? 'Every allocated period is placed' : 'Not every allocated period is placed yet')}>
-          {coverageText}
-        </Chip>
-
-        <button type="button" onClick={() => setDrawer('conflicts')}
-          className="inline-flex border-0 bg-transparent p-0"
-          aria-label={conflictsCount > 0 ? `${conflictsCount} conflict${conflictsCount === 1 ? '' : 's'} — open the conflicts panel` : 'No conflicts — open the conflicts panel'}>
-          <Chip variant={conflictsCount > 0 ? 'amber' : 'green'}>
-            {conflictsCount > 0
-              ? (<><AlertTriangle size={11} aria-hidden="true" /> {conflictsCount} conflict{conflictsCount === 1 ? '' : 's'}</>)
-              : (<><Check size={11} aria-hidden="true" /> No conflicts</>)}
-          </Chip>
-        </button>
-
-        {knockOffDelta !== null && knockOffDelta > 0 && (
-          <button type="button" onClick={() => setDrawer('daytimes')}
-            className="inline-flex border-0 bg-transparent p-0"
-            aria-label={`The day runs ${knockOffDelta} minutes past knock-off — open Day times`}>
-            <Chip variant="amber">
-              <AlertTriangle size={11} aria-hidden="true" /> {knockOffDelta} min past knock-off
-            </Chip>
-          </button>
-        )}
-
-        <button type="button" onClick={() => setDrawer('daytimes')} className="studio-btn-ghost inline-flex items-center gap-1.5 text-xs">
-          <Settings size={14} aria-hidden="true" /> Day times
-        </button>
-        <button type="button" onClick={() => setDrawer('subjects')} className="studio-btn-ghost inline-flex items-center gap-1.5 text-xs">
-          <LayoutGrid size={14} aria-hidden="true" /> Subjects
-        </button>
-
-        <ActionMenu
-          label="Download"
-          icon={Download}
-          caret
-          buttonClassName="studio-btn-ghost inline-flex items-center gap-1.5 text-xs"
-          ariaLabel="Download"
-          items={[
-            { label: 'PDF', onSelect: onExportPdf, disabled: nothingPlaced, disabledReason: exportDisabledReason },
-            { label: 'Word (landscape)', onSelect: onExportDocx, disabled: nothingPlaced, disabledReason: exportDisabledReason },
-            { label: 'Excel', onSelect: onExportXlsx, disabled: nothingPlaced, disabledReason: exportDisabledReason },
-          ]}
-        />
+        {!isPhone && tools}
 
         <button type="button" onClick={onFinalCheckAndSave}
           disabled={nothingPlaced || saving || finalChecking}
@@ -286,8 +294,9 @@ export default function TimetableWorkspace({
           buttonClassName="studio-btn-ghost text-xs"
           ariaLabel="More actions"
           items={[
+            { label: 'New timetable', hint: 'This one stays in My Library', onSelect: onNewTimetable, icon: Plus, disabled: saving, disabledReason: 'Saving this one first.' },
             {
-              label: generationId ? (dirtySinceSave ? 'Update in library' : 'Saved to library') : 'Save draft to library',
+              label: generationId ? (dirtySinceSave ? 'Save changes' : 'Saved in My Library') : 'Save to My Library',
               onSelect: onSaveDraft,
               disabled: nothingPlaced || saving || Boolean(generationId && !dirtySinceSave),
               disabledReason: nothingPlaced ? exportDisabledReason : 'Already saved.',
@@ -299,22 +308,25 @@ export default function TimetableWorkspace({
         />
       </div>
 
+      {isPhone && <div className="flex flex-wrap items-center gap-2">{tools}</div>}
+
       {/* ── Subject palette + session tools ── */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" role="group" aria-label="Subject palette">
+        <div className="flex min-w-0 flex-1 basis-full sm:basis-0 flex-wrap items-center gap-1.5" role="group" aria-label="Subject palette">
           {paletteSubjects.map((s) => {
             const on = paletteSelection === s.label
             const done = s.placed >= s.target
+            const tint = `${tints[s.label] || '#f1eadb'}${on ? '' : '99'}`
             return (
               <button key={s.label} type="button"
                 onClick={() => setPaletteSelection(on ? null : s.label)}
                 aria-pressed={on}
                 title={on ? 'Tap to stop placing this subject' : `Tap, then tap a cell to place ${s.label}`}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-black transition-all ${on ? 'ring-2 ring-offset-1' : ''}`}
+                className={`tt-pill rounded-full border px-2.5 py-1 text-[11px] font-black transition-all ${on ? 'ring-2 ring-offset-1' : ''}`}
                 style={{
-                  background: `${tints[s.label] || '#f1eadb'}${on ? '' : '99'}`,
+                  // Over the pill's own white, so it is the same pale colour in Night.
+                  backgroundImage: `linear-gradient(${tint}, ${tint})`,
                   borderColor: on ? '#0e2a32' : 'transparent',
-                  color: '#33474d',
                 }}>
                 {s.displayLabel || s.label} {s.placed}/{s.target}{done ? ' ✓' : ''}
               </button>
@@ -326,10 +338,8 @@ export default function TimetableWorkspace({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
-          {draftStatus && (
-            <DraftStatusIndicator status={draftStatus.status} savedAt={draftStatus.savedAt} online={draftStatus.online} />
-          )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {saveStatus}
           <button type="button" onClick={undo} disabled={!canUndo}
             className="studio-btn-ghost text-xs disabled:opacity-40" title="Undo">Undo</button>
           <button type="button" onClick={redo} disabled={!canRedo}
@@ -355,21 +365,21 @@ export default function TimetableWorkspace({
       {/* ── The week grid ── */}
       <section className="studio-card p-3">
         {/* Mobile: full week or one day at a time (presentation only) */}
-        <div className="mb-2 flex flex-wrap gap-1.5 sm:hidden">
-          {['all', ...days].map((d) => {
+        {isPhone && <div className="mb-2 flex flex-wrap gap-1.5">
+          {[...days, 'all'].map((d) => {
             const on = mobileDay === d
             return (
               <button key={d} type="button" onClick={() => setMobileDay(d)}
                 aria-pressed={on}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${on ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-border theme-text-muted bg-white'}`}>
+                className={`min-h-[36px] rounded-full border px-3 py-1 text-[11px] font-black ${on ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-border theme-text-muted bg-white'}`}>
                 {d === 'all' ? 'Full week' : d.slice(0, 3)}
               </button>
             )
           })}
-        </div>
+        </div>}
 
         {days.length === 0 ? (
-          <div className="theme-border rounded-xl border border-dashed bg-white/60 py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
+          <div className="theme-border rounded-xl border border-dashed theme-bg-subtle py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
             Pick at least one teaching day — open "Edit setup" from the ⋯ menu.
           </div>
         ) : !gridModel ? null : (
@@ -377,12 +387,12 @@ export default function TimetableWorkspace({
           // page scroll. The shift note is one extra row above it, so its
           // height has to come out of the grid rather than the page.
           <div className="overflow-auto" style={{ maxHeight: shiftNote ? 'calc(100dvh - 286px)' : 'calc(100dvh - 230px)' }}>
-            <table className="w-full border-collapse text-sm" style={{ minWidth: Math.max(360, 140 + visibleDays.length * 130) }}>
+            <table className="w-full border-collapse text-sm" style={{ minWidth: visibleDays.length > 1 ? Math.max(360, 140 + visibleDays.length * 130) : undefined }}>
               <thead>
                 <tr className="text-[11px] font-black uppercase tracking-wide" style={{ color: 'var(--zt-text-muted)' }}>
-                  <th className="sticky left-0 top-0 z-30 w-32 px-2 py-1.5 text-left" style={{ background: 'var(--studio-card-bg, #fdfcf8)' }}>Time</th>
+                  <th className="tt-fixed-cell sticky left-0 top-0 z-30 w-32 px-2 py-1.5 text-left">Time</th>
                   {visibleDays.map((d) => (
-                    <th key={d} className="sticky top-0 z-20 px-2 py-1.5 text-center" style={{ background: 'var(--studio-card-bg, #fdfcf8)' }}>{d}</th>
+                    <th key={d} className="tt-fixed-cell sticky top-0 z-20 px-2 py-1.5 text-center">{d}</th>
                   ))}
                 </tr>
               </thead>
@@ -391,11 +401,10 @@ export default function TimetableWorkspace({
                   if (p.kind === 'break') {
                     return (
                       <tr key={p.id} className="theme-border border-t">
-                        <td className="sticky left-0 z-10 whitespace-nowrap px-2 py-1.5 text-xs font-bold" style={{ color: 'var(--zt-text-muted)', background: 'var(--studio-card-bg, #fdfcf8)' }}>
+                        <td className="tt-fixed-cell sticky left-0 z-10 whitespace-nowrap px-2 py-1.5 text-xs font-bold" style={{ color: 'var(--zt-text-muted)' }}>
                           {p.start}–{p.end}
                         </td>
-                        <td colSpan={visibleDays.length} className="px-2 py-1.5 text-center text-xs font-black uppercase tracking-widest"
-                          style={{ background: '#efe9da', color: '#7a6f57' }}>
+                        <td colSpan={visibleDays.length} className="tt-band px-2 py-1.5 text-center text-xs font-black uppercase tracking-widest">
                           {p.label}
                         </td>
                       </tr>
@@ -403,7 +412,7 @@ export default function TimetableWorkspace({
                   }
                   return (
                     <tr key={p.id} className="theme-border border-t align-top">
-                      <td className="sticky left-0 z-10 whitespace-nowrap px-2 py-1.5" style={{ background: 'var(--studio-card-bg, #fdfcf8)' }}>
+                      <td className="tt-fixed-cell sticky left-0 z-10 whitespace-nowrap px-2 py-1.5">
                         {displayPreferences.periodLabelMode !== 'period' && <div className="text-xs font-bold">{p.start}–{p.end}</div>}
                         {displayPreferences.periodLabelMode !== 'time' && <div className="theme-text-secondary text-[10px]">Period {p.slot}</div>}
                       </td>

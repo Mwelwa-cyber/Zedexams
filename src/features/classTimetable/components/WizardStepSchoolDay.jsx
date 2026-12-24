@@ -26,6 +26,7 @@ import { durationLabelForEvent } from '../../../utils/durationOptions'
 import DurationSelect from '../../../shared/components/DurationSelect'
 import BoundedNumberInput from '../../../shared/components/BoundedNumberInput'
 import { FieldWrapper } from '../../../shared/components/studioFields'
+import { knockOffChosen } from '../lib/timetableStudioCore.js'
 
 const TIMING_MODES = [
   { id: 'fixed', label: 'Fixed period length', hint: 'Set a fixed period length — the studio works out what time the day knocks off.' },
@@ -152,12 +153,12 @@ export default function WizardStepSchoolDay({
               onChange={(e) => setT('startTime', e.target.value)} className="studio-input" />
           </FieldWrapper>
           <FieldWrapper label={timing.fitToEndTime ? 'Knock-off (end)' : 'Knock-off target (optional)'}>
-            <input type="time" value={timing.endTime}
+            <input type="time" value={timing.fitToEndTime || knockOffChosen(timing) ? timing.endTime : ''}
               onChange={(e) => setT('endTime', e.target.value)} className="studio-input" />
           </FieldWrapper>
           {timing.fitToEndTime ? (
             <FieldWrapper label="Period length (auto)">
-              <div className="studio-input flex items-center font-bold" style={{ background: '#efe9da', color: 'var(--zt-text-muted)' }} aria-live="polite">
+              <div className="studio-input flex items-center font-bold" style={{ background: 'var(--zt-surface)', color: 'var(--zt-text-muted)' }} aria-live="polite">
                 {derivedPeriodMinutes ? `≈ ${derivedPeriodMinutes} min` : '—'}
               </div>
             </FieldWrapper>
@@ -185,7 +186,7 @@ export default function WizardStepSchoolDay({
         ) : computedEnd ? (
           knockOffDelta !== null && knockOffDelta > 0 ? (
             <p className="flex items-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold"
-              style={{ borderColor: '#e5b800', background: '#fff8e1', color: '#8a6d00' }}>
+              style={{ borderColor: 'rgba(212,160,23,0.45)', background: 'rgba(212,160,23,0.08)', color: 'var(--warning-fg)' }}>
               <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
               <span>
                 These periods run to {computedEnd} — {knockOffDelta} min past your {timing.endTime} knock-off.
@@ -193,9 +194,9 @@ export default function WizardStepSchoolDay({
               </span>
             </p>
           ) : (
-            <p className="text-xs font-bold" style={{ color: '#1E8449' }}>
-              {knockOffDelta === null || knockOffDelta === 0
-                ? `These periods knock off at ${computedEnd}${timing.endTime ? ' — exactly your target.' : '.'}`
+            <p className="text-xs font-bold" style={{ color: 'var(--success-fg)' }}>
+              {knockOffDelta === null ? `These periods knock off at ${computedEnd}.` : knockOffDelta === 0
+                ? `These periods knock off at ${computedEnd} — exactly your target.`
                 : `These periods knock off at ${computedEnd} — ${-knockOffDelta} min before your ${timing.endTime} target.`}
             </p>
           )
@@ -294,7 +295,7 @@ export default function WizardStepSchoolDay({
                       <>
                         <span className="studio-label">When</span>
                         <div className="studio-input flex w-full items-center text-xs"
-                          style={{ minHeight: 44, background: '#f7f4ec', color: 'var(--zt-text-muted)' }}>
+                          style={{ minHeight: 44, background: 'var(--zt-surface)', color: 'var(--zt-text-muted)' }}>
                           {b.event === 'assembly'
                             ? (occupiesPeriodOne ? 'Takes period 1' : 'Before lessons')
                             : 'After last period'}
@@ -322,7 +323,7 @@ export default function WizardStepSchoolDay({
                     <div>
                       <span className="studio-label">Assembly duration</span>
                       <div className="studio-input flex w-full items-center text-xs"
-                        style={{ minHeight: 44, background: '#f7f4ec', color: 'var(--zt-text-muted)' }}>
+                        style={{ minHeight: 44, background: 'var(--zt-surface)', color: 'var(--zt-text-muted)' }}>
                         Same as one lesson period
                       </div>
                     </div>
@@ -356,7 +357,7 @@ export default function WizardStepSchoolDay({
         </div>
 
         {!capacityFit.fits && (
-          <div className="flex items-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold" style={{ borderColor: '#e5b800', background: '#fff8e1', color: '#8a6d00' }}>
+          <div className="flex items-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold" style={{ borderColor: 'rgba(212,160,23,0.45)', background: 'rgba(212,160,23,0.08)', color: 'var(--warning-fg)' }}>
             <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
               This week needs {capacityFit.required} periods but the current day structures only hold {capacityFit.capacity}
@@ -379,7 +380,7 @@ export default function WizardStepSchoolDay({
               <div key={day} className="theme-border rounded-xl border bg-white px-3 py-2" style={{ minWidth: 210, flex: '1 1 210px' }}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black">{day}</span>
-                  <span className="text-[10px] font-black uppercase" style={{ color: override ? '#9a7000' : '#8a7f67' }}>
+                  <span className="text-[10px] font-black uppercase" style={{ color: override ? 'var(--warning-fg)' : 'var(--zt-text-muted)' }}>
                     {override ? dayTypeLabel(dayType) : 'Same as the week'}
                   </span>
                 </div>
@@ -458,7 +459,7 @@ export default function WizardStepSchoolDay({
                                       <>
                                         <span className="studio-label">When</span>
                                         <div className="studio-input flex w-full items-center text-[11px]"
-                                          style={{ minHeight: 44, background: '#f7f4ec', color: 'var(--zt-text-muted)' }}>
+                                          style={{ minHeight: 44, background: 'var(--zt-surface)', color: 'var(--zt-text-muted)' }}>
                                           {b.event === 'assembly' ? 'Before lessons' : 'After last period'}
                                         </div>
                                       </>
@@ -605,7 +606,7 @@ function CustomRowsEditor({ rows, onUpdate, onInsert, onRemove, onMove }) {
               <div className="min-w-[86px]">
                 <span className="studio-label">Number</span>
                 <div className="studio-input flex items-center text-xs"
-                  style={{ minHeight: 38, background: '#f7f4ec', color: 'var(--zt-text-muted)' }}>
+                  style={{ minHeight: 38, background: 'var(--zt-surface)', color: 'var(--zt-text-muted)' }}>
                   Period {lessonNumber}
                 </div>
               </div>

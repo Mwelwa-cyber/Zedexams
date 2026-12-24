@@ -26,12 +26,43 @@
  * and that is a blocking export failure rather than a silent one.
  */
 
+import { canonicalizeQuestionType } from './questionTypeCore.js'
+import { richTextIsEmpty } from './richTextContentCore.js'
+
 /** The letters a choice can be labelled with, in order. */
 export const OPTION_LETTERS = Object.freeze('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''))
 
 /** The label printed beside choice `index`. */
 export function optionLabel(index) {
   return OPTION_LETTERS[index] ?? ''
+}
+
+/**
+ * A True/False question on a PAPER, whatever type it was saved as.
+ *
+ * The studio used to store True/False as a multiple-choice question holding
+ * "True", "False" and two blank rows. Such a question could never be finished:
+ * C and D were "empty", and two choices is not the four the paper is set to. So
+ * a question whose only filled choices are exactly True and False is read as
+ * `tf` with those two choices. Anything else — a third choice, a picture on one
+ * — comes back as the very same object.
+ *
+ * For papers only. A learner quiz draws every stored row, so there the blank
+ * ones are a real fault and `collectQuestionIssues` still reports them.
+ */
+export function asTrueFalseQuestion(question) {
+  const type = canonicalizeQuestionType(question?.type) || 'mcq'
+  if (type !== 'mcq' && type !== 'tf') return question
+  const options = Array.isArray(question?.options) ? question.options : []
+  if (options.length < 2) return question
+  if (type === 'tf' && options.length === 2) return question
+  const media = Array.isArray(question.optionMedia) ? question.optionMedia : []
+  if (media.some((slot) => slot && (slot.imageUrl || slot.diagram))) return question
+  if (!options.slice(2).every(richTextIsEmpty)) return question
+  const pair = options.slice(0, 2)
+    .map((option) => (typeof option === 'string' ? normalizeOptionText(option.replace(/<\/?p>/gi, '')) : ''))
+  if (pair.sort().join('|') !== 'false|true') return question
+  return { ...question, type: 'tf', options: options.slice(0, 2), optionMedia: [] }
 }
 
 /**

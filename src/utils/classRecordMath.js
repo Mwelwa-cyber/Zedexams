@@ -13,6 +13,7 @@
  */
 
 import { gradeLabelForPercent, PASS_THRESHOLD } from '../config/grading.js'
+import { hasAnyMark } from '../shared/utils/markSchedule.js'
 
 function num(v) {
   const n = Number(v)
@@ -45,8 +46,11 @@ export function snapshotFromRoster(roster) {
 
 /**
  * Build fully-computed rows from a snapshot + columns + marks. Each row:
- *   { rosterId, learnerNumber, fullName, values, total, percentage,
+ *   { rosterId, learnerNumber, fullName, values, sat, total, percentage,
  *     gradeLabel, position }
+ * A learner with no mark in any column has `sat: false` and null figures: they
+ * were absent or have not been marked, which is not a score of 0. A blank in
+ * one column of a learner who has other marks still adds nothing.
  * Position is dense-ranked by total descending (ties share a place; the next
  * distinct total takes the next number) — the school-schedule convention.
  */
@@ -54,22 +58,24 @@ export function computeRecordRows({ snapshot, columns, marks }) {
   const maxTotal = maxTotalOf(columns)
   const rows = (snapshot || []).map((s) => {
     const values = (marks && marks[s.rosterId]) || {}
-    const total = (columns || []).reduce((sum, c) => sum + num(values[c.key]), 0)
-    const percentage = maxTotal > 0 ? Math.round((total / maxTotal) * 100) : 0
+    const sat = hasAnyMark(values, columns)
+    const total = sat ? (columns || []).reduce((sum, c) => sum + num(values[c.key]), 0) : null
+    const percentage = !sat ? null : maxTotal > 0 ? Math.round((total / maxTotal) * 100) : 0
     return {
       rosterId: s.rosterId,
       learnerNumber: s.learnerNumber || '',
       fullName: s.fullName || '',
       values,
+      sat,
       total,
       percentage,
-      gradeLabel: gradeLabelForPercent(percentage),
+      gradeLabel: sat ? gradeLabelForPercent(percentage) : '',
     }
   })
 
   // Dense rank by total (desc). Compute on a sorted copy, then map positions
   // back onto the original snapshot order so the table stays stable.
-  const byTotalDesc = [...rows].sort((a, b) => b.total - a.total)
+  const byTotalDesc = rows.filter((r) => r.sat).sort((a, b) => b.total - a.total)
   const positionByRoster = new Map()
   let position = 0
   let prevTotal = null
@@ -78,27 +84,32 @@ export function computeRecordRows({ snapshot, columns, marks }) {
     positionByRoster.set(r.rosterId, position)
   })
 
-  return rows.map((r) => ({ ...r, position: positionByRoster.get(r.rosterId) }))
+  return rows.map((r) => ({ ...r, position: positionByRoster.get(r.rosterId) ?? null }))
 }
 
 /**
  * Class-level stats from computed rows.
- *   { count, classAverage (%), classAverageMark, highest (mark),
+ *   { count, enrolled, classAverage (%), classAverageMark, highest (mark),
  *     lowest (mark), passRate (%) }
- * An empty record returns all-zero stats rather than NaN.
+ * Every figure is over the learners who have marks. `count` is how many that
+ * is (0 = nothing marked yet) and `enrolled` how many are on the record.
+ * An unmarked record returns all-zero stats rather than NaN.
  */
 export function computeRecordStats(rows) {
-  const count = (rows || []).length
+  const enrolled = (rows || []).length
+  const marked = (rows || []).filter((r) => r.sat !== false)
+  const count = marked.length
   if (count === 0) {
-    return { count: 0, classAverage: 0, classAverageMark: 0, highest: 0, lowest: 0, passRate: 0 }
+    return { count: 0, enrolled, classAverage: 0, classAverageMark: 0, highest: 0, lowest: 0, passRate: 0 }
   }
-  const totals = rows.map((r) => num(r.total))
-  const percents = rows.map((r) => num(r.percentage))
+  const totals = marked.map((r) => num(r.total))
+  const percents = marked.map((r) => num(r.percentage))
   const sumTotal = totals.reduce((a, b) => a + b, 0)
   const sumPercent = percents.reduce((a, b) => a + b, 0)
   const passed = percents.filter((p) => p >= PASS_THRESHOLD).length
   return {
     count,
+    enrolled,
     classAverage: Math.round(sumPercent / count),
     classAverageMark: Math.round(sumTotal / count),
     highest: Math.max(...totals),
@@ -117,7 +128,7 @@ export function computeRecord({ snapshot, columns, marks }) {
  * Add a learner (snapshot entry) to an existing record and recompute its stats.
  * Idempotent — if the learner is already in the snapshot, nothing changes.
  * Returns { rosterSnapshot, stats, changed }. The new learner starts with no
- * marks (counts as zero) until the teacher enters them.
+ * marks, so no average moves until the teacher enters them.
  */
 export function addLearnerToRecord(record, snapshotEntry) {
   const existing = record?.rosterSnapshot || []

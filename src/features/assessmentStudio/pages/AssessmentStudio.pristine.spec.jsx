@@ -136,6 +136,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   }
 })
 
+import { termDefaults } from '../lib/newPaperDefaults.js'
 import AssessmentStudio from './AssessmentStudio'
 
 // Long enough to clear the 800ms device-draft debounce AND the 2s library
@@ -245,9 +246,10 @@ describe('AssessmentStudio — the filed paper is named for its subject and term
     await settleAndRunTimers()
 
     const [payload] = mockCreateAssessment.mock.calls[0]
-    const year = new Date().getFullYear()
-    // Defaults for a blank paper: Grade 4, Integrated Science, end-of-term, term 1.
-    expect(payload.title).toBe(`GRADE 4 INTEGRATED SCIENCE - END OF TERM 1 TEST - ${year}`)
+    // Defaults for a blank paper with no Teaching Profile: Grade 4, Integrated
+    // Science, end-of-term, in the term the school calendar gives for today.
+    const { term = '1', year = new Date().getFullYear() } = termDefaults()
+    expect(payload.title).toBe(`GRADE 4 INTEGRATED SCIENCE - END OF TERM ${term} TEST - ${year}`)
     expect(payload.titleSource).toBe('auto')
   })
 })

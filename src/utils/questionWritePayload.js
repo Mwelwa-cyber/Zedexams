@@ -18,6 +18,7 @@ import { normaliseImageWidth } from './imageWidth.js'
 import { serializeTableData } from './tableData.js'
 import { normalizeTickPage } from './tickPageCore.js'
 import { resolveNumericTolerance } from './numericTolerance.js'
+import { normalizeBloomLevel } from '../shared/utils/bloomLevel.js'
 import { getRichPlainText } from '../../functions/shared/text/richPlainText.js'
 
 /**
@@ -284,7 +285,8 @@ export async function normalizeQuestionPayload(q, order) {
     type,
     detectedType:  q.detectedType || type,
     difficulty:    q.difficulty || undefined,
-    bloom:         q.bloom || undefined,
+    // One spelling: the generator's "analyse" would refuse the whole save.
+    bloom:         normalizeBloomLevel(q.bloom) || undefined,
     // The ACTIVITY the question is (tracing / picture_matching / …), distinct
     // from `type`, which is only how it is laid out. Persisted so a mapped
     // activity keeps its identity for the picker, analytics, reopening the paper

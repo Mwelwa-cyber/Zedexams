@@ -18,6 +18,8 @@
 
 import { ATTENDANCE_STATUSES } from '../../../utils/attendanceConstants.js'
 import { computeLearnerTotals, formatPercent } from '../../../utils/attendanceCalculator.js'
+import { isActiveLearner } from '../../../utils/learnerStatus.js'
+import { countsMarkedDaysOnly } from '../../../utils/attendanceMarkingText.js'
 import { formatDateLong, weekdayOf } from '../../../utils/attendanceCalendarResolver.js'
 
 export const INSIGHT_KINDS = [
@@ -30,6 +32,11 @@ export const INSIGHT_KINDS = [
 ]
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+/** The day they left, or the last day anybody marked a leaver with no date. */
+function lastDayInClass(learner) {
+  return learner.leftClassOn || learner.assumedLastDay
+}
 
 /**
  * A learner's marks over the term's teaching days, oldest first.
@@ -46,7 +53,8 @@ function timeline(learner, days) {
     // A day the learner was not enrolled for is not part of their story.
     if (status === 'not_applicable') continue
     if (learner.joinedClassOn && day.date < learner.joinedClassOn) continue
-    if (learner.leftClassOn && day.date > learner.leftClassOn) continue
+    const last = lastDayInClass(learner)
+    if (last != null && day.date > last) continue
     out.push({ date: day.date, status, day })
   }
   return out
@@ -145,6 +153,39 @@ export function attendanceDrop(entries, { attendedSet }) {
   return { from: Math.round(first), to: Math.round(second), delta: Math.round(delta) }
 }
 
+/**
+ * Learners away on each of their latest marked days, for `min` days or more:
+ * the children a teacher may want to ask after this morning. Days nobody
+ * marked are skipped, exactly as in longestAbsenceRun, and a learner who has
+ * left the class is not away from it.
+ *
+ * @returns {Array<{ learner, days }>} longest away first
+ */
+export function learnersAwayNow({ learners, days, min = 3 }) {
+  const away = []
+  for (const learner of learners || []) {
+    if (!isActiveLearner(learner) || learner.leftClassOn) continue
+    const marked = timeline(learner, days || []).filter((entry) => entry.status)
+    let run = 0
+    while (run < marked.length && isAbsenceLike(marked[marked.length - 1 - run].status)) run += 1
+    if (run >= min) away.push({ learner, days: run })
+  }
+  return away.sort((a, b) => b.days - a.days)
+}
+
+/** School days so far with somebody still to mark, oldest first. */
+export function daysNotFinished({ learners, days }) {
+  return (days || []).filter((d) => {
+    if (!d.markable || d.isFuture) return false
+    return (learners || []).some((l) => {
+      if (l.joinedClassOn && d.date < l.joinedClassOn) return false
+      const last = lastDayInClass(l)
+      if (last != null && d.date > last) return false
+      return !d.records?.[l.id]?.status
+    })
+  })
+}
+
 // ── the class-level pass ─────────────────────────────────────────
 
 /**
@@ -162,6 +203,7 @@ export function buildAttendanceInsights({ learners, days, policy, term }) {
   const roster = Array.isArray(learners) ? learners : []
   const termDays = Array.isArray(days) ? days : []
   const insights = []
+  const markedOnly = countsMarkedDaysOnly(policy)
   const threshold = Number(policy?.warningThresholdPercent) || 80
 
   for (const learner of roster) {
@@ -221,10 +263,10 @@ export function buildAttendanceInsights({ learners, days, policy, term }) {
           learnerName: learner.fullName,
           weight: (threshold - percent) * 3,
           headline: `${learner.fullName} is at ${formatPercent(percent)} attendance, below the school’s ${threshold}% mark.`,
-          detail: `${totals.attendedDays} of ${totals.eligibleDays} possible days.`,
+          detail: `${totals.attendedDays} of ${totals.eligibleDays} ${markedOnly ? 'marked' : 'possible'} days.`,
           days: totals.eligibleDays - totals.attendedDays,
         })
-      } else if (percent >= 100 && totals.eligibleDays >= 10) {
+      } else if (percent >= 100 && totals.eligibleDays >= 10 && totals.unmarkedDays === 0) {
         insights.push({
           kind: 'perfect_attendance',
           learnerId: learner.id,
@@ -241,15 +283,7 @@ export function buildAttendanceInsights({ learners, days, policy, term }) {
 
   // One class-level entry for paperwork that is simply not finished, which is
   // the most common thing wrong with a register and is not about any learner.
-  const unmarked = termDays.filter((d) => {
-    if (!d.markable || d.isFuture) return false
-    const dayRecords = d.records || {}
-    return roster.some((l) => {
-      if (l.joinedClassOn && d.date < l.joinedClassOn) return false
-      if (l.leftClassOn && d.date > l.leftClassOn) return false
-      return !dayRecords[l.id]?.status
-    })
-  })
+  const unmarked = daysNotFinished({ learners: roster, days: termDays })
   if (unmarked.length) {
     insights.push({
       kind: 'unmarked_days',

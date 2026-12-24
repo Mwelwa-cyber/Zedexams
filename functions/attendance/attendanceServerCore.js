@@ -130,6 +130,10 @@ function classifyDate({ date, term, termDoc, isEceClass }) {
   return "teaching_day";
 }
 
+// Every stored status that means "no longer in this class" (src/utils/
+// learnerStatus.js; 'inactive' is the retired spelling of withdrawn).
+const LEAVING_STATUSES = new Set(["transferred", "withdrawn", "graduated", "deceased", "inactive"]);
+
 function fail(code, details) {
   return { ok: false, code, details: details || {} };
 }
@@ -257,6 +261,9 @@ function validateAttendanceMutation({ uid, register, roster, termDocs, payload, 
   // Eligible learners ON THIS DATE, from the stored roster — client totals
   // are never trusted (any counts in the payload are simply ignored).
   for (const learner of roster || []) {
+    // A learner who left with no last day written down is only expected where
+    // they were already marked (mirrors withAssumedLastDays in the client).
+    if (LEAVING_STATUSES.has(learner.status) && !learner.leftClassOn && !mergedRecords[learner.id]) continue;
     let ws = term.open;
     let we = term.close;
     if (learner.joinedClassOn && isValidIsoDate(learner.joinedClassOn) && learner.joinedClassOn > ws) ws = learner.joinedClassOn;

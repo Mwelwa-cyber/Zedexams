@@ -171,6 +171,20 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
     })
   })
 
+  it('keeps the bottom bar’s height when a wide screen is turned narrow', () => {
+    const page = (n) => (
+      <MemoryRouter initialEntries={['/teacher/library']}><TeacherLayout><div>Page {n}</div></TeacherLayout></MemoryRouter>
+    )
+    const root = document.documentElement
+    const { rerender, unmount } = render(page(1))
+    expect(root.style.getPropertyValue('--teacher-dock-h')).toBe('0px')
+    mobile = true
+    rerender(page(2))
+    expect(root.style.getPropertyValue('--teacher-dock-h')).toBe('74px')
+    unmount()
+    expect(root.style.getPropertyValue('--teacher-dock-h')).toBe('')
+  })
+
   describe('shell-nav unsaved guard', () => {
     afterEach(() => __resetShellNavGuard())
 

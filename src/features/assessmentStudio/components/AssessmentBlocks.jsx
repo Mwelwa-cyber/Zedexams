@@ -8,7 +8,7 @@ import {
   ShortAnswerInputs,
   AnswerSpaceControl,
 } from './AssessmentQuestionEditors'
-import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue } from '../lib/assessmentQuestionTypes'
+import { STUDIO_QUESTION_TYPE_OPTIONS, patchForTypeChange, typeSelectValue } from '../lib/assessmentQuestionTypes'
 import { QuestionBlock } from './AssessmentQuestionBlock'
 import PictureCropModal from './PictureCropModal'
 import { QUIZ_DOCUMENT_ACCEPT } from '../../../services/quizImport/documentQuizImporter'
@@ -847,6 +847,7 @@ export function SectionBlock(props) {
   if (section.kind === 'pagebreak') {
     return (
       <PagebreakBlock
+        blockId={section.id}
         sectionIndex={sectionIndex}
         onMoveSection={onMoveSection}
         onReorderSection={onReorderSection}
@@ -904,6 +905,9 @@ export function SectionBlock(props) {
   )
 }
 
+// The kinds a passage's question can be switched to on its card.
+const INLINE_SUB_TYPES = ['mcq', 'tf', 'short_answer']
+
 export function PassageBlock({ section, sectionIndex, parts, questionNumbers, questionIssues, paperMeta, onEditQuestion, onMoveSection, onReorderSection, onRemoveSection, onUpdateSection, onUploadPassageImage, onRemovePassageImage, onUpdatePassageQuestion, onAddPassageQuestion, onRemovePassageQuestion, onAssignSectionToPart }) {
   const { isOver, dropProps } = useBlockDropTarget({ index: sectionIndex, onReorder: onReorderSection })
   // Deleting takes the passage AND every question under it, so it asks first.
@@ -950,7 +954,7 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
     }))
   }
 
-  // Switch a sub-question between MCQ and short answer in place. Picking the
+  // Switch a sub-question between MCQ, True / False and short answer in place. Picking the
   // wrong type used to mean delete-and-re-add; this resets only the answer
   // fields that don't carry over so the switch is deliberate, not destructive.
   function setQuestionType(qIndex, nextType) {
@@ -960,6 +964,9 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
         ...s.passage,
         questions: s.passage.questions.map((q, i) => {
           if (i !== qIndex) return q
+          if (nextType === 'tf' || (nextType === 'mcq' && typeSelectValue(q.type) === 'tf')) {
+            return { ...q, ...patchForTypeChange(q, nextType) }
+          }
           if (nextType === 'mcq') {
             return {
               ...q,
@@ -987,6 +994,7 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
     <>
       <div
         className={`sv-block b-passage${isImageLed ? ' b-passage-map' : ''}${passageBlockers.length ? ' is-incomplete' : ''}${isOver ? ' is-drop-target' : ''}`}
+        data-block-id={section.id}
         {...dropProps}
       >
         <div className="sv-block-head">
@@ -1000,7 +1008,7 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
           <select
             value={kind}
             onChange={e => setKind(e.target.value)}
-            style={{ marginLeft: 'var(--sv-s2)', background: 'var(--sv-tinted)', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '2px 6px', fontSize: 11.5 }}
+            style={{ marginLeft: 'var(--sv-s2)', minWidth: 0, maxWidth: '100%', background: 'var(--sv-tinted)', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '2px 6px', fontSize: 11.5 }}
             title="Choose the stimulus type — the instruction prints first, then the diagram/source, then the questions"
           >
             <option value="comprehension">Comprehension</option>
@@ -1156,18 +1164,19 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
             <select
               value={question.type === 'mcq' || !question.type ? 'mcq' : question.type === 'short_answer' ? 'short_answer' : typeSelectValue(question.type)}
               onChange={e => {
-                // Only mcq and short_answer can be set inline; other types
-                // must be changed via "Edit in detail" (EditorSlide supports all 8).
-                if (e.target.value === 'mcq' || e.target.value === 'short_answer') {
+                // Only these three can be set inline; other types must be
+                // changed via "Edit in detail" (EditorSlide supports them all).
+                if (INLINE_SUB_TYPES.includes(e.target.value)) {
                   setQuestionType(qIndex, e.target.value)
                 }
               }}
-              title="Switch between multiple choice and short answer; for other types use 'Edit in detail'"
+              title="Change the kind of question; for other kinds use 'Edit in detail'"
               style={{ background: 'var(--sv-tinted)', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', padding: '3px 8px', fontSize: 11.5 }}
             >
               <option value="mcq">Multiple choice</option>
+              <option value="tf">True / False</option>
               <option value="short_answer">Short answer</option>
-              {question.type && question.type !== 'mcq' && question.type !== 'short_answer' && (
+              {question.type && !INLINE_SUB_TYPES.includes(typeSelectValue(question.type)) && (
                 // Show the real type as a disabled option so the select displays
                 // the truth instead of silently coercing to short_answer. The
                 // teacher can change it via "Edit in detail".
@@ -1194,7 +1203,7 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
             onEditDetail={() => onEditQuestion(question.localId)}
           />
 
-          {(question.type === 'mcq' || !question.type) ? (
+          {['mcq', 'tf'].includes(typeSelectValue(question.type)) ? (
             <McqOptions
               question={question}
               maxOptions={choiceCountFor({ paperMeta, parts, partId: section.partId, question })}
@@ -1259,11 +1268,12 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
 // Page break marker in the builder. Has no editable content — just a
 // visible "PAGE BREAK" divider that the teacher can reorder or delete.
 // The actual page-break behaviour lives in the PDF/DOCX exporters.
-export function PagebreakBlock({ sectionIndex, onMoveSection, onRemoveSection, onReorderSection }) {
+export function PagebreakBlock({ blockId, sectionIndex, onMoveSection, onRemoveSection, onReorderSection }) {
   const { isOver, dropProps } = useBlockDropTarget({ index: sectionIndex, onReorder: onReorderSection })
   return (
     <div
       className={`sv-block b-pagebreak${isOver ? ' is-drop-target' : ''}`}
+      data-block-id={blockId}
       style={{ background: 'var(--sv-canvas-2)', border: '1px dashed var(--sv-border-strong)', borderRadius: 6 }}
       {...dropProps}
     >

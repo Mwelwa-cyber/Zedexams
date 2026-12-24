@@ -29,7 +29,9 @@
  * over structure and numbers, which is why they can live on both sides.
  */
 
-import { validateChoices, resolveConfiguredChoiceCount, optionLabel } from './answerChoicesCore.js'
+import {
+  validateChoices, resolveConfiguredChoiceCount, optionLabel, asTrueFalseQuestion, CHOICE_ISSUES,
+} from './answerChoicesCore.js'
 import { computeMarksModel } from './paperMarksCore.js'
 import { canonicalizeQuestionType } from './questionTypeCore.js'
 
@@ -121,6 +123,25 @@ export function checkChoiceConsistency(groups = []) {
 }
 
 /**
+ * Is this fault already named by the per-question check?
+ *
+ * `collectQuestionIssues` says "option A is empty" and "pick the correct
+ * answer". Saying each again as "choice A is empty" doubled the list a teacher
+ * had to work through. Every gate runs both checks, so the paper is still
+ * refused. What only this module can see stays: an answer that the paper's
+ * choice count hides, and several answers marked at once.
+ */
+function namedByQuestionCheck(issue, question) {
+  if (issue.code === CHOICE_ISSUES.EMPTY_CHOICE) return true
+  if (Array.isArray(question?.correctAnswer)) return false
+  if (issue.code === CHOICE_ISSUES.NO_CORRECT_ANSWER) return true
+  if (issue.code !== CHOICE_ISSUES.CORRECT_OUT_OF_RANGE) return false
+  const index = Number(question?.correctAnswer)
+  const stored = Array.isArray(question?.options) ? question.options.length : 0
+  return !Number.isInteger(index) || index < 0 || index >= stored
+}
+
+/**
  * Every integrity issue on a paper.
  *
  * @param {object} input
@@ -129,7 +150,7 @@ export function checkChoiceConsistency(groups = []) {
  * @returns {{issues: Array, blockers: Array, warnings: Array, marks: object}}
  */
 export function collectPaperIntegrityIssues({ assessment = {}, questions = [] } = {}) {
-  const list = Array.isArray(questions) ? questions.filter(Boolean) : []
+  const list = (Array.isArray(questions) ? questions.filter(Boolean) : []).map(asTrueFalseQuestion)
   const parts = Array.isArray(assessment.parts) ? assessment.parts : []
   const allowPerQuestion = Boolean(assessment.allowPerQuestionChoiceCount)
   const issues = []
@@ -173,7 +194,8 @@ export function collectPaperIntegrityIssues({ assessment = {}, questions = [] } 
     const rendered = type === 'mcq' && configured && options.length > configured
       ? { ...question, options: options.slice(0, configured) }
       : question
-    issues.push(...validateChoices(rendered, expected, { number: numbers[index], type }))
+    issues.push(...validateChoices(rendered, expected, { number: numbers[index], type })
+      .filter((issue) => !namedByQuestionCheck(issue, question)))
   })
 
   issues.push(...checkChoiceConsistency([...groups.values()]))

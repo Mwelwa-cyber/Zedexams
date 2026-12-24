@@ -11,11 +11,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listRoster } from '../../../utils/classRoster'
 import { listRecords, getRecord, deleteRecord } from '../../../utils/classRecords'
-import { filterRecordsByPeriod } from '../../../utils/classTerms'
+import { recordsInView, registerPeriod } from '../lib/registerPeriod'
 import { useToast } from '../../../shared/components/Toast'
+import ActionMenu from '../../../shared/components/ActionMenu'
 import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useAuth } from '../../../contexts/AuthContext'
+import { MoreVertical } from '../../../shared/icons/classListIcons'
+import { computeRecord } from '../../../utils/classRecordMath'
+import { markDraftKey, writeMarkDraft } from '../lib/markDraft'
 import MarkEntryGrid from './MarkEntryGrid'
 import ResultsAnalysisView from './ResultsAnalysisView'
 import TermPeriodFilter from './TermPeriodFilter'
@@ -24,6 +29,22 @@ import { useAbortableRequest } from '../../../hooks/useAbortableRequest.js'
 // SBA records turn marks into ECZ figures rather than a test result, so the
 // results analysis is offered on tests and mark schedules only.
 const ANALYSIS_TYPES = ['assessment', 'mark_schedule']
+
+// Where the grid's Back button goes, in the words of the tab it came from.
+const BACK_LABEL = {
+  assessment: 'Back to assessment results',
+  sba: 'Back to SBA',
+  sba_final: 'Back to SBA',
+}
+
+/**
+ * Worked out again from the marks, not read from the record: figures stored
+ * before absent learners were left out count them as 0.
+ */
+function withFreshStats(rec) {
+  const { stats } = computeRecord({ snapshot: rec.rosterSnapshot, columns: rec.columns, marks: rec.marks })
+  return { ...rec, stats }
+}
 
 export default function ClassRecordsPanel({
   register,
@@ -42,6 +63,7 @@ export default function ClassRecordsPanel({
 }) {
   const classId = register.id
   const toast = useToast()
+  const { currentUser } = useAuth() || {}
   const [roster, setRoster] = useState([])
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
@@ -54,10 +76,10 @@ export default function ClassRecordsPanel({
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [viewPeriod, setViewPeriod] = useState('current')
 
-  const currentPeriod = { term: register.term, year: register.year }
+  const currentPeriod = registerPeriod(register)
   const visibleRecords = useMemo(
-    () => (periodScoped ? filterRecordsByPeriod(records, viewPeriod, currentPeriod) : records),
-    [records, viewPeriod, currentPeriod.term, currentPeriod.year, periodScoped], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (periodScoped ? recordsInView(records, viewPeriod, register) : records),
+    [records, viewPeriod, register, periodScoped],
   )
 
   // Switching classes/tabs quickly, or deleting a record right after the
@@ -75,7 +97,7 @@ export default function ClassRecordsPanel({
     if (result.status === 'success') {
       const [r, all] = result.data
       setRoster(r)
-      setRecords(all.filter((rec) => types.includes(rec.type)))
+      setRecords(all.filter((rec) => types.includes(rec.type)).map(withFreshStats))
       setLoading(false)
     } else if (result.status === 'error') {
       console.warn('[ClassRecordsPanel] load failed', result.error)
@@ -102,6 +124,7 @@ export default function ClassRecordsPanel({
   async function handleDelete() {
     try {
       await deleteRecord(classId, deleteTarget.id)
+      writeMarkDraft(markDraftKey(currentUser?.uid, classId, deleteTarget.id), {})
       toast.success('Deleted.')
       refresh()
     } catch (err) {
@@ -112,9 +135,11 @@ export default function ClassRecordsPanel({
   }
 
   function defaultDescribe(rec) {
-    return `${rec.rosterSnapshot?.length || 0} learners`
+    const { count = 0, enrolled = 0 } = rec.stats || {}
+    const learners = count && count < enrolled ? `${count} of ${enrolled} learners have marks` : `${enrolled} learners`
+    return learners
       + ` · ${(rec.columns?.length || 0)} column${rec.columns?.length === 1 ? '' : 's'}`
-      + (rec.stats?.count ? ` · avg ${rec.stats.classAverage}% · pass ${rec.stats.passRate}%` : ' · not marked yet')
+      + (count ? ` · avg ${rec.stats.classAverage}% · pass ${rec.stats.passRate}%` : ' · not marked yet')
   }
 
   async function openAnalysis(recordId) {
@@ -145,6 +170,7 @@ export default function ClassRecordsPanel({
           <MarkEntryGrid
             classId={classId}
             record={openRecord}
+            backLabel={BACK_LABEL[openRecord.type]}
             onClose={() => { setOpenRecord(null); refresh() }}
             onSaved={() => refresh()}
             onOpenAnalysis={ANALYSIS_TYPES.includes(openRecord.type)
@@ -162,7 +188,7 @@ export default function ClassRecordsPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="theme-text-muted text-sm">{intro}</p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {periodScoped && records.length > 0 && (
             <TermPeriodFilter records={records} value={viewPeriod} onChange={setViewPeriod} currentPeriod={currentPeriod} />
           )}
@@ -201,18 +227,28 @@ export default function ClassRecordsPanel({
           Nothing for the selected term. Switch the view to “All terms” to see other periods.
         </div>
       ) : (
-        <ul className="theme-card border theme-border rounded-radius-md divide-y divide-current/10 overflow-hidden">
+        <ul className="theme-card border theme-border rounded-radius-md divide-y divide-[var(--border)]">
           {visibleRecords.map((rec) => (
-            <li key={rec.id} className="flex items-center gap-3 p-4">
+            // On a phone the title has the row to itself and the actions sit under it.
+            <li key={rec.id} className="flex flex-col sm:flex-row sm:items-center gap-x-3 gap-y-1 p-4">
               <button type="button" onClick={() => openGrid(rec.id)} className="flex-1 min-w-0 text-left">
-                <p className="theme-text font-black text-sm truncate">{rec.title}</p>
+                <p className="theme-text font-black text-sm break-words">{rec.title}</p>
                 <p className="theme-text-muted text-xs mt-1">{(describeRecord || defaultDescribe)(rec)}</p>
               </button>
-              {ANALYSIS_TYPES.includes(rec.type) && rec.stats?.count > 0 && (
-                <button type="button" onClick={() => openAnalysis(rec.id)} className="theme-accent-text text-xs font-black whitespace-nowrap">Analysis</button>
-              )}
-              <button type="button" onClick={() => openGrid(rec.id)} className="theme-accent-text text-xs font-black whitespace-nowrap">Enter marks →</button>
-              <button type="button" onClick={() => setDeleteTarget(rec)} className="theme-text-muted hover:text-red-500 text-xs font-black">Delete</button>
+              <div className="flex items-center gap-4">
+                <button type="button" onClick={() => openGrid(rec.id)} className="theme-accent-text text-sm font-black whitespace-nowrap min-h-[44px]">Enter marks</button>
+                {ANALYSIS_TYPES.includes(rec.type) && rec.stats?.count > 0 && (
+                  <button type="button" onClick={() => openAnalysis(rec.id)} className="theme-accent-text text-sm font-black whitespace-nowrap min-h-[44px]">Analysis</button>
+                )}
+                <span className="ml-auto sm:ml-0">
+                  <ActionMenu
+                    icon={MoreVertical}
+                    ariaLabel={`More for ${rec.title}`}
+                    buttonClassName="w-11 h-11 grid place-items-center rounded-radius-sm theme-text-muted"
+                    items={[{ label: 'Delete', danger: true, onSelect: () => setDeleteTarget(rec) }]}
+                  />
+                </span>
+              </div>
             </li>
           ))}
         </ul>

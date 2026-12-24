@@ -23,7 +23,8 @@
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER, MARKABLE_STATUSES } from '../../../../utils/attendanceConstants'
-import { computeLearnerTotals, formatPercent, isLearnerEligibleOn } from '../../../../utils/attendanceCalculator'
+import { classPercentageNote, countsMarkedDaysOnly } from '../../../../utils/attendanceMarkingText'
+import { computeClassSummary, computeLearnerTotals, formatPercent, isLearnerEligibleOn } from '../../../../utils/attendanceCalculator'
 import { markableDays } from '../../../../utils/attendanceCalendarResolver'
 import {
   buildTermWeeks, defaultWeekIndex, formatDayMonth, weekWindowStart,
@@ -63,7 +64,7 @@ const QUIET_BOX = `${BOX} theme-bg-subtle theme-text-muted`
 
 const GridRow = memo(function GridRow({
   learner, position, weeks, termWindow, totals, hasMarks, disabled, onCell, registerRef,
-  firstCellKey, showSummary, showMarkTotals,
+  firstCellKey, showSummary, showMarkTotals, daysTitle,
 }) {
   return (
     <tr className="border-b theme-border last:border-b-0">
@@ -134,7 +135,7 @@ const GridRow = memo(function GridRow({
         <>
           {/* No marks yet → the formula has nothing to say, so neither does the row. */}
           <td className="px-2 py-1 text-xs font-black text-center theme-text whitespace-nowrap border-l-2 theme-border tabular-nums"
-            title={hasMarks ? 'Days present or late, out of the school days so far' : 'Calculates as you mark'}>
+            title={hasMarks ? daysTitle : 'Calculates as you mark'}>
             {hasMarks ? `${totals.attendedDays} of ${totals.eligibleDays}` : '—'}
           </td>
           <td className="px-2 py-1 text-xs font-black text-center theme-text whitespace-nowrap tabular-nums"
@@ -240,6 +241,11 @@ export default function AttendanceGridView({
     }
     return map
   }, [learners, countableDays, daysWithRecords, termWindow, policy])
+
+  const marking = useMemo(
+    () => computeClassSummary({ learners, days: countableDays, term: termWindow, policy }).marking,
+    [learners, countableDays, termWindow, policy],
+  )
 
   // Class row: how many learners came (present + late) on each day on screen.
   const columnTotals = useMemo(() => {
@@ -454,6 +460,9 @@ export default function AttendanceGridView({
                 registerRef={registerRef}
                 firstCellKey={shownDays.length ? `${learners[0].id}|${shownDays[0].date}` : null}
                 showSummary={showSummary}
+                daysTitle={countsMarkedDaysOnly(policy)
+                  ? 'Days present or late, out of the days marked'
+                  : 'Days present or late, out of the school days so far'}
                 showMarkTotals={showMarkTotals}
               />
             ))}
@@ -503,7 +512,7 @@ export default function AttendanceGridView({
             No school
           </span>
         )}
-        <span className="theme-text-muted text-xs ml-auto">Present and rate fill in as you mark</span>
+        <span className="theme-text-muted text-xs ml-auto">{classPercentageNote(marking, policy)}</span>
       </div>
     </div>
   )

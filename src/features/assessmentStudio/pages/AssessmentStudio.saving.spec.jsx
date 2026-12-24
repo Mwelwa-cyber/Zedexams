@@ -8,7 +8,7 @@
  * a duplicated question, moving from one paper to another, and leaving.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {}, app: {}, assertStorageWriteAttested: vi.fn() }))
@@ -52,13 +52,19 @@ vi.mock('../../../hooks/useFirestore', () => ({
     },
   }),
 }))
+const device = vi.hoisted(() => ({ draft: null }))
 vi.mock('../hooks/useAssessmentDraft', () => ({
-  saveAssessmentDraft: vi.fn(), saveAssessmentDraftRemote: vi.fn(),
-  clearAssessmentDraft: vi.fn(), clearAssessmentDraftRemote: vi.fn(),
+  saveAssessmentDraft: vi.fn((uid, draft) => { device.draft = { ...draft, savedAt: Date.now() } }),
+  loadAssessmentDraft: () => device.draft,
+  saveAssessmentDraftRemote: vi.fn(),
+  clearAssessmentDraft: vi.fn(() => { device.draft = null }), clearAssessmentDraftRemote: vi.fn(),
   loadAssessmentDraftMerged: vi.fn().mockResolvedValue({ draft: null, source: 'local' }),
 }))
 let autosave = true
 vi.mock('../../../hooks/useAutosavePreference', () => ({ useAutosavePreference: () => autosave }))
+vi.mock('../../../utils/teachingProfileService', () => ({
+  getTeachingProfile: vi.fn().mockResolvedValue(null), listAssignments: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('../../../utils/schoolProfileService', () => ({ getSchoolProfile: vi.fn().mockResolvedValue(null) }))
 const mockAuth = { currentUser: { uid: 'teacher-1' }, userProfile: { id: 'teacher-1' }, isAdmin: false }
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }))
@@ -146,6 +152,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   store.papers.clear(); store.nextId = 1; store.gate = null; store.saves = []
   autosave = true
+  device.draft = null
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
 })
 afterEach(() => { vi.useRealTimers() })
 
@@ -370,5 +379,143 @@ describe('AssessmentStudio — leaving a paper', () => {
     view.unmount()
     await run(3000)
     expect(textOf('one')).toEqual(['first'])
+  })
+})
+
+describe('AssessmentStudio — a refresh or a closed tab loses nothing', () => {
+  // The page goes away and its last library save never arrives.
+  const close = async (view) => {
+    store.gate = { promise: new Promise(() => {}) }
+    view.unmount()
+    await run(10)
+    expect(store.gate).toBe(null) // a save did start, and is lost
+  }
+
+  it('a new paper takes its own address once it is stored, so a refresh opens it', async () => {
+    window.history.replaceState(null, '', '/teacher/assessment-papers/new?view=builder')
+    await open()
+    await step(() => studio.home.onNewPaper())
+    expect(window.location.pathname).toBe('/teacher/assessment-papers/new')
+    await write(0, 'only question')
+    await run(3000)
+    const [id] = [...store.papers.keys()]
+    expect(window.location.pathname).toBe(`/teacher/assessment-papers/${id}/edit`)
+    // The page itself did not start again: typing carries on in the same paper.
+    await write(0, 'only question, edited')
+    await run(3000)
+    expect(store.papers.size).toBe(1)
+    expect(textOf(id)).toEqual(['only question, edited'])
+  })
+
+  it('edits to a saved paper that never reached the library come back', async () => {
+    seed('one', ['first'])
+    const view = await open('one')
+    await write(0, 'typed, then the tab closed')
+    await run(1000)
+    await close(view)
+    expect(textOf('one')).toEqual(['first'])
+
+    await open('one')
+    expect(onScreen()).toEqual(['typed, then the tab closed'])
+    expect(screen.getByText(/brought back changes/i)).toBeInTheDocument()
+    await run(3000)
+    expect(textOf('one')).toEqual(['typed, then the tab closed'])
+    // Saved now, so the next visit has nothing to bring back.
+    expect(Object.keys(localStorage).filter(key => key.includes('one'))).toEqual([])
+  })
+
+  it('hiding the page keeps the last words and starts the save', async () => {
+    seed('one', ['first'])
+    await open('one')
+    await write(0, 'a moment ago')
+    await step(() => window.dispatchEvent(new Event('pagehide')))
+    await run(0)
+    expect(textOf('one')).toEqual(['a moment ago'])
+  })
+
+  it('a paper saved again somewhere else since then asks which to keep', async () => {
+    seed('one', ['first'])
+    const view = await open('one')
+    await write(0, 'on this phone')
+    await run(1000)
+    await close(view)
+    const paper = store.papers.get('one')
+    paper.questions.get('one-0').text = 'on the computer'
+    paper.updatedAt = Date.now() + 60_000
+
+    await open('one')
+    expect(onScreen()).toEqual(['on the computer'])
+    // Closing the question is not an answer: it is asked again next time.
+    fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' })
+    expect(onScreen()).toEqual(['on the computer'])
+    cleanup()
+    await open('one')
+    fireEvent.click(screen.getByRole('button', { name: 'Use the changes on this device' }))
+    expect(onScreen()).toEqual(['on this phone'])
+  })
+
+  it('keeping the saved paper settles the question', async () => {
+    seed('one', ['first'])
+    const view = await open('one')
+    await write(0, 'on this phone')
+    await run(1000)
+    await close(view)
+    store.papers.get('one').updatedAt = Date.now() + 60_000
+
+    await open('one')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep the saved paper' }))
+    cleanup()
+    await open('one')
+    expect(onScreen()).toEqual(['first'])
+    expect(screen.queryByRole('button', { name: 'Keep the saved paper' })).toBeNull()
+  })
+
+  it('the browser asks before closing only when nothing here kept the work', async () => {
+    const leaving = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    seed('one', ['first'])
+    const view = await open('one')
+    expect(leaving()).toBe(false)
+    await write(0, 'edited')
+    expect(leaving()).toBe(false)
+    view.unmount()
+    await run(100)
+
+    autosave = false
+    await open('one')
+    expect(leaving()).toBe(false)
+    await write(0, 'edited with autosave off')
+    expect(leaving()).toBe(true)
+  })
+})
+
+describe('AssessmentStudio — a new paper’s own class, term and questions', () => {
+  it('starts from the teacher’s active class', async () => {
+    const { getTeachingProfile, listAssignments } = await import('../../../utils/teachingProfileService')
+    getTeachingProfile.mockResolvedValue({ activeAssignmentId: 'a1' })
+    listAssignments.mockResolvedValue([{ id: 'a1', grade: 'G6', subject: 'mathematics', curriculum: 'cbc', status: 'active' }])
+    try {
+      await open()
+      await run(100)
+      await step(() => studio.home.onNewPaper())
+      expect(studio.builder.form.grade).toBe('6')
+      expect(studio.builder.form.subject).toMatch(/math/i)
+    } finally {
+      getTeachingProfile.mockResolvedValue(null)
+      listAssignments.mockResolvedValue([])
+    }
+  })
+
+  it('a question from a block or a paste says which number it is', async () => {
+    seed('one', ['first'])
+    await open('one')
+    await step(() => studio.paste.onInsert([
+      { type: 'mcq', text: 'pasted', options: ['a', 'b', 'c', 'd'], correctAnswer: 0, marks: 1 },
+    ]))
+    expect(onScreen()).toEqual(['first', 'pasted'])
+    expect(screen.getByText('Added as question 2.')).toBeInTheDocument()
   })
 })

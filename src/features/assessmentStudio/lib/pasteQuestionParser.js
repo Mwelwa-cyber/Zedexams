@@ -144,7 +144,7 @@ function finalise(q) {
       type: 'true_false',
       text: q.text,
       marks: q.marks,
-      options: [],
+      options: ['True', 'False'],
       correctAnswer: q.answerText.toLowerCase() === 'true' ? 0 : 1,
       explanation: '',
     }

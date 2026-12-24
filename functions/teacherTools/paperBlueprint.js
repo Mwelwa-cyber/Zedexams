@@ -205,6 +205,8 @@ function forTopic(map, topic) {
  * @param {string[]} input.topics       the teacher's chosen topics (>= 1)
  * @param {string[]} input.subtopics    optional, scoped across the topics
  * @param {string[]} input.activityTypes the teacher's requested activities
+ * @param {string[]} input.askedActivities what the teacher ticked, when
+ *   `activityTypes` has already been widened to the level's own list
  * @param {object} input.band           resolved assessmentBands document
  * @param {object[]} input.paperStructure format profile sections (marksShare …)
  * @param {object} input.outcomesByTopic topic → learning outcomes from the
@@ -223,6 +225,7 @@ function buildPaperBlueprint(input = {}) {
     topics = [], subtopics = [], activityTypes = [],
     band = null, paperStructure = [], outcomesByTopic = {},
     subtopicsByTopic = {}, competencies = [], difficultyMix = null,
+    askedActivities = null,
   } = input;
 
   const warnings = [];
@@ -463,6 +466,21 @@ function buildPaperBlueprint(input = {}) {
     );
   }
 
+  // What the teacher ticked that no question of the plan uses, and why, so the
+  // plan says so instead of quietly leaving it out. "format": this kind of paper
+  // has no section for it. "space": it has one, but too few questions.
+  const usesActivity = (used, a) => used.includes(a) || used.includes(renderTypeFor(a));
+  const slotActivities = allItems.map((item) => item.activityType);
+  const sectionActivityList = sections.flatMap((s) => s.activities);
+  const unusedActivities = allowedQuestionTypes(band, activityTypes)
+      .filter((a) => (askedActivities || activityTypes).includes(a) &&
+        !usesActivity(slotActivities, a))
+      .map((a) => ({
+        id: a,
+        label: activityLabel(a),
+        reason: usesActivity(sectionActivityList, a) ? "space" : "format",
+      }));
+
   const marksTotal = allItems.reduce((sum, item) => sum + item.marks, 0);
 
   return {
@@ -482,6 +500,7 @@ function buildPaperBlueprint(input = {}) {
     topics: topicList,
     subtopics: subtopicList,
     activityTypes: activities,
+    unusedActivities,
     difficultyMix: tierWeights,
     bloomMix: bloomWeights,
     coverage: {

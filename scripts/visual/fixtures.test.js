@@ -115,13 +115,14 @@ test('the multi-page fixture really expects more than one page', () => {
 
 test('vr-006 states where its anchors belong PER RENDERER, and the two differ', () => {
   // The correction this contract exists for. The fixture used to declare
-  // `question_14: 3` — a page neither renderer produced, because Chromium puts
-  // it on 4 and LibreOffice on 2. A single number cannot be right for both, and
-  // an allowed set would pass while one drifted onto the other's page.
+  // one page for both renderers, but Chromium puts question 14 on 3 (4 before
+  // the 2026-12 layout changes) and LibreOffice on 2. A single number cannot be
+  // right for both, and an allowed set would pass while one drifted onto the
+  // other's page.
   const multi = fixtureById('vr-006')
   const q14 = multi.expectedAnchorPages.question_14
   assert.equal(typeof q14, 'object', 'question_14 is declared per target')
-  assert.equal(q14['browser-print/paper'], 4)
+  assert.equal(q14['browser-print/paper'], 3)
   assert.equal(q14['docx/paper'], 2)
   assert.notEqual(
     q14['browser-print/paper'], q14['docx/paper'],

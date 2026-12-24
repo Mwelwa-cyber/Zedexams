@@ -30,6 +30,7 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { daysNotFinished, learnersAwayNow } from '../../lib/attendanceInsights'
 import { markableLearnersOn } from '../../lib/attendanceDayCore'
 import { weekNumberOf } from '../../lib/registerWeeksCore'
 import {
@@ -49,8 +50,8 @@ import {
 
 const BLOCK_REASON_COPY = {
   future: 'This date is in the future — the register opens on the day.',
-  non_teaching: 'Today is not a scheduled teaching day. Attendance cannot be marked.',
-  locked: 'This term’s register is locked. Ask an administrator to reopen it.',
+  non_teaching: 'This is not a scheduled teaching day, so there is nothing to mark.',
+  locked: 'This term’s register is locked. Only ZedExams support can reopen it.',
   outside_term: 'This date falls outside the selected term.',
   no_day: 'Pick a date inside the term to mark the register.',
 }
@@ -62,7 +63,7 @@ const SAVE_STATE_COPY = {
   saved: { label: 'All changes saved', tone: 'text-emerald-700', ok: true },
   offline: { label: 'Saved on this device — will synchronise when you are back online', tone: 'text-amber-700', offline: true },
   rejected: { label: 'Some changes were rejected by the server', tone: 'text-red-700' },
-  conflict: { label: 'Conflict detected — review below', tone: 'text-amber-700' },
+  conflict: { label: 'Two devices marked the same learner. Choose which mark to keep.', tone: 'text-amber-700' },
   error: { label: 'Save failed', tone: 'text-red-700' },
 }
 
@@ -95,6 +96,103 @@ function initialsOf(name) {
 /** 24-hour clock, the way every time on this platform is written. */
 function clockTime(date) {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+/** 'Present' / 'No mark' — one side of a conflict, in a word. */
+function markWord(record) {
+  return ATTENDANCE_STATUSES[record?.status]?.label || 'No mark'
+}
+
+/**
+ * Two of the teacher's devices marked the same learner differently. Each one
+ * is shown with both marks, and pressing a mark keeps it.
+ */
+function ConflictRows({ issue, nameOf, onResolve }) {
+  const button = 'min-h-[44px] px-3 rounded-radius-sm border border-amber-400 bg-white text-amber-950 text-[13px] font-black text-left'
+  return (
+    <ul className="space-y-2">
+      {issue.rows.map(({ learnerId, mine, theirs }) => (
+        <li key={learnerId} className="space-y-1">
+          <span className="block font-black text-sm">{nameOf(learnerId)}</span>
+          <span className="flex flex-wrap gap-2">
+            <button type="button" className={button} onClick={() => onResolve(issue.date, 'mine', learnerId)}
+              aria-label={`Keep ${markWord(mine)} from this device for ${nameOf(learnerId)}`}>
+              This device: {markWord(mine)}
+            </button>
+            <button type="button" className={button} onClick={() => onResolve(issue.date, 'theirs', learnerId)}
+              aria-label={`Keep ${markWord(theirs)} from the other device for ${nameOf(learnerId)}`}>
+              Other device: {markWord(theirs)}
+            </button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * One quiet line above the class: earlier days with marks missing, and
+ * learners who have been away for days. Closed it is a single row, because the
+ * first learner to mark has to stay near the top of a phone; opened it gives
+ * the days to go to and the numbers to call. Nothing to say, nothing shown.
+ */
+function DayNotes({ unfinished, away, onOpenDay }) {
+  const [open, setOpen] = useState(false)
+  if (!unfinished.length && !away.length) return null
+  const shown = unfinished.slice(-5).reverse()
+  const summary = [
+    unfinished.length > 0 && `${unfinished.length} earlier day${unfinished.length === 1 ? '' : 's'} not finished`,
+    away.length > 0 && `${away.length} away 3 days or more`,
+  ].filter(Boolean).join(' · ')
+  return (
+    <section aria-label="Worth a look" className="theme-card border theme-border rounded-radius-sm">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        className="w-full flex items-center gap-2 px-3 min-h-[44px] text-left theme-text text-[13px] font-bold">
+        <span className="flex-1 min-w-0">{summary}</span>
+        <span className="shrink-0 theme-accent-text font-black">{open ? 'Hide' : 'Show'}</span>
+      </button>
+      {open && (
+        <div className="px-3 pb-3 space-y-3 text-sm theme-text">
+          {unfinished.length > 0 && (
+            <div>
+              <p className="font-bold">Days with marks missing</p>
+              <div className="flex flex-wrap gap-2 mt-1.5">
+                {shown.map((day) => (
+                  <button key={day.date} type="button" onClick={() => onOpenDay(day.date)}
+                    className="min-h-[44px] px-3 rounded-radius-sm border theme-border theme-accent-text text-[13px] font-black">
+                    {formatDateLong(day.date)}
+                  </button>
+                ))}
+              </div>
+              {unfinished.length > shown.length && (
+                <p className="theme-text-muted text-xs mt-1.5">
+                  And {unfinished.length - shown.length} before that. The Register Grid shows them all.
+                </p>
+              )}
+            </div>
+          )}
+          {away.length > 0 && (
+            <div>
+              <p className="font-bold">Away 3 days or more</p>
+              <ul className="mt-0.5">
+                {away.map(({ learner, days: n }) => (
+                  <li key={learner.id} className="flex flex-wrap items-center gap-x-3 min-h-[44px]">
+                    <span>{learner.fullName}, {n} days</span>
+                    {learner.parentPhone && (
+                      <a href={`tel:${String(learner.parentPhone).replace(/[^\d+]/g, '')}`}
+                        className="inline-flex items-center min-h-[44px] theme-accent-text font-black underline">
+                        Call {learner.parentPhone}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
 }
 
 function StatusButton({ status, active, onClick, disabled, learnerName, compact }) {
@@ -294,7 +392,7 @@ const MemoLearnerRow = memo(LearnerRow)
 
 export default function MarkAttendanceView({ registerHook, canMark }) {
   const {
-    roster, termInfo, days, todayIso,
+    roster, termInfo, days, daysWithRecords, todayIso,
     selectedDate, setSelectedDate, displayedRecords,
     setStatus, setNote, markAllPresent, undoLast, canUndo,
     saveState, pendingCount, pendingLearnerIds, syncIssues, retry, saveNow, hydrated,
@@ -312,6 +410,10 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
   const [correctionReason, setCorrectionReason] = useState('')
   const [recentlyEdited, setRecentlyEdited] = useState(() => new Set())
   const [oneNoteOpen, setOneNoteOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false) // phones: find, filter, date
+  // Past days this teacher started marking on this visit. Filling in a day that
+  // was missed is not correcting it, so no reason is asked for.
+  const [startedDays, setStartedDays] = useState(() => new Set())
 
   const nameOf = useCallback(
     (learnerId) => roster.find((l) => l.id === learnerId)?.fullName || learnerId,
@@ -319,7 +421,15 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
   )
 
   const isPastDate = selectedDate && selectedDate < todayIso
-  const markOpts = useMemo(() => (isPastDate ? { correctionReason } : {}), [isPastDate, correctionReason])
+  const dayHasMarks = useMemo(
+    () => Object.values(displayedRecords).some((record) => record?.status),
+    [displayedRecords],
+  )
+  const correcting = Boolean(isPastDate && dayHasMarks && !startedDays.has(selectedDate))
+  const markOpts = useMemo(() => (correcting ? { correctionReason } : {}), [correcting, correctionReason])
+  const noteStarted = useCallback(() => {
+    if (isPastDate && !dayHasMarks) setStartedDays((prev) => new Set(prev).add(selectedDate))
+  }, [isPastDate, dayHasMarks, selectedDate])
 
   /** Learners enrolled on this date, in register order. */
   const eligible = useMemo(
@@ -369,13 +479,14 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
   const disabled = !canMark.allowed || !hydrated
 
   const handleStatus = useCallback((learnerId, status) => {
+    noteStarted()
     setStatus(learnerId, status, markOpts)
     setRecentlyEdited((prev) => {
       const next = new Set(prev)
       next.add(learnerId)
       return next
     })
-  }, [setStatus, markOpts])
+  }, [setStatus, markOpts, noteStarted])
 
   const handleNote = useCallback(
     (learnerId, note) => setNote(learnerId, note, markOpts),
@@ -464,7 +575,26 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
   const nextDate = selectedDate ? nearestMarkableDate(days, selectedDate, +1) : null
   const saveCopy = SAVE_STATE_COPY[saveState]
 
+  // What the marks so far say about earlier days and about who is away.
+  const unfinished = useMemo(
+    () => daysNotFinished({ learners: roster, days: daysWithRecords }).filter((d) => d.date < todayIso && d.date !== selectedDate),
+    [roster, daysWithRecords, todayIso, selectedDate],
+  )
+  const away = useMemo(
+    () => learnersAwayNow({ learners: roster, days: daysWithRecords }),
+    [roster, daysWithRecords],
+  )
+
+  // Bring a new conflict into view: it is above a list that can be long.
+  const conflictRef = useRef(null)
+  const conflictCount = (syncIssues || []).filter((issue) => issue.kind === 'conflict').length
+  const showConflict = () => conflictRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  useEffect(() => {
+    if (conflictCount > 0) conflictRef.current?.scrollIntoView?.({ block: 'center' })
+  }, [conflictCount])
+
   function handleMarkAll() {
+    noteStarted()
     const n = markAllPresent(markOpts)
     if (n > 0) toast.success(`${n} learner${n === 1 ? '' : 's'} marked present. Now change only the exceptions.`)
     else toast.info('Everyone already has a mark for this day.')
@@ -493,6 +623,8 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     )
   }
 
+  // Never fold away a search, a filter or a mode that is changing the list.
+  const toolsShown = !isMobile || toolsOpen || rowFilter !== 'all' || search !== '' || mode === 'one'
   const percentMarked = counts.total ? Math.round((counts.marked / counts.total) * 100) : 0
   const stepButton = 'grid place-items-center w-11 h-11 shrink-0 rounded-radius-sm border theme-border theme-card theme-text disabled:opacity-30'
   const filterCount = (value) => (value === 'all' ? counts.total
@@ -506,7 +638,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     <div className="space-y-3">
       {/* ── the day: date, how far through the class, one big button ── */}
       <section aria-label="Register day" className="theme-card border theme-border rounded-radius-lg p-3 sm:p-5 space-y-3 sm:space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <button type="button" disabled={!prevDate} onClick={() => prevDate && setSelectedDate(prevDate)}
               aria-label="Previous school day" className={stepButton}>
@@ -525,7 +657,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
           </div>
 
           <div className="w-full sm:w-64 sm:ml-auto">
-            <div className="flex justify-between text-sm font-black mb-1.5">
+            <div className="flex justify-between text-sm font-black mb-1 sm:mb-1.5">
               <span className="theme-text tabular-nums">{counts.marked} of {counts.total} marked</span>
               <span className="theme-text-muted tabular-nums">{counts.unmarked} left</span>
             </div>
@@ -535,36 +667,44 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
               aria-valuemin={0}
               aria-valuemax={counts.total}
               aria-valuenow={counts.marked}
-              className="h-2.5 rounded-full theme-bg-subtle border theme-border overflow-hidden"
+              className="h-1.5 sm:h-2.5 rounded-full theme-bg-subtle border theme-border overflow-hidden"
             >
               <div className="h-full rounded-full theme-accent-fill transition-[width]" style={{ width: `${percentMarked}%` }} />
             </div>
           </div>
 
           <Button type="button" onClick={handleMarkAll} disabled={disabled}
-            className="w-full sm:w-auto min-h-[48px]">
+            className="flex-1 sm:flex-none min-h-[48px]">
             Mark all present
           </Button>
+          {isMobile && (
+            <Button type="button" variant="secondary" onClick={() => setToolsOpen((v) => !v)}
+              aria-expanded={toolsShown} aria-controls="mark-tools"
+              leadingIcon={<Search size={16} aria-hidden="true" />} className="min-h-[48px]">
+              Find
+            </Button>
+          )}
         </div>
 
         {/* ── live totals. Unmarked is its own pill, and is never absent. ── */}
-        <ul className="flex flex-wrap gap-2" aria-label="Attendance totals for this day">
+        {(!isMobile || counts.marked > 0) && <ul className="flex flex-wrap gap-1.5 sm:gap-2" aria-label="Attendance totals for this day">
           {ATTENDANCE_STATUS_ORDER.map((s) => (
             // Not applicable is rare: it earns a pill only on a day it was used.
-            (s !== 'not_applicable' || counts[s] > 0) && (
-              <li key={s} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-black ${ATTENDANCE_STATUSES[s].chipClass}`}>
+            // A phone has room for the marks in use and no more.
+            ((s !== 'not_applicable' && !isMobile) || counts[s] > 0) && (
+              <li key={s} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-[13px] font-black ${ATTENDANCE_STATUSES[s].chipClass}`}>
                 <span>{ATTENDANCE_STATUSES[s].shortLabel}</span>
                 <span className="tabular-nums">{counts[s]}</span>
               </li>
             )
           ))}
-          <li className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-black ${
+          <li className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-[13px] font-black ${
             counts.unmarked ? 'bg-amber-50 border-amber-300 text-amber-900' : 'theme-card theme-border theme-text-muted'
           }`}>
             <span>Unmarked</span>
             <span className="tabular-nums">{counts.unmarked}</span>
           </li>
-        </ul>
+        </ul>}
       </section>
 
       {/* ── blockers and notices ── */}
@@ -577,24 +717,28 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
 
       {(syncIssues || []).map((issue) => (
         <div key={`${issue.kind}-${issue.date}`} role="alert"
+          ref={issue.kind === 'conflict' ? conflictRef : undefined}
           className={`rounded-radius-sm border px-3 py-2 text-xs space-y-1.5 ${
             issue.kind === 'conflict' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-red-300 bg-red-50 text-red-800'
           }`}>
           <p className="font-bold">
             {issue.kind === 'conflict'
-              ? `${formatDateLong(issue.date)}: another device also changed ${issue.learnerIds.map(nameOf).join(', ')}.`
+              ? `${formatDateLong(issue.date)}: another device also changed ${issue.rows?.length ? 'these marks. Press the one to keep.' : `${issue.learnerIds.map(nameOf).join(', ')}.`}`
               : `${formatDateLong(issue.date)}: ${ATTENDANCE_ERROR_MESSAGES[issue.code] || 'The server rejected this change.'}`}
           </p>
-          <div className="flex gap-3">
-            {issue.kind === 'conflict' ? (
+          {issue.kind === 'conflict' && issue.rows?.length > 0 && (
+            <ConflictRows issue={issue} nameOf={nameOf} onResolve={resolveConflict} />
+          )}
+          <div className="flex flex-wrap gap-x-4">
+            {issue.kind === 'conflict' ? !(issue.rows?.length === 1) && (
               <>
-                <button type="button" className="font-black underline min-h-[36px]" onClick={() => resolveConflict(issue.date, 'mine')}>Keep my marks</button>
-                <button type="button" className="font-black underline min-h-[36px]" onClick={() => resolveConflict(issue.date, 'theirs')}>Keep theirs</button>
+                <button type="button" className="font-black underline min-h-[44px]" onClick={() => resolveConflict(issue.date, 'mine')}>{issue.rows?.length ? 'Keep all from this device' : 'Keep my marks'}</button>
+                <button type="button" className="font-black underline min-h-[44px]" onClick={() => resolveConflict(issue.date, 'theirs')}>{issue.rows?.length ? 'Keep all from the other device' : 'Keep theirs'}</button>
               </>
             ) : (
               <>
-                <button type="button" className="font-black underline min-h-[36px]" onClick={() => retryRejected(issue.date)}>Retry</button>
-                <button type="button" className="font-black underline min-h-[36px]" onClick={() => discardRejected(issue.date)}>Discard my changes</button>
+                <button type="button" className="font-black underline min-h-[44px]" onClick={() => retryRejected(issue.date)}>Retry</button>
+                <button type="button" className="font-black underline min-h-[44px]" onClick={() => discardRejected(issue.date)}>Discard my changes</button>
               </>
             )}
           </div>
@@ -608,10 +752,12 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
         </div>
       )}
 
-      {isPastDate && canMark.allowed && (
+      <DayNotes unfinished={unfinished} away={away} onOpenDay={setSelectedDate} />
+
+      {correcting && canMark.allowed && (
         <div className="rounded-radius-sm border border-amber-300 bg-amber-50 px-3 py-2 space-y-1.5">
           <p className="text-amber-900 text-xs font-bold">
-            You are correcting a past register day. The change is recorded in the audit trail.
+            This day already has marks. A change is recorded in the audit trail.
           </p>
           <input type="text" value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)}
             placeholder="Reason for the correction (optional)" maxLength={200}
@@ -620,7 +766,9 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
         </div>
       )}
 
-      {/* ── find and filter ── */}
+      {/* ── find and filter. On a phone these wait behind Find, so the first
+          learner to mark is on the screen when the day opens. ── */}
+      {toolsShown && <div id="mark-tools" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} aria-hidden="true"
@@ -662,6 +810,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
           ))}
         </div>
       </div>
+      </div>}
 
       {/* ── the learners ── */}
       {eligible.length === 0 ? (
@@ -763,9 +912,11 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
 
       {/* ── save state + undo. On a phone this bar rides just above the
           site's bottom dock (.reg-savebar in dashboardV2.css), so Undo is in
-          reach without scrolling to the end of a long class. ── */}
-      <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${
-        isMobile ? 'reg-savebar theme-card border theme-border rounded-radius-md px-3 py-2' : 'py-1'
+          reach without scrolling to the end of a long class. It appears with
+          the first change: until then it would only cover a learner. ── */}
+      {!(isMobile && saveState === 'saved' && !canUndo && !savedAt) && (
+      <div className={`flex items-center gap-x-3 gap-y-2 ${
+        isMobile ? 'reg-savebar theme-card border theme-border rounded-radius-md px-3 py-1' : 'flex-wrap py-1'
       }`}>
         {saveCopy && (
           <span role="status" className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold ${saveCopy.tone}`}>
@@ -783,18 +934,21 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
         <div className={`flex items-center gap-2 ${!isMobile && !disabled ? 'ml-auto lg:ml-0' : 'ml-auto'}`}>
           <Button type="button" size="sm" variant="secondary" onClick={() => {
             if (undoLast()) toast.info('Last change undone.')
-          }} disabled={!canUndo} leadingIcon={<Undo2 size={15} aria-hidden="true" />} className="min-h-[40px]">
-            Undo last
+          }} disabled={!canUndo} aria-label="Undo last" leadingIcon={<Undo2 size={15} aria-hidden="true" />} className="min-h-[40px] whitespace-nowrap">
+            {isMobile ? 'Undo' : 'Undo last'}
           </Button>
-          {(saveState === 'error' || saveState === 'offline' || saveState === 'rejected') ? (
+          {saveState === 'conflict' ? (
+            <Button type="button" size="sm" onClick={showConflict} className="min-h-[40px]">Choose</Button>
+          ) : (saveState === 'error' || saveState === 'offline' || saveState === 'rejected') ? (
             <Button type="button" size="sm" onClick={retry} className="min-h-[40px]">Retry</Button>
-          ) : (
-            <Button type="button" size="sm" variant="ghost" onClick={() => saveNow()} disabled={pendingCount === 0} className="min-h-[40px]">
+          ) : (!isMobile || pendingCount > 0) && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => saveNow()} disabled={pendingCount === 0} className="min-h-[40px] whitespace-nowrap">
               Save now
             </Button>
           )}
         </div>
       </div>
+      )}
     </div>
   )
 }

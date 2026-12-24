@@ -1,6 +1,6 @@
 import { useRef, useMemo } from 'react'
 import { hasOnlyEmptyStarterSection, orderPaperGroups } from '../../../utils/quizSections.js'
-import { sectionPartId } from '../lib/sectionPart.js'
+import { endOfPaper, sectionPartId } from '../lib/sectionPart.js'
 import { toEditableText } from './AssessmentQuestionEditors'
 import { MathsEditingProvider } from './MathsRichField.jsx'
 import { QUIZ_DOCUMENT_ACCEPT } from '../../../services/quizImport/documentQuizImporter'
@@ -71,7 +71,8 @@ export function BuilderView(props) {
   // set?" — so it rides on the header block (summary card included) rather than
   // in the general warnings stack, where collapsing the header would have lost
   // it. Pulled out here so it is never rendered twice.
-  const timingWarning = warnings.find(w => String(w.key || '').startsWith('timing-'))
+  // A paper with nothing written yet has no length to judge.
+  const timingWarning = emptyPaper ? undefined : warnings.find(w => String(w.key || '').startsWith('timing-'))
   const otherWarnings = useMemo(
     () => warnings.filter(w => !String(w.key || '').startsWith('timing-')),
     [warnings],
@@ -103,13 +104,15 @@ export function BuilderView(props) {
 
   // The block the paper ends on, as the teacher sees it: the last member of
   // the last section that has any. "Add another question" continues from there.
-  const lastBlockIndex = useMemo(() => {
-    for (let g = grouped.length - 1; g >= 0; g -= 1) {
-      const members = grouped[g].members
-      if (members.length) return members[members.length - 1].index
-    }
-    return null
-  }, [grouped])
+  const lastBlockIndex = useMemo(
+    () => endOfPaper(sections, parts, form.ungroupedOrder ?? 0).index,
+    [sections, parts, form.ungroupedOrder],
+  )
+  // The "+" above the paper adds at the top, in the section that prints first.
+  const firstGroup = grouped[0]
+  const addAtTop = () => (emptyPaper || !firstGroup?.members.length
+    ? onAddBlock(null, firstGroup?.part?.id ?? null)
+    : onAddBlock(firstGroup.members[0].index - 1, firstGroup.part?.id ?? null))
 
   return (
     <section className="sv-view">
@@ -279,7 +282,7 @@ export function BuilderView(props) {
           </div>
         )}
 
-        <AddHere onAdd={() => onAddBlock(null)} />
+        <AddHere onAdd={addAtTop} />
 
         <InstructionsBlock form={form} setF={setF} />
 
@@ -345,10 +348,10 @@ export function BuilderView(props) {
       </MathsEditingProvider>
 
       <div className="sv-totals-bar">
-        <span><Icon name="questions" size={14} /> <strong>{questionCount}</strong> questions</span>
-        <span><Icon name="marks" size={14} /> <strong>{totalMarks}</strong> marks</span>
-        <span><Icon name="sections" size={14} /> <strong>{parts.length}</strong> sections</span>
-        <span><Icon name="pages" size={14} /> <strong>{pagination?.status === 'ready' ? pagination.pageCount : '—'}</strong> Print/PDF pages</span>
+        <span><Icon name="questions" size={14} /> <strong>{questionCount}</strong> question{questionCount === 1 ? '' : 's'}</span>
+        <span><Icon name="marks" size={14} /> <strong>{totalMarks}</strong> mark{totalMarks === 1 ? '' : 's'}</span>
+        <span><Icon name="sections" size={14} /> <strong>{parts.length}</strong> section{parts.length === 1 ? '' : 's'}</span>
+        <span><Icon name="pages" size={14} /> <strong>{pagination?.status === 'ready' ? pagination.pageCount : '—'}</strong> Print/PDF page{pagination?.status === 'ready' && pagination.pageCount === 1 ? '' : 's'}</span>
         {estimatedMinutes > 0 && <span><Icon name="time" size={14} /> <strong>~{estimatedMinutes}</strong> min</span>}
       </div>
     </section>
@@ -405,7 +408,7 @@ export function BuilderGroup({ group, groupIndex = 0, groupCount = 1, allParts, 
   return (
     <>
       {group.part && (
-        <div className="sv-block b-section">
+        <div className="sv-block b-section" data-block-id={group.part.id}>
           <div className="sv-block-head">
             <span className="sv-ic"><Icon name="section" size={15} /></span> Section
             <span className="sv-tools">
@@ -437,7 +440,7 @@ export function BuilderGroup({ group, groupIndex = 0, groupCount = 1, allParts, 
                 <span><Icon name="questions" size={13} /> {group.members.length} block{group.members.length === 1 ? '' : 's'}</span>
               </div>
             </div>
-            <div className="sv-section-marks">{partMarks} marks</div>
+            <div className="sv-section-marks">{marksLabel(partMarks)}</div>
           </div>
           <input
             className="sv-section-instr-input"

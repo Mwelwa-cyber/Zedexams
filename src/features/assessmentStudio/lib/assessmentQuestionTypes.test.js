@@ -2,7 +2,7 @@
 // Run with: node src/components/teacher/assessmentQuestionTypes.test.js
 //
 // Guards:
-//  - STUDIO_QUESTION_TYPE_OPTIONS is exactly 8 entries with valid values/labels.
+//  - STUDIO_QUESTION_TYPE_OPTIONS is exactly 9 entries with valid values/labels.
 //  - typeSelectValue folds legacy aliases correctly.
 //  - patchForTypeChange seeds the right fields for each type, never overwrites
 //    existing content, and always returns type + detectedType.
@@ -25,11 +25,11 @@ function test(name, fn) {
 /* ── STUDIO_QUESTION_TYPE_OPTIONS ── */
 console.log('STUDIO_QUESTION_TYPE_OPTIONS')
 
-const EXPECTED_VALUES = ['mcq', 'short_answer', 'diagram', 'essay', 'numeric', 'matching', 'sequence', 'fill_blanks']
-const EXPECTED_LABELS = ['Multiple choice', 'Short answer', 'Structured / diagram', 'Essay', 'Numeric / calculation', 'Matching', 'Sequence / ordering', 'Fill in the blanks']
+const EXPECTED_VALUES = ['mcq', 'tf', 'short_answer', 'diagram', 'essay', 'numeric', 'matching', 'sequence', 'fill_blanks']
+const EXPECTED_LABELS = ['Multiple choice', 'True / False', 'Short answer', 'Structured / diagram', 'Essay', 'Numeric / calculation', 'Matching', 'Sequence / ordering', 'Fill in the blanks']
 
-test('exports exactly 8 options', () => {
-  assert.equal(STUDIO_QUESTION_TYPE_OPTIONS.length, 8)
+test('exports exactly 9 options', () => {
+  assert.equal(STUDIO_QUESTION_TYPE_OPTIONS.length, 9)
 })
 
 test('all expected type values are present', () => {
@@ -113,6 +113,23 @@ test('mcq: does NOT overwrite existing options', () => {
 test('mcq: does NOT overwrite existing correctAnswer index', () => {
   const patch = patchForTypeChange({ correctAnswer: 2 }, 'mcq')
   assert.equal(patch.correctAnswer, undefined)
+})
+
+test('tf: two choices only, and a "False" answer is kept', () => {
+  const patch = patchForTypeChange({ type: 'mcq', options: ['True', 'False', '', ''], correctAnswer: 1, optionMedia: [{ imageUrl: 'u' }] }, 'tf')
+  assert.equal(patch.type, 'tf')
+  assert.deepEqual(patch.options, ['True', 'False'])
+  assert.notEqual(patch.correctAnswer, 0)
+})
+
+test('tf to multiple choice: four empty choices to fill in', () => {
+  const patch = patchForTypeChange({ type: 'tf', options: ['True', 'False'], correctAnswer: 1 }, 'mcq')
+  assert.deepEqual(patch.options, ['', '', '', ''])
+  assert.equal(patch.correctAnswer, 0)
+})
+
+test('folds "true_false" → "tf"', () => {
+  assert.equal(typeSelectValue('true_false'), 'tf')
 })
 
 test('short_answer: coerces numeric correctAnswer to string', () => {

@@ -7,8 +7,9 @@
 
 import { useMemo, useState } from 'react'
 import { computeClassSummary, formatPercent } from '../../../../utils/attendanceCalculator'
-import { calendarMetaForTerm, markableDays } from '../../../../utils/attendanceCalendarResolver'
+import { calendarMetaForTerm, formatDateLong, markableDays } from '../../../../utils/attendanceCalendarResolver'
 import { saveAttendanceTermSettings } from '../../services/attendanceService'
+import { classPercentageNote } from '../../../../utils/attendanceMarkingText'
 import { ATTENDANCE_STATUSES, DEFAULT_ATTENDANCE_POLICY } from '../../../../utils/attendanceConstants'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
@@ -145,6 +146,7 @@ export default function AttendanceSummaryPanel({ registerHook, policy, uid, canE
         <Stat label="Girls" value={summary.girls} />
         <Stat label="Avg attendance" value={formatPercent(summary.averageAttendancePercentage)} tone="theme-accent-text" />
       </div>
+      <p className="theme-text text-xs font-bold">{classPercentageNote(summary.marking, policy)}</p>
 
       <div>
         <h3 className="theme-text font-black text-sm mb-2">Today</h3>
@@ -188,7 +190,7 @@ export default function AttendanceSummaryPanel({ registerHook, policy, uid, canE
         <div className="theme-card border theme-border rounded-radius-md p-3">
           <h3 className="theme-text font-black text-sm mb-1">Below {threshold}% attendance</h3>
           {summary.belowThreshold.length === 0 ? (
-            <p className="theme-text-muted text-sm">No learners below the threshold. 🎉</p>
+            <p className="theme-text-muted text-sm">No learners below this level.</p>
           ) : (
             <ul className="space-y-1">
               {summary.belowThreshold
@@ -221,14 +223,14 @@ export default function AttendanceSummaryPanel({ registerHook, policy, uid, canE
         <h3 className="theme-text font-black text-sm">Mid-term break</h3>
         <p className="theme-text-muted text-xs">
           {calendarMetaForTerm(termInfo).label}
-          {termInfo?.eceMidBreak ? ` · preset break window ${termInfo.eceMidBreak.start} → ${termInfo.eceMidBreak.end}` : ''}
+          {termInfo?.eceMidBreak ? ` · break set for ${formatDateLong(termInfo.eceMidBreak.start)} to ${formatDateLong(termInfo.eceMidBreak.end)}` : ''}
           {` · this class is ${isEceClass ? 'an ECE class' : 'not an ECE class'}`}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <select value={breakDraft.mode} disabled={!canEdit}
             aria-label="Mid-term break mode"
             onChange={(e) => setBreakDraft((d) => ({ ...d, mode: e.target.value }))}
-            className="rounded-radius-md border theme-border theme-card theme-text px-2 py-1.5 text-sm font-bold">
+            className="min-w-0 max-w-full rounded-radius-md border theme-border theme-card theme-text px-2 py-1.5 text-sm font-bold">
             {BREAK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
           {breakDraft.mode === 'custom' && (
@@ -269,7 +271,7 @@ export default function AttendanceSummaryPanel({ registerHook, policy, uid, canE
         open={Boolean(breakConfirm)}
         title="Change the break over marked days?"
         message={breakConfirm
-          ? `${breakConfirm.affectedDates.length} day${breakConfirm.affectedDates.length === 1 ? ' already has' : 's already have'} attendance records inside this break window (${breakConfirm.affectedDates.join(', ')}). The marks are kept, but those days become non-markable and drop out of eligible-day totals. Continue?`
+          ? `${breakConfirm.affectedDates.length} day${breakConfirm.affectedDates.length === 1 ? ' already has' : 's already have'} attendance records inside this break window (${breakConfirm.affectedDates.join(', ')}). The marks are kept, but those days can no longer be marked and leave every total. Continue?`
           : ''}
         confirmLabel="Apply break"
         onConfirm={() => persistBreak(breakDraft)}

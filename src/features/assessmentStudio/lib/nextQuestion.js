@@ -13,7 +13,7 @@
  * ids.
  */
 
-import { isTrueFalsePair } from './optionSlots.js'
+import { TRUE_FALSE_SEED, asTrueFalse } from './optionSlots.js'
 import { sectionPartId } from './sectionPart.js'
 
 const TEXT_DEFAULT_MARKS = { short_answer: 2, essay: 6 }
@@ -50,13 +50,13 @@ export function nextQuestionSpec(sections = [], afterIndex = null) {
   const base = { anchorId: anchor?.id ?? null, mode: 'after', partId }
   if (!reference) return { ...base, overrides: mcqOverrides(4, 1) }
 
-  const type = reference.type ?? 'mcq'
+  const type = asTrueFalse(reference).type ?? 'mcq'
   const marks = Number.isFinite(Number(reference.marks)) && Number(reference.marks) > 0 ? Number(reference.marks) : null
 
+  if (type === 'tf') {
+    return { ...base, overrides: { ...TRUE_FALSE_SEED, options: [...TRUE_FALSE_SEED.options], marks: marks ?? 1 } }
+  }
   if (type === 'mcq') {
-    if (isTrueFalsePair(reference.options)) {
-      return { ...base, overrides: { ...mcqOverrides(4, marks ?? 1), options: ['True', 'False', '', ''] } }
-    }
     const count = Array.isArray(reference.options) && reference.options.length >= 2 ? reference.options.length : 4
     return { ...base, overrides: mcqOverrides(count, marks ?? 1) }
   }

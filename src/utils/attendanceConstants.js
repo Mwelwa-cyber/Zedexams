@@ -144,7 +144,7 @@ export const VALID_DAY_CLASSIFICATIONS = new Set(Object.keys(DAY_CLASSIFICATIONS
  * re-exports it, so no caller had to change.
  */
 export const ATTENDANCE_ERROR_MESSAGES = {
-  TERM_LOCKED: 'This term’s register is locked — ask an administrator to reopen it. Your changes are kept until then.',
+  TERM_LOCKED: 'This term’s register is locked. Ask ZedExams support to reopen it. Your changes are kept on this device until then.',
   TERM_MISMATCH: 'The selected term doesn’t match this date. Re-select the term and try again.',
   DATE_OUTSIDE_TERM: 'This date falls outside the term, so it can’t be marked.',
   NON_TEACHING_DAY: 'This date isn’t a teaching day (weekend, holiday or closure).',
@@ -153,7 +153,7 @@ export const ATTENDANCE_ERROR_MESSAGES = {
   INVALID_ATTENDANCE_STATUS: 'One of the marks had an invalid status and was refused.',
   LEARNER_NOT_IN_CLASS: 'A learner in this change is not on the class roster.',
   LEARNER_NOT_ELIGIBLE: 'A learner in this change was not enrolled on this date.',
-  STALE_VERSION: 'Someone else updated this day first — reviewing their changes…',
+  STALE_VERSION: 'This day was changed on another device first. Checking those marks…',
   INVALID_ARGUMENT: 'The change couldn’t be understood by the server.',
   NETWORK: 'No connection — the change is saved on this device and will sync when you’re back online.',
 };
@@ -161,7 +161,8 @@ export const ATTENDANCE_ERROR_MESSAGES = {
 // Register lifecycle states for a class+term register.
 export const REGISTER_STATES = {
   draft: { id: 'draft', label: 'Draft', editable: true },
-  submitted: { id: 'submitted', label: 'Submitted', editable: true },
+  // Nobody else reviews a register: this is the teacher saying it is complete.
+  submitted: { id: 'submitted', label: 'Finalised', editable: true },
   locked: { id: 'locked', label: 'Locked', editable: false },
   reopened: { id: 'reopened', label: 'Reopened', editable: true },
 };
@@ -169,6 +170,16 @@ export const REGISTER_STATES = {
 // Default calculation policy. Schools can override pieces of this later
 // (stored on the term register settings doc); the calculator accepts the
 // merged object so behaviour is configurable without code changes.
+//
+// THE PERCENTAGE RULE (owner decision, 24 December 2026). An attendance
+// percentage counts only the days the teacher marked. A school day nobody
+// marked is missing paperwork, not a day the learner stayed away, and counting
+// it as one sent home low figures for children who were in class. So the
+// unmarked days leave the percentage, and every place that prints one also
+// says how many school days are not marked (attendanceMarkingText.js).
+//
+// Before that date an unmarked day counted as a day away. A term locked under
+// that rule keeps it: see policyForTerm.
 export const DEFAULT_ATTENDANCE_POLICY = {
   // Statuses whose days count in the percentage numerator.
   attendedStatuses: ['present', 'late'],
@@ -177,11 +188,33 @@ export const DEFAULT_ATTENDANCE_POLICY = {
   // Weight applied to half_day dates in both numerator and denominator.
   halfDayWeight: 1,
   // Whether unmarked eligible days count against the learner (in the
-  // denominator). Official registers count every eligible day.
-  unmarkedCountsInDenominator: true,
+  // denominator). False since 24 December 2026: marked days only.
+  unmarkedCountsInDenominator: false,
   // Warn in summaries when a learner's percentage falls below this.
   warningThresholdPercent: 80,
 };
+
+/** The part of the policy a lock freezes with the term it closes. */
+export const LOCKED_POLICY_STAMP = {
+  unmarkedCountsInDenominator: DEFAULT_ATTENDANCE_POLICY.unmarkedCountsInDenominator,
+};
+
+/**
+ * The policy overrides for one term's register.
+ *
+ * No percentage is stored, so a locked register is worked out again each time
+ * it is opened. One locked before the percentage rule changed must still show
+ * the figures it was printed with: it carries no stamp (setAttendanceTermState
+ * writes LOCKED_POLICY_STAMP when it locks), and that absence is what says
+ * "old rule". Every other register, a reopened one included, uses the default.
+ */
+export function policyForTerm(termDoc) {
+  const stored = termDoc?.policy || {};
+  if (termDoc?.state === 'locked' && typeof stored.unmarkedCountsInDenominator !== 'boolean') {
+    return { ...stored, unmarkedCountsInDenominator: true };
+  }
+  return stored;
+}
 
 export function resolveAttendancePolicy(overrides) {
   const policy = { ...DEFAULT_ATTENDANCE_POLICY, ...(overrides || {}) };

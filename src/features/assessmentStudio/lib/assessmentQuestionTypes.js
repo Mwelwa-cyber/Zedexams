@@ -10,11 +10,12 @@ import { getRichPlainText, optionPlainText } from '../../../../functions/shared/
 import { latexToUnicode } from '../../../utils/latexToUnicode.js'
 
 /**
- * All 8 studio question types with display labels. Used to build <select>
+ * All 9 studio question types with display labels. Used to build <select>
  * option lists consistently across every type picker in the studio.
  */
 export const STUDIO_QUESTION_TYPE_OPTIONS = [
   { value: 'mcq',          label: 'Multiple choice' },
+  { value: 'tf',           label: 'True / False' },
   { value: 'short_answer', label: 'Short answer' },
   { value: 'diagram',      label: 'Structured / diagram' },
   { value: 'essay',        label: 'Essay' },
@@ -37,6 +38,7 @@ export const STUDIO_QUESTION_TYPE_OPTIONS = [
 export function typeSelectValue(type) {
   if (type === 'fill' || type === 'fill_blank' || type === 'fill_in_blank') return 'fill_blanks'
   if (type === 'short') return 'short_answer'
+  if (type === 'true_false' || type === 'truefalse') return 'tf'
   return type || 'mcq'
 }
 
@@ -108,14 +110,29 @@ export function patchForTypeChange(question, nextType) {
   switch (nextType) {
     case 'mcq':
       // Seed options only if missing; keep a valid correctAnswer index.
-      if (!Array.isArray(question.options) || question.options.length === 0) {
+      // True / False choices are not a start for a multiple choice.
+      if (!Array.isArray(question.options) || question.options.length === 0
+        || typeSelectValue(question.type) === 'tf') {
         patch.options = ['', '', '', '']
+        if (typeSelectValue(question.type) === 'tf') { patch.correctAnswer = 0; break }
       }
       if (typeof question.correctAnswer !== 'number'
         || (question.type && !CHOICE_TYPES.has(question.type))) {
         patch.correctAnswer = matchingOptionIndex(question)
       }
       break
+
+    case 'tf': {
+      // True and False are the whole question, so the choices are replaced. A
+      // False the question already had as its answer stays the answer.
+      patch.options = ['True', 'False']
+      if (Array.isArray(question.optionMedia) && question.optionMedia.some(Boolean)) patch.optionMedia = []
+      const current = typeof question.correctAnswer === 'number' && CHOICE_TYPES.has(question.type || 'mcq')
+        ? correctOptionText(question)
+        : answerFieldText(question.correctAnswer)
+      patch.correctAnswer = current.trim().toLowerCase() === 'false' ? 1 : 0
+      break
+    }
 
     case 'short_answer':
     case 'diagram':

@@ -77,9 +77,9 @@ const canvas = read('src/features/lessonPlanStudio/components/StudioCanvas.jsx')
 check(/generationStatus === 'done' &&[^\n]*footer|isDone[^\n]*footer/.test(canvas), 'StudioCanvas shows the footer only under a finished plan')
 
 // 5. AssessmentStudio consumes the deep-link params (the others read them via
-//    useFormDefaultsFromUrl; AssessmentStudio uses the dedicated converter).
+//    useFormDefaultsFromUrl; AssessmentStudio uses linkDefaults, over the dedicated converter).
 const assessment = read('src/features/assessmentStudio/pages/AssessmentStudio.jsx')
-check(/assessmentDefaultsFromParams\(searchParams\)/.test(assessment),
+check(/linkDefaults\(searchParams\)/.test(assessment),
   'AssessmentStudio seeds its form from the lesson-kit deep link')
 
 if (failures) {

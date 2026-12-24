@@ -3,9 +3,9 @@
   "family": "browser-print",
   "copy": "paper",
   "identity": "browser-print/chromium-157.0.8103.78",
-  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
-  "source": "3236",
-  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
+  "sourceCommit": "16b982f6f5556c9a0a21d8cfad8b74843aadf597",
+  "source": "3395",
+  "reason": "Planned print changes: number, question and marks on one line, no second title or empty badge space, page numbers, full-width answer lines in Word, true picture shape, marking key without answer lines. All pages compared before and after.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
@@ -52,7 +52,7 @@
     "fixedDate": "2026-01-15"
   },
   "command": "chromium page.pdf (preferCSSPageSize)",
-  "pageCount": 5,
+  "pageCount": 4,
   "anchors": {
     "question_1": 1,
     "question_2": 1,
@@ -62,24 +62,23 @@
     "question_6": 2,
     "question_7": 2,
     "question_8": 2,
-    "question_9": 3,
-    "question_10": 3,
+    "question_9": 2,
+    "question_10": 2,
     "question_11": 3,
     "question_12": 3,
     "question_13": 3,
-    "question_14": 4,
-    "question_15": 4,
-    "question_16": 4,
+    "question_14": 3,
+    "question_15": 3,
+    "question_16": 3,
     "question_17": 4,
     "question_18": 4,
     "header": 1
   },
   "inkByPage": {
-    "1": 0.0315064471568733,
-    "2": 0.029253094276382452,
-    "3": 0.029827821200567272,
-    "4": 0.030368957199639612,
-    "5": 0.0028147354645624944
+    "1": 0.03514162946356673,
+    "2": 0.03732688019451447,
+    "3": 0.03756937906484705,
+    "4": 0.013293723650680147
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -90,17 +89,15 @@
       "1": [],
       "2": [],
       "3": [],
-      "4": [],
-      "5": []
+      "4": []
     }
   },
   "hashes": {
     "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
-    "layout.json": "fbc224dec6b0263740909d23b66508d5407ca87d76e976789a9a60ff6236ba60",
-    "page-01.png": "f2c5a43809f244e26ec2ea33d6d777cb8d6ac045f72a0c910de0e911e023ba38",
-    "page-02.png": "a34f493144fc2961aae70ced261c99ac94ffb4ea6b4d112d5e4c80d296081a0f",
-    "page-03.png": "a90f0ff01ebfb024304042a6d8ecc83d2a8783029d97bd189a9198d30faaa5cf",
-    "page-04.png": "5e31c482fb1c157c008bb2d7c8c4359cd6e2b835f56467c9db94fb2f107cd8d3",
-    "page-05.png": "58a548162517f0221d1d3eca7545ad70a30bfa471b11b532f01bc707d4350c35"
+    "layout.json": "ae6667ccf47cbe8439625572b69ee4058cab012382117e5284f1e806a138e44a",
+    "page-01.png": "758a9247feb95e120116e108429f2e0fb5be30dc70edc7e7eadb3771eeb7d83f",
+    "page-02.png": "9b10a3260195ef6f21c97d54a3918d8c401918a04c370d1871889bb34c91a912",
+    "page-03.png": "de236b9581e5ea155c992d6e988d234537ea43222506d02adddf8b5d76d65390",
+    "page-04.png": "c6ba58edb4b85810567ea5e362dbe56b3f08a8eedb328f3e57eb115629ba9b87"
   }
 }

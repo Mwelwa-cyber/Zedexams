@@ -87,7 +87,7 @@ export function updatedLabel(learner) {
 }
 
 const LearnerRow = memo(function LearnerRow({
-  learner, position, selected, onToggleSelect, onEdit, onOpenMenu, isDuplicate,
+  learner, number, selected, onToggleSelect, onEdit, onOpenMenu, isDuplicate,
 }) {
   // Left offsets of the frozen columns, in the order they appear. Kept as
   // constants rather than measured, because a measured value is one frame
@@ -108,7 +108,7 @@ const LearnerRow = memo(function LearnerRow({
         />
       </td>
       <td className={`${frozen} left-10 px-3 w-14 theme-text text-sm tabular-nums`}>
-        {learner.learnerNumber || position}
+        {number}
       </td>
       <th scope="row" className={`${frozen} left-24 px-3 text-left font-bold theme-text text-sm min-w-[200px]`}>
         <span className="flex items-center gap-1.5">
@@ -150,7 +150,7 @@ const LearnerRow = memo(function LearnerRow({
 
 export default function ClassListTable({
   rows,
-  rangeStart,
+  numberOf,
   duplicateIds,
   selectedIds,
   onToggleSelect,
@@ -222,11 +222,11 @@ export default function ClassListTable({
           {/* Spacer rows hold the full scroll height open so the scrollbar
               tells the truth about how long the list is. */}
           {win.paddingTop > 0 && <tr aria-hidden="true" style={{ height: win.paddingTop }}><td colSpan={9} /></tr>}
-          {mounted.map((learner, i) => (
+          {mounted.map((learner) => (
             <LearnerRow
               key={learner.id}
               learner={learner}
-              position={rangeStart + win.startIndex + i}
+              number={numberOf.get(learner.id)}
               selected={selectedIds.has(learner.id)}
               isDuplicate={duplicateIds.has(learner.id)}
               onToggleSelect={onToggleSelect}

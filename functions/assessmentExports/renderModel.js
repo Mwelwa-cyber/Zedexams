@@ -82,6 +82,12 @@ function answerLinesFor(type, q) {
   return DEFAULT_ANSWER_LINES.short;
 }
 
+/** The two choices of a True/False question, whatever was stored for it. */
+function trueFalseOptions(q) {
+  const opts = (Array.isArray(q.options) ? q.options : []).map((o) => plainText(o));
+  return opts.filter(Boolean).length >= 2 ? opts.slice(0, 2) : ["True", "False"];
+}
+
 /** Human answer string for the marking scheme. */
 function schemeAnswer(q, type) {
   if (type === "mcq") {
@@ -94,9 +100,11 @@ function schemeAnswer(q, type) {
   }
   if (type === "true_false") {
     const v = q.correctAnswer;
-    if (v === true || v === "true" || v === 0) return "True";
-    if (v === false || v === "false" || v === 1) return "False";
-    return String(v ?? "");
+    const word = String(v ?? "").trim().toLowerCase();
+    let idx = -1;
+    if (v === true || word === "true" || word === "0") idx = 0;
+    else if (v === false || word === "false" || word === "1") idx = 1;
+    return idx < 0 ? String(v ?? "") : `${OPTION_LETTERS[idx]}. ${trueFalseOptions(q)[idx]}`;
   }
   const ans = q.correctAnswer ?? q.answer ?? q.markingScheme ?? "";
   return plainText(ans);
@@ -125,10 +133,11 @@ function buildServerPaperModel(assessment = {}, questions = [], mode = "paper") 
     a.emisNumber ? `EMIS No: ${a.emisNumber}` : "",
   ].map((s) => String(s || "").trim()).filter(Boolean);
 
+  // The marking key is the teacher's copy: nobody writes a name on it.
   const learnerFields = {
-    name: a.showNameField !== false,
-    date: a.showDateField !== false,
-    className: Boolean(a.showClassField),
+    name: !isScheme && a.showNameField !== false,
+    date: !isScheme && a.showDateField !== false,
+    className: !isScheme && Boolean(a.showClassField),
     marks: a.showMarksField !== false,
     duration: a.duration || "",
     totalMarks,
@@ -176,6 +185,8 @@ function buildServerPaperModel(assessment = {}, questions = [], mode = "paper") 
       const type = canonType(q);
       let options = Array.isArray(q.options) ? q.options.map((o) => plainText(o)) : [];
       if (type === "mcq" && mcqCap) options = options.slice(0, mcqCap);
+      // Lettered like any other choice question, as the studio prints it.
+      if (type === "true_false") options = trueFalseOptions(q);
       const imageUrl = String(q.imageUrl || "").trim();
       if (imageUrl) imageRefs.push({url: imageUrl, questionNumber: n});
       blocks.push({
@@ -186,7 +197,8 @@ function buildServerPaperModel(assessment = {}, questions = [], mode = "paper") 
         marks: Number(q.marks) || 0,
         options,
         optionLetters: OPTION_LETTERS,
-        answerLines: answerLinesFor(type, q),
+        // The key prints the answer, so it leaves no space to write one.
+        answerLines: isScheme ? 0 : answerLinesFor(type, q),
         imageUrl,
         diagramText: plainText(q.diagramText),
         isScheme,
@@ -203,6 +215,8 @@ function buildServerPaperModel(assessment = {}, questions = [], mode = "paper") 
     learnerFields,
     instructions,
     blocks,
+    endOfPaper: plainText(a.endOfPaperText),
+    footerCode: String(a.footerCode || "").trim().toUpperCase(),
     totalMarks,
     imageRefs,
     isScheme,

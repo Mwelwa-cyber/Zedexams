@@ -1,8 +1,9 @@
 /**
  * AttendanceWorkspace — the working surface of the Class Register Studio for
- * one class + term: context bar (class · term · register state · lock
- * controls), section switcher (Mark Attendance · Register Grid · Term Summary ·
- * Print & Export), and the calendar-not-configured empty state with custom
+ * one class + term: context bar (class · term · register state), section
+ * switcher (Mark Attendance · Register Grid · Term Summary ·
+ * Print & Export; finalising and locking live in Term Summary, beside the
+ * list of what is still to finish), and the calendar-not-configured empty state with custom
  * term dates.
  *
  * Mounted by both the standalone studio page (/teacher/attendance) and the
@@ -13,20 +14,25 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../../contexts/AuthContext'
 import useClassRegister from '../../hooks/useClassRegister'
-import { resolveAttendancePolicy, REGISTER_STATES } from '../../../../utils/attendanceConstants'
+import { policyForTerm, resolveAttendancePolicy, REGISTER_STATES } from '../../../../utils/attendanceConstants'
 import { canMarkDay } from '../../lib/attendanceDayCore'
 import {
-  calendarMetaForTerm, formatDateLong, groupDaysByMonth, isValidIsoDate, registerDays,
+  calendarMetaForTerm, formatDateLong, groupDaysByMonth, isValidIsoDate, markableDays, registerDays,
 } from '../../../../utils/attendanceCalendarResolver'
 import { buildTermWeeks } from '../../lib/registerWeeksCore'
 import { classDisplayName } from '../../../../shared/schemas/classRegister'
 import { saveAttendanceTermSettings, setAttendanceTermState } from '../../services/attendanceService'
+import { classMarkingText } from '../../../../utils/attendanceMarkingText'
+import { computeClassSummary } from '../../../../utils/attendanceCalculator'
+import { isActiveLearner } from '../../../../utils/learnerStatus'
+import { whatsAppHelpUrl } from '../../../../shared/utils/whatsAppHelpCore'
 import { validateRegisterHook } from '../../lib/registerValidationCore'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 import Chip from '../../../../shared/components/Chip'
 import ConfirmDialog from '../../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../../shared/components/Skeleton'
+import { LoadFailed, StillLoading } from '../LoadState'
 import MarkAttendanceView from './MarkAttendanceView'
 import AttendanceGridView from './AttendanceGridView'
 import AttendanceSummaryPanel from './AttendanceSummaryPanel'
@@ -68,7 +74,16 @@ function defaultSection() {
   return 'daily'
 }
 
-export default function AttendanceWorkspace({ register, termSelection }) {
+/**
+ * "Try again" starts the whole workspace afresh, listeners included. Marks not
+ * sent yet are safe: they are kept on the device and picked up again.
+ */
+export default function AttendanceWorkspace(props) {
+  const [attempt, setAttempt] = useState(0)
+  return <Workspace key={attempt} {...props} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function Workspace({ register, termSelection, onRetry }) {
   const { currentUser, userProfile, isAdmin } = useAuth()
   const uid = currentUser?.uid
   const toast = useToast()
@@ -79,7 +94,6 @@ export default function AttendanceWorkspace({ register, termSelection }) {
   // the grid has said — the default is the month containing today, else the last.
   const [pickedMonthKey, setPickedMonthKey] = useState(null)
   const [lockConfirm, setLockConfirm] = useState(false)
-  const [finaliseConfirm, setFinaliseConfirm] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
   const [reopenReason, setReopenReason] = useState('')
   const [stateBusy, setStateBusy] = useState(false)
@@ -90,7 +104,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
     termSelection,
     uid,
     onConflict: ({ date, learnerIds }) => {
-      toast.info(`Another teacher also changed ${learnerIds.length} learner${learnerIds.length === 1 ? '' : 's'} on ${formatDateLong(date)}. Your marks for that day are not saved yet. Choose which to keep in Mark Attendance.`)
+      toast.info(`Another device also changed ${learnerIds.length} learner${learnerIds.length === 1 ? '' : 's'} on ${formatDateLong(date)}. Choose which marks to keep in Mark Attendance.`)
     },
   })
   const {
@@ -98,7 +112,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
   } = registerHook
 
   const policy = useMemo(
-    () => resolveAttendancePolicy(registerHook.termDoc?.policy),
+    () => resolveAttendancePolicy(policyForTerm(registerHook.termDoc)),
     [registerHook.termDoc],
   )
 
@@ -131,21 +145,19 @@ export default function AttendanceWorkspace({ register, termSelection }) {
     } finally {
       setStateBusy(false)
       setLockConfirm(false)
-      setFinaliseConfirm(false)
       setReopenOpen(false)
       setReopenReason('')
     }
   }
 
-  /** The header's Finalise runs the same checks as Term Summary. When one of
-      them blocks, open the list that says what to fix. */
-  function askToFinalise() {
+  /** Locking runs the same checks as finalising: once locked, marks still
+      waiting on this device could never be sent. */
+  function askToLock() {
     if (validateRegisterHook(registerHook).canFinalise) {
-      setFinaliseConfirm(true)
+      setLockConfirm(true)
       return
     }
-    setSection('summary')
-    toast.error('This register is not ready to finalise. See what to fix under "Before you finalise".')
+    toast.error('This register is not ready to lock. See what to fix under "Before you finalise".')
   }
 
   async function saveCustomDates(e) {
@@ -172,17 +184,16 @@ export default function AttendanceWorkspace({ register, termSelection }) {
 
   if (loadError) {
     return (
-      <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-6 text-center">
-        <p className="theme-text font-black">Couldn&apos;t load the register.</p>
-        <p className="theme-text-muted text-sm mt-1">Check your connection and refresh the page.</p>
-      </div>
+      <LoadFailed title="Couldn’t load the register."
+        note="Your marks are safe. Check your internet connection, then try again."
+        onRetry={onRetry} />
     )
   }
 
   // Calendar not configured: no MoE data for this year/term and no custom dates yet.
   if (!termInfo) {
     if (!termDocLoaded) {
-      return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-40" /></div>
+      return <StillLoading><Skeleton className="h-10" /><Skeleton className="h-40" /></StillLoading>
     }
     return (
       <div className="theme-card border theme-border rounded-radius-md p-6 space-y-3">
@@ -214,17 +225,44 @@ export default function AttendanceWorkspace({ register, termSelection }) {
 
   const teachingDayCount = registerDays(days).length
   const weekCount = buildTermWeeks(days, termInfo.startDate).length
-  const learnerCount = registerHook.roster?.length || 0
+  // Learners in class now. The register also keeps those who left, for the
+  // days they were here, so they are counted apart.
+  const inClass = registerHook.roster.filter(isActiveLearner).length
+  const whoLeft = registerHook.roster.length - inClass
+  const termRunning = registerHook.todayIso <= termInfo.endDate
+  const marking = lockConfirm
+    ? computeClassSummary({
+      learners: registerHook.roster,
+      days: markableDays(registerHook.daysWithRecords),
+      term: { startDate: termInfo.startDate, endDate: termInfo.endDate },
+      policy,
+    }).marking
+    : null
+  const className = classDisplayName(register)
+  const reopenUrl = whatsAppHelpUrl(
+    `Hi ZedExams, please reopen the attendance register for ${className}, ${termSelection?.term} ${termSelection?.year}. Reason: `,
+  )
+
+  // What a finalised or reopened register can do next. A draft shows Finalise.
+  const lifecycle = termState === 'submitted' || termState === 'reopened' ? (
+    <>
+      <Button type="button" variant="secondary" loading={stateBusy} disabled={!hydrated} onClick={askToLock} className="min-h-[48px]">Lock register</Button>
+      {termState === 'submitted' && (
+        <Button type="button" variant="ghost" loading={stateBusy} onClick={() => moveState('draft')} className="min-h-[48px]">Back to draft</Button>
+      )}
+    </>
+  ) : null
 
   return (
-    <div className="space-y-4">
-      {/* context bar: who this register is for, the term, its state */}
-      <div className="theme-card border theme-border rounded-radius-lg p-3 sm:p-4 flex flex-wrap items-start gap-3">
+    <div className="space-y-3 sm:space-y-4">
+      {/* context bar: who this register is for, the term, its state. On a
+          phone the page above already names the class, so this is one line. */}
+      <div className="sm:theme-card sm:border theme-border sm:rounded-radius-lg sm:p-4 flex flex-wrap items-start gap-2 sm:gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <p className="theme-text font-display font-black text-lg sm:text-xl">
-            {classDisplayName(register)}
+          <p className="hidden sm:block theme-text font-display font-black text-lg sm:text-xl">
+            {className}
           </p>
-          <p className="theme-text-muted text-sm">
+          <p className="hidden sm:block theme-text-muted text-sm">
             {termSelection?.term}, {termSelection?.year}
             {register.school ? ` · ${register.school}` : ''}
             {register.classTeacherName ? ` · Class teacher: ${register.classTeacherName}` : ''}
@@ -236,7 +274,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
             {/* Teacher-friendly term dates first; the calendar's dataset version
                 is diagnostic detail and lives in the tooltip (§17). */}
             <span
-              className="zx-chip zx-chip--neutral"
+              className="zx-chip zx-chip--neutral max-sm:hidden"
               title={`${formatDateLong(termInfo.startDate)} → ${formatDateLong(termInfo.endDate)} · Calendar source: ${calendarMetaForTerm(termInfo).label}`}
             >
               <span className="tabular-nums">{teachingDayCount}</span>&nbsp;teaching days
@@ -244,41 +282,37 @@ export default function AttendanceWorkspace({ register, termSelection }) {
             </span>
             {/* The class list is the source of truth, and the register says so
                 rather than keeping learners of its own (§9). */}
-            <Link
-              to={`/teacher/register/${register.id}/class-list`}
-              className="zx-chip zx-chip--green"
-            >
-              ✓ {learnerCount} learner{learnerCount === 1 ? '' : 's'} from Class List
-            </Link>
+            {registerHook.rosterLoaded && (
+              <Link
+                to={`/teacher/register/${register.id}/class-list`}
+                className="zx-chip zx-chip--green"
+              >
+                ✓ {inClass} learner{inClass === 1 ? '' : 's'} from Class List
+              </Link>
+            )}
+            {registerHook.rosterLoaded && whoLeft > 0 && (
+              <span className="theme-text-muted text-xs">+ {whoLeft} who left</span>
+            )}
           </div>
-          <p className="theme-text-muted text-xs">
+          <p className="hidden sm:block theme-text-muted text-xs">
             {formatDateLong(termInfo.startDate)} → {formatDateLong(termInfo.endDate)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {termState === 'draft' && (
-            <Button type="button" size="sm" variant="secondary" loading={stateBusy} disabled={!hydrated} onClick={askToFinalise}
-              className="min-h-[44px]">
-              Finalise term register
-            </Button>
-          )}
-          {termState === 'submitted' && (
-            <>
-              <Button type="button" size="sm" variant="ghost" loading={stateBusy} onClick={() => moveState('draft')} className="min-h-[44px]">Back to draft</Button>
-              <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setLockConfirm(true)} className="min-h-[44px]">Lock register</Button>
-            </>
-          )}
-          {termState === 'reopened' && (
-            <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setLockConfirm(true)} className="min-h-[44px]">Lock register</Button>
-          )}
-          {termState === 'locked' && (
-            isAdmin ? (
+        {termState === 'locked' && (
+          <div className="flex flex-wrap items-center gap-x-3">
+            {isAdmin ? (
               <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setReopenOpen(true)} className="min-h-[44px]">Reopen…</Button>
             ) : (
-              <span className="theme-text-muted text-xs font-bold">Locked — view &amp; print only. An administrator can reopen it.</span>
-            )
-          )}
-        </div>
+              <>
+                <span className="theme-text-muted text-xs font-bold">You can view and print this register.</span>
+                <a href={reopenUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center min-h-[44px] theme-accent-text text-sm font-black underline">
+                  Ask ZedExams support to reopen it
+                </a>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* section switcher */}
@@ -287,7 +321,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
           <button key={s.key} type="button" onClick={() => setSection(s.key)}
             aria-current={s.key === section ? 'page' : undefined}
             aria-label={s.label}
-            className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-4 py-3 text-sm sm:text-[15px] font-black border-b-[3px] -mb-px transition-colors ${
+            className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-4 min-h-[44px] sm:py-3 text-sm sm:text-[15px] font-black border-b-[3px] -mb-px transition-colors ${
               s.key === section ? 'theme-accent-text border-current' : 'theme-text-muted border-transparent hover:theme-text'
             }`}>
             <span className="sm:hidden">{s.short}</span>
@@ -296,7 +330,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
         ))}
       </nav>
 
-      {!hydrated && <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-64" /></div>}
+      {!hydrated && <StillLoading><Skeleton className="h-10" /><Skeleton className="h-64" /></StillLoading>}
 
       {hydrated && section === 'daily' && (
         <MarkAttendanceView registerHook={registerHook} canMark={canMark} />
@@ -334,6 +368,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
             canFinalise={canEdit}
             finalising={stateBusy}
             onFinalise={() => moveState('submitted')}
+            actions={lifecycle}
           />
           <AttendanceInsightsPanel registerHook={registerHook} policy={policy} />
           {/* Everything the summary showed before the week table arrived —
@@ -362,22 +397,22 @@ export default function AttendanceWorkspace({ register, termSelection }) {
       )}
 
       <ConfirmDialog
-        open={finaliseConfirm}
-        variant="primary"
-        title={`Finalise the ${termSelection?.term || 'term'} register?`}
-        message="Finalising hands the register in for review. You can still go back to draft until it is locked. The Term Summary tab lists anything still to finish."
-        confirmLabel="Finalise register"
-        cancelLabel="Not yet"
-        loading={stateBusy}
-        onConfirm={() => moveState('submitted')}
-        onCancel={() => setFinaliseConfirm(false)}
-      />
-
-      <ConfirmDialog
         open={lockConfirm}
         title="Lock this term's register?"
-        message="After locking, attendance can be viewed and printed but not changed. An administrator can reopen the register with a recorded reason."
+        message={(
+          <>
+            {marking && (marking.none > 0 || marking.part > 0) && (
+              <strong className="block theme-text mb-1.5">{classMarkingText(marking)}</strong>
+            )}
+            {termRunning && (
+              <strong className="block theme-text mb-1.5">The term runs until {formatDateLong(termInfo.endDate)}. Days still to come could not be marked.</strong>
+            )}
+            Lock the register when it is complete. You can still view and print it, but only ZedExams support can reopen it.
+          </>
+        )}
         confirmLabel="Lock register"
+        cancelLabel="Not yet"
+        loading={stateBusy}
         onConfirm={() => moveState('locked')}
         onCancel={() => setLockConfirm(false)}
       />

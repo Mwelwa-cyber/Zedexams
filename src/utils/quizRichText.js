@@ -52,7 +52,11 @@ const BLOCK_TAGS = new Set(['P', 'DIV', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBO
 const SAFE_TEXT_ALIGN = new Set(['left', 'center', 'right'])
 const SAFE_CLASS_NAMES = new Set(['mnode', 'etable', 'vert-arith', 'math-frac', 'num-base'])
 const COLOR_RE = /^(#[0-9a-f]{3,8}|rgb(a)?\([\d\s,.%]+\)|hsl(a)?\([\d\s,.%]+\)|transparent|currentcolor|inherit)$/i
-const HTML_RE = /<\/?[a-z][\s\S]*>/i
+// Only a real HTML tag makes a value HTML. A teacher may type "Write the <word>
+// that fits" or "a<b and c>d"; read as HTML, those words were thrown away. So
+// the name must be an HTML one, and what follows it an attribute or the ">".
+const HTML_TAG_NAMES = 'a|abbr|article|aside|audio|b|big|blockquote|body|br|button|caption|center|cite|code|col|colgroup|dd|del|div|dl|dt|em|embed|figcaption|figure|font|footer|form|h[1-6]|head|header|hr|html|i|iframe|img|input|ins|kbd|li|link|main|mark|math|meta|nav|object|ol|p|picture|pre|q|s|samp|script|section|select|small|source|span|strike|strong|style|sub|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|tr|tt|u|ul|video|wbr'
+const HTML_RE = new RegExp(`</?(?:${HTML_TAG_NAMES})(?:\\s*/?>|\\s+(?:data-[\\w-]+|[a-z][\\w:-]*\\s*=)[^>]*>)`, 'i')
 const KATEX_VERSION = '0.16.11'
 
 let katexLoaderPromise = null
@@ -396,6 +400,7 @@ export function richTextToPlainText(value) {
   const input = String(value ?? '')
   if (!input.trim()) return ''
   if (!canUseDom()) {
+    if (!isRichTextHtml(input)) return input.replace(/\s+/g, ' ').trim()
     return input.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   }
 

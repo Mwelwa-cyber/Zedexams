@@ -21,6 +21,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { validateRegisterHook } from '../../lib/registerValidationCore'
 import { formatDateLong } from '../../../../utils/attendanceCalendarResolver'
+import { isActiveLearner } from '../../../../utils/learnerStatus'
 import { learnerIsMissingRegisterDetails } from '../../../../utils/classListCore'
 import Button from '../../../../shared/components/Button'
 import ConfirmDialog from '../../../../shared/components/ConfirmDialog'
@@ -75,6 +76,8 @@ function IssueGroup({ severity, issues, onClearDay }) {
 
 export default function RegisterValidationPanel({
   registerHook, stage, canFinalise: allowedToFinalise, onFinalise, finalising,
+  // What a register past its draft can do instead of being finalised again.
+  actions = null,
 }) {
   const { roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues, classId } = registerHook
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -102,13 +105,15 @@ export default function RegisterValidationPanel({
   const daysSoFar = checks.teachingDaysCompleted
   const missingDetails = roster.filter(learnerIsMissingRegisterDetails)
   const classListPath = classId ? `/teacher/register/${classId}/class-list` : null
+  // Learners in class now, the same number the page shows above.
+  const inClass = roster.filter(isActiveLearner).length
   const checklist = [
     daysSoFar === 0
       ? { ok: true, text: 'No school days to mark yet' }
       : unmarkedDays === 0
         ? { ok: true, text: `All ${daysSoFar} school day${daysSoFar === 1 ? '' : 's'} so far marked` }
         : { ok: false, text: `${unmarkedDays} of ${daysSoFar} school day${daysSoFar === 1 ? '' : 's'} not fully marked yet` },
-    { ok: true, text: `All ${checks.learnersChecked} learner${checks.learnersChecked === 1 ? '' : 's'} match the Class List` },
+    { ok: true, text: `All ${inClass} learner${inClass === 1 ? '' : 's'} match the Class List` },
     missingDetails.length === 0
       ? { ok: true, text: 'Every learner has an admission number and gender' }
       : {
@@ -154,23 +159,27 @@ export default function RegisterValidationPanel({
       <IssueGroup severity="information" issues={result.information} />
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button
-          type="button"
-          onClick={() => setConfirmOpen(true)}
-          loading={finalising}
-          disabled={blocked || !allowedToFinalise || finalising}
-          className="w-full sm:w-auto min-h-[48px]"
-        >
-          Finalise term register
-        </Button>
+        {actions || (
+          <Button
+            type="button"
+            onClick={() => setConfirmOpen(true)}
+            loading={finalising}
+            disabled={blocked || !allowedToFinalise || finalising}
+            className="w-full sm:w-auto min-h-[48px]"
+          >
+            Finalise term register
+          </Button>
+        )}
         <p className="theme-text-muted text-xs">
           {!allowedToFinalise
-            ? 'Only the class teacher can finalise this register.'
+            ? (stage === 'locked' ? 'This register is locked.' : 'Only the class teacher can finalise this register.')
             : blocked
               ? 'Fix the items above first — the register currently records something that is not true.'
               : stage === 'submitted'
-                ? 'Submitted. A headteacher can approve it or return it for correction.'
-                : 'Finalising submits the register for review. You can still be sent it back for correction.'}
+                ? 'Finalised. You can still change marks. Lock the register when it is complete. Only ZedExams support can reopen it.'
+                : stage === 'reopened'
+                  ? 'Reopened. Lock the register again when it is complete. Only ZedExams support can reopen it.'
+                  : 'Finalising says the term’s register is complete. You can still change marks until you lock it.'}
         </p>
       </div>
 
@@ -181,7 +190,7 @@ export default function RegisterValidationPanel({
         message={`${unmarkedDays === 0
           ? `All ${daysSoFar} school day${daysSoFar === 1 ? '' : 's'} so far are marked.`
           : `${unmarkedDays} school day${unmarkedDays === 1 ? ' is' : 's are'} not fully marked yet — you can still finalise.`
-        } Finalising hands the register in for review. You can still go back to draft until it is locked.`}
+        } You can still change marks, or go back to draft, until you lock the register.`}
         confirmLabel="Finalise register"
         cancelLabel="Not yet"
         loading={finalising}

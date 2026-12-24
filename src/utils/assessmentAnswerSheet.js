@@ -6,7 +6,7 @@
  * to an answer-sheet row: MCQ → a bubble row (A, B, C…) sized to the number of
  * real options; everything else → a numbered write-in line.
  *
- * Used by the PDF + DOCX answer-sheet exporters.
+ * Used by the DOCX answer-sheet exporter.
  */
 
 import { buildPaperLayout, buildPaperTitle } from './assessmentPaperLayout.js'
@@ -31,6 +31,42 @@ export function answerSheetOptionCount(block) {
   }
   if (n < MIN_BUBBLES) n = opts.length || 4
   return Math.min(Math.max(n, MIN_BUBBLES), MAX_BUBBLES)
+}
+
+// Rows that fit under the heading: on half an A4 sheet, and on a whole one.
+const HALF_SHEET_ROWS = 16
+const FULL_SHEET_ROWS = 38
+
+/** How many columns of answers fit across the sheet without wrapping a row. */
+function maxColumns(items) {
+  if (items.some((i) => i.kind !== 'mcq')) return 2
+  const widest = Math.max(0, ...items.map((i) => i.optionCount))
+  if (widest <= 4) return 4
+  return widest === 5 ? 3 : 2
+}
+
+/**
+ * Where the answers go. Numbers run DOWN each column, as learners read them,
+ * and a short sheet prints twice on one A4 page so a class of 50 needs 25.
+ *
+ * @param {object} opts `textScale` is the paper's text size against normal;
+ *   `allowTwo: false` prints one to a page.
+ * @returns {{ copies: 1|2, rows: Array<Array<object|null>> }}
+ */
+export function answerSheetLayout(items = [], { textScale = 1, allowTwo = true } = {}) {
+  const most = textScale > 1 ? 2 : maxColumns(items)
+  const columnsFor = (rowLimit) => {
+    const needed = Math.ceil(items.length / Math.max(1, Math.floor(rowLimit / textScale)))
+    return Math.max(2, needed)
+  }
+  const half = columnsFor(HALF_SHEET_ROWS)
+  const copies = allowTwo && items.length > 0 && half <= most ? 2 : 1
+  const columns = copies === 2 ? half : Math.min(most, columnsFor(FULL_SHEET_ROWS))
+  const depth = Math.ceil(items.length / columns)
+  const rows = Array.from({ length: depth }, (_, row) => (
+    Array.from({ length: columns }, (__, column) => items[column * depth + row] || null)
+  ))
+  return { copies, rows }
 }
 
 /**
