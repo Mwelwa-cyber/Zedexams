@@ -18,15 +18,15 @@ const MFA_AUTH_MESSAGES = Object.freeze({
   // Firebase's canonical code is auth/multi-factor-info-not-found; the task's
   // shorthand auth/mfa-info-not-found is mapped to the same copy.
   "auth/multi-factor-info-not-found":
-    "We couldn't find an authenticator set up for this account. Ask a super admin to reset your MFA.",
+    "We couldn't find an authenticator set up for this account. Ask another super admin to reset your two-step sign-in.",
   "auth/mfa-info-not-found":
-    "We couldn't find an authenticator set up for this account. Ask a super admin to reset your MFA.",
+    "We couldn't find an authenticator set up for this account. Ask another super admin to reset your two-step sign-in.",
   "auth/invalid-verification-code":
     "That code isn't right. Check your authenticator app and enter the current 6-digit code.",
   "auth/code-expired":
     "That code has expired. Enter the new 6-digit code showing in your authenticator app.",
   "auth/requires-recent-login":
-    "For your security, please sign in again before changing MFA settings.",
+    "For your security, please sign in again before changing your two-step sign-in.",
   "auth/too-many-requests":
     "Too many attempts. Please wait a few minutes before trying again.",
   "auth/network-request-failed":
@@ -51,15 +51,15 @@ const MFA_AUTH_MESSAGES = Object.freeze({
 // reason we attach in functions/security/*.
 const MFA_BACKEND_REASONS = Object.freeze({
   "admin-mfa-required":
-    "Multi-factor authentication is required. Set up your authenticator app to continue.",
+    "Two-step sign-in is needed for this. Set up your authenticator app to continue.",
   "requires-recent-login":
     "Please sign in again (with your authenticator) before performing this sensitive action.",
   "self-reset-forbidden":
-    "You can't reset your own MFA. Ask another super admin to do it for you.",
+    "You can't reset your own two-step sign-in. Ask another super admin to do it for you.",
   "target-not-admin": "That account isn't an administrator.",
 });
 
-const DEFAULT_MESSAGE = "Something went wrong with multi-factor authentication. Please try again.";
+const DEFAULT_MESSAGE = "Something went wrong with two-step sign-in. Please try again.";
 
 /**
  * Map an error (Firebase Auth error, httpsCallable error, or a bare code

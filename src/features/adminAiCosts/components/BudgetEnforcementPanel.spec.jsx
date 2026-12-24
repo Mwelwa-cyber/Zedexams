@@ -47,18 +47,18 @@ beforeEach(() => {
 describe('BudgetEnforcementPanel', () => {
   it('renders the armed ceiling with KPIs and per-provider rows', async () => {
     render(<BudgetEnforcementPanel />)
-    expect(await screen.findByText('Enforcing — within budget')).toBeInTheDocument()
+    expect(await screen.findByText('Within the limit')).toBeInTheDocument()
     expect(screen.getByText('$50.00')).toBeInTheDocument()
     expect(screen.getByText('$12.50')).toBeInTheDocument()
-    expect(screen.getByText('25% of ceiling')).toBeInTheDocument()
+    expect(screen.getByText('25% of the limit')).toBeInTheDocument()
     expect(screen.getByText('$12.62')).toBeInTheDocument()
     // Provider rows carry the enforced settled spend.
-    expect(screen.getByText('Anthropic (generators)')).toBeInTheDocument()
+    expect(screen.getByText('Anthropic (writing tools)')).toBeInTheDocument()
     expect(screen.getByText('$10.00')).toBeInTheDocument()
-    expect(screen.getByText('OpenAI (Zed chat, marking, images)')).toBeInTheDocument()
+    expect(screen.getByText('OpenAI (marking, pictures)')).toBeInTheDocument()
     // Footer counts.
-    expect(screen.getByText(/Released: 3/)).toBeInTheDocument()
-    expect(screen.getByText(/Expired\/reclaimed: 1/)).toBeInTheDocument()
+    expect(screen.getByText(/3 not used/)).toBeInTheDocument()
+    expect(screen.getByText(/1 never finished/)).toBeInTheDocument()
   })
 
   it('shows the over-budget badge and red bar when the ceiling is hit', async () => {
@@ -67,7 +67,7 @@ describe('BudgetEnforcementPanel', () => {
       budget: { ...armedFixture.budget, monthCostUsd: 55, ratio: 1.1, overBudget: true },
     })
     render(<BudgetEnforcementPanel />)
-    expect(await screen.findByText('Over budget — AI paused')).toBeInTheDocument()
+    expect(await screen.findByText('Over the limit: AI is paused')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
   })
 
@@ -83,21 +83,21 @@ describe('BudgetEnforcementPanel', () => {
       expiredCount: 0,
     })
     render(<BudgetEnforcementPanel />)
-    expect(await screen.findByText('No ceiling armed')).toBeInTheDocument()
-    expect(screen.getByText(/spend is tracked but not limited/)).toBeInTheDocument()
+    expect(await screen.findByText('No monthly limit')).toBeInTheDocument()
+    expect(screen.getByText(/counted but not stopped/)).toBeInTheDocument()
   })
 
   it('flags a partial (degraded) aggregate read', async () => {
     mockGetBudgetEnforcement.mockResolvedValue({ ...armedFixture, partial: true })
     render(<BudgetEnforcementPanel />)
-    expect(await screen.findByText(/partial — some reads degraded/)).toBeInTheDocument()
+    expect(await screen.findByText(/some numbers could not be loaded/)).toBeInTheDocument()
   })
 
   it('degrades to a friendly error when the callable fails', async () => {
     mockGetBudgetEnforcement.mockRejectedValue(new Error('nope'))
     render(<BudgetEnforcementPanel />)
     expect(
-      await screen.findByText(/couldn't load the budget-enforcement summary/),
+      await screen.findByText(/Could not load the monthly limit/),
     ).toBeInTheDocument()
   })
 })

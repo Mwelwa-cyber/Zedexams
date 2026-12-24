@@ -123,6 +123,19 @@ test('getTodaysQuiz never returns the answer key', () => {
   assert.match(handler, /loadLearnerQuestions/)
 })
 
+test('the console sees the right answers, and only after the staff check', () => {
+  // An admin cannot spot a wrong key that is not shown. The loader that marks
+  // the right option is reached from the staff overview and nowhere else.
+  assert.equal((fns.match(/withAnswers\(/g) || []).length, 2, 'withAnswers is defined once and called once')
+  assert.equal((fns.match(/loadRunRows\(/g) || []).length, 3, 'loadRunRows is defined once and called for today and tomorrow')
+  const overview = fns.slice(
+    fns.indexOf('exports.adminDailyQuizOverviewHandler'),
+    fns.indexOf('async function loadRunRows'),
+  )
+  assert.ok(overview.indexOf('await assertStaff(request)') > 0)
+  assert.ok(overview.indexOf('await assertStaff(request)') < overview.indexOf('loadRunRows('))
+})
+
 test('the once-a-day lock is a transactional create, not a read-then-write', () => {
   // A read-then-write races: two taps land two attempts and the board is
   // credited twice.

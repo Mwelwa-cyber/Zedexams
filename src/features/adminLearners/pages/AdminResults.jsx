@@ -1,10 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ClipboardList } from '../../../shared/components/icons'
 import { useFirestore, ADMIN_QUERY_LIMIT } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import PageHeader from '../../../shared/components/PageHeader'
 import EmptyState from '../../../shared/components/EmptyState'
 import Skeleton from '../../../shared/components/Skeleton'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
@@ -37,26 +40,43 @@ export default function AdminResults() {
 
   const [results, setResults]   = useState([])
   const [loading, setLoading]   = useState(true)
-  const [search, setSearch]     = useState('')
+  const [failed, setFailed]     = useState(false)
+  // In the address, so the same list is there on coming back from a learner.
+  const [params, setParams]     = useSearchParams()
+  const [search, setSearch]     = useState(params.get('q') || '')
   const debouncedSearch = useDebouncedValue(search, 150)
-  const [gradeF, setGradeF]     = useState('')
-  const [subjectF, setSubjectF] = useState('')
+  const gradeF = params.get('grade') || ''
+  const subjectF = params.get('subject') || ''
+  const setParam = useCallback((name, value) => setParams(current => {
+    const next = new URLSearchParams(current)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    return next
+  }, { replace: true }), [setParams])
+  const savedSearch = params.get('q') || ''
+  useEffect(() => {
+    if (debouncedSearch !== savedSearch) setParam('q', debouncedSearch)
+    // Only typing moves the address; the address changing does not re-type.
+  }, [debouncedSearch]) // eslint-disable-line react-hooks/exhaustive-deps
   const [expanded, setExpanded] = useState(null)
 
-  useEffect(() => {
-    async function load() {
-      const data = await getAllResults()
-      setResults(data)
-      setLoading(false)
+  const load = useCallback(async () => {
+    setLoading(true)
+    setFailed(false)
+    try {
+      setResults(await getAllResults(undefined, { throwOnError: true }))
+    } catch {
+      setFailed(true)
     }
-    load()
+    setLoading(false)
   }, [getAllResults])
+  useEffect(() => { load() }, [load])
 
   function fmt(ts) {
     if (!ts) return '—'
     const d = ts.toDate ? ts.toDate() : new Date(ts)
     if (Number.isNaN(d.getTime())) return '—'
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
   }
 
   function fmtTime(s) {
@@ -77,6 +97,10 @@ export default function AdminResults() {
         || (r.userId    || '').toLowerCase().includes(q)
   })
 
+  const { shown, more } = useShowMore(filtered, 25, `${debouncedSearch}|${gradeF}|${subjectF}`)
+  const capped = results.length >= ADMIN_QUERY_LIMIT
+  const narrowed = Boolean(debouncedSearch || gradeF || subjectF)
+
   // Summary stats
   const avg = filtered.length
     ? Math.round(filtered.reduce((s, r) => s + (r.percentage ?? 0), 0) / filtered.length)
@@ -85,19 +109,18 @@ export default function AdminResults() {
 
   return (
     <div className="space-y-5">
-      <SeoHelmet title="Learner results" noIndex />
+      <SeoHelmet title="Quiz results" noIndex />
       <PageHeader
         eyebrow="Reporting"
-        title="Learner Results"
-        description="View all quiz results across your platform."
+        title="Quiz results"
+        description="Quizzes learners finished, newest first. Daily Quiz and game scores are on each learner’s own page: tap a result to open it. Past paper exam marks are not in this list."
       />
 
       {/* Capped-result warning — pass rate and averages only reflect the first
           ADMIN_QUERY_LIMIT rows once the collection hits the cap. */}
       {!loading && results.length >= ADMIN_QUERY_LIMIT && (
         <div className="rounded-2xl border border-yellow-200 bg-yellow-50 text-yellow-800 p-3 text-xs font-bold">
-          Showing only the most recent {ADMIN_QUERY_LIMIT.toLocaleString()} results.
-          Summary stats and filters only reflect this window.
+          These are the newest {ADMIN_QUERY_LIMIT.toLocaleString()} results. The search and the numbers below cover only these.
         </div>
       )}
 
@@ -105,9 +128,9 @@ export default function AdminResults() {
       {!loading && filtered.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'Total Results', val: filtered.length, icon: '📊' },
-            { label: 'Average Score', val: avg + '%',       icon: '🎯' },
-            { label: 'Pass Rate',     val: Math.round((passed / filtered.length) * 100) + '%', icon: '✅' },
+            { label: narrowed ? 'Matching results' : capped ? `Newest ${ADMIN_QUERY_LIMIT}` : 'All results', val: filtered.length, icon: '📊' },
+            { label: 'Average score', val: avg + '%',       icon: '🎯' },
+            { label: 'Scored 50% or more', val: Math.round((passed / filtered.length) * 100) + '%', icon: '✅' },
           ].map(s => (
             <div key={s.label} className="theme-card rounded-2xl border theme-border shadow-elev-md shadow-elev-inner-hl p-4 text-center">
               <div className="text-xl mb-1">{s.icon}</div>
@@ -121,14 +144,15 @@ export default function AdminResults() {
       {/* Filters — own card so the toolbar reads as a unit */}
       <div className="theme-card rounded-2xl border theme-border shadow-elev-sm p-3 flex gap-2 flex-wrap">
         <input value={search} onChange={e => setSearch(e.target.value)}
-          placeholder="🔍 Search learner, quiz, subject, or user ID…"
+          aria-label="Search results"
+          placeholder="Learner, quiz or subject"
           className="input-field flex-1 min-w-[180px] text-sm" />
-        <select value={gradeF} onChange={e => setGradeF(e.target.value)}
+        <select value={gradeF} onChange={e => setParam('grade', e.target.value)} aria-label="Grade"
           className="input-field text-sm w-auto">
           <option value="">All Grades</option>
           {GRADES.map(g => <option key={g} value={g}>Grade {g}</option>)}
         </select>
-        <select value={subjectF} onChange={e => setSubjectF(e.target.value)}
+        <select value={subjectF} onChange={e => setParam('subject', e.target.value)} aria-label="Subject"
           className="input-field text-sm w-auto">
           <option value="">All Subjects</option>
           {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
@@ -142,22 +166,29 @@ export default function AdminResults() {
             <Skeleton key={i} height={96} className="!rounded-2xl" />
           ))}
         </div>
+      ) : failed ? (
+        <ContentLoadError
+          title="The results could not be loaded"
+          message="This does not mean there are none. Check your connection and try again."
+          onRetry={load}
+        />
       ) : filtered.length === 0 ? (
         <div className="theme-card rounded-2xl border theme-border shadow-elev-sm">
           <EmptyState
             icon={ClipboardList}
-            title="No results found"
+            title={results.length === 0 ? 'No results yet' : 'Nothing matches'}
             description={results.length === 0
-              ? 'Results will appear here once learners complete quizzes.'
-              : 'Try clearing your filters.'}
+              ? 'A result appears here when a learner finishes a quiz.'
+              : 'Try another word, grade or subject.'}
           />
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map(r => (
+          {shown.map(r => (
             <div key={r.id} className={`theme-card rounded-2xl border ${pctBg(r.percentage ?? 0)} shadow-elev-sm hover:shadow-elev-md transition-all duration-base ease-out overflow-hidden`}>
               <button
                 onClick={() => setExpanded(expanded === r.id ? null : r.id)}
+                aria-expanded={expanded === r.id}
                 className="w-full text-left p-4 min-h-0 bg-transparent shadow-none rounded-none">
                 <div className="flex items-start gap-3">
                   {/* Score circle */}
@@ -165,20 +196,20 @@ export default function AdminResults() {
                     <span className={`font-black text-sm ${pctColor(r.percentage ?? 0)}`}>{r.percentage ?? 0}%</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-black text-gray-800 text-sm leading-snug truncate">{r.quizTitle || 'Quiz'}</p>
-                    <p className="text-gray-600 text-xs font-bold mt-0.5">{r.userName || 'Learner'}</p>
+                    <p className="font-black text-gray-800 text-sm leading-snug break-words">{r.quizTitle || 'Quiz'}</p>
+                    <p className="text-gray-600 text-xs font-bold mt-0.5">{r.userName || 'Name not found'}</p>
                     <div className="flex gap-1.5 mt-1.5 flex-wrap">
                       <Badge color="bg-green-100 text-green-700">Grade {r.grade}</Badge>
                       <Badge color="bg-blue-100 text-blue-700">{r.subject}</Badge>
                       <Badge color={r.mode === 'exam' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}>
-                        {r.mode === 'exam' ? '🏆 Exam' : '🌱 Practice'}
+                        {r.mode === 'exam' ? 'Exam' : 'Practice'}
                       </Badge>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <p className={`font-black text-base ${pctColor(r.percentage ?? 0)}`}>{r.score ?? 0}/{r.totalMarks ?? 0}</p>
                     <p className="text-gray-400 text-xs mt-0.5">{fmt(r.completedAt)}</p>
-                    <p className="text-gray-300 text-xs mt-0.5">{expanded === r.id ? '▲' : '▼'}</p>
+                    <p className="text-gray-400 text-xs mt-0.5" aria-hidden="true">{expanded === r.id ? '▲' : '▼'}</p>
                   </div>
                 </div>
               </button>
@@ -186,11 +217,16 @@ export default function AdminResults() {
               {/* Expanded detail */}
               {expanded === r.id && (
                 <div className="px-4 pb-4 border-t theme-border pt-3 space-y-3">
+                  {r.userId && (
+                    <Link to={`/admin/learners/${r.userId}`} className="inline-flex min-h-[44px] items-center text-sm font-black text-blue-700 underline">
+                      Open {r.userName ? `${r.userName}’s` : 'this learner’s'} page
+                    </Link>
+                  )}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     {[
                       { label: 'Score',     val: `${r.score ?? 0} / ${r.totalMarks ?? 0}` },
-                      { label: 'Time Taken', val: fmtTime(r.timeSpent) },
-                      { label: 'Mode',      val: r.mode === 'exam' ? 'Exam Mode' : 'Practice' },
+                      { label: 'Time taken', val: fmtTime(r.timeSpent) },
+                      { label: 'Mode',      val: r.mode === 'exam' ? 'Exam' : 'Practice' },
                       { label: 'Date',      val: fmt(r.completedAt) },
                     ].map(item => (
                       <div key={item.label} className="bg-white rounded-xl border theme-border p-2 text-center">
@@ -203,7 +239,7 @@ export default function AdminResults() {
                   {/* Topic scores */}
                   {r.topicScores && Object.keys(r.topicScores).length > 0 && (
                     <div>
-                      <p className="text-xs font-black text-gray-600 mb-2">Performance by Topic</p>
+                      <p className="text-xs font-black text-gray-600 mb-2">Topics</p>
                       <div className="space-y-1.5">
                         {Object.entries(r.topicScores).map(([topic, data]) => {
                           const pct = data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0
@@ -227,6 +263,7 @@ export default function AdminResults() {
               )}
             </div>
           ))}
+          <ShowMore {...more} />
         </div>
       )}
     </div>

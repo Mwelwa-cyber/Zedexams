@@ -7,12 +7,12 @@
  * docs/MIGRATION_TEMPLATE.md. A move: same components, same Firestore reads
  * and writes, same routes.
  *
- * **This front door exports one thing: `UserRecordCard`.** Both pages are
+ * **This front door exports what the learner pages share**: `UserRecordCard`,
+ * `GuardianCard`, `UserStatusBadge`, `planLine`, `useListAddress` and `useReadRest`. Both pages are
  * reached only by `lazy(() => import('…/pages/…'))` in App.jsx under the
- * route-mount exception Phase 1 recorded, and `UserStatusBadge` is used by
- * those two pages and nothing else. Phase 2's rule is to export what is
- * consumed today; the one outside consumer is the admin learner profile
- * (`adminLearners`), which shows the same Account record (§14.7).
+ * route-mount exception Phase 1 recorded. Phase 2's rule is to export what is
+ * consumed today; the one outside consumer is `adminLearners`, whose person
+ * page shows the same record, guardian and plan as the one here (§14.7).
  *
  * ── Why no util travelled with it ───────────────────────────────────────
  *
@@ -44,3 +44,9 @@
 // read-only Account record (sign-in times from Firebase Auth, payments) that
 // a profile here does, so a learner's record reads like a teacher's.
 export { default as UserRecordCard } from './components/UserRecordCard'
+export { default as GuardianCard } from './components/GuardianCard'
+export { default as UserStatusBadge } from './components/UserStatusBadge'
+export { searchWords } from './lib/userListCore'
+export { planLine } from './lib/userRecordCore'
+export { useListAddress } from './hooks/useListAddress'
+export { useReadRest } from './hooks/useReadRest'

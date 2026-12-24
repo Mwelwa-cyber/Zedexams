@@ -34,7 +34,7 @@ ok('sent-only stamp still shows as sent', rows.find((r) => r.uid === 'old').stat
 ok('name from first + last', rows.find((r) => r.uid === 't1').name === 'Mary Banda')
 ok('no name → placeholder', personName({}) === 'Unnamed account')
 ok('step label', rows[0].stepLabel === '1 day before')
-ok('failed label keeps SMTP code', resultLabel(rows[0]) === 'Failed (550)')
+ok('failed label is words, never a mail code', resultLabel(rows[0]) === 'Failed: the email did not go out')
 ok('skipped label explains why', resultLabel(rows[3]) === 'Not sent: emails turned off')
 ok('no-email label', resultLabel({ status: 'skipped', reason: 'no_email' }) === 'Not sent: no email address')
 ok('counts', JSON.stringify(countByStatus(rows)) === JSON.stringify({ all: 4, sent: 2, failed: 1, skipped: 1 }))

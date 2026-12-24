@@ -13,6 +13,8 @@ import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
   auth: {},
+  paper: {},
+  quiz: {},
   attempts: [],
   running: null,
   cursor: null,
@@ -30,15 +32,16 @@ vi.mock('../../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../../utils/visitorId', () => ({ resolveVisitorId: (uid) => uid || 'anon' }))
 vi.mock('../../../../utils/pastPaperLookup', () => ({
   getPaperById: async () => ({
-    id: 'p1', status: 'published', title: 'English 2025', subject: 'english', grade: 7, year: 2025,
-    quizId: 'q', quizStatus: 'attached', durationMinutes: 60,
+    id: 'p1', status: 'published', title: 'English 2025', subject: 'english', grade: '7', year: 2025,
+    quizId: 'q', quizStatus: 'attached', durationMinutes: 60, ...h.paper,
   }),
 }))
-vi.mock('../../../../utils/quizSubjectIntegrity', () => ({ validateQuizSubjectIntegrity: () => ({ ok: true, violations: [] }) }))
 vi.mock('../../../../utils/pastPaperQuiz', () => ({
   QUIZ_LOAD: { OK: 'ok', FAILED: 'failed' },
   QUIZ_LOAD_TEXT: {},
-  loadPublicQuiz: async () => ({ outcome: 'ok', quiz: {}, questions: QUESTIONS }),
+  loadPublicQuiz: async () => ({
+    outcome: 'ok', quiz: { subject: 'english', grade: '7', linkedPaperId: 'p1', isPublished: true, publicAccess: true, ...h.quiz }, questions: QUESTIONS,
+  }),
 }))
 vi.mock('../../../../utils/topicQuizCatalog', () => ({
   getTopicCatalog: async () => null,
@@ -93,6 +96,8 @@ beforeEach(() => {
   marked = []
   subscribePaperExamMarked((e) => marked.push(e))
   h.auth = LEARNER
+  h.paper = {}
+  h.quiz = {}
   h.attempts = []
   h.running = null
   h.cursor = null
@@ -107,6 +112,38 @@ function mount(url = '/papers/p1/quiz') {
     </MemoryRouter>,
   )
 }
+
+describe('a quiz that is not live', () => {
+  const ADMIN = { currentUser: { uid: 'boss' }, isLearner: false, isAdmin: true, userProfile: { role: 'admin' } }
+  const DRAFT = { status: 'draft', quizId: null, quizStatus: 'pending', pendingQuizId: 'q' }
+  const HIDDEN = { isPublished: false, publicAccess: false }
+
+  it('opens for an admin on a draft paper, and says it is only a preview', async () => {
+    Object.assign(h, { auth: ADMIN, paper: DRAFT, quiz: HIDDEN })
+    mount()
+    expect(await screen.findByText(/^Preview\. This quiz is not live yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start practising' })).toBeInTheDocument()
+  })
+
+  it('shows an admin no preview note on a live one', async () => {
+    h.auth = ADMIN
+    mount()
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByText(/^Preview\./)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a draft paper', DRAFT, HIDDEN],
+    ['a draft paper that still names its quiz', { status: 'draft' }, HIDDEN],
+    ['a draft paper whose quiz was left public', { status: 'draft' }, {}],
+    ['a live paper whose quiz is not public', {}, HIDDEN],
+  ])('stays shut for a learner on %s', async (_, paper, quiz) => {
+    Object.assign(h, { paper, quiz })
+    mount()
+    expect(await screen.findByRole('heading', { name: 'Quiz not available' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument()
+  })
+})
 
 describe('?answers=', () => {
   it('opens the marked answers of the last exam, and links its weak topic', async () => {

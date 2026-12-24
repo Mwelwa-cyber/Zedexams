@@ -1,15 +1,26 @@
 import { useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { previewImport, runImport, regradeExistingQuestions } from '../lib/questionBankImport'
-import { bulkApproveOwnedPending } from '../lib/adminQuestionBankService'
 
 /**
  * Admin → Import questions. One-click backfill of the platform's existing
  * quiz + exam-paper questions into the Central Question Bank, regraded by the
  * CBC syllabus. Runs in the admin's browser with a progress bar; idempotent.
  */
+// "Checked 120 of 695 questions", while the counting goes on.
+function countingWords(counting) {
+  if (!counting) return 'Starting…'
+  return counting.step === 'quizzes'
+    ? `Reading quizzes: ${counting.done} of ${counting.of}`
+    : `Checked ${counting.done} of ${counting.of} questions`
+}
+
+const PHASES = { scanning: 'checking', promoting: 'publishing', grading: 'finding grades', writing: 'adding' }
+
 export default function ImportQuestionBankPanel() {
   const { currentUser } = useAuth()
   const [useAi, setUseAi] = useState(true)
@@ -17,60 +28,40 @@ export default function ImportQuestionBankPanel() {
   const [progress, setProgress] = useState(null)
   const [phase, setPhase] = useState('idle') // idle | previewing | importing | done | error
   const [error, setError] = useState('')
-  const [approving, setApproving] = useState(false)
-  const [approved, setApproved] = useState(null)
+  const [counting, setCounting] = useState(null)
+  const [askRegrade, setAskRegrade] = useState(false)
   const [regrading, setRegrading] = useState(false)
   const [regrade, setRegrade] = useState(null) // { found, regraded, unchanged } | { phase, ... }
 
   async function onPreview() {
-    setPhase('previewing'); setError(''); setPreview(null)
+    setPhase('previewing'); setError(''); setPreview(null); setCounting(null)
     try {
-      setPreview(await previewImport({ uid: currentUser?.uid }))
+      setPreview(await previewImport({ uid: currentUser?.uid, onProgress: setCounting }))
       setPhase('idle')
-    } catch (e) {
-      setError(e?.message || 'Preview failed.'); setPhase('error')
+    } catch {
+      setError('The questions could not be counted. Check your connection and try again.'); setPhase('error')
     }
   }
 
   async function onImport() {
     if (!currentUser?.uid) { setError('Please sign in as an admin.'); setPhase('error'); return }
-    setPhase('importing'); setError(''); setProgress(null)
+    setPhase('importing'); setError(''); setProgress(null); setCounting(null)
     try {
       const totals = await runImport({
         uid: currentUser.uid,
         useAi,
-        onProgress: (p) => setProgress(p),
+        onProgress: (p) => (p.counting ? setCounting(p.counting) : setProgress(p)),
       })
       setProgress(totals)
       setPhase('done')
-    } catch (e) {
-      setError(e?.message || 'Import failed.'); setPhase('error')
+    } catch {
+      setError('The import stopped before the end. What was added stays. Check your connection and press Import again to carry on.'); setPhase('error')
     }
-  }
-
-  async function onApproveAll() {
-    if (!currentUser?.uid) { setError('Please sign in as an admin.'); return }
-    if (!window.confirm(
-      'Approve all your still-pending imported questions into the Master Bank now?\n\n' +
-      'This makes them available to every teacher’s smart paper generation.',
-    )) return
-    setApproving(true); setError(''); setApproved(null)
-    const { approved: n, error: err } = await bulkApproveOwnedPending(
-      currentUser.uid,
-      (p) => setApproved(p.approved),
-    )
-    setApproving(false)
-    if (err) { setError(err); return }
-    setApproved(n)
   }
 
   async function onRegrade() {
     if (!currentUser?.uid) { setError('Please sign in as an admin.'); return }
-    if (!window.confirm(
-      'Re-grade your imported questions and re-file each under the grade it really belongs to?\n\n' +
-      'This re-checks every imported question (quizzes and exam papers) and reads the tricky ones with the AI ' +
-      '(uses a little AI credit) — it fixes the past/exam papers that mix Grades 4–7.',
-    )) return
+    setAskRegrade(false)
     setRegrading(true); setError(''); setRegrade(null)
     try {
       const totals = await regradeExistingQuestions({
@@ -78,13 +69,13 @@ export default function ImportQuestionBankPanel() {
         onProgress: (p) => setRegrade(p),
       })
       setRegrade(totals)
-    } catch (e) {
-      setError(e?.message || 'Re-grade failed.')
+    } catch {
+      setError('The grade check stopped before the end. Check your connection and run it again.')
     }
     setRegrading(false)
   }
 
-  const busy = phase === 'previewing' || phase === 'importing' || approving || regrading
+  const busy = phase === 'previewing' || phase === 'importing' || regrading
   const pct = progress && progress.found
     ? Math.min(100, Math.round((progress.processed / progress.found) * 100))
     : 0
@@ -92,9 +83,24 @@ export default function ImportQuestionBankPanel() {
   return (
     <div className="space-y-5 max-w-2xl">
       <SeoHelmet title="Import questions" noIndex />
+      <LeaveGuard
+        when={phase === 'importing' || regrading}
+        up="/admin"
+        title="Leave while this is running?"
+        message="It stops if you leave. What is done so far is kept, and you can run it again."
+      />
+      <ConfirmDialog
+        open={askRegrade}
+        variant="primary"
+        title="Check the grade of every imported question?"
+        message="Each question is moved to the grade it really belongs to. The AI reads the ones the syllabus cannot settle, which uses a little of the AI budget. Keep this page open while it runs."
+        confirmLabel="Check the grades"
+        onConfirm={onRegrade}
+        onCancel={() => setAskRegrade(false)}
+      />
 
       <div>
-        <h1 className="text-2xl font-black text-gray-800">📥 Import existing questions</h1>
+        <h1 className="text-2xl font-black text-gray-800">Import existing questions</h1>
         <p className="text-gray-500 text-sm mt-1">
           This adds the questions already on ZedExams — from your published quizzes and exam papers —
           into the Question Bank, and files each one under the grade it belongs to (using the syllabus).
@@ -106,8 +112,8 @@ export default function ImportQuestionBankPanel() {
         <p className="font-bold">Before you start</p>
         <ul className="list-disc list-inside space-y-0.5">
           <li>Click <b>Preview</b> first — it just counts, it changes nothing.</li>
-          <li><b>Import</b> adds the questions straight to the shared Master Bank, so every teacher can see and reuse them.</li>
-          <li>Keep this tab open while it runs. It’s safe to re-run — already-added questions are skipped, and any earlier import still sitting in review is published.</li>
+          <li><b>Import</b> puts the questions straight into the shared Question Bank, so every teacher can use them. Nobody has to approve them again.</li>
+          <li>Keep this page open while it runs. You can run it again: questions already added are skipped, and questions from an earlier import that are still waiting are published. Questions you rejected, or that the checker sent to you, are left alone.</li>
         </ul>
       </div>
 
@@ -125,18 +131,22 @@ export default function ImportQuestionBankPanel() {
         </Button>
       </div>
 
+      {(phase === 'previewing' || (phase === 'importing' && !progress)) && (
+        <p role="status" className="text-sm font-bold text-gray-600">{countingWords(counting)}</p>
+      )}
+
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">⚠ {error}</div>
+        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700" role="alert">{error}</div>
       )}
 
       {preview && (
         <div className="bg-white border theme-border rounded-2xl p-4 text-sm space-y-1">
           <p className="font-black text-gray-800">Preview</p>
-          <p>📚 Questions found: <b>{preview.found}</b></p>
-          <p>✅ Already in the Master Bank (will skip): <b>{preview.alreadyBanked}</b></p>
-          <p>➕ Will be added to the Master Bank: <b>{preview.toImport}</b></p>
+          <p>Questions found: <b>{preview.found}</b></p>
+          <p>Already in the bank (will be skipped): <b>{preview.alreadyBanked}</b></p>
+          <p>Will be added to the shared Question Bank: <b>{preview.toImport}</b></p>
           {preview.toPromote > 0 && (
-            <p>⬆️ Earlier imports to publish to the Master Bank: <b>{preview.toPromote}</b></p>
+            <p>From an earlier import, will be published: <b>{preview.toPromote}</b></p>
           )}
           <p className="text-gray-500 text-xs pt-1">
             Of those: {preview.regrade.syllabus} graded straight from the syllabus,
@@ -149,7 +159,7 @@ export default function ImportQuestionBankPanel() {
       {(phase === 'importing' || phase === 'done') && progress && (
         <div className="bg-white border theme-border rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between text-sm font-bold text-gray-700">
-            <span>{phase === 'done' ? 'Done ✓' : `Working… (${progress.phase})`}</span>
+            <span>{phase === 'done' ? 'Done' : `Working: ${PHASES[progress.phase] || 'please wait'}`}</span>
             <span>{pct}%</span>
           </div>
           <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
@@ -171,7 +181,7 @@ export default function ImportQuestionBankPanel() {
           )}
           {phase === 'done' && (
             <p className="text-sm text-green-700 font-bold">
-              Added {progress.imported + (progress.promoted || 0)} questions to the Master Bank. They’re now visible
+              Added {progress.imported + (progress.promoted || 0)} questions to the shared Question Bank. They’re now visible
               to every teacher in the Question Bank, inside the{' '}
               <a className="underline" href="/teacher/assessment-papers/new?view=bank">Assessment Paper Studio</a>.
             </p>
@@ -179,28 +189,9 @@ export default function ImportQuestionBankPanel() {
         </div>
       )}
 
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
-        <div>
-          <p className="font-black text-amber-900">⚡ Push imported questions live now</p>
-          <p className="text-amber-800 text-sm mt-1">
-            After importing, questions sit waiting for the AI reviewer — until they’re approved they
-            show as <b>“0 from the Master Bank”</b> and won’t appear in smart paper generation. Click below
-            to approve all of your still-pending questions into the Master Bank straight away.
-          </p>
-        </div>
-        <Button variant="primary" disabled={busy} onClick={onApproveAll}>
-          {approving ? `Approving… (${approved ?? 0})` : 'Approve all into the Master Bank'}
-        </Button>
-        {approved != null && !approving && (
-          <p className="text-sm text-green-700 font-bold">
-            ✓ Approved {approved} question{approved === 1 ? '' : 's'} into the Master Bank. They’re live now.
-          </p>
-        )}
-      </div>
-
       <div className="bg-purple-50 border border-purple-200 rounded-2xl p-4 space-y-3">
         <div>
-          <p className="font-black text-purple-900">🎯 Fix mixed grades (re-grade imported questions)</p>
+          <p className="font-black text-purple-900">Fix mixed grades (re-grade imported questions)</p>
           <p className="text-purple-800 text-sm mt-1">
             Past papers and exam papers mix grades — a Grade 7 paper pulls questions from Grades 4–7 — and the import
             filed them all under the paper’s grade. This re-checks every imported question (quizzes and exam papers):
@@ -209,14 +200,14 @@ export default function ImportQuestionBankPanel() {
             credit; safe to re-run.
           </p>
         </div>
-        <Button variant="primary" disabled={busy} onClick={onRegrade}>
+        <Button variant="primary" disabled={busy} onClick={() => setAskRegrade(true)}>
           {regrading
             ? `Re-grading… (${regrade?.processed ?? 0}/${regrade?.found ?? '…'})`
             : 'Re-grade imported questions'}
         </Button>
         {regrade && !regrading && (
           <p className="text-sm text-green-700 font-bold">
-            ✓ Checked {regrade.found} imported question{regrade.found === 1 ? '' : 's'} — re-filed{' '}
+            Checked {regrade.found} imported question{regrade.found === 1 ? '' : 's'} — re-filed{' '}
             <b>{regrade.regraded}</b> under a corrected grade, {regrade.unchanged} were already right.
           </p>
         )}

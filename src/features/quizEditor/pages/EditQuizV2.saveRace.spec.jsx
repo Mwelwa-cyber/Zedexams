@@ -6,6 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 vi.mock('firebase/storage', () => ({ ref: vi.fn(), uploadBytes: vi.fn(), getDownloadURL: vi.fn() }))
@@ -100,7 +101,7 @@ async function openEditor(questionCount = 2) {
   mockGetQuestions.mockResolvedValue(Array.from({ length: questionCount }, (_, i) => ({
     id: `q-${i + 1}`, order: i + 1, type: 'mcq', text: `Stem ${i + 1}`, options: ['1', '2', '3', '4'], correctAnswer: 0, marks: 1,
   })))
-  render(<MemoryRouter><EditQuizV2 /></MemoryRouter>)
+  render(<MemoryRouter><ToastProvider><EditQuizV2 /></ToastProvider></MemoryRouter>)
   await screen.findByTestId('editor')
   vi.useFakeTimers()
 }

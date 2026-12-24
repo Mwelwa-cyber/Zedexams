@@ -41,7 +41,7 @@ export default function RevenueTrendCard() {
   if (failed) {
     return (
       <div className="bg-white rounded-2xl shadow-sm border theme-border p-4 flex items-center justify-between gap-3 flex-wrap" role="alert">
-        <p className="text-sm font-bold text-gray-700">Could not load revenue.</p>
+        <p className="text-sm font-bold text-gray-700">Could not load this chart.</p>
         <Button variant="secondary" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
       </div>
     )
@@ -66,15 +66,15 @@ export default function RevenueTrendCard() {
     <div className="bg-white rounded-2xl shadow-sm border theme-border p-4">
       <div className="flex items-start justify-between mb-3 flex-wrap gap-2">
         <div>
-          <p className="text-xs uppercase tracking-wider text-gray-500 font-bold">7-day revenue</p>
-          <p className="text-2xl font-black text-[#0B1A2C] mt-0.5">K{total.toLocaleString()}</p>
+          <p className="text-xs uppercase tracking-wider text-gray-500 font-bold">Money in the last 7 days</p>
+          <p className="text-2xl font-black theme-text mt-0.5">K{total.toLocaleString()}</p>
           <p className="text-xs text-gray-500 mt-0.5">
-            {activations} activation{activations === 1 ? '' : 's'}
+            {activations} {activations === 1 ? 'plan' : 'plans'} started
             {deltaPct != null && (
               <>
                 {' · '}
                 <span className={deltaPct >= 0 ? 'text-green-700' : 'text-red-600'}>
-                  {deltaPct >= 0 ? '▲' : '▼'} {Math.abs(deltaPct)}% vs. last week
+                  Yesterday: {deltaPct === 0 ? 'the same as' : `${Math.abs(deltaPct)}% ${deltaPct > 0 ? 'more' : 'less'} than`} the same day the week before
                 </span>
               </>
             )}
@@ -83,11 +83,11 @@ export default function RevenueTrendCard() {
         {focusDay && (
           <div className="text-right">
             <p className="text-xs text-gray-500">{focusDay.date.toLocaleDateString('en-ZM', { weekday: 'long', day: '2-digit', month: 'short' })}</p>
-            <p className="text-sm font-black text-[#0B1A2C]">K{focusDay.revenue} · {focusDay.activations}×</p>
+            <p className="text-sm font-black theme-text">K{focusDay.revenue} · {focusDay.activations} {focusDay.activations === 1 ? 'plan' : 'plans'}</p>
           </div>
         )}
       </div>
-      <div className="flex items-end gap-2 h-24" role="list" aria-label="Daily revenue, last 7 days">
+      <div className="flex items-end gap-2 h-24" role="list" aria-label="Daily money, last 7 days">
         {days.map((d, i) => {
           const isToday = i === days.length - 1
           const hPct = Math.max(2, Math.round((d.revenue / peak) * 100))
@@ -101,10 +101,10 @@ export default function RevenueTrendCard() {
               onMouseLeave={() => setFocus(null)}
               onFocus={() => setFocus(i)}
               onBlur={() => setFocus(null)}
-              className="flex-1 flex flex-col items-center gap-1 group min-h-0 p-0 bg-transparent shadow-none"
-              aria-label={`${d.date.toDateString()}: K${d.revenue}, ${d.activations} activations`}
+              className="h-full flex-1 flex flex-col items-center gap-1 group min-h-0 p-0 bg-transparent shadow-none"
+              aria-label={`${d.date.toDateString()}: K${d.revenue}, ${d.activations} plans started`}
             >
-              <div className="w-full flex-1 flex items-end">
+              <div className="w-full flex-1 min-h-0 flex items-end">
                 <div
                   className={`w-full rounded-t transition-colors ${
                     d.revenue === 0

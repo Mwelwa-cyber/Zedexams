@@ -18,7 +18,7 @@ export function aiSaysApprove(row) {
 export const QUEUE_FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'no_topic', label: 'No topic' },
-  { value: 'ai_approve', label: 'Qix says approve' },
+  { value: 'ai_approve', label: 'Checker says approve' },
   { value: 'duplicate', label: 'Possible duplicates' },
 ]
 
@@ -61,13 +61,29 @@ export function gradeLabel(value) {
   return raw
 }
 
+const SOURCES = {
+  quiz_studio: 'From a quiz',
+  assessment_studio: 'From a test paper',
+  test_paper_studio: 'From a test paper',
+  exam_paper_studio: 'From an exam paper',
+  past_paper: 'From a past paper',
+  homework_studio: 'From homework',
+  manual: 'Added by hand',
+}
+
+/** Where a question came from, in words. */
+export function sourceLabel(source) {
+  const raw = text(source)
+  return raw ? SOURCES[raw] || readableLabel(raw) : ''
+}
+
 /** Qix's recommendation in words. */
 export function recommendationLabel(row) {
   if (row?.reviewStatus === 'duplicate') return 'Possible duplicate'
   const rec = text(row?.aiReview?.recommendation).toLowerCase()
-  if (rec === 'approve') return 'Qix suggests approving'
-  if (rec === 'reject') return 'Qix suggests rejecting'
-  return 'Qix wants a person to check'
+  if (rec === 'approve') return 'The checker suggests approving'
+  if (rec === 'reject') return 'The checker suggests rejecting'
+  return 'The checker wants a person to look'
 }
 
 /* ---------------- editing a stored field in a plain text box --------------- */

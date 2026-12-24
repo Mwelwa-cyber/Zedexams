@@ -23,6 +23,8 @@
  * with @testing-library without mocking the SDK.
  */
 
+import { checkNote } from '../../../shared/utils/agentJobWords'
+
 // The audit rollup is the only shape with a `findings` array / a
 // `sampleSize`; the per-draft shape has neither and uses a boolean
 // `aligned`. Either signal is sufficient and unambiguous.
@@ -42,7 +44,7 @@ const toolLabel = (t) => (t ? String(t).replace(/_/g, ' ') : 'unknown tool')
 export function CbcAlignmentCard({ alignment }) {
   if (!alignment || typeof alignment !== 'object') return null
   const {
-    aligned, citations = [], gaps = [], drift = [], kbVersion, kbWarning,
+    aligned, citations = [], gaps = [], drift = [], kbWarning,
   } = alignment
 
   const citationCount = Array.isArray(citations) ? citations.length : 0
@@ -59,32 +61,29 @@ export function CbcAlignmentCard({ alignment }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={`text-sm font-black ${headerText}`}>
-            CBC alignment — {aligned ? 'aligned' : 'review needed'}
+            Syllabus check: {aligned ? 'matches' : 'look at this'}
           </p>
           <p className={`text-xs mt-0.5 ${headerText} opacity-80`}>
-            {citationCount} citation{citationCount === 1 ? '' : 's'} ·{' '}
-            {gapCount} gap{gapCount === 1 ? '' : 's'} ·{' '}
-            {driftCount} drift item{driftCount === 1 ? '' : 's'}
-            {kbVersion ? <> · KB <code className="font-mono">{kbVersion}</code></> : null}
+            {citationCount} matched · {gapCount} missing · {driftCount} not in the syllabus
           </p>
         </div>
       </div>
 
       {kbWarning && (
-        <p className="rounded-lg bg-white/60 px-3 py-2 text-xs text-amber-900">
-          <span className="font-black">KB warning:</span> {kbWarning}
+        <p className="rounded-lg bg-white/70 px-3 py-2 text-xs text-amber-900">
+          {kbWarning}
         </p>
       )}
 
       {citationCount > 0 && (
         <div>
           <h4 className="text-xs font-black uppercase tracking-wide text-emerald-900 mb-1.5">
-            Citations
+            Matched
           </h4>
           <ul className="space-y-1.5">
             {citations.map((c, i) => (
               <li key={`${c.outcome || 'c'}-${i}`} className="rounded-lg bg-white/70 px-3 py-2 text-xs">
-                <div className="font-mono text-[11px] text-emerald-800 font-black">
+                <div className="font-mono text-xs text-emerald-800 font-black">
                   {c.outcome || '—'}
                 </div>
                 {c.text && <div className="theme-text mt-0.5">{c.text}</div>}
@@ -97,18 +96,18 @@ export function CbcAlignmentCard({ alignment }) {
       {gapCount > 0 && (
         <div>
           <h4 className="text-xs font-black uppercase tracking-wide text-amber-900 mb-1.5">
-            Gaps
+            Missing
           </h4>
           <ul className="space-y-1.5">
             {gaps.map((g, i) => (
               <li key={`g-${i}`} className="rounded-lg bg-white/70 px-3 py-2 text-xs">
                 {g.outcome && (
-                  <div className="font-mono text-[11px] text-amber-800 font-black">
+                  <div className="font-mono text-xs text-amber-800 font-black">
                     {g.outcome}
                   </div>
                 )}
                 {g.text && <div className="theme-text mt-0.5">{g.text}</div>}
-                {g.note && <div className="theme-text-muted mt-0.5 italic">{g.note}</div>}
+                {g.note && <div className="theme-text-muted mt-0.5">{checkNote(g.note)}</div>}
               </li>
             ))}
           </ul>
@@ -118,15 +117,15 @@ export function CbcAlignmentCard({ alignment }) {
       {driftCount > 0 && (
         <div>
           <h4 className="text-xs font-black uppercase tracking-wide text-red-900 mb-1.5">
-            Drift
+            Not in the syllabus
           </h4>
           <ul className="space-y-1.5">
             {drift.map((d, i) => (
               <li key={`d-${i}`} className="rounded-lg bg-white/70 px-3 py-2 text-xs">
-                <div className="font-mono text-[11px] text-red-800 font-black">
+                <div className="font-mono text-xs text-red-800 font-black">
                   {d.outcome || '—'}
                 </div>
-                {d.note && <div className="theme-text-muted mt-0.5 italic">{d.note}</div>}
+                {d.note && <div className="theme-text-muted mt-0.5">{checkNote(d.note)}</div>}
               </li>
             ))}
           </ul>
@@ -138,8 +137,8 @@ export function CbcAlignmentCard({ alignment }) {
 
 function AuditStat({ label, value, accent }) {
   return (
-    <div className="rounded-xl border theme-border bg-white/60 px-3 py-2 text-center">
-      <p className="text-[10px] font-black uppercase tracking-wider theme-text-muted">{label}</p>
+    <div className="rounded-xl border theme-border bg-white/70 px-3 py-2 text-center">
+      <p className="text-xs font-black uppercase tracking-wider theme-text-muted">{label}</p>
       <p className={`mt-0.5 text-lg font-black ${accent || 'theme-text'}`}>{value}</p>
     </div>
   )
@@ -157,16 +156,16 @@ function AuditFinding({ finding }) {
   return (
     <li className="rounded-lg border theme-border bg-white/70 px-3 py-2 text-xs space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-800">
+        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-800">
           {toolLabel(finding.tool)}
         </span>
         {finding.generationId && (
-          <code className="font-mono text-[10px] theme-text-muted truncate">{finding.generationId}</code>
+          <code className="font-mono text-xs theme-text-muted truncate">{finding.generationId}</code>
         )}
       </div>
 
       {finding.error && (
-        <p className="text-[11px] text-red-700">
+        <p className="text-xs text-red-700">
           <span className="font-black">Error:</span> {finding.error}
         </p>
       )}
@@ -174,19 +173,19 @@ function AuditFinding({ finding }) {
       {topicGaps.map((g, i) => (
         <p key={`t-${i}`} className="theme-text">
           <span className="font-black">Topic:</span> {g.topic || g.kbEntryId || '(none)'}
-          {g.note && <span className="theme-text-muted italic"> — {g.note}</span>}
+          {g.note && <span className="theme-text-muted italic"> — {checkNote(g.note)}</span>}
         </p>
       ))}
 
       {outcomeGaps.length > 0 && (
         <div>
-          <p className="text-[10px] font-black uppercase tracking-wide text-amber-900">
+          <p className="text-xs font-black uppercase tracking-wide text-amber-900">
             Outcomes not covered
           </p>
           <ul className="mt-0.5 space-y-0.5">
             {outcomeGaps.map((g, i) => (
               <li key={`o-${i}`}>
-                <span className="font-mono text-[10px] font-black text-amber-800">{g.outcome}</span>
+                <span className="font-mono text-xs font-black text-amber-800">{g.outcome}</span>
                 {g.text && <span className="theme-text"> — {g.text}</span>}
               </li>
             ))}
@@ -195,9 +194,9 @@ function AuditFinding({ finding }) {
       )}
 
       {drift.map((d, i) => (
-        <p key={`d-${i}`} className="text-[11px] text-red-800">
+        <p key={`d-${i}`} className="text-xs text-red-800">
           <span className="font-black">Drift:</span> <span className="font-mono">{d.outcome}</span>
-          {d.note && <span className="theme-text-muted italic"> — {d.note}</span>}
+          {d.note && <span className="theme-text-muted italic"> — {checkNote(d.note)}</span>}
         </p>
       ))}
     </li>
@@ -229,12 +228,12 @@ export function CbcAuditSummaryCard({ summary }) {
 
   let verdict
   if (!sampleSize) {
-    verdict = note || 'No generations were available to audit.'
+    verdict = note && !/aiGenerations/.test(note) ? note : 'There were no documents to check.'
   } else if (clean) {
-    verdict = `All ${auditedCount} audited generation${auditedCount === 1 ? '' : 's'} aligned with the verified CBC KB.`
+    verdict = `${auditedCount === 1 ? 'The 1 document' : `All ${auditedCount} documents`} checked match${auditedCount === 1 ? 'es' : ''} the syllabus.`
   } else {
-    const parts = [`${drifted} of ${auditedCount} audited generation${auditedCount === 1 ? '' : 's'} flagged for review`]
-    if (errored) parts.push(`${errored} errored`)
+    const parts = [`${drifted} of ${auditedCount} document${auditedCount === 1 ? '' : 's'} checked need${drifted === 1 ? 's' : ''} a look`]
+    if (errored) parts.push(`${errored} could not be checked`)
     verdict = `${parts.join(' · ')}.`
   }
 
@@ -242,25 +241,23 @@ export function CbcAuditSummaryCard({ summary }) {
     <section className={`rounded-2xl border ${headerCls} p-4 space-y-3`}>
       <div>
         <p className={`text-sm font-black ${headerText}`}>
-          Weekly CBC alignment audit — {clean ? 'clean' : 'review needed'}
+          Weekly syllabus check: {clean ? 'no problems' : 'look at this'}
         </p>
         <p className={`text-xs mt-0.5 ${headerText} opacity-80`}>{verdict}</p>
       </div>
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        <AuditStat label="Sampled" value={sampleSize} />
-        <AuditStat label="Audited" value={auditedCount} />
-        <AuditStat label="Aligned" value={aligned} accent="text-emerald-700" />
-        <AuditStat label="Flagged" value={drifted} accent={drifted > 0 ? 'text-amber-700' : undefined} />
-        <AuditStat label="Skipped" value={skipped} accent="theme-text-muted" />
-        <AuditStat label="Errored" value={errored} accent={errored > 0 ? 'text-red-700' : undefined} />
+        <AuditStat label="Picked" value={sampleSize} />
+        <AuditStat label="Checked" value={auditedCount} />
+        <AuditStat label="Match" value={aligned} accent="text-emerald-700" />
+        <AuditStat label="To look at" value={drifted} accent={drifted > 0 ? 'text-amber-700' : undefined} />
+        <AuditStat label="Left out" value={skipped} accent="theme-text-muted" />
+        <AuditStat label="Failed" value={errored} accent={errored > 0 ? 'text-red-700' : undefined} />
       </div>
 
-      <p className="rounded-lg bg-white/50 px-3 py-2 text-[11px] theme-text-muted leading-relaxed">
-        <span className="font-black theme-text">Flagged</span> means Cala found a gap against the verified CBC
-        outcomes — either a topic it couldn&apos;t match or an outcome the draft didn&apos;t cover.{' '}
-        <span className="font-black theme-text">Skipped</span> generations have nothing to align against
-        (non-curricular tools like timetables, or subject-wide papers with no topic) and are not a problem.
+      <p className="rounded-lg bg-white/70 px-3 py-2 text-xs theme-text-muted leading-relaxed">
+        <span className="font-black theme-text">To look at</span>: the topic or an outcome did not match the checked syllabus list.{' '}
+        <span className="font-black theme-text">Left out</span>: documents with no topic to check, like timetables. That is not a problem.
       </p>
 
       {list.length > 0 && (

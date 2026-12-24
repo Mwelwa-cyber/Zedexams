@@ -25,24 +25,28 @@ import {
   serverTimestamp, startAfter, updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { seenOrThrow } from '../shared/utils/liveRead.js'
 import { loadUserDirectory } from './adminUserDirectory'
 import { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows } from './generationsSummary'
 import { csvCell } from './csvCell.js'
 
-export const PAGE_SIZE = 200
+// A page of the admin list. Each row is a whole document, so a phone reads few.
+export const PAGE_SIZE = 50
+// The dashboard's summary counts over more than one page of the list.
+const SUMMARY_SIZE = 200
 
 function loadError(err) {
   return new Error(
     err?.code === 'failed-precondition' ?
-      'The generations index is still being built. Try again in a minute.' :
-      'Could not load generations. Check admin permissions.',
+      'The list is being prepared. Try again in a minute.' :
+      'Check your connection and try again.',
   )
 }
 
 /**
  * One page of generations, newest first. Pass the `cursor` a page returned to
  * get the next one. `done` is true once a page comes back short, so the
- * admin list can offer "Load more" instead of stopping at the first 200.
+ * admin list can offer "Load more" instead of stopping at the first page.
  */
 export async function listGenerationsPage({ cursor = null, pageSize = PAGE_SIZE } = {}) {
   const parts = [orderBy('createdAt', 'desc')]
@@ -50,7 +54,7 @@ export async function listGenerationsPage({ cursor = null, pageSize = PAGE_SIZE 
   parts.push(limit(pageSize))
   let snap
   try {
-    snap = await getDocs(query(collection(db, 'aiGenerations'), ...parts))
+    snap = seenOrThrow(await getDocs(query(collection(db, 'aiGenerations'), ...parts)))
   } catch (err) {
     console.error('listGenerationsPage failed', err)
     throw loadError(err)
@@ -82,7 +86,7 @@ export async function listAllGenerations(opts = {}) {
   const q = query(
     collection(db, 'aiGenerations'),
     orderBy('createdAt', 'desc'),
-    limit(PAGE_SIZE),
+    limit(SUMMARY_SIZE),
   )
 
   let snap
@@ -105,8 +109,8 @@ export async function listAllGenerations(opts = {}) {
 
 /**
  * Name + email for each generation owner, read from users/{uid} (admins can
- * read any profile). One read per distinct owner — the list is capped at
- * PAGE_SIZE rows, so this is a handful of reads, not hundreds. A profile that
+ * read any profile). One read per distinct owner — the list comes
+ * PAGE_SIZE rows at a time, so this is a handful of reads, not hundreds. A profile that
  * can't be read maps to null and the row falls back to the short uid.
  */
 export async function loadOwnerDirectory(uids = []) {
@@ -166,18 +170,6 @@ export async function deleteGeneration(genId) {
 
 // Pure reducers live in a Firebase-free module so they're unit-testable.
 export { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows }
-
-/** Summary stats for the admin dashboard. */
-export async function getGenerationsSummary() {
-  try {
-    const rows = await listAllGenerations()
-    return summarizeGenerationRows(rows)
-  } catch (err) {
-    return {
-      total: 0, last24h: 0, failed: 0, flagged: 0, totalCostUsd: '0.00', byTool: {},
-    }
-  }
-}
 
 /** CSV export — useful for weekly quality-review spreadsheets. */
 export function exportGenerationsCsv(rows, filename = 'zedexams-generations.csv') {

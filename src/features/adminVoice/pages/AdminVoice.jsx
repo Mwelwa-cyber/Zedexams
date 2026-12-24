@@ -4,15 +4,17 @@
  * Four questions an operator actually has, in the order they matter:
  *   1. Is each provider connected and reachable?
  *   2. How many ElevenLabs credits are left? (their count, not ours)
- *   3. What did today's speech cost, and what did the cache save?
+ *   3. What did today's speech cost?
  *   4. Which voices exist, and what does each cost per million characters?
  *
- * The panel is READ-ONLY on purpose. Choosing which voices learners are
- * offered changes a live learner surface and belongs behind its own change,
- * once there are ElevenLabs voices to choose between.
+ * The ticks decide which voices learners are offered.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import { useToast } from '../../../shared/components/Toast'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import {
@@ -57,6 +59,22 @@ function Stat({ value, label, hint }) {
   )
 }
 
+/** Codes and system messages, for whoever is asked to look. */
+function Details({ children }) {
+  return (
+    <details className="min-w-0 text-xs theme-text-muted">
+      <summary className="min-h-[44px] cursor-pointer px-1 leading-[44px] underline">Details</summary>
+      <p className="break-all pb-1">{children}</p>
+    </details>
+  )
+}
+
+/** Providers price a million letters; an admin thinks in pages (about 2,000). */
+function pricePer(usdPerMchar) {
+  if (usdPerMchar == null) return 'price not known'
+  return `about ${usd.format((usdPerMchar * 2000) / 1_000_000)} a page`
+}
+
 function StatusDot({ ok, label }) {
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -82,14 +100,14 @@ export default function AdminVoice() {
   // spend an audition budget exists for.
   const [checked, setChecked] = useState([])
   const [dirty, setDirty] = useState(false)
-  const [saveNote, setSaveNote] = useState(null)
   const [saving, setSaving] = useState(false)
   const [testText, setTestText] = useState('Chipolopolo won at Levy Mwanawasa Stadium in Ndola.')
   const [speakingId, setSpeakingId] = useState(null)
   // Google Cloud TTS for learners (settings/speech). null = not read yet.
   const [googleOn, setGoogleOn] = useState(null)
   const [switching, setSwitching] = useState(false)
-  const [switchNote, setSwitchNote] = useState(null)
+  const [asking, setAsking] = useState(false)
+  const toast = useToast()
   const audioRef = useRef(null)
   const urlRef = useRef(null)
 
@@ -115,29 +133,27 @@ export default function AdminVoice() {
   const toggleVoice = useCallback((id) => {
     setChecked((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]))
     setDirty(true)
-    setSaveNote(null)
   }, [])
 
 
   const save = useCallback(async () => {
     setSaving(true)
-    setSaveNote(null)
     try {
       const rows = catalogueRows(room)
       const payload = buildOfferedPayload(rows, checked)
       const r = await saveOfferedVoices(payload)
       setDirty(false)
-      setSaveNote(
+      toast.success(
         payload.length === 0
-          ? 'Cleared — learners get the standard Google voices.'
-          : `Saved ${r.saved} voice${r.saved === 1 ? '' : 's'}${r.dropped ? ` · ${r.dropped} invalid entr${r.dropped === 1 ? 'y' : 'ies'} dropped` : ''}.`,
+          ? 'Saved. Learners get the standard Google voices.'
+          : `Saved. Learners can choose from ${r.saved} voice${r.saved === 1 ? '' : 's'}.${r.dropped ? ` ${r.dropped} could not be used and ${r.dropped === 1 ? 'was' : 'were'} left out.` : ''}`,
       )
     } catch (err) {
-      setSaveNote(messageFromError(err))
+      toast.error(messageFromError(err))
     } finally {
       setSaving(false)
     }
-  }, [room, checked])
+  }, [room, checked, toast])
 
   const sayIt = useCallback(async (row) => {
     const text = testText.trim().slice(0, 200)
@@ -151,9 +167,13 @@ export default function AdminVoice() {
       playUrl(url, row.id, { revoke: true })
     } catch (err) {
       setSpeakingId(null)
-      setSaveNote(messageFromError(err))
+      toast.error(messageFromError(err))
     }
-  }, [testText, playUrl])
+  }, [testText, playUrl, toast])
+
+  // Ticks not saved yet survive a Refresh.
+  const dirtyRef = useRef(false)
+  useEffect(() => { dirtyRef.current = dirty }, [dirty])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -168,10 +188,9 @@ export default function AdminVoice() {
     ])
     if (roomRes.status === 'fulfilled') {
       setRoom(roomRes.value)
-      setChecked(offeredIds(roomRes.value))
-      setDirty(false)
+      if (!dirtyRef.current) setChecked(offeredIds(roomRes.value))
     } else setError(messageFromError(roomRes.reason))
-    if (dayRes.status === 'fulfilled') setDay(dayRes.value)
+    setDay(dayRes.status === 'fulfilled' ? dayRes.value : null)
     setLoading(false)
   }, [])
 
@@ -180,29 +199,25 @@ export default function AdminVoice() {
   useEffect(() => {
     fetchSpeechSwitch()
       .then(setGoogleOn)
-      .catch(() => setSwitchNote('Could not read the Google switch. Refresh to try again.'))
+      .catch(() => {})
   }, [])
 
   const flipGoogle = useCallback(async () => {
-    if (googleOn === null) return
     const next = !googleOn
-    if (!next && !window.confirm(
-      'Switch Google Cloud TTS off for learners?\n\nLearners will hear recorded words and notes, and the phone\'s own voice for everything else. In the Android app there is no phone voice, so anything without a recording will be silent there. Admins can still use Google. Nothing is deleted, and you can switch it back on here.',
-    )) return
+    setAsking(false)
     setSwitching(true)
-    setSwitchNote(null)
     try {
       await saveSpeechSwitch(next)
       setGoogleOn(next)
-      setSwitchNote(next
+      toast.success(next
         ? 'Google is on for learners again. It takes up to a minute to reach them.'
         : 'Google is off for learners. It takes up to a minute to reach them.')
     } catch (err) {
-      setSwitchNote(messageFromError(err))
+      toast.error(messageFromError(err))
     } finally {
       setSwitching(false)
     }
-  }, [googleOn])
+  }, [googleOn, toast])
 
   const elRate = room?.rates?.elevenlabs?.usdPerMchar ?? null
   const spend = summariseTtsDay(day || [], { usdPerMchar: elRate })
@@ -216,50 +231,47 @@ export default function AdminVoice() {
       <header className="flex items-center justify-between gap-3 mb-5">
         <div>
           <h1 className="theme-text font-display font-black text-2xl">Voice &amp; speech</h1>
-          <p className="theme-text-muted text-sm">Providers, credits, and what speech is costing.</p>
+          <p className="theme-text-muted text-sm">Who reads aloud to learners, and what it costs.</p>
         </div>
         <button
           type="button"
           onClick={load}
           disabled={loading}
-          className="rounded-radius-md border-2 border-slate-900/70 px-3 py-1.5 text-sm font-bold theme-text disabled:opacity-50"
+          className="rounded-radius-md border-2 border-[color:var(--text-muted)] min-h-[44px] px-4 text-sm font-bold theme-text disabled:opacity-50"
         >
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </header>
 
-      {error && (
-        <p role="alert" className="mb-4 rounded-radius-md border-2 border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">
-          {error}
-        </p>
-      )}
+      <LeaveGuard when={dirty} up="/admin/settings" />
+      {error && <div className="mb-4"><ContentLoadError title="Could not load the voices" message={error} onRetry={load} /></div>}
 
-      {loading && !room ? <Skeleton height={160} /> : (
+      {!room ? (loading && <Skeleton height={160} />) : (
         <>
           {/* The unpriced warning sits ABOVE the numbers, because when it is
               showing, every cost on this page is wrong in the reassuring
               direction and the operator needs that before they read them. */}
           {unpriced && (
-            <Card title="ElevenLabs spend is not being priced" tone="warn">
-              <p className="theme-text text-sm">{room.rates.elevenlabs.note}</p>
+            <Card title="The ElevenLabs price is not set" tone="warn">
+              <p className="theme-text text-sm">The costs below leave out what ElevenLabs charges.</p>
+              <Details>{room.rates.elevenlabs.note}</Details>
             </Card>
           )}
 
-          <Card title="Providers">
+          <Card title="Who reads aloud">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <StatusDot ok label="Google Cloud TTS" />
-                <p className="theme-text-muted text-xs mt-1">{room?.providers?.google?.note}</p>
+                <StatusDot ok label="Google" />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="theme-text text-sm font-bold">
-                    For learners: {googleOn === null ? '…' : googleOn ? 'On' : 'Off'}
+                    For learners: {googleOn === null ? 'not known' : googleOn ? 'On' : 'Off'}
                   </span>
                   <button
                     type="button"
-                    onClick={flipGoogle}
+                    onClick={() => (googleOn ? setAsking(true) : flipGoogle())}
                     disabled={googleOn === null || switching}
                     aria-pressed={googleOn === true}
-                    className="rounded-radius-md border-2 border-slate-900/70 px-3 py-1 text-xs font-bold theme-text disabled:opacity-50"
+                    className="rounded-radius-md border-2 border-[color:var(--text-muted)] min-h-[44px] px-4 text-sm font-bold theme-text disabled:opacity-50"
                   >
                     {switching ? 'Saving…' : googleOn ? 'Switch off for learners' : 'Switch on for learners'}
                   </button>
@@ -267,22 +279,17 @@ export default function AdminVoice() {
                 <p className="theme-text-muted text-xs mt-1">
                   Off: learners hear recordings and the phone&rsquo;s own voice. Admins can still use Google.
                 </p>
-                {switchNote && <p role="status" className="theme-text text-xs mt-1">{switchNote}</p>}
               </div>
               <div>
                 <StatusDot
                   ok={Boolean(el?.reachable)}
                   label={
-                    !el?.configured ? 'ElevenLabs — not connected'
-                      : el?.reachable ? `ElevenLabs — connected${el.tier ? ` (${el.tier})` : ''}`
-                        : 'ElevenLabs — unreachable'
+                    !el?.configured ? 'ElevenLabs: not connected'
+                      : el?.reachable ? 'ElevenLabs: connected'
+                        : 'ElevenLabs: not answering'
                   }
                 />
-                <p className="theme-text-muted text-xs mt-1">
-                  {!el?.configured
-                    ? 'No API key configured for this runtime.'
-                    : el?.error || 'Reachable.'}
-                </p>
+                {(el?.error || el?.tier) && <Details>{[el.tier && `Plan: ${el.tier}`, el.error].filter(Boolean).join('. ')}</Details>}
               </div>
             </div>
           </Card>
@@ -290,38 +297,36 @@ export default function AdminVoice() {
           {el?.configured && el?.reachable && el.characterLimit != null && (
             <Card title="ElevenLabs credits">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <Stat value={num.format(el.charactersRemaining ?? 0)} label="characters left" />
+                <Stat value={num.format(el.charactersRemaining ?? 0)} label="letters left" />
                 <Stat
                   value={`${num.format(el.charactersUsed ?? 0)} / ${num.format(el.characterLimit)}`}
-                  label="used this period"
+                  label="used"
                 />
                 <Stat
                   value={el.resetsAt ? new Date(el.resetsAt).toLocaleDateString('en-GB') : '—'}
-                  label="resets"
+                  label="starts again"
                 />
               </div>
               <p className="theme-text-muted text-xs mt-3">
-                ElevenLabs&rsquo; own count — it includes anything spent from the dashboard or
-                another key, which our rollups below cannot see.
+                ElevenLabs charges by the letter. This is their own count.
               </p>
             </Card>
           )}
 
           <Card title="Speech today">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <Stat value={usd.format(spend.costUsd)} label="spent" hint={`${num.format(spend.paidChars)} chars`} />
-              <Stat
-                value={spend.savedUsd == null ? '—' : usd.format(spend.savedUsd)}
-                label="saved by cache"
-                hint={spend.savedUsd == null ? 'no rate to price it' : `${num.format(spend.cachedChars)} chars`}
-              />
-              <Stat
-                value={spend.hitRate == null ? '—' : `${Math.round(spend.hitRate * 100)}%`}
-                label="cache hit rate"
-                hint={`${num.format(spend.cachedCalls)} of ${num.format(spend.totalCalls)}`}
-              />
-              <Stat value={num.format(spend.totalCalls)} label="requests" />
-            </div>
+            {day === null ? (
+              <p className="theme-text-muted text-sm">Could not load today&rsquo;s speech. Refresh to try again.</p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <Stat value={usd.format(spend.costUsd)} label="spent (US dollars)" />
+                <Stat value={num.format(spend.totalCalls)} label="times played" />
+                <Stat
+                  value={num.format(spend.cachedCalls)}
+                  label="of them free"
+                  hint={spend.savedUsd == null ? 'played again from a saved copy' : `saved ${usd.format(spend.savedUsd)}`}
+                />
+              </div>
+            )}
           </Card>
 
           <Card title="Voices">
@@ -331,8 +336,8 @@ export default function AdminVoice() {
                 A full 200-char test costs ~$0.03 at ElevenLabs rates; the
                 shared cache makes repeating the same phrase free. */}
             <label className="block mb-3">
-              <span className="theme-text-muted text-[11px] uppercase tracking-wider font-bold">
-                Test phrase (costs a fraction of a cent per voice)
+              <span className="theme-text-muted text-sm font-bold">
+                Words to try the voices with (a very small cost each time)
               </span>
               <input
                 type="text"
@@ -342,90 +347,87 @@ export default function AdminVoice() {
                 className="mt-1 w-full rounded-radius-md border-2 theme-border bg-transparent px-3 py-2 text-sm theme-text"
               />
             </label>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="theme-text-muted text-[11px] uppercase tracking-wider">
-                    <th className="text-left font-bold py-1.5">Offered</th>
-                    <th className="text-left font-bold py-1.5">Voice</th>
-                    <th className="text-left font-bold py-1.5">Provider</th>
-                    <th className="text-right font-bold py-1.5">USD / 1M</th>
-                    <th className="text-right font-bold py-1.5">Listen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {catalogueRows(room).map((v) => (
-                    <tr key={v.id} className="border-t theme-border">
-                      <td className="py-1.5">
-                        <input
-                          type="checkbox"
-                          checked={checked.includes(v.id)}
-                          onChange={() => toggleVoice(v.id)}
-                          aria-label={`Offer ${v.label} to learners`}
-                        />
-                      </td>
-                      <td className="py-1.5 theme-text">
-                        {v.label} <span className="theme-text-muted text-xs">{v.id}</span>
-                      </td>
-                      <td className="py-1.5 theme-text-muted">{v.sub}</td>
-                      <td className="py-1.5 text-right theme-text tabular-nums">
-                        {v.usdPerMchar == null ? 'not priced' : usd.format(v.usdPerMchar)}
-                      </td>
-                      <td className="py-1.5 text-right whitespace-nowrap">
-                        {v.previewUrl && (
-                          <button
-                            type="button"
-                            onClick={() => (speakingId === `sample:${v.id}` ? stopAudio() : playUrl(v.previewUrl, `sample:${v.id}`))}
-                            className="rounded-radius-md border theme-border px-2 py-0.5 text-xs font-bold theme-text mr-1"
-                            title="Free hosted sample"
-                          >
-                            {speakingId === `sample:${v.id}` ? '⏹' : '▶'} Sample
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => (speakingId === v.id ? stopAudio() : sayIt(v))}
-                          disabled={speakingId === `busy:${v.id}` || !testText.trim()}
-                          className="rounded-radius-md border theme-border px-2 py-0.5 text-xs font-bold theme-text disabled:opacity-50"
-                          title="Synthesise the test phrase in this voice"
-                        >
-                          {speakingId === `busy:${v.id}` ? '…' : speakingId === v.id ? '⏹ Stop' : '🗣 Say it'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {catalogueRows(room).map((v) => (
+                <li key={v.id} className="min-w-0 rounded-radius-md border theme-border theme-card p-3">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={checked.includes(v.id)}
+                      onChange={() => toggleVoice(v.id)}
+                      aria-label={`Offer ${v.label} to learners`}
+                      className="h-6 w-6 shrink-0"
+                    />
+                    <span className="min-w-0">
+                      <span className="block break-words text-base font-black theme-text">{v.label}</span>
+                      <span className="block text-sm theme-text-muted">
+                        {v.provider === 'google' ? 'Google' : 'ElevenLabs'}
+                        {v.unlisted ? ', not on their list right now' : ''} · {pricePer(v.usdPerMchar)}
+                      </span>
+                    </span>
+                  </label>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => (speakingId === v.id ? stopAudio() : sayIt(v))}
+                      disabled={speakingId === `busy:${v.id}` || !testText.trim()}
+                      className="min-h-[44px] rounded-radius-md border-2 border-[color:var(--text-muted)] px-4 text-sm font-bold theme-text disabled:opacity-50"
+                    >
+                      {speakingId === `busy:${v.id}` ? 'Getting it…' : speakingId === v.id ? 'Stop' : 'Listen'}
+                    </button>
+                    {v.previewUrl && (
+                      <button
+                        type="button"
+                        onClick={() => (speakingId === `sample:${v.id}` ? stopAudio() : playUrl(v.previewUrl, `sample:${v.id}`))}
+                        className="min-h-[44px] rounded-radius-md border-2 border-[color:var(--text-muted)] px-4 text-sm font-bold theme-text"
+                      >
+                        {speakingId === `sample:${v.id}` ? 'Stop' : 'Free sample'}
+                      </button>
+                    )}
+                    <Details>{v.id} ({v.sub})</Details>
+                  </div>
+                </li>
+              ))}
+            </ul>
             <div className="mt-3 flex items-center gap-3 flex-wrap">
               <button
                 type="button"
                 onClick={save}
                 disabled={!dirty || saving}
-                className="rounded-radius-md border-2 border-slate-900/70 px-4 py-1.5 text-sm font-bold theme-text disabled:opacity-50"
+                className="rounded-radius-md border-2 border-[color:var(--text-muted)] min-h-[44px] px-5 text-sm font-bold theme-text disabled:opacity-50"
               >
-                {saving ? 'Saving…' : 'Save offered voices'}
+                {saving ? 'Saving…' : 'Save'}
               </button>
               <p className="theme-text-muted text-xs flex-1 min-w-[200px]">
-                {saveNote
-                  || (room?.offered?.configured
-                    ? 'Ticked voices are what /api/tts will synthesise. Unticking every voice restores the Google defaults.'
-                    : 'No selection saved yet — the Google defaults are standing in. Tick and save to choose.')}
+                {dirty
+                  ? 'Not saved yet.'
+                  : room?.offered?.configured
+                    ? 'Learners can choose the voices with a tick. With no ticks they get the standard Google voices.'
+                    : 'Nothing chosen yet, so learners get the standard Google voices.'}
               </p>
             </div>
             {room?.voices?.elevenlabsError && (
-              <p className="theme-text-muted text-xs mt-2">
-                ElevenLabs voices unavailable: {room.voices.elevenlabsError}
-              </p>
+              <div className="mt-2">
+                <p className="theme-text-muted text-sm">The ElevenLabs voices could not be loaded.</p>
+                <Details>{room.voices.elevenlabsError}</Details>
+              </div>
             )}
             {!room?.voices?.elevenlabs?.length && !room?.voices?.elevenlabsError && (
               <p className="theme-text-muted text-xs mt-2">
-                No ElevenLabs voices — connect the API key to list them here.
+                ElevenLabs is not connected, so its voices are not listed.
               </p>
             )}
           </Card>
         </>
       )}
+      <ConfirmDialog
+        open={asking}
+        title="Turn Google off for learners?"
+        message="Learners will hear recorded words and notes, and the phone&rsquo;s own voice for the rest. In the Android app there is no phone voice, so anything without a recording will be silent there. You can turn it back on here."
+        confirmLabel="Turn off"
+        onConfirm={flipGoogle}
+        onCancel={() => setAsking(false)}
+      />
     </div>
   )
 }

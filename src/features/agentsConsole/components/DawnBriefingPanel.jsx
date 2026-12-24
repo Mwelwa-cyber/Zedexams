@@ -18,6 +18,7 @@ import {
   collection, doc, limit as fsLimit, onSnapshot, orderBy, query, serverTimestamp, setDoc,
 } from 'firebase/firestore'
 import app, { db } from '../../../firebase/config'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const functions = getFunctions(app, 'us-central1')
 const runDawnBriefingCallable = httpsCallable(functions, 'runDawnBriefing', { timeout: 60_000 })
@@ -100,7 +101,7 @@ export default function DawnBriefingPanel() {
       } else if (code === 'functions/already-exists') {
         setError("Dawn is already working on a briefing — it'll arrive shortly.")
       } else {
-        setError(err?.message || 'Could not start Dawn.')
+        setError(serverMessage(err) || 'Could not start Dawn.')
       }
     } finally {
       setLaunching(false)
@@ -121,7 +122,7 @@ export default function DawnBriefingPanel() {
       }, { merge: true })
       setShowConfig(false)
     } catch (err) {
-      setError(err?.message || 'Could not save Dawn settings.')
+      setError(serverMessage(err) || 'Could not save Dawn settings.')
     } finally {
       setSavingConfig(false)
     }
@@ -137,8 +138,7 @@ export default function DawnBriefingPanel() {
             <span aria-hidden>🌅</span> Dawn — Morning Briefing
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Bugs to fix, polish to ship, competitive research + a Top 3 — read from
-            the codebase + the market. Runs in ~10 min and lands in your inbox.
+            A short report by email: what to fix and what to build next. It takes about 10 minutes.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -178,7 +178,7 @@ export default function DawnBriefingPanel() {
 
       {showConfig && (
         <form onSubmit={handleSaveConfig} className="mt-3 space-y-2 rounded-xl border border-slate-700/50 bg-slate-900/50 p-3">
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             From your Dawn launch (the <code className="text-slate-300">IDS.env</code> file). These
             aren't secrets — the Anthropic key stays server-side.
           </p>
@@ -189,7 +189,7 @@ export default function DawnBriefingPanel() {
             { k: 'toEmail', label: 'Send briefing to (email)', ph: 'you@gmail.com', required: false },
           ].map(({ k, label, ph, required }) => (
             <label key={k} className="block">
-              <span className="text-[11px] font-bold text-slate-300">{label}</span>
+              <span className="text-xs font-bold text-slate-300">{label}</span>
               <input
                 type={k === 'toEmail' ? 'email' : 'text'}
                 value={form[k]}
@@ -215,19 +215,18 @@ export default function DawnBriefingPanel() {
       {run && (
         <div className="mt-4 rounded-xl border border-slate-700/50 bg-slate-900/50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ring-1 ${statusStyle.badge}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-black uppercase tracking-wider ring-1 ${statusStyle.badge}`}>
               <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
               {statusStyle.label}
             </span>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               {run.startedAt ? `started ${relTime(run.startedAt)}` : ''}
             </span>
           </div>
 
           {isRunning && (
             <p className="mt-2 text-xs text-slate-400">
-              Dawn is reading the codebase + researching. This takes about 10 minutes —
-              you can leave this page; the briefing emails itself and appears here when done.
+              Dawn is working. This takes about 10 minutes. You can leave this page: the report comes by email and shows here.
             </p>
           )}
 
@@ -236,7 +235,7 @@ export default function DawnBriefingPanel() {
               {run.subject && (
                 <p className="text-sm font-black text-slate-100">{run.subject}</p>
               )}
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {run.emailedTo
                   ? `Emailed to ${run.emailedTo}.`
                   : run.emailError === 'no-recipient'
@@ -244,7 +243,7 @@ export default function DawnBriefingPanel() {
                     : run.emailError === 'smtp-not-configured'
                       ? 'Email isn’t configured on the server — showing it here only.'
                       : run.emailError
-                        ? `Email failed (${run.emailError}) — showing it here.`
+                        ? `The email could not be sent, so it is shown here only.`
                         : 'Saved here.'}
               </p>
               {run.briefing && (
@@ -257,7 +256,7 @@ export default function DawnBriefingPanel() {
 
           {(run.status === 'timeout' || run.status === 'error') && (
             <p className="mt-2 text-xs text-rose-300">
-              {run.error || 'Dawn didn’t finish in time. Try again, or open the Console session to inspect it.'}
+              {run.error || 'Dawn did not finish in time. Try again.'}
             </p>
           )}
         </div>

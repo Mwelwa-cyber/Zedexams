@@ -23,6 +23,13 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
 import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { useToast } from '../../../shared/components/Toast'
+import { settleBlind } from '../../../shared/utils/liveList'
+import { plainReason } from '../lib/paymentWords'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const functions = getFunctions(app, 'us-central1')
 const manageOpsIncidents = httpsCallable(functions, 'manageOpsIncidents', { timeout: 300_000 })
@@ -64,8 +71,18 @@ function fmt(v) {
   return new Date(ms).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-function errMessage(e) {
-  return (e && e.message) || 'Something went wrong. Try again.'
+/** The same plain reason said twice in different codes is one line. */
+export function reasonCounts(topReasons) {
+  const counts = new Map()
+  for (const r of topReasons || []) counts.set(plainReason(r.reason), (counts.get(plainReason(r.reason)) || 0) + (Number(r.count) || 0))
+  return [...counts].sort((a, b) => b[1] - a[1])
+}
+
+/** "1 person, 3 failed payments" */
+function sizeWords(i) {
+  const people = i.affectedCount || 0
+  const failed = i.failureCount || 0
+  return `${people} ${people === 1 ? 'person' : 'people'}, ${failed} failed ${failed === 1 ? 'payment' : 'payments'}`
 }
 
 export function emailLine(row) {
@@ -78,82 +95,103 @@ export function emailLine(row) {
 
 export function summaryLine(s) {
   if (!s) return ''
-  const parts = [`${(s.drafted || 0) + (s.alreadyDrafted || 0)} sorry emails drafted`]
+  const drafted = (s.drafted || 0) + (s.alreadyDrafted || 0)
+  const parts = [`${drafted} sorry ${drafted === 1 ? 'email' : 'emails'} drafted`]
   if (s.paidSince) parts.push(`${s.paidSince} already paid since`)
   if (s.skipped) parts.push(`${s.skipped} could not be emailed`)
-  if (s.failed) parts.push(`${s.failed} drafts failed`)
+  if (s.failed) parts.push(`${s.failed} ${s.failed === 1 ? 'draft' : 'drafts'} failed`)
   return parts.join(', ') + '.'
 }
 
 export default function PaymentProblemsPanel() {
   const [incidents, setIncidents] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
-  const [affected, setAffected] = useState([])
+  const [affected, setAffected] = useState(null)
+  const [peopleFailed, setPeopleFailed] = useState(false)
+  const [peopleAttempt, setPeopleAttempt] = useState(0)
   const [names, setNames] = useState({})
   const [busy, setBusy] = useState(null)
   const [confirm, setConfirm] = useState(null)
-  const [message, setMessage] = useState(null)
+  const toast = useToast()
 
   useEffect(() => {
+    setFailed(false)
+    setLoading(true)
     const q = query(collection(db, 'opsIncidents'), orderBy('openedAt', 'desc'), limit(20))
-    return onSnapshot(q, (snap) => {
+    const list = settleBlind((snap) => {
       setIncidents(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-      setError(null)
+      setFailed(false)
       setLoading(false)
-    }, (e) => {
+    }, () => { setFailed(true); setLoading(false) })
+    const stop = onSnapshot(q, { includeMetadataChanges: true }, list.next, (e) => {
       console.error('payment problems load:', e)
-      setError('Could not load payment problems. Try again in a moment.')
+      list.stop()
+      setFailed(true)
       setLoading(false)
     })
-  }, [])
+    return () => { list.stop(); stop() }
+  }, [attempt])
 
   const selected = useMemo(
     () => incidents.find((i) => i.id === selectedId) || incidents[0] || null,
     [incidents, selectedId],
   )
 
+  const selectedKey = selected?.id || ''
   useEffect(() => {
-    if (!selected) { setAffected([]); return undefined }
-    const q = query(collection(db, 'opsIncidents', selected.id, 'affected'), limit(500))
-    return onSnapshot(q, (snap) => {
+    setAffected(null)
+    setPeopleFailed(false)
+    if (!selectedKey) return undefined
+    const q = query(collection(db, 'opsIncidents', selectedKey, 'affected'), limit(500))
+    const list = settleBlind((snap) => {
+      setPeopleFailed(false)
       setAffected(snap.docs.map((d) => ({ uid: d.id, ...d.data() }))
-        .sort((a, b) => (toMs(b.lastFailedAt) || 0) - (toMs(a.lastFailedAt) || 0)))
-    }, (e) => console.error('payment problem people load:', e))
-  }, [selected])
+        .sort((x, y) => (toMs(y.lastFailedAt) || 0) - (toMs(x.lastFailedAt) || 0)))
+    }, () => setPeopleFailed(true))
+    const stop = onSnapshot(q, { includeMetadataChanges: true }, list.next, (e) => {
+      console.error('payment problem people load:', e)
+      list.stop()
+      setPeopleFailed(true)
+    })
+    return () => { list.stop(); stop() }
+  }, [selectedKey, peopleAttempt])
+
+  const { shown, more } = useShowMore(affected || [], 50, selectedKey)
 
   // Names for the people shown (users are admin-readable). Best effort.
+  const unnamed = shown.map((a) => a.uid).filter((uid) => !(uid in names)).join(' ')
   useEffect(() => {
+    if (!unnamed) return undefined
     let cancelled = false
-    const missing = affected.map((a) => a.uid).filter((uid) => !(uid in names)).slice(0, 100)
-    if (!missing.length) return undefined
+    const missing = unnamed.split(' ')
     Promise.all(missing.map(async (uid) => {
       try {
         const s = await getDoc(doc(db, 'users', uid))
         const u = s.exists() ? s.data() : {}
-        return [uid, u.displayName || u.name || u.email || uid]
+        return [uid, { name: s.exists() ? u.displayName || u.name || u.email || 'No name' : 'Deleted account', email: u.email || '' }]
       } catch {
-        return [uid, uid]
+        return [uid, { name: 'Open this account', email: '' }]
       }
     })).then((pairs) => {
       if (!cancelled) setNames((prev) => ({ ...prev, ...Object.fromEntries(pairs) }))
       return null
     }).catch(() => {})
     return () => { cancelled = true }
-  }, [affected, names])
+  }, [unnamed])
 
   async function run(op) {
     if (!selected) return
     setBusy(op)
-    setMessage(null)
     try {
       const res = await manageOpsIncidents({ op, id: selected.id })
       const out = res && res.data ? res.data : {}
-      if (op === 'dismiss') setMessage('Closed as not a real problem. No emails were drafted.')
-      else setMessage(`Done. ${summaryLine(out.emails)} Each one waits in Email drafts for your Approve.`)
+      if (op === 'dismiss') toast.success('Closed as not a real problem. No emails were drafted.')
+      else toast.success(`Done. ${summaryLine(out.emails)} Each one waits in Email drafts for you to approve.`)
     } catch (e) {
-      setMessage(errMessage(e))
+      toast.error(serverMessage(e) || 'That did not work. Try again.')
     } finally {
       setBusy(null)
       setConfirm(null)
@@ -167,17 +205,13 @@ export default function PaymentProblemsPanel() {
       <PageHeader
         eyebrow="Payments"
         title="Payment problems"
-        description="When several people's payments fail in a short time for reasons that look like ours or the payment company's, ZedExams opens a problem here and emails you once. When it's fixed, press It's fixed and a sorry email is drafted for each person. Every one waits in Email drafts for your Approve."
+        description="When several people cannot pay in a short time and it does not look like their own fault, it shows here and you get one email. When payments work again, press It's fixed: a sorry email is written for each person, and none is sent until you approve it."
       />
-
-      {error && (
-        <Card variant="flat" size="md" className="border-amber-200 bg-amber-50">
-          <p className="text-sm font-bold text-amber-700">{error}</p>
-        </Card>
-      )}
 
       {loading ? (
         <Card variant="flat" size="md"><p className="text-sm theme-text-muted">Loading…</p></Card>
+      ) : failed && incidents.length === 0 ? (
+        <ContentLoadError title="Could not load the payment problems" message="Check your connection and try again." onRetry={() => setAttempt((n) => n + 1)} />
       ) : incidents.length === 0 ? (
         <Card variant="flat" size="md">
           <p className="text-sm theme-text">No payment problems so far. Payments are checked every 15 minutes.</p>
@@ -192,14 +226,14 @@ export default function PaymentProblemsPanel() {
                 <button
                   key={i.id}
                   type="button"
-                  onClick={() => { setSelectedId(i.id); setMessage(null); setConfirm(null) }}
+                  onClick={() => { setSelectedId(i.id); setConfirm(null) }}
                   aria-pressed={isSel}
                   className={`w-full text-left px-4 py-3 border-b theme-border last:border-b-0 min-h-[44px] ${isSel ? 'bg-emerald-50' : ''}`}
                 >
                   <span className="block font-bold theme-text text-sm">{fmt(i.openedAt)}</span>
                   <span className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full ${m.tone}`}>{m.label}</span>
                   <span className="block text-xs theme-text-muted mt-1">
-                    {i.affectedCount || 0} people, {i.failureCount || 0} failed payments
+                    {sizeWords(i)}
                   </span>
                 </button>
               )
@@ -213,7 +247,7 @@ export default function PaymentProblemsPanel() {
                   <div>
                     <p className="font-black theme-text">Started {fmt(selected.openedAt)}</p>
                     <p className="text-sm theme-text-muted">
-                      Last failure seen {fmt(selected.lastSeenAt)}. {selected.affectedCount || 0} people, {selected.failureCount || 0} failed payments.
+                      Last failure seen {fmt(selected.lastSeenAt)}. {sizeWords(selected)}.
                     </p>
                     {selected.rule === 'nothing-went-through' && (
                       <p className="text-sm theme-text-muted">Opened because no payment at all went through, even though some reasons looked like the payer's.</p>
@@ -226,7 +260,7 @@ export default function PaymentProblemsPanel() {
                   <div className="mt-3">
                     <p className="text-xs font-black uppercase tracking-wider theme-text-muted">Most common reasons</p>
                     <ul className="text-sm theme-text list-disc pl-5">
-                      {selected.topReasons.map((r) => <li key={r.reason}>{r.reason} ({r.count})</li>)}
+                      {reasonCounts(selected.topReasons).map(([reason, count]) => <li key={reason}>{reason} ({count})</li>)}
                     </ul>
                   </div>
                 )}
@@ -247,9 +281,9 @@ export default function PaymentProblemsPanel() {
                       type="button"
                       disabled={!!busy}
                       onClick={() => setConfirm('markFixed')}
-                      className="rounded-full bg-emerald-600 text-white px-4 py-2 text-sm font-bold min-h-[44px] disabled:opacity-60"
+                      className="rounded-full bg-emerald-700 text-white px-4 py-2 text-sm font-bold min-h-[44px] disabled:opacity-60"
                     >
-                      It's fixed: draft sorry emails
+                      It's fixed: write sorry emails
                     </button>
                     <button
                       type="button"
@@ -273,61 +307,55 @@ export default function PaymentProblemsPanel() {
                   </button>
                 )}
 
-                {confirm && selected.status === 'open' && (
-                  <div role="alertdialog" aria-label="Confirm" className="mt-4 rounded-xl border theme-border p-3 space-y-2">
-                    <p className="text-sm theme-text">
-                      {confirm === 'markFixed'
-                        ? `Close this problem and draft a sorry email for each of the ${selected.affectedCount || 0} people? Nothing is sent until you approve each email in Email drafts. People who have paid since are left out.`
-                        : 'Close this problem with no emails?'}
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={!!busy}
-                        onClick={() => run(confirm)}
-                        className="rounded-full bg-emerald-600 text-white px-4 py-2 text-sm font-bold min-h-[44px] disabled:opacity-60"
-                      >
-                        {busy ? 'Working…' : 'Yes'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!!busy}
-                        onClick={() => setConfirm(null)}
-                        className="rounded-full border theme-border px-4 py-2 text-sm font-bold theme-text min-h-[44px]"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {message && <p role="status" className="mt-3 text-sm font-bold theme-text">{message}</p>}
+                <ConfirmDialog
+                  open={Boolean(confirm) && selected.status === 'open'}
+                  title={confirm === 'dismiss' ? 'Close it with no emails?' : 'Are payments working again?'}
+                  message={confirm === 'dismiss'
+                    ? 'This problem is closed as not a real problem. Nobody is emailed.'
+                    : `This problem is closed, and a sorry email is written for each of the ${selected.affectedCount || 0} people. Nothing is sent until you approve each email in Email drafts. People who have paid since are left out.`}
+                  confirmLabel={confirm === 'dismiss' ? 'Close it' : "Yes, it's fixed"}
+                  cancelLabel="Go back"
+                  variant="primary"
+                  loading={Boolean(busy)}
+                  onConfirm={() => run(confirm)}
+                  onCancel={() => setConfirm(null)}
+                />
               </Card>
 
               <Card variant="flat" size="md" className="!p-0 overflow-hidden">
                 <div className="hidden md:grid grid-cols-[1.4fr_1.1fr_1.4fr_1.2fr] gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted">
                   <span>Person</span><span>Last failed</span><span>Reason</span><span>Email</span>
                 </div>
-                {affected.length === 0 ? (
+                {peopleFailed && !affected?.length ? (
+                  <ContentLoadError className="m-4" title="Could not load the people" message="Check your connection and try again." onRetry={() => setPeopleAttempt((n) => n + 1)} />
+                ) : !affected ? (
+                  <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading the people…</p>
+                ) : affected.length === 0 ? (
                   <p className="px-5 py-8 text-center text-sm theme-text-muted">No people recorded yet.</p>
-                ) : affected.map((a) => (
+                ) : shown.map((a) => (
                   <div key={a.uid} className="border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 md:grid-cols-[1.4fr_1.1fr_1.4fr_1.2fr] gap-1 md:gap-4 text-sm">
                     <div className="min-w-0">
-                      <Link to={`/admin/users/${encodeURIComponent(a.uid)}`} className="font-bold theme-text underline-offset-2 hover:underline truncate block">
-                        {names[a.uid] || a.uid}
+                      <Link to={`/admin/users/${encodeURIComponent(a.uid)}`} className="block break-words font-bold theme-text underline underline-offset-2">
+                        {names[a.uid]?.name || '…'}
                       </Link>
                       <span className="text-xs theme-text-muted">
                         {a.planName || 'Plan not recorded'}{Array.isArray(a.paymentIds) && a.paymentIds.length > 1 ? `, ${a.paymentIds.length} tries` : ''}
                       </span>
+                      {names[a.uid]?.email && (
+                        <Link to={`/admin/payments?q=${encodeURIComponent(names[a.uid].email)}`} className="mt-1 flex min-h-[44px] w-fit items-center font-bold theme-accent-text underline underline-offset-2 md:min-h-0">
+                          See their payments
+                        </Link>
+                      )}
                     </div>
                     <div className="theme-text-muted">{fmt(a.lastFailedAt)}</div>
                     <div className="theme-text break-words">
-                      {a.reason || 'No reason given'}
-                      {a.cause === 'unclear' && <span className="block text-xs text-amber-700">Reason looks like the payer's; counted because nothing went through.</span>}
+                      {plainReason(a.reason)}
+                      {a.cause === 'unclear' && <span className="block text-xs text-amber-700">This looks like the payer&rsquo;s own reason. It is counted because no payment at all was going through.</span>}
                     </div>
-                    <div className="theme-text">{emailLine(a) || '—'}</div>
+                    <div className="theme-text">{emailLine(a) || <span className="hidden md:inline">—</span>}</div>
                   </div>
                 ))}
+                {more.left > 0 && <div className="p-3"><ShowMore {...more} /></div>}
               </Card>
             </div>
           )}

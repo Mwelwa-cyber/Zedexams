@@ -81,7 +81,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center p-4${stay ? ' learner-ask' : ''}`}
+      className={`fixed inset-0 !m-0 z-[100] flex items-center justify-center p-4${stay ? ' learner-ask' : ''}`}
       onMouseDown={(e) => {
         // Only cancel on clicks that started on the backdrop, not on the panel.
         if (e.target === e.currentTarget && !loading) onDismiss?.()
@@ -97,7 +97,7 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
-        className="relative w-full max-w-md theme-card theme-border rounded-3xl border shadow-elev-xl p-6 animate-scale-in"
+        className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto theme-card theme-border rounded-3xl border shadow-elev-xl p-6 animate-scale-in"
       >
         <div className="flex items-start gap-4">
           {ConfirmIcon && (

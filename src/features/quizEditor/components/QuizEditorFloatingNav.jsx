@@ -3,6 +3,10 @@
  * teacher down a long quiz: Go to Top, Go to Bottom, optional Save Draft
  * + Publish shortcuts.
  *
+ * On a phone only Show paper and Go to top are drawn: Save and Publish are in
+ * the bar just below, and five round buttons sat on top of the boxes being
+ * filled in.
+ *
  * Lives in the corner so it never blocks question text, fades out when
  * the page is short, and stays inside the safe area on mobile.
  *
@@ -89,7 +93,7 @@ export default function QuizEditorFloatingNav({
       <button
         type="button"
         onClick={goBottom}
-        className="rounded-full bg-white shadow-elev-md ring-1 ring-black/10 hover:bg-slate-50 h-11 w-11 flex items-center justify-center text-slate-700"
+        className="hidden sm:flex rounded-full bg-white shadow-elev-md ring-1 ring-black/10 hover:bg-slate-50 h-11 w-11 items-center justify-center text-slate-700"
         title="Go to bottom"
         aria-label="Go to bottom"
       >
@@ -103,7 +107,7 @@ export default function QuizEditorFloatingNav({
           type="button"
           onClick={onSaveDraft}
           disabled={busy}
-          className="rounded-full bg-white shadow-elev-md ring-1 ring-black/10 hover:bg-slate-50 disabled:opacity-50 disabled:pointer-events-none h-11 w-11 flex items-center justify-center text-slate-700"
+          className="rounded-full bg-white shadow-elev-md ring-1 ring-black/10 hover:bg-slate-50 disabled:opacity-50 disabled:pointer-events-none hidden h-11 w-11 items-center justify-center sm:flex text-slate-700"
           title="Save draft"
           aria-label="Save draft"
         >
@@ -118,7 +122,7 @@ export default function QuizEditorFloatingNav({
           type="button"
           onClick={onPublish}
           disabled={busy}
-          className="rounded-full bg-[var(--accent)] text-white shadow-elev-md ring-1 ring-black/10 hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none h-11 w-11 flex items-center justify-center"
+          className="rounded-full bg-[var(--accent)] text-white shadow-elev-md ring-1 ring-black/10 hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none hidden h-11 w-11 items-center justify-center sm:flex"
           title="Publish"
           aria-label="Publish"
         >

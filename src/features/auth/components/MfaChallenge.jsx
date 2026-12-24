@@ -6,6 +6,7 @@ import Icon from '../../../shared/components/Icon'
 import OtpInput from './OtpInput'
 import { findTotpHint, completeTotpSignIn } from '../../../services/adminMfa'
 import { mfaErrorMessage } from '../../../utils/mfaErrors'
+import { DEFAULT_SUPPORT_EMAIL } from '../../../shared/utils/studioReportCore'
 
 /**
  * MfaChallenge — the second-factor step of sign-in.
@@ -107,6 +108,16 @@ export default function MfaChallenge({ resolver, onSuccess, onCancel }) {
         <Button type="button" variant="ghost" size="sm" fullWidth onClick={onCancel} disabled={submitting}>
           Cancel and sign out
         </Button>
+        <details className="text-[13px] leading-relaxed text-[#4B5160]">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-center font-semibold underline underline-offset-2">
+            Lost your phone or no code?
+          </summary>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>The code is in the authenticator app on the phone you set this up with. It changes every 30 seconds.</li>
+            <li>Phone gone? Ask another super admin to open your page under Users and press Reset two-step sign-in. You then set it up again on your new phone.</li>
+            <li>Nobody else can help? Write to <a className="font-semibold underline" href={`mailto:${DEFAULT_SUPPORT_EMAIL}`}>{DEFAULT_SUPPORT_EMAIL}</a>.</li>
+          </ul>
+        </details>
       </form>
     </ChallengeShell>
   )

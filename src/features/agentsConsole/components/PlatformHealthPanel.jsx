@@ -1,10 +1,13 @@
 /**
  * PlatformHealthPanel — admin diagnostics for the AI agent pipeline.
  *
- * Renders inside the AgentsDashboard. Shows three signals — Anthropic key
- * alive, agentControl docs present, CBC KB topic count — and exposes two
- * one-click actions: Initialize (seed missing agentControl docs) and Run
- * sample job (queue a real brief so the admin can watch the pipeline).
+ * Under "Technical details" on AI agents. Shows whether the AI answers, the
+ * syllabus topic count and the recent jobs, with two actions: Set up (writes
+ * the missing agentControl docs) and Run a test job (a real brief). A missing
+ * agentControl doc means "on", so it is a quiet set-up line and not a fault.
+ *
+ * The AI test is a paid message, so opening the page asks for the last answer
+ * (the server keeps it for an hour) and only Refresh asks for a new one.
  */
 
 import { useCallback, useEffect, useState } from 'react'
@@ -27,6 +30,11 @@ const AGENT_LABELS = {
   vex: 'Vex',
 }
 
+const STATUS_WORDS = {
+  queued: 'not started', running: 'working', awaiting_approval: 'waiting for you',
+  approved: 'approved', rejected: 'rejected', done: 'done', failed: 'failed',
+}
+
 function StatusDot({ ok, busy, unknown }) {
   if (busy) {
     return <span className="inline-block h-2 w-2 rounded-full bg-slate-400 text-slate-400 animate-live-dot" aria-hidden />
@@ -44,16 +52,16 @@ function StatusDot({ ok, busy, unknown }) {
 
 function Row({ label, ok, value, hint, busy, unknown }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-700/50 bg-slate-800/30 px-3 py-2">
+    <div className="flex items-center justify-between gap-3 min-w-0 rounded-lg border border-slate-700/50 bg-slate-800/30 px-3 py-2">
       <div className="flex min-w-0 items-center gap-2">
         <StatusDot ok={ok} busy={busy} unknown={unknown} />
         <div className="min-w-0">
           <p className="truncate text-xs font-black text-slate-100">{label}</p>
-          {hint && <p className="truncate text-[10px] text-slate-400">{hint}</p>}
+          {hint && <p className="break-words text-xs text-slate-400">{hint}</p>}
         </div>
       </div>
       {value !== undefined && (
-        <span className={`text-xs font-bold ${unknown ? 'text-slate-400' : ok ? 'text-emerald-300' : 'text-rose-300'}`}>
+        <span className={`shrink-0 text-right text-xs font-bold ${unknown ? 'text-slate-400' : ok ? 'text-emerald-300' : 'text-rose-300'}`}>
           {value}
         </span>
       )}
@@ -71,14 +79,15 @@ export default function PlatformHealthPanel() {
   const [actionMsg, setActionMsg] = useState(null)
   const [sampleJobId, setSampleJobId] = useState(null)
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (fresh = false) => {
     setLoading(true)
     setError(null)
     try {
-      const res = await getPlatformHealthCallable({})
+      const res = await getPlatformHealthCallable(fresh ? { fresh: true } : {})
       setHealth(res.data || null)
     } catch (e) {
-      setError(e?.message || 'Failed to load health snapshot.')
+      console.error('platform health failed', e)
+      setError('Could not check. Look at your connection and press Refresh.')
       // Drop any earlier snapshot — keeping it would leave the panel
       // showing a stale "Ready" next to the error message.
       setHealth(null)
@@ -99,12 +108,12 @@ export default function PlatformHealthPanel() {
       const created = res?.data?.created || []
       setActionMsg(
         created.length
-          ? `Created agentControl docs: ${created.join(', ')}.`
-          : 'All agentControl docs already exist. Nothing to do.',
+          ? `Set up: ${created.map((id) => AGENT_LABELS[id] || id).join(', ')}.`
+          : 'Everything was already set up.',
       )
       await refresh()
     } catch (e) {
-      setActionMsg(`Initialize failed: ${e?.message || 'unknown error'}`)
+      setActionMsg('Set-up did not finish. Check your connection and try again.')
     } finally {
       setInitBusy(false)
     }
@@ -117,10 +126,10 @@ export default function PlatformHealthPanel() {
       const res = await importBuiltInCbcTopicsCallable({})
       const written = res?.data?.written ?? 0
       const total = res?.data?.totalInCode ?? 0
-      setActionMsg(`Seeded ${written} of ${total} built-in CBC topics into the KB.`)
+      setActionMsg(`Added ${written} of ${total} built-in syllabus topics.`)
       await refresh()
     } catch (e) {
-      setActionMsg(`Seed failed: ${e?.message || 'unknown error'}`)
+      setActionMsg('The topics were not added. Check your connection and try again.')
     } finally {
       setSeedBusy(false)
     }
@@ -134,9 +143,9 @@ export default function PlatformHealthPanel() {
       const res = await runSampleAgentJobCallable({})
       const jobId = res?.data?.jobId
       setSampleJobId(jobId)
-      setActionMsg(`Sample job queued (Grade 6 English · Reading Comprehension).`)
+      setActionMsg('Test job started (Grade 6 English, Reading Comprehension).')
     } catch (e) {
-      setActionMsg(`Sample job failed: ${e?.message || 'unknown error'}`)
+      setActionMsg('The test job did not start. Check your connection and try again.')
     } finally {
       setSampleBusy(false)
     }
@@ -149,45 +158,42 @@ export default function PlatformHealthPanel() {
   const recent = health?.recentJobs
 
   // The snapshot call itself failed (auth error, network, timeout). Without a
-  // snapshot, every signal is UNKNOWN — rendering the red failure defaults
-  // ("Down", "0/6 present", "No jobs yet") would falsely report a healthy
-  // pipeline as broken.
+  // snapshot, every signal is UNKNOWN, never a red failure.
   const snapshotUnavailable = !loading && !health
 
   const overallReady =
     !!anthropic?.ok &&
-    missingControl.length === 0 &&
     (kb?.totalTopics || 0) > 0
 
   return (
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <p className="text-sm font-black text-slate-100">Platform health</p>
-          <p className="text-[10px] text-slate-400 mt-0.5">
-            Live diagnostics for the agent pipeline. Admin-only.
+          <p className="text-sm font-black text-slate-100">Can the agents work?</p>
+          <p className="text-xs text-slate-400 mt-0.5">
+            {health?.anthropic?.checkedAt ? `AI last tested ${new Date(health.anthropic.checkedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Refresh tests it again.` : 'Can the agents work right now?'}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {snapshotUnavailable ? (
-            <span className="rounded-full bg-slate-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-300 ring-1 ring-slate-500/30">
-              Unavailable
+          {loading && !health ? null : snapshotUnavailable ? (
+            <span className="rounded-full bg-slate-500/15 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-slate-300 ring-1 ring-slate-500/30">
+              Not known
             </span>
           ) : overallReady ? (
-            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/30">
+            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/30">
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 text-emerald-400 animate-live-dot" />
               Ready
             </span>
           ) : (
-            <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">
+            <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">
               Needs attention
             </span>
           )}
           <button
             type="button"
-            onClick={refresh}
+            onClick={() => refresh(true)}
             disabled={loading}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[10px] font-black text-slate-300 hover:bg-slate-700 disabled:opacity-50"
+            className="rounded-lg border border-slate-700 min-h-[40px] bg-slate-800 px-3 text-xs font-black text-slate-300 hover:bg-slate-700 disabled:opacity-50"
           >
             {loading ? 'Checking…' : 'Refresh'}
           </button>
@@ -200,105 +206,61 @@ export default function PlatformHealthPanel() {
         </div>
       )}
 
-      {/* Distinguish two failure modes:
-          1. keyMissing — the Functions secret has no value at all.
-             Only happens on a fresh project where the admin hasn't run
-             firebase functions:secrets:set yet. Surface the exact CLI
-             command since there's no callable to set Functions secrets.
-          2. Ping failed for some other reason (transient 429/5xx/network).
-             Don't suggest a CLI fix — the secret is set, the existing
-             Zed chat / studios are also using it, this is a flake. */}
-      {health && anthropic?.keyMissing && (
-        <div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
-          <p className="font-black text-amber-100">ANTHROPIC_API_KEY secret is not set</p>
-          <p className="mt-1 text-amber-200/90">
-            Functions secrets can only be set via CLI or Cloud Console — no callable can do it.
-            Run this on a machine with Firebase CLI logged in to <code>examsprepzambia</code>:
-          </p>
-          <pre className="mt-1 rounded-lg bg-slate-900/70 border border-amber-500/30 p-2 text-[11px] text-amber-100 overflow-x-auto">
-            firebase functions:secrets:set ANTHROPIC_API_KEY
-          </pre>
-          <p className="mt-2 text-amber-200/80">
-            Paste your Claude API key when prompted (starts with <code>sk-ant-…</code>), then redeploy functions for the secret to take effect.
-            After CI deploys, click <strong>Refresh</strong> above.
-          </p>
-        </div>
-      )}
-      {health && anthropic && !anthropic.ok && !anthropic.keyMissing && (
-        <div className="mb-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
-          <p className="font-black text-rose-100">Anthropic ping returned an error</p>
-          <p className="mt-1 text-rose-200/90 break-all">{anthropic.error}</p>
-          <p className="mt-2 text-rose-200/80">
-            The key is set (existing Zed chat / studios use it) — this is most likely a transient rate-limit or 5xx.
-            Click <strong>Refresh</strong> to re-check. If it persists, check the Anthropic console.
+      {/* No key at all needs a person with server access; anything else is most
+          likely the AI service being busy. The server's own words stay in the title. */}
+      {health && anthropic && !anthropic.ok && (
+        <div className="mb-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200" title={anthropic.error || undefined}>
+          <p className="font-black text-rose-100">{anthropic.keyMissing ? 'The AI key is not set' : 'The AI did not answer'}</p>
+          <p className="mt-1 text-rose-200/90">
+            {anthropic.keyMissing
+              ? 'No agent can write until it is set on the server. This needs a technical fix.'
+              : 'It is most likely busy for a moment. Press Refresh in a few minutes. If it stays like this, ask for technical help.'}
           </p>
         </div>
       )}
 
       {/* Diagnostic rows */}
-      <div className="grid gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         <Row
-          label="Anthropic API"
+          label="The AI"
           ok={!!anthropic?.ok}
           busy={loading && !health}
           unknown={snapshotUnavailable}
-          value={snapshotUnavailable ? '—' : anthropic?.ok ? 'Alive' : 'Down'}
+          value={snapshotUnavailable ? '—' : loading && !health ? '' : anthropic?.ok ? 'Answers' : 'No answer'}
           hint={snapshotUnavailable
-            ? 'Snapshot unavailable'
+            ? 'Could not check'
             : anthropic?.ok
-              ? `Model ${anthropic.model || 'default'}`
-              : (anthropic?.error || 'Add ANTHROPIC_API_KEY as a Functions secret')}
+              ? 'Ready to write'
+              : 'The agents cannot write until it answers'}
         />
         <Row
-          label="Agent control docs"
-          ok={missingControl.length === 0 && Object.keys(agentControl).length > 0}
-          busy={loading && !health}
-          unknown={snapshotUnavailable}
-          value={
-            snapshotUnavailable
-              ? '—'
-              : missingControl.length === 0
-                ? `${Object.keys(agentControl).length}/6 present`
-                : `${missingControl.length} missing`
-          }
-          hint={
-            snapshotUnavailable
-              ? 'Snapshot unavailable'
-              : missingControl.length === 0
-                ? 'Dispatcher can route to every agent'
-                : `Missing: ${missingControl.map(id => AGENT_LABELS[id] || id).join(', ')}`
-          }
-        />
-        <Row
-          label="CBC knowledge base"
+          label="Syllabus topics"
           ok={(kb?.totalTopics || 0) > 0}
           busy={loading && !health}
           unknown={snapshotUnavailable}
           value={kb ? `${kb.totalTopics} topics` : '—'}
           hint={
             snapshotUnavailable
-              ? 'Snapshot unavailable'
+              ? 'Could not check'
               : kb
-                ? `Version ${kb.activeVersion || 'seed'} · grades ${
-                    Object.keys(kb.byGrade || {}).sort().join(', ') || '—'
-                  }`
-                : 'Loading KB…'
+                ? 'Used to check every draft'
+                : 'Loading…'
           }
         />
         <Row
-          label="Agent jobs (last 50)"
+          label="Newest 50 jobs"
           ok={(recent?.total || 0) > 0}
           busy={loading && !health}
           unknown={snapshotUnavailable}
           value={recent ? `${recent.total} jobs` : '—'}
           hint={
             snapshotUnavailable
-              ? 'Snapshot unavailable'
+              ? 'Could not check'
               : recent && Object.keys(recent.byStatus || {}).length
                 ? Object.entries(recent.byStatus)
-                    .map(([s, n]) => `${n} ${s}`)
+                    .map(([s, n]) => `${n} ${STATUS_WORDS[s] || 'other'}`)
                     .join(' · ')
-                : 'No jobs yet — try a sample run'
+                : 'No jobs yet'
           }
         />
       </div>
@@ -306,24 +268,24 @@ export default function PlatformHealthPanel() {
       {/* Per-agent control snapshot */}
       {Object.keys(agentControl).length > 0 && (
         <div className="mt-3">
-          <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Per-agent state
+          <p className="mb-1.5 text-xs font-black uppercase tracking-wider text-slate-400">
+            Agents
           </p>
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(agentControl).map(([id, state]) => (
               <span
                 key={id}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black ${
-                  !state.exists
-                    ? 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30'
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-black ${
+                  state.exists === null
+                    ? 'bg-slate-500/15 text-slate-300 ring-1 ring-slate-500/30'
                     : state.paused
                       ? 'bg-yellow-500/15 text-yellow-300 ring-1 ring-yellow-500/30'
                       : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
                 }`}
               >
                 {AGENT_LABELS[id] || id}
-                <span className="text-[9px] opacity-80">
-                  {!state.exists ? 'missing' : state.paused ? 'paused' : 'running'}
+                <span className="text-xs opacity-80">
+                  {state.exists === null ? 'not known' : state.paused ? 'paused' : 'on'}
                 </span>
               </span>
             ))}
@@ -333,58 +295,51 @@ export default function PlatformHealthPanel() {
 
       {/* Actions */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={handleInitialize}
-          disabled={initBusy || snapshotUnavailable || missingControl.length === 0}
-          className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {initBusy
-            ? 'Initializing…'
-            : snapshotUnavailable
-              ? 'Initialize'
-              : missingControl.length === 0
-                ? 'Initialized'
-                : `Initialize (${missingControl.length})`}
-        </button>
+        {missingControl.length > 0 && (
+          <button
+            type="button"
+            onClick={handleInitialize}
+            disabled={initBusy}
+            className="min-h-[44px] rounded-xl border border-slate-600 px-4 text-sm font-black text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+          >
+            {initBusy ? 'Setting up…' : `Set up ${missingControl.length} agent${missingControl.length === 1 ? '' : 's'}`}
+          </button>
+        )}
         {!snapshotUnavailable && (kb?.totalTopics || 0) === 0 && (
           <button
             type="button"
             onClick={handleSeedTopics}
             disabled={seedBusy}
-            className="rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-black text-white hover:bg-violet-700 disabled:opacity-50"
-            title="Copy the 90 built-in G1–9 CBC topics into Firestore so Cala can verify alignment"
-          >
-            {seedBusy ? 'Seeding…' : 'Seed 90 built-in topics'}
+            className="rounded-xl bg-violet-600 min-h-[44px] px-4 text-sm font-black text-white hover:bg-violet-700 disabled:opacity-50"
+                      >
+            {seedBusy ? 'Adding…' : 'Add the 90 built-in topics'}
           </button>
         )}
         <button
           type="button"
           onClick={handleRunSample}
           disabled={sampleBusy || !anthropic?.ok}
-          className="rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-black text-white hover:bg-sky-700 disabled:opacity-50"
-          title={!anthropic?.ok ? 'Anthropic API key must be alive first' : ''}
+          className="rounded-xl bg-sky-600 min-h-[44px] px-4 text-sm font-black text-white hover:bg-sky-700 disabled:opacity-50"
         >
-          {sampleBusy ? 'Queuing…' : 'Run sample job'}
+          {sampleBusy ? 'Starting…' : 'Run a test job'}
         </button>
         {sampleJobId && (
           <Link
             to={`/admin/agents/jobs/${sampleJobId}`}
             className="text-xs font-black text-sky-300 hover:text-sky-200 no-underline"
           >
-            View sample job →
+            Open the test job
           </Link>
         )}
       </div>
 
       {actionMsg && (
-        <p className="mt-2 text-[11px] text-slate-300">{actionMsg}</p>
+        <p className="mt-2 text-xs text-slate-300">{actionMsg}</p>
       )}
 
-      <p className="mt-3 text-[10px] text-slate-500">
-        Tip: Initialize creates missing <code>agentControl/&#123;agent&#125;</code> docs with
-        <code> paused: false</code>. Run sample job queues a Grade 6 English lesson-plan
-        brief so you can watch Aria → Cala → Reva → awaiting approval.
+      <p className="mt-3 text-xs text-slate-400">
+        {missingControl.length > 0 && 'An agent that is not set up still works. Setting it up only lets you pause it. '}
+        A test job writes a Grade 6 English lesson plan and leaves it for you to approve.
       </p>
     </section>
   )

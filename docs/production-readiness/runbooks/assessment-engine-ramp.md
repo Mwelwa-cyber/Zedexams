@@ -1,6 +1,11 @@
 # Runbook — ramping the Assessment Engine
 
 > Snapshot as of 2026-08-14 — verify before acting.
+>
+> **2026-12-24: the past-paper switch is gone.** `/papers/:paperId/quiz` has one
+> runner of its own and reads no flag, so `assessmentEngine.pastPaperQuiz` was
+> removed. The engine switches are `quiz` and `game`. Skip §2 and step 2 of §0a below, and
+> rehearse (§1) on `quiz`.
 
 The operator half of Phase 3. Every cutover is built and merged
 ([`phase3-plan.md`](../../phase3-plan.md) §10.1 is complete); what remains is
@@ -112,12 +117,12 @@ discharge, and the point is to find out that the toggle reaches production
 while nothing depends on it.
 
 1. Put your own uid in `rolloutUids`.
-2. Turn **`pastPaperQuiz`** on. Leave `rolloutPercent` at `0` — the allow-list
+2. Turn **`quiz`** on. Leave `rolloutPercent` at `0` — the allow-list
    is checked after the runner switch, so you get the engine and nobody else
    does.
-3. Open `/papers/:paperId/quiz`. Confirm the engine card: one vertical column,
+3. Open a `/quiz/:quizId` that is all multiple choice. Confirm the engine card: one vertical column,
    A/B/C/D letter badges.
-4. Turn `pastPaperQuiz` **off**. Confirm the old card returns **without a
+4. Turn `quiz` **off**. Confirm the old card returns **without a
    reload** — this is the rollback, and it must reach a client that is already
    sitting on the page.
 5. Turn it back on and confirm the engine card returns.
@@ -127,7 +132,7 @@ a rollback that needs a deploy or a reload is not one.
 
 ---
 
-## 2. Past-paper first, on a ramp — the staged alternative to §0a
+## 2. (Removed 2026-12-24) Past-paper first, on a ramp — the staged alternative to §0a
 
 The canary, and the only cutover that **persists nothing** — if the engine is
 wrong here there is no corrupted document and nothing to clean up. It is also

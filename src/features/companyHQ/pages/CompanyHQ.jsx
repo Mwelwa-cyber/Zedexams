@@ -27,7 +27,6 @@ import {
 } from '../lib/companyOrg'
 import {
   Bot,
-  Sparkles,
   TrendingUp,
   CreditCard,
   Zap,
@@ -39,6 +38,11 @@ import {
   CheckCircleIcon,
   Users,
 } from '../../../shared/components/icons'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import { isBlindEmpty, seenOrThrow } from '../../../shared/utils/liveRead'
+import {
+  extraAgentName, jobResult, jobStatusWords, jobTitle, tsMs,
+} from '../../../shared/utils/agentJobWords'
 
 // ── tone lookups ───────────────────────────────────────────────────────────
 const ACCENT = {
@@ -53,7 +57,7 @@ const ACCENT = {
 const STATUS_TONE = {
   healthy: { chip: 'bg-emerald-100 text-emerald-800', label: 'Self-funding', icon: CheckCircleIcon },
   tight: { chip: 'bg-amber-100 text-amber-800', label: 'Budget tight', icon: AlertTriangle },
-  over: { chip: 'bg-rose-100 text-rose-800', label: 'Over budget — governor would pause', icon: AlertTriangle },
+  over: { chip: 'bg-rose-100 text-rose-800', label: 'Over the limit, AI is stopped', icon: AlertTriangle },
   bootstrapping: { chip: 'bg-blue-100 text-blue-800', label: 'Bootstrapping', icon: Zap },
   idle: { chip: 'bg-slate-100 text-slate-700', label: 'Idle', icon: Clock },
 }
@@ -84,21 +88,13 @@ function relAt(date) {
   return `${Math.round(h / 24)}d ago`
 }
 
-function jobLabel(job) {
-  const i = job.input || {}
-  if (i.brief) return String(i.brief).slice(0, 90)
-  if (i.tool && i.topic) return `${i.tool} · ${i.topic}`
-  if (i.runType) return String(i.runType).replace(/-/g, ' ')
-  return job.agentId || 'job'
-}
-
 // ── small presentational pieces ────────────────────────────────────────────
 function Kpi({ icon: IconCmp, label, value, sub, tone = 'theme-text' }) {
   return (
     <div className="theme-card theme-border rounded-2xl border p-4">
       <div className="flex items-center gap-2">
         {IconCmp && <IconCmp size={15} className="text-gray-400" />}
-        <p className="text-[11px] font-black uppercase tracking-wide text-gray-500">{label}</p>
+        <p className="text-xs font-black uppercase tracking-wide text-gray-500">{label}</p>
       </div>
       <p className={`mt-1 text-2xl font-black ${tone}`}>{value}</p>
       {sub && <p className="mt-0.5 text-xs theme-text-muted">{sub}</p>}
@@ -114,7 +110,7 @@ function SelfFundingBar({ treasury }) {
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <p className="text-[11px] font-black uppercase tracking-wide text-gray-500">Self-funding ratio</p>
+        <p className="text-xs font-black uppercase tracking-wide text-gray-500">Paid compared with AI cost</p>
         <p className={`text-2xl font-black ${treasury.sustainable ? 'text-emerald-700' : 'text-rose-700'}`}>
           {fmtRatio(r)}
         </p>
@@ -128,14 +124,14 @@ function SelfFundingBar({ treasury }) {
         {r == null
           ? 'No AI spend yet this month.'
           : treasury.sustainable
-            ? `Revenue covers AI spend ${fmtRatio(r)} over. Break-even is the dark mark (1×).`
-            : `Below break-even — AI spend outruns revenue (${fmtRatio(r)}).`}
+            ? `People paid ${fmtRatio(r)} what the AI cost. The dark mark is where they are equal.`
+            : `The AI cost more than people paid (${fmtRatio(r)}).`}
       </p>
     </div>
   )
 }
 
-function ModeToggle({ mode, setMode, hasLive }) {
+function ModeToggle({ mode, setMode }) {
   return (
     <div className="inline-flex items-center rounded-xl border theme-border bg-white p-0.5 text-xs font-black">
       {['live', 'preview'].map((m) => (
@@ -143,11 +139,11 @@ function ModeToggle({ mode, setMode, hasLive }) {
           key={m}
           type="button"
           onClick={() => setMode(m)}
-          className={`rounded-lg px-3 py-1.5 capitalize transition-colors ${
+          className={`min-h-[40px] rounded-lg px-4 capitalize transition-colors ${
             mode === m ? 'theme-accent-fill theme-on-accent' : 'text-gray-500 hover:text-gray-800'
           }`}
         >
-          {m === 'live' && !hasLive ? 'live (no data)' : m}
+          {m}
         </button>
       ))}
     </div>
@@ -162,25 +158,25 @@ function AgentCard({ agent, paused, accent }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-black theme-text">{agent.name}</p>
-          <p className="truncate text-[11px] theme-text-muted">{agent.title}</p>
+          <p className="truncate text-xs theme-text-muted">{agent.title}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-black ${
           paused ? 'bg-yellow-200 text-yellow-900' : `${ACCENT[accent]?.chip || ACCENT.slate.chip}`
         }`}>
           {paused ? 'Paused' : 'Active'}
         </span>
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug theme-text-muted line-clamp-2">{agent.mission}</p>
+      <p className="mt-1.5 text-xs leading-snug theme-text-muted line-clamp-2">{agent.mission}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1">
-        <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-black text-white">{agent.model}</span>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+        <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-black text-white">{agent.model}</span>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
           {RUNS_VIA_LABEL[agent.runsVia] || agent.runsVia}
         </span>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${SPEND_TONE[spend.tone] || SPEND_TONE.slate}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${SPEND_TONE[spend.tone] || SPEND_TONE.slate}`}>
           {spend.label}
         </span>
       </div>
-      <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-gray-400">
+      <p className="mt-2 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-gray-400">
         <Clock size={11} /> {agent.cadence}
       </p>
     </div>
@@ -190,7 +186,7 @@ function AgentCard({ agent, paused, accent }) {
 function DepartmentSection({ dept, controlMap }) {
   const agents = agentsByDept(dept.id)
   const accent = ACCENT[dept.accent] || ACCENT.slate
-  const activeCount = agents.filter((a) => !controlMap[a.id]?.paused).length
+  const activeCount = agents.filter((a) => !controlMap?.[a.id]?.paused).length
   return (
     <section className="theme-card theme-border rounded-2xl border p-4">
       <header className="mb-3 flex items-start justify-between gap-3">
@@ -201,13 +197,13 @@ function DepartmentSection({ dept, controlMap }) {
             <p className="mt-0.5 max-w-md text-xs theme-text-muted">{dept.blurb}</p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-black text-slate-700">
-          {activeCount}/{agents.length} active
+        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700">
+          {controlMap ? `${activeCount} of ${agents.length} on` : `${agents.length} agents`}
         </span>
       </header>
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {agents.map((a) => (
-          <AgentCard key={a.id} agent={a} accent={dept.accent} paused={Boolean(controlMap[a.id]?.paused)} />
+          <AgentCard key={a.id} agent={a} accent={dept.accent} paused={Boolean(controlMap?.[a.id]?.paused)} />
         ))}
       </div>
     </section>
@@ -216,7 +212,7 @@ function DepartmentSection({ dept, controlMap }) {
 
 function ActivityFeed({ items }) {
   if (!items.length) {
-    return <p className="text-xs theme-text-muted">No recent agent activity.</p>
+    return <p className="text-sm theme-text-muted">No activity yet.</p>
   }
   return (
     <ul className="space-y-2">
@@ -224,17 +220,17 @@ function ActivityFeed({ items }) {
         const agent = getAgent(it.agentId)
         return (
           <li key={it.id} className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-black text-white">
-              {(agent?.name || it.agentId || '?').slice(0, 2)}
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-black text-white">
+              {(agent?.name || extraAgentName(it.agentId)).slice(0, 2)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold theme-text">
-                {agent?.name || it.agentId}
+              <p className="break-words text-sm font-bold theme-text">
+                {agent?.name || extraAgentName(it.agentId)}
                 <span className="theme-text-muted font-normal"> · {it.label}</span>
               </p>
-              <p className="mt-0.5 flex items-center gap-2 text-[10px] theme-text-muted">
+              <p className="mt-0.5 flex items-center gap-2 text-xs theme-text-muted">
                 <span className={`rounded-full px-1.5 py-0.5 font-black ${JOB_TONE[it.status] || JOB_TONE.queued}`}>
-                  {String(it.status).replace(/_/g, ' ')}
+                  {it.words}
                 </span>
                 <span className="inline-flex items-center gap-1"><Clock size={10} /> {relAt(it.at)}</span>
               </p>
@@ -261,10 +257,10 @@ const PREVIEW_HEALTH = {
 }
 
 function HealthStrip({ health }) {
-  if (!health) {
+  if (health === undefined || health === null) {
     return (
       <div className="theme-card theme-border flex items-center gap-2 rounded-2xl border p-3 text-xs theme-text-muted">
-        <ShieldCheck size={15} /> No supervisor run yet — Marshal posts a company-health check every hour.
+        <ShieldCheck size={15} /> {health === undefined ? 'Checking the agents…' : 'The hourly check has not run yet.'}
       </div>
     )
   }
@@ -286,8 +282,8 @@ function HealthStrip({ health }) {
           : <AlertTriangle size={18} className="shrink-0 text-rose-600" />}
         <div className="min-w-0">
           <p className={`text-sm font-black ${good ? 'text-emerald-800' : 'text-rose-800'}`}>
-            {good ? 'All systems go' : 'Attention needed'}
-            <span className="theme-text-muted font-bold"> · Marshal supervisor</span>
+            {good ? 'Everything is working' : 'Something needs a look'}
+            <span className="theme-text-muted font-bold"> · hourly check</span>
           </p>
           <p className="text-xs theme-text-muted">{health.summary}{checked ? ` · checked ${checked}` : ''}</p>
         </div>
@@ -295,7 +291,7 @@ function HealthStrip({ health }) {
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {chips.map((c) => (
-            <span key={c} className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-700">{c}</span>
+            <span key={c} className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-black text-rose-700">{c}</span>
           ))}
         </div>
       )}
@@ -311,9 +307,11 @@ export function CompanyHQ() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [live, setLive] = useState({ revenueZmw: 0, apiCostUsd: 0, activations: 0, callCount: 0 })
-  const [controlMap, setControlMap] = useState({})
-  const [jobs, setJobs] = useState([])
-  const [health, setHealth] = useState(null)
+  const [controlMap, setControlMap] = useState(null)
+  // undefined = still asking, null = the server says there is none.
+  const [jobs, setJobs] = useState(undefined)
+  const [health, setHealth] = useState(undefined)
+  const [activityFailed, setActivityFailed] = useState(false)
   const [fxMeta, setFxMeta] = useState(null)
   const [mode, setMode] = useState('live')
   const [fx, setFx] = useState(DEFAULT_ZMW_PER_USD)
@@ -341,8 +339,6 @@ export function CompanyHQ() {
       const apiCostUsd = monthCost.reduce((s, r) => s + (r.totalCostUsd || 0), 0)
       const callCount = monthCost.reduce((s, r) => s + (r.callCount || 0), 0)
       setLive({ revenueZmw, apiCostUsd, activations, callCount })
-      // Auto-fall back to Preview when there's nothing live to show.
-      if (revenueZmw <= 0 && apiCostUsd <= 0) setMode('preview')
     }).catch(() => {
       if (!cancelled) setLoadFailed(true)
     }).finally(() => { if (!cancelled) setLoading(false) })
@@ -353,7 +349,9 @@ export function CompanyHQ() {
   useEffect(() => {
     const unsub = onSnapshot(
       collection(db, 'agentControl'),
+      { includeMetadataChanges: true },
       (snap) => {
+        if (isBlindEmpty(snap)) return
         const map = {}
         snap.forEach((d) => { map[d.id] = d.data() || {} })
         setControlMap(map)
@@ -363,49 +361,37 @@ export function CompanyHQ() {
     return () => unsub()
   }, [])
 
-  // Recent agentJobs for the activity feed.
+  // Recent agentJobs for the activity feed, and the latest hourly check. A read
+  // that failed says so: neither "no activity" nor "has not run" is a guess.
   useEffect(() => {
     let cancelled = false
-    getDocs(query(collection(db, 'agentJobs'), orderBy('createdAt', 'desc'), fsLimit(12)))
-      .then((snap) => {
+    const col = collection(db, 'agentJobs')
+    setActivityFailed(false)
+    Promise.all([
+      getDocs(query(col, orderBy('createdAt', 'desc'), fsLimit(12))),
+      getDocs(query(col, where('agentId', '==', 'marshal'), orderBy('createdAt', 'desc'), fsLimit(1))),
+    ])
+      .then(([jobSnap, healthSnap]) => {
+        const rows = seenOrThrow(jobSnap).docs
+        const check = seenOrThrow(healthSnap).docs[0]?.data()
         if (cancelled) return
-        const rows = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((j) => j.seed !== true)
-          .map((j) => ({
-            id: j.id,
-            agentId: j.agentId,
-            status: j.status || 'queued',
-            label: jobLabel(j),
-            at: j.createdAt?.toDate ? j.createdAt.toDate() : (j.createdAt ? new Date(j.createdAt) : null),
-          }))
-        setJobs(rows)
+        setJobs(rows.map((d) => ({ id: d.id, ...d.data() })).filter((j) => j.seed !== true).map((j) => ({
+          id: j.id,
+          agentId: j.agentId,
+          status: j.status || 'queued',
+          words: jobStatusWords(j),
+          label: [jobTitle(j), jobResult(j)].filter(Boolean).join(' · '),
+          at: j.createdAt ? new Date(tsMs(j.createdAt)) : null,
+        })))
+        const m = check?.output?.marshal
+        setHealth(m ? { ...m, checkedAt: m.checkedAt || tsMs(check.createdAt) } : null)
       })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [])
-
-  // Latest Marshal company-health rollup.
-  useEffect(() => {
-    let cancelled = false
-    getDocs(query(
-      collection(db, 'agentJobs'),
-      where('agentId', '==', 'marshal'),
-      orderBy('createdAt', 'desc'),
-      fsLimit(1),
-    ))
-      .then((snap) => {
-        if (cancelled || snap.empty) return
-        const d = snap.docs[0].data() || {}
-        const m = d.output?.marshal
-        if (m) {
-          const at = m.checkedAt || (d.createdAt?.toDate ? d.createdAt.toDate().getTime() : Date.now())
-          setHealth({ ...m, checkedAt: at })
-        }
+      .catch((err) => {
+        console.error('company activity load failed', err)
+        if (!cancelled) setActivityFailed(true)
       })
-      .catch(() => {})
     return () => { cancelled = true }
-  }, [])
+  }, [attempt])
 
   // Auto-refreshed FX rate (settings/fxRate, written daily by dailyFxRefresh).
   // Seeds the FX assumption with the live rate so the read-out tracks the real
@@ -450,10 +436,9 @@ export function CompanyHQ() {
 
   const t = useMemo(() => computeTreasury(inputs), [inputs])
 
-  const feed = useMemo(() => {
-    if (!preview && jobs.length) return jobs
-    return seedAgentActivity()
-  }, [preview, jobs])
+  const feed = useMemo(() => (
+    preview ? seedAgentActivity().map((it) => ({ ...it, words: jobStatusWords({ ...it, department: 'content' }) })) : jobs
+  ), [preview, jobs])
 
   const displayHealth = preview ? { ...PREVIEW_HEALTH, checkedAt: Date.now() - 12 * 60_000 } : health
 
@@ -461,7 +446,7 @@ export function CompanyHQ() {
   const StatusIcon = statusMeta.icon
 
   const totalAgents = AGENTS.length
-  const pausedCount = AGENTS.filter((a) => controlMap[a.id]?.paused).length
+  const pausedCount = AGENTS.filter((a) => controlMap?.[a.id]?.paused).length
 
   return (
     <div className="space-y-6">
@@ -475,8 +460,8 @@ export function CompanyHQ() {
             <div>
               <h1 className="text-xl font-black leading-tight">ZedExams AI Company</h1>
               <p className="mt-1 max-w-xl text-sm text-white/70">
-                {totalAgents} AI agents across {DEPARTMENTS.length} departments build, check, sell and support
-                CBC learning — and the company pays for its own API out of the subscriptions it earns.
+                {totalAgents} AI agents across {DEPARTMENTS.length} departments help to write, check and support the
+                lessons. What people pay for ZedExams pays for the AI.
               </p>
             </div>
           </div>
@@ -486,72 +471,65 @@ export function CompanyHQ() {
                 <StatusIcon size={14} /> {statusMeta.label}
               </span>
             )}
-            <ModeToggle mode={mode} setMode={setMode} hasLive={hasLive || loadFailed} />
+            <ModeToggle mode={mode} setMode={setMode} />
           </div>
         </div>
       </header>
 
       {preview && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
-          <Sparkles size={14} />
-          {hasLive || loadFailed
-            ? 'Preview mode — showing representative numbers. Switch to Live for this month’s real figures.'
-            : 'No live revenue or AI spend recorded yet this month — showing a representative preview of how the treasury reads.'}
+        <div role="note" className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-amber-300 bg-amber-100 px-4 py-2 text-sm font-black text-amber-900">
+          <span>Example figures. Nothing on this page is real while Preview is on.</span>
+          <button type="button" onClick={() => setMode('live')} className="min-h-[40px] rounded-full bg-amber-900 px-4 text-white">
+            Show the real figures
+          </button>
         </div>
       )}
 
       {/* ── Company health (Marshal) ─────────────────────────── */}
-      <HealthStrip health={displayHealth} />
+      {!(activityFailed && !preview) && <HealthStrip health={displayHealth} />}
 
       {/* ── Treasury ─────────────────────────────────────────── */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck size={18} className="text-emerald-600" />
-          <h2 className="text-base font-black theme-text">Treasury — how it pays for its API</h2>
+          <h2 className="text-base font-black theme-text">Money: what comes in, what the AI costs</h2>
         </div>
 
-        {liveUnknown ? (
-          <div role="alert" className="theme-card theme-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm theme-text">
-            <span>This month’s revenue and AI spend could not be loaded, so no figures are shown.</span>
-            <button
-              type="button"
-              onClick={() => setAttempt((n) => n + 1)}
-              className="theme-border rounded-lg border px-3 py-1.5 text-xs font-black"
-            >
-              Try again
-            </button>
-          </div>
+        {loading && !preview ? (
+          <p className="theme-card theme-border rounded-2xl border p-4 text-sm theme-text-muted">Loading this month’s money…</p>
+        ) : liveUnknown ? (
+          <ContentLoadError
+            title="Could not load this month’s money"
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         ) : (
         <>
         <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900">
-          <p className="font-bold">The self-funding rule</p>
+          <p className="font-bold">How the AI pays for itself</p>
           <p className="mt-1 leading-relaxed">
-            Subscriptions (ZMW, via Lenco) are the company’s income. The agents’ main running cost is AI API spend
-            (tracked in USD). The company may spend at most a <b>reinvestment fraction</b> of the revenue it has
-            <b> actually earned</b> this month on model calls — so spend can never outrun income:
+            Each month the AI may spend only a part of what people really paid that month. AI stops when spending reaches this limit.
           </p>
           <p className="mt-2 rounded-lg bg-white/70 px-3 py-2 font-mono text-[13px] text-emerald-800">
             AI budget = revenue&nbsp;×&nbsp;{fmtPct(t.reinvestRatio)} &nbsp;=&nbsp; {fmtUsd(t.revenueUsd)}&nbsp;×&nbsp;{fmtPct(t.reinvestRatio)} &nbsp;=&nbsp; <b>{fmtUsd(t.derivedBudgetUsd)}</b>
           </p>
           <p className="mt-2 text-xs text-emerald-700">
-            The existing month-to-date budget gate already refuses AI calls once spend reaches the ceiling — wiring it
-            to this revenue-linked number (instead of a fixed amount) makes the company self-fund automatically.
+            The limit in force today is on <a href="/admin/ai-costs" className="font-black underline">AI costs</a>.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Kpi icon={CreditCard} label="Revenue · MTD"
+          <Kpi icon={CreditCard} label="Paid this month"
             value={fmtZmw(t.revenueZmw)}
-            sub={`≈ ${fmtUsd(t.revenueUsd)} at ${fx} ZMW/USD`} tone="text-emerald-700" />
-          <Kpi icon={Zap} label="AI spend · MTD"
+            sub={`≈ ${fmtUsd(t.revenueUsd)} at K${fx} to $1`} tone="text-emerald-700" />
+          <Kpi icon={Zap} label="AI spend this month"
             value={fmtUsd(t.apiCostUsd)}
-            sub={`${fmtUsd(t.dailyBurnUsd)}/day · proj. ${fmtUsd(t.projectedMonthCostUsd)} by month-end`} tone="text-rose-700" />
-          <Kpi icon={TrendingUp} label="Gross margin"
+            sub={`${fmtUsd(t.dailyBurnUsd)} a day · about ${fmtUsd(t.projectedMonthCostUsd)} by month end`} tone="text-rose-700" />
+          <Kpi icon={TrendingUp} label="Left after AI"
             value={fmtPct(t.grossMarginPct)}
-            sub={`${fmtUsd(t.grossProfitUsd)} after AI cost`} />
-          <Kpi icon={Target} label="Budget ceiling used"
+            sub={`${fmtUsd(t.grossProfitUsd)} of what was paid`} />
+          <Kpi icon={Target} label="Limit used"
             value={Number.isFinite(t.budgetUsedPct) ? fmtPct(t.budgetUsedPct) : '—'}
-            sub={`${fmtUsd(t.budgetHeadroomUsd)} headroom · runway ${fmtRunway(t.runwayDays)}`}
+            sub={`${fmtUsd(t.budgetHeadroomUsd)} left · lasts ${fmtRunway(t.runwayDays)}`}
             tone={t.overBudget ? 'text-rose-700' : t.status === 'tight' ? 'text-amber-700' : 'theme-text'} />
         </div>
 
@@ -560,7 +538,7 @@ export function CompanyHQ() {
             <SelfFundingBar treasury={t} />
             <dl className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
               <div>
-                <dt className="font-black uppercase tracking-wide text-gray-500">Derived AI budget</dt>
+                <dt className="font-black uppercase tracking-wide text-gray-500">AI limit</dt>
                 <dd className="mt-0.5 text-base font-black theme-text">{fmtUsd(t.derivedBudgetUsd)}</dd>
               </div>
               <div>
@@ -568,11 +546,11 @@ export function CompanyHQ() {
                 <dd className="mt-0.5 text-base font-black theme-text">{fmtUsd(t.apiCostUsd)}</dd>
               </div>
               <div>
-                <dt className="font-black uppercase tracking-wide text-gray-500">Proj. month-end budget</dt>
+                <dt className="font-black uppercase tracking-wide text-gray-500">Limit at month end</dt>
                 <dd className="mt-0.5 text-base font-black theme-text">{fmtUsd(t.projectedBudgetUsd)}</dd>
               </div>
               <div>
-                <dt className="font-black uppercase tracking-wide text-gray-500">Proj. month-end spend</dt>
+                <dt className="font-black uppercase tracking-wide text-gray-500">Spend at month end</dt>
                 <dd className="mt-0.5 text-base font-black theme-text">{fmtUsd(t.projectedMonthCostUsd)}</dd>
               </div>
             </dl>
@@ -580,37 +558,39 @@ export function CompanyHQ() {
 
           {/* Assumptions — interactive so the owner can stress-test the model */}
           <div className="theme-card theme-border rounded-2xl border p-4">
-            <p className="text-[11px] font-black uppercase tracking-wide text-gray-500">Assumptions</p>
+            <p className="text-xs font-black uppercase tracking-wide text-gray-500">Try different numbers</p>
+            <p className="mt-1 text-sm theme-text-muted">Nothing here is saved. It only changes the figures on this page.</p>
             <label className="mt-3 block text-xs font-bold theme-text">
-              FX · ZMW per USD
+              Kwacha for $1
               <input
                 type="number" min="1" step="0.5" value={fx}
                 onChange={(e) => setFx(Math.max(1, Number(e.target.value) || DEFAULT_ZMW_PER_USD))}
                 className="mt-1 w-full rounded-lg border theme-border bg-white px-2 py-1.5 text-sm font-black"
               />
-              <span className="mt-1 block text-[10px] font-normal theme-text-muted">
+              <span className="mt-1 block text-xs font-normal theme-text-muted">
                 {fxMeta
-                  ? <>Auto-updated daily{fxMeta.at ? ` · ${relAt(new Date(fxMeta.at))}` : ''}</>
-                  : 'Manual assumption (no auto-rate yet)'}
+                  ? <>Today’s rate{fxMeta.at ? ` (${relAt(new Date(fxMeta.at))})` : ''}</>
+                  : 'A guess: today’s rate could not be loaded'}
               </span>
             </label>
             <label className="mt-3 block text-xs font-bold theme-text">
-              Reinvestment fraction
+              Part of the money for AI
               <select
                 value={reinvest}
                 onChange={(e) => setReinvest(Number(e.target.value))}
                 className="mt-1 w-full rounded-lg border theme-border bg-white px-2 py-1.5 text-sm font-black"
               >
-                <option value={0.2}>20% of revenue</option>
-                <option value={0.3}>30% of revenue</option>
-                <option value={0.4}>40% of revenue</option>
-                <option value={0.5}>50% of revenue</option>
+                <option value={0.2}>20% of what is paid</option>
+                <option value={0.3}>30% of what is paid</option>
+                <option value={0.4}>40% of what is paid</option>
+                <option value={0.5}>50% of what is paid</option>
               </select>
             </label>
-            <p className="mt-3 text-[11px] leading-snug theme-text-muted">
-              The kwacha rate is an assumption, not a locked pair — it only puts ZMW revenue on the same axis as USD
-              spend. {hasLive ? `This month: ${live.activations} activations, ${live.callCount.toLocaleString()} AI calls.` : ''}
-            </p>
+            {!preview && hasLive && (
+              <p className="mt-3 text-sm theme-text-muted">
+                This month: {live.activations} payment{live.activations === 1 ? '' : 's'}, {live.callCount.toLocaleString()} AI answers.
+              </p>
+            )}
           </div>
         </div>
         </>
@@ -622,10 +602,10 @@ export function CompanyHQ() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Users size={18} className="text-blue-600" />
-            <h2 className="text-base font-black theme-text">The company — {totalAgents} agents, {DEPARTMENTS.length} departments</h2>
+            <h2 className="text-base font-black theme-text">The {totalAgents} agents</h2>
           </div>
           <span className="text-xs theme-text-muted">
-            {pausedCount > 0 ? `${pausedCount} paused` : 'all running'} · manage in{' '}
+            {!controlMap ? '' : pausedCount > 0 ? `${pausedCount} paused · ` : 'None paused · '}pause or resume in{' '}
             <a href="/admin/agents" className="font-black text-blue-700 underline">AI agents</a>
           </span>
         </div>
@@ -643,17 +623,18 @@ export function CompanyHQ() {
             <RefreshCw size={16} className="text-gray-400" />
             <h2 className="text-sm font-black theme-text">Recent activity</h2>
           </div>
-          <span className="text-[10px] theme-text-muted">
-            {preview || !jobs.length ? 'preview' : `last ${jobs.length} jobs`}
+          <span className="text-xs theme-text-muted">
+            {preview ? 'Examples' : ''}
           </span>
         </header>
-        {loading ? <p className="text-xs theme-text-muted">Loading…</p> : <ActivityFeed items={feed} />}
+        {activityFailed && !preview
+          ? <ContentLoadError title="Could not load the activity" onRetry={() => setAttempt((n) => n + 1)} />
+          : !feed ? <p className="text-sm theme-text-muted">Loading…</p> : <ActivityFeed items={feed} />}
       </section>
 
-      <p className="pb-2 text-center text-[11px] theme-text-muted">
-        Operating model: <a href="https://github.com/Mwelwa-cyber/Zedexams/blob/main/ORG.md" className="underline">ORG.md</a>
-        {' · '}Cost detail in <a href="/admin/ai-costs" className="underline">AI costs</a>
-        {' · '}Revenue in <a href="/admin/payments" className="underline">Payments</a>
+      <p className="pb-2 text-center text-xs theme-text-muted">
+        Cost detail in <a href="/admin/ai-costs" className="underline">AI costs</a>
+        {' · '}Payments in <a href="/admin/payments" className="underline">Payments</a>
       </p>
     </div>
   )

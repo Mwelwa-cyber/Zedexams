@@ -23,7 +23,10 @@ import {
   buildGrantPayload,
   buildPreviewRows,
   credentialsFilename,
+  linesLeft,
   parseNamesBlob,
+  resultWords,
+  signInText,
   slugify,
   summariseResults,
   toCredentialsCsv,
@@ -85,6 +88,39 @@ ok('the preview shows the address that will actually be created', () => {
 ok('a name that slugifies to nothing says so, rather than showing @zedexams.com', () => {
   const [row] = buildPreviewRows('!!!')
   assert.strictEqual(row.email, '(invalid name)')
+  assert.match(row.problem, /Add one after a comma/)
+})
+
+ok('a wrong or repeated email is marked, and only the good lines are sent', () => {
+  // The server refuses the whole batch for one of these, so one typo used to
+  // stop fifty accounts.
+  const blob = 'Mary Banda\nTendai, tendai@example\nMary Banda\n, x@y.zm\nGrace'
+  assert.deepStrictEqual(buildPreviewRows(blob).map((r) => r.problem || ''), [
+    '', 'This email is not written correctly.', 'Same email as line 1. Add a different email after a comma.',
+    'There is no name on this line.', '',
+  ])
+  assert.deepStrictEqual(validateBatch({ namesBlob: blob, password: '', days: 7 }).entries.map((e) => e.name), ['Mary Banda', 'Grace'])
+  assert.match(validateBatch({ namesBlob: '!!!', password: '', days: 7 }).error, /None of these lines/)
+})
+
+ok('after a run the box keeps the lines that still need work', () => {
+  const blob = 'Mary Banda\nTendai, tendai@example\nGrace'
+  assert.strictEqual(
+    linesLeft(blob, [{ email: 'mary.banda@zedexams.com', status: 'created' }, { email: 'grace@zedexams.com', status: 'error' }]),
+    'Tendai, tendai@example\nGrace',
+  )
+})
+
+ok('the message to hand out has every sign-in, and says when a password did not change', () => {
+  const text = signInText([
+    { name: 'Mary', email: 'm@x.zm', password: 'abc', status: 'created' },
+    { name: 'Grace', email: 'g@x.zm', status: 'reused' },
+    { name: 'Bad', email: 'b@x.zm', status: 'error' },
+  ])
+  assert.ok(text.includes('Mary\nEmail: m@x.zm\nPassword: abc'))
+  assert.ok(text.includes('Password: the one they already have'))
+  assert.ok(!text.includes('Bad'))
+  assert.match(resultWords({ status: 'reused' }), /password not changed/)
 })
 
 // --- validation, in the order the operator meets it ------------------------

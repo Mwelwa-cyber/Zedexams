@@ -9,13 +9,23 @@
  * teacher tools on and the teacher's own dashboard reads.
  */
 import { toMillis } from '../../../shared/utils/loginSessionCore'
+import { arrivedZMW, keptZMW, refundLabel } from '../../../shared/utils/paymentMoney.js'
 import { PLAN_LABELS, normalizeTeacherPlan, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { PLANS, hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
+import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
 
 export const PROVIDER_LABELS = {
   lenco: 'Mobile money / card',
   google_play: 'Google Play',
   manual_grant: 'Granted by admin',
   manual_override: 'Confirmed by admin',
+}
+
+/** What an admin gave or recorded by hand. Older records have no `source`. */
+const GRANT_LABELS = { admin_grant: 'Free access', paid_outside: 'Paid outside the site' }
+
+function providerLabel(p) {
+  return (p.provider === 'manual_grant' && GRANT_LABELS[p.source]) || PROVIDER_LABELS[p.provider] || p.provider || '—'
 }
 
 export const PAYMENT_STATUS_LABELS = {
@@ -43,16 +53,19 @@ export function paymentRows(byUser = [], forUser = [], uid = '') {
   return [...seen.values()]
     .map((p) => {
       const status = String(p.status || 'pending')
+      const amount = p.amountReceivedZMW ?? p.amountZMW
       const paidFor = p.beneficiaryUid && p.beneficiaryUid !== p.userId
       return {
         id: p.id,
         at: toMillis(p.confirmedAt) ?? toMillis(p.createdAt),
         plan: p.planName || p.planId || '—',
-        amount: Number.isFinite(Number(p.amountZMW)) ? Number(p.amountZMW) : null,
+        // What really arrived, and what was kept after any refund.
+        amount: amount !== null && Number.isFinite(Number(amount)) ? arrivedZMW(p) : null,
+        kept: keptZMW(p),
         currency: p.currency || 'ZMW',
-        provider: PROVIDER_LABELS[p.provider] || p.provider || '—',
+        provider: providerLabel(p),
         status,
-        statusLabel: PAYMENT_STATUS_LABELS[status] || status,
+        statusLabel: refundLabel(p) || PAYMENT_STATUS_LABELS[status] || status,
         paid: PAID.has(status),
         reference: p.paymentReference || '',
         // Who paid, when it was not this account.
@@ -66,9 +79,9 @@ export function paymentRows(byUser = [], forUser = [], uid = '') {
     .sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity))
 }
 
-/** Sum of paid amounts in ZMW (other currencies are left out, not converted). */
+/** Sum of what was paid and kept, in ZMW (other currencies are left out, not converted). */
 export function totalPaidZMW(rows = []) {
-  return rows.reduce((sum, r) => (r.paid && r.currency === 'ZMW' && r.amount != null ? sum + r.amount : sum), 0)
+  return rows.reduce((sum, r) => (r.paid && r.currency === 'ZMW' && r.amount != null ? sum + r.kept : sum), 0)
 }
 
 export function formatKwacha(n) {
@@ -125,4 +138,49 @@ export function teacherPlanSummary(profile, now = new Date()) {
     return { plan: live, label, endsAtMs: toMillis(profile?.teacherPlanExpiresAt), ended: false }
   }
   return { plan: live, label, endsAtMs: null, ended: false }
+}
+
+/** "26 Jan 2027"; '' when there is no date. */
+export function formatDay(value) {
+  const ms = toMillis(value)
+  return ms == null ? '' : new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+const withEnd = (name, end, ended = false) => {
+  const day = formatDay(end)
+  return day ? `${name}, ${ended ? 'ended' : 'ends'} ${day}` : name
+}
+
+/**
+ * The plan a person is really on, as one line: "Monthly, ends 26 Jan 2027",
+ * "Free (Monthly ended 17 Dec 2026)", "Free trial, ends 26 Dec 2026", "Free".
+ * Access is `hasPremiumAccess`, the rule every lock reads; the stored
+ * `isPremium` flag stays true after a plan runs out.
+ *
+ * @return {{ text: string, paid: boolean }} paid = a paid plan is running now
+ */
+export function planLine(profile) {
+  const role = profile?.role
+  if (role === 'admin' || role === 'superAdmin') return { text: 'Everything is open for admins', paid: false }
+  if (role === 'teacher') {
+    const t = teacherPlanSummary(profile)
+    if (t.ended) {
+      const day = formatDay(t.endsAtMs)
+      return { text: day ? t.label.replace(/ ended\)$/, ` ended ${day})`) : t.label, paid: false }
+    }
+    return { text: withEnd(t.plan === 'trial' ? 'Free trial' : t.label, t.endsAtMs), paid: t.plan === 'pro' || t.plan === 'max' }
+  }
+  const sub = resolveSubscriptionStatus(profile, { audience: 'learner' })
+  const name = PLANS[profile?.subscriptionPlan]?.name || 'Premium'
+  if (hasPremiumAccess(profile)) {
+    return sub.isTrial
+      ? { text: withEnd('Free trial', sub.expiry), paid: false }
+      : { text: withEnd(name, sub.expiry), paid: true }
+  }
+  if (sub.isExpired) {
+    const day = formatDay(sub.expiry)
+    return { text: `Free (${name} ended${day ? ` ${day}` : ''})`, paid: false }
+  }
+  const trialEnd = toMillis(profile?.learnerTrialEndsAt)
+  return { text: trialEnd ? `Free (free trial ended ${formatDay(trialEnd)})` : 'Free', paid: false }
 }

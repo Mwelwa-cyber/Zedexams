@@ -3,7 +3,10 @@ import { collection, getCountFromServer, getDocs, limit, orderBy, query } from '
 import { db } from '../../../firebase/config'
 import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 import Skeleton from '../../../shared/components/Skeleton'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
 
 // Keep these in sync with functions/visitorTrackingCore.js — the rollups
 // are bucketed by Lusaka day (UTC+02:00, no DST), so the dashboard has to
@@ -44,6 +47,11 @@ function fmt(ts) {
   } catch { return '—' }
 }
 
+// '12-24' → '24 December'
+function dayWords(day) {
+  return new Date(`2024-${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+}
+
 function topCounts(rows, key, n = 6) {
   const map = {}
   rows.forEach(r => {
@@ -61,7 +69,8 @@ export default function AdminVisitors() {
   const [recent, setRecent] = useState([])    // recent visit docs (live feed)
   const [allTime, setAllTime] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const [picked, setPicked] = useState(null) // the day whose bar was tapped
   const [failed, setFailed] = useState(false) // the daily rollups could not be read
   const [recentFailed, setRecentFailed] = useState(false) // nor the recent visits
 
@@ -73,8 +82,8 @@ export default function AdminVisitors() {
         // The daily rollups are the page's numbers, so a failed read shows the
         // error, never a row of zeros. The other two fail on their own.
         const [statsSnap, recentSnap, allTimeAgg] = await Promise.all([
-          getDocs(query(collection(db, 'visitorStats'), orderBy('date', 'desc'), limit(30))),
-          getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(RECENT_LIMIT))).catch(() => null),
+          getDocs(query(collection(db, 'visitorStats'), orderBy('date', 'desc'), limit(30))).then(seenOrThrow),
+          getDocs(query(collection(db, 'visits'), orderBy('createdAt', 'desc'), limit(RECENT_LIMIT))).then(seenOrThrow).catch(() => null),
           getCountFromServer(collection(db, 'visits')).catch(() => null),
         ])
         if (cancelled) return
@@ -82,13 +91,12 @@ export default function AdminVisitors() {
         setRecent(recentSnap ? recentSnap.docs.map(d => ({ id: d.id, ...d.data() })) : [])
         setRecentFailed(!recentSnap)
         setAllTime(allTimeAgg?.data()?.count ?? null)
-        setError(recentSnap ? null : 'Could not load the recent visits. Please refresh.')
+        setFailed(false)
       } catch (e) {
         console.error('visitors load:', e)
         if (!cancelled) {
           setFailed(true)
           setRecentFailed(true)
-          setError('Could not load visitor data. Please refresh.')
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -96,7 +104,7 @@ export default function AdminVisitors() {
     }
     load()
     return () => { cancelled = true }
-  }, [])
+  }, [attempt])
 
   // Index rollups by day for quick lookups.
   const byDay = useMemo(() => {
@@ -137,6 +145,7 @@ export default function AdminVisitors() {
   const topPages = useMemo(() => topCounts(humans, 'path'), [humans])
   const devices = useMemo(() => topCounts(humans, 'device', 4), [humans])
   const referrers = useMemo(() => topCounts(humans.filter(r => r.referrerHost), 'referrerHost'), [humans])
+  const { shown, more } = useShowMore(recent, 25)
   const countries = useMemo(() => topCounts(humans.filter(r => r.country), 'country'), [humans])
 
   return (
@@ -144,25 +153,30 @@ export default function AdminVisitors() {
       <PageHeader
         eyebrow="Reports"
         title="Website visitors"
-        description="First-party page-view tracking for zedexams.com. Privacy-friendly: no personal data, and visitors are only counted across sessions once they accept the cookie banner."
+        description="How many people open zedexams.com. No names are kept, and somebody is only recognised on a second visit if they accepted the cookie banner."
       />
 
-      {error && (
-        <Card variant="flat" size="md" className="border-amber-200 bg-amber-50">
-          <p className="text-sm font-bold text-amber-700">{error}</p>
-        </Card>
+      {(failed || recentFailed) && !loading && (
+        <ContentLoadError
+          title={failed ? 'Could not load the visitors' : 'Could not load the recent visits'}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Tile label="Page views · today" value={known(today.pageviews ?? 0)} loading={loading} />
-        <Tile label="Visitors · today" value={known(today.uniqueVisitors ?? 0)} loading={loading} />
-        <Tile label="Page views · 7d" value={known(sumWindow(7, 'pageviews'))} loading={loading} />
-        <Tile label="Visitors · 7d" value={known(sumWindow(7, 'uniqueVisitors'))} loading={loading} />
-        <Tile label="Page views · 30d" value={known(sumWindow(30, 'pageviews'))} loading={loading} />
-        <Tile label="Visitors · 30d" value={known(sumWindow(30, 'uniqueVisitors'))} loading={loading} />
-        <Tile label="Sessions · 7d" value={known(sumWindow(7, 'sessions'))} loading={loading} />
+        <Tile label="Page views today" value={known(today.pageviews ?? 0)} loading={loading} />
+        <Tile label="Visitors today" value={known(today.uniqueVisitors ?? 0)} loading={loading} />
+        <Tile label="Page views, 7 days" value={known(sumWindow(7, 'pageviews'))} loading={loading} />
+        <Tile label="Daily visits, 7 days" value={known(sumWindow(7, 'uniqueVisitors'))} loading={loading} />
+        <Tile label="Page views, 30 days" value={known(sumWindow(30, 'pageviews'))} loading={loading} />
+        <Tile label="Daily visits, 30 days" value={known(sumWindow(30, 'uniqueVisitors'))} loading={loading} />
+        <Tile label="Times opened, 7 days" value={known(sumWindow(7, 'sessions'))} loading={loading} />
         <Tile label={`Page views · last ${VISIT_RETENTION_DAYS}d`} value={allTime ?? '—'} loading={loading} />
       </div>
+
+      <p className="text-sm theme-text-muted">
+        Daily visits adds up each day, so somebody who comes every day for a week counts 7 times.
+      </p>
 
       <Card variant="elevated" size="md">
         <h3 className="font-black theme-text mb-3">Daily traffic · last {TREND_DAYS} days</h3>
@@ -170,50 +184,62 @@ export default function AdminVisitors() {
           <p className="text-sm theme-text-muted">Could not load.</p>
         ) : <div className="flex items-end gap-1.5 h-36">
           {trend.map(t => (
-            <div key={t.day} className="h-full flex-1 flex flex-col items-center gap-1">
+            <button
+              key={t.day}
+              type="button"
+              onClick={() => setPicked(t)}
+              aria-pressed={picked?.day === t.day}
+              aria-label={`${t.day}: ${t.pageviews} page views, ${t.visitors} visitors`}
+              className="flex h-full min-w-0 flex-1 flex-col items-center gap-1"
+            >
               {/* The track has a definite height, so the bar's % resolves. */}
               <div className="w-full flex-1 min-h-0 flex items-end">
                 <div
-                  className="w-full theme-accent-fill rounded-t"
+                  className={`w-full rounded-t theme-accent-fill ${picked && picked.day !== t.day ? 'opacity-50' : ''}`}
                   style={{ height: `${(t.pageviews / maxTrend) * 100}%`, minHeight: 2 }}
-                  title={`${t.day}: ${t.pageviews} views · ${t.visitors} visitors`}
                 />
               </div>
-              <span className="text-[9px] theme-text-muted">{t.day}</span>
-            </div>
+              <span className="text-[10px] theme-text-muted">{t.day.slice(3)}</span>
+            </button>
           ))}
         </div>}
-        <p className="text-[11px] theme-text-muted mt-2">Bar height = page views. Hover a bar for views + unique visitors that day.</p>
+        <p role="status" className="mt-2 text-sm theme-text">
+          {picked
+            ? `${dayWords(picked.day)}: ${picked.pageviews.toLocaleString()} page views by ${picked.visitors.toLocaleString()} visitor${picked.visitors === 1 ? '' : 's'}.`
+            : <span className="theme-text-muted">A taller bar means more page views. Tap a bar for that day.</span>}
+        </p>
       </Card>
 
+      <p className="text-sm font-bold theme-text">From the last {RECENT_LIMIT} page views:</p>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <BreakdownCard title={`Top pages · last ${RECENT_LIMIT} views`} rows={topPages} loading={loading} empty={recentEmpty('No visits recorded yet.')} />
+        <BreakdownCard title="Top pages" rows={topPages} loading={loading} empty={recentEmpty('No visits recorded yet.')} />
         <BreakdownCard title="Devices" rows={devices} loading={loading} empty={recentEmpty('No visits recorded yet.')} />
-        <BreakdownCard title="Top referrers" rows={referrers} loading={loading} empty={recentEmpty('No external referrers yet (mostly direct traffic).')} />
-        <BreakdownCard title="Top countries" rows={countries} loading={loading} empty={recentEmpty('No country data available.')} />
+        <BreakdownCard title="Where they came from" rows={referrers} loading={loading} empty={recentEmpty('Nobody came from another website yet.')} />
+        <BreakdownCard title="Countries" rows={countries} loading={loading} empty={recentEmpty('The country is not known yet.')} />
       </div>
 
       <Card variant="flat" size="md" className="!p-0 overflow-hidden">
         <div className="px-5 py-3 border-b theme-border">
-          <h3 className="font-black theme-text">Recent visits</h3>
+          <h3 className="font-black theme-text">Last {RECENT_LIMIT} page views</h3>
         </div>
         <div className="hidden md:grid grid-cols-[1.1fr_2fr_1.4fr_1fr_0.8fr] gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted">
-          <span>When</span><span>Page</span><span>Referrer</span><span>Device</span><span>Country</span>
+          <span>When</span><span>Page</span><span>Came from</span><span>Device</span><span>Country</span>
         </div>
         {loading ? (
           <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading…</p>
         ) : recent.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm theme-text-muted">{recentEmpty('No visits recorded yet.')}</p>
         ) : (
-          recent.map(r => (
+          <>{shown.map(r => (
             <div key={r.id} className="border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 md:grid-cols-[1.1fr_2fr_1.4fr_1fr_0.8fr] gap-1 md:gap-4 text-sm">
               <div className="theme-text-muted">{fmt(r.createdAt)}</div>
-              <div className="theme-text truncate" title={r.path}>{r.path}{r.isBot && <span className="ml-2 text-[10px] font-black uppercase text-amber-600">bot</span>}</div>
+              <div className="theme-text truncate" title={r.path}>{r.path}{r.isBot && <span className="ml-2 text-xs font-black text-amber-600">robot</span>}</div>
               <div className="theme-text-muted truncate">{r.referrerHost || 'direct'}</div>
               <div className="theme-text-muted">{r.device || '—'}{r.browser ? ` · ${r.browser}` : ''}</div>
               <div className="theme-text-muted">{r.country || '—'}</div>
             </div>
-          ))
+          ))}
+          {more.left > 0 && <div className="px-5 pb-4"><ShowMore {...more} /></div>}</>
         )}
       </Card>
     </div>
@@ -223,7 +249,7 @@ export default function AdminVisitors() {
 function Tile({ label, value, loading }) {
   return (
     <Card variant="elevated" size="sm" className="!p-4">
-      <p className="text-[10px] font-black uppercase tracking-wider theme-text-muted">{label}</p>
+      <p className="text-xs font-black theme-text-muted">{label}</p>
       <p className="text-2xl font-black theme-text mt-1">{loading ? <Skeleton height={28} width={50} /> : value}</p>
     </Card>
   )

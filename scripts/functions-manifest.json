@@ -233,6 +233,22 @@
       "classification": "mechanical",
       "batch": 1
     },
+    "adminRefundPayment": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": 3
+    },
     "adminRejectPayment": {
       "kind": "delegated",
       "inline": false,
@@ -708,6 +724,24 @@
       "rewriteRegion": null,
       "classification": "mechanical",
       "batch": null
+    },
+    "auditSettingsOnWrite": {
+      "kind": "onDocumentWritten",
+      "inline": true,
+      "options": {
+        "document": "\"settings/global\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": 2
     },
     "autoLabelDiagram": {
       "kind": "onCall",

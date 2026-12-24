@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { doc, getDoc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
@@ -8,11 +8,23 @@ import Card from '../../../shared/components/Card'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { ArrowLeft } from '../../../shared/components/icons'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
 import UserStatusBadge from '../components/UserStatusBadge'
 import TeacherActivityCard from '../components/TeacherActivityCard'
 import UserRecordCard from '../components/UserRecordCard'
-import { teacherPlanSummary } from '../lib/userRecordCore'
+import GuardianCard from '../components/GuardianCard'
+import AccountStatusDialog from '../components/AccountStatusDialog'
+import ResetTwoStep from '../components/ResetTwoStep'
+import { planLine, formatDay } from '../lib/userRecordCore'
+import { ROLE_LABELS } from '../lib/userListCore'
+import {
+  actionError, lockedReason, notAdminReason, personName, roleChoices, roleDone, roleQuestion, statusDone, withStatus,
+} from '../lib/accountActionsCore'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { isAdminRole, isTopAdmin } from '../../../utils/permissions'
 import { adminSetUserStatus, adminSetUserRole } from '../../../utils/adminUsersService'
 import { useToast } from '../../../shared/components/Toast'
 
@@ -25,269 +37,273 @@ function fmt(ts) {
   } catch { return '—' }
 }
 
-// A teacher's Plan box shows the teacher plan the studio tools are gated on
-// (trial / pro / max / free) and when it ends, not the learner plan.
-function TeacherPlanField({ profile }) {
-  const summary = teacherPlanSummary(profile)
-  const when = summary.endsAtMs != null ? fmt(summary.endsAtMs) : null
+const isLearnerRole = (role) => !role || role === 'learner' || role === 'student'
+const linkButton = 'theme-bg-subtle theme-border theme-text inline-flex min-h-[48px] items-center justify-center rounded-2xl border px-5 text-base font-black'
+
+function Field({ label, children, wide = false }) {
   return (
-    <div>
-      <dt className="text-xs theme-text-muted">Teacher plan</dt>
-      <dd className="font-bold theme-text">{summary.label}</dd>
-      {when && when !== '—' && (
-        <dd className="text-xs theme-text-muted">{summary.ended ? 'Ended' : 'Ends'} {when}</dd>
-      )}
+    <div className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
+      <dt className="text-xs theme-text-muted">{label}</dt>
+      <dd className="font-bold theme-text break-words">{children}</dd>
     </div>
+  )
+}
+
+/** The latest quizzes. Loaded on its own, so a failure here says so and nothing else goes. */
+function RecentQuizzes({ userId, role }) {
+  const [state, setState] = useState({ status: 'loading', rows: [] })
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    setState({ status: 'loading', rows: [] })
+    getDocs(query(
+      collection(db, 'results'),
+      where('userId', '==', userId),
+      orderBy('completedAt', 'desc'),
+      limit(20),
+    )).then((snap) => {
+      if (!cancelled) setState({ status: 'ready', rows: seenOrThrow(snap).docs.map((d) => ({ id: d.id, ...d.data() })) })
+    }).catch((e) => {
+      console.error('AdminUserProfile results:', e)
+      if (!cancelled) setState({ status: 'error', rows: [] })
+    })
+    return () => { cancelled = true }
+  }, [userId, attempt])
+
+  // Teachers and admins do not take quizzes: no empty card about it.
+  if (!isLearnerRole(role) && state.rows.length === 0) return null
+  return (
+    <Card variant="flat" size="md" className="!p-0 overflow-hidden">
+      <div className="px-5 py-3 border-b theme-border flex flex-wrap items-center justify-between gap-x-4">
+        <h3 className="font-black theme-text">Recent quizzes</h3>
+        {isLearnerRole(role) && (
+          <Link to={`/admin/learners/${userId}`} className="inline-flex min-h-[44px] items-center text-sm font-bold theme-text underline underline-offset-2">
+            Daily Quiz, games and notes
+          </Link>
+        )}
+      </div>
+      {state.status === 'loading' ? (
+        <p className="px-5 py-8 text-sm theme-text-muted text-center">Loading…</p>
+      ) : state.status === 'error' ? (
+        <ContentLoadError title="Could not load the quizzes" message="Check your connection and try again." onRetry={() => setAttempt((n) => n + 1)} className="m-4" />
+      ) : state.rows.length === 0 ? (
+        <p className="px-5 py-8 text-sm theme-text-muted text-center">No quizzes finished yet.</p>
+      ) : (
+        state.rows.map((r) => (
+          <div key={r.id} className="border-b theme-border last:border-b-0 px-5 py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-bold theme-text truncate">{r.quizTitle || 'Quiz with no title'}</p>
+              <p className="text-xs theme-text-muted">{[r.subject, r.grade && `Grade ${r.grade}`].filter(Boolean).join(' · ') || '—'}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="font-black theme-text">{r.percentage == null ? '—' : `${r.percentage}%`}</p>
+              <p className="text-xs theme-text-muted">{fmt(r.completedAt)}</p>
+            </div>
+          </div>
+        ))
+      )}
+    </Card>
   )
 }
 
 export default function AdminUserProfile() {
   const { userId } = useParams()
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const toast = useToast()
-  const isSelf = !!currentUser?.uid && currentUser.uid === userId
+  const goBack = useGoBack('/admin/users')
   const [profile, setProfile] = useState(null)
-  const [results, setResults] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [state, setState] = useState('loading') // loading | ready | missing | error
   const [busy, setBusy] = useState(false)
-  // Status/role changes confirm through ConfirmDialog instead of
-  // window.confirm/prompt. pendingStatus is 'suspended' | 'deleted';
-  // restoring to active applies directly (it reverses the other two).
-  const [pendingStatus, setPendingStatus] = useState(null)
-  const [suspendReason, setSuspendReason] = useState('')
+  const [ask, setAsk] = useState(null) // { target, person } for AccountStatusDialog
   const [pendingRole, setPendingRole] = useState(null)
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      try {
-        const snap = await getDoc(doc(db, 'users', userId))
-        if (cancelled) return
-        if (!snap.exists()) {
-          setError('User not found.')
-          setLoading(false)
-          return
-        }
-        setProfile({ id: snap.id, ...snap.data() })
-        const rSnap = await getDocs(query(
-          collection(db, 'results'),
-          where('userId', '==', userId),
-          orderBy('completedAt', 'desc'),
-          limit(20),
-        )).catch(() => null)
-        if (cancelled) return
-        setResults(rSnap?.docs?.map(d => ({ id: d.id, ...d.data() })) || [])
-      } catch (e) {
-        console.error('AdminUserProfile load:', e)
-        if (!cancelled) setError('Could not load this user.')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
+  const load = useCallback(async (isStale = () => false) => {
+    setState('loading')
+    try {
+      const snap = await getDoc(doc(db, 'users', userId))
+      if (isStale()) return
+      // With no connection the device answers "no such person": that is not an answer.
+      if (!snap.exists() && snap.metadata?.fromCache) throw new Error('No connection to the server.')
+      setProfile(snap.exists() ? { id: snap.id, ...snap.data() } : null)
+      setState(snap.exists() ? 'ready' : 'missing')
+    } catch (e) {
+      console.error('AdminUserProfile load:', e)
+      if (!isStale()) setState('error')
     }
-    load()
-    return () => { cancelled = true }
   }, [userId])
 
-  function changeStatus(target) {
-    if (isSelf) {
-      toast.error("You can't change your own account status from here.")
-      return
-    }
-    if (target === 'active') {
-      applyStatus('active', '')
-      return
-    }
-    setSuspendReason('')
-    setPendingStatus(target)
-  }
+  useEffect(() => {
+    let stale = false
+    load(() => stale)
+    return () => { stale = true }
+  }, [load])
 
-  async function applyStatus(target, reason) {
+  async function applyStatus(reason) {
+    const { target } = ask
     setBusy(true)
     try {
       await adminSetUserStatus({ uid: userId, status: target, reason })
-      setProfile(p => ({ ...p, status: target, suspendReason: reason, ...(target === 'active' ? { scheduledDeletionAt: null } : {}) }))
-      setPendingStatus(null)
+      setProfile((p) => withStatus(p, target, reason))
+      setAsk(null)
+      toast.success(statusDone(target, profile))
     } catch (e) {
-      toast.error(`Could not update status: ${e.message || e}`)
+      toast.error(`Nothing was changed. ${actionError(e)}`)
     } finally {
       setBusy(false)
     }
   }
 
-  function changeRole(target) {
-    if (isSelf) {
-      toast.error("You can't change your own role from here.")
-      return
-    }
-    setPendingRole(target)
-  }
-
-  async function applyRole(target) {
+  async function applyRole() {
+    const target = pendingRole
     setBusy(true)
     try {
       await adminSetUserRole({ uid: userId, role: target })
-      setProfile(p => ({ ...p, role: target }))
+      setProfile((p) => ({ ...p, role: target }))
       setPendingRole(null)
+      toast.success(roleDone(target, profile))
     } catch (e) {
-      toast.error(`Could not update role: ${e.message || e}`)
+      toast.error(`Nothing was changed. ${actionError(e)}`)
     } finally {
       setBusy(false)
     }
   }
 
-  if (loading) return <p className="px-4 py-8 text-sm theme-text-muted">Loading…</p>
-  if (error) return <p className="px-4 py-8 text-sm text-red-600">{error}</p>
-  if (!profile) return null
+  const back = (
+    <button type="button" onClick={goBack} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold theme-text-muted hover:theme-text">
+      <Icon as={ArrowLeft} size="xs" />
+      Back to the list
+    </button>
+  )
+
+  if (state === 'loading') return <div>{back}<p className="px-4 py-8 text-sm theme-text-muted" role="status">Loading…</p></div>
+  if (state === 'error') {
+    return (
+      <div className="space-y-4">
+        {back}
+        <ContentLoadError title="Could not load this person" message="Check your connection and try again." onRetry={() => load()} />
+      </div>
+    )
+  }
+  if (state === 'missing' || !profile) {
+    return (
+      <div className="space-y-4">
+        {back}
+        <Card variant="flat" size="md">
+          <h1 className="font-black theme-text text-lg">This account no longer exists</h1>
+          <p className="mt-1 text-sm theme-text-muted">It was deleted, or the link is wrong.</p>
+          <Link to="/admin/users" className="mt-3 inline-flex min-h-[44px] items-center font-bold theme-text underline underline-offset-2">See all users</Link>
+        </Card>
+      </div>
+    )
+  }
 
   const status = profile.status || 'active'
+  const role = profile.role || 'learner'
+  const locked = lockedReason({ person: profile, viewerUid: currentUser?.uid, viewerRole: userProfile?.role })
+  const canSuspend = status !== 'suspended' && status !== 'deleted' && !profile.scheduledDeletionAt
+  const isAdminAccount = isAdminRole(role)
+  const topAdmin = isTopAdmin(userProfile)
+  const canResetTwoStep = isAdminAccount && topAdmin && profile.id !== currentUser?.uid
+  const cannotBeAdmin = notAdminReason(profile)
+  const roleAsk = pendingRole ? roleQuestion(pendingRole, profile) : null
+  const name = personName(profile)
 
   return (
     <div className="space-y-5">
-      <Link to="/admin/users" className="inline-flex items-center gap-1 text-sm font-bold theme-text-muted hover:theme-text">
-        <Icon as={ArrowLeft} size="xs" />
-        Back to users
-      </Link>
-      <PageHeader
-        eyebrow="User profile"
-        title={profile.displayName || profile.email || 'Unknown'}
-        description={profile.email}
-      />
+      <SeoHelmet title={name} noIndex />
+      {back}
+      <PageHeader eyebrow="Account" title={name} description={profile.email} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card variant="elevated" size="md" className="lg:col-span-2 space-y-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <UserStatusBadge status={status} />
-            <span className="text-xs font-bold theme-text-muted">Role: {profile.role || 'learner'}</span>
-            {profile.grade && <span className="text-xs font-bold theme-text-muted">Grade {profile.grade}</span>}
+            <span className="text-sm font-bold theme-text-muted">{ROLE_LABELS[role] || role}</span>
+            {profile.grade && <span className="text-sm font-bold theme-text-muted">Grade {profile.grade}</span>}
           </div>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-xs theme-text-muted">School</dt><dd className="font-bold theme-text">{profile.school || '—'}</dd></div>
-            {profile.role === 'teacher' ? (
-              <TeacherPlanField profile={profile} />
-            ) : (
-              <div><dt className="text-xs theme-text-muted">Plan</dt><dd className="font-bold theme-text">{profile.subscriptionPlan || profile.plan || 'free'}</dd></div>
+            <Field label="Plan">{planLine(profile).text}</Field>
+            <Field label="School">{profile.school || '—'}</Field>
+            <Field label="Joined">{fmt(profile.createdAt)}</Field>
+            {status === 'suspended' && profile.suspendedAt && (
+              <Field label="Suspended" wide>{fmt(profile.suspendedAt)}{profile.suspendReason ? `. ${profile.suspendReason}` : ''}</Field>
             )}
-            <div><dt className="text-xs theme-text-muted">Premium</dt><dd className="font-bold theme-text">{profile.isPremium ? 'Yes' : 'No'}</dd></div>
-            <div><dt className="text-xs theme-text-muted">Joined</dt><dd className="font-bold theme-text">{fmt(profile.createdAt)}</dd></div>
-            {profile.suspendedAt && (
-              <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">Suspended</dt><dd className="font-bold theme-text">{fmt(profile.suspendedAt)} — {profile.suspendReason || '(no reason)'}</dd></div>
-            )}
+            {status === 'deleted' && profile.deletedAt && <Field label="Deleted" wide>{fmt(profile.deletedAt)}</Field>}
             {profile.scheduledDeletionAt && profile.guardian?.consentStatus !== 'granted' && (
-              <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">A guardian declined this account</dt><dd className="font-bold text-danger">It is due to be deleted after {fmt(profile.scheduledDeletionAt)}. Restore the account to keep it.</dd></div>
+              <div className="sm:col-span-2"><dt className="text-xs theme-text-muted">A guardian declined this account</dt><dd className="font-bold text-danger">It is due to be deleted after {formatDay(profile.scheduledDeletionAt)}. Restore the account to keep it.</dd></div>
             )}
           </dl>
+          {(isLearnerRole(role) || !isAdminAccount) && (
+            <div className="flex flex-wrap gap-2">
+              {isLearnerRole(role) && <Link to={`/admin/learners/${userId}`} className={linkButton}>Results and progress</Link>}
+              <Link to={`/admin/payments?for=${encodeURIComponent(userId)}`} className={linkButton}>Give access</Link>
+            </div>
+          )}
         </Card>
 
         <Card variant="elevated" size="md" className="space-y-3">
-          <h3 className="font-black theme-text">Admin actions</h3>
-          {isSelf && (
-            <p className="text-xs font-bold theme-text-muted bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              This is your own account. Status and role changes are disabled here — ask another admin if you need them.
-            </p>
+          <h3 className="font-black theme-text">Change this account</h3>
+          {locked ? (
+            <p className="text-sm font-bold theme-text-muted">{locked}</p>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                {canSuspend ? (
+                  <Button variant="secondary" size="lg" onClick={() => setAsk({ target: 'suspended', person: profile })}>Suspend account</Button>
+                ) : (
+                  <Button variant="primary" size="lg" onClick={() => setAsk({ target: 'active', person: profile })}>Restore account</Button>
+                )}
+                {canResetTwoStep && <ResetTwoStep person={profile} />}
+                {status !== 'deleted' && (
+                  <Button variant="secondary" size="lg" onClick={() => setAsk({ target: 'deleted', person: profile })}>Delete account (can be undone)</Button>
+                )}
+              </div>
+              <div className="theme-border border-t pt-3">
+                <p className="text-sm font-bold theme-text-muted mb-2">This person is a</p>
+                <div className="flex flex-wrap gap-2">
+                  {roleChoices(userProfile?.role).map(({ role: r, label }) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setPendingRole(r)}
+                      disabled={role === r || (r === 'admin' && Boolean(cannotBeAdmin))}
+                      aria-pressed={role === r}
+                      className={`min-h-[44px] px-4 rounded-xl text-sm font-black border transition-colors ${
+                        role === r
+                          ? 'theme-accent-bg theme-accent-text border-transparent'
+                          : 'theme-bg-subtle theme-border theme-text disabled:opacity-50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {!topAdmin && <p className="mt-2 text-xs theme-text-muted">Only a super admin can make somebody an admin.</p>}
+                {topAdmin && cannotBeAdmin && <p className="mt-2 text-xs theme-text-muted">{cannotBeAdmin}</p>}
+              </div>
+            </>
           )}
-          <div className="flex flex-col gap-2">
-            {status !== 'suspended' && status !== 'deleted' && !profile.scheduledDeletionAt ? (
-              <Button variant="secondary" onClick={() => changeStatus('suspended')} disabled={busy || isSelf}>Suspend account</Button>
-            ) : (
-              <Button variant="primary" onClick={() => changeStatus('active')} disabled={busy || isSelf}>Restore account</Button>
-            )}
-            {status !== 'deleted' && (
-              <Button variant="secondary" onClick={() => changeStatus('deleted')} disabled={busy || isSelf}>Soft delete</Button>
-            )}
-          </div>
-          <div className="theme-border border-t pt-3">
-            <p className="text-xs font-black uppercase tracking-wider theme-text-muted mb-2">Change role</p>
-            <div className="flex flex-wrap gap-2">
-              {['learner', 'teacher', 'admin'].map(r => (
-                <button
-                  key={r}
-                  onClick={() => changeRole(r)}
-                  disabled={busy || isSelf || profile.role === r}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black border transition-colors disabled:opacity-50 ${
-                    profile.role === r
-                      ? 'theme-accent-bg theme-accent-text border-transparent'
-                      : 'theme-bg-subtle theme-border theme-text hover:theme-accent-bg hover:theme-accent-text'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-          </div>
         </Card>
       </div>
 
+      <GuardianCard profile={profile} />
+
       <UserRecordCard uid={userId} profile={profile} />
 
-      {profile.role === 'teacher' && <TeacherActivityCard uid={userId} />}
+      {role === 'teacher' && <TeacherActivityCard uid={userId} />}
 
-      <Card variant="flat" size="md" className="!p-0 overflow-hidden">
-        <div className="px-5 py-3 border-b theme-border">
-          <h3 className="font-black theme-text">Recent results</h3>
-        </div>
-        {results.length === 0 ? (
-          <p className="px-5 py-8 text-sm theme-text-muted text-center">No quiz attempts yet.</p>
-        ) : (
-          <div>
-            {results.map(r => (
-              <div key={r.id} className="border-b theme-border last:border-b-0 px-5 py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-bold theme-text truncate">{r.quizTitle || '(untitled quiz)'}</p>
-                  <p className="text-xs theme-text-muted">{r.subject || '—'} · Grade {r.grade || '—'}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-black theme-text">{r.percentage ?? '—'}%</p>
-                  <p className="text-xs theme-text-muted">{fmt(r.completedAt)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+      <RecentQuizzes userId={userId} role={role} />
+
+      <AccountStatusDialog ask={ask} busy={busy} onConfirm={applyStatus} onCancel={() => setAsk(null)} />
 
       <ConfirmDialog
-        open={Boolean(pendingStatus)}
-        title={pendingStatus === 'suspended' ? 'Suspend this account?' : 'Soft-delete this account?'}
-        message={pendingStatus === 'suspended' ? (
-          <div className="space-y-3">
-            <p>
-              <strong className="theme-text">{profile.displayName || profile.email || 'This user'}</strong> loses
-              access immediately. You can restore the account later.
-            </p>
-            <label className="block">
-              <span className="block text-xs font-black theme-text-muted mb-1">Reason (optional, logged in the audit trail)</span>
-              <input
-                type="text"
-                value={suspendReason}
-                onChange={e => setSuspendReason(e.target.value)}
-                placeholder="e.g. payment dispute, abuse report"
-                className="theme-input w-full rounded-xl border theme-border px-3 py-2 text-sm"
-              />
-            </label>
-          </div>
-        ) : (
-          <>
-            <strong className="theme-text">{profile.displayName || profile.email || 'This user'}</strong> loses
-            access immediately. The record stays for audit; restore by setting the account active again.
-          </>
-        )}
-        confirmLabel={pendingStatus === 'suspended' ? 'Suspend' : 'Soft delete'}
-        variant="danger"
+        open={Boolean(roleAsk)}
+        title={roleAsk?.title || ''}
+        message={<div className="space-y-3">{(roleAsk?.lines || []).map((line) => <p key={line}>{line}</p>)}</div>}
+        confirmLabel={roleAsk?.confirmLabel}
+        variant={roleAsk?.variant || 'primary'}
         loading={busy}
-        onConfirm={() => applyStatus(pendingStatus, pendingStatus === 'suspended' ? suspendReason.trim() : '')}
-        onCancel={() => setPendingStatus(null)}
-      />
-
-      <ConfirmDialog
-        open={Boolean(pendingRole)}
-        title={`Change role to ${pendingRole}?`}
-        message="This affects what the user can do across the platform."
-        confirmLabel="Change role"
-        variant={pendingRole === 'admin' || profile.role === 'admin' ? 'danger' : 'primary'}
-        loading={busy}
-        onConfirm={() => applyRole(pendingRole)}
+        onConfirm={applyRole}
         onCancel={() => setPendingRole(null)}
       />
     </div>

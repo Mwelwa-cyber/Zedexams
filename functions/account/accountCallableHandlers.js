@@ -42,6 +42,7 @@ const {
   runProfileBootstrap,
 } = require("./accountDeletionFlow");
 const {runPostPurgeCleanup} = require("./accountPostPurgeCleanup");
+const {isAdminAccount, ADMIN_DELETION_MESSAGE} = require("../security/superAdminGuardCore");
 
 /**
  * Re-throw an `AccountFlowError` as the callable error it describes. The flow
@@ -111,6 +112,17 @@ function buildAccountCallableHandlers({cleanString, buildBootstrappedUserProfile
         "failed-precondition",
         "For your security, please confirm your identity, then delete your account.",
         {reason: authCheck.reason},
+      );
+    }
+
+    // An admin account is not removed from its own settings page (the same rule
+    // is in deletionFlow's requestAccountDeletion).
+    const storedRole = (await getFirestore().doc(`users/${uid}`).get()).data()?.role;
+    if (isAdminAccount(storedRole, request.auth.token?.role)) {
+      throw new HttpsError(
+        "failed-precondition",
+        ADMIN_DELETION_MESSAGE,
+        {reason: "admin-account"},
       );
     }
 

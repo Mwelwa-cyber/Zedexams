@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { GRADES } from '../../../config/curriculum'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
+import { callErrorWords } from '../lib/emailDraftCore'
 
 // "Write email" on /admin/email-drafts — an admin writes their own email to
 // one learner or teacher, or to a group (all teachers, all learners, the
@@ -11,8 +14,18 @@ import { useState, useEffect } from 'react'
 //
 // Every read and write goes through `run(payload)` (the manageEmailDrafts
 // callable): findRecipients, previewAudience and compose.
+//
+// What is typed is kept on this device until it is saved as a draft, so
+// closing the panel or refreshing the page loses nothing.
 
-const GRADES = Array.from({ length: 12 }, (_, i) => String(i + 1))
+const draftKey = (uid) => `zedexams:compose-email:${uid || 'admin'}`
+
+function readDraft(key) {
+  try {
+    const d = JSON.parse(localStorage.getItem(key) || 'null')
+    return d && typeof d === 'object' ? d : {}
+  } catch { return {} }
+}
 
 const LEFT_OUT_LABEL = {
   'opted-out': 'turned off email',
@@ -24,30 +37,46 @@ const LEFT_OUT_LABEL = {
   unsubscribed: 'unsubscribed from the newsletter',
 }
 
-function errMessage(e) {
-  return (e && (e.message || String(e))) || 'Something went wrong.'
+// Two reasons can share one word ("suspended"): they are added together.
+export function leftOutText(leftOut) {
+  const byLabel = {}
+  Object.entries(leftOut || {}).forEach(([reason, n]) => {
+    const label = LEFT_OUT_LABEL[reason] || 'cannot get this email'
+    if (n > 0) byLabel[label] = (byLabel[label] || 0) + n
+  })
+  return Object.entries(byLabel).map(([label, n]) => `${n} ${label}`).join(', ')
 }
 
-function leftOutText(leftOut) {
-  const parts = Object.entries(leftOut || {})
-    .filter(([, n]) => n > 0)
-    .map(([reason, n]) => `${n} ${LEFT_OUT_LABEL[reason] || reason}`)
-  return parts.join(', ')
-}
-
-export default function ComposeEmailPanel({ run, onSaved, onClose }) {
-  const [mode, setMode] = useState('group')
-  const [group, setGroup] = useState('learners')
-  const [grade, setGrade] = useState('')
+export default function ComposeEmailPanel({ run, uid, onSaved, onClose }) {
+  const key = draftKey(uid)
+  const [kept] = useState(() => readDraft(key))
+  const [mode, setMode] = useState(kept.mode === 'person' ? 'person' : 'group')
+  const [group, setGroup] = useState(kept.group || 'learners')
+  const [grade, setGrade] = useState(kept.grade || '')
   const [preview, setPreview] = useState(null)
   const [previewError, setPreviewError] = useState(null)
   const [search, setSearch] = useState('')
   const [results, setResults] = useState(null)
-  const [person, setPerson] = useState(null)
-  const [subject, setSubject] = useState('')
-  const [text, setText] = useState('')
+  const [person, setPerson] = useState(kept.person || null)
+  const [subject, setSubject] = useState(kept.subject || '')
+  const [text, setText] = useState(kept.text || '')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
+
+  const typed = Boolean(subject.trim() || text.trim())
+  const draft = useMemo(
+    () => ({ mode, group, grade, person, subject, text }),
+    [mode, group, grade, person, subject, text],
+  )
+  const { cancel } = useDebouncedDraftWrite({
+    payload: draft,
+    delay: 400,
+    write: (d) => {
+      if (d.subject.trim() || d.text.trim()) localStorage.setItem(key, JSON.stringify(d))
+      else localStorage.removeItem(key)
+    },
+  })
+  const forget = () => { cancel(); try { localStorage.removeItem(key) } catch { /* nothing kept */ } }
 
   const audience = mode === 'person'
     ? (person ? { type: 'user', uid: person.uid } : null)
@@ -61,7 +90,7 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
     setPreviewError(null)
     run({ op: 'previewAudience', audience: { type: 'group', group, grade: group === 'learners' ? grade : '' } })
       .then((r) => { if (live) setPreview(r) })
-      .catch((e) => { if (live) setPreviewError(errMessage(e)) })
+      .catch((e) => { if (live) setPreviewError(callErrorWords(e)) })
     return () => { live = false }
   }, [mode, group, grade, run])
 
@@ -74,7 +103,7 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
       const r = await run({ op: 'findRecipients', query: search.trim() })
       setResults(r?.results || [])
     } catch (err) {
-      setError(errMessage(err))
+      setError(callErrorWords(err))
     }
     setBusy(null)
   }
@@ -84,9 +113,10 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
     setError(null)
     try {
       const r = await run({ op: 'compose', audience, subject, text })
+      forget()
       onSaved?.(r)
     } catch (err) {
-      setError(errMessage(err))
+      setError(callErrorWords(err))
     }
     setBusy(null)
   }
@@ -101,10 +131,10 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
         <div>
           <p className="font-black theme-text">Write an email</p>
           <p className="text-sm theme-text-muted">
-            It is saved below as a draft. Nothing is sent until you press Approve &amp; send.
+            It is saved below as a draft. Nothing is sent until you press Approve &amp; send. What you type is kept on this device if you close this.
           </p>
         </div>
-        <button type="button" onClick={onClose} className="text-sm font-black px-3 py-1.5 rounded-full border theme-border">
+        <button type="button" onClick={onClose} className="text-sm font-black px-4 min-h-[44px] rounded-full border theme-border">
           Close
         </button>
       </div>
@@ -143,7 +173,7 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
                   className="mt-1 block rounded-xl border theme-border px-3 py-2 text-sm font-bold text-gray-800 normal-case tracking-normal"
                 >
                   <option value="">All grades</option>
-                  {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
+                  {GRADES.map((g) => <option key={g} value={String(g)}>Grade {g}</option>)}
                 </select>
               </label>
             )}
@@ -184,14 +214,14 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
                 className="flex-1 min-w-[14rem] rounded-xl border theme-border px-3 py-2 text-sm"
               />
               <button type="submit" disabled={busy === 'find' || search.trim().length < 2}
-                className="text-sm font-black px-4 py-2 rounded-full border theme-border disabled:opacity-50">
+                className="text-sm font-black px-4 min-h-[44px] rounded-full border theme-border disabled:opacity-50">
                 {busy === 'find' ? 'Finding…' : 'Find'}
               </button>
             </form>
           )}
           {!person && results && (
             results.length === 0 ? (
-              <p className="text-sm theme-text-muted">Nobody found. Try their full email address.</p>
+              <p className="text-sm theme-text-muted">Nobody found. Type the start of the first name, or the full email address.</p>
             ) : (
               <ul className="space-y-1">
                 {results.map((r) => (
@@ -202,14 +232,14 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
                       {' · '}<span className="theme-text-muted">{r.role}{r.grade ? ` Grade ${r.grade}` : ''}</span>
                       {!r.canEmail && (
                         <span className="block text-xs font-bold text-orange-700">
-                          Can’t email: {LEFT_OUT_LABEL[r.reason] || (r.reason === 'not-learner-or-teacher' ? 'not a learner or teacher' : r.reason)}
+                          Can’t email: {LEFT_OUT_LABEL[r.reason] || (r.reason === 'not-learner-or-teacher' ? 'not a learner or teacher' : 'this account cannot get email')}
                         </span>
                       )}
                     </span>
                     <button
                       type="button" disabled={!r.canEmail} onClick={() => setPerson(r)}
                       aria-label={`Choose ${r.name || r.email}`}
-                      className="text-xs font-black px-3 py-1.5 rounded-full bg-gray-800 text-white disabled:opacity-40"
+                      className="text-xs font-black px-4 min-h-[44px] rounded-full bg-gray-800 text-white disabled:opacity-40"
                     >
                       Choose
                     </button>
@@ -235,7 +265,7 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
           className="mt-1 block w-full rounded-xl border theme-border px-3 py-2 text-sm text-gray-800 font-normal normal-case tracking-normal whitespace-pre-wrap"
         />
       </label>
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-gray-500">
         Plain text. Links to zedexams.com become clickable. An unsubscribe link is added at the bottom when it is sent.
       </p>
 
@@ -243,10 +273,15 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
 
       <button
         type="button" onClick={save} disabled={!ready || !!busy}
-        className="text-sm font-black px-4 py-2 rounded-full bg-gray-800 text-white disabled:opacity-50"
+        className="text-sm font-black px-4 min-h-[44px] rounded-full bg-gray-800 text-white disabled:opacity-50"
       >
         {busy === 'save' ? 'Saving…' : 'Save as draft'}
       </button>
+      {typed && !ready && busy !== 'save' && !(mode === 'group' && !preview && !previewError) && (
+        <p className="text-sm font-bold theme-text-muted">
+          {!audience ? 'Choose who it is for.' : !subject.trim() ? 'Write a subject.' : !text.trim() ? 'Write the message.' : 'Nobody chosen can get this email.'}
+        </p>
+      )}
     </section>
   )
 }

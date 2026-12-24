@@ -1,6 +1,6 @@
-import { useCallback, useState, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Check, ChevronDown, PanelLeftClose, PanelLeftOpen, UserRound } from 'lucide-react'
 import {
   Menu,
   X,
@@ -20,8 +20,9 @@ import { useTeacherThemeValue, writeTeacherTheme } from '../../../contexts/teach
 import Icon from '../../../shared/components/Icon'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
-import { collection, getCountFromServer, query, where } from 'firebase/firestore'
-import { db } from '../../../firebase/config'
+import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
+import { AdminBadgesContext, useAdminBadgeCounts } from '../lib/adminBadges'
+import { navCount, navUrgent } from '../lib/navBadge'
 import CommandPalette from '../components/CommandPalette'
 import AdminSectionTabs, { SECTION_TABS_SPACE, showsSectionTabs } from '../components/AdminSectionTabs'
 import AdminThemePicker from '../components/AdminThemePicker'
@@ -82,78 +83,6 @@ function initialsOf(name) {
 }
 
 /**
- * Pending counts for the sidebar badges and the ⌘K palette.
- *
- * Six aggregate queries per refresh (the sixth, Posta's email-draft queue,
- * has no sidebar badge — it feeds the bell's "Waiting on you" list). The refresh used to be an unconditional
- * 60s interval that ran for as long as the tab existed, so an admin who left
- * /admin open in a background tab over a weekend billed ~14,400 count queries
- * against Firestore having never looked at the badges — and came back to a
- * number computed a minute ago either way.
- *
- * Now the timer only fires while the document is visible, and becoming
- * visible refreshes immediately. That is strictly better on both axes: a
- * hidden tab costs nothing, and a returning admin sees fresh counts at once
- * instead of up to a minute of stale ones.
- */
-function useAdminBadges() {
-  const [badges, setBadges] = useState({ content: 0, agents: 0, payments: 0, feedback: 0, emailDrafts: 0, reports: 0 })
-  useEffect(() => {
-    let cancelled = false
-    let interval = null
-
-    async function load() {
-      try {
-        const [pendingQuiz, pendingLesson, awaitingApproval, pendingPayments, newFeedback, pendingEmails, newReports] = await Promise.all([
-          getCountFromServer(query(collection(db, 'quizzes'), where('status', '==', 'pending'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'lessons'), where('status', '==', 'pending'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'agentJobs'), where('status', '==', 'awaiting_approval'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'payments'), where('status', '==', 'pending'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'feedback'), where('status', '==', 'new'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'emailDrafts'), where('status', '==', 'pending'))).catch(() => null),
-          // The server stamps status 'new' on every contact message as it
-          // arrives (adminNotificationTriggers), so this counts what no admin
-          // has picked up yet. Older messages without a status still show as
-          // New on /admin/reports but are not counted here.
-          getCountFromServer(query(collection(db, 'contactMessages'), where('status', '==', 'new'))).catch(() => null),
-        ])
-        if (cancelled) return
-        setBadges({
-          content: (pendingQuiz?.data()?.count ?? 0) + (pendingLesson?.data()?.count ?? 0),
-          agents: awaitingApproval?.data()?.count ?? 0,
-          payments: pendingPayments?.data()?.count ?? 0,
-          feedback: newFeedback?.data()?.count ?? 0,
-          emailDrafts: pendingEmails?.data()?.count ?? 0,
-          reports: newReports?.data()?.count ?? 0,
-        })
-      } catch {
-        // Soft-fail: badges are decorative; never block the shell.
-      }
-    }
-
-    const stop = () => { if (interval) { clearInterval(interval); interval = null } }
-    const start = () => { stop(); interval = setInterval(load, 60_000) }
-
-    function onVisibility() {
-      if (document.visibilityState === 'hidden') { stop(); return }
-      load()
-      start()
-    }
-
-    if (document.visibilityState !== 'hidden') { load(); start() }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    return () => {
-      cancelled = true
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [])
-  return badges
-}
-
-
-/**
  * The one shell for every /admin/* route — and it is the TEACHER shell's look:
  * the same dark sidebar (and 76px icon rail), the same frosted mobile header
  * and slide-out drawer, the same four workspace themes from the same store.
@@ -174,11 +103,15 @@ export default function AdminLayout({ children }) {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [collapsed, toggleCollapsed] = useAdminSidebarCollapsed()
-  const badges = useAdminBadges()
+  const badgeCounts = useAdminBadgeCounts(location.pathname)
+  const { badges } = badgeCounts
   const theme = useTeacherThemeValue()
   const dark = DARK_TEACHER_THEME_IDS.includes(theme)
   const profileWrapRef = useRef(null)
   const profileButtonRef = useRef(null)
+  const headerRef = useRef(null)
+  const drawerCloseRef = useRef(null)
+  const menuButtonRef = useRef(null)
   // Which menu entry — and which of its tabs — this page belongs to. One
   // answer for the sidebar, the drawer and the tab row: a link only knows
   // its own `to`, so on /admin/teachers the "Users" entry would read as
@@ -192,11 +125,19 @@ export default function AdminLayout({ children }) {
   const adminName = userProfile?.displayName || 'Admin'
   const adminEmail = userProfile?.email || ''
   const initials = initialsOf(adminName)
+  const roleName = userProfile?.role === 'superAdmin' ? 'Super admin' : 'Admin'
 
+  // The page may hold unsaved work, and its guard sees links only. These are
+  // buttons, so they ask it themselves.
   const handleLogout = useCallback(async () => {
+    if (!confirmShellNavigation()) return
     await logout()
     navigate('/login')
   }, [logout, navigate])
+  const openFromMenu = (to) => {
+    setMenuOpen(false)
+    if (confirmShellNavigation()) navigate(to)
+  }
 
   // Actions the palette can dispatch. Keyed by the `command` string on the
   // registry entry, so adding an action is a registry edit plus a handler
@@ -236,6 +177,32 @@ export default function AdminLayout({ children }) {
       document.body.style.overflow = previousOverflow
     }
   }, [mobileOpen])
+
+  // Opening moves the keyboard into the drawer; closing hands it back to the
+  // menu button. While closed the drawer is `inert`, so Tab cannot reach it.
+  useEffect(() => {
+    if (!mobileOpen) return undefined
+    const menuButton = menuButtonRef.current
+    drawerCloseRef.current?.focus()
+    return () => menuButton?.focus()
+  }, [mobileOpen])
+
+  // The phone header is fixed, so the page starts below it. The room is made
+  // on #root, not on <main>: App.jsx draws announcements and other notices
+  // above this shell, and they have to clear the header too. Same channel and
+  // same CSS rule as the teacher header (dashboardV2.css); a layout effect, so
+  // the page is not painted once in the wrong place.
+  useLayoutEffect(() => {
+    if (!isMobile) return undefined
+    const root = document.documentElement
+    root.dataset.teacherMobileHeader = 'shown'
+    const height = headerRef.current?.offsetHeight
+    if (height) root.style.setProperty('--teacher-mobile-header-h', `${height}px`)
+    return () => {
+      delete root.dataset.teacherMobileHeader
+      root.style.removeProperty('--teacher-mobile-header-h')
+    }
+  }, [isMobile])
 
   // A route change closes the drawer and the account menu. Every nav item
   // already does this on click, but the browser Back button does not go
@@ -304,7 +271,7 @@ export default function AdminLayout({ children }) {
         onClick={onNavigate}
       >
         {inner}
-        <NavBadge count={item.badgeKey ? badges[item.badgeKey] : 0} />
+        <NavBadge count={navCount(item, badges)} urgent={navUrgent(item, badges)} />
       </Link>
     )
   }
@@ -338,7 +305,13 @@ export default function AdminLayout({ children }) {
   const closeDrawer = () => setMobileOpen(false)
 
   return (
-    <div className="studio-theme admin-game-theme theme-bg theme-text min-h-screen flex" data-admin-shell="">
+    <div
+      className="studio-theme admin-game-theme theme-bg theme-text min-h-screen flex"
+      data-admin-shell=""
+      // For a page's own fixed bar, so it starts beside the menu, not over it.
+      // The two widths are the ones in dashboardV2.css.
+      style={{ '--admin-sidebar-w': isMobile ? '0px' : collapsed ? '76px' : '248px' }}
+    >
       {/* ── Desktop sidebar (≥768px) ─────────────────────── */}
       {!isMobile && (
         <div className={`tdv2 tdv2-shell ${collapsed ? 'is-collapsed' : ''} ${dark ? 'is-dark' : ''}`}>
@@ -387,10 +360,19 @@ export default function AdminLayout({ children }) {
                     type="button"
                     role="menuitem"
                     className="tdv2-menu-item"
-                    onClick={() => { setMenuOpen(false); navigate('/admin/settings') }}
+                    onClick={() => openFromMenu('/admin/account')}
+                  >
+                    <Icon as={UserRound} size="sm" strokeWidth={1.75} />
+                    My account
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="tdv2-menu-item"
+                    onClick={() => openFromMenu('/admin/settings')}
                   >
                     <Icon as={Settings} size="sm" strokeWidth={1.75} />
-                    Settings
+                    Site settings
                   </button>
                   <div className="tdv2-menu-divider" role="separator" />
                   {TEACHER_THEMES.map((t) => (
@@ -427,7 +409,7 @@ export default function AdminLayout({ children }) {
                 <span className="tdv2-avatar" aria-hidden="true">{initials}</span>
                 <span className="tdv2-profile-text" style={{ minWidth: 0 }}>
                   <span className="tdv2-profile-name" style={{ display: 'block' }}>{adminName}</span>
-                  <span className="tdv2-profile-role">Administrator</span>
+                  <span className="tdv2-profile-role">{roleName}</span>
                 </span>
                 <ChevronDown size={17} strokeWidth={2} className="tdv2-profile-chevron" aria-hidden="true" />
               </button>
@@ -439,8 +421,9 @@ export default function AdminLayout({ children }) {
       {/* ── Mobile chrome (<768px): frosted header + slide-out drawer ── */}
       {isMobile && (
         <div className={`tdv2 tdv2-bare tdv2-mchrome ${dark ? 'is-dark' : ''}`}>
-          <header className="tdv2m-header">
+          <header className="tdv2m-header" ref={headerRef}>
             <button
+              ref={menuButtonRef}
               type="button"
               className="tdv2m-iconbtn"
               aria-label="Open admin navigation"
@@ -461,14 +444,14 @@ export default function AdminLayout({ children }) {
             <button
               type="button"
               className="tdv2m-iconbtn"
-              aria-label="Open command palette"
+              aria-label="Search"
               onClick={() => setPaletteOpen(true)}
             >
               <Search size={21} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </header>
 
-          <div className={`tdv2m-drawer-root ${mobileOpen ? 'is-open' : ''}`} aria-hidden={!mobileOpen}>
+          <div className={`tdv2m-drawer-root ${mobileOpen ? 'is-open' : ''}`} aria-hidden={!mobileOpen} inert={!mobileOpen}>
             <div className="tdv2m-backdrop" onClick={closeDrawer} />
             <div className="tdv2m-drawer" role="dialog" aria-modal="true" aria-label="Admin navigation">
               <div className="tdv2m-drawer-head">
@@ -478,7 +461,7 @@ export default function AdminLayout({ children }) {
                   <br />
                   <span className="tdv2-logo-sub">Admin</span>
                 </span>
-                <button type="button" className="tdv2m-drawer-close" aria-label="Close admin navigation" onClick={closeDrawer}>
+                <button ref={drawerCloseRef} type="button" className="tdv2m-drawer-close" aria-label="Close admin navigation" onClick={closeDrawer}>
                   <X size={22} strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
@@ -490,11 +473,13 @@ export default function AdminLayout({ children }) {
               <AdminThemePicker onDark showLabel />
               <div className="tdv2-profile-wrap">
                 <div className="tdv2-profile" style={{ cursor: 'default' }}>
-                  <span className="tdv2-avatar" aria-hidden="true">{initials}</span>
-                  <span className="tdv2-profile-text" style={{ minWidth: 0, flex: 1 }}>
-                    <span className="tdv2-profile-name" style={{ display: 'block' }}>{adminName}</span>
-                    <span className="tdv2-profile-role">Administrator</span>
-                  </span>
+                  <Link to="/admin/account" className="adm-drawer-me" onClick={closeDrawer}>
+                    <span className="tdv2-avatar" aria-hidden="true">{initials}</span>
+                    <span className="tdv2-profile-text" style={{ minWidth: 0, flex: 1 }}>
+                      <span className="tdv2-profile-name" style={{ display: 'block' }}>{adminName}</span>
+                      <span className="tdv2-profile-role">{roleName} · My account</span>
+                    </span>
+                  </Link>
                   <button
                     type="button"
                     className="tdv2m-drawer-close"
@@ -512,7 +497,7 @@ export default function AdminLayout({ children }) {
       )}
 
       {/* ── Main content ────────────────────────────────── */}
-      <main className="flex-1 min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] md:pt-0">
+      <main className="flex-1 min-w-0">
         {/* Frosted top bar (desktop): where you are, the ⌘K search, the
             notification bell and the theme. On a phone the header above
             carries search and the bell and the drawer carries the theme, so
@@ -537,7 +522,7 @@ export default function AdminLayout({ children }) {
             title="Search (⌘K)"
           >
             <Icon as={Search} size="sm" />
-            <span>Search pages…</span>
+            <span>Pages or people…</span>
             <span className="adm-kbd" aria-hidden="true">⌘K</span>
           </button>
           {/* One bell at a time, like the menus: the top bar is display:none
@@ -556,7 +541,7 @@ export default function AdminLayout({ children }) {
               siblings, which is the quickest way off it. */}
           <AdminSectionTabs entry={active.entry} activeTab={active.tab} badges={badges} />
           <ErrorBoundary inline resetKey={location.pathname}>
-            {children}
+            <AdminBadgesContext.Provider value={badgeCounts}>{children}</AdminBadgesContext.Provider>
           </ErrorBoundary>
         </div>
       </main>
@@ -569,6 +554,7 @@ export default function AdminLayout({ children }) {
         onClose={() => setPaletteOpen(false)}
         sections={ADMIN_PALETTE_SECTIONS}
         badges={badges}
+        findPerson
         onCommand={runShellCommand}
       />
     </div>

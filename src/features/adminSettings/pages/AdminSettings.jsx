@@ -26,6 +26,11 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import { useToast } from '../../../shared/components/Toast'
+import { isTopAdmin } from '../../../utils/permissions'
+import { auditLine } from '../../../shared/utils/auditWords'
 import {
   AlertCircle,
   AlertTriangle,
@@ -55,7 +60,6 @@ import {
 } from '../../../shared/components/icons'
 import { SETTINGS_GROUPS } from '../lib/settingsRegistry.js'
 import {
-  buildDefaults,
   buildSavePatch,
   deriveInsights,
   diffKeys,
@@ -63,6 +67,7 @@ import {
   filterCategories,
   getPath,
   normalizeSettings,
+  resetValues,
   setPath,
   validateImport,
 } from '../lib/settingsCore.js'
@@ -111,6 +116,7 @@ function fmtWhen(ts) {
 
 export default function AdminSettings() {
   const { currentUser, userProfile } = useAuth()
+  const topAdmin = isTopAdmin(userProfile)
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: vitals, loading: vitalsLoading } = useControlCenterData()
 
@@ -120,7 +126,7 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState(null) // { tone: 'good'|'alert', text }
+  const toast = useToast()
   const [search, setSearch] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const historyRef = useRef([])
@@ -134,10 +140,11 @@ export default function AdminSettings() {
     let cancelled = false
     async function load() {
       setLoading(true)
-      setNotice(null)
       try {
         const snap = await getDoc(doc(db, 'settings', 'global'))
         if (cancelled) return
+        // Without a connection the device answers, and it may hold nothing.
+        if (!snap.exists() && snap.metadata?.fromCache) throw new Error('No connection to the server.')
         const raw = snap.exists() ? snap.data() : {}
         const normalized = normalizeSettings(raw)
         setBaseline(normalized)
@@ -149,7 +156,6 @@ export default function AdminSettings() {
         })
       } catch (e) {
         console.error('settings load:', e)
-        if (!cancelled) setNotice({ tone: 'alert', text: `Could not load settings: ${e.message || e}` })
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -171,7 +177,6 @@ export default function AdminSettings() {
       setHistoryLen(historyRef.current.length)
       return setPath(f, key, value)
     })
-    setNotice(null)
   }, [])
 
   const undo = useCallback(() => {
@@ -184,14 +189,17 @@ export default function AdminSettings() {
     historyRef.current = []
     setHistoryLen(0)
     setForm(baseline)
-    setNotice(null)
   }, [baseline])
 
   // ── save ─────────────────────────────────────────────────────────────
   const save = useCallback(async () => {
     if (!form) return
+    // Offline the change would wait on this device and go live at some later time.
+    if (navigator.onLine === false) {
+      toast.error('No internet, so nothing was saved. Your changes are still here.')
+      return
+    }
     setSaving(true)
-    setNotice(null)
     try {
       await setDoc(doc(db, 'settings', 'global'), {
         ...buildSavePatch(baseline, form),
@@ -208,13 +216,14 @@ export default function AdminSettings() {
         updatedByEmail: currentUser?.email || '',
         configVersion: (m.configVersion || 0) + 1,
       }))
-      setNotice({ tone: 'good', text: 'Settings saved. Anyone using ZedExams gets the change straight away.' })
+      toast.success('Settings saved. Anyone using ZedExams gets the change straight away.')
     } catch (err) {
-      setNotice({ tone: 'alert', text: `Could not save: ${err.message || err}` })
+      console.error('settings save:', err)
+      toast.error('Not saved. Your changes are still here. Check your connection and try again.')
     } finally {
       setSaving(false)
     }
-  }, [baseline, form, currentUser])
+  }, [baseline, form, currentUser, toast])
 
   // Ctrl/Cmd+S saves, matching every editor surface admins already use.
   useEffect(() => {
@@ -227,17 +236,6 @@ export default function AdminSettings() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [dirty, saving, save])
-
-  // Warn before the tab closes with unsaved changes.
-  useEffect(() => {
-    if (!dirty) return undefined
-    function onBeforeUnload(e) {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
 
   // ── import / export / reset ──────────────────────────────────────────
   function handleExport() {
@@ -262,21 +260,20 @@ export default function AdminSettings() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result))
-        const { values, applied, errors } = validateImport(parsed, form)
+        const { values, applied, errors, locked } = validateImport(parsed, form, { topAdmin })
         if (applied.length) {
           historyRef.current = [...historyRef.current.slice(-49), form]
           setHistoryLen(historyRef.current.length)
           setForm(values)
         }
-        setNotice({
-          tone: errors.length && !applied.length ? 'alert' : 'good',
-          text: [
-            applied.length ? `Imported ${applied.length} setting${applied.length === 1 ? '' : 's'} — review and Save to apply.` : '',
-            errors.length ? `Skipped: ${errors.join('; ')}` : '',
-          ].filter(Boolean).join(' '),
-        })
+        const skipped = [
+          errors.length && ` ${errors.length} could not be used: ${errors.join('; ')}.`,
+          locked.length && ' The Developer switches in the file were left out. Only a super admin can change these.',
+        ].filter(Boolean).join('')
+        if (applied.length) toast.success(`${applied.length} setting${applied.length === 1 ? '' : 's'} read from the file. Look at them, then press Save changes.${skipped}`)
+        else toast.error(skipped ? `Nothing was read from the file.${skipped}` : 'There is nothing new in that file.')
       } catch {
-        setNotice({ tone: 'alert', text: 'Import failed: not valid JSON.' })
+        toast.error('That is not a settings file.')
       }
     }
     reader.readAsText(file)
@@ -285,9 +282,9 @@ export default function AdminSettings() {
   function resetToDefaults() {
     historyRef.current = [...historyRef.current.slice(-49), form]
     setHistoryLen(historyRef.current.length)
-    setForm(buildDefaults())
+    setForm(resetValues(form, { topAdmin }))
     setConfirmReset(false)
-    setNotice({ tone: 'good', text: 'Defaults staged — nothing is applied until you Save.' })
+    toast.success('Nothing has changed yet. Press Save changes to use the first settings.')
   }
 
   // ── search + selection ───────────────────────────────────────────────
@@ -318,12 +315,7 @@ export default function AdminSettings() {
   // A failed read leaves no form to draw: say so, with a way to try again.
   if (!loading && !form) {
     return (
-      <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm font-bold text-red-800">
-        <p>{notice?.text || 'Could not load settings.'}</p>
-        <Button variant="secondary" size="sm" className="mt-3" onClick={() => setLoadAttempt((n) => n + 1)}>
-          Try again
-        </Button>
-      </div>
+      <ContentLoadError title="Could not load the settings" onRetry={() => setLoadAttempt((n) => n + 1)} />
     )
   }
 
@@ -341,13 +333,14 @@ export default function AdminSettings() {
 
   const health = vitals.health
   const healthPill = health == null
-    ? { dot: '#9ca3af', label: 'No health signal yet', title: 'Marshal posts a company-health check every hour.' }
+    ? { dot: '#9ca3af', label: 'Hourly checks: not known', title: 'The agents are checked every hour.' }
     : health.healthy
-      ? { dot: '#16a34a', label: 'Healthy', title: health.summary || 'All monitored systems reporting fine.' }
-      : { dot: '#dc2626', label: 'Needs attention', title: health.summary || 'Marshal flagged an issue.' }
+      ? { dot: '#16a34a', label: 'Hourly checks: OK', title: health.summary || 'Every agent ran on time.' }
+      : { dot: '#dc2626', label: 'Hourly checks: a problem', title: health.summary || 'The hourly check found a problem.' }
 
   return (
     <div className="space-y-5">
+      <LeaveGuard when={dirty} up="/admin" />
       {/* ── Header ──────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -355,7 +348,7 @@ export default function AdminSettings() {
             <p className="text-eyebrow">Control Center</p>
             <h1 className="text-display-lg theme-text mt-1">Platform settings</h1>
             <p className="theme-text-muted text-body-sm mt-1.5 max-w-2xl">
-              Manage the entire ZedExams platform from one place. Changes apply live to every connected client.
+              Change how ZedExams works. A change reaches everyone as soon as you save it.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -383,13 +376,13 @@ export default function AdminSettings() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <div className="relative w-full sm:max-w-md sm:flex-1">
             <Icon as={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search settings… (registration, AI, maintenance, android)"
-              className="theme-input w-full rounded-xl border theme-border py-2 pl-9 pr-9 text-sm"
+              placeholder="Search: maintenance, AI, android"
+              className="theme-input min-h-[44px] w-full rounded-xl border theme-border py-2 pl-9 pr-9 text-base"
               aria-label="Search settings"
             />
             {searching && (
@@ -406,26 +399,17 @@ export default function AdminSettings() {
           <p className="text-xs theme-text-muted">
             Last saved {fmtWhen(meta.updatedAt)}
             {meta.updatedByEmail ? ` · by ${meta.updatedByEmail}` : ''}
-            {meta.configVersion ? ` · v${meta.configVersion}` : ''}
-            {userProfile?.role ? ` · you are ${userProfile.role === 'superAdmin' ? 'a super admin' : 'an admin'}` : ''}
           </p>
         </div>
       </div>
 
-      {notice && (
-        <div
-          className={`rounded-2xl border px-4 py-3 text-sm font-bold ${notice.tone === 'good' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'}`}
-          role="status"
-        >
-          {notice.text}
-        </div>
+      {/* ── Vitals strip ───────────────────────────────────────────── */}
+      {active?.category.special === 'overview' && (
+        <StatStrip vitals={vitals} loading={vitalsLoading} androidBuild={form.androidLatestBuild} />
       )}
 
-      {/* ── Vitals strip ───────────────────────────────────────────── */}
-      <StatStrip vitals={vitals} loading={vitalsLoading} androidBuild={form.androidLatestBuild} />
-
       {/* ── Rail + detail ──────────────────────────────────────────── */}
-      <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)_320px]">
+      <div className={`grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)] ${active?.category.special === 'overview' ? '' : 'xl:grid-cols-[230px_minmax(0,1fr)_320px]'}`}>
         <CategoryRail filtered={filtered} activeId={active?.category.id} onSelect={selectCategory} searching={searching} />
 
         <div className="min-w-0 space-y-5">
@@ -438,11 +422,12 @@ export default function AdminSettings() {
                 form={form}
                 changedKeys={changedKeys}
                 onChange={setField}
+                locked={active.category.superAdminOnly === true && !topAdmin}
               />
             )
           ) : (
             <div className="rounded-2xl border theme-border p-8 text-center text-sm theme-text-muted">
-              Nothing matches “{search}”. Try “registration”, “maintenance”, “AI” or “android”.
+              Nothing matches “{search}”. Try “maintenance”, “AI” or “android”.
             </div>
           )}
         </div>
@@ -458,7 +443,7 @@ export default function AdminSettings() {
 
       {/* ── Sticky save bar ────────────────────────────────────────── */}
       {dirty && (
-        <div className="fixed inset-x-3 bottom-3 z-40 md:left-[17.5rem] md:right-8">
+        <div className="fixed inset-x-3 bottom-3 z-40 md:left-[calc(var(--admin-sidebar-w,248px)+2rem)] md:right-8">
           <div
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 shadow-elev-xl backdrop-blur"
             style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-line)' }}
@@ -484,9 +469,9 @@ export default function AdminSettings() {
 
       <ConfirmDialog
         open={confirmReset}
-        title="Reset all settings to defaults?"
-        message="Every setting in the registry goes back to its default value. Nothing is written until you press Save, so you can still review or discard."
-        confirmLabel="Stage defaults"
+        title="Put every setting back to how it started?"
+        message="Nothing changes for anyone until you press Save changes, so you can look first or discard."
+        confirmLabel="Put them back"
         onConfirm={resetToDefaults}
         onCancel={() => setConfirmReset(false)}
       />
@@ -501,14 +486,14 @@ function StatStrip({ vitals, loading, androidBuild }) {
     { label: 'Users', value: fmtNum(vitals.users), icon: Users, tint: '#eff6ff', color: '#2563eb', to: '/admin/users' },
     { label: 'Learners', value: fmtNum(vitals.learners), icon: Users, tint: '#fcf7f3', color: '#c5613f', to: '/admin/learners' },
     { label: 'Teachers', value: fmtNum(vitals.teachers), icon: Users, tint: '#ecfdf5', color: '#059669', to: '/admin/teachers' },
-    { label: 'AI spend today', value: fmtUsd(vitals.aiTodayUsd), icon: Sparkles, tint: '#f5f3ff', color: 'var(--zt-text)', to: '/admin/ai-costs' },
-    { label: 'AI spend · 30d', value: fmtUsd(vitals.aiMonthUsd), icon: TrendingUp, tint: '#f5f3ff', color: 'var(--zt-text)', to: '/admin/ai-costs' },
+    { label: 'AI spend today', value: fmtUsd(vitals.aiTodayUsd), icon: Sparkles, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
+    { label: 'AI spend, 30 days', value: fmtUsd(vitals.aiMonthUsd), icon: TrendingUp, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
     { label: 'Pending payments', value: fmtNum(vitals.pendingPayments), icon: CreditCard, tint: '#fefce8', color: '#ca8a04', to: '/admin/payments' },
-    { label: 'Agent queue', value: fmtNum(vitals.agentQueue), icon: Bot, tint: '#eff6ff', color: '#2563eb', to: '/admin/agents' },
-    { label: 'Android build', value: androidBuild ? `v${androidBuild}` : '—', icon: ComputerDesktop, tint: '#f0fdf4', color: '#16a34a', to: '/admin/settings?section=android' },
+    { label: 'AI drafts waiting', value: fmtNum(vitals.agentQueue), icon: Bot, tint: '#eff6ff', color: '#2563eb', to: '/admin/agents' },
+    { label: 'Android version', value: androidBuild ? `v${androidBuild}` : '—', icon: ComputerDesktop, tint: '#f0fdf4', color: '#16a34a', to: '/admin/settings?section=android' },
   ]
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {cards.map((c) => (
         <Link
           key={c.label}
@@ -523,7 +508,7 @@ function StatStrip({ vitals, loading, androidBuild }) {
           ) : (
             <p className="mt-2 truncate text-lg font-black theme-text">{c.value}</p>
           )}
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide theme-text-muted">{c.label}</p>
+          <p className="break-words text-xs font-bold theme-text-muted">{c.label}</p>
         </Link>
       ))}
     </div>
@@ -539,21 +524,27 @@ function CategoryRail({ filtered, activeId, onSelect, searching }) {
 
   return (
     <>
-      {/* Mobile: horizontal chip scroller */}
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:hidden">
-        {filtered.map(({ category, matches }) => (
-          <button
-            key={category.id}
-            type="button"
-            onClick={() => onSelect(category.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-black transition-colors ${activeId === category.id ? 'admin-game-nav-active theme-border' : 'theme-card theme-border theme-text-muted'}`}
+      {/* Phone and tablet: every section in one list, none off the side */}
+      {filtered.length > 0 && (
+        <label className="block lg:hidden">
+          <span className="mb-1 block text-xs font-black theme-text-muted">Section</span>
+          <select
+            value={activeId || ''}
+            onChange={(e) => onSelect(e.target.value)}
+            className="theme-input min-h-[44px] w-full rounded-xl border theme-border px-3 text-base font-bold"
           >
-            <Icon as={CATEGORY_ICONS[category.icon] || Settings} size="xs" />
-            {category.label}
-            {searching && matches > 0 && <span className="rounded-full bg-black/10 px-1.5 text-[10px]">{matches}</span>}
-          </button>
-        ))}
-      </div>
+            {byGroup.map(({ group, entries }) => (
+              <optgroup key={group.id} label={group.label}>
+                {entries.map(({ category, matches }) => (
+                  <option key={category.id} value={category.id}>
+                    {category.label}{searching && matches > 0 ? ` (${matches} found)` : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
 
       {/* Desktop rail */}
       <nav className="hidden lg:block">
@@ -587,13 +578,14 @@ function CategoryRail({ filtered, activeId, onSelect, searching }) {
 
 // ── Category detail panel ────────────────────────────────────────────
 
-function CategoryPanel({ entry, form, changedKeys, onChange }) {
+function CategoryPanel({ entry, form, changedKeys, onChange, locked }) {
   const { category, sections, links } = entry
   return (
     <div className="space-y-5">
       <div>
         <h2 className="text-xl font-black theme-text">{category.label}</h2>
         <p className="mt-0.5 text-sm theme-text-muted">{category.blurb}</p>
+        {locked && <p className="mt-2 text-sm font-black theme-text">Only a super admin can change these.</p>}
       </div>
 
       {sections.map((section) => (
@@ -607,6 +599,7 @@ function CategoryPanel({ entry, form, changedKeys, onChange }) {
                   field={field}
                   value={getPath(form, field.key)}
                   changed={changedKeys.includes(field.key)}
+                  disabled={locked}
                   onChange={(v) => onChange(field.key, v)}
                 />
               </div>
@@ -649,7 +642,7 @@ function OverviewPanel({ insights, vitals, onSelect }) {
       <div>
         <h2 className="text-xl font-black theme-text">Dashboard</h2>
         <p className="mt-0.5 text-sm theme-text-muted">
-          Live vitals above, alerts and the latest admin activity below. Every number is read straight from Firestore.
+          What needs a look, and what admins did last.
         </p>
       </div>
       <div className="grid gap-5 md:grid-cols-2">
@@ -715,7 +708,7 @@ function ActivityCard({ rows = [], compact = false }) {
       </div>
       {rows.length === 0 ? (
         <p className="py-4 text-center text-xs theme-text-muted">
-          No audit entries yet — sensitive admin actions land here.
+          Nothing yet, or it could not be loaded. Open View all to check.
         </p>
       ) : (
         <ul className="space-y-2">
@@ -723,10 +716,7 @@ function ActivityCard({ rows = [], compact = false }) {
             <li key={r.id} className="flex items-start gap-2.5 rounded-xl border theme-border p-2.5">
               <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--zt-accent)' }} />
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold theme-text">
-                  {r.actorEmail || r.actorUid || 'System'}
-                  <span className="font-normal theme-text-muted"> — {r.action || 'action'}</span>
-                </p>
+                <p className="break-words text-xs font-bold theme-text">{r.line || auditLine(r)}</p>
                 <p className="text-[11px] theme-text-muted">{fmtWhen(r.createdAt)}</p>
               </div>
             </li>

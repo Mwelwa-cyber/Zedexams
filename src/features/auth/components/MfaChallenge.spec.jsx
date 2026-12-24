@@ -63,4 +63,10 @@ describe('MfaChallenge', () => {
     await waitFor(() => expect(completeTotpSignIn).toHaveBeenCalledTimes(1))
     resolveIt?.({ user: {} })
   })
+
+  it('says what to do when the phone is lost', () => {
+    render(<MfaChallenge resolver={resolver} onSuccess={vi.fn()} onCancel={vi.fn()} />)
+    expect(screen.getByText('Lost your phone or no code?')).toBeInTheDocument()
+    expect(screen.getByText(/press Reset two-step sign-in/)).toBeInTheDocument()
+  })
 })

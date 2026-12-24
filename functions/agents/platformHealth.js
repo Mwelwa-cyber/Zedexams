@@ -19,6 +19,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
 const {getUserRole, isAdminRole} = require("../aiService");
 const {anthropicFetch} = require("../anthropicFetch");
+const {anthropicStatus} = require("./anthropicStatusCore");
 const {
   getActiveKbState,
   getAllTopics,
@@ -125,7 +126,8 @@ async function readAgentControl() {
       const data = snap.data() || {};
       out[id] = {exists: true, paused: Boolean(data.paused)};
     } else {
-      out[id] = {exists: false, paused: false};
+      // A read that failed is not "missing".
+      out[id] = {exists: snap ? false : null, paused: false};
     }
   }));
   return out;
@@ -200,13 +202,17 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
     await requireAdmin(request);
     await assertCallableRateLimit(request, {action: "getPlatformHealth", userPerMin: 30});
     const [anthropic, agentControl, kb, recentJobs] = await Promise.all([
-      pingAnthropic(anthropicApiKeySecret),
+      anthropicStatus({
+        fresh: Boolean(request.data && request.data.fresh === true),
+        ping: () => pingAnthropic(anthropicApiKeySecret),
+        db: getFirestore(),
+      }),
       readAgentControl(),
       summariseKb(),
       summariseRecentJobs(),
     ]);
     const missingAgentControlDocs = AGENT_IDS.filter(
-      (id) => !agentControl[id]?.exists,
+      (id) => agentControl[id]?.exists === false,
     );
     return {
       checkedAt: Date.now(),

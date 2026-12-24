@@ -10,7 +10,7 @@
 
 import {
   collection, doc, query, where, orderBy, limit as fsLimit,
-  getDoc, getDocs, addDoc, updateDoc,
+  getDoc, getDocs, addDoc, updateDoc, runTransaction,
   serverTimestamp, onSnapshot,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
@@ -19,6 +19,7 @@ import { buildNoteSearchText } from '../reader/readerCore'
 import { deleteLessonDoc } from '../../../utils/deleteLessonDoc'
 import { loadGradeMaterials, usableNotesList } from '../../../utils/notesList'
 import { hasHubFields } from './hubNote'
+import { isBlindEmpty } from '../../../shared/utils/liveRead'
 
 const NOTES = 'lessons'
 
@@ -34,25 +35,27 @@ export async function getNote(id) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
+/** Follow a note's status, so an editor left open notices that the note went
+ *  live (or came back) from another tab or by another admin. */
+export function watchNoteStatus(id, onStatus) {
+  if (!id) return () => {}
+  return onSnapshot(
+    doc(db, NOTES, id),
+    (snap) => { if (snap.exists()) onStatus(snap.data().status || NOTE_STATUS.DRAFT) },
+    (err) => console.warn('[notes] watchNoteStatus error:', err),
+  )
+}
+
 /**
- * Subscribe to a teacher's own notes (drafts + published) with optional filters.
- * `uid` is required — the Firestore security rule on the `lessons` collection
- * only allows non-admin teachers to list documents they own (createdBy) or that
- * are published. Omitting this filter would cause every query for a regular
- * teacher to fail with "Missing or insufficient permissions."
- * Returns an unsubscribe function. Pass an `onChange` callback that gets the array.
+ * Follow every note, newest edit first, with optional filters. Admin pages
+ * only: the `lessons` rule lets an admin list all notes, and refuses this
+ * query to anyone else. `createdBy` narrows it to one author.
+ * `onChange(notes, { blind })`: blind means an empty answer that came from this
+ * device, not from the server, so it does not say there are no notes.
  */
-export function subscribeAdminNotes({ uid, subject, grade, status } = {}, onChange, onError) {
-  if (!uid) {
-    console.error('[notes] subscribeAdminNotes: uid is required')
-    onError?.(new Error('subscribeAdminNotes: uid is required'))
-    return () => {}
-  }
-  const constraints = [
-    // Always scope to the caller's own notes so the query satisfies the
-    // Firestore security rule (`createdBy == request.auth.uid`).
-    where('createdBy', '==', uid),
-  ]
+export function subscribeAdminNotes({ createdBy, subject, grade, status } = {}, onChange, onError) {
+  const constraints = []
+  if (createdBy) constraints.push(where('createdBy', '==', createdBy))
   if (subject) constraints.push(where('subject', '==', subject))
   if (grade)   constraints.push(where('grade', '==', String(grade)))
   if (status)  constraints.push(where('status', '==', status))
@@ -61,15 +64,27 @@ export function subscribeAdminNotes({ uid, subject, grade, status } = {}, onChan
   const q = query(collection(db, NOTES), ...constraints)
   return onSnapshot(
     q,
-    (snap) => {
-      const notes = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      onChange(notes)
-    },
+    { includeMetadataChanges: true },
+    (snap) => onChange(snap.docs.map(d => ({ id: d.id, ...d.data() })), { blind: isBlindEmpty(snap) }),
     (err) => {
       console.error('[notes] subscribeAdminNotes error:', err)
       onError?.(err)
     },
   )
+}
+
+const makerNames = new Map()
+
+/** The names of the people who made the listed notes: `{ uid: name }`. A name
+ *  that cannot be read is left out. Each person is looked up once. */
+export async function fetchMakerNames(uids) {
+  await Promise.all([...new Set(uids)].filter((u) => u && !makerNames.has(u)).map(async (uid) => {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid))
+      if (snap.exists()) makerNames.set(uid, snap.data().displayName || snap.data().email || '')
+    } catch { /* looked up again next time */ }
+  }))
+  return Object.fromEntries(makerNames)
 }
 
 /** Subscribe to published notes for a specific grade (used by the learner side).
@@ -291,6 +306,31 @@ export async function createNote(data) {
  */
 export async function updateNote(id, patch) {
   if (!id) throw new Error('updateNote: id is required')
+  await updateDoc(doc(db, NOTES, id), await readyToStore(patch, () => getNote(id)))
+}
+
+/**
+ * The note editor's save. `updateNote` offline waits on the device and is sent
+ * whenever the connection returns, whatever the note has become by then: words
+ * typed into a draft could reach learners hours after somebody published it.
+ * This one saves now or fails. `check(stored)` sees the note as it is on the
+ * server and throws to refuse the save.
+ */
+export async function saveNote(id, patch, check = () => {}) {
+  if (!id) throw new Error('saveNote: id is required')
+  if (globalThis.navigator?.onLine === false) throw Object.assign(new Error('No internet.'), { code: 'unavailable' })
+  const ref = doc(db, NOTES, id)
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('The note is gone.')
+    const stored = { id, ...snap.data() }
+    check(stored)
+    tx.update(ref, await readyToStore(patch, () => stored))
+  })
+}
+
+/** A patch as it is stored. `readStored` is asked only when the patch needs it. */
+async function readyToStore(patch, readStored) {
   if ('status' in patch) {
     throw new Error('updateNote: use publishNote/unpublishNote to change status')
   }
@@ -310,7 +350,7 @@ export async function updateNote(id, patch) {
   if ('title' in safe || 'subject' in safe || 'blocks' in safe || 'topic' in safe) {
     const existing = 'blocks' in safe && 'title' in safe && 'subject' in safe
       ? null
-      : await getNote(id)
+      : await readStored()
     safe.searchText = buildNoteSearchText(
       {
         title:   'title'   in safe ? safe.title   : existing?.title,
@@ -322,8 +362,7 @@ export async function updateNote(id, patch) {
         : [],
     )
   }
-
-  await updateDoc(doc(db, NOTES, id), safe)
+  return safe
 }
 
 /** Mark a note as published, stamping publishedAt. */

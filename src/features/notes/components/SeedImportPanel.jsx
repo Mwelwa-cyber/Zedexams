@@ -6,10 +6,10 @@
 // skipped, so it's safe to re-run. The heavy seed bundle is lazy-loaded only
 // when the panel is opened, to keep the admin notes list lean.
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
-import { Sparkles, Loader2, Check, X as XIcon } from '../../../shared/components/icons'
+import { Loader2, Check, X as XIcon } from '../../../shared/components/icons'
 import { createNote, updateNote, publishNote } from '../lib/firestore'
 import { findNoteBySeedKey, forgetDeletedNotes, readSeedSyncMarker, recordSeedSync, wasNoteDeleted } from '../lib/seedAutoSync'
 import { seedSyncStatusLine } from '../lib/seedSyncCore'
@@ -26,10 +26,9 @@ const STATUS_META = {
   failed:    { icon: '✗', cls: 'text-red-600' },
 }
 
-export function SeedImportPanel() {
+export function SeedImportPanel({ open, onClose }) {
   const { currentUser } = useAuth()
   const { createQuiz, saveQuestions, getQuizById, updateQuiz } = useFirestore()
-  const [open, setOpen] = useState(false)
   const [summary, setSummary] = useState(null)
   const [running, setRunning] = useState(false)
   const [log, setLog] = useState([])
@@ -42,8 +41,8 @@ export function SeedImportPanel() {
   const [restore, setRestore] = useState(false)
   const modRef = useRef(null)
 
-  const openPanel = async () => {
-    setOpen(true); setResult(null); setLog([]); setSummary(null); setRestore(false)
+  const start = async () => {
+    setResult(null); setLog([]); setSummary(null); setRestore(false)
     // import() is module-cached, so re-awaiting it on repeat opens is cheap;
     // we assign the ref without reading it first to avoid a stale-read race.
     const mod = await import('../lib/seedImport')
@@ -54,7 +53,18 @@ export function SeedImportPanel() {
       setDeletedCount(m?.deletedSeedKeys?.length || 0)
     })
   }
-  const close = () => { if (!running) setOpen(false) }
+  const startRef = useRef(start)
+  startRef.current = start
+  useEffect(() => { if (open) startRef.current().catch(() => setResult({ error: true })) }, [open])
+  const close = () => { if (!running) onClose?.() }
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') closeRef.current() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
 
   const run = async () => {
     if (!modRef.current || !currentUser?.uid) return
@@ -72,7 +82,8 @@ export function SeedImportPanel() {
       // Tell the auto-import this bundle is in, so it does not run it again.
       recordSeedSync(modRef.current.seedFingerprint(), res, { auto: false })
     } catch (err) {
-      setResult({ error: err?.message || String(err) })
+      console.error('notes import failed', err)
+      setResult({ error: true })
     } finally {
       setRunning(false)
     }
@@ -80,14 +91,6 @@ export function SeedImportPanel() {
 
   return (
     <>
-      <button
-        onClick={openPanel}
-        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-white text-sm font-medium transition hover:scale-[1.02] active:scale-[0.98] shadow-sm bg-emerald-600"
-        title="Import the Grade-7 study notes + quizzes, and the Grade 4 new-curriculum notes (teachers only)"
-      >
-        <Sparkles size={16} /> Import Grade-7 set
-      </button>
-
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Import sample content" className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center notes-studio">
           <div aria-hidden="true" onClick={close} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
@@ -147,7 +150,7 @@ export function SeedImportPanel() {
               {result && (
                 <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm">
                   {result.error ? (
-                    <p className="text-red-600">Import failed: {result.error}</p>
+                    <p className="text-red-600">It could not finish. Check your connection and open this again. What is already in stays.</p>
                   ) : (
                     <p className="text-neutral-800">
                       <Check size={14} className="inline text-emerald-600" /> Done — <strong>{result.created}</strong> created
@@ -170,7 +173,7 @@ export function SeedImportPanel() {
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-lg bg-neutral-900 text-white text-sm font-medium hover:opacity-90">Done</button>
+                <button type="button" onClick={close} className="admin-game-btn-primary min-h-[44px] text-sm">Done</button>
               )}
             </footer>
           </div>

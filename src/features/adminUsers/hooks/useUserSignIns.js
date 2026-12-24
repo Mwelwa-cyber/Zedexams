@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchUserSignInBatch, SIGN_IN_BATCH } from '../services/userSignIns'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 // A batch that has not answered by now is treated as failed, so a row never
 // sits on "…" for good. The callable's own cap is 30s (functions/index.js).
@@ -70,7 +71,7 @@ export function useUserSignIns(uids, { timeoutMs = SIGN_IN_TIMEOUT_MS } = {}) {
         } catch (e) {
           // Let retry() ask about these uids again.
           batch.forEach((uid) => askedRef.current.delete(uid))
-          if (mountedRef.current) setError(e?.message || 'Could not load sign-in times.')
+          if (mountedRef.current) setError(serverMessage(e) || 'Could not load sign-in times.')
         } finally {
           settle(batch)
         }

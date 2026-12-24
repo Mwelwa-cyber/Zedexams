@@ -12,12 +12,12 @@ describe('mfaErrorMessage', () => {
     expect(mfaErrorMessage({ code: 'auth/multi-factor-auth-required' })).toMatch(/6-digit/i)
   })
   it('maps both mfa-info-not-found spellings', () => {
-    expect(mfaErrorMessage({ code: 'auth/multi-factor-info-not-found' })).toMatch(/reset your MFA/i)
-    expect(mfaErrorMessage({ code: 'auth/mfa-info-not-found' })).toMatch(/reset your MFA/i)
+    expect(mfaErrorMessage({ code: 'auth/multi-factor-info-not-found' })).toMatch(/reset your two-step sign-in/i)
+    expect(mfaErrorMessage({ code: 'auth/mfa-info-not-found' })).toMatch(/reset your two-step sign-in/i)
   })
   it('maps backend reason admin-mfa-required over the raw code', () => {
     const err = { code: 'functions/failed-precondition', details: { reason: 'admin-mfa-required' } }
-    expect(mfaErrorMessage(err)).toMatch(/Multi-factor authentication is required/i)
+    expect(mfaErrorMessage(err)).toMatch(/Two-step sign-in is needed/i)
   })
   it('maps self-reset-forbidden reason', () => {
     const err = { code: 'functions/failed-precondition', details: { reason: 'self-reset-forbidden' } }

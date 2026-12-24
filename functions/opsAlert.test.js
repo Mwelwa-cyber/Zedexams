@@ -95,13 +95,15 @@ const {
   const bellCalls = [];
   const fakeNotify = async (kind, data) => { bellCalls.push({kind, data}); return {delivered: 2}; };
   const withBell = await sendOpsAlert({
-    title: "Payments webhook failing", lines: ["3 failures in 10 minutes"], severity: "critical",
+    title: "Payments webhook failing", lines: ["3 failures in 10 minutes", "correlationId: 500a720c"], severity: "critical",
     smtpUser: "", smtpPassword: "", notifyInApp: fakeNotify,
   });
   assert.strictEqual(bellCalls.length, 1, "one bell item per alert");
   assert.strictEqual(bellCalls[0].kind, "incident", "uses the incident kind");
   assert.strictEqual(bellCalls[0].data.title, "Payments webhook failing", "keeps the alert title");
-  assert.ok(bellCalls[0].data.body.includes("3 failures"), "carries the alert lines");
+  assert.strictEqual(bellCalls[0].data.body,
+    "Urgent: part of ZedExams may not be working. Details: 3 failures in 10 minutes",
+    "says what it means first, then the alert lines, without tracing ids");
   assert.ok(bellCalls[0].data.dedupeKey.startsWith("ops-payments-webhook-failing-"), "hourly dedupe key");
   assert.strictEqual(withBell.channels.inApp.sent, true, "reports the bell copy");
   assert.strictEqual(withBell.delivered, false, "the bell alone never counts as delivered");

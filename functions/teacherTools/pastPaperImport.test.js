@@ -1082,6 +1082,19 @@ test('normaliseImportedQuestion moves a prose picture-description out of the ste
   assert.equal(n.hasFigure, true, 'a stripped description is itself a figure signal');
 });
 
+test('a question whose answer the paper did not print is stored as unanswered, never as A', () => {
+  const { storedAnswer } = require('./pastPaperImportHelpers');
+  assert.deepEqual(storedAnswer({ type: 'mcq', answerKnown: false }), { correctAnswer: 0, answerKnown: false });
+  assert.deepEqual(storedAnswer({ type: 'mcq', correctAnswer: 1, answerKnown: true }), { correctAnswer: 1 });
+  assert.equal(storedAnswer({ type: 'numeric', answerKnown: false }).answerKnown, false);
+  assert.deepEqual(storedAnswer({ type: 'essay' }), { correctAnswer: '' });
+  // pastPaperImport.js cannot be loaded without the functions packages, so its use is checked as text.
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'pastPaperImport.js'), 'utf8');
+  const doc = src.slice(src.indexOf('function toQuestionDoc'), src.indexOf('function toQuestionDoc') + 6000).split('\n}\n')[0];
+  assert.equal(doc.match(/\.\.\.storedAnswer\(q\)/g)?.length, 3, 'every kind of question is stored through it');
+  assert.ok(!/correctAnswer:/.test(doc));
+});
+
 test('importPastPaperQuestions is admin-only (teacher is self-assignable)', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'pastPaperImport.js'), 'utf8');
   const handler = src.slice(src.indexOf('function createImportPastPaperQuestions'));

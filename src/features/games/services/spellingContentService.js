@@ -27,6 +27,7 @@ import {
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db, auth } from '../../../firebase/config'
 import { withFirestoreReadTimeout } from '../../../utils/firestoreTimeout'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
 import {
   LEARNER_STATUS,
   normaliseWord,
@@ -39,6 +40,13 @@ const COLLECTION = 'spellingWords'
 
 /** A ceiling on any one read. A grade's whole bank is well under this. */
 const MAX_WORDS = 2000
+
+/**
+ * How long the ADMIN reads wait. The learner's read gives up in 2.5 seconds
+ * because the bundled bank stands in for it; an admin has nothing to fall back
+ * on, and on a slow phone the words were still on their way.
+ */
+const ADMIN_READ_MS = 20_000
 
 function nowStamp() {
   return serverTimestamp()
@@ -82,12 +90,14 @@ export async function listWordsForAdmin({ grade = null } = {}) {
   const parts = [collection(db, COLLECTION)]
   if (grade != null && grade !== '') parts.push(where('grade', '==', Number(grade)))
   parts.push(orderBy('word'), fsLimit(MAX_WORDS))
-  const snap = await withFirestoreReadTimeout(getDocs(query(...parts)), 'spelling words (admin)')
+  const snap = seenOrThrow(
+    await withFirestoreReadTimeout(getDocs(query(...parts)), 'spelling words (admin)', ADMIN_READ_MS),
+  )
   return snap.docs.map((d) => ({ id: d.id, ...normaliseWord(d.data()) }))
 }
 
 export async function getWord(id) {
-  const snap = await withFirestoreReadTimeout(getDoc(doc(db, COLLECTION, id)), 'spelling word')
+  const snap = await withFirestoreReadTimeout(getDoc(doc(db, COLLECTION, id)), 'spelling word', ADMIN_READ_MS)
   return snap.exists() ? { id: snap.id, ...normaliseWord(snap.data()) } : null
 }
 
@@ -100,8 +110,9 @@ export async function getWord(id) {
  * "malformed spelling data must never silently reach learners" is the whole
  * point of the collection having a shape at all.
  *
- * `approved` cannot be set by this path without `status: 'approved'`; the two
- * move together through `setApproval` so there is one act to audit.
+ * THE REVIEW STATE IS NEVER TAKEN FROM THE CALLER. A saved word keeps the state
+ * it had (or goes back to review when its content changed), and a new one starts
+ * waiting for review, whatever the form sent: only `setApproval` approves.
  */
 export async function saveWord(raw, { bands = null } = {}) {
   const record = normaliseWord(raw)
@@ -113,7 +124,15 @@ export async function saveWord(raw, { bands = null } = {}) {
     throw err
   }
   const id = raw?.id || wordDocId(record)
-  const existing = raw?.id ? await getWord(id) : null
+  const existing = await getWord(id)
+  // The id is made from the grade and the word, so a "new" word that is already
+  // there would write over it.
+  if (existing && !raw?.id) {
+    const err = new Error(`“${record.word}” is already in the Grade ${record.grade} list. Search for it and press Edit.`)
+    err.code = 'spelling/exists'
+    throw err
+  }
+  const review = reviewStateFor(existing, record)
 
   await setDoc(
     doc(db, COLLECTION, id),
@@ -122,8 +141,7 @@ export async function saveWord(raw, { bands = null } = {}) {
       // An EDIT to approved content sends it back for review. A sentence or a
       // cut that has changed has not been approved — the old approval was of
       // different words. Only `setApproval` grants one.
-      status: existing && changesContent(existing, record) ? 'pending' : record.status,
-      approved: existing && changesContent(existing, record) ? false : record.approved,
+      ...review,
       updatedAt: nowStamp(),
       updatedBy: auth.currentUser?.uid || null,
       ...(existing ? {} : { createdAt: nowStamp(), createdBy: auth.currentUser?.uid || null }),
@@ -131,6 +149,18 @@ export async function saveWord(raw, { bands = null } = {}) {
     { merge: true },
   )
   return id
+}
+
+/** The review state a save leaves behind. Never 'approved' unless it already was. */
+export function reviewStateFor(existing, record) {
+  if (!existing) {
+    return { status: record.status === LEARNER_STATUS ? 'pending' : record.status, approved: false }
+  }
+  if (changesContent(existing, record)) return { status: 'pending', approved: false }
+  const approved = existing.status === LEARNER_STATUS && existing.approved === true
+  // 'approved' without the flag was never really approved: learners never get it.
+  if (existing.status === LEARNER_STATUS && !approved) return { status: 'pending', approved: false }
+  return { status: existing.status, approved }
 }
 
 /** Did an edit touch anything a reviewer approved? Housekeeping fields do not. */

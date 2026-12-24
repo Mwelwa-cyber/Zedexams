@@ -16,6 +16,7 @@ import {
 import { composeVisualPrompt, buildVisualTitle } from '../lib/visualPrompt'
 import { saveVisualAsset } from '../services/visualAssetService'
 import { IconSparkles, IconImage } from './VsIcons'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 export default function GeneratePanel({ onEdit, onToast, assessmentMode = false, seed = null }) {
   const { currentUser, userProfile } = useAuth()
@@ -111,7 +112,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
       const res = await checkVisualSafety({ imageUrl: result.url, grade: d.grade, subject: d.subject, topic: d.topic, style: d.style })
       setSafety((s) => ({ ...s, [result.url]: { result: res } }))
     } catch (e) {
-      setSafety((s) => ({ ...s, [result.url]: { error: e?.message || 'Check failed.' } }))
+      setSafety((s) => ({ ...s, [result.url]: { error: serverMessage(e) || 'Check failed.' } }))
     }
   }
 
@@ -137,7 +138,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
         setResults([...out])
       }
     } catch (e) {
-      setError(e?.message || 'Generation failed. Try a simpler prompt.')
+      setError(serverMessage(e) || 'Generation failed. Try a simpler prompt.')
     } finally {
       setBusy(false)
       setProgress('')
@@ -163,7 +164,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
       })
       onToast?.('Saved to My Visuals')
     } catch (e) {
-      setError(e?.message || 'Could not save.')
+      setError(serverMessage(e) || 'Could not save.')
     } finally {
       setSavingIdx(-1)
     }

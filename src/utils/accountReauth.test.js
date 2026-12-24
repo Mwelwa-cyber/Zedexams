@@ -138,6 +138,14 @@ import {
     deletionErrorMessage({code: 'functions/internal', message: 'x', details: {reason: 'revoke-failed'}}),
     /could not delete your account/i,
   )
+
+  // An admin account: the server refuses, and the page says who can remove it.
+  assert.strictEqual(
+    deletionErrorMessage({code: 'functions/failed-precondition', message: 'x', details: {reason: 'admin-account'}}),
+    'Admin accounts are removed by a super admin.',
+  )
+  // A second step cannot be answered in this form, so "try again" alone would loop.
+  assert.match(deletionErrorMessage({code: 'auth/multi-factor-auth-required'}), /sign in again with your code/)
   console.log('✓ deletionErrorMessage')
 })()
 

@@ -9,6 +9,7 @@ import { firebaseStorageCaching } from './scripts/lib/swStorageCache.mjs'
 import { syllabiCaching } from './scripts/lib/swSyllabiCache.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
 import { JS_BUILD_TARGET } from './scripts/lib/jsBuildTarget.mjs'
+import { plainCallableErrors } from './scripts/lib/plainCallableErrors.mjs'
 import { SHARED_APP_CHUNK, firstLoadIcons, heroiconKey, sharedAppModules } from './scripts/lib/sharedAppChunk.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
@@ -275,6 +276,7 @@ export default defineConfig(async ({ mode }) => {
   return {
     plugins: [
       react(),
+      plainCallableErrors(),
       buildStampMeta(env),
       appShellCopy(),
       // ── PWA ────────────────────────────────────────────────────────────

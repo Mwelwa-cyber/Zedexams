@@ -241,6 +241,7 @@
   background-color: var(--card);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .notes-studio .bg-neutral-50,
+:is(body.theme-midnight, html[data-theme='night'] body) .notes-studio .bg-neutral-50\/60,
 :is(body.theme-midnight, html[data-theme='night'] body) .notes-studio .bg-neutral-50\/70,
 :is(body.theme-midnight, html[data-theme='night'] body) .notes-studio .bg-neutral-100,
 :is(body.theme-midnight, html[data-theme='night'] body) .notes-studio .bg-neutral-200 {
@@ -258,3 +259,7 @@
 /* Study-block table header is already dark (bg-neutral-900) — keep it, just
    align its border to the theme. */
 :is(body.theme-midnight, html[data-theme='night'] body) .notes-studio .bg-neutral-900 { background-color: var(--bg-subtle); }
+/* The admin area follows its own theme, not the account's reading theme. With a
+   Midnight reading theme and a light admin area --bg-subtle is a pale colour
+   there, so the rule above left white words on a cream button. */
+html:not([data-theme='night']) .admin-game-theme .notes-studio .bg-neutral-900 { background-color: #171717; }

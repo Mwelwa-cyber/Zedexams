@@ -40,6 +40,10 @@ export default function MfaSetupPage() {
 
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [secretKey, setSecretKey] = useState('')
+  // The same address the QR code holds. Tapping it opens the authenticator app.
+  const [appLink, setAppLink] = useState('')
+  // Opened again by somebody who finished before: nothing is left to do.
+  const [alreadyOn] = useState(Boolean(mfaEnrolled))
   // The TOTP secret object required to finish enrolment — memory only.
   const secretRef = useRef(null)
   const submitLockRef = useRef(false)
@@ -74,6 +78,7 @@ export default function MfaSetupPage() {
       secret.__qrUri = qrCodeUrl
       secretRef.current = secret
       setSecretKey(key)
+      setAppLink(qrCodeUrl || '')
       setPhase('setup')
     } catch (err) {
       // A stale session needs a fresh reauth before Firebase will issue an MFA
@@ -81,9 +86,9 @@ export default function MfaSetupPage() {
       if (err?.code === 'auth/requires-recent-login') {
         setPhase('reauth')
       } else if (err?.code === 'auth/unverified-email') {
-        setError('Please verify your email address first, then return here to set up MFA.')
+        setError('Please verify your email address first, then come back here.')
       } else {
-        setError(mfaErrorMessage(err, { fallback: "We couldn't start MFA setup. Please try again." }))
+        setError(mfaErrorMessage(err, { fallback: "We couldn't start the setup. Please try again." }))
       }
     } finally {
       setBusy(false)
@@ -137,6 +142,7 @@ export default function MfaSetupPage() {
       // eslint-disable-next-line require-atomic-updates -- unconditional wipe of the secret ref, not a stale read-modify-write
       secretRef.current = null
       setSecretKey('')
+      setAppLink('')
       setQrDataUrl('')
       recordMfaEnrollmentEvent('completed')
       setPhase('done')
@@ -183,10 +189,10 @@ export default function MfaSetupPage() {
         <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#F8EADF]">
           <Icon as={ShieldCheck} size="xl" className="text-[#C5613F]" label="" />
         </span>
-        <h1 className="text-[22px] font-bold theme-text">Secure your administrator account</h1>
+        <h1 className="text-[22px] font-bold theme-text">Set up two-step sign-in</h1>
         <p className="text-[13.5px] theme-text-muted mt-2 max-w-sm">
-          Multi-factor authentication is <strong>mandatory</strong> for administrator access. Set up an
-          authenticator app to protect this account before you continue.
+          Admins sign in with a password and a code from their phone, so a stolen password is not enough.
+          {!alreadyOn && ' You do this once, then the admin pages open.'}
         </p>
       </div>
 
@@ -200,12 +206,12 @@ export default function MfaSetupPage() {
       {phase === 'intro' && (
         <div className="space-y-4">
           <ol className="text-[13px] theme-text-muted space-y-2 theme-bg-subtle rounded-xl p-4 border theme-border">
-            <li>1. Install an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password…).</li>
-            <li>2. Scan the QR code we show you, or enter the setup key by hand.</li>
-            <li>3. Enter the 6-digit code the app generates to activate.</li>
+            <li>1. Install <strong>Google Authenticator</strong> on your phone, free from the Play Store or App Store. If you already use another authenticator app, that works too.</li>
+            <li>2. Press the button below and add ZedExams to the app.</li>
+            <li>3. Type the 6-digit code the app shows.</li>
           </ol>
           <Button variant="primary" size="lg" fullWidth loading={busy} onClick={beginSetup}>
-            {busy ? 'Preparing…' : 'Set up authenticator app'}
+            {busy ? 'Preparing…' : 'I have the app, start'}
           </Button>
         </div>
       )}
@@ -213,7 +219,7 @@ export default function MfaSetupPage() {
       {phase === 'reauth' && (
         <div className="space-y-4">
           <p className="text-[13px] theme-text-muted theme-bg-subtle rounded-xl p-4 border theme-border">
-            For your security, please confirm it&apos;s you before setting up MFA.
+            Please confirm it&apos;s you first.
           </p>
           {provider === 'google.com' ? (
             <GoogleSignInButton onClick={doGoogleReauth} loading={busy} label="Continue with Google to verify" />
@@ -240,7 +246,11 @@ export default function MfaSetupPage() {
 
       {phase === 'setup' && (
         <form onSubmit={activate} className="space-y-4">
+          {appLink && <OpenAppLink href={appLink} />}
           <div className="flex flex-col items-center">
+            <p className="mb-2 text-center text-[13px] theme-text-muted">
+              Reading this on a computer? Scan this square with the app on your phone.
+            </p>
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
@@ -253,7 +263,7 @@ export default function MfaSetupPage() {
               />
             ) : (
               <div className="h-[200px] w-[200px] rounded-xl border border-dashed theme-border flex items-center justify-center text-[12px] theme-text-muted text-center px-4">
-                Use the setup key below to add the account manually.
+                Use the setup key below.
               </div>
             )}
           </div>
@@ -261,7 +271,7 @@ export default function MfaSetupPage() {
           {/* Manual entry fallback */}
           <div>
             <p className="text-[12px] font-medium theme-text-muted mb-1.5 flex items-center gap-1.5">
-              <Icon as={Key} size="xs" label="" /> Can&apos;t scan? Enter this setup key:
+              <Icon as={Key} size="xs" label="" /> Neither works? In the app choose “Enter a setup key” and paste this:
             </p>
             <div className="flex items-stretch gap-2">
               <code className="flex-1 select-all break-all rounded-lg theme-bg-subtle border theme-border px-3 py-2 text-[13px] font-mono tracking-wide theme-text">
@@ -298,7 +308,7 @@ export default function MfaSetupPage() {
           </div>
 
           <Button type="submit" variant="primary" size="lg" fullWidth loading={busy} disabled={code.length !== 6}>
-            {busy ? 'Activating…' : 'Activate MFA'}
+            {busy ? 'Turning on…' : 'Turn on'}
           </Button>
         </form>
       )}
@@ -309,19 +319,19 @@ export default function MfaSetupPage() {
             <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-success-subtle">
               <Icon as={Check} size="lg" className="text-success" label="Enabled" />
             </span>
-            <p className="text-success font-semibold">Multi-factor authentication is on</p>
+            <p className="text-success font-semibold">Two-step sign-in is on</p>
             <p className="text-success text-body-sm mt-1 opacity-80">
-              Your administrator account is now protected with your authenticator app.
+              You need your phone as well as your password to sign in.
             </p>
           </div>
           <div className="text-[13px] theme-text-muted theme-bg-subtle rounded-xl p-4 border theme-border space-y-1.5">
             <p className="font-medium theme-text">Keep access safe:</p>
             <p>• You&apos;ll enter a code from your authenticator app each time you sign in.</p>
-            <p>• If you lose your device, a super admin can reset your MFA so you can re-enrol.</p>
-            <p>• For your security, please sign in again now to finish.</p>
+            <p>• If you lose your phone, another super admin can open your page under Users and press Reset two-step sign-in.</p>
+            {!alreadyOn && <p>• Please sign in again now to finish.</p>}
           </div>
-          <Button variant="primary" size="lg" fullWidth onClick={handleSignOut}>
-            Sign in again to continue
+          <Button variant="primary" size="lg" fullWidth onClick={alreadyOn ? () => navigate('/admin') : handleSignOut}>
+            {alreadyOn ? 'Go to dashboard' : 'Sign in again to continue'}
           </Button>
         </div>
       )}
@@ -331,13 +341,27 @@ export default function MfaSetupPage() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium theme-text-muted hover:opacity-80 transition bg-transparent shadow-none p-0 min-h-0"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium theme-text-muted hover:opacity-80 transition bg-transparent shadow-none px-3 min-h-[44px]"
           >
             <Icon as={LogOut} size="xs" label="" /> Sign out
           </button>
         </div>
       )}
     </Shell>
+  )
+}
+
+// Somebody working on one phone cannot scan their own screen. Hidden with a
+// mouse, where no app answers the link.
+function OpenAppLink({ href }) {
+  return (
+    <a
+      href={href}
+      className="hidden [@media(pointer:coarse)]:flex min-h-[48px] w-full items-center justify-center rounded-xl px-4 text-center text-[15px] font-bold"
+      style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)' }}
+    >
+      On this phone: open my authenticator app
+    </a>
   )
 }
 

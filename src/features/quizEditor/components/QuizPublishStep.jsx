@@ -1,5 +1,5 @@
 /**
- * Step 4 — review-and-publish panel. Surfaces the quiz status, a
+ * Step 3 — review-and-publish panel. Surfaces the quiz status, a
  * one-tap publish/unpublish action gated behind a confirmation
  * dialog, and a "what changes when you publish" rundown.
  */
@@ -34,9 +34,8 @@ export default function QuizPublishStep({
         title: 'Publish this quiz?',
         message: (
           <>
-            Once published, the quiz appears in the learner library and
-            anyone you assigned it to will receive it. You can unpublish
-            from this screen at any time.
+            Learners will see it in their quizzes straight away. You can
+            take it down again from this page at any time.
           </>
         ),
         confirmLabel: 'Publish quiz',
@@ -49,9 +48,8 @@ export default function QuizPublishStep({
         title: 'Unpublish this quiz?',
         message: (
           <>
-            Learners will no longer see this quiz. Active assignments
-            stay on file but learners can&apos;t start attempts until
-            it&apos;s republished.
+            Learners will not be able to open this quiz until you publish it
+            again. Results they already have are kept.
           </>
         ),
         confirmLabel: 'Unpublish',
@@ -81,7 +79,7 @@ export default function QuizPublishStep({
     <div className="space-y-4">
       <section className="surface space-y-4 p-4 sm:p-5">
         <header>
-          <p className="text-eyebrow">Step 4 of 4</p>
+          <p className="text-eyebrow">Step 3 of 3</p>
           <h2 className="theme-text text-display-md mt-1 flex items-center gap-2">
             <span aria-hidden="true">🚀</span> Publish quiz
           </h2>

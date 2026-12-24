@@ -29,6 +29,7 @@ import {
   where,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
+import { seenOrThrow } from '../../shared/utils/liveRead'
 import { cleanAnswers, surveyResponseId, validateSurveyDraft } from '../../shared/utils/surveyCore'
 
 export const SURVEY_RESPONSES_FETCH_LIMIT = 2000
@@ -74,7 +75,7 @@ export async function submitSurveyResponse({ survey, uid, role, answers }) {
 
 /** Every survey, newest first. Admin only (rules). Throws. */
 export async function listAllSurveys() {
-  const snap = await getDocs(query(collection(db, 'surveys'), orderBy('createdAt', 'desc'), limit(100)))
+  const snap = seenOrThrow(await getDocs(query(collection(db, 'surveys'), orderBy('createdAt', 'desc'), limit(100))))
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 
@@ -99,11 +100,11 @@ export async function setSurveyStatus(surveyId, status) {
 
 /** All answers to one survey. Admin only (rules). Throws. */
 export async function listSurveyResponses(surveyId) {
-  const snap = await getDocs(query(
+  const snap = seenOrThrow(await getDocs(query(
     collection(db, 'surveyResponses'),
     where('surveyId', '==', surveyId),
     limit(SURVEY_RESPONSES_FETCH_LIMIT),
-  ))
+  )))
   return snap.docs.map((d) => {
     const { role, answers, createdAt } = d.data()
     return { id: d.id, role: role || null, answers: answers || {}, createdAt: createdAt || null }

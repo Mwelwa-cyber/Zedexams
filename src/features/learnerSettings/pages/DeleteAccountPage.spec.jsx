@@ -22,10 +22,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/PageLoader', () => ({ default: () => <div>loading</div> }))
+const who = vi.hoisted(() => ({ role: 'learner' }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     currentUser: { uid: 'kid1', email: 'lydia@example.com' },
-    userProfile: { displayName: 'Lydia Banda', role: 'learner', grade: 7 },
+    userProfile: { displayName: 'Lydia Banda', role: who.role, grade: 7 },
   }),
 }))
 vi.mock('../../marketing', () => ({
@@ -242,4 +243,13 @@ describe('DeleteAccountPage', () => {
     expect(document.querySelector('input')).toBeNull()
     expect(screen.queryByText(/type DELETE/i)).toBeNull()
   })
+})
+
+it('an admin is told who removes the account, and cannot ask here', async () => {
+  who.role = 'superAdmin'
+  getDeletionRequest.mockResolvedValue(META)
+  renderPage()
+  expect(await screen.findByText('Admin accounts are removed by a super admin.')).toBeInTheDocument()
+  expect(screen.getAllByRole('button')).toHaveLength(1) // Back
+  who.role = 'learner'
 })

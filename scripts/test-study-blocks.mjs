@@ -14,6 +14,10 @@ const {
   buildStudyExcerpt, studyReadingTime, studySpeechText,
   studyBlocksByteSize, isStudyBlocksOverSize, STUDY_BLOCKS_MAX_BYTES,
 } = await import('../src/features/notes/lib/studyBlocks.js')
+const { publishProblems, hasNoteContent, learnersCanOpen } = await import('../src/features/notes/lib/publishCheck.js')
+const { noteRemoved, putBack } = await import('../src/features/notes/lib/removedBlocks.js')
+const { noteSignature, buildNoteDraft, parseNoteDraft } = await import('../src/features/notes/lib/noteDraftCore.js')
+const { readFileSync } = await import('node:fs')
 const { studyBlocksWriteSchema, coerceStudyBlocks } = await import('../src/features/notes/lib/studySchema.js')
 
 let pass = 0, fail = 0
@@ -93,6 +97,67 @@ test('isStudyBlocksOverSize is false for small notes, true past the cap', () => 
   assert(isStudyBlocksOverSize(blankStudyBlocks()) === false, 'a blank note must not be over size')
   const huge = [{ id: 'big', type: 'paragraph', text: 'x'.repeat(STUDY_BLOCKS_MAX_BYTES + 1000) }]
   assert(isStudyBlocksOverSize(huge) === true, 'a note past the byte cap must be flagged')
+})
+
+test('no shipped note is stopped by the publish check, and the starter note is', () => {
+  for (const seed of ['grade4Seed', 'grade7Seed']) {
+    const { notes } = JSON.parse(readFileSync(new URL(`../src/features/notes/seed/${seed}.json`, import.meta.url), 'utf8'))
+    // The rest are held back by the import too: no learner page opens them.
+    const shipped = notes.filter((n) => learnersCanOpen({ ...n, noteFormat: 'study' }))
+    assert(shipped.length > notes.length / 2)
+    for (const n of shipped) {
+      const problems = publishProblems({ ...n, noteFormat: 'study' })
+      assert(!problems.length, `${n.title}: ${problems[0]}`)
+    }
+  }
+  const starter = { title: 'Leaves', subject: 'Integrated Science', noteFormat: 'study', blocks: blankStudyBlocks() }
+  assert(publishProblems(starter).length > 0, 'a note that is only example words must not be published')
+  assert(!hasNoteContent('study', starter), 'the starter blocks are not the author’s work')
+  assert(publishProblems({ title: '', subject: '', noteFormat: 'rich_text', content: '<p> </p>' }).length === 3)
+  assert(hasNoteContent('rich_text', { content: '<p>Words</p>' }) && !hasNoteContent('rich_text', { content: '<p></p>' }))
+})
+
+test('a note learners have no page for is not published', () => {
+  const blocks = [{ id: 'a', type: 'paragraph', text: 'Leaves make food.' }]
+  const note = { title: 'Leaves', subject: 'Integrated Science', noteFormat: 'study', blocks }
+  assert(!learnersCanOpen(note) && publishProblems(note).length === 1)
+  const fixed = { ...note, blocks: [...blocks, { id: 'k', type: 'keypoints', items: ['Leaves need light.'] }] }
+  assert(learnersCanOpen(fixed) && publishProblems(fixed).length === 0)
+  for (const other of [{ noteFormat: 'rich_text', content: '<p>Words</p>' }, { noteFormat: 'file', fileUrl: 'https://x/a.pdf' }]) {
+    assert(!learnersCanOpen(other) && publishProblems({ ...note, ...other }).length === 1)
+  }
+  assert(learnersCanOpen({ slides: [{ t: 1 }] }), 'an old slide lesson opens in the lesson player')
+})
+
+test('deleted blocks go back to their own places, in any order', () => {
+  const keyOf = (b) => b.id
+  const start = ['a', 'b', 'c', 'd'].map((id) => ({ id }))
+  const remove = ({ blocks, removed }, id) => {
+    const i = blocks.findIndex((b) => b.id === id)
+    return {
+      removed: noteRemoved(removed, { key: id, block: blocks[i], prevKey: i ? blocks[i - 1].id : null }),
+      blocks: blocks.filter((b) => b.id !== id),
+    }
+  }
+  const orders = [['b', 'c', 'a'], ['c', 'b', 'a'], ['a', 'b', 'c'], ['a', 'c', 'b']]
+  for (const out of orders) for (const back of orders) {
+    let state = { blocks: start, removed: [] }
+    for (const id of out) state = remove(state, id)
+    assert(state.blocks.map(keyOf).join('') === 'd')
+    for (const id of back) state = putBack(state.removed, id, state.blocks, keyOf)
+    assert(state.blocks.map(keyOf).join('') === 'abcd', `out ${out} back ${back}: ${state.blocks.map(keyOf).join('')}`)
+    assert(!state.removed.length)
+  }
+})
+
+test('a waiting draft knows whether its note has changed since', () => {
+  const note = { title: 'Leaves', subject: 'Integrated Science', grade: 7, blocks: [{ type: 'paragraph', id: 'x', text: 'Hi' }] }
+  assert(noteSignature(note) === noteSignature({ ...note, grade: '7', views: 9, blocks: [{ text: 'Hi', id: 'x', type: 'paragraph' }] }),
+    'the order of the keys and other fields do not count')
+  assert(noteSignature(note) !== noteSignature({ ...note, title: 'Roots' }))
+  const draft = buildNoteDraft({ base: 'm', form: { noteFormat: 'study', blocks: [] }, now: 5 })
+  assert(parseNoteDraft(JSON.stringify(draft)).savedAt === 5)
+  assert(parseNoteDraft('{') === null && parseNoteDraft('{"v":1,"form":{}}') === null)
 })
 
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)

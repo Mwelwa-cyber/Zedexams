@@ -535,6 +535,10 @@ export const questionSchema = z
       .optional(),
 
     requiresReview: z.boolean().default(false),
+    // Only ever `false`: the paper printed no answer, so `correctAnswer` is a
+    // placeholder nobody chose (isAnswerMissing in src/utils/quizValidation.js).
+    // The field is removed once somebody sets the answer.
+    answerKnown: z.literal(false).optional(),
     reviewNotes: z.array(z.string().max(2000)).default([]),
     importWarnings: z.array(z.string().max(2000)).default([]),
     sourcePage: z.union([z.string(), z.number(), z.null()]).default(null),

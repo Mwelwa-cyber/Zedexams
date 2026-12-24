@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   getDayUsage,
   isAnomalous,
@@ -22,6 +23,7 @@ import {
   resolveUserLabels,
   sumRecentDays,
 } from '../../../utils/aiCosts'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import BudgetEnforcementPanel from '../components/BudgetEnforcementPanel'
@@ -35,6 +37,14 @@ const numFmt = new Intl.NumberFormat('en-ZM')
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10)
+}
+
+// "generateLessonPlan" and "lesson_plan" as words an admin reads.
+function toolWords(code) {
+  if (code === 'tts') return 'Speech'
+  if (code === 'tts-cache-hit') return 'Speech played again (free)'
+  const words = String(code).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 function KpiCell({ value, label, hint, tone = 'neutral' }) {
@@ -98,7 +108,7 @@ function CostChart({ days }) {
                 y={y}
                 width={w}
                 height={h}
-                className="theme-accent-fill"
+                style={{ fill: 'var(--accent)' }}
                 opacity="0.85"
               >
                 <title>{d.date}: {usdFmt.format(v)}</title>
@@ -123,6 +133,7 @@ export default function AdminAiCosts() {
   const [userLabels, setUserLabels] = useState(() => new Map())
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -150,7 +161,7 @@ export default function AdminAiCosts() {
     }).finally(() => { if (!cancelled) setLoading(false) })
 
     return () => { cancelled = true }
-  }, [])
+  }, [attempt])
 
   // Resolve uids → names in a second pass so the list renders fast and a
   // users-read hiccup never blanks the spend numbers.
@@ -179,9 +190,7 @@ export default function AdminAiCosts() {
           <p className="text-xs font-black theme-text-muted uppercase tracking-widest">Operations</p>
           <h1 className="theme-text font-display font-black text-2xl sm:text-3xl">AI costs</h1>
           <p className="theme-text-muted text-sm mt-1 max-w-prose">
-            Per-day Claude spend across every callable. Numbers update on
-            each successful AI call (token counts come straight from
-            Anthropic&apos;s response).
+            What the AI tools cost each day, in US dollars. The numbers go up as people use them.
           </p>
         </div>
       </div>
@@ -198,9 +207,7 @@ export default function AdminAiCosts() {
           <Skeleton className="h-32 rounded-radius-md" />
         </div>
       ) : errored ? (
-        <div role="alert" className="theme-card border theme-border rounded-radius-md p-6 text-center text-sm theme-text-muted">
-          We couldn&apos;t load AI cost data. Please refresh.
-        </div>
+        <ContentLoadError title="Could not load the AI costs" onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <>
           <section className="theme-card border theme-border rounded-radius-md p-4 space-y-4">
@@ -208,7 +215,7 @@ export default function AdminAiCosts() {
               <KpiCell
                 value={usdFmt.format(today?.totalCostUsd || 0)}
                 label="Today"
-                hint={`${numFmt.format(today?.callCount || 0)} call${today?.callCount === 1 ? '' : 's'}`}
+                hint={`${numFmt.format(today?.callCount || 0)} use${today?.callCount === 1 ? '' : 's'}`}
                 tone={anomaly ? 'warn' : 'neutral'}
               />
               <KpiCell
@@ -220,9 +227,9 @@ export default function AdminAiCosts() {
                 label="Last 30 days"
               />
               <KpiCell
-                value={anomaly ? '⚠️' : '✓'}
-                label="Health"
-                hint={anomaly ? '> 2× median' : 'within normal'}
+                value={anomaly ? 'High' : 'Normal'}
+                label="Today is"
+                hint={anomaly ? 'over twice a usual day' : 'like other days'}
                 tone={anomaly ? 'warn' : 'neutral'}
               />
             </div>
@@ -240,17 +247,17 @@ export default function AdminAiCosts() {
                 Today by tool
               </p>
               {tools === null ? (
-                <p role="alert" className="theme-text-muted text-sm">We couldn&apos;t load this list. Please refresh.</p>
+                <p role="alert" className="theme-text-muted text-sm">Could not load this list. Refresh to try again.</p>
               ) : tools.length === 0 ? (
-                <p className="theme-text-muted text-sm">No tool calls yet today.</p>
+                <p className="theme-text-muted text-sm">Nothing used yet today.</p>
               ) : (
-                <ul className="divide-y divide-current/10">
+                <ul className="divide-y theme-border">
                   {tools.map((t) => (
                     <li key={t.id} className="flex items-center justify-between py-2">
                       <div className="min-w-0">
-                        <p className="theme-text font-bold text-sm truncate">{t.tool || t.id}</p>
+                        <p className="theme-text font-bold text-sm truncate">{toolWords(t.tool || t.id)}</p>
                         <p className="theme-text-muted text-xs">
-                          {numFmt.format(t.callCount || 0)} call{t.callCount === 1 ? '' : 's'}
+                          {numFmt.format(t.callCount || 0)} use{t.callCount === 1 ? '' : 's'}
                         </p>
                       </div>
                       <p className="theme-text font-black text-sm tabular-nums whitespace-nowrap">
@@ -264,14 +271,14 @@ export default function AdminAiCosts() {
 
             <div className="theme-card border theme-border rounded-radius-md p-4">
               <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mb-2">
-                Today's top consumers
+                Who used the most today
               </p>
               {topUsers === null ? (
-                <p role="alert" className="theme-text-muted text-sm">We couldn&apos;t load this list. Please refresh.</p>
+                <p role="alert" className="theme-text-muted text-sm">Could not load this list. Refresh to try again.</p>
               ) : topUsers.length === 0 ? (
-                <p className="theme-text-muted text-sm">No users have spent today.</p>
+                <p className="theme-text-muted text-sm">Nobody has used an AI tool today.</p>
               ) : (
-                <ul className="divide-y divide-current/10">
+                <ul className="divide-y theme-border">
                   {topUsers.map((u) => {
                     const label = userLabels.get(u.id)
                     const name = label?.name || label?.email
@@ -279,13 +286,10 @@ export default function AdminAiCosts() {
                     <li key={u.id} className="flex items-center justify-between py-2">
                       <div className="min-w-0">
                         <p className="theme-text font-bold text-sm truncate">
-                          {name || <span className="font-mono">{u.id}</span>}
+                          <Link to={`/admin/users/${u.id}`} className="underline">{name || 'Name not known'}</Link>
                         </p>
                         <p className="theme-text-muted text-xs truncate">
-                          {name && (
-                            <span className="font-mono">{u.id} · </span>
-                          )}
-                          {numFmt.format(u.callCount || 0)} call{u.callCount === 1 ? '' : 's'}
+                          {numFmt.format(u.callCount || 0)} use{u.callCount === 1 ? '' : 's'}
                         </p>
                       </div>
                       <p className="theme-text font-black text-sm tabular-nums whitespace-nowrap">

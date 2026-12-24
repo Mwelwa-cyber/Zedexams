@@ -15,7 +15,7 @@
  */
 
 import {
-  collection, query, where, getDocs, limit, doc, writeBatch, serverTimestamp,
+  collection, query, where, getDocs, doc, writeBatch, serverTimestamp,
 } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
@@ -23,7 +23,7 @@ import { questionFingerprint, examPaperQuestionToBank, MASTER_REVIEW_STATE } fro
 import { captureQuestionsToBank, promoteQuestionsToMaster, parseBankQuestion } from '../../../utils/questionBankService'
 import {
   VALID_GRADES, buildGradeIndexFromCurriculum, candidateTopic, createGradeSender,
-  lookupGradeClient, normalizeGrade, planBankAction,
+  inGroups, lookupGradeClient, normalizeGrade, pickBankRow, planBankAction,
 } from './questionBankImportCore.js'
 
 const functions = getFunctions(app, 'us-central1')
@@ -31,19 +31,27 @@ const classifyQuestionGradesCallable = httpsCallable(functions, 'classifyQuestio
 
 /* ----------------------------- source reads ------------------------------ */
 
+// Quizzes read at a time, and questions looked up at a time (Firestore's limit
+// for one `in` query). One by one, a few hundred questions took a minute.
+const QUIZZES_AT_ONCE = 8
+const LOOKUPS_AT_ONCE = 30
+
 /** Pull every candidate question (editor-shaped) from quizzes + AI exam papers. */
-async function collectCandidates() {
+async function collectCandidates(onProgress) {
   const out = []
 
   // Published learner quizzes (incl. ECZ past papers authored as quizzes).
   const quizzes = await getDocs(query(collection(db, 'quizzes'), where('isPublished', '==', true)))
-  for (const quiz of quizzes.docs) {
-    const qd = quiz.data() || {}
-    const meta = { subject: qd.subject, grade: qd.grade, topic: qd.topic }
-    const qs = await getDocs(collection(db, 'quizzes', quiz.id, 'questions'))
-    for (const q of qs.docs) {
-      out.push({ question: q.data() || {}, meta, source: 'quiz_studio' })
-    }
+  let read = 0
+  for (const group of inGroups(quizzes.docs, QUIZZES_AT_ONCE)) {
+    const reads = await Promise.all(group.map((quiz) => getDocs(collection(db, 'quizzes', quiz.id, 'questions'))))
+    group.forEach((quiz, i) => {
+      const qd = quiz.data() || {}
+      const meta = { subject: qd.subject, grade: qd.grade, topic: qd.topic }
+      for (const q of reads[i].docs) out.push({ question: q.data() || {}, meta, source: 'quiz_studio' })
+    })
+    read += group.length
+    onProgress?.({ step: 'quizzes', done: read, of: quizzes.docs.length })
   }
 
   // AI-generated exam papers.
@@ -63,30 +71,26 @@ async function collectCandidates() {
 }
 
 /**
- * Look up the matching bank row for a fingerprint, if any. Returns
- * `{ id, ownerId, masterEligible }` of the best match (preferring a
- * master-eligible row, then one owned by the importing admin) or null when the
- * question isn't banked yet. Cached per session. `adminUid` lets the lookup
- * prefer the admin's own row so a prior pending import can be promoted rather
- * than re-created. A few extra reads (limit 5) keep us from mistaking a
- * teacher's private duplicate for the platform copy.
+ * The bank row matching each of these fingerprints, as a Map (a fingerprint
+ * with no row is not banked yet). Prefers a master-eligible row, then one the
+ * importing admin owns, so an earlier pending import is promoted rather than
+ * created again. Throws when the bank cannot be read: taking a failed read for
+ * "not there" would add the question a second time.
  */
-async function makeBankLookup(adminUid) {
-  const cache = new Map()
-  return async function lookup(fp) {
-    if (cache.has(fp)) return cache.get(fp)
-    let row = null
-    try {
-      const hit = await getDocs(query(collection(db, 'questionBank'), where('fingerprint', '==', fp), limit(5)))
-      const rows = hit.docs.map(d => ({ id: d.id, ...(d.data() || {}) }))
-      row = rows.find(r => r.masterEligible === true)
-        || rows.find(r => adminUid && r.ownerId === adminUid)
-        || rows[0]
-        || null
-    } catch { row = null }
-    cache.set(fp, row)
-    return row
+async function lookupInBank(fingerprints, adminUid, onProgress) {
+  const wanted = [...new Set(fingerprints)]
+  const rowsFor = new Map()
+  let checked = 0
+  for (const group of inGroups(wanted, LOOKUPS_AT_ONCE)) {
+    const hit = await getDocs(query(collection(db, 'questionBank'), where('fingerprint', 'in', group)))
+    for (const d of hit.docs) {
+      const row = { id: d.id, ...(d.data() || {}) }
+      rowsFor.set(row.fingerprint, [...(rowsFor.get(row.fingerprint) || []), row])
+    }
+    checked += group.length
+    onProgress?.({ step: 'questions', done: checked, of: wanted.length })
   }
+  return new Map([...rowsFor].map(([fp, rows]) => [fp, pickBankRow(rows, adminUid)]))
 }
 
 /* ------------------------------- preview --------------------------------- */
@@ -95,21 +99,22 @@ async function makeBankLookup(adminUid) {
  * Count-only preview — no writes, no AI. Returns totals + the deterministic
  * regrade split so the admin sees the size + cost before importing.
  */
-export async function previewImport({ uid } = {}) {
+export async function previewImport({ uid, onProgress } = {}) {
   const index = buildGradeIndexFromCurriculum()
-  const candidates = await collectCandidates()
-  const lookup = await makeBankLookup(uid)
+  const candidates = await collectCandidates(onProgress)
+  const fingerprints = candidates.map((c) => questionFingerprint(c.question))
+  const banked = await lookupInBank(fingerprints, uid, onProgress)
 
   const seen = new Set()
   let found = 0, alreadyBanked = 0, toImport = 0, toPromote = 0
   const regrade = { syllabus: 0, needsAi: 0, unchanged: 0 }
 
-  for (const c of candidates) {
+  for (const [i, c] of candidates.entries()) {
     found += 1
-    const fp = questionFingerprint(c.question)
+    const fp = fingerprints[i]
     if (seen.has(fp)) { alreadyBanked += 1; continue }
     seen.add(fp)
-    const action = planBankAction(await lookup(fp), uid)
+    const action = planBankAction(banked.get(fp), uid)
     if (action === 'skip') { alreadyBanked += 1; continue }
     if (action === 'promote') { toPromote += 1; continue }
     toImport += 1
@@ -145,8 +150,9 @@ const aiGradeBatch = createGradeSender({
 export async function runImport({ uid, useAi = true, onProgress = () => {} } = {}) {
   if (!uid) throw new Error('Sign in as an admin to run the import.')
   const index = buildGradeIndexFromCurriculum()
-  const candidates = await collectCandidates()
-  const lookup = await makeBankLookup(uid)
+  const candidates = await collectCandidates((counting) => onProgress({ counting }))
+  const fingerprints = candidates.map((c) => questionFingerprint(c.question))
+  const banked = await lookupInBank(fingerprints, uid, (counting) => onProgress({ counting }))
 
   const totals = { found: candidates.length, imported: 0, promoted: 0, skipped: 0, regraded: 0, ungraded: 0, processed: 0 }
   const seen = new Set()
@@ -155,12 +161,12 @@ export async function runImport({ uid, useAi = true, onProgress = () => {} } = {
   const aiQueue = []
   const prepared = []
   const promoteIds = []
-  for (const c of candidates) {
+  for (const [i, c] of candidates.entries()) {
     totals.processed += 1
-    const fp = questionFingerprint(c.question)
+    const fp = fingerprints[i]
     if (seen.has(fp)) { totals.skipped += 1; continue }
     seen.add(fp)
-    const existing = await lookup(fp)
+    const existing = banked.get(fp)
     const action = planBankAction(existing, uid)
     if (action === 'skip') { totals.skipped += 1; continue }
     if (action === 'promote') { promoteIds.push(existing.id); continue }

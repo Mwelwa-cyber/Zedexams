@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   collection, doc, getDocs, limit as fsLimit, onSnapshot, orderBy, query,
   serverTimestamp, setDoc, where,
@@ -12,11 +12,14 @@ import AgentJobsQueue from '../components/AgentJobsQueue'
 import AgentRunHistory from '../components/AgentRunHistory'
 import AgentsDashboard from '../components/AgentsDashboard'
 import BulkAcknowledgeBar from '../components/BulkAcknowledgeBar'
+import WaitingDrafts from '../components/WaitingDrafts'
+import { useToast } from '../../../shared/components/Toast'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
 
 function AgentCostMeter({ agentId }) {
   // Aggregate over the most recent 50 jobs for this agent. For agents that
   // produce aiGenerations (Aria via runX runners), join via
-  // publishedRefs[0].docId to pull tokensIn/tokensOut/costUsdCents. Other
+  // publishedRefs[0].docId to pull costUsdCents. Other
   // agents (Cala, Reva, Quill) typically have no aiGenerations doc; we
   // fall back to a job count + a note.
   const [stats, setStats] = useState(null)
@@ -29,12 +32,12 @@ function AgentCostMeter({ agentId }) {
     async function load() {
       setLoading(true)
       try {
-        const jobsSnap = await getDocs(query(
+        const jobsSnap = seenOrThrow(await getDocs(query(
           collection(db, 'agentJobs'),
           where('agentId', '==', agentId),
           orderBy('createdAt', 'desc'),
           fsLimit(50),
-        ))
+        )))
         const jobs = jobsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
 
         // De-dupe + bound aiGenerations reads at one per job (≤50 total).
@@ -57,8 +60,6 @@ function AgentCostMeter({ agentId }) {
 
         const counts = { done: 0, failed: 0, awaiting_approval: 0, other: 0 }
         let totalCostCents = 0
-        let totalTokensIn  = 0
-        let totalTokensOut = 0
         let lastRun = null
         jobs.forEach(j => {
           if (counts[j.status] !== undefined) counts[j.status] += 1
@@ -70,8 +71,6 @@ function AgentCostMeter({ agentId }) {
           const gen = genId && gens[genId]
           if (gen) {
             totalCostCents += Number(gen.costUsdCents || 0)
-            totalTokensIn  += Number(gen.tokensIn || 0)
-            totalTokensOut += Number(gen.tokensOut || 0)
           }
         })
 
@@ -79,12 +78,13 @@ function AgentCostMeter({ agentId }) {
         setStats({
           counts,
           totalCostCents,
-          totalTokensIn,
-          totalTokensOut,
           totalJobs: jobs.length,
           jobsWithCost: genIds.length,
           lastRun,
         })
+      } catch (e) {
+        console.error('agent activity load failed', e)
+        if (!cancelled) setStats(null)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -94,7 +94,16 @@ function AgentCostMeter({ agentId }) {
     return () => { cancelled = true }
   }, [agentId])
 
-  if (loading || !stats) {
+  if (!loading && !stats) {
+    return (
+      <section className="theme-card theme-border rounded-2xl border p-4">
+        <p className="text-sm font-black theme-text">Activity & cost</p>
+        <p className="text-sm theme-text-muted mt-0.5">Could not load this. Check your connection and refresh the page.</p>
+      </section>
+    )
+  }
+
+  if (loading) {
     return (
       <section className="theme-card theme-border rounded-2xl border p-4">
         <p className="text-sm font-black theme-text">Activity & cost</p>
@@ -128,10 +137,10 @@ function AgentCostMeter({ agentId }) {
     <section className="theme-card theme-border rounded-2xl border p-4">
       <header className="flex items-baseline justify-between mb-3">
         <p className="text-sm font-black theme-text">Activity & cost</p>
-        <span className="text-[10px] theme-text-muted">last 50 runs</span>
+        <span className="text-xs theme-text-muted">last 50 runs</span>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+      <dl className="grid grid-cols-2 gap-3 text-xs">
         <div>
           <dt className="font-black uppercase tracking-wide text-gray-500">Runs</dt>
           <dd className="theme-text mt-0.5 text-lg font-black">{stats.totalJobs}</dd>
@@ -141,49 +150,36 @@ function AgentCostMeter({ agentId }) {
           <dd className="theme-text mt-0.5 text-lg font-black">
             {stats.jobsWithCost > 0 ? `$${dollars}` : '—'}
           </dd>
-          {stats.jobsWithCost > 0 && (
-            <p className="theme-text-muted text-[10px] mt-0.5">
-              from {stats.jobsWithCost} aiGenerations
-            </p>
-          )}
-        </div>
-        <div>
-          <dt className="font-black uppercase tracking-wide text-gray-500">Tokens in</dt>
-          <dd className="theme-text mt-0.5 font-bold">{stats.totalTokensIn.toLocaleString()}</dd>
-        </div>
-        <div>
-          <dt className="font-black uppercase tracking-wide text-gray-500">Tokens out</dt>
-          <dd className="theme-text mt-0.5 font-bold">{stats.totalTokensOut.toLocaleString()}</dd>
         </div>
       </dl>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {stats.counts.done > 0 && (
-          <span className="bg-green-100 text-green-700 text-[10px] font-black px-2 py-0.5 rounded-full">
+          <span className="bg-green-100 text-green-700 text-xs font-black px-2 py-0.5 rounded-full">
             {stats.counts.done} done
           </span>
         )}
         {stats.counts.failed > 0 && (
-          <span className="bg-red-100 text-red-700 text-[10px] font-black px-2 py-0.5 rounded-full">
+          <span className="bg-red-100 text-red-700 text-xs font-black px-2 py-0.5 rounded-full">
             {stats.counts.failed} failed
           </span>
         )}
         {stats.counts.awaiting_approval > 0 && (
-          <span className="bg-yellow-100 text-yellow-700 text-[10px] font-black px-2 py-0.5 rounded-full">
-            {stats.counts.awaiting_approval} awaiting approval
+          <span className="bg-yellow-100 text-yellow-700 text-xs font-black px-2 py-0.5 rounded-full">
+            {stats.counts.awaiting_approval} waiting
           </span>
         )}
         {stats.counts.other > 0 && (
-          <span className="bg-gray-100 text-gray-600 text-[10px] font-black px-2 py-0.5 rounded-full">
+          <span className="bg-gray-100 text-gray-600 text-xs font-black px-2 py-0.5 rounded-full">
             {stats.counts.other} other
           </span>
         )}
       </div>
 
-      <p className="theme-text-muted text-[10px] mt-3">
+      <p className="theme-text-muted text-xs mt-3">
         Last run {lastRunFmt}
         {stats.jobsWithCost === 0 && stats.totalJobs > 0 && (
-          <> · cost only surfaces for agents that produce aiGenerations (Aria)</>
+          <> · cost is shown only for agents that write documents</>
         )}
       </p>
     </section>
@@ -195,14 +191,17 @@ export function AgentControlToggle({ agentId }) {
   const [control, setControl] = useState(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy]       = useState(false)
-  const [errMsg, setErrMsg]   = useState(null)
+  const toast = useToast()
 
   useEffect(() => {
     if (!agentId) return
     const ref = doc(db, `agentControl/${agentId}`)
     const unsub = onSnapshot(
       ref,
+      { includeMetadataChanges: true },
       (snap) => {
+        // "Running" is only said when the server says so.
+        if (!snap.exists() && snap.metadata?.fromCache) return
         setControl(snap.exists() ? snap.data() : { paused: false })
         setLoading(false)
       },
@@ -213,21 +212,22 @@ export function AgentControlToggle({ agentId }) {
 
   async function setPaused(next) {
     setBusy(true)
-    setErrMsg(null)
     try {
       await setDoc(doc(db, `agentControl/${agentId}`), {
         paused: next,
         updatedBy: currentUser?.uid || null,
         updatedAt: serverTimestamp(),
       }, { merge: true })
+      toast.success(next ? 'Paused. No new work starts.' : 'Running again.')
     } catch (e) {
-      setErrMsg(e.message || 'Update failed.')
+      console.error('agent pause failed', e)
+      toast.error('Not changed. Check your connection and try again.')
     } finally {
       setBusy(false)
     }
   }
 
-  if (loading) return null
+  if (loading || !control) return null
 
   const paused = Boolean(control?.paused)
   // No Pause for an agent that would not obey it. One already marked paused
@@ -248,21 +248,20 @@ export function AgentControlToggle({ agentId }) {
               : 'This agent is working normally.'}
           </p>
           {control?.updatedAt && (
-            <p className="text-[10px] theme-text-muted mt-1">
+            <p className="text-xs theme-text-muted mt-1">
               Last changed {(control.updatedAt.toDate
                 ? control.updatedAt.toDate()
                 : new Date(control.updatedAt)
               ).toLocaleString('en-GB', {
                 day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
               })}
-              {control.updatedBy && <> · by {control.updatedBy.slice(0, 8)}</>}
             </p>
           )}
         </div>
         <button
           onClick={() => setPaused(!paused)}
           disabled={busy}
-          className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-black transition-colors ${
+          className={`shrink-0 min-h-[44px] rounded-xl px-4 text-sm font-black transition-colors ${
             paused
               ? 'bg-emerald-600 text-white hover:bg-emerald-700'
               : 'bg-gray-200 text-gray-700 hover:bg-yellow-100 hover:text-yellow-800'
@@ -271,7 +270,6 @@ export function AgentControlToggle({ agentId }) {
           {paused ? 'Resume' : 'Pause'}
         </button>
       </div>
-      {errMsg && <p className="text-xs text-red-700 mt-2">{errMsg}</p>}
     </section>
   )
 }
@@ -284,12 +282,12 @@ export function AgentsHome() {
 // selected status through to AgentJobsQueue's statusFilter prop, which
 // adds a Firestore where() clause. 'All' clears the filter.
 const JOBS_STATUS_CHIPS = [
-  { id: null,                 label: 'All',                 tone: 'slate' },
-  { id: 'awaiting_approval',  label: '⏳ Awaiting approval', tone: 'yellow' },
-  { id: 'failed',             label: '⚠ Failed',            tone: 'rose' },
-  { id: 'running',            label: '▶ Running',           tone: 'blue' },
-  { id: 'queued',             label: '· Queued',            tone: 'gray' },
-  { id: 'done',               label: '✓ Done',              tone: 'green' },
+  { id: null,                 label: 'All',              tone: 'slate' },
+  { id: 'awaiting_approval',  label: 'Waiting for you',  tone: 'yellow' },
+  { id: 'failed',             label: 'Failed',           tone: 'rose' },
+  { id: 'running',            label: 'Working',          tone: 'blue' },
+  { id: 'queued',             label: 'Not started',      tone: 'gray' },
+  { id: 'done',               label: 'Done',             tone: 'green' },
 ]
 
 const CHIP_TONES = {
@@ -302,19 +300,23 @@ const CHIP_TONES = {
 }
 
 export function AgentsAllJobs() {
-  const [statusFilter, setStatusFilter] = useState(null)
+  // In the address, so coming back from a job finds the same list.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('show')
+  const statusFilter = JOBS_STATUS_CHIPS.some((c) => c.id === asked) ? asked : null
   return (
     <div className="space-y-5">
-      <SeoHelmet title="Agent jobs" noIndex />
+      <SeoHelmet title="AI agent jobs" noIndex />
       <header>
         <Link to="/admin/agents" className="text-xs theme-text-muted hover:underline">
           ← Back to agents
         </Link>
-        <h1 className="mt-1 text-2xl font-black text-gray-800">All agent jobs</h1>
+        <h1 className="mt-1 text-2xl font-black text-gray-800">All jobs</h1>
         <p className="mt-1 text-xs theme-text-muted">
-          Showing the 100 most recent jobs that match the filter. Click a chip to narrow by status.
+          The newest 100. Tap a button to see only one kind.
         </p>
       </header>
+      <WaitingDrafts />
       <BulkAcknowledgeBar />
       <div className="flex flex-wrap gap-2">
         {JOBS_STATUS_CHIPS.map(chip => {
@@ -324,9 +326,9 @@ export function AgentsAllJobs() {
             <button
               key={chip.id || 'all'}
               type="button"
-              onClick={() => setStatusFilter(chip.id)}
+              onClick={() => setParams(chip.id ? { show: chip.id } : {}, { replace: true })}
               aria-pressed={active}
-              className={`rounded-full px-3 py-1.5 text-xs font-black transition-colors border-2 ${
+              className={`rounded-full px-4 min-h-[40px] text-sm font-black transition-colors border-2 ${
                 active ? tone.active + ' border-transparent' : tone.idle
               }`}
             >
@@ -353,7 +355,7 @@ export function AgentProfile() {
         <div className="theme-card theme-border rounded-2xl border py-12 text-center">
           <p className="theme-text font-black">Unknown agent</p>
           <p className="theme-text-muted mt-1 text-sm">
-            No agent with id <code>{agentId}</code> in the roster.
+            This agent does not exist. Go back and choose one from the list.
           </p>
         </div>
       </div>
@@ -367,7 +369,7 @@ export function AgentProfile() {
       <SeoHelmet title={`${agent.name} — ${agent.role}`} noIndex />
 
       <nav className="text-xs theme-text-muted">
-        <Link to="/admin/agents" className="hover:underline">Agents</Link>
+        <Link to="/admin/agents?details=1" className="hover:underline">Agents</Link>
         <span className="mx-1">/</span>
         <span>{agent.name}</span>
       </nav>
@@ -384,24 +386,6 @@ export function AgentProfile() {
           </div>
         </div>
 
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
-          <div>
-            <dt className="font-black uppercase tracking-wide text-gray-500">Inputs</dt>
-            <dd className="theme-text mt-1">{agent.inputs}</dd>
-          </div>
-          <div>
-            <dt className="font-black uppercase tracking-wide text-gray-500">Outputs</dt>
-            <dd className="theme-text mt-1">{agent.outputs}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="font-black uppercase tracking-wide text-gray-500">Wraps</dt>
-            <dd className="theme-text mt-1 font-mono text-[11px]">{agent.wraps}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="font-black uppercase tracking-wide text-gray-500">How to invoke</dt>
-            <dd className="theme-text mt-1">{agent.invocation}</dd>
-          </div>
-        </dl>
       </header>
 
       <AgentControlToggle agentId={agent.id} />
@@ -409,6 +393,28 @@ export function AgentProfile() {
       <AgentCostMeter agentId={agent.id} />
 
       <AgentRunHistory agentId={agent.id} />
+
+      <details className="theme-card theme-border rounded-2xl border p-4">
+        <summary className="min-h-[24px] cursor-pointer text-sm font-black theme-text">Technical details</summary>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
+          <div>
+            <dt className="font-black uppercase tracking-wide text-gray-500">It reads</dt>
+            <dd className="theme-text mt-1">{agent.inputs}</dd>
+          </div>
+          <div>
+            <dt className="font-black uppercase tracking-wide text-gray-500">It makes</dt>
+            <dd className="theme-text mt-1">{agent.outputs}</dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-black uppercase tracking-wide text-gray-500">Program</dt>
+            <dd className="theme-text mt-1 font-mono break-words text-xs">{agent.wraps}</dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-black uppercase tracking-wide text-gray-500">How it starts</dt>
+            <dd className="theme-text mt-1">{agent.invocation}</dd>
+          </div>
+        </dl>
+      </details>
     </div>
   )
 }

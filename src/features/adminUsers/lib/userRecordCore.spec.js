@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatKwacha, paymentRows, teacherPlanSummary, totalPaidZMW, usagePeriod, usageRows } from './userRecordCore'
+import { formatKwacha, paymentRows, planLine, teacherPlanSummary, totalPaidZMW, usagePeriod, usageRows } from './userRecordCore'
 
 const at = (iso) => ({ toMillis: () => Date.parse(iso) })
 
@@ -21,6 +21,27 @@ describe('paymentRows', () => {
     const rows = paymentRows([], [...forKid, ...forKid], 'kid')
     expect(rows).toHaveLength(1)
     expect(rows[0].note).toBe('Paid by Mrs Banda')
+  })
+  it('counts what arrived, and says free access and hand-made payments apart', () => {
+    const grant = (over) => ({ userId: 'u', planName: 'Monthly', provider: 'manual_grant', status: 'confirmed', ...over })
+    const rows = paymentRows([
+      grant({ id: 'free', source: 'admin_grant', amountZMW: 0, createdAt: at('2026-12-04T08:00:00Z') }),
+      grant({ id: 'cash', source: 'paid_outside', amountZMW: 45, createdAt: at('2026-12-03T08:00:00Z') }),
+      grant({ id: 'old', amountZMW: 50, createdAt: at('2026-12-02T08:00:00Z') }),
+      { id: 'less', userId: 'u', provider: 'lenco', status: 'confirmed', amountZMW: 50, amountReceivedZMW: 30, createdAt: at('2026-12-01T08:00:00Z') },
+    ], [], 'u')
+    expect(rows.map((r) => r.provider)).toEqual(['Free access', 'Paid outside the site', 'Granted by admin', 'Mobile money / card'])
+    expect(totalPaidZMW(rows)).toBe(125)
+  })
+  it('takes money given back off the total, and says so on the row', () => {
+    const pay = (over) => ({ userId: 'u', provider: 'lenco', status: 'confirmed', amountZMW: 50, createdAt: at('2026-12-01T08:00:00Z'), ...over })
+    const rows = paymentRows([
+      pay({ id: 'all', refund: { amountZMW: 50 } }), pay({ id: 'some', refund: { amountZMW: 20 } }), pay({ id: 'none' }),
+    ], [], 'u')
+    const by = Object.fromEntries(rows.map((r) => [r.id, r]))
+    expect([by.all.statusLabel, by.some.statusLabel, by.none.statusLabel]).toEqual(['Refunded', 'Part refunded', 'Paid'])
+    expect(by.some.amount).toBe(50)
+    expect(totalPaidZMW(rows)).toBe(80)
   })
   it('totals only paid kwacha', () => {
     expect(totalPaidZMW(paymentRows(byUser, [], 'u'))).toBe(210)
@@ -71,5 +92,22 @@ describe('teacherPlanSummary', () => {
   })
   it('is plain Free with no plan on the profile', () => {
     expect(teacherPlanSummary({ role: 'teacher' }, now)).toEqual({ plan: 'free', label: 'Free', endsAtMs: null, ended: false })
+  })
+})
+
+describe('planLine', () => {
+  const later = new Date('2099-01-26T10:00:00Z')
+  const past = new Date('2025-12-17T10:00:00Z')
+  it.each([
+    [{ role: 'learner', isPremium: true, subscriptionPlan: 'monthly', subscriptionExpiry: later }, 'Monthly, ends 26 Jan 2099', true],
+    [{ role: 'learner', isPremium: true, subscriptionPlan: 'monthly', subscriptionExpiry: past }, 'Free (Monthly ended 17 Dec 2025)', false],
+    [{ role: 'learner', learnerTrialEndsAt: later }, 'Free trial, ends 26 Jan 2099', false],
+    [{ role: 'learner', learnerTrialEndsAt: past }, 'Free (free trial ended 17 Dec 2025)', false],
+    [{ role: 'learner' }, 'Free', false],
+    [{ role: 'teacher', teacherPlan: 'pro', teacherPlanExpiresAt: later }, 'Pro, ends 26 Jan 2099', true],
+    [{ role: 'teacher', teacherPlan: 'pro', teacherPlanExpiresAt: past }, 'Free (Pro ended 17 Dec 2025)', false],
+    [{ role: 'superAdmin' }, 'Everything is open for admins', false],
+  ])('%j', (profile, text, paid) => {
+    expect(planLine(profile)).toEqual({ text, paid })
   })
 })

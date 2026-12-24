@@ -33,11 +33,13 @@ const files = readdirSync('src/features')
   .flatMap((d) => walk(join('src/features', d)))
   .filter((f) => f.endsWith('.jsx') && !f.includes('.spec.'))
 
-const night = [readFileSync('src/features/adminShell/adminShell.css', 'utf8'), readFileSync('src/index.css', 'utf8')]
+const nightRules = (...sheets) => sheets
+  .map((f) => readFileSync(f, 'utf8'))
   .join('\n')
   .split('\n')
   .filter((line) => line.includes("[data-theme='night']"))
   .join('\n')
+const night = nightRules('src/features/adminShell/adminShell.css', 'src/index.css')
 const has = (needle) => night.includes(needle)
 const esc = (cls) => cls.replace(/[\\:/[\]#.]/g, '\\$&')
 
@@ -50,6 +52,14 @@ const FAMILIES = [
   [new RegExp(`hover:text-${H}-(700|800|900)(?![\\d/])`, 'g'), (c) => has(`.${esc(c)}`)],
   [new RegExp(`(?<![\\w:-])text-${H}-(700|800|900)/\\d+`, 'g'), (c) => has(`[class*='${c.replace(/\/\d+$/, '/')}']`)],
 ]
+
+// A see-through grey (`bg-slate-50/60`) is missed by the remap too, and left
+// pale boxes under pale words in the note editor. Notes Studio is an admin page
+// that lives outside features/admin* and has its own sheet, notes.css.
+const GREY_WASH = /(?<![\w-])(hover:)?bg-(slate|gray|neutral|stone|zinc)-(50|100)\/\d+/g
+const notesFiles = walk('src/features/notes')
+  .filter((f) => f.endsWith('.jsx') && !f.includes('.spec.') && !f.includes('/reader/') && !f.includes('/guides/'))
+const notesNight = nightRules('src/features/notes/styles/notes.css')
 
 // Hex literals: a PALE fill or a DARK ink needs a Night twin. Mid-tones (a
 // brand orange button, a gold figure) read on both grounds and are left alone.
@@ -68,6 +78,12 @@ const HEX_ALLOWED = new Map([
 
 const failures = new Map()
 const note = (cls, file) => failures.set(cls, file)
+
+for (const [list, sheet] of [[files, night], [notesFiles, notesNight]]) {
+  for (const file of list) {
+    for (const m of readFileSync(file, 'utf8').matchAll(GREY_WASH)) if (!sheet.includes(`.${esc(m[0])}`)) note(m[0], file)
+  }
+}
 
 for (const file of files) {
   const src = readFileSync(file, 'utf8')
@@ -88,7 +104,7 @@ for (const file of files) {
 if (failures.size) {
   console.error('FAIL admin night coverage — no Night rule for:')
   for (const [cls, file] of failures) console.error(`  - ${cls}   (${file})`)
-  console.error('Add a rule to the Night bridge in src/features/adminShell/adminShell.css,\nor write the page with theme-* / admin-game-* classes.')
+  console.error('Add a rule to the Night bridge in src/features/adminShell/adminShell.css\n(notes.css for Notes Studio), or write the page with theme-* / admin-game-* classes.')
   process.exit(1)
 }
-console.log(`ok: ${files.length} admin files, every pastel and literal colour form has a Night rule`)
+console.log(`ok: ${files.length + notesFiles.length} admin files, every pastel and literal colour form has a Night rule`)

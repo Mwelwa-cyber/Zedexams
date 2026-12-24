@@ -1,5 +1,5 @@
 /**
- * adminHomeCore — the admin dashboard's review-queue and results rules.
+ * adminHomeCore — the admin dashboard's AI-document rows and results rules.
  *
  * Plain-node assertions (`npm run test:admin-home`). These rules were inline in
  * `AdminDashboard.jsx` and untested until the Wave 4 slice-4 migration lifted
@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import {
   LOW_SCORE_THRESHOLD,
-  buildAttentionItems,
+  aiDocumentRows,
   countLowScores,
   formatResultDate,
   scoreBand,
@@ -55,52 +55,16 @@ test('countLowScores tolerates a non-array', () => {
   assert.equal(countLowScores({ length: 3 }), 0)
 })
 
-// ── buildAttentionItems ────────────────────────────────────────────────────
-test('an all-zero platform produces an empty queue', () => {
-  assert.deepEqual(buildAttentionItems({}), [])
-  assert.deepEqual(
-    buildAttentionItems({ gensFlagged: 0, gensFailed: 0, pending: 0, pendingPayments: 0, lowScores: 0 }),
-    [],
-  )
-})
-
-test('high-priority generation failures sort ahead of the medium three', () => {
-  const items = buildAttentionItems({
-    gensFlagged: 2, gensFailed: 1, pending: 3, pendingPayments: 4, lowScores: 5,
-  })
-  assert.equal(items.length, 5)
-  assert.deepEqual(items.map(i => i.level), ['high', 'high', 'medium', 'medium', 'medium'])
-  assert.deepEqual(items.map(i => i.to), [
-    '/admin/generations', '/admin/generations', '/admin/approvals', '/admin/payments', '/admin/results',
+// ── aiDocumentRows ─────────────────────────────────────────────────────────
+test('AI documents give a row only when some need a look', () => {
+  assert.deepEqual(aiDocumentRows({ total: 900, flagged: 0, failed: 0 }), [])
+  // Not known is not zero: no row, and the page says the number is missing.
+  assert.deepEqual(aiDocumentRows({}), [])
+  assert.deepEqual(aiDocumentRows(undefined), [])
+  assert.deepEqual(aiDocumentRows({ flagged: 1, failed: 3 }).map((r) => [r.count, r.label, r.to]), [
+    [1, 'AI document marked for a check', '/admin/generations'],
+    [3, 'AI documents that failed', '/admin/generations'],
   ])
-})
-
-test('each item is singular at one and plural above it', () => {
-  const [one] = buildAttentionItems({ gensFlagged: 1 })
-  assert.equal(one.title, '1 AI generation flagged')
-  const [many] = buildAttentionItems({ gensFlagged: 2 })
-  assert.equal(many.title, '2 AI generations flagged')
-
-  assert.equal(buildAttentionItems({ pending: 1 })[0].title, '1 content item awaiting approval')
-  assert.equal(buildAttentionItems({ pending: 2 })[0].title, '2 content items awaiting approval')
-  assert.equal(buildAttentionItems({ pendingPayments: 1 })[0].title, '1 payment pending')
-  assert.equal(buildAttentionItems({ pendingPayments: 2 })[0].title, '2 payments pending')
-  assert.equal(buildAttentionItems({ gensFailed: 1 })[0].title, '1 AI generation failed')
-  assert.equal(buildAttentionItems({ lowScores: 1 })[0].title, '1 recent score below 40%')
-  assert.equal(buildAttentionItems({ lowScores: 3 })[0].title, '3 recent scores below 40%')
-})
-
-test('every item carries the fields the card renders', () => {
-  for (const item of buildAttentionItems({ gensFlagged: 1, gensFailed: 1, pending: 1, pendingPayments: 1, lowScores: 1 })) {
-    for (const field of ['to', 'icon', 'title', 'detail', 'level', 'action']) {
-      assert.ok(item[field], `${item.title} is missing ${field}`)
-    }
-  }
-})
-
-test('a queue built twice from the same stats is identical', () => {
-  const stats = { gensFlagged: 2, pending: 1 }
-  assert.deepEqual(buildAttentionItems(stats), buildAttentionItems(stats))
 })
 
 // ── formatResultDate ───────────────────────────────────────────────────────

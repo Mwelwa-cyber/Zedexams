@@ -113,11 +113,13 @@ const stubs = {
     },
   },
   "../aiService": {
-    getUserRole: async () => "admin", isAdminRole: (r) => r === "admin", getAnthropicApiKey: () => "k",
+    getUserRole: async () => "admin", isAdminRole: (r) => r === "admin", // Shaped like the real one: it reads the secret it is handed. A stand-in that
+    // ignored its argument hid a drafter that never passed one.
+    getAnthropicApiKey: (secret) => secret.value(),
   },
   "../teacherTools/anthropicClient": {
-    callClaude: async (_key, args) => {
-      claude.calls.push(args);
+    callClaude: async (key, args) => {
+      claude.calls.push({...args, key});
       // The real tool-mode shape: the answer sits under `parsed`.
       return {parsed: claude.reply, text: "", usage: {}, stopReason: "tool_use", model: "m"};
     },
@@ -133,7 +135,7 @@ Module._load = function(request, ...rest) {
 };
 
 const {submitAttemptHandler, startAttemptHandler, abandonAttemptHandler} = require("./paperQuizFns");
-const {draftPaperExplanationsHandler} = require("./explanationFns");
+const {draftPaperExplanationsHandler, paperExplanationQueueHandler} = require("./explanationFns");
 
 // ── tests ────────────────────────────────────────────────────────────────
 function seed(attempt = {}) {
@@ -271,7 +273,9 @@ async function test(name, fn) {
     }
   });
 
-  const draft = () => draftPaperExplanationsHandler({auth: {uid: "adm"}, data: {paperId: "p1"}});
+  const draft = () => draftPaperExplanationsHandler(
+      {auth: {uid: "adm"}, data: {paperId: "p1"}}, {value: () => "fake-key"},
+  );
 
   await test("the drafter sends the context as text and stores the model's draft", async () => {
     seed();
@@ -282,6 +286,7 @@ async function test(name, fn) {
       confident: true,
     };
     const res = await draft();
+    assert.equal(claude.calls[0].key, "fake-key");
     assert.equal(claude.calls[0].cbcContextBlock, "<cbc>notes</cbc>");
     assert.deepEqual([res.drafted, res.refused, res.failed], [2, 0, 0]);
     const q = store.get("quizzes/z1/questions/q0");
@@ -312,6 +317,31 @@ async function test(name, fn) {
     store.set("pastPapers/p1", {status: "draft", quizId: null, pendingQuizId: "z1", subject: "Science", grade: "7"});
     claude.reply = {confident: false, concern: "x"};
     assert.equal((await draft()).refused, 2);
+  });
+
+  await test("a question whose answer nobody has chosen is never explained", async () => {
+    seed();
+    applySet("quizzes/z1/questions/q0", {answerKnown: false}, true);
+    claude.reply = {confident: false, concern: "x"};
+    const res = await draft();
+    assert.equal(claude.calls.length, 1);
+    assert.equal(res.results.find((r) => r.questionId === "q0").outcome, "no_key");
+    const queue = await paperExplanationQueueHandler({auth: {uid: "adm"}, data: {paperId: "p1"}});
+    assert.deepEqual(queue.questions.map((q) => q.correctIndex), [null, 0]);
+  });
+
+  await test("every caller of getAnthropicApiKey hands it the secret, and index.js hands it to the drafter", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const root = path.join(__dirname, "..");
+    const bare = fs.readdirSync(root, {recursive: true}).map(String)
+        .filter((f) => f.endsWith(".js") && !f.endsWith(".test.js") && !f.includes("node_modules"))
+        .filter((f) => /getAnthropicApiKey\(\s*\)/.test(fs.readFileSync(path.join(root, f), "utf8")));
+    assert.deepEqual(bare, []);
+    assert.match(
+        fs.readFileSync(path.join(root, "index.js"), "utf8"),
+        /draftPaperExplanationsHandler\(request, anthropicApiKey\)/,
+    );
   });
 
   console.log(`paperQuizFns: ${passed} passed`);

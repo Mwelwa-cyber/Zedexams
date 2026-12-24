@@ -27,7 +27,7 @@ Module._load = function (request, ...rest) {
   }
   return origLoad.call(this, request, ...rest);
 };
-const {writeAuditLog, buildAuditEntry} = require("./auditLog");
+const {writeAuditLog, buildAuditEntry, settingsAuditEntry, onSettingsWritten} = require("./auditLog");
 Module._load = origLoad;
 
 let passed = 0;
@@ -50,6 +50,24 @@ function fakeDb({fail = false} = {}) {
 
 (async () => {
   console.log("auditLog");
+
+  // ── settings changes ─────────────────────────────────────────────────────
+  {
+    const before = {maintenanceMode: false, featureFlags: {a: false, b: true}, updatedBy: "old", configVersion: 1};
+    const after = {maintenanceMode: false, featureFlags: {a: true, b: true}, updatedBy: "u9",
+      updatedByEmail: "x@zedexams.com", configVersion: 2};
+    const entry = settingsAuditEntry(before, after);
+    ok("a settings change names who made it", entry.actorUid === "u9" && entry.actorEmail === "x@zedexams.com");
+    ok("only the settings that changed are kept",
+        JSON.stringify([entry.before, entry.after]) === JSON.stringify([{"featureFlags.a": false}, {"featureFlags.a": true}]));
+    ok("a save that changed nothing writes no line", settingsAuditEntry(before, {...before, updatedBy: "u9", configVersion: 3}) === null);
+    const db = fakeDb();
+    const snap = (data) => ({exists: Boolean(data), data: () => data});
+    await onSettingsWritten({data: {before: snap(before), after: snap(after)}}, {db});
+    ok("the change is written to the ledger", db.added.length === 1 && db.added[0].doc.action === "settings.update");
+    await onSettingsWritten({data: {before: snap(null), after: snap(null)}}, {db});
+    ok("an empty event writes nothing", db.added.length === 1);
+  }
 
   // ── buildAuditEntry (pure) ───────────────────────────────────────────────
   ok("buildAuditEntry requires actorUid + action", (() => {

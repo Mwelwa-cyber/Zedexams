@@ -71,15 +71,34 @@ export function buildGradeIndexFromCurriculum() {
  *                 ours to promote — never touch a teacher's private question
  *                 that merely shares a fingerprint).
  *   - 'promote' — an earlier import captured it as pending; the admin still
- *                 owns it, so flip it into the Master Bank.
+ *                 owns it, so flip it into the Master Bank. A row the checker
+ *                 sent to a person, or a person already turned down, is not
+ *                 pending: it is skipped, or an import would undo the decision.
  *
  * Pure (no Firestore) so it unit-tests under plain `node`.
  */
 export function planBankAction(existing, adminUid) {
   if (!existing) return 'create'
   if (existing.masterEligible === true) return 'skip'
-  if (adminUid && existing.ownerId === adminUid) return 'promote'
+  if (adminUid && existing.ownerId === adminUid) {
+    return !existing.reviewStatus || existing.reviewStatus === 'pending_review' ? 'promote' : 'skip'
+  }
   return 'skip'
+}
+
+/** `items` in groups of `size`, in order. */
+export function inGroups(items, size) {
+  const groups = []
+  for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size))
+  return groups
+}
+
+/** Of several bank rows holding the same question, the one to compare with. */
+export function pickBankRow(rows, adminUid) {
+  return rows.find((r) => r.masterEligible === true)
+    || rows.find((r) => adminUid && r.ownerId === adminUid)
+    || rows[0]
+    || null
 }
 
 /** Look up a grade by topic: unique syllabus grade, ambiguous, or none. */

@@ -27,6 +27,9 @@ import { uploadBytesResumable } from '../../../firebase/attestedStorage'
 
 import app, { db } from '../../../firebase/config'
 import { getActiveKbVersion } from '../../../utils/adminCbcKbService'
+import { isBlindEmpty, seenOrThrow } from '../../../shared/utils/liveRead'
+import { syllabusFiles } from './uploadStatusCore'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const functions = getFunctions(app, 'us-central1')
 const activateSyllabusVersionCallable = httpsCallable(
@@ -43,17 +46,6 @@ const invalidateKbCacheCallable = httpsCallable(
 )
 
 // ── Version naming ───────────────────────────────────────────────────────
-
-/**
- * Default version id for a brand-new upload pipeline. The admin can
- * override in the UI, but this is a sensible starting point that sorts
- * chronologically alongside the existing seed-version naming.
- */
-export function suggestNextVersionId(date = new Date()) {
-  const yyyy = date.getFullYear()
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  return `cbc-kb-${yyyy}-${mm}-national`
-}
 
 /** Cheap shape check — keep the server validator authoritative. */
 export function isPlausibleVersionId(v) {
@@ -128,14 +120,58 @@ export function uploadSyllabusFile({ version, file, onProgress }) {
 export function subscribeUploadStatus(version, callback) {
   if (!version) return () => undefined
   const col = collection(db, 'cbcKnowledgeBase', version, 'uploadStatus')
+  // An empty answer from this device is not "nothing there": wait for the server.
   return onSnapshot(
     col,
+    { includeMetadataChanges: true },
     (snap) => {
+      if (isBlindEmpty(snap)) return
       const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       callback({ ok: true, rows })
     },
     (err) => callback({ ok: false, error: err }),
   )
+}
+
+/** A set of topics as counts, with the topics themselves. */
+function summarise(snap) {
+  const topics = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  const bySubject = {}
+  let subtopicCount = 0
+  for (const t of topics) {
+    const subject = t.subject || 'unknown'
+    bySubject[subject] = (bySubject[subject] || 0) + 1
+    subtopicCount += Array.isArray(t.subtopics) ? t.subtopics.length : 0
+  }
+  return { topicCount: topics.length, subtopicCount, bySubject, topics }
+}
+
+/** How big a live syllabus is. Throws when it cannot be read: unknown is not 0. */
+export async function getSyllabusSummary(version) {
+  return summarise(seenOrThrow(await getDocs(collection(db, 'cbcKnowledgeBase', version, 'topics'))))
+}
+
+/**
+ * Every stored syllabus, and which of them are uploads nobody finished: files
+ * were sent and nothing was ever put into use. Throws when it cannot be read.
+ */
+export async function listSyllabi() {
+  const audit = await auditArchivedData()
+  if (!audit.ok) throw new Error(audit.error)
+  const stored = audit.versions || []
+  const waiting = await Promise.all(stored.filter((v) => !v.topicCount).map(async (v) => {
+    const [status, drafts] = await Promise.all(['uploadStatus', 'draftTopics'].map(
+      (name) => getDocs(collection(db, 'cbcKnowledgeBase', v.version, name)),
+    ))
+    const files = syllabusFiles([], status.docs.map((d) => ({ id: d.id, ...d.data() })))
+    const { topicCount, bySubject } = summarise(drafts)
+    return { version: v.version, files, topicCount, bySubject }
+  }))
+  return {
+    stored: stored.filter((v) => v.topicCount > 0),
+    waiting: waiting.filter((v) => v.files.length || v.topicCount),
+    books: audit.counts?.curriculum ?? null,
+  }
 }
 
 /**
@@ -146,28 +182,13 @@ export function subscribeUploadStatus(version, callback) {
 export function subscribeDraftSummary(version, callback) {
   if (!version) return () => undefined
   const col = collection(db, 'cbcKnowledgeBase', version, 'draftTopics')
+  // An empty answer from this device is not "nothing there": wait for the server.
   return onSnapshot(
     col,
+    { includeMetadataChanges: true },
     (snap) => {
-      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      const bySubject = new Map()
-      const byGrade = new Map()
-      let subtopicTotal = 0
-      for (const r of rows) {
-        const sj = r.subject || 'unknown'
-        const gr = r.grade || 'unknown'
-        bySubject.set(sj, (bySubject.get(sj) || 0) + 1)
-        byGrade.set(gr, (byGrade.get(gr) || 0) + 1)
-        subtopicTotal += Array.isArray(r.subtopics) ? r.subtopics.length : 0
-      }
-      callback({
-        ok: true,
-        topicCount: rows.length,
-        subtopicCount: subtopicTotal,
-        bySubject: Object.fromEntries(bySubject),
-        byGrade: Object.fromEntries(byGrade),
-        topics: rows,
-      })
+      if (isBlindEmpty(snap)) return
+      callback({ ok: true, ...summarise(snap) })
     },
     (err) => callback({ ok: false, error: err }),
   )
@@ -216,6 +237,7 @@ export async function getActiveVersionMeta() {
       version: data.version || (await getActiveKbVersion()),
       previousVersion: data.previousVersion || null,
       usePrivateCurriculum: data.usePrivateCurriculum !== false,
+      previousUsePrivateCurriculum: data.previousUsePrivateCurriculum !== false,
       cacheBust: Number(data.cacheBust) || 0,
       activatedBy: data.activatedBy || null,
       activatedAt: data.activatedAt || null,
@@ -253,7 +275,7 @@ export async function activateVersion({ version, expectedPreviousVersion }) {
     return {
       ok: false,
       code: err?.code || null,
-      error: err?.message || 'Activate failed.',
+      error: serverMessage(err) || 'Activate failed.',
     }
   }
 }
@@ -276,7 +298,7 @@ export async function rollbackVersion({ expectedCurrentVersion } = {}) {
     return {
       ok: false,
       code: err?.code || null,
-      error: err?.message || 'Rollback failed.',
+      error: serverMessage(err) || 'Rollback failed.',
     }
   }
 }
@@ -296,7 +318,7 @@ export async function auditArchivedData() {
     console.error('auditArchivedData failed', err)
     return {
       ok: false, code: err?.code || null,
-      error: err?.message || 'Audit failed.',
+      error: serverMessage(err) || 'Audit failed.',
     }
   }
 }
@@ -316,7 +338,7 @@ export async function deleteArchivedRag() {
     console.error('deleteArchivedRag failed', err)
     return {
       ok: false, code: err?.code || null,
-      error: err?.message || 'Delete failed.',
+      error: serverMessage(err) || 'Delete failed.',
     }
   }
 }
@@ -338,7 +360,7 @@ export async function deleteOldVersion({ version, confirmVersion }) {
     console.error('deleteOldVersion failed', err)
     return {
       ok: false, code: err?.code || null,
-      error: err?.message || 'Delete failed.',
+      error: serverMessage(err) || 'Delete failed.',
     }
   }
 }
@@ -353,7 +375,7 @@ export async function invalidateKbCache() {
     return {
       ok: false,
       code: err?.code || null,
-      error: err?.message || 'Cache invalidation failed.',
+      error: serverMessage(err) || 'Cache invalidation failed.',
     }
   }
 }

@@ -121,9 +121,9 @@ export const SETTINGS_CATEGORIES = [
     keywords: ['cbc', 'syllabus', 'knowledge base', 'topics', 'question bank', 'qix', 'modules'],
     sections: [],
     links: [
-      { label: 'CBC knowledge base', to: '/admin/cbc-kb', description: 'Browse and edit the verified CBC KB.' },
-      { label: 'Replace syllabus', to: '/admin/curriculum/replace', description: 'Upload, activate or roll back a syllabus version.' },
-      { label: 'Curriculum uploads', to: '/admin/curriculum-upload', description: 'Source documents feeding the KB.' },
+      { label: 'Syllabus topics', to: '/admin/cbc-kb', description: 'Read and correct the syllabus, topic by topic.' },
+      { label: 'New national syllabus', to: '/admin/curriculum/replace', description: 'Send a whole new syllabus, start using it, or go back to the old one.' },
+      { label: 'Teaching books', to: '/admin/curriculum-upload', description: 'Books and guides the AI tools read.' },
       { label: 'Question review (Qix)', to: '/admin/question-review', description: 'Central Question Bank review queue.' },
       { label: 'Import questions', to: '/admin/import-questions', description: 'Bulk-import past-paper questions.' },
     ],
@@ -142,7 +142,7 @@ export const SETTINGS_CATEGORIES = [
       { label: 'Notes Studio', to: '/admin/lessons', description: 'Author and edit learner notes.' },
       { label: 'Past papers', to: '/admin/papers', description: 'Past-paper library and studio.' },
       { label: 'CSV import', to: '/admin/import/csv', description: 'Bulk quiz import from spreadsheets.' },
-      { label: 'Games seed', to: '/admin/games-seed', description: 'Seed data for the games hub.' },
+      { label: 'Games', to: '/admin/games-seed', description: 'Add, switch off or remove learner games.' },
     ],
   },
   {
@@ -150,7 +150,7 @@ export const SETTINGS_CATEGORIES = [
     group: 'revenue',
     label: 'Billing',
     icon: 'card',
-    blurb: 'Payments run through Lenco (mobile money + cards) and Google Play.',
+    blurb: 'Payments come in by mobile money on the website and through Google Play in the app.',
     keywords: ['payments', 'subscriptions', 'lenco', 'mtn', 'airtel', 'zamtel', 'google play', 'pricing', 'invoices', 'refunds', 'trials'],
     sections: [],
     links: [
@@ -226,7 +226,7 @@ export const SETTINGS_CATEGORIES = [
     keywords: ['audit', 'logs', 'app check', 'rules', 'permissions', 'authentication', 'admins'],
     sections: [],
     links: [
-      { label: 'Activity log', to: '/admin/activity', description: 'Tamper-resistant ledger of sensitive admin actions.' },
+      { label: 'Activity log', to: '/admin/activity', description: 'Who changed what, and when.' },
       { label: 'App Check', to: '/admin/app-check', description: 'Client attestation configuration.' },
       { label: 'Admins', to: '/admin/admins', description: 'Who holds administrator access.' },
     ],
@@ -236,13 +236,16 @@ export const SETTINGS_CATEGORIES = [
     group: 'developer',
     label: 'Developer',
     icon: 'beaker',
-    blurb: 'Feature flags and configuration portability. Super-admin territory.',
+    blurb: 'Switches your developer uses. They change ZedExams for everybody.',
+    // firestore.rules refuses an ordinary admin's write to featureFlags; the
+    // page shows this section to them without letting them change it.
+    superAdminOnly: true,
     keywords: ['feature flags', 'flags', 'experiments', 'export', 'import', 'config', 'json'],
     sections: [
       {
         id: 'flags',
         title: 'Feature flags',
-        description: 'Live switches read by every connected client via settings/global.',
+        description: 'A change here reaches everyone as soon as it is saved.',
         fields: [
           { key: 'featureFlags.universalDrafts', label: 'Universal studio drafts', type: 'toggle', default: true, help: 'Auto-saves teacher studio inputs as drafts. Turning this off disables draft restore everywhere.', keywords: ['drafts', 'autosave', 'studios'] },
         ],
@@ -257,10 +260,9 @@ export const SETTINGS_CATEGORIES = [
         title: 'Assessment Engine rollout',
         description: 'Which learner runners are served by the shared engine. Off is the known-good path — flip one back off to revert that route instantly.',
         fields: [
-          { key: 'featureFlags.assessmentEngine.pastPaperQuiz', label: 'Past-paper quizzes', type: 'toggle', default: false, help: 'The /papers/:paperId/quiz route. Flipped FIRST — it is the only runner that persists nothing, so a wrong render reverts with nothing to clean up.', keywords: ['assessment engine', 'past paper', 'canary', 'rollout', 'cutover'] },
-          { key: 'featureFlags.assessmentEngine.quiz', label: 'Learner quizzes', type: 'toggle', default: false, help: 'The /quiz/:quizId route. Writes a results document — do not flip before the past-paper canary has run clean.', keywords: ['assessment engine', 'quiz', 'rollout', 'cutover'] },
-          { key: 'featureFlags.assessmentEngine.game', label: 'Timed quiz game', type: 'toggle', default: false, help: 'The timed_quiz game engine. Flipped LAST — four write targets, including the leaderboard.', keywords: ['assessment engine', 'game', 'timed quiz', 'rollout', 'cutover'] },
-          { key: 'featureFlags.assessmentEngine.rolloutPercent', label: 'Rollout (%)', type: 'number', default: 0, min: 0, max: 100, help: 'Narrows all three switches to a share of visitors, bucketed on a stable per-visitor id. 0 = nobody (so a switch on its own changes nothing), 100 = everyone. Raising it only ADDS visitors — nobody already on the engine is moved off by a ramp-up. Below 1% rounds to nobody.', keywords: ['assessment engine', 'rollout', 'percent', 'canary', 'gradual'] },
+          { key: 'featureFlags.assessmentEngine.quiz', label: 'Learner quizzes', type: 'toggle', default: false, help: 'The quiz learners take. Leave this off unless your developer asks for it.', keywords: ['assessment engine', 'quiz', 'rollout', 'cutover'] },
+          { key: 'featureFlags.assessmentEngine.game', label: 'Timed quiz game', type: 'toggle', default: false, help: 'The timed quiz game. Leave this off unless your developer asks for it.', keywords: ['assessment engine', 'game', 'timed quiz', 'rollout', 'cutover'] },
+          { key: 'featureFlags.assessmentEngine.rolloutPercent', label: 'Rollout (%)', type: 'number', default: 0, min: 0, max: 100, help: 'Narrows both switches to a share of visitors, bucketed on a stable per-visitor id. 0 = nobody (so a switch on its own changes nothing), 100 = everyone. Raising it only ADDS visitors — nobody already on the engine is moved off by a ramp-up. Below 1% rounds to nobody.', keywords: ['assessment engine', 'rollout', 'percent', 'canary', 'gradual'] },
           // A real control rather than "edit the config JSON". The registry is
           // the ONLY thing normalizeSettings, exportConfig and validateImport
           // traverse, so an unregistered key is silently dropped on import and

@@ -24,9 +24,13 @@ export function useAdminUsersPaged(roleSet = 'all', reloadToken = null) {
   const [error, setError] = useState(null)
   const [done, setDone] = useState(false)
   const cursorRef = useRef(null)
+  // The first page came from this device, with people missing in between, so
+  // carrying on from its last row would skip them for good.
+  const partialRef = useRef(false)
   // Every (re)load takes a new run id; a response from an older run — a role
   // switch mid-flight — is dropped rather than written over the newer list.
   const runRef = useRef(0)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const run = ++runRef.current
@@ -40,6 +44,8 @@ export function useAdminUsersPaged(roleSet = 'all', reloadToken = null) {
     getUsersPage({ roleSet }).then((page) => {
       if (runRef.current !== run) return
       cursorRef.current = page.cursor
+      partialRef.current = page.fromDevice === true
+      if (page.fromDevice) setError('No connection to the server. Only the people saved on this device are shown.')
       setUsers(page.rows)
       setDone(page.done)
       setLoading(false)
@@ -50,10 +56,11 @@ export function useAdminUsersPaged(roleSet = 'all', reloadToken = null) {
       setError('Could not load users. Check your connection and try again.')
       setLoading(false)
     })
-  }, [roleSet, reloadToken])
+  }, [roleSet, reloadToken, attempt])
 
   const loadPages = useCallback(async (all) => {
     if (loadingMore || loading || done) return
+    if (partialRef.current) { setAttempt((n) => n + 1); return }
     const run = runRef.current
     setLoadingMore(true)
     setError(null)
@@ -63,6 +70,7 @@ export function useAdminUsersPaged(roleSet = 'all', reloadToken = null) {
       for (;;) {
         const page = await getUsersPage({ roleSet, after: cursor })
         if (runRef.current !== run) return
+        if (page.fromDevice) throw new Error('No connection to the server.')
         cursor = page.cursor
         // Safe: the run check above drops a response from a superseded load.
         // eslint-disable-next-line require-atomic-updates
@@ -87,5 +95,7 @@ export function useAdminUsersPaged(roleSet = 'all', reloadToken = null) {
   const loadMore = useCallback(() => loadPages(false), [loadPages])
   const loadAll = useCallback(() => loadPages(true), [loadPages])
 
-  return { users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll }
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
+
+  return { users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll, reload }
 }

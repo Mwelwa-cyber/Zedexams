@@ -11,6 +11,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 import { UNDO_WINDOW_MS } from '../lib/removeUndo.js'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
@@ -116,7 +117,7 @@ async function openEditor(questions = THREE, quiz = {}) {
     status: 'draft', ...quiz,
   })
   mockGetQuestions.mockResolvedValue(questions.map((q, order) => ({ order, ...q })))
-  render(<MemoryRouter><EditQuizV2 /></MemoryRouter>)
+  render(<MemoryRouter><ToastProvider><EditQuizV2 /></ToastProvider></MemoryRouter>)
   await screen.findByTestId('cards')
 }
 

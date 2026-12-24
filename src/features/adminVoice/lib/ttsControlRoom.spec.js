@@ -3,12 +3,13 @@ import { describe, it, expect, vi } from 'vitest'
 // firebase/config and the callable layer are mocked so the pure summary logic
 // can be exercised without an SDK. summariseTtsDay is the only thing here with
 // real arithmetic in it, and every way it can be wrong is quiet.
-vi.mock('../../../firebase/config', () => ({ default: {} }))
+vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
+vi.mock('firebase/firestore', () => ({ collection: vi.fn(), getDocs: vi.fn(), query: vi.fn(), where: vi.fn() }))
 vi.mock('firebase/functions', () => ({
   getFunctions: () => ({}),
   httpsCallable: () => vi.fn(),
 }))
-vi.mock('../../../utils/aiCosts', () => ({ listToolsForDate: vi.fn() }))
+vi.mock('../../../utils/aiCosts', () => ({ groupToolDocs: vi.fn() }))
 
 import {
   buildOfferedPayload,

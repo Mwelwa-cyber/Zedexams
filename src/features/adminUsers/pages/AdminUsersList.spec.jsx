@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import AdminUsersList from './AdminUsersList'
 
 const at = (iso) => ({ toMillis: () => Date.parse(iso), toDate: () => new Date(iso) })
@@ -20,19 +20,26 @@ const h = vi.hoisted(() => ({
   onlineRows: [],
   signIns: {},
   signInError: null,
+  viewer: 'admin',
+  paged: {},
+  loadAll: vi.fn(),
+  reload: vi.fn(),
+  findEmail: vi.fn(async () => null),
 }))
 
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'me' } }) }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'me' }, userProfile: { role: h.viewer } }) }))
 vi.mock('../../../shared/components/Toast', () => ({ useToast: () => h.toast }))
 vi.mock('../../../utils/adminUsersService', () => ({ adminSetUserStatus: (...a) => h.setStatus(...a) }))
 vi.mock('../../../utils/csvExport', () => ({ downloadCSV: (...a) => h.download(...a) }))
 vi.mock('../../../hooks/useFirestore', () => ({ ADMIN_QUERY_LIMIT: 200 }))
 vi.mock('../../../hooks/useAdminUsersPaged.js', () => ({
+  ADMIN_USERS_LOAD_ALL_CAP: 5000,
   useAdminUsersPaged: () => ({
     users: h.users, setUsers: h.setUsers, total: h.users.length, loading: false, loadingMore: false,
-    error: null, done: true, loadMore: vi.fn(), loadAll: vi.fn(),
+    error: null, done: true, loadMore: vi.fn(), loadAll: h.loadAll, reload: h.reload, ...h.paged,
   }),
 }))
+vi.mock('../../../hooks/firestore/adminData.js', () => ({ findUserByEmail: (...a) => h.findEmail(...a) }))
 vi.mock('../hooks/useUserSignIns', () => ({
   useUserSignIns: () => ({ signIns: h.signIns, loading: false, error: h.signInError }),
 }))
@@ -50,9 +57,22 @@ const TEACHERS = [
   { id: 'twin', displayName: 'Mahenga', email: 'other@example.com', role: 'teacher', createdAt: at('2026-04-11T09:00:00Z') },
 ]
 
-function renderList(role = 'teacher') {
-  return render(<MemoryRouter><AdminUsersList defaultRole={role} /></MemoryRouter>)
+let address = ''
+function Address() { address = useLocation().search; return null }
+function renderList(role = 'teacher', at = '/') {
+  return render(
+    <MemoryRouter initialEntries={[at]}>
+      <Address />
+      <Routes><Route path="*" element={<AdminUsersList defaultRole={role} />} /></Routes>
+    </MemoryRouter>,
+  )
 }
+const rowOf = (name) => screen.getAllByTestId('user-row').find((r) => within(r).queryByText(name))
+const choose = (name, item) => {
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: `More for ${name}` }))
+  fireEvent.click(screen.getByRole('menuitem', { name: item }))
+}
+const answer = (name) => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name }))
 const rowNames = () => screen.getAllByTestId('user-row').map((r) => within(r).getAllByText(/./)[0].textContent)
 
 describe('AdminUsersList', () => {
@@ -66,6 +86,11 @@ describe('AdminUsersList', () => {
     h.onlineRows = []
     h.signIns = {}
     h.signInError = null
+    h.viewer = 'admin'
+    h.paged = {}
+    h.loadAll.mockReset()
+    h.findEmail.mockReset().mockResolvedValue(null)
+    h.toast.success.mockReset()
   })
 
   it('lists the newest sign-up first and leaves deleted accounts out by default', () => {
@@ -76,14 +101,14 @@ describe('AdminUsersList', () => {
     expect(screen.queryByText('Mwelwa')).not.toBeInTheDocument()
   })
 
-  it('shows deleted accounts, struck through and without actions, when asked', () => {
+  it('shows deleted accounts, struck through, with Restore as the only change, when asked', () => {
     renderList()
     fireEvent.change(screen.getByDisplayValue('Active and suspended'), { target: { value: 'deleted' } })
     const [row] = screen.getAllByTestId('user-row')
     expect(within(row).getByText('Mwelwa')).toBeInTheDocument()
     expect(within(row).getByText('Deleted')).toBeInTheDocument()
-    expect(within(row).queryByText('Suspend')).not.toBeInTheDocument()
-    expect(within(row).queryByText('Delete')).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Restore' })).toBeInTheDocument()
     expect(row.className).toContain('opacity-60')
   })
 
@@ -146,40 +171,55 @@ describe('AdminUsersList', () => {
     expect(rows[0]).toMatchObject({ name: 'Bright Mwita', joined: '2026-12-13T07:05:00.000Z' })
   })
 
-  it('suspends only after the confirm, with the reason typed', async () => {
+  it('suspends only after the question, with the reason typed, and says it is done', async () => {
     renderList()
-    const row = screen.getAllByTestId('user-row').find((r) => within(r).queryByText('Bright Mwita'))
-    fireEvent.click(within(row).getByText('Suspend'))
+    choose('Bright Mwita', 'Suspend')
     expect(h.setStatus).not.toHaveBeenCalled()
     fireEvent.change(screen.getByPlaceholderText('e.g. payment dispute, abuse report'), { target: { value: 'test' } })
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Suspend' }))
+    answer('Suspend')
     await waitFor(() => expect(h.setStatus).toHaveBeenCalledWith({ uid: 'new', status: 'suspended', reason: 'test' }))
+    expect(h.toast.success).toHaveBeenCalledWith('Bright Mwita is suspended and signed out.')
   })
 
-  it('soft-deletes only after the confirm, and Cancel does nothing', async () => {
+  it('deletes only after the question, and Cancel does nothing', async () => {
     renderList()
-    const row = () => screen.getAllByTestId('user-row').find((r) => within(r).queryByText('Martha Phiri'))
-    fireEvent.click(within(row()).getByText('Delete'))
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    choose('Martha Phiri', 'Delete')
+    answer('Cancel')
     expect(h.setStatus).not.toHaveBeenCalled()
-    fireEvent.click(within(row()).getByText('Delete'))
-    fireEvent.click(screen.getByRole('button', { name: 'Soft delete' }))
+    choose('Martha Phiri', 'Delete')
+    answer('Delete account')
     await waitFor(() => expect(h.setStatus).toHaveBeenCalledWith({ uid: 'old', status: 'deleted', reason: 'soft delete by admin' }))
+  })
+
+  it('leaves a super admin alone for an ordinary admin', () => {
+    h.users = [{ id: 'boss', displayName: 'Mutale Banda', role: 'superAdmin', createdAt: at('2026-01-01T08:00:00Z') }]
+    renderList('admin')
+    expect(screen.queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Super admin')).toBeInTheDocument()
+  })
+
+  it('leaves another admin alone for an ordinary admin, and not for a super admin', () => {
+    h.users = [{ id: 'colleague', displayName: 'Joseph Phiri', role: 'admin', createdAt: at('2026-01-01T08:00:00Z') }]
+    const { unmount } = renderList('admin')
+    expect(screen.queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument()
+    unmount()
+    h.viewer = 'superAdmin'
+    renderList('admin')
+    expect(screen.getByRole('button', { name: 'More for Joseph Phiri' })).toBeInTheDocument()
   })
 
   it('offers no Suspend or Delete on your own account', () => {
     renderList()
     const row = screen.getAllByTestId('user-row').find((r) => within(r).queryByText('(you)'))
-    expect(within(row).queryByText('Suspend')).not.toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument()
     expect(within(row).getByText('Open')).toBeInTheDocument()
   })
 
   it('shows an error and keeps the row when the server refuses', async () => {
     h.setStatus.mockRejectedValueOnce(new Error('permission-denied'))
     renderList()
-    const row = screen.getAllByTestId('user-row').find((r) => within(r).queryByText('Bright Mwita'))
-    fireEvent.click(within(row).getByText('Delete'))
-    fireEvent.click(screen.getByRole('button', { name: 'Soft delete' }))
+    choose('Bright Mwita', 'Delete')
+    answer('Delete account')
     await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith(expect.stringContaining('permission-denied')))
     expect(h.setUsers).not.toHaveBeenCalled()
   })
@@ -245,5 +285,54 @@ describe('AdminUsersList', () => {
     renderList()
     expect(screen.getByText(/Could not load sign-in times/)).toBeInTheDocument()
     expect(screen.getAllByTestId('user-row')).toHaveLength(4)
+  })
+
+  it('keeps the search and filters in the address, and opens with them', async () => {
+    renderList('all', '/?q=martha&verified=unverified')
+    expect(screen.getAllByTestId('user-row')).toHaveLength(1)
+    expect(screen.getByLabelText('Search people')).toHaveValue('martha')
+    fireEvent.change(screen.getByLabelText('Search people'), { target: { value: 'bright' } })
+    fireEvent.change(screen.getByLabelText('Email status'), { target: { value: 'all' } })
+    await waitFor(() => expect(address).toBe('?q=bright'))
+    expect(screen.getByText('Bright Mwita')).toBeInTheDocument()
+  })
+
+  it('looks through everybody before it says nobody', async () => {
+    h.paged = { done: false, total: 4000 }
+    renderList('teacher', '/?q=zulu')
+    expect(h.loadAll).toHaveBeenCalled()
+    expect(screen.getByText('Looking through all 4000 accounts…')).toBeInTheDocument()
+    expect(screen.queryByText(/Nobody matches/)).not.toBeInTheDocument()
+  })
+
+  it('says when the match is a deleted account, and shows it', async () => {
+    renderList('teacher', '/?q=mwelwa')
+    fireEvent.click(await screen.findByRole('button', { name: 'Show it' }))
+    expect(await screen.findByTestId('user-row')).toHaveTextContent('Mwelwa')
+  })
+
+  it('looks a whole email address up directly', async () => {
+    h.findEmail.mockResolvedValue({ id: 'x9', displayName: 'Amos Zulu', role: 'learner' })
+    renderList('teacher', '/?q=amos@example.com')
+    expect(await screen.findByRole('link', { name: 'Amos Zulu' })).toHaveAttribute('href', '/admin/users/x9')
+    expect(h.findEmail).toHaveBeenCalledWith('amos@example.com')
+  })
+
+  it('shows fifty at a time and keeps how far down you were', async () => {
+    h.users = Array.from({ length: 60 }, (_, i) => ({ id: `u${i}`, displayName: `Teacher ${i}`, role: 'teacher' }))
+    renderList()
+    expect(screen.getAllByTestId('user-row')).toHaveLength(50)
+    fireEvent.click(screen.getByRole('button', { name: /Show 10 more/ }))
+    expect(screen.getAllByTestId('user-row')).toHaveLength(60)
+    expect(address).toBe('?show=100')
+  })
+
+  it('a list that could not load is not an empty list', () => {
+    h.users = []
+    h.paged = { error: 'Could not load users.', done: false }
+    renderList()
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+    expect(h.reload).toHaveBeenCalled()
+    expect(screen.queryByText(/Nobody matches/)).not.toBeInTheDocument()
   })
 })

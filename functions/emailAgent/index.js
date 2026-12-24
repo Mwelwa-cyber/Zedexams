@@ -1144,7 +1144,7 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
 
   if (autoSend && created.length) {
     if (!mailer) {
-      summary.errors.push({stage: "auto-send", message: "Email is not configured (SMTP secrets missing)."});
+      summary.errors.push({stage: "auto-send", message: "Email is not set up on the server, so nothing was sent. This needs a technical fix."});
     } else {
       for (const id of created) {
         const r = await sendDraft({db, id, mailer, approvedBy: "auto",
@@ -1225,7 +1225,7 @@ function buildEmailAgentDailyDraftHandler(secrets) {
 
 const REASON_MESSAGES = {
   "not-found": "That email draft no longer exists.",
-  "bad-action": "Unknown action.",
+  "bad-action": "That did not work. Refresh the page and try again.",
   "empty-subject": "The subject is empty.",
   "empty-text": "The email text is empty.",
   "subject-too-long": `The subject is longer than ${core.SUBJECT_MAX} characters.`,
@@ -1245,20 +1245,34 @@ const REASON_MESSAGES = {
   "came-back": "They have used ZedExams again since this was written, so it was not sent.",
   "activity-check-failed": "Could not check when they last used ZedExams. Try again.",
   "not-learner-or-teacher": "You can only write to learners and teachers here.",
-  "report-not-found": "That report no longer exists.",
+  "report-not-found": "That message no longer exists.",
   "child-safety-no-email": "Child safety reports are not answered by email from here.",
-  "report-has-no-email": "That report has no email address to reply to.",
-  "recipient-changed": "The report's email address changed. Reload the page and check it.",
-  "reply-already-sending": "A reply to this report is already being sent.",
+  "report-has-no-email": "That message has no email address to reply to.",
+  "recipient-changed": "The email address changed. Reload the page and check it.",
+  "not-account-email": "That is not the email of the account that wrote this, so no reply was sent.",
+  "reply-already-sending": "A reply to this message is already being sent.",
   "needs-approve": "This email waits for an admin to approve it.",
   "unsubscribed": "They unsubscribed from the newsletter.",
   "not-subscribed": "That address is no longer on the newsletter list.",
 };
 
+/** The sign-in email of an account, or null when the account is gone. */
+async function accountEmail(uid) {
+  if (!uid) return null;
+  const {getAuth} = require("firebase-admin/auth");
+  try {
+    return (await getAuth().getUser(uid)).email || null;
+  } catch (err) {
+    if (err && err.code === "auth/user-not-found") return null;
+    throw err;
+  }
+}
+
 function reasonMessage(reason) {
   if (REASON_MESSAGES[reason]) return REASON_MESSAGES[reason];
   if (String(reason).startsWith("already-")) return `This email was already ${String(reason).slice(8)}.`;
-  return String(reason || "Could not do that.");
+  console.warn("[emailAgent] refused", reason);
+  return "That could not be done. Refresh the page and try again.";
 }
 
 function cleanId(value) {
@@ -1271,7 +1285,7 @@ function cleanId(value) {
 
 function requireMailer(secrets) {
   const mailer = createMailer(secrets);
-  if (!mailer) throw new HttpsError("failed-precondition", "Email is not configured (SMTP secrets missing).");
+  if (!mailer) throw new HttpsError("failed-precondition", "Email is not set up on the server, so nothing was sent. This needs a technical fix.");
   return mailer;
 }
 
@@ -1349,10 +1363,13 @@ async function manageEmailDrafts(request, secrets) {
 
   if (op === "replyToReport") {
     // A reply typed in /admin/reports, sent to the person who wrote the
-    // report. See ./reportReply.js for the checks.
+    // report, or in /admin/feedback (kind "feedback") to the person who made
+    // the suggestion. See ./reportReply.js for the checks.
     const id = cleanId(data.id);
+    const kind = data.kind === "feedback" ? "feedback" : "report";
     const r = await sendReportReply({
       db, id, text: data.text, to: data.to, mailer: requireMailer(secrets), sentBy: actor.uid,
+      kind, accountEmail,
     });
     if (r.status === "refused") throw new HttpsError("failed-precondition", reasonMessage(r.reason));
     if (r.status === "failed") throw new HttpsError("unavailable", "The email could not be sent. Try again in a moment.");
@@ -1389,7 +1406,7 @@ async function manageEmailDrafts(request, secrets) {
 
   if (op === "draftNow") {
     const control = await readControl(db);
-    if (control.paused === true) throw new HttpsError("failed-precondition", "The email agent is paused.");
+    if (control.paused === true) throw new HttpsError("failed-precondition", "The email writer is paused, so no new emails were written.");
     const autoSend = core.isAutoSendOn(control);
     const summary = await runEmailDrafter({
       db, autoSend, mailer: autoSend ? requireMailer(secrets) : null, createdBy: actor.uid, lastActive: authLastActive,

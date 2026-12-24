@@ -61,6 +61,7 @@ const {
   buildImportReport,
   dedupeExtractedQuestions,
   classifyContentRole,
+  storedAnswer,
 } = require("./pastPaperImportHelpers");
 // Declared-range reconciliation — drops phantom over-counts, repairs mis-read
 // numbering, and turns stem-less spelling/punctuation items into real questions,
@@ -1054,15 +1055,14 @@ function toQuestionDoc(q, order) {
     return {
       ...base,
       options: Array.isArray(q.options) ? q.options : [],
-      correctAnswer: Number.isInteger(q.correctAnswer) ? q.correctAnswer : 0,
+      ...storedAnswer(q),
     };
   }
   if (q.type === "numeric") {
-    const n = Number(q.correctAnswer);
     return {
       ...base,
       options: [],
-      correctAnswer: Number.isFinite(n) ? n : 0,
+      ...storedAnswer(q),
       tolerance: 0,
     };
   }
@@ -1070,7 +1070,7 @@ function toQuestionDoc(q, order) {
   return {
     ...base,
     options: [],
-    correctAnswer: typeof q.correctAnswer === "string" ? q.correctAnswer : "",
+    ...storedAnswer(q),
   };
 }
 

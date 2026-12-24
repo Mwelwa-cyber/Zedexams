@@ -22,7 +22,8 @@
  *                       (the RAG path is still live; deletion would
  *                       break running generations).
  *  - "delete-version" — delete cbcKnowledgeBase/{version}/topics/*
- *                       recursively (subcollections included). Targets
+ *                       recursively (subcollections included), and what an
+ *                       upload left: draftTopics/* and uploadStatus/*. Targets
  *                       request.data.version. REFUSES if version equals
  *                       active.version (current syllabus) or
  *                       active.previousVersion (rollback target).
@@ -243,6 +244,9 @@ async function recursiveDeleteCollection(db, collectionPath) {
 
 async function deleteVersionTopics(version) {
   const db = getFirestore();
+  // What an upload left behind, so one nobody finished can be thrown away.
+  await recursiveDeleteCollection(db, `cbcKnowledgeBase/${version}/draftTopics`);
+  await recursiveDeleteCollection(db, `cbcKnowledgeBase/${version}/uploadStatus`);
   const topicsCol = db
     .collection("cbcKnowledgeBase")
     .doc(version)

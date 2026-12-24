@@ -1,9 +1,9 @@
 /**
- * BulkPublishQuizzesButton — generate + save a learner-facing quiz for
- * each topic in the current CBC KB filter. Unlike BulkGenerateButton
- * (which queues agent briefs producing teacher artifacts), this one
- * writes directly to the public quizzes collection so learners see the
- * quizzes immediately.
+ * BulkPublishQuizzesButton — "Draft N quizzes": makes and saves a quiz for
+ * each topic on the open level. Unlike BulkGenerateButton (which queues agent
+ * briefs producing teacher artifacts), this one writes to the quizzes
+ * collection itself, always UNPUBLISHED. It never published anything, whatever
+ * its file is called, so no word on screen may say that it does.
  *
  * Why this exists: the project owner asked for "agents that produce
  * quizzes I review and approve". The agent pipeline doesn't drive the
@@ -16,9 +16,8 @@
  *      a. generateAIQuizQuestions → returns MCQs grounded on the KB
  *      b. createQuiz → writes a quiz doc with isPublished:false (draft)
  *      c. saveQuestions → batched write of normalized questions
- *   2. Reports per-topic progress, surfaces partial failures, and
- *      navigates to /admin/content on completion so the admin can
- *      review and publish.
+ *   2. Reports per-topic progress and partial failures, and offers a link
+ *      to /admin/content, where the admin reviews and publishes.
  *
  * Quizzes are saved as drafts by default. The admin reviews, then
  * publishes via the standard Manage Content flow. No content reaches
@@ -26,12 +25,13 @@
  */
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { generateAIQuizQuestions } from '../../../utils/aiAssistant'
 import { normalizeSubject, SUBJECT_LABELS } from '../../../config/curriculum.js'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
+import ModalFrame from './ModalFrame'
 
 const MAX_BATCH = 10
 const QUESTIONS_PER_QUIZ = 5
@@ -74,11 +74,10 @@ function subjectForLearnerCollection(subject) {
 export default function BulkPublishQuizzesButton({ topics }) {
   const { currentUser } = useAuth()
   const { createQuiz, saveQuestions } = useFirestore()
-  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0, label: '' })
-  const [results, setResults] = useState({ saved: 0, failed: [] })
+  const [results, setResults] = useState({ saved: 0, failed: [], warnings: [] })
 
   const eligible = Array.isArray(topics) ?
     topics.filter((t) => {
@@ -114,7 +113,7 @@ export default function BulkPublishQuizzesButton({ topics }) {
 
     for (let i = 0; i < slice.length; i++) {
       const t = slice[i]
-      setProgress({ done: i, total: count, label: `Generating "${t.topic}"…` })
+      setProgress({ done: i, total: count, label: `Writing “${t.topic}”…` })
       try {
         const { questions, warning: kbWarning } = await generateAIQuizQuestions({
           subject: subjectForLearnerCollection(t.subject),
@@ -127,7 +126,7 @@ export default function BulkPublishQuizzesButton({ topics }) {
         // CBC knowledge instead of the verified topic. Surface them so the
         // admin knows which drafts likely deserve more careful review.
         if (kbWarning) {
-          warnings.push({ topic: t.topic, warning: kbWarning })
+          warnings.push(t.topic)
         }
         const usable = Array.isArray(questions) ? questions.filter((q) => {
           if (!q || typeof q !== 'object') return false
@@ -137,11 +136,11 @@ export default function BulkPublishQuizzesButton({ topics }) {
           return opts.length >= 2
         }) : []
         if (usable.length === 0) {
-          failed.push({ topic: t.topic, error: 'No usable questions returned.' })
+          failed.push(t.topic)
           continue
         }
 
-        setProgress({ done: i, total: count, label: `Saving "${t.topic}"…` })
+        setProgress({ done: i, total: count, label: `Saving “${t.topic}”…` })
         const quizId = await createQuiz({
           title: `Grade ${gradeForLearnerCollection(t.grade)} ${subjectForLearnerCollection(t.subject)} — ${t.topic}`,
           subject: subjectForLearnerCollection(t.subject),
@@ -162,122 +161,75 @@ export default function BulkPublishQuizzesButton({ topics }) {
         await saveQuestions(quizId, usable)
         saved += 1
       } catch (err) {
-        failed.push({
-          topic: t.topic,
-          error: err?.message || 'Unknown error',
-        })
+        console.error('quiz draft failed', t.topic, err)
+        failed.push(t.topic)
       }
     }
 
     setResults({ saved, failed, warnings })
     setProgress({ done: count, total: count, label: 'Done.' })
     setBusy(false)
-    // Only auto-navigate when everything was clean — leave the admin on
-    // the modal so they can read the failures / warnings before moving on.
-    if (saved > 0 && failed.length === 0 && warnings.length === 0) {
-      setTimeout(() => navigate('/admin/content'), 1500)
-    }
   }
 
+  const { saved, failed, warnings } = results
+  const finished = !busy && progress.total > 0
   return (
     <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="px-4 py-2 rounded-xl text-sm font-black text-white bg-gradient-to-r from-sky-600 to-cyan-500 disabled:opacity-50"
-        title={`Generate + save ${count} learner-facing quiz draft${count === 1 ? '' : 's'} from the current filter`}
-      >
-        ✏️ Bulk publish quizzes ({count})
+      <button type="button" onClick={openDialog} className="ss-tab-btn">
+        Draft {count} quiz{count === 1 ? '' : 'zes'}
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <h3 className="font-black text-lg text-slate-900">Bulk publish quizzes</h3>
-            <p className="text-xs text-slate-600 mt-1">
-              Generates a {QUESTIONS_PER_QUIZ}-question MCQ quiz for each filtered topic and saves it as a draft to <code>quizzes/</code>. Capped at {MAX_BATCH} per click.
-            </p>
-
-            <div className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-900">
-              <p className="font-black">{count} quiz draft{count === 1 ? '' : 's'} will be created</p>
-              <p className="mt-0.5 text-sky-700">
-                Saved as <code>isPublished: false</code> — review in /admin/content and click Publish when you're ready.
-              </p>
-              {skippedNonPsle > 0 && (
-                <p className="mt-1 text-amber-700">
-                  ⚠ {skippedNonPsle} topic{skippedNonPsle === 1 ? '' : 's'} skipped — quizzes only support Grades 4–7 (PSLE focus).
-                </p>
-              )}
-            </div>
-
-            {busy && (
-              <div className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-700">
-                <p className="font-black">{progress.done} / {progress.total}</p>
-                <p className="mt-0.5 truncate text-slate-600">{progress.label}</p>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div
-                    className="h-full bg-sky-500 transition-all"
-                    style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }}
-                  />
-                </div>
+        <ModalFrame
+          label="Draft quizzes"
+          small
+          busy={busy}
+          onClose={() => setOpen(false)}
+          leaveTitle="Leave while the quizzes are being made?"
+          leaveMessage="The ones already saved stay as drafts. The rest are not made."
+        >
+          {(close) => (
+            <>
+              <div className="ss-modal-head"><h2>Draft {count} quiz{count === 1 ? '' : 'zes'}</h2></div>
+              <div className="ss-modal-body">
+                {!finished && (
+                  <>
+                    <p>
+                      {count} quiz{count === 1 ? '' : 'zes'} will be saved as drafts, {QUESTIONS_PER_QUIZ} questions
+                      each, one for each of {count === eligible.length ? 'the' : 'the first'} {count} topic{count === 1 ? '' : 's'} on
+                      this page. Learners see nothing until you publish them.
+                    </p>
+                    {skippedNonPsle > 0 && <p>Quizzes are for Grades 4 to 7 only, so {skippedNonPsle} topic{skippedNonPsle === 1 ? ' is' : 's are'} left out.</p>}
+                  </>
+                )}
+                {busy && (
+                  <div role="status">
+                    <p><strong>{progress.done} of {progress.total}.</strong> {progress.label} Keep this page open.</p>
+                    <progress className="ss-progress" max={progress.total} value={progress.done} />
+                  </div>
+                )}
+                {finished && (
+                  <div role="status">
+                    <p>
+                      <strong>{saved === 0 ? 'No quiz was made.' : `${saved} quiz${saved === 1 ? ' is' : 'zes are'} saved as drafts.`}</strong>{' '}
+                      {saved > 0 && <Link to="/admin/content">Check and publish them</Link>}
+                    </p>
+                    {warnings.length > 0 && <p>Read these extra carefully, because the syllabus topic was not found: {warnings.join(', ')}.</p>}
+                    {failed.length > 0 && <p className="ss-modal-bad">Not made: {failed.join(', ')}. Try again later.</p>}
+                  </div>
+                )}
               </div>
-            )}
-
-            {!busy && results.saved > 0 && (
-              <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800 font-black">
-                ✓ Saved {results.saved} quiz{results.saved === 1 ? '' : 'zes'} as draft{results.saved === 1 ? '' : 's'}.
-                {results.failed?.length === 0 && results.warnings?.length === 0 && ' Redirecting to /admin/content…'}
-              </p>
-            )}
-            {!busy && results.warnings?.length > 0 && (
-              <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                <p className="font-black">{results.warnings.length} draft{results.warnings.length === 1 ? '' : 's'} need closer review</p>
-                <p className="mt-0.5 text-amber-700/90">
-                  The AI couldn't ground these on a verified KB topic — it fell back to general CBC knowledge. Read them carefully before publishing.
-                </p>
-                <ul className="mt-1 list-disc list-inside text-amber-700">
-                  {results.warnings.slice(0, 5).map((w, i) => (
-                    <li key={i}><strong>{w.topic}</strong>: {w.warning}</li>
-                  ))}
-                  {results.warnings.length > 5 && (
-                    <li className="italic">…and {results.warnings.length - 5} more</li>
-                  )}
-                </ul>
+              <div className="ss-modal-foot">
+                <button type="button" onClick={close} disabled={busy} className="ss-btn-ghost">{finished ? 'Close' : 'Cancel'}</button>
+                {saved === 0 && (
+                  <button type="button" onClick={handleRun} disabled={busy} className="ss-btn-primary">
+                    {busy ? 'Making them…' : finished ? 'Try again' : `Draft ${count}`}
+                  </button>
+                )}
               </div>
-            )}
-            {!busy && results.failed?.length > 0 && (
-              <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                <p className="font-black">{results.failed.length} failed</p>
-                <ul className="mt-1 list-disc list-inside text-rose-700">
-                  {results.failed.slice(0, 5).map((f, i) => (
-                    <li key={i}><strong>{f.topic}</strong>: {f.error}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => { if (!busy) setOpen(false) }}
-                disabled={busy}
-                className="px-3 py-2 rounded-xl text-xs font-black text-slate-600 hover:text-slate-800 disabled:opacity-50"
-              >
-                {results.saved > 0 ? 'Close' : 'Cancel'}
-              </button>
-              {results.saved === 0 && (
-                <button
-                  type="button"
-                  onClick={handleRun}
-                  disabled={busy || count === 0}
-                  className="px-4 py-2 rounded-xl text-xs font-black text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50"
-                >
-                  {busy ? 'Running…' : `Generate + save ${count}`}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+            </>
+          )}
+        </ModalFrame>
       )}
     </>
   )

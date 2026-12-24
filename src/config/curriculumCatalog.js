@@ -196,6 +196,9 @@ const SUBJECT_ALIASES = {
   'creative and technology studies': 'creative_and_technology_studies',
   creative_technology_studies: 'creative_and_technology_studies',
   ict: 'technology_studies',
+  // The past-paper id. Its label, "Technology Studies", already folds here; a quiz
+  // saved in the editor carries the label while its paper keeps the id.
+  technology: 'technology_studies',
 }
 
 /**

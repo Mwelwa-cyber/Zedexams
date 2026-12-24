@@ -90,9 +90,8 @@ export default function TeacherActivityCard({ uid }) {
           hint={made.lastAt ? `Last ${relativeTime(made.lastAt)}` : null}
         />
         <Stat
-          label="Last signed in"
-          value={failed.has('sessions') ? unavailable : (signIns.lastSignInAt ? relativeTime(signIns.lastSignInAt) : 'Not recorded')}
-          hint={signIns.count ? `${signIns.count} sign-in${signIns.count === 1 ? '' : 's'} recorded` : null}
+          label="Times signed in"
+          value={failed.has('sessions') ? unavailable : (signIns.count || 'None recorded')}
         />
         <Stat
           label="Class register"
@@ -146,7 +145,7 @@ export default function TeacherActivityCard({ uid }) {
       )}
 
       <p className="px-5 py-2 text-[11px] theme-text-muted border-t theme-border">
-        Sign-ins are recorded when the teacher opens the teacher area. Downloads and page views are not recorded.
+        Counted each time the teacher signs in and opens the teacher area. Downloads and page views are not recorded.
       </p>
     </Card>
   )

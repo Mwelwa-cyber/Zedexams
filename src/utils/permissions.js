@@ -53,6 +53,15 @@ export function isSuperAdmin(userOrRole) {
   return role === 'admin' || role === 'superAdmin'
 }
 
+// The top role alone. isSuperAdmin() above says yes to an ordinary admin too,
+// so it cannot answer "may this person make somebody an admin" or "may they
+// change the Developer switches". The server and firestore.rules decide both;
+// this only keeps the screen from offering what they will refuse.
+export function isTopAdmin(userOrRole) {
+  const role = typeof userOrRole === 'string' ? userOrRole : userOrRole?.role
+  return role === 'superAdmin'
+}
+
 // Readability alias for call sites that just mean "is this an admin account".
 export const isAdminRole = isSuperAdmin
 

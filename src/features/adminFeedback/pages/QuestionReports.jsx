@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useToast } from '../../../shared/components/Toast'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import {
   REPORT_STATUSES,
@@ -104,7 +107,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
           {group.questionNumber ? ` · Q${group.questionNumber}` : ''}
         </span>
         <span className={`text-xs font-black px-2 py-0.5 rounded-full ${STATUS_STYLES[status]}`}>{REPORT_STATUS_LABELS[status]}</span>
-        <span className="text-xs text-gray-400">{fmt(group.latestMs)}</span>
+        <span className="text-xs theme-text-muted">{fmt(group.latestMs)}</span>
       </div>
 
       <div className="flex gap-1.5 flex-wrap">
@@ -135,7 +138,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
               <li key={r.id} className="text-sm text-gray-700">
                 <span className="font-bold">{group.reasonList.find((x) => x.reason === r.reason)?.label || 'Something else'}</span>
                 {Number.isInteger(r.chosenIndex) && <span className="text-gray-500"> · picked {LETTERS[r.chosenIndex]}</span>}
-                <span className="text-xs text-gray-400"> · {fmt(tsMs(r.createdAt))}</span>
+                <span className="text-xs theme-text-muted"> · {fmt(tsMs(r.createdAt))}</span>
                 {r.note && <p className="mt-0.5 whitespace-pre-wrap break-words">&ldquo;{r.note}&rdquo;</p>}
               </li>
             ))}
@@ -152,7 +155,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
         </p>
       ) : (
         <div>
-          <button type="button" className="text-xs font-bold theme-accent-text underline" onClick={() => setShowLive((v) => !v)}>
+          <button type="button" className="min-h-[44px] text-sm font-bold theme-accent-text underline" onClick={() => setShowLive((v) => !v)}>
             {showLive ? 'Hide the question as it is now' : 'Show the question as it is now, with the answer key'}
           </button>
           {showLive && (
@@ -165,7 +168,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
 
       <div className="flex flex-wrap gap-2 pt-1">
         {editHref && (
-          <Link to={editHref} className="text-sm font-bold px-3 py-1.5 rounded-xl border theme-border theme-text hover:theme-bg-subtle">
+          <Link to={editHref} className="inline-flex min-h-[44px] items-center rounded-xl border theme-border px-4 text-sm font-bold theme-text">
             Edit question
           </Link>
         )}
@@ -178,7 +181,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
               type="button"
               disabled={busy}
               onClick={() => onSetStatus(ids, 'fixed')}
-              className="text-sm font-bold px-3 py-1.5 rounded-xl bg-green-600 text-white disabled:opacity-50"
+              className="min-h-[44px] rounded-xl px-4 text-sm font-bold bg-green-700 text-white disabled:opacity-50"
             >
               Mark fixed
             </button>
@@ -186,7 +189,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
               type="button"
               disabled={busy}
               onClick={() => onSetStatus(ids, 'dismissed')}
-              className="text-sm font-bold px-3 py-1.5 rounded-xl border theme-border theme-text-muted disabled:opacity-50"
+              className="min-h-[44px] rounded-xl border theme-border px-4 text-sm font-bold theme-text disabled:opacity-50"
             >
               Dismiss
             </button>
@@ -196,9 +199,9 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
             type="button"
             disabled={busy}
             onClick={() => onSetStatus(ids, 'open')}
-            className="text-sm font-bold px-3 py-1.5 rounded-xl border theme-border theme-text-muted disabled:opacity-50"
+            className="min-h-[44px] rounded-xl border theme-border px-4 text-sm font-bold theme-text disabled:opacity-50"
           >
-            Reopen
+            Open again
           </button>
         )}
       </div>
@@ -210,18 +213,23 @@ export default function QuestionReports() {
   const { currentUser } = useAuth()
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
-  const [tab, setTab] = useState('open')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
+  const toast = useToast()
+  // The list being looked at is in the address, so coming back from the quiz
+  // editor lands on it again.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('show')
+  const tab = REPORT_STATUSES.includes(asked) ? asked : 'open'
+  const setTab = (next) => setParams(next === 'open' ? {} : { show: next }, { replace: true })
 
   const load = useCallback(async () => {
     setLoading(true)
-    setLoadError('')
+    setLoadFailed(false)
     try {
       setReports(await listQuestionReports())
     } catch {
-      setLoadError('Could not load question reports. Check your connection and try again.')
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -229,14 +237,9 @@ export default function QuestionReports() {
 
   useEffect(() => { load() }, [load])
 
-  useEffect(() => {
-    if (!notice) return undefined
-    const t = setTimeout(() => setNotice(''), 3000)
-    return () => clearTimeout(t)
-  }, [notice])
-
   const counts = useMemo(() => countByStatus(reports), [reports])
   const groups = useMemo(() => groupReports(reports, { status: tab }), [reports, tab])
+  const { shown, more } = useShowMore(groups, 20, tab)
 
   async function onSetStatus(ids, status) {
     if (!currentUser?.uid || ids.length === 0) return
@@ -244,9 +247,9 @@ export default function QuestionReports() {
     try {
       await setReportsStatus(ids, status, currentUser.uid)
       setReports((prev) => prev.map((r) => (ids.includes(r.id) ? { ...r, status } : r)))
-      setNotice(status === 'open' ? 'Reopened' : `Marked ${REPORT_STATUS_LABELS[status].toLowerCase()}`)
+      toast.success(status === 'open' ? 'Opened again' : `Marked ${REPORT_STATUS_LABELS[status].toLowerCase()}`)
     } catch {
-      setNotice('That did not save. Try again.')
+      toast.error('That did not save. Try again.')
     } finally {
       setBusy(false)
     }
@@ -255,36 +258,30 @@ export default function QuestionReports() {
   return (
     <div className="space-y-5">
       <SeoHelmet title="Question reports" noIndex />
-      {notice && (
-        <div role="status" className="fixed top-4 right-4 z-50 bg-gray-800 text-white font-bold px-5 py-3 rounded-2xl shadow-lg text-sm max-w-xs">
-          {notice}
-        </div>
-      )}
-
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-gray-800">Question reports</h1>
-          <p className="text-gray-500 text-sm mt-0.5">Mistakes learners reported on quiz questions, grouped by question</p>
+          <h1 className="text-2xl font-black theme-text">Question reports</h1>
+          <p className="theme-text-muted text-sm mt-0.5">Mistakes learners reported on quiz questions, grouped by question</p>
         </div>
-        {!loading && !loadError && (
-          <span className={`text-sm font-black px-3 py-1.5 rounded-full ${counts.open > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
+        {!loading && !loadFailed && (
+          <span className={`shrink-0 whitespace-nowrap text-sm font-black px-3 py-1.5 rounded-full ${counts.open > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
             {counts.open} open
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap text-xs">
+      <div className="flex items-center gap-2 flex-wrap text-sm">
         {REPORT_STATUSES.map((s) => (
           <button
             key={s}
             type="button"
             aria-pressed={tab === s}
             onClick={() => setTab(s)}
-            className={`font-bold px-2.5 py-1 rounded-full border transition-colors ${
-              tab === s ? 'bg-gray-800 text-white border-gray-800' : 'theme-border theme-text-muted hover:theme-bg-subtle'
+            className={`min-h-[44px] rounded-full border px-4 font-bold ${
+              tab === s ? 'border-emerald-700 bg-emerald-700 text-white' : 'theme-border theme-text'
             }`}
           >
-            {REPORT_STATUS_LABELS[s]} · {counts[s]}
+            {REPORT_STATUS_LABELS[s]}{!loading && !loadFailed && ` (${counts[s]})`}
           </button>
         ))}
       </div>
@@ -294,20 +291,18 @@ export default function QuestionReports() {
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-40 w-full" />
         </div>
-      ) : loadError ? (
-        <div role="alert" className="rounded-2xl border theme-border bg-white p-4 text-sm text-gray-700 space-y-2">
-          <p>{loadError}</p>
-          <button type="button" onClick={load} className="font-bold theme-accent-text underline">Try again</button>
-        </div>
+      ) : loadFailed ? (
+        <ContentLoadError title="Could not load the question reports" message="Check your connection and try again." onRetry={load} />
       ) : groups.length === 0 ? (
         <div className="rounded-2xl border theme-border bg-white p-6 text-center text-sm text-gray-500">
           {tab === 'open' ? 'No open reports. Every reported question has been looked at.' : 'Nothing here yet.'}
         </div>
       ) : (
         <div className="space-y-3">
-          {groups.map((g) => (
+          {shown.map((g) => (
             <QuestionGroupCard key={g.questionPath} group={g} busy={busy} onSetStatus={onSetStatus} />
           ))}
+          <ShowMore {...more} />
         </div>
       )}
     </div>

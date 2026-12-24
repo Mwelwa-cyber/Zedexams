@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
+import { arrivedZMW, isFreeGrant, refundLabel } from '../../../shared/utils/paymentMoney'
 import Icon from '../../../shared/components/Icon'
 import { CreditCard } from '../../../shared/components/icons'
 
@@ -12,7 +13,10 @@ function fmtDate(ts) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function statusChip(status) {
+function statusChip(p) {
+  const { status } = p
+  if (refundLabel(p)) return { label: refundLabel(p), cls: 'bg-orange-100 text-orange-800' }
+
   // Pending/successful/confirmed are the live states the customer
   // sees; failed/timeout/rejected are admin-side and shouldn't show
   // up here in practice (no legacy MoMo flow writes pending anymore).
@@ -61,7 +65,10 @@ export default function PaymentHistoryCard() {
       </div>
       <ul className="divide-y theme-border">
         {rows.map((p) => {
-          const chip = statusChip(p.status)
+          // Free access moved no money, so it is not a payment of K0.
+          const free = isFreeGrant(p)
+          const chip = free ? { label: 'Free access', cls: 'bg-blue-100 text-blue-800' } : statusChip(p)
+          const amount = p.amountZMW == null && p.amountReceivedZMW == null ? null : arrivedZMW(p)
           const planName = p.planName || PLANS[p.planId]?.name || p.planId || 'Subscription'
           return (
             <li key={p.id} className="py-3 flex items-center justify-between gap-3 flex-wrap">
@@ -73,8 +80,8 @@ export default function PaymentHistoryCard() {
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                {p.amountZMW != null && (
-                  <span className="font-black theme-text text-sm">K{p.amountZMW}</span>
+                {!free && amount != null && (
+                  <span className="font-black theme-text text-sm">K{amount}</span>
                 )}
                 <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${chip.cls}`}>
                   {chip.label}

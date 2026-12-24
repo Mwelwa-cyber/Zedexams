@@ -1,32 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { collection, getDocs, limit, orderBy, query, startAfter, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
 import Button from '../../../shared/components/Button'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 import Icon from '../../../shared/components/Icon'
+import { useToast } from '../../../shared/components/Toast'
 import { Download, Search } from '../../../shared/components/icons'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { AUDIT_FILTERS, auditParts, auditPerson } from '../../../shared/utils/auditWords'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
+import { loadUserDirectory } from '../../../utils/adminUserDirectory'
 import { csvCell } from '../../../utils/csvCell'
 
-const ACTION_TYPES = [
-  'all',
-  'user.role_change',
-  'user.suspend',
-  'user.unsuspend',
-  'user.delete',
-  'content.approve',
-  'content.reject',
-  'payment.confirm',
-  'payment.reject',
-  'payment.grant',
-  'payment.revoke',
-  'settings.update',
-  'announcement.publish',
-  'announcement.update',
-  'agent.approve',
-  'agent.reject',
-]
+const PAGE = 50
 
 function fmt(ts) {
   if (!ts) return '—'
@@ -37,18 +25,22 @@ function fmt(ts) {
   } catch { return '—' }
 }
 
-function downloadCSV(rows) {
-  const header = ['createdAt', 'actorEmail', 'action', 'targetType', 'targetId', 'metadata']
+function downloadCSV(rows, names) {
+  const header = ['createdAt', 'what', 'actorEmail', 'action', 'targetType', 'targetId', 'metadata']
   const csv = [
     header.join(','),
-    ...rows.map(r => [
-      fmt(r.createdAt),
-      r.actorEmail || r.actorUid || '',
-      r.action || '',
-      r.targetType || '',
-      r.targetId || '',
-      JSON.stringify(r.metadata || {}),
-    ].map(csvCell).join(',')),
+    ...rows.map(r => {
+      const { who, did } = auditParts(r, names)
+      return [
+        fmt(r.createdAt),
+        `${who} ${did}`,
+        r.actorEmail || r.actorUid || '',
+        r.action || '',
+        r.targetType || '',
+        r.targetId || '',
+        JSON.stringify(r.metadata || {}),
+      ].map(csvCell).join(',')
+    }),
   ].join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -60,101 +52,187 @@ function downloadCSV(rows) {
 }
 
 export default function AdminActivityLog() {
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('show') || ''
+  const action = AUDIT_FILTERS.some(([value]) => value === wanted) ? wanted : ''
+  const search = params.get('q') || ''
+
   const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [actionFilter, setActionFilter] = useState('all')
-  const [search, setSearch] = useState('')
+  const [state, setState] = useState('loading') // loading | ready | failed
+  const [cursor, setCursor] = useState(null) // null = nothing older
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [names, setNames] = useState({}) // uid -> name; the sentences read well without it
+  const askedRef = useRef(new Set())
+  const runRef = useRef(0)
+
+  function put(key, value) {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    }, { replace: true })
+  }
+
+  const readPage = useCallback(async (after) => {
+    const parts = [orderBy('createdAt', 'desc')]
+    if (action) parts.unshift(where('action', '==', action))
+    if (after) parts.push(startAfter(after))
+    const snap = seenOrThrow(await getDocs(query(collection(db, 'adminAuditLogs'), ...parts, limit(PAGE))))
+    const page = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const fresh = [...new Set(page.flatMap(r => [r.actorUid, auditPerson(r)]))]
+      .filter(uid => uid && uid !== 'system' && !askedRef.current.has(uid))
+    fresh.forEach(uid => askedRef.current.add(uid))
+    if (fresh.length) {
+      loadUserDirectory(fresh)
+        .then(dir => setNames(prev => ({
+          ...prev,
+          ...Object.fromEntries(Object.entries(dir).map(([uid, u]) => [uid, u?.name || u?.email]).filter(([, n]) => n)),
+        })))
+        .catch(() => {})
+    }
+    return { page, last: snap.docs.length === PAGE ? snap.docs[snap.docs.length - 1] : null }
+  }, [action])
+
+  const load = useCallback(async () => {
+    const run = ++runRef.current
+    setState('loading')
+    try {
+      const { page, last } = await readPage(null)
+      if (run !== runRef.current) return
+      setRows(page)
+      setCursor(last)
+      setState('ready')
+    } catch (e) {
+      console.error('activity load:', e)
+      if (run === runRef.current) setState('failed')
+    }
+  }, [readPage])
 
   useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    async function load() {
-      try {
-        const constraints = [orderBy('createdAt', 'desc'), limit(200)]
-        if (actionFilter !== 'all') constraints.unshift(where('action', '==', actionFilter))
-        const snap = await getDocs(query(collection(db, 'adminAuditLogs'), ...constraints))
-        if (cancelled) return
-        setRows(snap.docs.map(d => ({ id: d.id, ...d.data() })))
-        setError(null)
-      } catch (e) {
-        console.error('activity load:', e)
-        if (!cancelled) setError('Could not load activity log. The audit collection may not exist yet — actions will start appearing here once the new Cloud Functions are deployed.')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
     load()
-    return () => { cancelled = true }
-  }, [actionFilter])
+    return () => { runRef.current += 1 }
+  }, [load])
 
-  const debouncedSearch = useDebouncedValue(search, 200)
+  async function older() {
+    const run = runRef.current
+    setLoadingMore(true)
+    try {
+      const { page, last } = await readPage(cursor)
+      if (run !== runRef.current) return
+      setRows(prev => [...prev, ...page])
+      setCursor(last)
+    } catch (e) {
+      console.error('activity older:', e)
+      toast.error('Could not load older activity. Check your connection and try again.')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   const filtered = useMemo(() => {
-    const term = debouncedSearch.trim().toLowerCase()
+    const term = search.trim().toLowerCase()
     if (!term) return rows
     return rows.filter(r => {
-      const hay = `${r.actorEmail || ''} ${r.action || ''} ${r.targetType || ''} ${r.targetId || ''}`.toLowerCase()
-      return hay.includes(term)
+      const { who, did, reason } = auditParts(r, names)
+      return `${who} ${did} ${reason} ${r.actorEmail || ''} ${r.targetId || ''}`.toLowerCase().includes(term)
     })
-  }, [rows, debouncedSearch])
+  }, [rows, search, names])
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Security"
         title="Activity log"
-        description="Sensitive admin actions are recorded here. Filter by action type, search by actor or target."
+        description="What admins changed, to whom, and when. Nobody can edit or remove a line here."
       />
 
       <Card variant="flat" size="md">
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <div className="flex-1 relative">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative w-full md:flex-1">
             <Icon as={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted" />
             <input
               value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search actor, target, action…"
-              className="theme-input w-full rounded-xl border theme-border pl-9 pr-3 py-2 text-sm"
+              onChange={e => put('q', e.target.value)}
+              aria-label="Search the activity log"
+              placeholder="Search a name or what was done"
+              className="theme-input min-h-[44px] w-full rounded-xl border theme-border pl-9 pr-3 py-2 text-base"
             />
           </div>
-          <select value={actionFilter} onChange={e => setActionFilter(e.target.value)} className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold">
-            {ACTION_TYPES.map(a => <option key={a} value={a}>{a}</option>)}
+          <select
+            aria-label="What was done"
+            value={action}
+            onChange={e => put('show', e.target.value)}
+            className="theme-input min-h-[44px] w-full rounded-xl border theme-border px-3 py-2 text-base font-bold md:w-auto"
+          >
+            <option value="">Everything</option>
+            {AUDIT_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          <Button variant="secondary" onClick={() => downloadCSV(filtered)} disabled={!filtered.length} leadingIcon={<Icon as={Download} size="sm" />}>
-            Export CSV
+          <Button variant="secondary" onClick={() => downloadCSV(filtered, names)} disabled={state !== 'ready' || !filtered.length} leadingIcon={<Icon as={Download} size="sm" />}>
+            Save as a spreadsheet
           </Button>
         </div>
       </Card>
 
-      {error && (
-        <Card variant="flat" size="md" className="border-amber-200 bg-amber-50">
-          <p className="text-sm font-bold text-amber-700">{error}</p>
+      {state === 'failed' ? (
+        <ContentLoadError
+          title="Could not load the activity log"
+          message="Check your connection and try again."
+          onRetry={load}
+        />
+      ) : (
+        <Card variant="flat" size="md" className="!p-0 overflow-hidden">
+          {state === 'loading' ? (
+            <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading…</p>
+          ) : filtered.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm theme-text-muted">
+              {search ? `Nothing matches in the newest ${rows.length}.` : 'Nothing here yet.'}
+            </p>
+          ) : (
+            <ul>
+              {filtered.map(r => <Row key={r.id} row={r} names={names} />)}
+            </ul>
+          )}
         </Card>
       )}
 
-      <Card variant="flat" size="md" className="!p-0 overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.2fr_1.2fr_1.2fr_1.6fr_1fr] gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted">
-          <span>When</span><span>Actor</span><span>Action</span><span>Target</span><span>Detail</span>
-        </div>
-        {loading ? (
-          <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading…</p>
-        ) : filtered.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm theme-text-muted">No matching activity yet.</p>
-        ) : (
-          filtered.map(r => (
-            <div key={r.id} className="border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 md:grid-cols-[1.2fr_1.2fr_1.2fr_1.6fr_1fr] gap-2 md:gap-4 text-sm">
-              <div className="theme-text-muted">{fmt(r.createdAt)}</div>
-              <div className="font-bold theme-text truncate">{r.actorEmail || r.actorUid || '—'}</div>
-              <div className="theme-text">{r.action || '—'}</div>
-              <div className="theme-text-muted truncate">{r.targetType ? `${r.targetType}/${r.targetId}` : '—'}</div>
-              <details className="text-xs">
-                <summary className="cursor-pointer theme-text-muted">view</summary>
-                <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap bg-black/5 rounded p-2">{JSON.stringify({ before: r.before, after: r.after, metadata: r.metadata }, null, 2)}</pre>
-              </details>
-            </div>
-          ))
-        )}
-      </Card>
+      {state === 'ready' && cursor && (
+        <Button variant="secondary" className="w-full" onClick={older} loading={loadingMore}>
+          Show older
+        </Button>
+      )}
     </div>
+  )
+}
+
+function Row({ row, names }) {
+  const { who, did, person, name, link, reason } = auditParts(row, names)
+  // The person's name is the link, wherever it falls in the sentence.
+  const at = person && link ? did.indexOf(name) : -1
+  return (
+    <li className="border-b px-4 py-3 text-sm theme-border last:border-b-0 sm:px-5">
+      <p className="break-words theme-text">
+        <strong>{who}</strong>{' '}
+        {at < 0 ? did : (
+          <>
+            {did.slice(0, at)}
+            <Link to={link} className="font-bold underline">{name}</Link>
+            {did.slice(at + name.length)}
+          </>
+        )}
+        {link && at < 0 && <> <Link to={link} className="font-bold underline">Open it</Link></>}
+      </p>
+      {reason && <p className="mt-0.5 break-words theme-text-muted">Reason: {reason}</p>}
+      <div className="mt-0.5 flex flex-wrap items-start gap-x-3 text-xs theme-text-muted">
+        <span>{fmt(row.createdAt)}</span>
+        <details className="min-w-0 max-w-full">
+          <summary className="min-h-[24px] cursor-pointer">Technical details</summary>
+          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-black/5 p-2">
+            {JSON.stringify({ action: row.action, by: row.actorEmail || row.actorUid, target: `${row.targetType}/${row.targetId}`, before: row.before, after: row.after, metadata: row.metadata }, null, 2)}
+          </pre>
+        </details>
+      </div>
+    </li>
   )
 }

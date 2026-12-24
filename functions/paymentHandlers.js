@@ -1314,6 +1314,20 @@ exports.buildPaymentHandlers = (deps) => {
         }
       }
 
+      const counted = (status) => results.filter((r) => r.status === status).length;
+      const {writeAuditLog} = require("./auditLog");
+      await writeAuditLog({
+        actorUid: callerUid,
+        actorEmail: request.auth?.token?.email || null,
+        action: "trials.bulk_grant",
+        targetType: "users",
+        after: {created: counted("created"), extended: counted("reused"), failed: counted("error")},
+        metadata: {
+          plan, days, grade, school,
+          accounts: results.filter((r) => r.uid).map((r) => r.uid),
+        },
+      });
+
       return {
         ok: true,
         grade,

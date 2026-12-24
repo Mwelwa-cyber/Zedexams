@@ -5,6 +5,7 @@ import { reportClientError } from '../../../utils/clientErrorReporting.js'
 const functions = getFunctions(app, 'us-central1')
 const confirmPaymentCallable = httpsCallable(functions, 'adminConfirmPayment')
 const rejectPaymentCallable = httpsCallable(functions, 'adminRejectPayment')
+const refundPaymentCallable = httpsCallable(functions, 'adminRefundPayment')
 const grantPremiumCallable = httpsCallable(functions, 'adminGrantPremium')
 const revokePremiumCallable = httpsCallable(functions, 'adminRevokePremium')
 
@@ -43,16 +44,31 @@ async function withFallback(callableCall, fallback, action) {
   }
 }
 
-export function adminConfirmPayment({ paymentId }, fallback) {
-  return withFallback(() => confirmPaymentCallable({ paymentId }), fallback, 'adminConfirmPayment')
+/** `amountReceivedZMW`: what really arrived, for a payment of the wrong amount. */
+export function adminConfirmPayment({ paymentId, amountReceivedZMW }, fallback) {
+  const extra = amountReceivedZMW == null ? {} : { amountReceivedZMW }
+  return withFallback(() => confirmPaymentCallable({ paymentId, ...extra }), fallback, 'adminConfirmPayment')
 }
 
 export function adminRejectPayment({ paymentId, reason = '' }, fallback) {
   return withFallback(() => rejectPaymentCallable({ paymentId, reason }), fallback, 'adminRejectPayment')
 }
 
-export function adminGrantPremium({ uid, planId, durationDays }, fallback) {
-  return withFallback(() => grantPremiumCallable({ uid, planId, durationDays }), fallback, 'adminGrantPremium')
+/**
+ * Write down that money was given back. It sends no money. There is no direct
+ * write to fall back on: firestore.rules lets no browser write a refund.
+ */
+export function adminRefundPayment({ paymentId, amountZMW, reason, endPlan = false }) {
+  return refundPaymentCallable({ paymentId, amountZMW, reason, endPlan })
+}
+
+/**
+ * `payment` ({ kind: 'free' | 'paid_outside', amountZMW, paymentReference,
+ * phoneNumber }) also files the matching payment record, in the same write.
+ */
+export function adminGrantPremium({ uid, planId, durationDays, payment }, fallback) {
+  const extra = payment ? { payment } : {}
+  return withFallback(() => grantPremiumCallable({ uid, planId, durationDays, ...extra }), fallback, 'adminGrantPremium')
 }
 
 export function adminRevokePremium({ uid }, fallback) {

@@ -1,45 +1,75 @@
 // src/features/notes/hooks/useAdminNotes.js
 //
-// Real-time admin notes list with filters + client-side title search.
-// Filters that translate into Firestore queries: subject, grade, status.
-// `search` is applied client-side after the snapshot arrives.
+// Real-time list of every note for the admin, with filters and search.
+// Subject, grade and status are asked of the server; the search runs over all
+// the rows that came back.
 
-import { useEffect, useState, useMemo } from 'react'
+import { useCallback, useEffect, useState, useMemo } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
-import { subscribeAdminNotes } from '../lib/firestore'
+import { fetchMakerNames, subscribeAdminNotes } from '../lib/firestore'
 
-export function useAdminNotes({ subject = 'all', grade = 'all', status = 'all', search = '' } = {}) {
+const NO_NOTES = []
+// How long to wait for the server before saying the list did not load.
+const GIVE_UP_MS = 10_000
+
+export function useAdminNotes({ subject = 'all', grade = 'all', status = 'all', mine = false, search = '' } = {}) {
   const { currentUser } = useAuth()
-  const [notes, setNotes]     = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError]     = useState(null)
+  const uid = currentUser?.uid
+  const [notes, setNotes]     = useState(null) // null = not known yet
+  const [failed, setFailed]   = useState(false)
+  const [names, setNames]     = useState({})
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!currentUser?.uid) {
-      setNotes([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    const unsub = subscribeAdminNotes(
+    if (!uid) return undefined
+    setNotes(null)
+    setFailed(false)
+    // A weak connection does not fail, it only never answers.
+    const timer = setTimeout(() => setFailed(true), GIVE_UP_MS)
+    const stop = subscribeAdminNotes(
       {
-        uid:     currentUser.uid,
+        createdBy: mine ? uid : undefined,
         subject: subject === 'all' ? undefined : subject,
         grade:   grade   === 'all' ? undefined : grade,
         status:  status  === 'all' ? undefined : status,
       },
-      (next) => { setNotes(next); setLoading(false); setError(null) },
-      (err)  => { setError(err);  setLoading(false) },
+      // An empty answer from the device is "could not look", never "no notes".
+      (next, { blind }) => {
+        if (blind) { setNotes(null); if (navigator.onLine === false) setFailed(true); return }
+        clearTimeout(timer)
+        setNotes(next)
+        setFailed(false)
+      },
+      () => { clearTimeout(timer); setNotes(null); setFailed(true) },
     )
-    return unsub
-  }, [currentUser?.uid, subject, grade, status])
+    return () => { clearTimeout(timer); stop() }
+  }, [uid, subject, grade, status, mine, attempt])
 
-  // Client-side title search — Firestore doesn't do substring queries cheaply.
-  const filtered = useMemo(() => {
-    if (!search.trim()) return notes
-    const q = search.toLowerCase()
-    return notes.filter(n => n.title?.toLowerCase().includes(q))
-  }, [notes, search])
+  // Who made each note.
+  const makers = useMemo(() => [...new Set((notes || []).map((n) => n.createdBy).filter(Boolean))].sort().join(','), [notes])
+  useEffect(() => {
+    if (!makers) return undefined
+    let on = true
+    fetchMakerNames(makers.split(',')).then((found) => { if (on) setNames(found) }).catch(() => {})
+    return () => { on = false }
+  }, [makers])
 
-  return { notes: filtered, loading, error, totalCount: notes.length }
+  const shown = useMemo(() => {
+    if (!notes) return NO_NOTES
+    const asked = search.toLowerCase().split(/\s+/).filter(Boolean)
+    if (!asked.length) return notes
+    return notes.filter((n) => {
+      const text = `${n.title || ''} ${n.subject || ''} grade ${n.grade || ''} ${names[n.createdBy] || ''}`.toLowerCase()
+      return asked.every((w) => text.includes(w))
+    })
+  }, [notes, search, names])
+
+  return {
+    notes: shown,
+    names,
+    loading: notes === null && !failed,
+    failed,
+    totalCount: notes ? notes.length : null,
+    retry: useCallback(() => setAttempt((n) => n + 1), []),
+  }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-const h = vi.hoisted(() => ({ severity: 'info' }))
+const h = vi.hoisted(() => ({ severity: 'info', showUntil: undefined }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ userProfile: { role: 'learner' } }) }))
 vi.mock('firebase/firestore', () => ({
@@ -9,7 +9,7 @@ vi.mock('firebase/firestore', () => ({
   query: () => ({}),
   where: () => ({}),
   onSnapshot: (_q, next) => {
-    next({ docs: [{ id: 'a', data: () => ({ title: 'New papers', body: 'Open Past papers.', severity: h.severity }) }] })
+    next({ docs: [{ id: 'a', data: () => ({ title: 'New papers', body: 'Open Past papers.', severity: h.severity, showUntil: h.showUntil }) }] })
     return () => {}
   },
 }))
@@ -33,5 +33,17 @@ describe('AnnouncementBanner', () => {
     expect(bar.getAttribute('style')).not.toContain('var(')
     const [light, dark] = [luminance(bar.style.backgroundColor), luminance(bar.style.color)]
     expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5)
+  })
+
+  it('stops by itself after its last day, on the Zambian calendar', () => {
+    h.showUntil = '2026-12-24'
+    vi.useFakeTimers({ now: new Date('2026-12-24T21:30:00Z') }) // 23:30 in Zambia, still the 24th
+    const { unmount } = render(<AnnouncementBanner />)
+    expect(screen.getByText('New papers')).toBeInTheDocument()
+    unmount()
+    vi.setSystemTime(new Date('2026-12-24T22:30:00Z')) // 00:30 on the 25th
+    render(<AnnouncementBanner />)
+    expect(screen.queryByText('New papers')).toBeNull()
+    vi.useRealTimers()
   })
 })

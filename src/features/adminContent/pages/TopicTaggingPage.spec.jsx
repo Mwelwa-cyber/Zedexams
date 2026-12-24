@@ -6,8 +6,9 @@
  * when the Rebuild button is pressed.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../services/topicTaggingService', () => ({
   loadPaperIndex: vi.fn(),
@@ -47,7 +48,7 @@ function makeServices(overrides = {}) {
 }
 
 async function openScience(user, services) {
-  render(<TopicTaggingPage services={services} callGapMs={0} />)
+  render(<MemoryRouter><TopicTaggingPage services={services} callGapMs={0} /></MemoryRouter>)
   const subject = await screen.findByRole('combobox', { name: /subject/i })
   await user.selectOptions(subject, 'science')
   await screen.findByText(/3 questions in all/)
@@ -55,7 +56,7 @@ async function openScience(user, services) {
 
 describe('TopicTaggingPage', () => {
   let user
-  beforeEach(() => { user = userEvent.setup() })
+  beforeEach(() => { user = userEvent.setup(); localStorage.clear() })
 
   it('lists the subject’s papers with counts and asks for 3 questions', async () => {
     const services = makeServices()
@@ -122,5 +123,24 @@ describe('TopicTaggingPage', () => {
     await user.click(screen.getByRole('button', { name: /suggest topics/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/no published Integrated Science notes/)
     expect(services.saveTopics).not.toHaveBeenCalled()
+  })
+
+  it('keeps suggestions and ticks when you leave, and throws them away only when asked', async () => {
+    const services = makeServices()
+    render(<MemoryRouter><TopicTaggingPage services={services} callGapMs={0} /></MemoryRouter>)
+    await user.selectOptions(await screen.findByRole('combobox', { name: /subject/i }), 'science')
+    await user.click(await screen.findByRole('button', { name: /suggest topics for 3 questions/i }))
+    await user.click(await screen.findByRole('checkbox', { name: /tick all 1 for pollination/i }))
+    cleanup()
+
+    await openScience(user, services)
+    expect(await screen.findByText(/from your last visit/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /tick all 1 for pollination/i })).toBeChecked()
+    expect(services.suggestTopics).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Throw suggestions away' }))
+    await user.click(screen.getByRole('button', { name: 'Throw away' }))
+    expect(screen.queryByText('Suggested topics')).not.toBeInTheDocument()
+    expect(localStorage.length).toBe(0)
   })
 })

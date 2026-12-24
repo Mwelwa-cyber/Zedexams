@@ -125,12 +125,17 @@ export function csvFilename(role = 'all', now = new Date()) {
   return `zedexams-${label}-${day}.csv`
 }
 
+/** Every word has to match, in any order: "Musonda Beauty" finds Beauty Musonda. */
+export function searchWords(term) {
+  return String(term || '').toLowerCase().split(/\s+/).filter(Boolean)
+}
+
 /**
  * The list's filter. `statusFilter` 'current' (the default) hides deleted
  * accounts, which used to sit in the list looking like live teachers.
  */
 export function filterUsers(users, { roleFilter = 'all', lockedRole = 'all', statusFilter = 'current', verifiedFilter = 'all', term = '', onlineIds = null, onlineOnly = false } = {}) {
-  const t = String(term || '').trim().toLowerCase()
+  const words = searchWords(term)
   return users.filter((u) => {
     if (roleFilter !== 'all' && lockedRole === 'all') {
       const matchesRole = roleFilter === 'learner'
@@ -146,8 +151,8 @@ export function filterUsers(users, { roleFilter = 'all', lockedRole = 'all', sta
     if (verifiedFilter === 'verified' && u.emailVerified !== true) return false
     if (verifiedFilter === 'unverified' && u.emailVerified !== false) return false
     if (onlineOnly && !(onlineIds && onlineIds.has(u.id))) return false
-    if (!t) return true
+    if (!words.length) return true
     const hay = `${u.email || ''} ${u.displayName || ''} ${u.school || ''}`.toLowerCase()
-    return hay.includes(t)
+    return words.every((word) => hay.includes(word))
   })
 }

@@ -12,6 +12,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 vi.mock('firebase/storage', () => ({ ref: vi.fn(), uploadBytes: vi.fn(), getDownloadURL: vi.fn() }))
@@ -137,7 +138,7 @@ async function openEditor(questions, quiz = {}) {
     status: 'draft', linkedPaperId: 'paper-1', ...quiz,
   })
   mockGetQuestions.mockResolvedValue(questions.map((q, order) => ({ ...q, order })))
-  render(<MemoryRouter><EditQuizV2 /></MemoryRouter>)
+  render(<MemoryRouter><ToastProvider><EditQuizV2 /></ToastProvider></MemoryRouter>)
   await screen.findByText('Edit quiz')
 }
 

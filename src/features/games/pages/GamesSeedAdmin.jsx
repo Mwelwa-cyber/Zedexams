@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { GAMES_SEED } from '../../../data/gamesSeed'
 import {
   deleteGameForever,
@@ -16,14 +16,18 @@ import {
   buildRows,
   deleteConfirmCopy,
   describeChanges,
+  describeOne,
+  describeReason,
   describeSummary,
   filterRows,
   isRestorableRow,
   isUpdatableRow,
   needsTypedConfirmation,
   partitionSelection,
+  plainName,
   selectMissingIds,
   summariseResults,
+  typeLabel,
   typedConfirmationAccepted,
   updateConfirmCopy,
   TYPE_TO_CONFIRM_WORD,
@@ -31,6 +35,8 @@ import {
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import { useToast } from '../../../shared/components/Toast'
 
 /**
  * Admin → /admin/games-seed — the games management screen.
@@ -39,7 +45,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
  * bundled array) against the LIVE `games` collection in Firestore, and
  * offers the four actions that move a game between those states:
  *
- *     [ Select missing ] [ Clear selection ] [ Import selected ] [ Delete selected ]
+ *     [ Select games not added ] [ Clear selection ] [ Add selected ] [ Delete selected ]
  *
  * A live game also has **Update from the app's copy** in its row menu, shown
  * only when its record is behind the bundled copy (the row reads "Update
@@ -94,12 +100,13 @@ const STATUS_FILTERS = [
   { value: STATUS.DELETED, label: STATUS_LABEL[STATUS.DELETED] },
 ]
 
-const BTN = 'px-3 py-2 rounded-xl font-bold text-sm border theme-border theme-text hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed'
+const BTN = 'min-h-[44px] px-3 py-2 rounded-xl font-bold text-sm border theme-border theme-text hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed'
 
 export default function GamesSeedAdmin() {
+  const toast = useToast()
   const [existing, setExisting] = useState(null)   // id -> live doc summary | null while loading/failed
   const [tombstones, setTombstones] = useState(null) // id -> deletion record | null
-  const [loadError, setLoadError] = useState(null)
+  const [loadError, setLoadError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(null)           // 'import' | 'delete' | `row:${id}` | null
@@ -108,11 +115,19 @@ export default function GamesSeedAdmin() {
   const [updating, setUpdating] = useState(null)   // the row of a pending update from the app's copy
   const [typed, setTyped] = useState('')
 
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [gradeFilter, setGradeFilter] = useState('all')
-  const [subjectFilter, setSubjectFilter] = useState('all')
-  const [typeFilter, setTypeFilter] = useState('all')
-  const [search, setSearch] = useState('')
+  // Filters and search live in the address, so coming back finds the same list.
+  const [params, setParams] = useSearchParams()
+  const setParam = useCallback((key, value) => setParams((current) => {
+    const next = new URLSearchParams(current)
+    if (value && value !== 'all') next.set(key, value)
+    else next.delete(key)
+    return next
+  }, { replace: true }), [setParams])
+  const statusFilter = STATUS_FILTERS.some((f) => f.value === params.get('status')) ? params.get('status') : 'all'
+  const gradeFilter = params.get('grade') || 'all'
+  const subjectFilter = params.get('subject') || 'all'
+  const typeFilter = params.get('type') || 'all'
+  const search = params.get('q') || ''
 
   /**
    * Re-read the live collection. Called on mount and after every write, so
@@ -132,7 +147,7 @@ export default function GamesSeedAdmin() {
       ])
       setExisting(map)
       setTombstones(stones)
-      setLoadError(null)
+      setLoadError(false)
       return map
     } catch (err) {
       console.error('GamesSeedAdmin: failed to load the live games collection', err)
@@ -140,7 +155,7 @@ export default function GamesSeedAdmin() {
       // 47 games as "Not imported" and invite an import over 47 live ones.
       setExisting(null)
       setTombstones(null)
-      setLoadError(err?.message || 'Could not read the live games collection.')
+      setLoadError(true)
       return null
     } finally {
       setLoading(false)
@@ -235,6 +250,17 @@ export default function GamesSeedAdmin() {
     })
   }
 
+  /** Say what happened: one game as a message, several as a message and a list. */
+  function finish(kind, out) {
+    const summary = summariseResults(out)
+    const text = out.length === 1
+      ? describeOne(kind, out[0])
+      : `${describeSummary(kind, summary).filter((line, i) => i === 0 || !line.startsWith('0 ')).join(', ')}.`
+    if (summary.failed) toast.error(text)
+    else toast.success(text)
+    setResult(out.length > 1 ? { kind, rows: out, summary } : null)
+  }
+
   /* ── import ────────────────────────────────────────────────────── */
 
   /**
@@ -249,6 +275,7 @@ export default function GamesSeedAdmin() {
     if (!target.length || running) return
     setBusy('import')
     setResult(null)
+    const kind = target.every(isRestorableRow) ? 'restore' : 'import'
     const out = []
     for (const row of target) {
       // The transaction inside importSeedGame re-checks Firestore, so a
@@ -256,12 +283,12 @@ export default function GamesSeedAdmin() {
       // back 'skipped' rather than being written over.
       const r = await importSeedGame(row.seed)
       out.push({ ...r, title: row.title })
-      setResult({ kind: 'import', rows: [...out], summary: summariseResults(out) })
+      if (target.length > 1) setResult({ kind, running: true, rows: [...out], summary: summariseResults(out) })
     }
     await refresh()
     setSelected(new Set())
     setBusy(null)
-    setResult({ kind: 'import', rows: out, summary: summariseResults(out) })
+    finish(kind, out)
   }
 
   /**
@@ -275,7 +302,7 @@ export default function GamesSeedAdmin() {
     const r = await importSeedGame(row.seed)
     await refresh()
     setBusy(null)
-    setResult({ kind: 'import', rows: [{ ...r, title: row.title }], summary: summariseResults([r]) })
+    finish(isRestorableRow(row) ? 'restore' : 'import', [{ ...r, title: row.title }])
   }
 
   /* ── delete ────────────────────────────────────────────────────── */
@@ -296,7 +323,7 @@ export default function GamesSeedAdmin() {
         title: row.title, type: row.type, grade: row.grade, subject: row.subject,
       })
       out.push({ ...r, title: row.title })
-      setResult({ kind: 'delete', rows: [...out], summary: summariseResults(out) })
+      if (target.length > 1) setResult({ kind: 'delete', running: true, rows: [...out], summary: summariseResults(out) })
     }
     await refresh()
     setSelected((prev) => {
@@ -307,7 +334,7 @@ export default function GamesSeedAdmin() {
     setConfirm(null)
     setTyped('')
     setBusy(null)
-    setResult({ kind: 'delete', rows: out, summary: summariseResults(out) })
+    finish('delete', out)
   }
 
   /* ── per-row actions ───────────────────────────────────────────── */
@@ -315,16 +342,11 @@ export default function GamesSeedAdmin() {
   async function toggleActive(row) {
     if (running) return
     setBusy(`row:${row.id}`)
-    const r = await setGameActive(row.id, row.status !== STATUS.LIVE)
+    const turnOn = row.status !== STATUS.LIVE
+    const r = await setGameActive(row.id, turnOn)
     await refresh()
     setBusy(null)
-    if (r.outcome === 'failed') {
-      setResult({
-        kind: r.outcome,
-        rows: [{ ...r, title: row.title }],
-        summary: summariseResults([r]),
-      })
-    }
+    finish(turnOn ? 'on' : 'off', [{ ...r, title: row.title }])
   }
 
   /* ── update from the app's copy ────────────────────────────────── */
@@ -348,7 +370,7 @@ export default function GamesSeedAdmin() {
     await refresh()
     setUpdating(null)
     setBusy(null)
-    setResult({ kind: 'update', rows: [{ ...r, title: row.title }], summary: summariseResults([r]) })
+    finish('update', [{ ...r, title: row.title }])
   }
 
   const updateCopy = updating ? updateConfirmCopy(updating) : null
@@ -358,25 +380,21 @@ export default function GamesSeedAdmin() {
   const canConfirm = !mustType || typedConfirmationAccepted(typed)
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <SeoHelmet title="Games seed importer" noIndex />
+    <div className="max-w-4xl mx-auto p-4 sm:p-6">
+      <SeoHelmet title="Games · Admin" noIndex />
       <h1 className="text-2xl font-black mb-1">Games</h1>
       <p className="theme-text-muted text-sm mb-6">
-        The curated seed catalogue (in the app bundle) beside the live <code>games</code>{' '}
-        collection in Firestore. Importing copies a seed game to{' '}
-        <code>games/&lt;id&gt;</code>. Deleting removes the Firestore record and takes the
-        game off this list — it moves to <strong>Deleted</strong>, where it can be
-        restored, because the seed entry itself ships in the app and cannot be erased
-        at runtime.
+        Turn games on or off for learners. A deleted game that came with the app can be
+        brought back from <strong>Deleted</strong>.
       </p>
 
       {loadError && (
-        <div className="mb-5 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm font-bold">
-          ⚠️ Could not read the live games collection ({loadError}). Statuses show as
-          “Unknown” and no action is offered — reload once Firestore is reachable rather
-          than importing over games that may already be live.
-          <button type="button" onClick={refresh} className="ml-3 underline">Try again</button>
-        </div>
+        <ContentLoadError
+          className="mb-5"
+          title="The games did not load"
+          message="Check your internet. Nothing can be changed here until they load."
+          onRetry={refresh}
+        />
       )}
 
       {/* ── toolbar ──────────────────────────────────────────────── */}
@@ -388,7 +406,7 @@ export default function GamesSeedAdmin() {
             </p>
             <p className="text-sm theme-text-muted">
               {visible.length === activeRows.length
-                ? `${activeRows.length} in the catalogue`
+                ? 'All games are shown'
                 : `Showing ${visible.length} of ${activeRows.length}`}
               {deletedRows.length > 0 && (
                 <> · {deletedRows.length} deleted</>
@@ -402,7 +420,7 @@ export default function GamesSeedAdmin() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={running || !existing} onClick={selectMissing} className={BTN}>
-              Select missing
+              Select games not added
             </button>
             <button
               type="button"
@@ -416,10 +434,10 @@ export default function GamesSeedAdmin() {
               type="button"
               disabled={running || importable.length === 0}
               onClick={() => runImport()}
-              title={importable.length === 0 ? 'Select a game that is not imported yet' : undefined}
-              className="px-4 py-2 rounded-xl font-black text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              title={importable.length === 0 ? 'Select a game that is not added yet' : undefined}
+              className="min-h-[44px] px-4 py-2 rounded-xl font-black text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {busy === 'import' ? 'Importing…' : `Import selected${importable.length ? ` (${importable.length})` : ''}`}
+              {busy === 'import' ? 'Adding…' : `Add selected${importable.length ? ` (${importable.length})` : ''}`}
             </button>
             {/* Deliberately NOT the same visual treatment as Import: outlined
                 and red, so the destructive action never reads as the
@@ -428,8 +446,8 @@ export default function GamesSeedAdmin() {
               type="button"
               disabled={running || deletable.length === 0}
               onClick={() => askDelete(deletable)}
-              title={deletable.length === 0 ? 'Select a game that exists in Firestore' : undefined}
-              className="px-4 py-2 rounded-xl font-black text-rose-700 border-2 border-rose-300 bg-white hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              title={deletable.length === 0 ? 'Select a game that is on or off' : undefined}
+              className="min-h-[44px] px-4 py-2 rounded-xl font-black text-rose-700 border-2 border-rose-300 bg-white hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {busy === 'delete' ? 'Deleting…' : `Delete selected${deletable.length ? ` (${deletable.length})` : ''}`}
             </button>
@@ -442,9 +460,9 @@ export default function GamesSeedAdmin() {
                 type="button"
                 disabled={running}
                 onClick={() => runImport(restorable)}
-                className="px-4 py-2 rounded-xl font-black text-sky-800 border-2 border-sky-300 bg-white hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-4 py-2 rounded-xl font-black text-sky-800 border-2 border-sky-300 bg-white hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {busy === 'import' ? 'Restoring…' : `Restore selected (${restorable.length})`}
+                {busy === 'import' ? 'Bringing back…' : `Bring back selected (${restorable.length})`}
               </button>
             )}
           </div>
@@ -454,186 +472,22 @@ export default function GamesSeedAdmin() {
             button says exactly how much of the selection it will act on. */}
         {partition.mixed && (
           <p className="mt-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-            Mixed selection: <strong>Import selected</strong> will import the{' '}
-            {importable.length} not-imported {importable.length === 1 ? 'game' : 'games'};{' '}
-            <strong>Delete selected</strong> will delete the {deletable.length} Firestore{' '}
-            {deletable.length === 1 ? 'record' : 'records'}. Neither touches the other.
+            <strong>Add selected</strong> adds only the {importable.length}{' '}
+            {importable.length === 1 ? 'game that is' : 'games that are'} not added yet.{' '}
+            <strong>Delete selected</strong> deletes only the {deletable.length}{' '}
+            {deletable.length === 1 ? 'game that is' : 'games that are'} already added.
           </p>
         )}
-      </div>
-
-      {/* ── filters + search ─────────────────────────────────────── */}
-      <div className="theme-card border theme-border rounded-2xl p-4 mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border theme-border overflow-hidden">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setStatusFilter(f.value)}
-              aria-pressed={statusFilter === f.value}
-              className={`px-3 py-1.5 text-sm font-bold ${statusFilter === f.value ? 'bg-slate-800 text-white' : 'theme-text hover:bg-slate-50'}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <label className="sr-only" htmlFor="games-search">Search games</label>
-        <input
-          id="games-search"
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search games…"
-          className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border theme-border text-sm"
-        />
-        <select
-          aria-label="Grade"
-          value={gradeFilter}
-          onChange={(e) => setGradeFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border theme-border text-sm font-bold"
-        >
-          <option value="all">All grades</option>
-          {grades.map((g) => <option key={g} value={g}>Grade {g}</option>)}
-        </select>
-        <select
-          aria-label="Subject"
-          value={subjectFilter}
-          onChange={(e) => setSubjectFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border theme-border text-sm font-bold"
-        >
-          <option value="all">All subjects</option>
-          {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <select
-          aria-label="Game type"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border theme-border text-sm font-bold"
-        >
-          <option value="all">All types</option>
-          {types.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-      </div>
-
-      {/* ── list ─────────────────────────────────────────────────── */}
-      <div className="theme-card border theme-border rounded-2xl overflow-hidden mb-5">
-        <div className="flex items-center gap-3 px-5 py-3 border-b theme-border bg-slate-50/60">
-          <input
-            type="checkbox"
-            checked={allVisibleSelected}
-            ref={(el) => { if (el) el.indeterminate = !allVisibleSelected && someVisibleSelected }}
-            disabled={running || visible.length === 0}
-            onChange={toggleSelectAllVisible}
-            aria-label={`Select all ${visible.length} shown`}
-            className="h-4 w-4 accent-emerald-600"
-          />
-          <span className="text-sm font-bold theme-text">
-            Select all {visible.length} shown
-          </span>
-        </div>
-        {loading && <p className="px-5 py-6 text-sm theme-text-muted">Loading the live collection…</p>}
-        {!loading && visible.length === 0 && (
-          <p className="px-5 py-6 text-sm theme-text-muted">
-            {statusFilter === STATUS.DELETED
-              ? 'Nothing has been deleted. Games you delete land here, and can be restored from here.'
-              : 'No games match these filters.'}
-          </p>
-        )}
-        <ul className="divide-y theme-border">
-          {!loading && visible.map((row) => {
-            const checked = selected.has(row.id)
-            const rowBusy = busy === `row:${row.id}`
-            return (
-              <li key={row.id} className="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-slate-50">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={running}
-                  onChange={() => toggle(row.id)}
-                  aria-label={row.title}
-                  className="h-4 w-4 accent-emerald-600"
-                />
-                <span className="font-bold theme-text truncate">{row.title}</span>
-                <span className="theme-text-muted text-xs whitespace-nowrap">
-                  G{row.grade} · {row.subject} · {row.type}
-                  {!row.inSeed && <span className="ml-2 text-slate-500">· not in seed</span>}
-                </span>
-                {isUpdatableRow(row) && (
-                  // The live record is behind the copy built into the app.
-                  // Said on the row so an admin can see which games it is
-                  // without opening every menu.
-                  <span
-                    title={`The app's copy has a newer ${describeChanges(row.changes)}`}
-                    className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap"
-                  >
-                    Update ready
-                  </span>
-                )}
-                <span
-                  title={STATUS_HINT[row.status]}
-                  className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_PILL[row.status]}`}
-                >
-                  {rowBusy ? 'Working…' : STATUS_LABEL[row.status]}
-                </span>
-                <ActionMenu
-                  ariaLabel={`Actions for ${row.title}`}
-                  label={<span aria-hidden="true">⋮</span>}
-                  buttonClassName="px-2 py-1 rounded-lg border theme-border font-black leading-none"
-                  disabled={running}
-                  items={[
-                    row.status === STATUS.LIVE && {
-                      label: 'Preview as a learner',
-                      onSelect: () => window.open(`/games/play/${row.id}`, '_blank', 'noopener'),
-                    },
-                    row.status === STATUS.LIVE && {
-                      label: 'Deactivate',
-                      hint: 'Keeps the record; hides it from learners',
-                      onSelect: () => toggleActive(row),
-                    },
-                    row.status === STATUS.INACTIVE && {
-                      label: 'Activate',
-                      hint: 'Show it to learners again',
-                      onSelect: () => toggleActive(row),
-                    },
-                    isUpdatableRow(row) && {
-                      label: 'Update from the app’s copy',
-                      hint: `Replaces the ${describeChanges(row.changes)}. Nothing is deleted`,
-                      onSelect: () => askUpdate(row),
-                    },
-                    row.status === STATUS.NOT_IMPORTED && row.inSeed && {
-                      label: 'Import this game',
-                      onSelect: () => importOne(row),
-                    },
-                    // Restoring is the same write as importing — the seed
-                    // entry never went anywhere — but it is a different
-                    // act, so it gets a different word.
-                    isRestorableRow(row) && {
-                      label: 'Restore this game',
-                      hint: 'Imports it again and clears the deletion',
-                      onSelect: () => importOne(row),
-                    },
-                    (row.status === STATUS.LIVE || row.status === STATUS.INACTIVE) && {
-                      label: 'Delete permanently',
-                      hint: 'Removes the Firestore record. Cannot be undone',
-                      danger: true,
-                      onSelect: () => askDelete([row]),
-                    },
-                  ].filter(Boolean)}
-                />
-              </li>
-            )
-          })}
-        </ul>
       </div>
 
       {/* ── result ───────────────────────────────────────────────── */}
       {result && (
-        <div className="theme-card border theme-border rounded-2xl overflow-hidden" data-testid="bulk-result">
+        <div className="theme-card border theme-border rounded-2xl overflow-hidden mb-4" data-testid="bulk-result">
           <div className="px-5 py-3 border-b theme-border flex items-center justify-between flex-wrap gap-2">
             <p className="font-black">
-              {result.kind === 'delete' ? 'Deletion complete' : result.kind === 'update' ? 'Update complete' : 'Import complete'}
+              {result.running ? 'Working…' : { delete: 'Games deleted', restore: 'Games brought back' }[result.kind] || 'Games added'}
             </p>
-            <p className="text-sm theme-text-muted flex gap-4">
+            <p className="text-sm theme-text-muted flex flex-wrap gap-x-4">
               {describeSummary(result.kind, result.summary).map((line, i) => (
                 <span key={line} className={i === 0 ? 'font-black theme-text' : (result.summary.failed > 0 && i === 2 ? 'font-black text-rose-700' : '')}>
                   {line}
@@ -647,26 +501,186 @@ export default function GamesSeedAdmin() {
                 <span className={r.outcome === 'ok' ? 'text-emerald-600' : r.outcome === 'skipped' ? 'text-slate-400' : 'text-rose-600'}>
                   {r.outcome === 'ok' ? '✓' : r.outcome === 'skipped' ? '–' : '✗'}
                 </span>
-                <span className="font-bold theme-text">{r.title}</span>
-                <span className="theme-text-muted ml-auto font-mono text-xs">{r.id}</span>
+                <span className="min-w-0 flex-1 break-words font-bold theme-text">{r.title}</span>
                 {r.outcome !== 'ok' && (
-                  // The reason code, not a stack: enough to tell
-                  // "already existed" from "permission-denied" without
-                  // putting backend internals on the screen.
                   <span className={r.outcome === 'failed' ? 'text-rose-700 text-xs' : 'text-slate-500 text-xs'}>
-                    {r.reason || 'failed'}
+                    {describeReason(r)}
                   </span>
                 )}
               </li>
             ))}
           </ul>
-          {result.kind === 'import' && result.summary.ok > 0 && (
-            <p className="px-5 py-3 text-sm font-bold text-emerald-800 bg-emerald-50">
-              ✅ Imported. Visit <Link to="/games" className="underline">/games</Link> to see them live.
-            </p>
-          )}
         </div>
       )}
+
+      {/* ── filters + search ─────────────────────────────────────── */}
+      <div className="theme-card border theme-border rounded-2xl p-4 mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap gap-1.5">
+          {STATUS_FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              onClick={() => setParam('status', f.value)}
+              aria-pressed={statusFilter === f.value}
+              className={`min-h-[40px] rounded-xl border theme-border px-3 py-1.5 text-sm font-bold ${statusFilter === f.value ? 'bg-slate-800 text-white' : 'theme-text hover:bg-slate-50'}`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <label className="sr-only" htmlFor="games-search">Search games</label>
+        <input
+          id="games-search"
+          type="search"
+          value={search}
+          onChange={(e) => setParam('q', e.target.value)}
+          placeholder="Search games…"
+          className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border theme-border text-sm"
+        />
+        <select
+          aria-label="Grade"
+          value={gradeFilter}
+          onChange={(e) => setParam('grade', e.target.value)}
+          className="theme-input px-3 py-2 rounded-xl border theme-border text-sm font-bold"
+        >
+          <option value="all">All grades</option>
+          {grades.map((g) => <option key={g} value={g}>Grade {g}</option>)}
+        </select>
+        <select
+          aria-label="Subject"
+          value={subjectFilter}
+          onChange={(e) => setParam('subject', e.target.value)}
+          className="theme-input px-3 py-2 rounded-xl border theme-border text-sm font-bold"
+        >
+          <option value="all">All subjects</option>
+          {subjects.map((s) => <option key={s} value={s}>{plainName(s)}</option>)}
+        </select>
+        <select
+          aria-label="Kind of game"
+          value={typeFilter}
+          onChange={(e) => setParam('type', e.target.value)}
+          className="theme-input px-3 py-2 rounded-xl border theme-border text-sm font-bold"
+        >
+          <option value="all">All kinds</option>
+          {types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+        </select>
+      </div>
+
+      {/* ── list ─────────────────────────────────────────────────── */}
+      <div className="theme-card border theme-border rounded-2xl mb-5">
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b theme-border bg-slate-50/60 rounded-t-2xl">
+          <input
+            type="checkbox"
+            checked={allVisibleSelected}
+            ref={(el) => { if (el) el.indeterminate = !allVisibleSelected && someVisibleSelected }}
+            disabled={running || visible.length === 0}
+            onChange={toggleSelectAllVisible}
+            aria-label={`Select all ${visible.length} shown`}
+            className="h-4 w-4 accent-emerald-600"
+          />
+          <span className="text-sm font-bold theme-text">
+            Select all {visible.length} shown
+          </span>
+        </div>
+        {loading && <p className="px-5 py-6 text-sm theme-text-muted">Loading games…</p>}
+        {!loading && visible.length === 0 && (
+          <p className="px-5 py-6 text-sm theme-text-muted">
+            {statusFilter === STATUS.DELETED
+              ? 'Nothing has been deleted. A game you delete comes here, and you can bring it back.'
+              : 'No games match. Try another word or another list.'}
+          </p>
+        )}
+        <ul className="divide-y theme-border">
+          {!loading && visible.map((row) => {
+            const checked = selected.has(row.id)
+            const rowBusy = busy === `row:${row.id}`
+            return (
+              <li key={row.id} className="flex items-start gap-3 px-4 sm:px-5 py-3 text-sm hover:bg-slate-50">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={running}
+                  onChange={() => toggle(row.id)}
+                  aria-label={row.title}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600"
+                />
+                {/* The name wraps and is never cut short; everything about the
+                    game sits under it, so a phone shows all of it. */}
+                <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
+                  <span className="block min-w-0 break-words font-bold theme-text sm:flex-1">{row.title}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs theme-text-muted sm:mt-0 sm:justify-end">
+                    <span>
+                      {[row.grade != null && `Grade ${row.grade}`, plainName(row.subject), typeLabel(row.type), !row.inSeed && 'made by an admin'].filter(Boolean).join(' · ')}
+                    </span>
+                    {isUpdatableRow(row) && (
+                      // The live record is behind the copy built into the app.
+                      // Said on the row so an admin can see which games it is
+                      // without opening every menu.
+                      <span
+                        title={`The app has a newer ${describeChanges(row.changes)}`}
+                        className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap"
+                      >
+                        Update ready
+                      </span>
+                    )}
+                    <span
+                      title={STATUS_HINT[row.status]}
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${STATUS_PILL[row.status]}`}
+                    >
+                      {rowBusy ? 'Working…' : STATUS_LABEL[row.status]}
+                    </span>
+                  </span>
+                </div>
+                <ActionMenu
+                  ariaLabel={`Actions for ${row.title}`}
+                  label={<span aria-hidden="true">⋮</span>}
+                  buttonClassName="shrink-0 min-h-[44px] min-w-[44px] rounded-lg border theme-border font-black leading-none"
+                  disabled={running}
+                  items={[
+                    row.status === STATUS.LIVE && {
+                      label: 'Preview as a learner',
+                      onSelect: () => window.open(`/games/play/${row.id}`, '_blank', 'noopener'),
+                    },
+                    row.status === STATUS.LIVE && {
+                      label: 'Turn off',
+                      hint: 'Hides it from learners. You can turn it on again',
+                      onSelect: () => toggleActive(row),
+                    },
+                    row.status === STATUS.INACTIVE && {
+                      label: 'Turn on',
+                      hint: 'Shows it to learners again',
+                      onSelect: () => toggleActive(row),
+                    },
+                    isUpdatableRow(row) && {
+                      label: 'Update this game',
+                      hint: `Uses the newer ${describeChanges(row.changes)} from the app. Nothing is deleted`,
+                      onSelect: () => askUpdate(row),
+                    },
+                    row.status === STATUS.NOT_IMPORTED && row.inSeed && {
+                      label: 'Add this game',
+                      onSelect: () => importOne(row),
+                    },
+                    // Restoring is the same write as importing — the seed
+                    // entry never went anywhere — but it is a different
+                    // act, so it gets a different word.
+                    isRestorableRow(row) && {
+                      label: 'Bring this game back',
+                      hint: 'Learners can play it again',
+                      onSelect: () => importOne(row),
+                    },
+                    (row.status === STATUS.LIVE || row.status === STATUS.INACTIVE) && {
+                      label: 'Delete',
+                      hint: row.inSeed ? 'Removes the game. You can bring it back from Deleted' : 'Removes the game for good',
+                      danger: true,
+                      onSelect: () => askDelete([row]),
+                    },
+                  ].filter(Boolean)}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      </div>
 
       <ConfirmDialog
         open={!!updating}
@@ -688,7 +702,7 @@ export default function GamesSeedAdmin() {
       <ConfirmDialog
         open={!!confirm}
         title={copy?.title || ''}
-        confirmLabel={busy === 'delete' ? 'Deleting…' : 'Delete permanently'}
+        confirmLabel={busy === 'delete' ? 'Deleting…' : 'Delete'}
         cancelLabel="Cancel"
         variant="danger"
         loading={busy === 'delete'}

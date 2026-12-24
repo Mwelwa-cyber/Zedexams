@@ -51,7 +51,7 @@ function stubFirestore({revenueZmw = [], costUsd = 0, revenueThrows = false, cos
       if (name === "payments") {
         const get = async () => {
           if (revenueThrows) throw new Error("payments read failed");
-          return {forEach: (cb) => revenueZmw.forEach((amt) => cb({data: () => ({amountZMW: amt})}))};
+          return {forEach: (cb) => revenueZmw.forEach((amt) => cb({data: () => (typeof amt === "object" ? amt : {amountZMW: amt})}))};
         };
         return {where: () => ({where: () => ({get})})};
       }
@@ -117,6 +117,16 @@ console.log("aiBudgetRevenueLinked");
   _resetBudgetCache();
   ok("getMonthToDateRevenueUsd: 2600 ZMW @26 = 100 USD",
     Math.abs((await getMonthToDateRevenueUsd()) - 100) < 0.001);
+
+  stubFirestore({revenueZmw: [2600, {amountZMW: 5200, amountReceivedZMW: 2600}, {amountZMW: 0}]});
+  _resetBudgetCache();
+  ok("a payment confirmed for less counts what arrived",
+    Math.abs((await getMonthToDateRevenueUsd()) - 200) < 0.001);
+
+  stubFirestore({revenueZmw: [2600, {amountZMW: 2600, refund: {amountZMW: 2600}}, {amountZMW: 5200, refund: {amountZMW: 2600}}]});
+  _resetBudgetCache();
+  ok("money given back does not raise the AI budget",
+    Math.abs((await getMonthToDateRevenueUsd()) - 200) < 0.001);
 
   // ── FLOOR protects the pre-revenue bootstrap ─────────────────────────────
   setEnv({AI_BUDGET_MODE: "revenue_linked", AI_BUDGET_FLOOR_USD: "25"});

@@ -15,7 +15,7 @@ import { useTeacherThemeValue, writeTeacherTheme } from '../../../contexts/teach
  * A radiogroup with a roving tabindex, like the teacher settings picker: one
  * tab stop, arrows move AND select, and the choice applies at once.
  */
-export default function AdminThemePicker({ onDark = false, showLabel = false }) {
+export default function AdminThemePicker({ onDark = false, showLabel = false, named = false }) {
   const theme = useTeacherThemeValue()
   const refs = useRef([])
   const checkedIdx = Math.max(0, TEACHER_THEMES.findIndex((t) => t.id === theme))
@@ -46,6 +46,30 @@ export default function AdminThemePicker({ onDark = false, showLabel = false }) 
       onKeyDown={(e) => onKeyDown(e, i)}
     />
   ))
+
+  // My account: big enough to tap, with each theme's name beside its colours.
+  if (named) {
+    return (
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Theme">
+        {TEACHER_THEMES.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => { refs.current[i] = el }}
+            type="button"
+            role="radio"
+            aria-checked={t.id === theme}
+            tabIndex={i === checkedIdx ? 0 : -1}
+            className="adm-theme-choice"
+            onClick={() => writeTeacherTheme(t.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+          >
+            <span className="adm-theme-swatch" data-theme={t.id} aria-hidden="true" />
+            {t.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <div className={`adm-themes ${onDark ? 'is-on-dark' : ''}`} role="radiogroup" aria-label="Theme">

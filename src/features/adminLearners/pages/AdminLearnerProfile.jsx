@@ -7,13 +7,14 @@ import {
   getLearnerResultsForAdmin, getLearnerDailyAttemptsForAdmin, getLearnerGameScoresForAdmin,
   getLearnerNoteProgressForAdmin,
 } from '../../../hooks/firestore/adminData.js'
-import { UserRecordCard } from '../../adminUsers/index.js'
+import { UserRecordCard, GuardianCard, UserStatusBadge, planLine } from '../../adminUsers/index.js'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 import LearnerDayActivityCard from '../components/LearnerDayActivityCard'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { csvCell } from '../../../utils/csvCell'
-import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 
 function pctColor(p) {
   if (p >= 70) return 'text-green-600'
@@ -76,7 +77,7 @@ function fmtDay(key) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
-function ActivitySection({ title, state, emptyText, limit, children }) {
+function ActivitySection({ title, state, emptyText, limit, onRetry, children }) {
   const rows = state?.rows || []
   return (
     <div>
@@ -87,7 +88,8 @@ function ActivitySection({ title, state, emptyText, limit, children }) {
         <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-5"><Skeleton height={14} width="50%" /></div>
       ) : state.error ? (
         <div role="alert" className="bg-white rounded-2xl border border-red-200 shadow-elev-sm p-5 text-sm font-bold text-red-600">
-          Could not load this section. Reload the page to try again.
+          Could not load this section.{' '}
+          <button type="button" onClick={onRetry} className="underline">Try again</button>
         </div>
       ) : rows.length === 0 ? (
         <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-5 text-sm text-gray-500">{emptyText}</div>
@@ -106,11 +108,17 @@ const NO_ROWS = []
 
 export default function AdminLearnerProfile() {
   const { learnerId } = useParams()
+  const goBack = useGoBack('/admin/learners')
+  const back = (
+    <button type="button" onClick={goBack} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold theme-text-muted">
+      <Icon as={ArrowLeft} size="sm" /> Back to the list
+    </button>
+  )
 
   const [user, setUser]         = useState(null)
   const [loading, setLoading]   = useState(true)
   const [notFound, setNotFound] = useState(false)
-  const [loadError, setLoadError] = useState(null)
+  const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   // Tests, Daily Quiz, games and notes are loaded each on its own: one
   // failing must not blank the others, and a failure must not read as
@@ -123,7 +131,7 @@ export default function AdminLearnerProfile() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      setLoadError(null)
+      setLoadError(false)
       // Empty / whitespace ids would throw "Invalid document reference"
       // from getDoc() and land in the silent catch — surface as 404.
       const safeId = String(learnerId || '').trim()
@@ -135,6 +143,8 @@ export default function AdminLearnerProfile() {
       try {
         const snap = await getDoc(doc(db, 'users', safeId))
         if (cancelled) return
+        // With no connection the device answers "no such person": not an answer.
+        if (!snap.exists() && snap.metadata?.fromCache) throw new Error('No connection to the server.')
         if (!snap.exists()) {
           setNotFound(true)
           setLoading(false)
@@ -159,7 +169,7 @@ export default function AdminLearnerProfile() {
           .catch(e => { console.error('AdminLearnerProfile tests:', e); if (!cancelled) setTests({ error: true }) })
       } catch (e) {
         console.error('AdminLearnerProfile load:', e)
-        if (!cancelled) setLoadError(e?.message || 'Could not load this learner.')
+        if (!cancelled) setLoadError(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -248,21 +258,12 @@ export default function AdminLearnerProfile() {
   if (loadError && !user) {
     return (
       <div className="space-y-4">
-        <Link to="/admin/learners" className="inline-flex items-center gap-1 text-green-600 text-sm font-black hover:underline">
-          <Icon as={ArrowLeft} size="sm" /> Back to Learners
-        </Link>
-        <div className="bg-white border theme-border rounded-2xl p-10 text-center shadow-elev-sm">
-          <div className="text-5xl mb-3" aria-hidden="true">⚠️</div>
-          <p className="font-black text-gray-700">Could not load this learner</p>
-          <p className="text-gray-500 text-sm mt-1">{loadError}</p>
-          <button
-            type="button"
-            onClick={() => { setLoading(true); setReloadKey(k => k + 1) }}
-            className="mt-4 inline-flex items-center gap-1.5 border-2 border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
-          >
-            Try again
-          </button>
-        </div>
+        {back}
+        <ContentLoadError
+          title="Could not load this learner"
+          message="Check your connection and try again."
+          onRetry={() => { setLoading(true); setReloadKey(k => k + 1) }}
+        />
       </div>
     )
   }
@@ -270,9 +271,7 @@ export default function AdminLearnerProfile() {
   if (notFound || !user) {
     return (
       <div className="space-y-4">
-        <Link to="/admin/learners" className="inline-flex items-center gap-1 text-green-600 text-sm font-black hover:underline">
-          <Icon as={ArrowLeft} size="sm" /> Back to Learners
-        </Link>
+        {back}
         <div className="bg-white border theme-border rounded-2xl p-10 text-center shadow-elev-sm">
           <div className="text-5xl mb-3" aria-hidden="true">🤷</div>
           <p className="font-black text-gray-700">Learner not found</p>
@@ -282,14 +281,10 @@ export default function AdminLearnerProfile() {
     )
   }
 
-  const isPremium = hasPremiumAccess(user)
-
   return (
     <div className="space-y-5">
       <SeoHelmet title={user?.displayName || 'Learner profile'} noIndex />
-      <Link to="/admin/learners" className="inline-flex items-center gap-1 text-green-600 text-sm font-black hover:underline">
-        <Icon as={ArrowLeft} size="sm" /> Back to Learners
-      </Link>
+      {back}
 
       {/* Header card */}
       <div className="bg-white border theme-border rounded-2xl p-5 shadow-elev-sm">
@@ -301,10 +296,8 @@ export default function AdminLearnerProfile() {
             <h1 className="text-display-xl text-gray-800 break-words" style={{ fontSize: 22 }}>{user.displayName || 'Learner'}</h1>
             <div className="flex flex-wrap gap-2 mt-1.5">
               {user.grade && <Pill color="bg-green-100 text-green-700">Grade {user.grade}</Pill>}
-              <Pill color={isPremium ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-600'}>
-                {isPremium ? '⭐ Premium' : 'Free plan'}
-              </Pill>
-              <Pill color="bg-blue-100 text-blue-700">{user.role || 'learner'}</Pill>
+              <Pill color="bg-gray-100 text-gray-600">{planLine(user).text}</Pill>
+              <UserStatusBadge status={user.status || 'active'} />
             </div>
             <div className="flex flex-wrap gap-3 mt-3 text-xs text-gray-600">
               {user.email && (
@@ -324,24 +317,14 @@ export default function AdminLearnerProfile() {
                 <Icon as={Calendar} size="xs" /> Registered {fmt(user.createdAt)}
               </span>
             </div>
-            {(user.parentContact || user.guardianContact || user.phoneNumber) && (() => {
-              const phone = user.parentContact || user.guardianContact || user.phoneNumber
-              return (
-                <p className="mt-2 text-xs text-gray-500">
-                  <span className="font-bold">Guardian contact:</span>{' '}
-                  <a
-                    href={`tel:${String(phone).replace(/\s+/g, '')}`}
-                    className="hover:text-green-700 hover:underline"
-                  >
-                    {phone}
-                  </a>
-                </p>
-              )
-            })()}
-            <p className="mt-1 text-xs text-gray-400 font-mono">ID: {user.id}</p>
+            <Link to={`/admin/users/${user.id}`} className="theme-bg-subtle theme-border theme-text mt-3 inline-flex min-h-[44px] items-center rounded-xl border px-4 text-sm font-black">
+              Account and actions
+            </Link>
           </div>
         </div>
       </div>
+
+      <GuardianCard profile={user} />
 
       <UserRecordCard uid={user.id} profile={user} />
 
@@ -394,6 +377,7 @@ export default function AdminLearnerProfile() {
         title="Daily Quiz"
         state={daily}
         limit={ACTIVITY_LIMIT}
+        onRetry={() => setReloadKey(k => k + 1)}
         emptyText="This learner has not played the Daily Quiz."
       >
         {rows => (
@@ -436,6 +420,7 @@ export default function AdminLearnerProfile() {
         title="Games"
         state={games}
         limit={ACTIVITY_LIMIT}
+        onRetry={() => setReloadKey(k => k + 1)}
         emptyText="This learner has not finished a game round."
       >
         {rows => (

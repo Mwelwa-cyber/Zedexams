@@ -24,6 +24,7 @@ vi.mock('../../utils/pdfjsLoader.js', () => ({
 
 import { structureImportedQuiz } from '../../utils/aiAssistant'
 import { extractDocx, importQuizDocument, SKIP_AI_VISION_MESSAGE } from './documentQuizImporter.js'
+import { withoutGuessedAnswers } from './importedAnswers.js'
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
@@ -121,5 +122,44 @@ describe('importQuizDocument skipAi', () => {
   it('refuses pictures instead of spending vision credits', async () => {
     const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], 'scan.png', { type: 'image/png' })
     await expect(importQuizDocument(png, { skipAi: true })).rejects.toThrow(SKIP_AI_VISION_MESSAGE)
+  })
+})
+
+describe('a file that gives no answers', () => {
+  const paper = (answers = {}) => [
+    'Grade 7 Science Test. Choose the best answer for each question in this paper.',
+    '1. Which part of a plant takes in water?', 'A. Leaf', 'B. Root', 'C. Flower', 'D. Fruit', answers[1],
+    '2. Which animal lays eggs?', 'A. Goat', 'B. Cow', 'C. Hen', 'D. Dog', answers[2],
+    '3. The sun is a star.', 'A. True', 'B. False', answers[3],
+  ].filter(Boolean).map(plainPara).join('')
+  const answersOf = (result) => result.sections.map(s => s.question.correctAnswer)
+
+  it('is not read as "A" by a quiz, while the raw result keeps its placeholder', async () => {
+    const raw = await importQuizDocument(makeDocx(paper()), { skipAi: true })
+    expect(answersOf(raw)).toEqual([0, 0, 0])
+    const quiz = withoutGuessedAnswers(raw)
+    expect(answersOf(quiz)).toEqual(['', '', ''])
+    expect(quiz.sections[0].question).not.toHaveProperty('noAnswerFound')
+  })
+
+  it('leaves alone the answers the file does give, A included', async () => {
+    const quiz = withoutGuessedAnswers(await importQuizDocument(makeDocx(paper({ 1: 'Answer: A', 3: 'Answer: False' })), { skipAi: true }))
+    expect(answersOf(quiz)).toEqual([0, '', 1])
+  })
+
+  it('says the same when the AI reads the file, inside a passage too', async () => {
+    const question = (correctAnswer, more) => ({ type: 'mcq', text: 'Which one?', options: ['Leaf', 'Root', 'Stem'], correctAnswer, ...more })
+    const tf = (correctAnswer) => question(correctAnswer, { type: 'truefalse', options: [] })
+    structureImportedQuiz.mockResolvedValueOnce({ sections: [
+      ...['', 'A', 'Root', 'Bark', null, 2, 7, -1].map(a => ({ kind: 'standalone', question: question(a) })),
+      ...['', 'True', 'F'].map(a => ({ kind: 'standalone', question: tf(a) })),
+      { kind: 'passage', title: 'Story', passageText: 'Once.', questions: [question(''), question(1)] },
+    ] })
+    // A "table" paper, so the AI result is used.
+    const quiz = withoutGuessedAnswers(await importQuizDocument(makeDocx(paper() + plainPara('4. Work out 1/2 + 1/4 using the table | a | b |'))))
+    expect(quiz.smartApplied).toBe(true)
+    const standalone = quiz.sections.filter(s => s.kind !== 'passage')
+    expect(answersOf({ sections: standalone })).toEqual(['', 0, 1, '', '', 2, '', '', '', 0, 1])
+    expect(quiz.sections.find(s => s.kind === 'passage').passage.questions.map(q => q.correctAnswer)).toEqual(['', 1])
   })
 })

@@ -29,6 +29,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getRichPlainText } from '../../../editor/RichContent.jsx'
 import { importMarkupToRichHtml, importMarkupToOptionHtml } from '../../../shared/utils/importRichText.js'
 import { aiEditQuizQuestion } from '../../../utils/aiAssistant'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 // action key → { label, hint, supports(type) }. `supports` hides actions that
 // can't apply to a question type (e.g. "Suggest answer" needs option choices).
@@ -126,7 +127,7 @@ export default function QuestionAiAssistant({ question, subject, grade, passageI
       }
       setPreview({ action, raw: patch })
     } catch (err) {
-      setError(err?.message || 'The AI editor is unavailable right now.')
+      setError(serverMessage(err) || 'The AI editor is unavailable right now.')
     } finally {
       setLoadingAction(null)
     }
@@ -169,7 +170,7 @@ export default function QuestionAiAssistant({ question, subject, grade, passageI
       {menuOpen && (
         <div
           role="menu"
-          className="absolute right-0 z-40 mt-1 w-56 overflow-hidden rounded-xl border theme-border theme-card shadow-lg"
+          className="absolute left-0 z-40 mt-1 w-52 sm:w-56 max-w-[calc(100vw-2rem)] overflow-hidden sm:left-auto sm:right-0 rounded-xl border theme-border theme-card shadow-lg"
         >
           {actions.map((a) => (
             <button
@@ -187,7 +188,7 @@ export default function QuestionAiAssistant({ question, subject, grade, passageI
       )}
 
       {error && (
-        <div className="absolute right-0 z-40 mt-1 w-56 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-800 shadow-lg">
+        <div className="absolute left-0 z-40 mt-1 w-52 sm:w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-rose-200 sm:left-auto sm:right-0 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-800 shadow-lg">
           {error}
         </div>
       )}

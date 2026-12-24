@@ -28,9 +28,8 @@ describe('StudyNoteEditor', () => {
   it('gives every block type at least one editable field', () => {
     for (const type of STUDY_BLOCK_TYPES) {
       const { container, unmount } = render(<Harness initial={[newStudyBlock(type)]} />)
-      const fields = container.querySelectorAll('input, textarea, select, button[title="Choose image"], button')
-      // header buttons alone are 4; an editor adds more.
-      expect(fields.length, `${type} shows an empty card`).toBeGreaterThan(4)
+      const fields = container.querySelector('[data-block-fields]').querySelectorAll('input, textarea, select, button')
+      expect(fields.length, `${type} shows an empty card`).toBeGreaterThan(0)
       unmount()
     }
   })
@@ -83,6 +82,54 @@ describe('StudyNoteEditor', () => {
     const bad = { ...newStudyBlock('flow'), steps: [{ text: 'Only one', note: '' }] }
     render(<Harness initial={[bad]} />)
     expect(screen.getByText(/1 block is incomplete/)).toBeTruthy()
+  })
+})
+
+describe('deleting and adding blocks', () => {
+  const p = (id) => ({ id, type: 'paragraph', text: `Text ${id}` })
+  const ids = (spy) => spy.mock.lastCall[0].map((b) => b.text || b.type)
+
+  it('puts deleted blocks back where they were, in any order', () => {
+    const spy = vi.fn()
+    // No ids, as many shipped notes have none.
+    const blocks = ['a', 'b', 'c', 'd'].map((x) => { const { id: _id, ...rest } = p(x); return rest })
+    render(<Harness initial={blocks} spy={spy} />)
+    fireEvent.click(screen.getAllByTitle('Delete')[2]) // c
+    fireEvent.click(screen.getAllByTitle('Delete')[1]) // b
+    expect(ids(spy)).toEqual(['Text a', 'Text d'])
+    expect(screen.getAllByText('Paragraph block deleted.')).toHaveLength(2)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Undo' })[1]) // c first
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(ids(spy)).toEqual(['Text a', 'Text b', 'Text c', 'Text d'])
+    expect(screen.queryByText('Paragraph block deleted.')).toBeNull()
+  })
+
+  it('puts back the only block, and the first one', () => {
+    const spy = vi.fn()
+    render(<Harness initial={[p('a')]} spy={spy} />)
+    fireEvent.click(screen.getByTitle('Delete'))
+    expect(ids(spy)).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(ids(spy)).toEqual(['Text a'])
+  })
+
+  it('adds a block below the one chosen', () => {
+    const spy = vi.fn()
+    render(<Harness initial={[p('a'), p('b')]} spy={spy} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add below' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /Key idea/ })[0])
+    expect(spy.mock.lastCall[0].map((b) => b.type)).toEqual(['paragraph', 'keyidea', 'paragraph'])
+  })
+
+  it('has an Edit and a Preview side for phones', () => {
+    render(<Harness initial={[p('a')]} />)
+    const edit = screen.getByRole('button', { name: 'Edit' })
+    expect(edit).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    expect(edit).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByDisplayValue('Text a').closest('.hidden')).not.toBeNull()
+    fireEvent.click(edit)
+    expect(screen.getByDisplayValue('Text a').closest('.hidden')).toBeNull()
   })
 })
 

@@ -1,24 +1,32 @@
 /**
- * AgentsDashboard — dark-themed control panel for /admin/agents.
+ * AgentsDashboard — /admin/agents.
+ *
+ * On top, in plain words: one status line and the drafts waiting for a
+ * decision. Everything else (every agent, the platform check, the schedule)
+ * is under "Technical details" and is read only when that is opened, because
+ * it costs about a hundred reads.
  *
  * One Firestore subscription on the most recent 200 agentJobs powers the
  * live widgets (stats row, pipeline flow, activity feed, recent grid).
  * That list only reaches back about three days, so anything about a
- * week or an agent's LAST run (agents table, workload, scheduled jobs,
- * the banner's 7-day total) comes from useAgentRuns, asked per agent.
- *
- * Dark theme is scoped to this component via explicit Tailwind slate
- * utilities — the rest of the admin chrome stays light.
+ * week or an agent's LAST run (agents table, workload, scheduled jobs)
+ * comes from useAgentRuns, asked per agent.
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   collection, limit as fsLimit, onSnapshot, orderBy, query,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
-import { AGENTS, AGENTS_BY_ID } from '../../../config/agents'
+import { AGENTS, AGENTS_BY_ID, DEPARTMENTS } from '../../../config/agents'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import { settleBlind } from '../../../shared/utils/liveList'
+import {
+  extraAgentName, isReportJob, isStuck, isWorking, jobResult, jobStatusWords, jobTitle, tsMs,
+} from '../../../shared/utils/agentJobWords'
+import WaitingDrafts from './WaitingDrafts'
 import PlatformHealthPanel from './PlatformHealthPanel'
 import DawnBriefingPanel from './DawnBriefingPanel'
 import { useAgentRuns } from '../hooks/useAgentRuns'
@@ -28,7 +36,7 @@ const JOBS_WINDOW = 200
 // Pipeline ordering for content jobs. Aria → Cala → Reva → Pubo.
 const CONTENT_PHASES = [
   { id: 'aria',  label: 'Drafting',     emoji: 'A' },
-  { id: 'cala',  label: 'CBC check',    emoji: 'C' },
+  { id: 'cala',  label: 'Syllabus check',    emoji: 'C' },
   { id: 'reva',  label: 'Review',       emoji: 'R' },
   { id: 'pubo',  label: 'Publishing',   emoji: 'P' },
 ]
@@ -36,7 +44,7 @@ const CONTENT_PHASES = [
 const SCHEDULED_JOBS = [
   {
     id: 'hourlyMonitor',
-    label: 'Hourly site monitor',
+    label: 'Site check',
     schedule: 'Every hour',
     timezone: 'Africa/Lusaka',
     agent: 'vigil',
@@ -44,7 +52,7 @@ const SCHEDULED_JOBS = [
   },
   {
     id: 'nightlyQaSmoke',
-    label: 'Nightly QA smoke',
+    label: 'Nightly check',
     schedule: 'Every day 02:00',
     timezone: 'Africa/Lusaka',
     agent: 'quill',
@@ -53,7 +61,7 @@ const SCHEDULED_JOBS = [
   },
   {
     id: 'weeklyCbcAlignmentAudit',
-    label: 'Weekly CBC audit',
+    label: 'Weekly syllabus check',
     schedule: 'Every Sunday 03:00',
     timezone: 'Africa/Lusaka',
     agent: 'cala',
@@ -69,16 +77,6 @@ const STATUS_COLORS = {
   rejected:           'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40',
   done:               'bg-emerald-600/30 text-emerald-200 ring-1 ring-emerald-500/40',
   failed:             'bg-red-500/20 text-red-300 ring-1 ring-red-500/40',
-}
-
-const STATUS_LABEL = {
-  queued: 'Queued',
-  running: 'Running',
-  awaiting_approval: 'Awaiting',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  done: 'Done',
-  failed: 'Failed',
 }
 
 const AGENT_DOT = {
@@ -109,88 +107,78 @@ function fmtAbs(ts) {
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-function tsMs(ts) {
-  if (!ts) return 0
-  return ts.toDate?.()?.getTime() || (ts ? new Date(ts).getTime() : 0)
-}
-
 const SEVEN_DAYS_MS = 7 * 24 * 3600 * 1000
 
-// Turn the raw jobs window into one plain-English verdict, so an admin can
-// tell "alive but idle" from "actually broken" at a glance. Jobs are ordered
-// createdAt desc, so jobs[0] is the most recent. Derived purely from the data
-// already on the page — no extra backend call. The deeper signals (Anthropic
-// reachability, paused agents, missing agentControl docs) live in the
-// PlatformHealthPanel directly below this banner.
-function computeVerdict(jobs, total7d) {
+// One plain sentence about the agents, from the jobs already on the page.
+export function computeVerdict(jobs, pausedNames = []) {
+  const paused = pausedNames.length ? ` Paused: ${pausedNames.join(', ')}.` : ''
   if (!jobs.length) {
-    return {
-      level: 'idle',
-      label: 'Idle',
-      message: 'No agent jobs yet. Agents run on demand — they only act when a teacher submits a brief, when a nightly/weekly cron fires, or when you click "Run sample job" in Platform health below. An empty pipeline is normal, not a failure.',
-    }
+    return { level: 'idle', label: 'Nothing running', message: `No jobs yet. Agents start by themselves at set times.${paused}` }
   }
 
   const last = jobs[0]
   const lastAt = tsMs(last.createdAt)
   const cutoff = Date.now() - SEVEN_DAYS_MS
-  const recent = jobs.filter(j => tsMs(j.createdAt) >= cutoff)
-  const active = jobs.some(j => j.status === 'queued' || j.status === 'running')
-
-  if (lastAt && lastAt < cutoff) {
+  const stuck = jobs.filter((j) => isStuck(j))
+  if (stuck.length) {
     return {
-      level: 'idle',
-      label: 'Idle',
-      message: `No agent activity in over 7 days (last run ${fmtRel(last.createdAt)}). Agents run on demand — submit a teacher brief or use "Run sample job" below to wake the pipeline. Idle does not mean broken.`,
+      level: 'failing',
+      label: stuck.length === 1 ? '1 job is stuck' : `${stuck.length} jobs are stuck`,
+      message: `No movement for more than 30 minutes.${paused}`,
+      to: stuck.length === 1 ? `/admin/agents/jobs/${stuck[0].id}` : '/admin/agents/jobs?show=queued',
+      action: stuck.length === 1 ? 'Open the job' : 'See the jobs',
     }
   }
 
-  const terminal = recent.filter(j => j.status === 'done' || j.status === 'failed')
+  const terminal = jobs.filter((j) => tsMs(j.createdAt) >= cutoff && (j.status === 'done' || j.status === 'failed'))
   const failed = terminal.filter(j => j.status === 'failed').length
   if (terminal.length >= 3 && failed / terminal.length >= 0.5) {
     return {
       level: 'failing',
-      label: 'Degraded',
-      message: `${failed} of the last ${terminal.length} finished jobs failed. Check Platform health below — the usual causes are a paused agent, a missing ANTHROPIC_API_KEY secret, or an exhausted daily AI cap.`,
+      label: 'Many jobs are failing',
+      message: `${failed} of the last ${terminal.length} finished jobs failed.${paused}`,
+      to: '/admin/agents/jobs?show=failed',
+      action: 'See what failed',
     }
   }
 
-  if (active) {
-    return {
-      level: 'active',
-      label: 'Working',
-      message: `Pipeline active — jobs in flight right now. Last job ${fmtRel(last.createdAt)}.`,
-    }
+  const working = jobs.filter((j) => isWorking(j)).length
+  if (working) {
+    return { level: 'active', label: 'Working now', message: `${working} job${working === 1 ? '' : 's'} in progress.${paused}` }
   }
-
-  // The live list is cut at JOBS_WINDOW; without the real total, say "or more".
-  const total = total7d ?? recent.length
-  const more = total7d == null && recent.length >= JOBS_WINDOW ? ' or more' : ''
+  if (lastAt && lastAt < cutoff) {
+    return { level: 'idle', label: 'Nothing running', message: `The last job was ${fmtRel(last.createdAt)}.${paused}` }
+  }
   return {
-    level: 'healthy',
-    label: 'Healthy',
-    message: `Pipeline healthy — ${total}${more} job${total === 1 ? '' : 's'} in the last 7 days, last run ${fmtRel(last.createdAt)}.`,
+    level: pausedNames.length ? 'idle' : 'healthy',
+    label: pausedNames.length ? 'Working, with a pause' : 'Everything is working',
+    message: `Last job ${fmtRel(last.createdAt)}.${paused}`,
   }
 }
 
 const VERDICT_STYLE = {
-  idle:    { badge: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',         dot: 'bg-sky-400',     banner: 'border-sky-500/30 bg-sky-500/10 text-sky-100' },
-  active:  { badge: 'bg-blue-500/15 text-blue-300 ring-blue-500/30',      dot: 'bg-blue-400 text-blue-400 animate-live-dot', banner: 'border-blue-500/30 bg-blue-500/10 text-blue-100' },
-  healthy: { badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30', dot: 'bg-emerald-400 text-emerald-400 animate-live-dot', banner: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100' },
-  failing: { badge: 'bg-rose-500/15 text-rose-300 ring-rose-500/30',      dot: 'bg-rose-400',    banner: 'border-rose-500/30 bg-rose-500/10 text-rose-100' },
+  idle:    { dot: 'bg-sky-500' },
+  active:  { dot: 'bg-blue-500' },
+  healthy: { dot: 'bg-emerald-500' },
+  failing: { dot: 'bg-red-500' },
 }
 
 function VerdictBanner({ verdict }) {
   const style = VERDICT_STYLE[verdict.level] || VERDICT_STYLE.healthy
   return (
-    <div className={`rounded-2xl border p-3 sm:p-4 ${style.banner}`} role="status">
-      <div className="flex items-start gap-2.5">
-        <span className={`mt-1 h-2.5 w-2.5 flex-shrink-0 rounded-full ${style.dot}`} />
+    <div className="theme-card theme-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4" role="status">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className={`mt-1.5 h-3 w-3 flex-shrink-0 rounded-full ${style.dot}`} aria-hidden />
         <div className="min-w-0">
-          <p className="text-xs font-black uppercase tracking-wider">{verdict.label}</p>
-          <p className="mt-0.5 text-xs leading-relaxed opacity-90">{verdict.message}</p>
+          <p className="text-base font-black theme-text">{verdict.label}</p>
+          <p className="text-sm theme-text-muted">{verdict.message}</p>
         </div>
       </div>
+      {verdict.to && (
+        <Link to={verdict.to} className="inline-flex min-h-[44px] items-center rounded-full border theme-border px-4 text-sm font-black theme-accent-text no-underline">
+          {verdict.action}
+        </Link>
+      )}
     </div>
   )
 }
@@ -200,9 +188,9 @@ function VerdictBanner({ verdict }) {
 function StatTile({ label, value, hint, accent }) {
   return (
     <div className="min-w-0 rounded-xl border border-slate-700/50 bg-slate-800/40 p-3 sm:rounded-2xl sm:p-4 shadow-lg shadow-slate-950/30">
-      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 truncate">{label}</p>
+      <p className="text-xs font-black uppercase tracking-wider text-slate-400 truncate">{label}</p>
       <p className={`mt-1 text-xl sm:text-2xl font-black truncate ${accent || 'text-slate-100'}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-[10px] text-slate-500 truncate">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-slate-500 truncate">{hint}</p>}
     </div>
   )
 }
@@ -215,15 +203,15 @@ function StatsRow({ jobs }) {
 
     let jobsToday = 0
     let queuedRunning = 0
-    let awaiting = 0
+    let toRead = 0
     let done = 0
     let failed = 0
     let recentFailed = 0
     jobs.forEach(j => {
       const at = j.createdAt?.toDate?.() || (j.createdAt ? new Date(j.createdAt) : null)
       if (at && at.getTime() >= todayStart.getTime()) jobsToday += 1
-      if (j.status === 'queued' || j.status === 'running') queuedRunning += 1
-      if (j.status === 'awaiting_approval') awaiting += 1
+      if (isWorking(j)) queuedRunning += 1
+      if (j.status === 'awaiting_approval' && isReportJob(j)) toRead += 1
       if (j.status === 'done') done += 1
       if (j.status === 'failed') {
         failed += 1
@@ -232,35 +220,28 @@ function StatsRow({ jobs }) {
     })
     const successDenom = done + failed
     const successPct = successDenom > 0 ? Math.round((done / successDenom) * 100) : null
-    return { jobsToday, queuedRunning, awaiting, successPct, recentFailed }
+    return { jobsToday, queuedRunning, toRead, successPct, recentFailed }
   }, [jobs])
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <StatTile label="Agents" value={AGENTS.length} hint="Content + QA / Eng" />
-      <StatTile label="Jobs today" value={stats.jobsToday} hint={`${jobs.length} in window`} />
+      <StatTile label="Agents" value={AGENTS.length} />
+      <StatTile label="Jobs today" value={stats.jobsToday} />
       <StatTile
-        label="Active"
+        label="Working now"
         value={stats.queuedRunning}
-        hint="Queued + running"
         accent={stats.queuedRunning > 0 ? 'text-blue-300' : 'text-slate-100'}
       />
+      <StatTile label="Reports to read" value={stats.toRead} />
       <StatTile
-        label="Awaiting approval"
-        value={stats.awaiting}
-        hint="Needs human"
-        accent={stats.awaiting > 0 ? 'text-yellow-300' : 'text-slate-100'}
-      />
-      <StatTile
-        label="Success rate"
+        label="Finished well"
         value={stats.successPct == null ? '—' : `${stats.successPct}%`}
-        hint="Done ÷ (done + failed)"
+        hint="Of the newest jobs"
         accent="text-emerald-300"
       />
       <StatTile
-        label="Failed (24h)"
+        label="Failed, last 24 hours"
         value={stats.recentFailed}
-        hint="Recent failures"
         accent={stats.recentFailed > 0 ? 'text-rose-300' : 'text-slate-100'}
       />
     </div>
@@ -272,7 +253,7 @@ function PipelineFlow({ jobs }) {
   const counts = useMemo(() => {
     const out = {}
     jobs.forEach(j => {
-      if (j.status === 'queued' || j.status === 'running') {
+      if (isWorking(j)) {
         out[j.agentId] = (out[j.agentId] || 0) + 1
       }
     })
@@ -282,8 +263,8 @@ function PipelineFlow({ jobs }) {
   return (
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 sm:mb-4 flex items-baseline justify-between">
-        <p className="text-sm font-black text-slate-100">Agent pipeline</p>
-        <span className="text-[10px] uppercase tracking-wider text-slate-400">live</span>
+        <p className="text-sm font-black text-slate-100">How a draft is made</p>
+        <span className="text-xs uppercase tracking-wider text-slate-400">live</span>
       </header>
       <ol className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2 sm:overflow-x-auto sm:pb-1">
         {CONTENT_PHASES.map((phase, i) => {
@@ -301,18 +282,18 @@ function PipelineFlow({ jobs }) {
                 }`}
               >
                 <span
-                  className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[10px] sm:text-xs font-black text-slate-900 ${
+                  className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs sm:text-xs font-black text-slate-900 ${
                     active ? 'animate-live-dot' : ''
                   }`}
                   style={{ backgroundColor: dot, '--live-ring': dot }}
                 >
                   {phase.emoji}
                 </span>
-                <p className="mt-1 sm:mt-1.5 text-[10px] sm:text-[11px] font-black text-slate-200 leading-tight">
+                <p className="mt-1 sm:mt-1.5 text-xs sm:text-xs font-black text-slate-200 leading-tight">
                   {phase.label}
                 </p>
-                <p className={`text-[10px] ${active ? 'text-slate-200' : 'text-slate-500'}`}>
-                  {n} active
+                <p className={`text-xs ${active ? 'text-slate-200' : 'text-slate-500'}`}>
+                  {n} now
                 </p>
               </Link>
               {i < CONTENT_PHASES.length - 1 && (
@@ -332,7 +313,7 @@ function ActivityFeed({ jobs }) {
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 flex items-baseline justify-between">
         <p className="text-sm font-black text-slate-100">Activity</p>
-        <span className="text-[10px] uppercase tracking-wider text-slate-400">live</span>
+        <span className="text-xs uppercase tracking-wider text-slate-400">live</span>
       </header>
       {recent.length === 0 ? (
         <p className="text-xs text-slate-400">No activity yet.</p>
@@ -347,18 +328,18 @@ function ActivityFeed({ jobs }) {
                   to={`/admin/agents/jobs/${j.id}`}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 no-underline transition-colors hover:bg-slate-700/40"
                 >
-                  <span className="h-6 w-6 flex-shrink-0 rounded-full text-[10px] font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
+                  <span className="h-6 w-6 flex-shrink-0 rounded-full text-xs font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
                     {(agent?.name || j.agentId || '?')[0].toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-black text-slate-100">
-                      {agent?.name || j.agentId} · <span className="font-bold text-slate-400">{STATUS_LABEL[j.status] || j.status}</span>
+                      {agent?.name || extraAgentName(j.agentId)} · <span className="font-bold text-slate-400">{jobStatusWords(j)}</span>
                     </p>
-                    <p className="truncate text-[10px] text-slate-500">
-                      {j.input?.topic || j.input?.runType || 'job ' + j.id.slice(0, 6)}
+                    <p className="truncate text-xs text-slate-500">
+                      {[jobTitle(j), jobResult(j)].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                  <span className="text-[10px] text-slate-500">{fmtRel(j.createdAt)}</span>
+                  <span className="text-xs text-slate-500">{fmtRel(j.createdAt)}</span>
                 </Link>
               </li>
             )
@@ -397,7 +378,7 @@ function AgentsTable({ jobs, runs }) {
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 flex items-baseline justify-between">
         <p className="text-sm font-black text-slate-100">All AI agents</p>
-        <span className="text-[10px] uppercase tracking-wider text-slate-400">{AGENTS.length} agents</span>
+        <span className="text-xs uppercase tracking-wider text-slate-400">{AGENTS.length} agents</span>
       </header>
 
       {/* Mobile: card list. Reads cleanly on a phone instead of a 5-col
@@ -414,15 +395,15 @@ function AgentsTable({ jobs, runs }) {
                 to={`/admin/agents/${a.id}`}
                 className="flex items-center gap-2 rounded-xl border border-slate-700/50 bg-slate-800/30 p-2.5 no-underline transition-colors hover:bg-slate-700/30"
               >
-                <span className="h-8 w-8 flex-shrink-0 rounded-full text-[11px] font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
+                <span className="h-8 w-8 flex-shrink-0 rounded-full text-xs font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
                   {a.name[0]}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-black text-slate-100">
                     {a.name} <span className="font-bold text-slate-400">· {a.role}</span>
                   </p>
-                  <p className="truncate text-[10px] text-slate-500">
-                    {a.department === 'qaEng' ? 'QA / Eng' : 'Content'} ·
+                  <p className="truncate text-xs text-slate-500">
+                    {DEPARTMENTS[a.department]?.label || ''} ·
                     {' '}{s.total ?? '—'} jobs (7d) ·
                     {' '}{s.last ? fmtRel(s.last) : s.unknown ? '…' : 'no runs'}
                   </p>
@@ -446,7 +427,7 @@ function AgentsTable({ jobs, runs }) {
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-left text-[10px] uppercase tracking-wider text-slate-400">
+            <tr className="text-left text-xs uppercase tracking-wider text-slate-400">
               <th className="pb-2 pr-3 font-black">Agent</th>
               <th className="pb-2 pr-3 font-black">Dept</th>
               <th className="pb-2 pr-3 font-black text-right">Jobs (7d)</th>
@@ -464,14 +445,14 @@ function AgentsTable({ jobs, runs }) {
                 <tr key={a.id} className="text-slate-200">
                   <td className="py-2 pr-3">
                     <Link to={`/admin/agents/${a.id}`} className="flex items-center gap-2 no-underline">
-                      <span className="h-6 w-6 flex-shrink-0 rounded-full text-[10px] font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
+                      <span className="h-6 w-6 flex-shrink-0 rounded-full text-xs font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
                         {a.name[0]}
                       </span>
                       <span className="font-black text-slate-100">{a.name}</span>
                       <span className="text-slate-400">{a.role}</span>
                     </Link>
                   </td>
-                  <td className="py-2 pr-3 text-slate-400">{a.department === 'qaEng' ? 'QA / Eng' : 'Content'}</td>
+                  <td className="py-2 pr-3 text-slate-400">{DEPARTMENTS[a.department]?.label || ''}</td>
                   <td className="py-2 pr-3 text-right font-bold">{s.total ?? '—'}</td>
                   <td className="py-2 pr-3 text-right font-bold">
                     {successPct == null ? <span className="text-slate-500">—</span> :
@@ -531,7 +512,7 @@ function WorkloadDonut({ runs }) {
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 flex items-baseline justify-between">
         <p className="text-sm font-black text-slate-100">Workload</p>
-        <span className="text-[10px] uppercase tracking-wider text-slate-400">7d</span>
+        <span className="text-xs uppercase tracking-wider text-slate-400">7d</span>
       </header>
       {data.total === 0 ? (
         <p className="text-xs text-slate-400">
@@ -555,7 +536,7 @@ function WorkloadDonut({ runs }) {
               jobs
             </text>
           </svg>
-          <ul className="flex-1 space-y-1 text-[11px]">
+          <ul className="flex-1 space-y-1 text-xs">
             {segments.map(s => (
               <li key={s.id} className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
@@ -591,7 +572,7 @@ export function ScheduledJobs({ jobs, runs }) {
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 flex items-baseline justify-between">
         <p className="text-sm font-black text-slate-100">Scheduled jobs</p>
-        <span className="text-[10px] uppercase tracking-wider text-slate-400">cron</span>
+        <span className="text-xs uppercase tracking-wider text-slate-400">by itself</span>
       </header>
       <ul className="space-y-2">
         {SCHEDULED_JOBS.map(s => {
@@ -600,23 +581,23 @@ export function ScheduledJobs({ jobs, runs }) {
           const last = lastRuns[s.runType]
           return (
             <li key={s.id} className="flex items-center gap-3 rounded-lg bg-slate-700/30 px-3 py-2">
-              <span className="h-7 w-7 flex-shrink-0 rounded-lg text-[10px] font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
+              <span className="h-7 w-7 flex-shrink-0 rounded-lg text-xs font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
                 {(agent?.name || '?')[0]}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-black text-slate-100">{s.label}</p>
-                <p className="truncate text-[10px] text-slate-400">{s.schedule} · {s.timezone}</p>
+                <p className="truncate text-xs text-slate-400">{s.schedule} · {s.timezone}</p>
               </div>
               <div className="flex-shrink-0 text-right">
                 {last ? (
                   <Link to={`/admin/agents/jobs/${last.id}`} className="block no-underline">
-                    <span className={`inline-block px-1.5 py-0.5 rounded-full text-[9px] font-black ${STATUS_COLORS[last.status] || 'bg-slate-700 text-slate-300'}`}>
-                      {STATUS_LABEL[last.status] || last.status}
+                    <span className={`inline-block px-1.5 py-0.5 rounded-full text-xs font-black ${STATUS_COLORS[last.status] || 'bg-slate-700 text-slate-300'}`}>
+                      {jobStatusWords(last)}
                     </span>
-                    <p className="mt-0.5 text-[10px] text-slate-500">{fmtRel(last.createdAt)}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{fmtRel(last.createdAt)}</p>
                   </Link>
                 ) : (
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-xs text-slate-500">
                     {!runs.ready ? 'Checking…' : runs.latest[s.agent] ? 'No run yet' : 'Could not check'}
                   </span>
                 )}
@@ -635,7 +616,7 @@ function RecentPublishedGrid({ jobs }) {
     <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
       <header className="mb-3 flex items-baseline justify-between">
         <p className="text-sm font-black text-slate-100">Recent completed jobs</p>
-        <Link to="/admin/agents/jobs" className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-200">
+        <Link to="/admin/agents/jobs" className="text-xs font-black uppercase tracking-wider text-slate-400 hover:text-slate-200">
           view all →
         </Link>
       </header>
@@ -653,21 +634,21 @@ function RecentPublishedGrid({ jobs }) {
                 className="block rounded-xl border border-slate-700 bg-slate-800/30 p-3 no-underline transition-colors hover:bg-slate-700/30"
               >
                 <div className="flex items-start gap-2">
-                  <span className="h-6 w-6 flex-shrink-0 rounded-full text-[10px] font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
+                  <span className="h-6 w-6 flex-shrink-0 rounded-full text-xs font-black text-slate-900 grid place-items-center" style={{ backgroundColor: dot }}>
                     {(agent?.name || j.agentId || '?')[0].toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-black text-slate-100">
-                      {j.input?.topic || j.input?.runType || 'job'}
+                      {jobTitle(j)}
                     </p>
-                    <p className="truncate text-[10px] text-slate-400">
-                      {j.input?.tool?.replace(/_/g, ' ') || j.input?.runType || agent?.role || ''}
+                    <p className="truncate text-xs text-slate-400">
+                      {jobResult(j) || agent?.role || ''}
                     </p>
                   </div>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-[10px]">
+                <div className="mt-2 flex items-center justify-between text-xs">
                   <span className={`px-1.5 py-0.5 rounded-full font-black ${STATUS_COLORS[j.status] || 'bg-slate-700 text-slate-300'}`}>
-                    {STATUS_LABEL[j.status] || j.status}
+                    {jobStatusWords(j)}
                   </span>
                   <span className="text-slate-500">{fmtRel(j.createdAt)}</span>
                 </div>
@@ -682,105 +663,100 @@ function RecentPublishedGrid({ jobs }) {
 
 // ── shell ────────────────────────────────────────────────────────────
 
-export default function AgentsDashboard() {
-  const [jobs, setJobs] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-
+function TechnicalDetails({ jobs }) {
   const runs = useAgentRuns()
-  const verdict = useMemo(() => computeVerdict(jobs, sum7d(runs)), [jobs, runs])
-  const verdictBadge = VERDICT_STYLE[verdict.level] || VERDICT_STYLE.healthy
+  return (
+    <div className="mt-3 space-y-4 overflow-hidden rounded-2xl bg-slate-900 p-3 text-slate-100 sm:p-5">
+      <StatsRow jobs={jobs} />
+      <PlatformHealthPanel />
+      <DawnBriefingPanel />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2"><PipelineFlow jobs={jobs} /></div>
+        <ActivityFeed jobs={jobs} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2"><AgentsTable jobs={jobs} runs={runs} /></div>
+        <div className="min-w-0 space-y-4">
+          <WorkloadDonut runs={runs} />
+          <ScheduledJobs jobs={jobs} runs={runs} />
+        </div>
+      </div>
+      <RecentPublishedGrid jobs={jobs} />
+    </div>
+  )
+}
+
+export default function AgentsDashboard() {
+  const [jobs, setJobs] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [reload, setReload] = useState(0)
+  const [pausedNames, setPausedNames] = useState([])
+  // Kept in the address, so coming back from an agent finds it still open.
+  const [params, setParams] = useSearchParams()
+  const details = params.get('details') === '1'
 
   useEffect(() => {
-    setLoading(true)
-    const q = query(
-      collection(db, 'agentJobs'),
-      orderBy('createdAt', 'desc'),
-      fsLimit(JOBS_WINDOW),
+    setFailed(false)
+    const list = settleBlind(
+      (snap) => { setJobs(snap.docs.map(d => ({ id: d.id, ...d.data() }))); setFailed(false) },
+      () => setFailed(true),
     )
     const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setJobs(snap.docs.map(d => ({ id: d.id, ...d.data() })))
-        setLoading(false)
-        setError(null)
-      },
-      (err) => { setError(err); setLoading(false) },
+      query(collection(db, 'agentJobs'), orderBy('createdAt', 'desc'), fsLimit(JOBS_WINDOW)),
+      { includeMetadataChanges: true },
+      list.next,
+      (err) => { console.error('agent jobs load failed', err); list.stop(); setFailed(true) },
     )
-    return () => unsub()
-  }, [])
+    return () => { list.stop(); unsub() }
+  }, [reload])
+
+  useEffect(() => onSnapshot(
+    collection(db, 'agentControl'),
+    (snap) => setPausedNames(snap.docs.filter((d) => d.data()?.paused).map((d) => AGENTS_BY_ID[d.id]?.name).filter(Boolean)),
+    () => {},
+  ), [])
+
+  const verdict = useMemo(() => computeVerdict(jobs || [], pausedNames), [jobs, pausedNames])
 
   return (
-    <div className="rounded-2xl bg-slate-900 p-3 sm:p-5 text-slate-100 shadow-2xl overflow-hidden">
-      <SeoHelmet title="AI Agents Dashboard" noIndex />
-
-      <header className="mb-4 sm:mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4">
+      <SeoHelmet title="AI agents" noIndex />
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">ZedExams</p>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-50">AI Agents Dashboard</h1>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Monitor, manage, and inspect every agent powering ZedExams.
-          </p>
+          <h1 className="text-2xl font-black theme-text">AI agents</h1>
+          <p className="mt-0.5 text-sm theme-text-muted">Helpers that write drafts and check the site by themselves.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider ring-1 ${verdictBadge.badge}`}>
-            <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${verdictBadge.dot}`} />
-            {verdict.label}
-          </span>
-          <Link
-            to="/admin/agents/jobs"
-            className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-black text-slate-200 no-underline hover:bg-slate-700"
-          >
-            All jobs
-          </Link>
-        </div>
+        <Link
+          to="/admin/agents/jobs"
+          className="inline-flex min-h-[44px] items-center rounded-full border theme-border px-4 text-sm font-black theme-text no-underline"
+        >
+          All jobs
+        </Link>
       </header>
 
-      {error && (
-        <div className="mb-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
-          <p className="font-black">Couldn't load agentJobs.</p>
-          <p className="mt-1 text-xs">{error.message}</p>
-        </div>
+      {failed && !jobs ? (
+        <ContentLoadError title="Could not load the agents" onRetry={() => setReload((n) => n + 1)} />
+      ) : !jobs ? (
+        <p className="theme-card theme-border rounded-2xl border p-6 text-center text-sm theme-text-muted">Loading…</p>
+      ) : (
+        <VerdictBanner verdict={verdict} />
       )}
 
-      {loading && jobs.length === 0 ? (
-        <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-8 text-center text-sm text-slate-400">
-          Loading dashboard…
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {/* One plain-English verdict up top: idle vs working vs degraded,
-              so an empty pipeline doesn't read as a broken one. */}
-          <VerdictBanner verdict={verdict} />
+      <WaitingDrafts />
 
-          {/* Stats row */}
-          <StatsRow jobs={jobs} />
-
-          {/* Platform health — top of dashboard so blockers surface
-              before the admin scrolls into per-agent detail. */}
-          <PlatformHealthPanel />
-
-          {/* Dawn — one-click on-demand morning briefing (no laptop). */}
-          <DawnBriefingPanel />
-
-          {/* Pipeline + activity */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2"><PipelineFlow jobs={jobs} /></div>
-            <ActivityFeed jobs={jobs} />
-          </div>
-
-          {/* Agents table + workload + scheduled */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2"><AgentsTable jobs={jobs} runs={runs} /></div>
-            <div className="space-y-4">
-              <WorkloadDonut runs={runs} />
-              <ScheduledJobs jobs={jobs} runs={runs} />
-            </div>
-          </div>
-
-          {/* Recent published grid */}
-          <RecentPublishedGrid jobs={jobs} />
-        </div>
+      {jobs && (
+        <section>
+          <button
+            type="button"
+            aria-expanded={details}
+            onClick={() => setParams(details ? {} : { details: '1' }, { replace: true })}
+            className="theme-card theme-border flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-4 text-left text-sm font-black theme-text"
+          >
+            <span>Technical details <span className="font-bold theme-text-muted">(every agent, pause, checks)</span></span>
+            <span aria-hidden>{details ? '−' : '+'}</span>
+          </button>
+          {details && <TechnicalDetails jobs={jobs} />}
+        </section>
       )}
     </div>
   )

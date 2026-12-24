@@ -2,18 +2,9 @@ import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import Icon from '../../../shared/components/Icon'
-import {
-  AlertTriangle,
-  Bell,
-  BellRing,
-  Bot,
-  ChevronRight,
-  CreditCard,
-  Lightbulb,
-  ListChecks,
-  Mail,
-} from '../../../shared/components/icons'
+import { Bell, BellRing, ChevronRight } from '../../../shared/components/icons'
 import { NotificationCenter } from '../../notifications'
+import { waitingRows, waitingTotal, waitingUnknown } from '../lib/waitingItems'
 
 /**
  * The admin shell's notification bell.
@@ -25,7 +16,7 @@ import { NotificationCenter } from '../../notifications'
  *     sign-ups, payments, feedback and problem reports, Posta's email drafts,
  *     and a copy of every ops alert. These are events: read or unread.
  *   • WAITING ON YOU — the pending counts the shell already computes for the
- *     sidebar badges (plus Posta's queue). These are not events; they stay
+ *     menu badges. These are not events; they stay
  *     until the work is done, so they cannot be "marked read" and they do not
  *     count toward the unread number on the bell.
  *
@@ -34,26 +25,6 @@ import { NotificationCenter } from '../../notifications'
  * for you" is visible at a glance without a number that "Mark all read" could
  * never clear.
  */
-
-export const WAITING_ITEMS = [
-  { key: 'emailDrafts', to: '/admin/email-drafts', icon: Mail, one: 'email draft to approve', many: 'email drafts to approve' },
-  { key: 'agents', to: '/admin/agents', icon: Bot, one: 'AI agent result to review', many: 'AI agent results to review' },
-  { key: 'content', to: '/admin/approvals', icon: ListChecks, one: 'quiz or note waiting for approval', many: 'quizzes and notes waiting for approval' },
-  { key: 'reports', to: '/admin/reports', icon: AlertTriangle, one: 'new report or support message', many: 'new reports and support messages' },
-  { key: 'feedback', to: '/admin/feedback', icon: Lightbulb, one: 'new suggestion', many: 'new suggestions' },
-  { key: 'payments', to: '/admin/payments', icon: CreditCard, one: 'payment still pending', many: 'payments still pending' },
-]
-
-/** The waiting rows with a count above zero, in menu order. Pure. */
-export function waitingRows(badges = {}) {
-  return WAITING_ITEMS
-    .map((item) => ({ ...item, count: Number(badges?.[item.key]) || 0 }))
-    .filter((item) => item.count > 0)
-}
-
-export function waitingTotal(badges = {}) {
-  return waitingRows(badges).reduce((sum, row) => sum + row.count, 0)
-}
 
 /** The "Waiting on you" block pinned above the feed in the admin centre. */
 export function AdminWaitingList({ badges, onClose }) {
@@ -69,9 +40,12 @@ export function AdminWaitingList({ badges, onClose }) {
   return (
     <section aria-label="Waiting on you" className="border-b theme-border px-4 py-3">
       <h3 className="text-[11px] font-black uppercase tracking-wide theme-text-muted">Waiting on you</h3>
-      {rows.length === 0 ? (
+      {waitingUnknown(badges) ? (
+        <p className="mt-1.5 text-xs theme-text-muted">Some numbers could not be loaded, so there may be more. Check your internet.</p>
+      ) : rows.length === 0 ? (
         <p className="mt-1.5 text-xs theme-text-muted">Nothing is waiting for you right now.</p>
-      ) : (
+      ) : null}
+      {rows.length > 0 && (
         <ul className="mt-1.5 space-y-1">
           {rows.map((row) => (
             <li key={row.key}>
@@ -80,7 +54,7 @@ export function AdminWaitingList({ badges, onClose }) {
                 onClick={() => go(row.to)}
                 className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:theme-bg-subtle"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg theme-accent-bg theme-accent-text">
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${row.urgent ? 'bg-danger-subtle text-danger' : 'theme-accent-bg theme-accent-text'}`}>
                   <Icon as={row.icon} size="sm" />
                 </span>
                 <span className="min-w-0 flex-1 text-body-sm theme-text">
@@ -143,6 +117,9 @@ export function AdminNotificationCenter({ badges }) {
   if (!open) return null
   return (
     <NotificationCenter
+      // Drawn outside the admin shell, so it takes the workspace theme here;
+      // without it a Midnight reading theme gave a dark panel on a light page.
+      className="studio-theme"
       showSettings={false}
       showCategories={false}
       emptyHint="New sign-ups, payments, feedback, email drafts and site alerts will show here."

@@ -37,7 +37,9 @@ describe('TeacherActivityCard', () => {
     expect(screen.getByTestId('teacher-activity-verdict')).toHaveTextContent('Using ZedExams')
     expect(screen.getByText('Scheme of Work × 2')).toBeInTheDocument()
     expect(screen.getByText('English · G5').closest('a')?.getAttribute('href')).toBe('/admin/generations/g1')
-    expect(screen.getByText('1 sign-in recorded')).toBeInTheDocument()
+    expect(screen.getByText('Times signed in').nextSibling).toHaveTextContent('1')
+    // The one "last signed in" is on the Account record card; two could disagree.
+    expect(screen.queryByText('Last signed in')).not.toBeInTheDocument()
     expect(screen.getByText('Not used')).toBeInTheDocument()
   })
 
@@ -45,7 +47,7 @@ describe('TeacherActivityCard', () => {
     loadTeacherActivity.mockResolvedValue({ generations: [], sessions: [], registers: [], errors: [] })
     show()
     await waitFor(() => expect(screen.getByTestId('teacher-activity-verdict')).toHaveTextContent('No activity on record yet'))
-    expect(screen.getByText('Not recorded')).toBeInTheDocument()
+    expect(screen.getByText('None recorded')).toBeInTheDocument()
   })
 
   it('a source that failed reads as not loaded, not as zero', async () => {

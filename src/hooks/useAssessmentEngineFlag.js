@@ -10,7 +10,7 @@
  *
  * ## Using it at a cutover
  *
- *     const { engine, resolved } = useAssessmentEngineFlag('pastPaperQuiz')
+ *     const { engine, resolved } = useAssessmentEngineFlag('quiz')
  *     if (!resolved) return <Skeleton />          // see below
  *     return engine ? <EngineRunner /> : <OldRunner />
  *
@@ -28,14 +28,8 @@
  * never moves a learner mid-question; a rollback always does. See the latch
  * below for why those are not the same case.
  *
- * The cost is real and belongs to the consumer: `/papers/:paperId/quiz` is
- * public and crawled, so gating its first paint on a Firestore round trip is a
- * decision to make with the cutover, not one this hook should make on its
- * behalf. Both facts are here so it is made rather than inherited.
- *
- * Nothing calls this yet. It ships ahead of the first cutover on purpose: the
- * rollback path should be already-deployed, already-soaked code by the time
- * anything depends on it.
+ * The cost is real and belongs to the consumer: gating a first paint on a
+ * Firestore round trip is the consumer's decision, not this hook's.
  */
 import { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
@@ -44,7 +38,7 @@ import { resolveVisitorId } from '../utils/visitorId'
 import { resolveEngineDecision } from '../engines/assessment-engine/flags.js'
 
 /**
- * @param {string} runner one of `ENGINE_RUNNERS` ('pastPaperQuiz' | 'quiz' | 'game')
+ * @param {string} runner one of `ENGINE_RUNNERS` ('quiz' | 'game')
  * @returns {{runner: string, engine: boolean, source: string, resolved: boolean, live: boolean}}
  *   `source` is §7.2's `flagSource` telemetry dimension — pass it through to
  *   `assessment_engine_path` rather than re-deriving why. `live` is false once

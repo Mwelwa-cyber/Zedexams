@@ -205,6 +205,22 @@ async function run() {
     assert.ok(triageWrites[0].obj.echoDraftReply.includes("The ZedExams Team"), "fell back to the template");
   });
 
+  await test("a child safety report is never shown to the model or given a drafted reply", async () => {
+    const db = fakeDb({contactMessages: [
+      {id: "s1", data: {category: "child_safety", message: "a child's words", createdAt: 1}},
+      {id: "s2", data: {source: "learner-wrong-guardian", message: "not my grown-up", createdAt: 2}},
+      {id: "ok", data: {message: "How much is it?", createdAt: 3}},
+    ]});
+    const seen = [];
+    const s = await runEchoTriage({db, draftReply: async ({item}) => {
+      seen.push(item.id);
+      return "x";
+    }, now: NOW});
+    assert.deepStrictEqual(seen, ["ok"]);
+    assert.strictEqual(s.processed, 1);
+    assert.deepStrictEqual(db.writes.filter((w) => w.collection === "contactMessages").map((w) => w.id), ["ok"]);
+  });
+
   // ── regression: a backlog larger than maxItems must drain (issue #1156) ──
   await test("drains a backlog bigger than maxItems oldest-first, no starvation", async () => {
     // 25 unprocessed contact messages, createdAt 1..25 (oldest = 1). With the

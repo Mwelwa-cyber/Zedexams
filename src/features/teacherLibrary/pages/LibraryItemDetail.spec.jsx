@@ -87,12 +87,15 @@ vi.mock('../../../utils/shareService', () => ({
 }))
 
 // ── Auth / Toast ──────────────────────────────────────────────────────────────
-const mockProfile = vi.hoisted(() => ({ current: null }))
+const mockProfile = vi.hoisted(() => ({ current: null, isAdmin: false }))
+vi.mock('../../../utils/adminUserDirectory', () => ({
+  loadUserDirectory: async (uids) => Object.fromEntries(uids.map((u) => [u, { name: 'Mary Phiri' }])),
+}))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     currentUser:  { uid: 'teacher-1' },
     userProfile:  mockProfile.current,
-    isAdmin:      false,
+    isAdmin:      mockProfile.isAdmin,
   }),
 }))
 vi.mock('../../../shared/components/Toast', () => ({
@@ -779,5 +782,35 @@ describe('LibraryItemDetail — editing, copies and sharing', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Grade 6 Fractions Exercise')
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     expect(await screen.findByText('The library')).toBeInTheDocument()
+  })
+})
+
+describe('LibraryItemDetail — an admin reading a teacher\u2019s document', () => {
+  afterEach(() => { mockProfile.isAdmin = false })
+
+  const scheme = {
+    id: 'gen-s', tool: 'worksheet', title: 'Soils', ownerUid: 'teacher-9',
+    output: { header: { subject: 'integrated_science' }, questions: [] },
+    inputs: { subject: 'integrated_science' }, createdAt: null, status: 'ready',
+  }
+
+  it('says whose it is, names the subject, and hides the owner\u2019s buttons', async () => {
+    mockProfile.isAdmin = true
+    mockItem.current = scheme
+    renderDetail()
+    expect(await screen.findByText('Mary Phiri')).toBeInTheDocument()
+    expect(screen.getByText('Integrated Science')).toBeInTheDocument()
+    expect(screen.queryByText(/Share link/)).toBeNull()
+    expect(screen.queryByText(/Edit details/)).toBeNull()
+    expect(screen.queryByText(/Generate similar/)).toBeNull()
+    fireEvent.click(screen.getByText(/Delete/))
+    expect(screen.getByText(/belongs to Mary Phiri/)).toBeInTheDocument()
+  })
+
+  it('leaves the owner\u2019s own page as it was', async () => {
+    mockItem.current = { ...scheme, ownerUid: 'teacher-1' }
+    renderDetail()
+    expect(await screen.findByText(/Share link/)).toBeInTheDocument()
+    expect(screen.queryByText(/Made by/)).toBeNull()
   })
 })

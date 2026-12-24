@@ -114,13 +114,13 @@ export async function reauthenticateWithPassword(user, password) {
  */
 export async function beginTotpEnrollment(user, { requireVerifiedEmail = true } = {}) {
   if (!user) {
-    const err = new Error("You must be signed in to set up MFA.");
+    const err = new Error("You must be signed in to set up two-step sign-in.");
     err.code = "auth/user-token-expired";
     throw err;
   }
   // For password accounts, Firebase requires a verified email before enrolment.
   if (requireVerifiedEmail && primaryProviderId(user) === "password" && user.emailVerified !== true) {
-    const err = new Error("Please verify your email address before setting up MFA.");
+    const err = new Error("Please verify your email address before setting up two-step sign-in.");
     err.code = "auth/unverified-email";
     throw err;
   }
@@ -140,7 +140,7 @@ export async function beginTotpEnrollment(user, { requireVerifiedEmail = true } 
  */
 export async function completeTotpEnrollment(user, secret, verificationCode, displayName = "Authenticator app") {
   if (!user) {
-    const err = new Error("You must be signed in to set up MFA.");
+    const err = new Error("You must be signed in to set up two-step sign-in.");
     err.code = "auth/user-token-expired";
     throw err;
   }

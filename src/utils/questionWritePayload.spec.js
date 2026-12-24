@@ -19,7 +19,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { normalizeQuestionPayload } from './questionWritePayload.js'
+import { clearedQuestionFields, normalizeQuestionPayload } from './questionWritePayload.js'
 import { coerceQuestion } from '../editor/schema/question.js'
 import { mapAiQuestion } from './aiPaperToSections.js'
 import { richTextToPlainText } from './quizRichText.js'
@@ -134,6 +134,17 @@ describe('normalizeQuestionPayload — thinking level', () => {
     // A paper already open with the old spelling on it still saves.
     expect((await normalizeQuestionPayload(question({ bloom: 'analyse' }), 1)).bloom).toBe('analyze')
     expect((await normalizeQuestionPayload(question({ bloom: 'thinking' }), 1)).bloom).toBeUndefined()
+  })
+})
+
+describe('normalizeQuestionPayload — an answer nobody chose', () => {
+  it('keeps the mark while it is unanswered, and takes it off once answered', async () => {
+    expect((await normalizeQuestionPayload(question({ answerKnown: false }), 1)).answerKnown).toBe(false)
+    expect('answerKnown' in await normalizeQuestionPayload(question({ answerKnown: null }), 1)).toBe(false)
+    expect(clearedQuestionFields(question({ answerKnown: null }))).toContain('answerKnown')
+    // A teacher's paper never carries the mark, so nothing is added or removed.
+    expect('answerKnown' in await normalizeQuestionPayload(question(), 1)).toBe(false)
+    expect(clearedQuestionFields(question())).not.toContain('answerKnown')
   })
 })
 

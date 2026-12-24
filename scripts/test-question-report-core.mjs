@@ -68,7 +68,7 @@ test('paths read back, and only quiz questions get an Edit link', () => {
   assert.deepEqual(parseQuestionPath('quizzes/a/questions/b'), { kind: 'quiz', quizId: 'a', questionId: 'b' })
   assert.deepEqual(parseQuestionPath('questionBank/z'), { kind: 'bank', quizId: '', questionId: 'z' })
   assert.equal(parseQuestionPath('users/x'), null)
-  assert.equal(editHrefFor('quizzes/a/questions/b'), '/admin/quizzes/a/edit')
+  assert.equal(editHrefFor('quizzes/a/questions/b'), '/admin/quizzes/a/edit?question=b')
   assert.equal(editHrefFor('questionBank/z'), '')
 })
 

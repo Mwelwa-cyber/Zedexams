@@ -33,7 +33,7 @@ export function gradeMismatch(quiz) {
   return titleGrade === fieldGrade ? null : { titleGrade, fieldGrade }
 }
 
-/** "1 quiz needs classification" / "3 quizzes need classification". */
+/** "1 quiz has no type yet" / "3 quizzes have no type yet". */
 export function classificationTitle(n) {
-  return n === 1 ? '1 quiz needs classification' : `${n} quizzes need classification`
+  return n === 1 ? '1 quiz has no type yet' : `${n} quizzes have no type yet`
 }

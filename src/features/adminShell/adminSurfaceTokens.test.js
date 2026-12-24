@@ -140,7 +140,14 @@ assert.ok(
   + 'themed by the workspace picker (AdminThemePicker) only.',
 )
 
-/* ── 5. The guard can fail ────────────────────────────────────────────── */
+/* ── 5. .surface wears the workspace colours, not the reading theme's ─── */
+
+const surface = rules(indexCss).find((r) => r.selectors.some((x) => /\.admin-game-theme :is\(\.surface$/.test(x)))
+assert.ok(surface, 'the .surface rule for the admin area is gone: with a Midnight reading theme the boxes turn black')
+assert.match(surface.body, /background:\s*var\(--zt-card\)/)
+assert.match(surface.body, /[^-]color:\s*var\(--zt-text\)/)
+
+/* ── 6. The guard can fail ────────────────────────────────────────────── */
 
 const poisoned = customProps('.admin-game-theme { --zt-accent: #FF7A1A; }', mentionsAdmin)
 assert.equal(poisoned[0]?.token, '--zt-accent', 'a pin would not be detected')

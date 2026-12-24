@@ -27,7 +27,9 @@
 import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import { storage } from '../firebase/config'
 import { importQuizDocument, revokeImportedQuizAssets } from '../services/quizImport/documentQuizImporter'
+import { withoutGuessedAnswers } from '../services/quizImport/importedAnswers.js'
 import { serializeQuizSections } from './quizSections'
+import { flagUnansweredQuestions } from './quizValidation.js'
 import { isOfficialSource } from '../config/paperSources.js'
 import { SUBJECTS } from '../config/curriculum'
 
@@ -85,7 +87,7 @@ export async function convertPaperToQuizDraft({
   onProgress({ step: 'Parsing PDF into questions…' })
   let imported
   try {
-    imported = await importQuizDocument(file)
+    imported = withoutGuessedAnswers(await importQuizDocument(file))
   } catch (err) {
     throw new Error(`Couldn't parse the PDF: ${err?.message || 'unknown error'}`)
   }
@@ -103,7 +105,7 @@ export async function convertPaperToQuizDraft({
     paperSource: paper.source ?? null,
     paperIsOfficial: isOfficialSource(paper.source),
   }
-  const questions = serialized.questions.map((q) => ({ ...q, ...questionSource }))
+  const questions = flagUnansweredQuestions(serialized.questions).map((q) => ({ ...q, ...questionSource }))
   const passages = serialized.passages
   if (questions.length === 0) {
     revokeImportedQuizAssets(imported.imageAssets)

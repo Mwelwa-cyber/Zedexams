@@ -6,7 +6,7 @@
 import {
   toCurriculumSubject, topicKey, normalizeGrade,
   buildGradeIndexFromCurriculum, lookupGradeClient, planBankAction,
-  candidateTopic, createGradeSender, GRADE_CALL_GAP_MS,
+  candidateTopic, createGradeSender, GRADE_CALL_GAP_MS, inGroups, pickBankRow,
 } from './questionBankImportCore.js'
 import { TOPICS } from '../../../config/curriculum.js'
 
@@ -63,6 +63,20 @@ console.log('\nplanBankAction — create / skip / promote')
   assert(planBankAction({ id: 'x', ownerId: admin }, admin) === 'promote', 'admin-owned row with no master flag → promote')
   assert(planBankAction({ id: 'x', ownerId: 'teacher-9', masterEligible: false }, admin) === 'skip', "a teacher's private duplicate is never promoted")
   assert(planBankAction({ id: 'x', ownerId: 'teacher-9', masterEligible: false }, '') === 'skip', 'no admin uid → never promote')
+  assert(planBankAction({ id: 'x', ownerId: admin, reviewStatus: 'pending_review' }, admin) === 'promote', 'waiting for the checker → promote')
+  for (const reviewStatus of ['rejected', 'archived', 'needs_admin', 'duplicate', 'merged', 'private_saved']) {
+    assert(planBankAction({ id: 'x', ownerId: admin, reviewStatus }, admin) === 'skip', `${reviewStatus} is never promoted by an import`)
+  }
+}
+
+console.log('\nlooking up many questions at once')
+{
+  assert(inGroups([1, 2, 3, 4, 5], 2).map((g) => g.length).join() === '2,2,1', 'groups keep every item')
+  const own = { id: 'own', ownerId: 'a' }
+  const master = { id: 'm', ownerId: 'b', masterEligible: true }
+  assert(pickBankRow([{ id: 'z' }, own, master], 'a') === master, 'a Master Bank row wins')
+  assert(pickBankRow([{ id: 'z' }, own], 'a') === own, "then the admin's own row")
+  assert(pickBankRow([], 'a') === null, 'no rows → null')
 }
 
 console.log('\ncandidateTopic — the question first, never the placeholder')

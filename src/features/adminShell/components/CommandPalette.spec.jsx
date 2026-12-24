@@ -7,9 +7,12 @@
  * reach the rows, and that closing hands focus back to whatever opened it.
  */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { describe, it, expect, vi } from 'vitest'
 import CommandPalette from './CommandPalette'
+import { setActiveShellNavGuard } from '../../../shared/utils/shellNavGuardCore'
+
+const At = () => <p data-testid="at">{useLocation().pathname}</p>
 
 const SECTIONS = [
   {
@@ -64,6 +67,21 @@ describe('CommandPalette', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'refund' } })
     expect(screen.getByText('Payments')).toBeInTheDocument()
     expect(screen.queryByText('Content queue')).toBeNull()
+  })
+
+  it('asks a page with unsaved work before it goes to another one', () => {
+    const go = vi.fn(() => false)
+    const clear = setActiveShellNavGuard(go)
+    const onClose = vi.fn()
+    render(<MemoryRouter initialEntries={['/start']}><CommandPalette open onClose={onClose} sections={SECTIONS} /><At /></MemoryRouter>)
+    fireEvent.click(screen.getByText('Payments'))
+    expect(go).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('at')).toHaveTextContent('/start')
+    expect(onClose).not.toHaveBeenCalled()
+    go.mockReturnValue(true)
+    fireEvent.click(screen.getByText('Payments'))
+    expect(screen.getByTestId('at')).toHaveTextContent('/admin/payments')
+    clear()
   })
 
   it('matches tokens in any order', () => {
@@ -125,6 +143,26 @@ describe('CommandPalette', () => {
     const end = fireEvent.keyDown(input, { key: 'End' })
     expect(home).toBe(true)
     expect(end).toBe(true)
+  })
+
+  it('offers to look the words up among the people, last, and opens Users with them typed in', () => {
+    function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p> }
+    render(
+      <MemoryRouter>
+        <CommandPalette open onClose={() => {}} sections={SECTIONS} findPerson />
+        <Where />
+      </MemoryRouter>,
+    )
+    const input = screen.getByRole('combobox')
+    expect(screen.queryByText(/in Users/)).toBeNull()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect.stringContaining('Payments'), expect.stringContaining('Find “pay” in Users'),
+    ])
+    // An email is a person: that row comes first, so Enter opens it.
+    fireEvent.change(input, { target: { value: 'mary@example.com' } })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/users?q=mary%40example.com')
   })
 
   it('closes on Escape', () => {

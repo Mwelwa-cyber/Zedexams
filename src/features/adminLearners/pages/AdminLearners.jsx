@@ -1,32 +1,31 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Download, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Users } from '../../../shared/components/icons'
+import { Search, Download, Users } from '../../../shared/components/icons'
 import { useFirestore, ADMIN_QUERY_LIMIT } from '../../../hooks/useFirestore'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import { downloadCSV } from '../../../utils/csvExport'
 import { useAdminUsersPaged } from '../../../hooks/useAdminUsersPaged.js'
 import LoadedCountBar from '../../../shared/components/LoadedCountBar'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore from '../../../shared/components/ShowMore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useOnlineNow } from '../../../hooks/useOnlineNow'
 import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
+import { planLine, searchWords, useListAddress, useReadRest } from '../../adminUsers/index.js'
 
 // The learner catalogue's grades, from the canonical model — a documented
 // FILTER on the one ladder (quizzes and lessons are authored for upper
 // primary only), never a list of its own.
 const GRADES = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
-const PAGE_SIZE_OPTIONS = [20, 50, 100]
-const DEFAULT_PAGE_SIZE = 20
+const STEP = 50
+// `tests` = the test results have been asked for. They are up to a thousand
+// records, so the list opens without them.
+const DEFAULTS = { q: '', grade: '', show_only: '', sort: 'registered_desc', tests: '', show: String(STEP) }
+const NEEDS_TESTS = new Set(['active', 'inactive', 'tests_desc', 'avg_desc', 'avg_asc'])
 const RESULTS_WINDOW = 1000
-
-function pctColor(p) {
-  if (p >= 70) return 'text-green-600'
-  if (p >= 50) return 'text-yellow-600'
-  return 'text-red-500'
-}
 
 function StatCard({ icon, label, value, color = 'green', loading, hint }) {
   const colors = {
@@ -51,10 +50,6 @@ function StatCard({ icon, label, value, color = 'green', loading, hint }) {
   )
 }
 
-function Pill({ children, color }) {
-  return <span className={`inline-block whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded-full ${color}`}>{children}</span>
-}
-
 // A learner who signed up (often with Google) but has not finished the setup
 // wizard has no `grade` on their profile yet — the wizard asks for it.
 function hasGrade(l) {
@@ -70,45 +65,35 @@ function fmtDate(ts) {
 
 export default function AdminLearners() {
   // Learners come a page at a time with the true total beside them
-  // (useAdminUsersPaged). Test counts and averages are built from the most
-  // recent RESULTS_WINDOW results of the last 90 days — a window, and the
-  // page says so when it is full.
+  // (useAdminUsersPaged). Tests and averages are built from the most recent
+  // RESULTS_WINDOW results of the last 90 days, read only when asked for.
   const { getResultsInWindow } = useFirestore()
-  const {
-    users, total, loading: usersLoading, loadingMore, error: usersError, done, loadMore, loadAll,
-  } = useAdminUsersPaged('learner')
+  const { values, set, text, setText, term, reloadToken } = useListAddress(DEFAULTS)
+  const { grade: gradeF, show_only: statusF, sort: sortBy } = values
+  const show = Math.max(STEP, Number(values.show) || STEP)
+  const change = (patch) => set({ ...patch, show: '', ...(Object.values(patch).some((v) => NEEDS_TESTS.has(v)) ? { tests: '1' } : {}) })
+  const wantTests = values.tests === '1' || NEEDS_TESTS.has(statusF) || NEEDS_TESTS.has(sortBy)
+
+  const paged = useAdminUsersPaged('learner', reloadToken)
+  const { users, total, loading, loadingMore, error: usersError, done, loadMore, loadAll, reload } = paged
 
   const [results, setResults] = useState([])
-  const [resultsLoading, setResultsLoading] = useState(true)
-  const [resultsFailed, setResultsFailed] = useState(false)
-  const [resultsReload, setResultsReload] = useState(0)
-  const loading = usersLoading || resultsLoading
-
-  const [search, setSearch]   = useState('')
-  const debouncedSearch = useDebouncedValue(search, 200)
-  const [gradeF, setGradeF]   = useState('')
-  const [statusF, setStatusF] = useState('')
+  const [testsState, setTestsState] = useState('off') // off | loading | ready | error
+  const [testsAttempt, setTestsAttempt] = useState(0)
   const online = useOnlineNow({ group: 'learner' })
-  const [sortBy, setSortBy]   = useState('registered_desc')
-  const [page, setPage]       = useState(1)
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
 
   useEffect(() => {
+    if (!wantTests) return undefined
     let cancelled = false
+    setTestsState('loading')
     getResultsInWindow(RESULTS_WINDOW).then((r) => {
       if (cancelled) return
       setResults(r)
-      setResultsFailed(false)
-      setResultsLoading(false)
-    }).catch(() => {
-      if (cancelled) return
-      setResultsFailed(true)
-      setResultsLoading(false)
-      // "Has tests" and "no tests" cannot be answered without the results.
-      setStatusF(v => (v === 'active' || v === 'inactive' ? '' : v))
-    })
+      setTestsState('ready')
+    }).catch(() => { if (!cancelled) setTestsState('error') })
     return () => { cancelled = true }
-  }, [getResultsInWindow, resultsReload])
+  }, [getResultsInWindow, wantTests, testsAttempt])
+  const testsReady = testsState === 'ready'
 
   // Map: userId → { count, avg, best, weakest, last }
   const perLearner = useMemo(() => {
@@ -196,20 +181,21 @@ export default function AdminLearners() {
 
   // Filter + sort
   const filtered = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase()
+    const words = searchWords(term)
     const rows = learners.filter(l => {
       if (gradeF === 'none') { if (hasGrade(l)) return false }
       else if (gradeF && String(l.grade) !== gradeF) return false
       if (statusF === 'premium' && !hasPremiumAccess(l)) return false
       if (statusF === 'free'    && hasPremiumAccess(l))  return false
-      if (statusF === 'active'  && !perLearner[l.id]?.count)     return false
-      if (statusF === 'inactive' && perLearner[l.id]?.count)     return false
+      // Who has tests cannot be answered without the results, so nobody is dropped.
+      if (statusF === 'active' && testsReady && !perLearner[l.id]?.count) return false
+      if (statusF === 'inactive' && testsReady && perLearner[l.id]?.count) return false
       if (statusF === 'online'  && !online.onlineIds.has(l.id))  return false
-      if (q) {
+      if (words.length) {
         const hay = [
-          l.displayName, l.email, l.id, l.school, l.grade, l.username,
+          l.displayName, l.email, l.school, l.username,
         ].filter(Boolean).join(' ').toLowerCase()
-        if (!hay.includes(q)) return false
+        if (!words.every((word) => hay.includes(word))) return false
       }
       return true
     })
@@ -237,15 +223,11 @@ export default function AdminLearners() {
       }
     })
     return rows
-  }, [learners, perLearner, debouncedSearch, gradeF, statusF, sortBy, online.onlineIds])
+  }, [learners, perLearner, term, gradeF, statusF, sortBy, testsReady, online.onlineIds])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const safePage   = Math.min(page, totalPages)
-  const pageRows   = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
-
-  // Reset to page 1 whenever the filter or page size changes — otherwise
-  // the user can end up parked on an empty page beyond the new last page.
-  useEffect(() => { setPage(1) }, [debouncedSearch, gradeF, statusF, sortBy, pageSize])
+  const shown = filtered.slice(0, show)
+  const looking = Boolean(term.trim() || gradeF || statusF) || sortBy !== DEFAULTS.sort
+  const searching = useReadRest(paged, { looking, wanted: show > STEP ? show : 0 })
 
   function handleExport() {
     const rows = filtered.map(l => {
@@ -256,9 +238,9 @@ export default function AdminLearners() {
         email: l.email || '',
         grade: l.grade ?? '',
         school: l.school || '',
-        plan: hasPremiumAccess(l) ? 'premium' : 'free',
+        plan: planLine(l).text,
         registeredAt: fmtDate(l.createdAt),
-        testsWritten: resultsFailed ? '' : (agg.count || 0),
+        testsWritten: testsReady ? (agg.count || 0) : '',
         averageScore: agg.count ? `${agg.avg}%` : '',
         bestSubject: agg.best ? `${agg.best.subject} (${agg.best.avg}%)` : '',
       }
@@ -266,17 +248,65 @@ export default function AdminLearners() {
     downloadCSV(`zedexams-learners-${new Date().toISOString().slice(0, 10)}.csv`, rows)
   }
 
+  const field = 'theme-input min-h-[44px] rounded-xl border theme-border px-3 text-sm font-bold'
+
   return (
     <div className="space-y-5">
       <SeoHelmet title="Learners" noIndex />
       <div>
-        <p className="text-eyebrow">Admin overview</p>
-        <h1 className="text-display-xl text-gray-800 mt-1 flex items-center gap-2">
+        <h1 className="text-display-xl theme-text flex items-center gap-2">
           <Icon as={Users} size="md" /> Learners
         </h1>
-        <p className="text-body-sm text-gray-500 mt-1">
-          Registered learners, their tests, and performance at a glance.
+        <p className="text-body-sm theme-text-muted mt-1">
+          Everyone learning on ZedExams. Suspended and deleted accounts are under{' '}
+          <Link to="/admin/users" className="font-bold underline underline-offset-2">All users</Link>.
         </p>
+      </div>
+
+      <div className="theme-card border theme-border rounded-2xl p-3 shadow-elev-sm">
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
+          <div className="relative col-span-2 lg:flex-1 lg:min-w-[240px]">
+            <Icon as={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted" />
+            <input
+              type="text"
+              value={text}
+              onChange={e => setText(e.target.value)}
+              placeholder="Search by name, email or school"
+              aria-label="Search learners"
+              className="theme-input min-h-[44px] w-full rounded-xl border theme-border pl-9 pr-3 text-base"
+            />
+          </div>
+          <select value={gradeF} onChange={e => change({ grade: e.target.value })} aria-label="Filter by grade" className={field}>
+            <option value="">All grades</option>
+            {GRADES.map(g => <option key={g} value={g}>Grade {g}</option>)}
+            <option value="none">No grade yet</option>
+          </select>
+          <select value={statusF} onChange={e => change({ show_only: e.target.value })} aria-label="Show only" className={field}>
+            <option value="">Everyone</option>
+            <option value="online">Online now</option>
+            <option value="premium">Paid or on a trial</option>
+            <option value="free">Free</option>
+            <option value="active">Did a test, last 90 days</option>
+            <option value="inactive">No test, last 90 days</option>
+          </select>
+          <select value={sortBy} onChange={e => change({ sort: e.target.value })} aria-label="Sort learners" className={field}>
+            <option value="registered_desc">Newest first</option>
+            <option value="registered_asc">Oldest first</option>
+            <option value="name_asc">Name A to Z</option>
+            <option value="name_desc">Name Z to A</option>
+            <option value="tests_desc">Most tests</option>
+            <option value="avg_desc">Highest average</option>
+            <option value="avg_asc">Lowest average</option>
+          </select>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={loading || searching || !filtered.length}
+            className="theme-text inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border theme-border px-3 text-sm font-bold disabled:opacity-50"
+          >
+            <Icon as={Download} size="sm" /> Export ({filtered.length})
+          </button>
+        </div>
       </div>
 
       <AdminOnlineNow
@@ -287,16 +317,68 @@ export default function AdminLearners() {
         refreshedAt={online.refreshedAt}
         onRefresh={online.refresh}
         onlineOnly={statusF === 'online'}
-        onToggleOnlineOnly={() => setStatusF(v => (v === 'online' ? '' : 'online'))}
+        onToggleOnlineOnly={() => change({ show_only: statusF === 'online' ? '' : 'online' })}
       />
 
-      {usersError && (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-3 text-xs font-bold">
-          {usersError}
-        </div>
+      {testsState === 'error' && (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-2 text-sm font-bold bg-danger-subtle text-danger">
+          <span className="flex-1 min-w-[12rem]">Could not load test results, so tests and averages are not shown.</span>
+          <button type="button" onClick={() => setTestsAttempt(n => n + 1)} className="min-h-[44px] px-3 underline underline-offset-2">Try again</button>
+        </p>
+      )}
+      {usersError && users.length > 0 && (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl px-4 py-2 text-sm font-bold bg-danger-subtle text-danger">
+          <span className="flex-1 min-w-[12rem]">{usersError}</span>
+          <button type="button" onClick={loadAll} className="min-h-[44px] px-3 underline underline-offset-2">Try again</button>
+        </p>
       )}
 
-      {!loading && (
+      {loading ? (
+        <div className="space-y-2" role="status" aria-label="Loading learners">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} height={64} />)}
+        </div>
+      ) : usersError && users.length === 0 ? (
+        <ContentLoadError title="Could not load the learners" message="Check your connection and try again." onRetry={reload} />
+      ) : filtered.length === 0 ? (
+        <div className="theme-card rounded-2xl border theme-border shadow-elev-sm p-8 text-center text-sm theme-text-muted space-y-3" role="status">
+          <p>{searching ? `Looking through all ${total != null ? `${total} ` : ''}learners…` : looking ? 'No learner matches.' : 'No learners have registered yet.'}</p>
+          {!searching && term.trim() && (
+            <Link to={`/admin/users?status=all&q=${encodeURIComponent(term.trim())}`} className="inline-flex min-h-[44px] items-center font-bold theme-text underline underline-offset-2">
+              Look among all users
+            </Link>
+          )}
+        </div>
+      ) : (
+        <>
+          <ul className="theme-card rounded-2xl border theme-border shadow-elev-sm divide-y theme-border">
+            {shown.map(l => {
+              const agg = perLearner[l.id] || {}
+              return (
+                <li key={l.id} data-testid="learner-row" className="flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 theme-border">
+                  <div className="min-w-0 basis-full sm:basis-[16rem] sm:flex-1">
+                    <Link to={`/admin/learners/${l.id}`} className="flex min-h-[44px] items-center gap-2 font-black theme-text hover:underline">
+                      {online.onlineIds.has(l.id) && <span title="Online now" aria-label="Online now" className="h-2 w-2 shrink-0 rounded-full bg-green-500" />}
+                      <span className="truncate">{l.displayName || l.email || 'No name'}</span>
+                    </Link>
+                    <p className="text-xs theme-text-muted truncate -mt-2">{l.email || 'No email'}</p>
+                  </div>
+                  <span className="text-sm font-bold theme-text sm:w-24">{hasGrade(l) ? `Grade ${l.grade}` : 'No grade yet'}</span>
+                  <span className="text-sm theme-text sm:w-56">{planLine(l).text}</span>
+                  <span className="text-xs theme-text-muted sm:w-36">Joined {fmtDate(l.createdAt)}</span>
+                  {testsReady && (
+                    <span className="text-sm font-bold theme-text sm:w-40">
+                      {agg.count ? `${agg.count} ${agg.count === 1 ? 'test' : 'tests'}, average ${agg.avg}%` : 'No tests in 90 days'}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <ShowMore left={filtered.length - shown.length} step={STEP} onMore={() => set({ show: show + STEP })} />
+        </>
+      )}
+
+      {!loading && users.length > 0 && !searching && (
         <LoadedCountBar
           loaded={users.length}
           total={total}
@@ -309,254 +391,27 @@ export default function AdminLearners() {
         />
       )}
 
-      {!loading && resultsFailed && (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-3 text-xs font-bold">
-          Could not load test results, so test counts and averages are not shown.{' '}
-          <button
-            type="button"
-            onClick={() => { setResultsLoading(true); setResultsReload(n => n + 1) }}
-            className="underline"
-          >
-            Try again
-          </button>
-        </div>
+      {!loading && testsState === 'off' && (
+        <button type="button" onClick={() => set({ tests: '1' })} className="admin-game-btn-ghost min-h-[44px] w-full px-4 text-sm font-bold">
+          Show tests and averages
+        </button>
       )}
-
-      {!loading && results.length >= RESULTS_WINDOW && (
-        <div className="rounded-2xl border border-yellow-200 bg-yellow-50 text-yellow-800 p-3 text-xs font-bold">
-          Test counts and averages use the most recent {RESULTS_WINDOW.toLocaleString()} results
-          from the last 90 days. Open a learner to see their full history.
-        </div>
-      )}
-
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard
-          icon="👥" label="Total Learners" value={summary.totalLearners} color="green" loading={loading}
-          hint={[!done ? 'Loaded so far' : '', summary.noGrade ? `${summary.noGrade} with no grade yet` : ''].filter(Boolean).join(' · ') || undefined}
-        />
-        <StatCard icon="📝" label="Tests Written"    value={resultsFailed ? '—' : summary.totalTests} color="blue"   loading={loading} hint="Last 90 days" />
-        <StatCard icon="🔥" label="Most Attempted"   value={summary.mostAttempted}        color="orange" loading={loading} />
-        <StatCard icon="🏆" label="Top Scorer"       value={summary.topScorer}            color="purple" loading={loading} />
-        <StatCard icon="📭" label="No Tests"         value={resultsFailed ? '—' : summary.inactive}   color="yellow" loading={loading} hint="Last 90 days" />
-        <StatCard icon="⚠️" label="Below Expected"   value={resultsFailed ? '—' : summary.struggling} color="red"    loading={loading} hint="Average under 50%, 2+ tests" />
-      </div>
-
-      {/* Filter bar */}
-      <div className="bg-white border theme-border rounded-2xl p-3 shadow-elev-sm">
-        <div className="flex flex-wrap gap-2 items-stretch">
-          <div className="flex-1 min-w-[200px] relative">
-            <Icon as={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name, email, ID, school…"
-              aria-label="Search learners"
-              className="w-full border-2 border-gray-200 rounded-xl pl-9 pr-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-            />
+      {(testsState === 'loading' || testsReady) && (
+        <section className="space-y-3">
+          <h2 className="font-black theme-text">Tests in the last 90 days</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <StatCard icon="📝" label="Tests written" value={summary.totalTests} color="blue" loading={!testsReady} />
+            <StatCard icon="🔥" label="Most tested subject" value={summary.mostAttempted} color="orange" loading={!testsReady} />
+            <StatCard icon="🏆" label="Best average" value={summary.topScorer} color="purple" loading={!testsReady} hint="2 tests or more" />
+            <StatCard icon="📭" label="Learners with no test" value={summary.inactive} color="yellow" loading={!testsReady} hint={done ? undefined : 'Of the learners loaded so far'} />
+            <StatCard icon="⚠️" label="Average under 50%" value={summary.struggling} color="red" loading={!testsReady} hint="2 tests or more" />
           </div>
-          <select
-            value={gradeF}
-            onChange={e => setGradeF(e.target.value)}
-            aria-label="Filter by grade"
-            className="border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-          >
-            <option value="">All Grades</option>
-            {GRADES.map(g => <option key={g} value={g}>Grade {g}</option>)}
-            <option value="none">No grade yet</option>
-          </select>
-          <select
-            value={statusF}
-            onChange={e => setStatusF(e.target.value)}
-            aria-label="Filter by status"
-            className="border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-          >
-            <option value="">All Status</option>
-            <option value="online">Online now</option>
-            <option value="active" disabled={resultsFailed}>Has tests in the last 90 days</option>
-            <option value="inactive" disabled={resultsFailed}>No tests in the last 90 days</option>
-            <option value="premium">Premium</option>
-            <option value="free">Free</option>
-          </select>
-          <select
-            value={sortBy}
-            onChange={e => setSortBy(e.target.value)}
-            aria-label="Sort learners"
-            className="border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-          >
-            <option value="registered_desc">Newest first</option>
-            <option value="registered_asc">Oldest first</option>
-            <option value="name_asc">Name A→Z</option>
-            <option value="name_desc">Name Z→A</option>
-            <option value="tests_desc">Most tests</option>
-            <option value="avg_desc">Highest avg</option>
-            <option value="avg_asc">Lowest avg</option>
-          </select>
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={loading || !filtered.length}
-            title="Exports the rows currently visible after filters and search"
-            className="inline-flex items-center gap-2 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Icon as={Download} size="sm" /> Export filtered ({filtered.length}) CSV
-          </button>
-        </div>
-      </div>
-
-      {/* Table */}
-      {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border theme-border p-4 shadow-elev-sm h-16" />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-10 text-center">
-          <div className="text-5xl mb-3" aria-hidden="true">🔍</div>
-          <p className="font-black text-gray-700">No learners found</p>
-          <p className="text-gray-400 text-sm mt-1">
-            {learners.length === 0 ? 'No learners have registered yet.' : 'Try clearing your filters.'}
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className="bg-white rounded-2xl border theme-border overflow-hidden shadow-elev-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 border-b theme-border">
-                    <th className="text-left px-4 py-3 font-black text-gray-600 text-xs">Learner</th>
-                    <th className="text-left px-4 py-3 font-black text-gray-600 text-xs">Grade</th>
-                    <th className="text-left px-4 py-3 font-black text-gray-600 text-xs">Registered</th>
-                    <th className="text-left px-4 py-3 font-black text-gray-600 text-xs">Status</th>
-                    <th className="text-left px-4 py-3 font-black text-gray-600 text-xs">Tests</th>
-                    <th className="text-left px-4 py-3 font-black text-gray-600 text-xs">Avg Score</th>
-                    <th className="text-right px-4 py-3 font-black text-gray-600 text-xs">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {pageRows.map(l => {
-                    const agg = perLearner[l.id] || {}
-                    const isPremium = hasPremiumAccess(l)
-                    return (
-                      <tr key={l.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-green-100 text-green-700 flex items-center justify-center font-black text-xs flex-shrink-0">
-                              {((l.displayName || l.email || 'L').charAt(0) || 'L').toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-black text-gray-800 text-xs truncate max-w-[180px] flex items-center gap-1.5">
-                                {online.onlineIds.has(l.id) && <span title="Online now" aria-label="Online now" className="h-2 w-2 shrink-0 rounded-full bg-green-500" />}
-                                <span className="truncate">{l.displayName || 'Learner'}</span>
-                              </p>
-                              <p className="text-gray-400 text-xs truncate max-w-[180px]">{l.email || l.id}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          {hasGrade(l)
-                            ? <Pill color="bg-green-100 text-green-700">Grade {l.grade}</Pill>
-                            : <span className="text-gray-400 text-xs whitespace-nowrap" title="Has not picked a grade in the setup steps yet">Not set</span>}
-                        </td>
-                        <td className="px-4 py-3 text-gray-600 text-xs">{fmtDate(l.createdAt)}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1">
-                            <Pill color={isPremium ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-600'}>
-                              {isPremium ? '⭐ Premium' : 'Free'}
-                            </Pill>
-                            {resultsFailed ? null : agg.count ? (
-                              <Pill color="bg-blue-100 text-blue-700">Active</Pill>
-                            ) : (
-                              <Pill color="bg-gray-100 text-gray-500">No tests in 90 days</Pill>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 font-black text-gray-800">{resultsFailed ? '—' : (agg.count || 0)}</td>
-                        <td className="px-4 py-3">
-                          {agg.count ? (
-                            <span className={`font-black ${pctColor(agg.avg)}`}>{agg.avg}%</span>
-                          ) : (
-                            <span className="text-gray-400 text-xs">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <Link
-                            to={`/admin/learners/${l.id}`}
-                            className="inline-flex items-center gap-1 text-green-600 text-xs font-black hover:underline"
-                          >
-                            View <Icon as={ChevronRight} size="xs" />
-                          </Link>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              <p className="text-xs text-gray-500">
-                Showing <span className="font-black text-gray-700">{(safePage - 1) * pageSize + 1}</span>
-                –<span className="font-black text-gray-700">{Math.min(safePage * pageSize, filtered.length)}</span>
-                {' '}of <span className="font-black text-gray-700">{filtered.length}</span> learners
-              </p>
-              <label className="text-xs text-gray-500 flex items-center gap-1.5">
-                <span className="sr-only sm:not-sr-only">Per page</span>
-                <select
-                  value={pageSize}
-                  onChange={e => setPageSize(Number(e.target.value))}
-                  aria-label="Rows per page"
-                  className="border-2 border-gray-200 rounded-lg px-2 py-1 text-xs font-bold text-gray-700 focus:border-green-500 focus:outline-none"
-                >
-                  {PAGE_SIZE_OPTIONS.map(n => <option key={n} value={n}>{n} / page</option>)}
-                </select>
-              </label>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setPage(1)}
-                disabled={safePage <= 1}
-                aria-label="First page"
-                title="First page"
-                className="inline-flex items-center gap-1 border-2 border-gray-200 rounded-xl px-2 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Icon as={ChevronsLeft} size="xs" />
-              </button>
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                className="inline-flex items-center gap-1 border-2 border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Icon as={ChevronLeft} size="xs" /> Prev
-              </button>
-              <span className="text-xs font-black text-gray-600">Page {safePage} / {totalPages}</span>
-              <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                className="inline-flex items-center gap-1 border-2 border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Next <Icon as={ChevronRight} size="xs" />
-              </button>
-              <button
-                onClick={() => setPage(totalPages)}
-                disabled={safePage >= totalPages}
-                aria-label="Last page"
-                title="Last page"
-                className="inline-flex items-center gap-1 border-2 border-gray-200 rounded-xl px-2 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Icon as={ChevronsRight} size="xs" />
-              </button>
-            </div>
-          </div>
-        </>
+          {testsReady && results.length >= RESULTS_WINDOW && (
+            <p className="text-xs font-bold theme-text-muted">
+              Counted from the newest {RESULTS_WINDOW.toLocaleString()} results. Open a learner to see everything they did.
+            </p>
+          )}
+        </section>
       )}
     </div>
   )

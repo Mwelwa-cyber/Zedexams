@@ -8,11 +8,12 @@
 
 import {
   collection, query, where, limit, getDocs, doc, getDoc, updateDoc,
-  serverTimestamp, increment, writeBatch, orderBy, startAfter, documentId,
+  serverTimestamp, increment, orderBy, startAfter, documentId,
   getCountFromServer,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { parseBankQuestion, bumpQuestionUsage } from '../../../utils/questionBankService'
+import { seenOrThrow } from '../../../shared/utils/liveRead.js'
 import { bankPreview, REVIEW_STATUS } from '../../../utils/questionBankCore.js'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import { canEditAsPlainText, plainTextInShapeOf } from './reviewQueueCore'
@@ -44,6 +45,7 @@ export async function loadReviewQueue({ cursor = null, pageSize = QUEUE_LIMIT } 
     if (cursor) parts.push(startAfter(cursor))
     parts.push(limit(pageSize))
     const snap = await getDocs(queueQuery(...parts))
+    seenOrThrow(snap)
     const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     rows.sort((a, b) => (b.updatedAt?.seconds ?? 0) - (a.updatedAt?.seconds ?? 0))
     return {
@@ -54,7 +56,7 @@ export async function loadReviewQueue({ cursor = null, pageSize = QUEUE_LIMIT } 
     }
   } catch (err) {
     console.error('loadReviewQueue failed', err)
-    return { rows: [], error: err?.message || 'Could not load the review queue.', cursor, done: true }
+    return { rows: [], error: 'Check your connection and try again.', cursor, done: true }
   }
 }
 
@@ -67,6 +69,12 @@ export async function countReviewQueue() {
     console.warn('countReviewQueue failed', err)
     return null
   }
+}
+
+/** One bank question by id, or null when it is no longer there. */
+export async function loadBankQuestion(id) {
+  const snap = await getDoc(doc(db, 'questionBank', id))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
 /** Approve a question into the Master Bank. */
@@ -150,62 +158,6 @@ export async function keepPrivateQuestion(id, adminUid) {
     reviewedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
-}
-
-// Statuses that mean "captured but not yet in the Master Bank" — these are the
-// ones a bulk-approve sweeps into the bank. (We deliberately skip rejected /
-// archived / private_saved / merged / already-approved.)
-//
-// 'duplicate' is deliberately NOT here: those are copies Qix flagged that are
-// still waiting on a human verdict, so sweeping them in would push confirmed
-// duplicates straight into the shared Master Bank.
-const APPROVABLE_STATUSES = ['pending_review', 'needs_admin']
-
-/**
- * Approve every still-pending question owned by this admin into the Master Bank
- * in one sweep. This is the "the AI reviewer left my import waiting — push them
- * live now" button: after the one-click import, the captured rows sit at
- * `pending_review` until Qix (or an admin) approves them, so until then the
- * teacher bank shows "0 from the Master Bank". This flips them in batches.
- *
- * Scoped to `ownerId == adminUid` so it only touches the admin's own captures
- * (e.g. the import backfill), never another teacher's private pending questions.
- * Returns { approved, error }. Calls onProgress({ approved }) as it goes.
- */
-export async function bulkApproveOwnedPending(adminUid, onProgress) {
-  if (!adminUid) return { approved: 0, error: 'Missing admin id.' }
-  try {
-    const snap = await getDocs(query(
-      collection(db, 'questionBank'),
-      where('ownerId', '==', adminUid),
-    ))
-    const pending = snap.docs.filter(d => APPROVABLE_STATUSES.includes(d.data()?.reviewStatus))
-    let approved = 0
-    // Firestore writeBatch caps at 500 ops; chunk well under that.
-    const CHUNK = 400
-    for (let i = 0; i < pending.length; i += CHUNK) {
-      const batch = writeBatch(db)
-      for (const d of pending.slice(i, i + CHUNK)) {
-        batch.update(d.ref, {
-          reviewStatus: 'approved',
-          masterEligible: true,
-          duplicateOf: null,
-          similarity: null,
-          reviewedBy: adminUid,
-          reviewedAt: serverTimestamp(),
-          reviewNotes: 'Bulk-approved by admin',
-          updatedAt: serverTimestamp(),
-        })
-      }
-      await batch.commit()
-      approved += Math.min(CHUNK, pending.length - i)
-      onProgress?.({ approved })
-    }
-    return { approved, error: null }
-  } catch (err) {
-    console.error('bulkApproveOwnedPending failed', err)
-    return { approved: 0, error: err?.message || 'Bulk approve failed.' }
-  }
 }
 
 /**

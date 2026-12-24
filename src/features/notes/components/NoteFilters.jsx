@@ -1,6 +1,6 @@
 // src/features/notes/components/NoteFilters.jsx
 //
-// Filter bar for the admin list: search by title, plus subject / grade / status dropdowns.
+// Filter bar for the admin list: search, plus subject / grade / status dropdowns.
 // Pure controlled component — pass the values, get the change events.
 
 import { Search, ChevronDown } from '../../../shared/components/icons'
@@ -11,6 +11,7 @@ export function NoteFilters({
   subject, onSubjectChange,
   grade,   onGradeChange,
   status,  onStatusChange,
+  by,      onByChange,
 }) {
   const activeGrades = getActiveGrades()
 
@@ -22,17 +23,19 @@ export function NoteFilters({
   return (
     <div className="flex items-center gap-2 mb-6 flex-wrap">
       <div className="relative flex-1 min-w-[200px] max-w-md">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
         <input
-          type="text"
+          type="search"
+          aria-label="Search the notes"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search by title…"
-          className="w-full pl-9 pr-3 py-2 text-sm bg-white rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-300 transition"
+          placeholder="Search by title, subject or person…"
+          className="w-full pl-9 pr-3 min-h-[44px] text-sm bg-white rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 focus:border-neutral-300 transition"
         />
       </div>
 
       <Dropdown
+        name="Subject"
         value={subject}
         onChange={onSubjectChange}
         options={[
@@ -41,6 +44,7 @@ export function NoteFilters({
         ]}
       />
       <Dropdown
+        name="Grade"
         value={grade}
         onChange={onGradeChange}
         options={[
@@ -49,25 +53,36 @@ export function NoteFilters({
         ]}
       />
       <Dropdown
+        name="Status"
         value={status}
         onChange={onStatusChange}
         options={[
-          { value: 'all', label: 'All statuses' },
+          { value: 'all', label: 'Drafts and published' },
           { value: NOTE_STATUS.PUBLISHED, label: 'Published' },
           { value: NOTE_STATUS.DRAFT,     label: 'Drafts' },
+        ]}
+      />
+      <Dropdown
+        name="Made by"
+        value={by}
+        onChange={onByChange}
+        options={[
+          { value: 'all', label: 'By everyone' },
+          { value: 'me',  label: 'By me' },
         ]}
       />
     </div>
   )
 }
 
-function Dropdown({ value, onChange, options }) {
+function Dropdown({ name, value, onChange, options }) {
   return (
     <div className="relative">
       <select
+        aria-label={name}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none text-sm bg-white border border-neutral-200 rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 cursor-pointer transition text-neutral-900"
+        className="appearance-none text-sm bg-white border border-neutral-200 rounded-lg pl-3 pr-8 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-neutral-900/10 cursor-pointer transition text-neutral-900"
       >
         {options.map(o => (
           <option key={o.value} value={o.value}>{o.label}</option>

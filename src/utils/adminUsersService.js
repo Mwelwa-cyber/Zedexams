@@ -45,13 +45,7 @@ export async function adminSetUserRole({ uid, role }) {
   if (!['learner', 'teacher', 'admin'].includes(role)) {
     throw new Error(`Invalid role: ${role}`)
   }
-  try {
-    await setUserRoleCallable({ uid, role })
-  } catch (err) {
-    if (err?.code === 'functions/not-found') {
-      await updateDoc(doc(db, 'users', uid), { role })
-      return
-    }
-    throw err
-  }
+  // No direct write to fall back on: the server decides who may give or take
+  // away the admin role, writes it down and signs the person out.
+  await setUserRoleCallable({ uid, role })
 }

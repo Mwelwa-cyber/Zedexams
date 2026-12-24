@@ -959,6 +959,21 @@ test('users self-update blocklists the grace field and keeps the mirror honest',
   )
 })
 
+test('only a super admin may give or take away the admin role, and a refund is server-only', () => {
+  const usersSlice = rules.slice(
+    rules.indexOf('match /users/{userId}'),
+    rules.indexOf('match /loginSessions/{sessionId}'),
+  )
+  assert(!/allow (update|delete): if isAdmin\(\);/.test(usersSlice),
+    'a bare isAdmin() update or delete on users lets an ordinary admin give or take the admin role')
+  assert(/allow update: if isAdmin\(\) && \(!changesAdminAccess\(\) \|\| isSuperAdmin\(\)\);/.test(usersSlice),
+    'the admin update on users must ask changesAdminAccess()')
+  const start = rules.indexOf('match /payments/{paymentId}')
+  const payments = rules.slice(start, start + 1600)
+  assert(/allow update: if isAdmin\(\) && !changedKeys\(\)\.hasAny\(\['refund'\]\);/.test(payments),
+    'payments.refund must stay writable by the callable only')
+})
+
 test('the signup surface stays available to unverified users', () => {
   const usersSlice = rules.slice(
     rules.indexOf('match /users/{userId}'),

@@ -21,13 +21,13 @@ describe('AgentOutput — readable cards (no raw JSON)', () => {
       errors: [],
     } }} />)
 
-    expect(screen.getByText('Payment reconciliation — Lenco')).toBeInTheDocument()
+    expect(screen.getByText('Payment check')).toBeInTheDocument()
     expect(screen.getByText(/1 buyer recovered/i)).toBeInTheDocument()
     expect(screen.getByText('K50')).toBeInTheDocument()
     // The sweep covers Lenco only — the card must say so, so an all-zero
     // "quiet" run can't be misread as "every payment channel is healthy"
     // while e.g. Google Play verification is broken.
-    expect(screen.getByText(/Covers Lenco .*only/i)).toBeInTheDocument()
+    expect(screen.getByText(/covers mobile money only/i)).toBeInTheDocument()
   })
 
   it('scopes a quiet Till run to Lenco (no all-channels overclaim)', () => {
@@ -36,8 +36,8 @@ describe('AgentOutput — readable cards (no raw JSON)', () => {
       skippedTooNew: 0, errors: [],
     } }} />)
 
-    expect(screen.getByText('No stuck Lenco payments needed recovery.')).toBeInTheDocument()
-    expect(screen.getByText(/Google Play purchases are verified separately/i)).toBeInTheDocument()
+    expect(screen.getByText('No payment was stuck.')).toBeInTheDocument()
+    expect(screen.getByText(/Google Play payments are checked by/i)).toBeInTheDocument()
   })
 
   it('renders Compass backlog with ranked recommendations', () => {
@@ -51,7 +51,7 @@ describe('AgentOutput — readable cards (no raw JSON)', () => {
       errors: [],
     } }} />)
 
-    expect(screen.getByText('Product signal — what to build next')).toBeInTheDocument()
+    expect(screen.getByText('What to build next')).toBeInTheDocument()
     expect(screen.getByText('1. Grade 7 Mathematics')).toBeInTheDocument()
     expect(screen.getByText(/Build more practice for Grade 7 Mathematics/)).toBeInTheDocument()
   })
@@ -62,7 +62,7 @@ describe('AgentOutput — readable cards (no raw JSON)', () => {
       edits: [{ where: 'Intro', suggestion: 'Simplify the opening.', reason: 'Age fit.' }],
     } }} />)
 
-    expect(screen.getByText(/Content review — Revise/)).toBeInTheDocument()
+    expect(screen.getByText(/Review: needs changes/)).toBeInTheDocument()
     expect(screen.getByText('Simplify the opening.')).toBeInTheDocument()
   })
 
@@ -76,6 +76,6 @@ describe('AgentOutput — readable cards (no raw JSON)', () => {
 
   it('renders nothing meaningful for empty output', () => {
     render(<AgentOutput output={{}} />)
-    expect(screen.getByText(/hasn't produced any output/i)).toBeInTheDocument()
+    expect(screen.getByText(/Nothing has come out/i)).toBeInTheDocument()
   })
 })

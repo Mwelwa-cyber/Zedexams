@@ -331,7 +331,9 @@ function createAgentJobsOnApproved(opsAlertSecrets = []) {
       try {
         const {writeAuditLog} = require("../auditLog");
         for (const entry of core.approvalAuditEntries({jobId, before, after})) {
-          await writeAuditLog(entry);
+          const actor = after.reviewedBy ?
+            await getFirestore().doc(`users/${after.reviewedBy}`).get().catch(() => null) : null;
+          await writeAuditLog({...entry, actorEmail: (actor && actor.exists && actor.data().email) || null});
         }
       } catch (err) {
         console.warn("[dispatcher] audit log write failed", err?.message);

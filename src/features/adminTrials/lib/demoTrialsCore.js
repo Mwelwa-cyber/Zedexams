@@ -1,17 +1,8 @@
 /**
  * Demo-trial batch rules — pure, no React, no DOM, no Firebase.
  *
- * Lifted verbatim out of `BulkGrantTrialsPanel.jsx` during the adminTrials
- * migration (docs/architecture.md Phase 4, Wave 4). Every rule here is the one
- * the panel already applied, in the order it already applied it, down to the
- * message strings the operator reads — a migration is a move, and the validation
- * order is observable: an empty list and a sixty-name list are both invalid, and
- * which one the operator is told about first is behaviour.
- *
- * It gets a test here that it never had inline. Pinning pure logic as it is
- * lifted is what stops a move becoming a regression, and the two rules most
- * worth pinning are the ones that guard money and identity: the 50-account
- * ceiling, and the day clamp below.
+ * The two rules most worth keeping are the ones that guard money and identity:
+ * the 50-account ceiling, and the day clamp below.
  */
 
 import { passwordIssue } from '../../../utils/passwordPolicy.js'
@@ -19,8 +10,8 @@ import { csvCell } from '../../../utils/csvCell.js'
 
 /** The plans a demo trial may be granted on. */
 export const PLAN_OPTIONS = [
-  { id: 'weekly', label: 'Weekly (7 days)' },
-  { id: 'monthly', label: 'Monthly (30 days)' },
+  { id: 'monthly', label: 'Monthly', days: 30 },
+  { id: 'weekly', label: 'Weekly', days: 7 },
 ]
 
 /** One batch may not exceed this many accounts — each one is a real Auth user. */
@@ -68,18 +59,26 @@ export function parseNamesBlob(blob) {
     })
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 /**
  * What the operator is shown before confirming: the address each learner will
- * actually get. A name that slugifies to nothing has no address to preview, and
- * says so rather than previewing `@zedexams.com`.
+ * actually get, and a `problem` on any line that cannot be used. The server
+ * refuses the WHOLE batch for one bad or repeated email, so those lines are
+ * marked here and left out of what is sent.
  */
 export function buildPreviewRows(blob) {
-  return parseNamesBlob(blob).map(({ name, email }) => {
+  const usedBy = new Map()
+  return parseNamesBlob(blob).map(({ name, email: typed }, i) => {
     const slug = slugify(name)
-    return {
-      name,
-      email: email || (slug ? `${slug}@${DEMO_EMAIL_DOMAIN}` : '(invalid name)'),
-    }
+    const row = { name, email: typed || (slug ? `${slug}@${DEMO_EMAIL_DOMAIN}` : '(invalid name)') }
+    const key = row.email.toLowerCase()
+    if (!name) return { ...row, problem: 'There is no name on this line.' }
+    if (!typed && !slug) return { ...row, problem: 'An email cannot be made from this name. Add one after a comma.' }
+    if (!EMAIL_RE.test(key)) return { ...row, problem: 'This email is not written correctly.' }
+    if (usedBy.has(key)) return { ...row, problem: `Same email as line ${usedBy.get(key)}. Add a different email after a comma.` }
+    usedBy.set(key, i + 1)
+    return row
   })
 }
 
@@ -93,11 +92,12 @@ export function buildPreviewRows(blob) {
  */
 export function validateBatch({ namesBlob, password, days }) {
   const entries = parseNamesBlob(namesBlob)
+  const rows = buildPreviewRows(namesBlob)
   if (entries.length === 0) {
-    return { error: '❌ Add at least one name (one per line).' }
+    return { error: 'Add at least one name, one on each line.' }
   }
   if (entries.length > MAX_BATCH) {
-    return { error: `❌ Max ${MAX_BATCH} accounts per batch — split the list.` }
+    return { error: `Max ${MAX_BATCH} accounts at a time. Split the list in two.` }
   }
   // A blank shared password randomises one per account; a supplied one is
   // typed into every account in the batch, so the same policy every other
@@ -107,10 +107,38 @@ export function validateBatch({ namesBlob, password, days }) {
   // they hand out will not show them the space.
   if (password) {
     const policyIssue = passwordIssue(password)
-    if (policyIssue) return { error: `❌ Shared password — ${policyIssue}` }
+    if (policyIssue) return { error: `The password: ${policyIssue}` }
   }
+  const good = entries.filter((_, i) => !rows[i].problem)
+  if (good.length === 0) return { error: 'None of these lines can be used. Look at the notes under the list.' }
   const daysNum = Math.max(MIN_DAYS, Math.min(MAX_DAYS, Number(days) || DEFAULT_DAYS))
-  return { entries, daysNum }
+  return { entries: good, daysNum }
+}
+
+/** The lines still to deal with after a run: the ones left out, and the ones that failed. */
+export function linesLeft(blob, results) {
+  const failed = new Set((results || []).filter((r) => r.status === 'error').map((r) => String(r.email).toLowerCase()))
+  const entries = parseNamesBlob(blob)
+  return buildPreviewRows(blob)
+    .map((row, i) => (row.problem || failed.has(row.email.toLowerCase()) ? entries[i] : null))
+    .filter(Boolean)
+    .map((e) => (e.email ? `${e.name}, ${e.email}` : e.name))
+    .join('\n')
+}
+
+/** What happened to one person, in words. */
+export function resultWords(row) {
+  if (row.status === 'created') return 'New account'
+  if (row.status === 'reused') return 'Already had a demo account. Their plan has the new end date, password not changed.'
+  if (/non-demo account/.test(row.error || '')) return 'Not done: another account already uses this email. Give this person a different one.'
+  return 'Not done: the account could not be made. Try this one again.'
+}
+
+/** Every sign-in as one message, for the teacher who will hand them out. */
+export function signInText(rows) {
+  const people = (rows || []).filter((r) => r.status !== 'error').map((r) => (
+    `${r.name}\nEmail: ${r.email}\nPassword: ${r.password || 'the one they already have'}`))
+  return ['ZedExams sign-ins. Go to zedexams.com and press Log in.', ...people].join('\n\n')
 }
 
 /** The payload shape `bulkGrantDemoTrials` expects. */

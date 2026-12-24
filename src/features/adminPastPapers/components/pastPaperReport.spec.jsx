@@ -49,34 +49,34 @@ const blockedReport = {
 describe('VerificationSummary', () => {
   it('reports expected / valid / missing counts for a clean 60/60 import', () => {
     render(<VerificationSummary report={cleanReport} gatePassed />)
-    expect(screen.getByText(/60 \/ 60 questions located/)).toBeInTheDocument()
-    expect(screen.getByText(/60 valid question/)).toBeInTheDocument()
+    expect(screen.getByText(/60 \/ 60 questions found/)).toBeInTheDocument()
+    expect(screen.getByText(/60 complete question/)).toBeInTheDocument()
     expect(screen.getByText(/0 missing/)).toBeInTheDocument()
-    expect(screen.getByText(/✅ Gate passed/)).toBeInTheDocument()
+    expect(screen.getByText(/✅ All checks passed/)).toBeInTheDocument()
   })
 
   it('reports rejected extras and duplicate candidates', () => {
     render(<VerificationSummary report={cleanReport} gatePassed />)
-    expect(screen.getByText(/2 extra questions? rejected/)).toBeInTheDocument()
+    expect(screen.getByText(/2 extra questions? left out/)).toBeInTheDocument()
     expect(screen.getByText(/61, 62/)).toBeInTheDocument()
-    expect(screen.getByText(/1 duplicate candidate/)).toBeInTheDocument()
+    expect(screen.getByText(/1 question was read twice/)).toBeInTheDocument()
   })
 
   it('reports the rejected worked example', () => {
     render(<VerificationSummary report={cleanReport} gatePassed />)
-    expect(screen.getByText(/1 worked example \/ instruction block rejected/)).toBeInTheDocument()
+    expect(screen.getByText(/1 worked example \/ instruction left out/)).toBeInTheDocument()
   })
 
   it('reports diagram detected / attached / needing-review counts', () => {
     render(<VerificationSummary report={cleanReport} gatePassed />)
-    expect(screen.getByText(/9 diagrams detected/)).toBeInTheDocument()
-    expect(screen.getByText(/8 diagrams attached/)).toBeInTheDocument()
-    expect(screen.getByText(/1 diagram needs review/)).toBeInTheDocument()
+    expect(screen.getByText(/9 pictures found/)).toBeInTheDocument()
+    expect(screen.getByText(/8 pictures placed/)).toBeInTheDocument()
+    expect(screen.getByText(/1 picture to check/)).toBeInTheDocument()
   })
 
   it('shows a blocked gate + the missing number when the import failed validation', () => {
     render(<VerificationSummary report={blockedReport} gatePassed={false} />)
-    expect(screen.getByText(/⛔ Gate blocked/)).toBeInTheDocument()
+    expect(screen.getByText(/⛔ Some checks failed/)).toBeInTheDocument()
     expect(screen.getByText(/1 missing: 24/)).toBeInTheDocument()
   })
 })
@@ -84,15 +84,15 @@ describe('VerificationSummary', () => {
 describe('ImportReportCard', () => {
   it('renders the verification summary alongside the existing stat grid', () => {
     render(<ImportReportCard report={cleanReport} />)
-    expect(screen.getByText('Verification')).toBeInTheDocument()
-    expect(screen.getByText('Questions imported')).toBeInTheDocument()
+    expect(screen.getByText('Checks')).toBeInTheDocument()
+    expect(screen.getByText('Questions added')).toBeInTheDocument()
   })
 
   it('surfaces the gated banner and blockers for a blocked import, and does not report success', () => {
     render(<ImportReportCard report={blockedReport} />)
     expect(screen.getByText(/Import paused — nothing was saved/)).toBeInTheDocument()
     expect(screen.getByText(/Missing questions: 24/)).toBeInTheDocument()
-    expect(screen.getByText(/⛔ Gate blocked/)).toBeInTheDocument()
+    expect(screen.getByText(/⛔ Some checks failed/)).toBeInTheDocument()
   })
 
   it('returns nothing for a null report', () => {

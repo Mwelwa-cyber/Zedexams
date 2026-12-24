@@ -49,8 +49,8 @@
  * whether the platform is broken.
  */
 const SELF_TARGET_MESSAGES = Object.freeze({
-  role: "You can't change your own role. Ask another admin.",
-  status: "You can't change your own account status. Ask another admin.",
+  role: "You can't change your own role. Ask a super admin.",
+  status: "You can't change your own account status. Ask a super admin.",
 });
 
 /**

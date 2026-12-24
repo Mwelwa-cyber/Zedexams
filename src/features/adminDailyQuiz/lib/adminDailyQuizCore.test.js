@@ -7,7 +7,10 @@
  * which is worse than reporting nothing.
  */
 import assert from 'node:assert/strict'
-import { buildTomorrowNotice, runStatusChip, describeSwapState, formatRelaxed, skippedBankCount, formatSkipped } from './adminDailyQuizCore.js'
+import {
+  buildNotice, dayName, describeFixing, eventSentence, formatRelaxed, formatSkipped, playedLine,
+  removeConfirmCopy, removedNotice, runStatusChip, runwayLine, skippedBankCount, timeOf,
+} from './adminDailyQuizCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -24,7 +27,7 @@ console.log('admin daily-quiz console')
 
 // ── run chips ────────────────────────────────────────────────────────
 
-test('a cron-written day is plain "written"', () => {
+test('a day made by the nightly run says so', () => {
   assert.equal(runStatusChip({ exists: true, status: 'ok', createdBy: 'cron' }).key, 'ok')
 })
 
@@ -41,7 +44,7 @@ test('a thin bank is a CONTENT problem, not a failed run', () => {
   // send an admin to the scheduler for a problem only authoring can fix.
   const chip = runStatusChip({ exists: true, status: 'thin', createdBy: 'cron' })
   assert.equal(chip.key, 'thin')
-  assert.match(chip.label, /bank/)
+  assert.match(chip.label, /Not enough questions/)
 })
 
 test('a document that does not exist yet is queued, not missing', () => {
@@ -52,7 +55,7 @@ test('a document that does not exist yet is queued, not missing', () => {
   assert.equal(runStatusChip(undefined).key, 'queued')
 })
 
-test('every chip carries a label and both colours', () => {
+test('every chip carries a label and a tone', () => {
   const rows = [
     null, { exists: false },
     { exists: true, status: 'ok', createdBy: 'cron' },
@@ -61,32 +64,63 @@ test('every chip carries a label and both colours', () => {
   ]
   for (const r of rows) {
     const c = runStatusChip(r)
-    assert.ok(c.label && c.bg && c.fg, `incomplete chip for ${JSON.stringify(r)}`)
+    assert.ok(c.label && c.tone, `incomplete chip for ${JSON.stringify(r)}`)
   }
 })
 
-// ── the swap window ──────────────────────────────────────────────────
+// ── a wrong question ─────────────────────────────────────────────────
 
-test('before the cutoff the window is open, and says the attempt lock exists too', () => {
-  const s = describeSwapState({ nowHour: 20, cutoffHour: 23 })
-  assert.equal(s.locked, false)
-  // An admin told only about 23:00, then refused at 21:00 because a learner
-  // played, will assume the tool is broken.
-  assert.match(s.detail, /already played/)
+test('the page never says a question can be edited, because it cannot be', () => {
+  for (const day of ['today', 'tomorrow']) {
+    const words = describeFixing(day)
+    assert.match(words, /cannot (swap|change)/)
+    assert.match(words, /remove it/)
+    assert.match(words, /10 points/)
+    assert.ok(!/editable|until \d|swaps/i.test(words))
+  }
 })
 
-test('at the cutoff the window is shut and points at voiding', () => {
-  const s = describeSwapState({ nowHour: 23, cutoffHour: 23 })
-  assert.equal(s.locked, true)
-  assert.match(s.detail, /void/i)
+test('removing asks first: which quiz, which question, what learners get, and that it is final', () => {
+  const copy = removeConfirmCopy({ day: 'today', grade: '7', text: 'What is 2 + 2?' })
+  assert.match(copy.title, /today’s Grade 7 quiz/)
+  assert.equal(copy.question, 'What is 2 + 2?')
+  assert.match(copy.body, /Every learner who played gets its 10 points/)
+  assert.match(copy.body, /cannot be undone/)
+  assert.match(removeConfirmCopy({ day: 'tomorrow', grade: '7' }).body, /not be marked.*cannot be undone/)
 })
 
-test('an unreadable clock locks rather than guessing the window open', () => {
-  // Offering a swap we cannot promise the server will accept is worse than
-  // offering none.
-  for (const v of [undefined, null, NaN, 'evening']) {
-    const s = describeSwapState({ nowHour: v })
-    assert.equal(s.locked, true, `should lock for ${String(v)}`)
+test('a removal that missed somebody says how many and what to press', () => {
+  assert.deepEqual(removedNotice({ recredited: 3, failed: 0 }), { ok: true, text: 'The question is removed. 3 learners got the 10 points.' })
+  const missed = removedNotice({ recredited: 1, failed: 2 })
+  assert.equal(missed.ok, false)
+  assert.match(missed.text, /1 learner got.*2 did not.*Give the points again/)
+})
+
+test('a play count that was not read is left out, never shown as nobody', () => {
+  assert.equal(playedLine(null), '')
+  assert.equal(playedLine(undefined), '')
+  assert.match(playedLine(0), /Nobody/)
+  assert.equal(playedLine(1), '1 learner has played.')
+  assert.equal(playedLine(12), '12 learners have played.')
+})
+
+test('a question count that failed is not zero days', () => {
+  assert.match(runwayLine({ eligible: null }), /could not count/)
+  assert.equal(runwayLine({ eligible: 340, runwayDays: 68 }), '340 questions ready, enough for about 68 days.')
+})
+
+// ── the history ──────────────────────────────────────────────────────
+
+test('the history reads as sentences on the Lusaka clock, with no code words', () => {
+  assert.equal(dayName('2026-12-24', { weekday: true }), 'Thursday 24 December')
+  assert.equal(timeOf('2026-12-24T07:10:00Z'), '24 Dec 09:10')
+  assert.equal(eventSentence({ type: 'cron_write', grade: '7', date: '2026-12-24' }), 'Grade 7 quiz for 24 December was made automatically.')
+  assert.match(eventSentence({ type: 'selfheal_write', createdBy: 'selfheal', grade: '7', date: '2026-12-24' }), /first learner opened it/)
+  assert.match(eventSentence({ type: 'selfheal_write', createdBy: 'admin', grade: '7', date: '2026-12-24', status: 'thin' }), /made by an admin\. There were not enough questions/)
+  assert.match(eventSentence({ type: 'admin_void', grade: '7', date: '2026-12-24', recredited: 2 }), /removed a question.*2 learners/)
+  for (const type of ['cron_write', 'selfheal_write', 'build_failed', 'runway_alert', 'admin_run', 'admin_swap', 'admin_void', 'brand_new_event']) {
+    const words = eventSentence({ type, grade: '7', date: '2026-12-24', actorUid: 'abcdef', seed: '9f3' })
+    assert.ok(!/_|abcdef|9f3|seed|cron|undefined/.test(words), `${type}: ${words}`)
   }
 })
 
@@ -94,21 +128,19 @@ test('an unreadable clock locks rather than guessing the window open', () => {
 
 test('"nothing bent" is stated, never left blank', () => {
   // A blank line reads as missing data, and the difference between "nothing
-  // bent" and "we don't know" is what this console is for.
-  assert.match(formatRelaxed([]), /No rules relaxed/)
-  assert.match(formatRelaxed(undefined), /No rules relaxed/)
-  assert.match(formatRelaxed(null), /No rules relaxed/)
+  // bent" and "we don't know" is what this page is for.
+  for (const none of [[], undefined, null]) assert.match(formatRelaxed(none), /Every picking rule was kept/)
 })
 
-test('relaxed rules are named in plain words, not machine keys', () => {
+test('rules that were not kept are named in plain words, not machine keys', () => {
   const one = formatRelaxed(['difficulty'])
-  assert.match(one, /difficulty mix/)
-  assert.ok(!/\bdifficulty'/.test(one))
+  assert.match(one, /easy, middle and hard/)
+  assert.ok(!/difficulty/.test(one))
 
   const all = formatRelaxed(['difficulty', 'subject', 'freshness'])
-  assert.match(all, /difficulty mix/)
-  assert.match(all, /subject spread/)
-  assert.match(all, /30-day/)
+  assert.match(all, /easy, middle and hard/)
+  assert.match(all, /spread over subjects/)
+  assert.match(all, /30 days/)
   assert.match(all, / and /, 'a list of three should read as a sentence')
 })
 
@@ -129,13 +161,15 @@ test('bank questions the quiz cannot draw are counted and named in plain words',
 
 // ── build tomorrow ───────────────────────────────────────────────────
 
-test('building tomorrow names a failed grade even though the call succeeded', () => {
-  assert.match(buildTomorrowNotice([{ grade: '7', ok: false, error: 'x' }]), /could not be built for Grade 7/)
+test('making a quiz names a failed grade even though the call succeeded', () => {
+  const failed = buildNotice([{ grade: '7', ok: false, error: 'x' }])
+  assert.equal(failed.ok, false)
+  assert.match(failed.text, /could not be made for Grade 7/)
 })
-test('building tomorrow tells built, thin and already built apart', () => {
-  assert.match(buildTomorrowNotice([{ grade: '7', ok: true, created: true, status: 'ok' }]), /is built/)
-  assert.match(buildTomorrowNotice([{ grade: '7', ok: true, created: true, status: 'thin' }]), /practice set/)
-  assert.match(buildTomorrowNotice([{ grade: '7', ok: true, created: false, status: 'ok' }]), /already built/)
+test('making a quiz tells made, thin and already made apart, for the right day', () => {
+  assert.match(buildNotice([{ grade: '7', ok: true, created: true, status: 'ok' }]).text, /^Tomorrow’s quiz is made/)
+  assert.match(buildNotice([{ grade: '7', ok: true, created: true, status: 'thin' }]).text, /tomorrow’s quiz: Grade 7.*practice set/)
+  assert.match(buildNotice([{ grade: '7', ok: true, created: false, status: 'ok' }], 'today').text, /^Today’s quiz was already made/)
 })
 
 if (failures) {

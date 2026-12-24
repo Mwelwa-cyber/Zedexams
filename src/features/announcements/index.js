@@ -20,7 +20,8 @@
  * admin page) and the reader (the banner) share one audience vocabulary
  * (`all` / `learners` / `teachers` / `admins`) and one severity vocabulary
  * (`info` / `warn` / `success`), and they are the only two places that know
- * either. Splitting them across `components/admin/` and `components/banners/`
+ * either. An optional `showUntil` (a Zambian day, YYYY-MM-DD, that day
+ * included) makes the banner stop by itself. Splitting them across `components/admin/` and `components/banners/`
  * is what made that pair invisible.
  */
 

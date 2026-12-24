@@ -43,6 +43,7 @@ import SettingsGroup from '../components/SettingsGroup'
 import { LEARNING_LABEL } from '../sections'
 import { pushProblem } from '../lib/pushHelp'
 import { isNativePlatform } from '../../../utils/runtime'
+import { isAdminRole } from '../../../utils/permissions'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
@@ -307,10 +308,14 @@ export default function LearnerSettingsPage() {
           icon="☎️" title="Get help" desc={CHILDLINE}
           {...(canCall() ? { href: 'tel:116' } : { onClick: () => navigate('/settings/help') })}
         />
-        <LinkRow
-          icon="🗑️" title="Delete account" desc="Read what happens first" danger
-          onClick={() => navigate('/settings/delete')}
-        />
+        {/* An admin sees this screen too. Their account is removed by a super
+            admin; the server refuses it here (requestAccountDeletion). */}
+        {!isAdminRole(userProfile) && (
+          <LinkRow
+            icon="🗑️" title="Delete account" desc="Read what happens first" danger
+            onClick={() => navigate('/settings/delete')}
+          />
+        )}
       </SettingsGroup>
 
       <div className="lhx-set-footer">

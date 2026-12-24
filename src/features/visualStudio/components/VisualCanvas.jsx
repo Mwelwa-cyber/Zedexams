@@ -40,6 +40,7 @@ import {
   IconLock, IconTrash, IconCopy, IconDownload, IconSend, IconBack, IconSaved,
   IconCircle, IconLine, IconBlankLine, IconAdjust, IconBank,
 } from './VsIcons'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const COLORS = ['#111111', '#1e6b5c', '#c0392b', '#2563eb', '#7c3aed', '#b7791f']
 // Object types defined by two points (created by drag, moved/reshaped via
@@ -416,7 +417,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
         lowCount: lowConfidenceCount(proposed, res.lowConfidenceThreshold || undefined),
       }))
     } catch (e) {
-      setError(e?.message || 'Auto-label failed — add labels manually with the Label tool.')
+      setError(serverMessage(e) || 'Auto-label failed — add labels manually with the Label tool.')
     } finally {
       setBusy('')
     }
@@ -467,7 +468,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
       try { localStorage.removeItem(visualDraftKey(uid)) } catch { /* nothing to clean */ }
       onToast?.(`Saved ${VERSION_LABELS.find((v) => v.id === version)?.label || ''} to My Visuals (${(sizeBytes / 1024).toFixed(0)} KB)`)
     } catch (e) {
-      setError(e?.message || 'Could not save the visual.')
+      setError(serverMessage(e) || 'Could not save the visual.')
     } finally {
       setBusy('')
     }
@@ -479,7 +480,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
       const { blob } = await bake(version)
       downloadBlob(blob, `${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'visual'}-${version}.png`)
     } catch (e) {
-      setError(e?.message || 'Could not export PNG.')
+      setError(serverMessage(e) || 'Could not export PNG.')
     } finally {
       setBusy('')
     }
@@ -508,7 +509,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
       </div>`
       await downloadHtmlAsPdf(html, `${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'visual'}-${version}.pdf`)
     } catch (e) {
-      setError(e?.message || 'Could not export PDF.')
+      setError(serverMessage(e) || 'Could not export PDF.')
     } finally {
       setBusy('')
     }
@@ -581,7 +582,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
       }
       await finalize()
     } catch (e) {
-      setError(e?.message || 'Could not send to the Assessment Paper Studio.')
+      setError(serverMessage(e) || 'Could not send to the Assessment Paper Studio.')
       setBusy('')
     }
   }
@@ -603,7 +604,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
       })
       onToast?.('Submitted to the shared Picture Bank — pending admin review')
     } catch (e) {
-      setError(e?.message || 'Could not submit to the Picture Bank.')
+      setError(serverMessage(e) || 'Could not submit to the Picture Bank.')
     } finally {
       setBusy('')
     }
@@ -878,7 +879,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
             const fn = preflight.onProceed
             setPreflight(null)
             setBusy('send')
-            try { await fn() } catch (e) { setError(e?.message || 'Failed.') } finally { setBusy('') }
+            try { await fn() } catch (e) { setError(serverMessage(e) || 'Failed.') } finally { setBusy('') }
           }}
         />
       )}

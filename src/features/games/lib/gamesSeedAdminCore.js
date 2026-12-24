@@ -54,19 +54,41 @@ export const STATUS = Object.freeze({
 })
 
 export const STATUS_LABEL = Object.freeze({
-  [STATUS.LIVE]: 'Live',
-  [STATUS.INACTIVE]: 'Inactive',
-  [STATUS.NOT_IMPORTED]: 'Not imported',
+  [STATUS.LIVE]: 'On',
+  [STATUS.INACTIVE]: 'Off',
+  [STATUS.NOT_IMPORTED]: 'Not added',
   [STATUS.DELETED]: 'Deleted',
-  [STATUS.UNKNOWN]: 'Unknown',
+  [STATUS.UNKNOWN]: 'Not known',
 })
 
+/** What a learner would call each kind of game. */
+export const TYPE_LABEL = Object.freeze({
+  timed_quiz: 'Timed quiz',
+  memory_match: 'Matching pairs',
+  number_target: 'Number target',
+  word_builder: 'Spelling',
+  map_place: 'Map game',
+  fraction_ladder: 'Fractions',
+  word_power: 'Word meanings',
+  label_diagram: 'Label the picture',
+  story_trail: 'Story trail',
+  punctuation: 'Punctuation',
+})
+
+/** "social studies" → "Social studies", "some_new_kind" → "Some new kind". */
+export function plainName(value) {
+  const text = String(value || '').replace(/_/g, ' ').trim()
+  return text ? text[0].toUpperCase() + text.slice(1) : ''
+}
+
+export const typeLabel = (type) => TYPE_LABEL[type] || plainName(type)
+
 export const STATUS_HINT = Object.freeze({
-  [STATUS.LIVE]: 'In Firestore and available to learners',
-  [STATUS.INACTIVE]: 'In Firestore but hidden from learners',
-  [STATUS.NOT_IMPORTED]: 'In the seed catalogue only — no Firestore record',
-  [STATUS.DELETED]: 'Deleted by an admin — hidden from learners and from this list',
-  [STATUS.UNKNOWN]: 'The live games collection could not be read',
+  [STATUS.LIVE]: 'Learners can play it',
+  [STATUS.INACTIVE]: 'Hidden from learners',
+  [STATUS.NOT_IMPORTED]: 'Comes with the app and has not been added here yet',
+  [STATUS.DELETED]: 'Deleted. Learners cannot see it. You can bring it back',
+  [STATUS.UNKNOWN]: 'The games did not load, so this is not known',
 })
 
 /**
@@ -199,9 +221,9 @@ export function isUpdatableRow(row) {
 export function updateConfirmCopy(row) {
   const what = describeChanges(row?.changes || [])
   return {
-    title: `Update ${row?.title || 'this game'} from the app's copy?`,
-    body: `This replaces the live game's ${what} with the version built into the app.`,
-    note: 'Nothing is deleted. Scores, the leaderboard and whether the game is switched on stay as they are.',
+    title: `Update ${row?.title || 'this game'}?`,
+    body: `Learners will get the newer ${what} that came with the app.`,
+    note: 'Nothing is deleted. Scores, the leaderboard and whether the game is on or off stay as they are.',
   }
 }
 
@@ -372,14 +394,21 @@ export function deleteConfirmCopy(rows = []) {
   const n = rows.length
   const names = rows.slice(0, 4).map((r) => r.title)
   const more = n - names.length
+  // A game that came with the app can be brought back; one written by hand cannot.
+  const lost = rows.filter((r) => !r.inSeed).length
+  const undo = lost === 0
+    ? `You can bring back the app's own copy from Deleted.`
+    : lost === n
+      ? `${n === 1 ? 'This game did' : 'These games did'} not come with the app, so this cannot be undone.`
+      : `${lost} of them did not come with the app and cannot be brought back. The others can, from Deleted.`
   return {
-    title: n === 1 ? 'Delete 1 game permanently?' : `Delete ${n} games permanently?`,
+    title: n === 1 ? 'Delete this game?' : `Delete ${n} games?`,
     names,
     more: more > 0 ? more : 0,
     body: n === 1
-      ? 'This game will be permanently removed from Firestore and will no longer be available to learners. This action cannot be undone.'
-      : `These ${n} games will be permanently removed from Firestore and will no longer be available to learners. This action cannot be undone.`,
-    note: 'Learner scores, badges and history are kept — only the game record is removed. Seed games can be imported again afterwards.',
+      ? 'Learners will no longer be able to play this game.'
+      : `Learners will no longer be able to play these ${n} games.`,
+    note: `Learner scores, badges and history are kept. ${undo}`,
   }
 }
 
@@ -425,7 +454,7 @@ export function describeSummary(kind, summary) {
   if (kind === 'delete') {
     return [
       `${s.ok} deleted`,
-      `${s.skipped} already missing`,
+      `${s.skipped} already gone`,
       `${s.failed} failed`,
     ]
   }
@@ -437,10 +466,32 @@ export function describeSummary(kind, summary) {
     ]
   }
   return [
-    `${s.ok} imported`,
-    `${s.skipped} already existed`,
+    `${s.ok} added`,
+    `${s.skipped} already there`,
     `${s.failed} failed`,
   ]
+}
+
+/** Why a game was skipped or failed, without a code on the screen. */
+export function describeReason(result) {
+  const reason = String(result?.reason || '')
+  if (reason === 'already_exists') return 'Already there'
+  if (reason === 'already_missing') return 'Already gone'
+  if (reason === 'already_up_to_date' || reason === 'already_in_state') return 'Nothing to change'
+  if (reason === 'not_live') return 'Not added yet'
+  if (reason === 'permission-denied') return 'Your account is not allowed to do this'
+  if (reason.startsWith('invalid_')) return 'The questions in this game have a mistake'
+  return 'Not done. Check your internet and try again'
+}
+
+/** The one-line message after a single game was changed: "Fraction Match added." */
+export function describeOne(kind, result) {
+  const title = result?.title || 'The game'
+  if (result?.outcome === 'ok') {
+    const did = { delete: 'deleted', update: 'updated', restore: 'brought back', on: 'is on. Learners can play it', off: 'is off. Learners cannot see it' }[kind] || 'added'
+    return `${title} ${did}.`
+  }
+  return `${title}: ${describeReason(result)}.`
 }
 
 /**

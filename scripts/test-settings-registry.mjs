@@ -18,6 +18,7 @@ import {
   getPath,
   normalizeSettings,
   setPath,
+  resetValues,
   validateImport,
 } from '../src/features/adminSettings/lib/settingsCore.js'
 
@@ -78,7 +79,6 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
     androidApkUrl: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     androidUpdateMessage: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     'featureFlags.universalDrafts': 'src/hooks/draft/useStudioInputDraft.js',
-    'featureFlags.assessmentEngine.pastPaperQuiz': engine,
     'featureFlags.assessmentEngine.quiz': engine,
     'featureFlags.assessmentEngine.game': engine,
     'featureFlags.assessmentEngine.rolloutPercent': engine,
@@ -171,7 +171,7 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
   assert(payload.values.featureFlags.universalDrafts === true, 'export nests dotted keys')
 
   const fresh = buildDefaults()
-  const imported = validateImport(payload, fresh)
+  const imported = validateImport(payload, fresh, { topAdmin: true })
   assert(imported.errors.length === 0, 'exported config re-imports cleanly')
   assert(imported.values.supportEmail === 'out@example.com', 'import applies values')
   assert(imported.applied.includes('supportEmail'), 'import reports applied keys')
@@ -185,6 +185,25 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
 
   const empty = validateImport({}, fresh)
   assert(empty.errors.length > 0, 'an object with no recognised settings reports an error')
+
+  // The Developer switches are a super admin's (firestore.rules refuses the
+  // write), so an ordinary admin's import and Reset leave them as they are.
+  const developer = allFields().filter((f) => f.key.startsWith('featureFlags.'))
+  assert(developer.length === 5 && developer.every((f) => f.superAdminOnly), 'every featureFlags field is super admin only')
+  assert(allFields().every((f) => f.superAdminOnly === f.key.startsWith('featureFlags.')), 'and nothing else is')
+  const file = { supportEmail: 'in@example.com', featureFlags: { universalDrafts: false } }
+  const byAdmin = validateImport(file, fresh)
+  assert(byAdmin.values.supportEmail === 'in@example.com', 'the rest of the file is still read')
+  assert(byAdmin.values.featureFlags.universalDrafts === true && !byAdmin.applied.includes('featureFlags.universalDrafts'), 'an ordinary admin cannot import a Developer switch')
+  assert(byAdmin.locked.join() === 'featureFlags.universalDrafts' && byAdmin.errors.length === 0, 'what was left out is reported')
+  const bySuper = validateImport(file, fresh, { topAdmin: true })
+  assert(bySuper.values.featureFlags.universalDrafts === false && bySuper.locked.length === 0, 'a super admin can')
+  const onlyLocked = validateImport({ featureFlags: { universalDrafts: false } }, fresh)
+  assert(onlyLocked.applied.length === 0 && onlyLocked.errors.length === 0 && onlyLocked.locked.length === 1, 'a file of Developer switches alone reads nothing')
+  const live = setPath(setPath(fresh, 'featureFlags.universalDrafts', false), 'supportEmail', 'x@example.com')
+  const reset = resetValues(live)
+  assert(reset.supportEmail === fresh.supportEmail && reset.featureFlags.universalDrafts === false, 'Reset by an ordinary admin keeps the Developer switches')
+  assert(resetValues(live, { topAdmin: true }).featureFlags.universalDrafts === true, 'Reset by a super admin puts them back too')
 }
 
 // ── insights ───────────────────────────────────────────────────────────

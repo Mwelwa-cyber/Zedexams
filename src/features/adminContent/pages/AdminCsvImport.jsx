@@ -18,7 +18,7 @@
  *   - True Question Bank model (questions still attach to one quiz)
  */
 
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
@@ -30,7 +30,11 @@ import {
 } from '../../../utils/csvQuizImport'
 import { Download, Upload, Check, AlertTriangle, X as XMarkIcon } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { useToast } from '../../../shared/components/Toast'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
+import { LEARNER_GRADES } from '../../../config/curriculum'
 
 const SUBJECTS = [
   'Mathematics', 'Integrated Science', 'Science', 'English',
@@ -41,6 +45,8 @@ const SUBJECTS = [
 
 // Only the grades a learner quiz can be saved for (quiz schema + firestore.rules).
 const GRADES = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
+
+const TYPE_WORDS = { mcq: 'Multiple choice', tf: 'True or false', numeric: 'Number', short_answer: 'Short answer' }
 
 function StatusBadge({ status }) {
   if (status === 'ok') {
@@ -64,7 +70,26 @@ function StatusBadge({ status }) {
   )
 }
 
+// The choices of one row as the file gives them, with the right one ticked, so
+// the letter beside a question can be checked against its words.
+function RowChoices({ question }) {
+  if (!Array.isArray(question?.options) || question.options.length === 0) return null
+  return (
+    <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+      {question.options.map((option, i) => {
+        const right = i === question.correctAnswer
+        return (
+          <li key={i} className={`rounded-lg border px-2 py-1 ${right ? 'border-green-300 bg-green-50 font-bold text-green-900' : 'theme-border'}`}>
+            {'ABCDEFGH'[i]}. {String(option)}{right && ' ✓ right answer'}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default function AdminCsvImport() {
+  const toast = useToast()
   const { currentUser } = useAuth()
   const navigate = useNavigate()
   const { createQuiz, saveQuestions } = useFirestore()
@@ -76,7 +101,7 @@ export default function AdminCsvImport() {
   const [quizMeta, setQuizMeta] = useState({
     title: '',
     subject: 'Mathematics',
-    grade: '5',
+    grade: String(LEARNER_GRADES[0]),
     term: '1',
     description: '',
   })
@@ -184,26 +209,34 @@ export default function AdminCsvImport() {
       })
 
       await saveQuestions(quizId, questionsForSave)
-      navigate(`/admin/quizzes/${quizId}/edit`)
+      toast.success(`Draft quiz made with ${questionsForSave.length} question${questionsForSave.length === 1 ? '' : 's'}. Learners do not see it yet.`)
+      setParsed(null)
+      setTimeout(() => navigate(`/admin/quizzes/${quizId}/edit`), 0)
     } catch (err) {
-      console.error('CSV publish failed:', err)
-      setTopLevelError(err?.message || 'Failed to publish. Please review and try again.')
+      console.error('CSV import failed:', err)
+      setTopLevelError('The draft quiz was not saved. Your rows are still here. Check your connection and try again.')
       setPublishing(false)
     }
   }
 
   // ── Render ──────────────────────────────────────────────────
-  const previewRows = useMemo(() => parsed?.rows ?? [], [parsed])
+  const { shown, more } = useShowMore(parsed?.rows, 50, fileName)
 
   return (
     <div className="theme-bg theme-text min-h-screen">
+      <LeaveGuard
+        when={Boolean(parsed)}
+        up="/admin/content"
+        title="Leave without making the quiz?"
+        message="The questions from your file are not saved yet. If you leave now, you will have to upload the file again."
+      />
       <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
 
         <header className="space-y-1">
-          <h1 className="text-display-md">Bulk import — CSV</h1>
+          <h1 className="text-display-md">Import questions from a spreadsheet</h1>
           <p className="theme-text-muted text-body-sm">
-            Upload a spreadsheet of questions. Every row is validated, you fix any
-            issues in place, then publish as a new draft quiz.
+            Upload a spreadsheet saved as CSV. Each row is checked, you fix what is
+            wrong here, then it becomes a draft quiz that only you can see.
           </p>
         </header>
 
@@ -219,12 +252,12 @@ export default function AdminCsvImport() {
                 <Icon icon={Download} size="sm" /> Download template
               </button>
               <p className="theme-text-muted text-xs">
-                The template ships with example rows for every supported type — MCQ, True/False, numeric, short answer.
+                It has an example row for each kind of question: multiple choice, true or false, number and short answer.
               </p>
             </div>
 
             <label className="block">
-              <span className="theme-text-muted text-xs font-bold uppercase tracking-wide">Upload CSV</span>
+              <span className="theme-text-muted text-xs font-bold uppercase tracking-wide">Upload your file</span>
               <div className="mt-2 flex items-center gap-2">
                 <input
                   ref={fileInputRef}
@@ -260,7 +293,7 @@ export default function AdminCsvImport() {
                   onClick={handleReset}
                   className="zx-sb zx-sb-ghost text-xs"
                 >
-                  Reset & upload again
+                  Use another file
                 </button>
               </div>
               {topLevelError && (
@@ -277,7 +310,7 @@ export default function AdminCsvImport() {
                     type="text"
                     value={quizMeta.title}
                     onChange={e => setQuizMeta(m => ({ ...m, title: e.target.value }))}
-                    placeholder="Grade 5 Maths — Fractions"
+                    placeholder="Grade 7 Maths: Fractions"
                     className="theme-input block w-full rounded-xl border-2 theme-border px-3 py-2 text-sm"
                   />
                 </label>
@@ -316,79 +349,65 @@ export default function AdminCsvImport() {
               </div>
             </section>
 
-            <section className="theme-card rounded-2xl border theme-border overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[1000px] border-collapse text-sm">
-                  <thead className="theme-bg-subtle">
-                    <tr>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Row</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Status</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Type</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Question</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Correct</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Topic</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Marks</th>
-                      <th className="px-3 py-2 text-left text-xs font-bold uppercase tracking-wide">Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previewRows.map((row, i) => (
-                      <tr key={i} className={`border-t theme-border ${row.status === 'error' ? 'bg-red-50/40' : row.status === 'warning' ? 'bg-amber-50/40' : ''}`}>
-                        <td className="px-3 py-2 text-xs theme-text-muted">{row.index}</td>
-                        <td className="px-3 py-2"><StatusBadge status={row.status} /></td>
-                        <td className="px-3 py-2 text-xs font-bold">{row.raw[0]}</td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="text"
-                            value={row.raw[1] ?? ''}
-                            onChange={e => updateRowCell(i, 'text', e.target.value)}
-                            className="theme-input block w-full rounded-lg border theme-border px-2 py-1 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="text"
-                            value={row.raw[6] ?? ''}
-                            onChange={e => updateRowCell(i, 'correctAnswer', e.target.value)}
-                            className="theme-input block w-24 rounded-lg border theme-border px-2 py-1 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="text"
-                            value={row.raw[8] ?? ''}
-                            onChange={e => updateRowCell(i, 'topic', e.target.value)}
-                            className="theme-input block w-32 rounded-lg border theme-border px-2 py-1 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number"
-                            min="1"
-                            max="10"
-                            value={row.raw[9] ?? ''}
-                            onChange={e => updateRowCell(i, 'marks', e.target.value)}
-                            className="theme-input block w-16 rounded-lg border theme-border px-2 py-1 text-xs"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          {(row.errors.length > 0 || row.warnings.length > 0) && (
-                            <ul className="space-y-0.5">
-                              {row.errors.map((e, j) => (
-                                <li key={`e-${j}`} className="text-xs font-bold text-red-700">• {e}</li>
-                              ))}
-                              {row.warnings.map((w, j) => (
-                                <li key={`w-${j}`} className="text-xs font-bold text-amber-700">• {w}</li>
-                              ))}
-                            </ul>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <ul className="space-y-3">
+              {shown.map((row, i) => (
+                <li key={i} className={`theme-card rounded-2xl border p-4 ${row.status === 'error' ? 'border-red-300' : row.status === 'warning' ? 'border-amber-300' : 'theme-border'}`}>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span className="theme-text-muted">Row {row.index}</span>
+                    <StatusBadge status={row.status} />
+                    <span>{TYPE_WORDS[row.question?.type] || row.raw[0]}</span>
+                  </div>
+                  <label className="mt-2 block text-xs font-bold">
+                    Question
+                    <textarea
+                      rows={2}
+                      value={row.raw[1] ?? ''}
+                      onChange={e => updateRowCell(i, 'text', e.target.value)}
+                      className="theme-input mt-1 block w-full rounded-lg border theme-border px-2 py-1.5 text-sm font-normal"
+                    />
+                  </label>
+                  <RowChoices question={row.question} />
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[10rem_1fr_6rem]">
+                    <label className="block min-w-0 text-xs font-bold">
+                      Right answer
+                      <input
+                        type="text"
+                        value={row.raw[6] ?? ''}
+                        onChange={e => updateRowCell(i, 'correctAnswer', e.target.value)}
+                        className="theme-input mt-1 block w-full rounded-lg border theme-border px-2 py-1.5 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="block min-w-0 text-xs font-bold">
+                      Topic
+                      <input
+                        type="text"
+                        value={row.raw[8] ?? ''}
+                        onChange={e => updateRowCell(i, 'topic', e.target.value)}
+                        className="theme-input mt-1 block w-full rounded-lg border theme-border px-2 py-1.5 text-sm font-normal"
+                      />
+                    </label>
+                    <label className="block min-w-0 text-xs font-bold">
+                      Marks
+                      <input
+                        type="number"
+                        min="1"
+                        max="10"
+                        value={row.raw[9] ?? ''}
+                        onChange={e => updateRowCell(i, 'marks', e.target.value)}
+                        className="theme-input mt-1 block w-full rounded-lg border theme-border px-2 py-1.5 text-sm font-normal"
+                      />
+                    </label>
+                  </div>
+                  {(row.errors.length > 0 || row.warnings.length > 0) && (
+                    <ul className="mt-2 space-y-0.5 text-sm font-bold">
+                      {row.errors.map((e, j) => <li key={`e-${j}`} className="text-red-700">{e}</li>)}
+                      {row.warnings.map((w, j) => <li key={`w-${j}`} className="text-amber-700">{w}</li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <ShowMore {...more} />
 
             <section className="flex flex-wrap items-center justify-end gap-3">
               <button
@@ -398,13 +417,13 @@ export default function AdminCsvImport() {
                 className="zx-sb zx-sb-primary inline-flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Icon icon={Upload} size="sm" />
-                {publishing ? 'Publishing…' : `Publish as new draft quiz (${summary.total - summary.error} questions)`}
+                {publishing ? 'Saving…' : `Make a draft quiz (${summary.total - summary.error} questions)`}
               </button>
               {!quizMeta.title.trim() && (
                 <p className="text-xs font-bold text-amber-700">Set a quiz title first.</p>
               )}
               {summary.error > 0 && (
-                <p className="text-xs font-bold text-red-700">Fix {summary.error} error row{summary.error === 1 ? '' : 's'} before publishing.</p>
+                <p className="text-xs font-bold text-red-700">Fix {summary.error} row{summary.error === 1 ? '' : 's'} marked Error first.</p>
               )}
             </section>
           </>

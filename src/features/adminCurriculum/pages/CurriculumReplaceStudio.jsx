@@ -1,1310 +1,577 @@
-import {
-  useCallback, useEffect, useMemo, useRef, useState,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import { useToast } from '../../../shared/components/Toast'
 import {
   activateVersion,
-  auditArchivedData,
   deleteArchivedRag,
   deleteOldVersion,
   formatSubject,
   getActiveVersionMeta,
+  getSyllabusSummary,
   invalidateKbCache,
   isPlausibleVersionId,
+  listSyllabi,
   rollbackVersion,
   subscribeDraftSummary,
   subscribeUploadStatus,
-  suggestNextVersionId,
+  timestampToDate,
   uploadSyllabusFile,
 } from '../lib/syllabusReplaceService'
-import { mergeUploadStatus, stampForFile } from '../lib/uploadStatusCore'
+import {
+  compareSyllabi, stampForFile, syllabusFiles, syllabusName, versionFromName,
+} from '../lib/uploadStatusCore'
 import { expandKbLessons } from '../../../utils/adminCbcKbService'
 
 const ACCEPT_XLSX = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const CARD = 'theme-card theme-text rounded-2xl border theme-border p-4 space-y-3'
+const INPUT = 'w-full min-h-[44px] rounded-xl border theme-border theme-card theme-text px-3 py-2 text-base'
+const SWITCH_WORD = 'REPLACE'
+const DELETE_WORD = 'DELETE'
+const NO_DRAFTS = { loaded: false, topicCount: 0, subtopicCount: 0, bySubject: {}, topics: [] }
+
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const sizeOf = (s) => `${count(s.topicCount, 'topic')}, ${count(Object.keys(s.bySubject || {}).length, 'subject')}`
+const sameWord = (typed, word) => typed.trim().toUpperCase() === word
+
+/** A refused call in words. The server's own text carries codes and field names. */
+function reasonFor(result) {
+  if (result?.code === 'functions/failed-precondition') return 'Something changed since you opened this page. Open it again and check.'
+  if (result?.code === 'functions/permission-denied') return 'Your account is not allowed to do this.'
+  return 'Check your internet and try again.'
+}
 
 /**
- * /admin/curriculum/replace
+ * `/admin/curriculum/replace` — put a whole new national syllabus in place of
+ * the present one.
  *
- * End-to-end admin flow that supersedes the per-topic CbcKbAdmin form for
- * the case where a whole new national syllabus is replacing the previous
- * one. Reads/writes only happen through:
- *   - Storage at syllabus-uploads/{version}/{filename}.xlsx (the
- *     parseSyllabusUpload Cloud Function trigger parses each on finalize)
- *   - Firestore at cbcKnowledgeBase/{version}/{draftTopics,pacing,uploadStatus}
- *   - The activateSyllabusVersion callable (atomic promote + flip)
+ *   1. name it   2. send the files   3. check what was read   4. start using it
+ *
+ * Nothing teachers use changes before step 4. The server reads each file as it
+ * arrives (`parseSyllabusUpload`), keeps the topics as drafts, and switches in
+ * one go (`activateSyllabusVersion`). It does NOT compare sizes, so step 4 does:
+ * it puts the present syllabus beside the new one and asks for a typed word when
+ * anything would be lost or could not be checked.
+ *
+ * The name in work is in the address (`?version=`), so an unfinished upload is
+ * still open after a refresh; the ones left earlier are listed at the top.
  */
 export default function CurriculumReplaceStudio() {
-  const [activeMeta, setActiveMeta] = useState(null)
-  const [activeMetaStatus, setActiveMetaStatus] = useState('loading')
-  const [versionId, setVersionId] = useState(() => suggestNextVersionId())
-  const [versionLocked, setVersionLocked] = useState(false)
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const chosen = params.get('version') || ''
+  const versionId = isPlausibleVersionId(chosen) ? chosen : ''
 
-  const [uploads, setUploads] = useState([]) // [{ id, filename, upload, status, topicCount, error }]
-  const [uploadStatusRows, setUploadStatusRows] = useState([])
-  const [draftSummary, setDraftSummary] = useState({
-    topicCount: 0, subtopicCount: 0, bySubject: {}, byGrade: {}, topics: [],
-  })
+  const [active, setActive] = useState({ status: 'loading' })
+  const [present, setPresent] = useState() // undefined = counting, null = could not count
+  const [stored, setStored] = useState({ status: 'loading' })
+  const [name, setName] = useState(() => `${new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })} syllabus`)
 
-  const [busy, setBusy] = useState(false)
-  const [toast, setToast] = useState('')
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [rollbackConfirmOpen, setRollbackConfirmOpen] = useState(false)
-  // Permanent-delete flows confirm through ConfirmDialog — 'rag' | 'version'.
-  const [pendingDanger, setPendingDanger] = useState(null)
-  const [expandedSubject, setExpandedSubject] = useState(null)
+  const [uploads, setUploads] = useState([])
+  const [statusRows, setStatusRows] = useState([])
+  const [draft, setDraft] = useState(NO_DRAFTS)
+  const [draftFailed, setDraftFailed] = useState(false)
+  const [openSubject, setOpenSubject] = useState(null)
 
-  // Workspace tab — separates the sequential workflow from versions/audit
-  // and the destructive cleanup actions. Audit is read-only; the two
-  // delete paths are gated behind explicit user input (typed version
-  // for delete-version, and a usePrivateCurriculum=false precondition
-  // the server also enforces for delete-rag).
-  const [activeTab, setActiveTab] = useState('workflow')
-  const [audit, setAudit] = useState(null)
-  const [deleteVersionInput, setDeleteVersionInput] = useState('')
-  const [deleteVersionConfirm, setDeleteVersionConfirm] = useState('')
-  const [expandingLessons, setExpandingLessons] = useState(false)
-  const [expandResult, setExpandResult] = useState(null)
-  const [expandError, setExpandError] = useState(null)
-
-  // Phase 3 — session-only activity log fed by flashToast. Resets on
-  // page reload; not persisted to Firestore.
-  const [activity, setActivity] = useState([])
+  const [busy, setBusy] = useState('')
+  const [asking, setAsking] = useState(null) // { kind: 'switch' | 'back' | 'version' | 'books', version? }
+  const [typed, setTyped] = useState('')
 
   const fileInputRef = useRef(null)
   // The latest status documents, for a callback that outlives its render.
   // null = not loaded yet.
   const statusRowsRef = useRef(null)
 
-  function pushActivity(msg) {
-    const level = /(✓|↩)/.test(msg) ? 'ok' :
-      /(fail|error|refus|cannot|can't|Wait —)/i.test(msg) ? 'error' :
-        /(PERMANENT|delete|destroy)/i.test(msg) ? 'warn' :
-          'info'
-    setActivity((a) => [
-      { ts: Date.now(), level, msg },
-      ...a,
-    ].slice(0, 30))
-  }
+  const loadActive = useCallback(async () => {
+    const meta = await getActiveVersionMeta()
+    // On a failed read the service answers with the first syllabus ever used;
+    // acting on that guess is how the wrong one gets replaced.
+    if (meta.error) { setActive({ status: 'error' }); return null }
+    setActive({ status: 'ready', ...meta })
+    setPresent(undefined)
+    getSyllabusSummary(meta.version)
+      .then(setPresent)
+      .catch((err) => { console.error('present syllabus could not be counted', err); setPresent(null) })
+    return meta
+  }, [])
 
-  function flashToast(msg, ms = 6000) {
-    setToast(msg)
-    pushActivity(msg)
-    setTimeout(() => setToast(''), ms)
-  }
-
-  const loadActiveMeta = useCallback(async () => {
-    setActiveMetaStatus('loading')
+  const loadStored = useCallback(async () => {
     try {
-      const meta = await getActiveVersionMeta()
-      setActiveMeta(meta)
-      setActiveMetaStatus('ready')
-    } catch {
-      setActiveMetaStatus('error')
+      setStored({ status: 'ready', ...(await listSyllabi()) })
+    } catch (err) {
+      console.error('stored syllabuses could not be listed', err)
+      setStored({ status: 'error' })
     }
   }, [])
 
-  useEffect(() => { loadActiveMeta() }, [loadActiveMeta])
+  useEffect(() => { loadActive(); loadStored() }, [loadActive, loadStored])
 
-  // Live subscriptions for the locked-in version's uploadStatus + drafts.
+  // Live: what the server has read so far for the syllabus in work.
   useEffect(() => {
-    if (!versionLocked || !isPlausibleVersionId(versionId)) {
-      return undefined
-    }
-    const unsubStatus = subscribeUploadStatus(versionId, (r) => {
-      if (!r.ok) return
+    setUploads([]); setStatusRows([]); setDraft(NO_DRAFTS); setDraftFailed(false)
+    if (!versionId) return undefined
+    const failed = (r) => { console.error('syllabus progress could not be read', r.error); setDraftFailed(true) }
+    const stopStatus = subscribeUploadStatus(versionId, (r) => {
+      if (!r.ok) { failed(r); return }
       statusRowsRef.current = r.rows
-      setUploadStatusRows(r.rows)
+      setStatusRows(r.rows)
     })
-    const unsubSummary = subscribeDraftSummary(versionId, (r) => {
-      if (r.ok) {
-        setDraftSummary({
-          topicCount: r.topicCount,
-          subtopicCount: r.subtopicCount,
-          bySubject: r.bySubject,
-          byGrade: r.byGrade,
-          topics: r.topics,
-        })
-      }
+    const stopDrafts = subscribeDraftSummary(versionId, (r) => {
+      if (!r.ok) { failed(r); return }
+      setDraft({ loaded: true, ...r })
     })
-    return () => { unsubStatus(); unsubSummary(); statusRowsRef.current = null }
-  }, [versionLocked, versionId])
+    return () => { stopStatus(); stopDrafts(); statusRowsRef.current = null }
+  }, [versionId])
 
-  // Phase 4 — Escape closes whichever confirm modal is open. Standard
-  // dialog UX; no behavioural change beyond intercepting Esc.
-  useEffect(() => {
-    if (!confirmOpen && !rollbackConfirmOpen) return undefined
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      if (confirmOpen) setConfirmOpen(false)
-      if (rollbackConfirmOpen) setRollbackConfirmOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [confirmOpen, rollbackConfirmOpen])
+  const files = useMemo(() => syllabusFiles(uploads, statusRows), [uploads, statusRows])
+  const waitingFor = files.filter((f) => f.status === 'uploading' || f.status === 'parsing').length
+  const sending = files.some((f) => f.status === 'uploading')
+  const verdict = compareSyllabi({ present, next: draft, files })
+  const isLive = Boolean(versionId && active.version === versionId)
+  const openVersion = (id) => setParams(id ? { version: id } : {}, { replace: true })
 
-  // Props on the drop zone rather than listeners added in an effect: switching
-  // tabs replaces the element, and a new one would have none.
-  function allowDrop(e) {
+  function start(e) {
     e.preventDefault()
-    e.stopPropagation()
-  }
-
-  function onDropFiles(e) {
-    allowDrop(e)
-    const files = Array.from(e.dataTransfer?.files || [])
-    if (files.length) handleFiles(files)
-  }
-
-  function handleFiles(files) {
-    if (!versionLocked) {
-      flashToast('Choose a version first, then upload files.')
+    const id = versionFromName(name)
+    if (!isPlausibleVersionId(id)) { toast.error('Type a name with at least three letters or numbers.'); return }
+    if (id === active.version || stored.stored?.some((v) => v.version === id)) {
+      toast.error('A syllabus with that name is already kept. Type another name.')
       return
     }
-    const xlsxFiles = files.filter((f) => /\.xlsx$/i.test(f.name))
-    if (xlsxFiles.length === 0) {
-      flashToast('Only .xlsx files are accepted.')
-      return
-    }
-    for (const file of xlsxFiles) {
+    openVersion(id)
+  }
+
+  function sendFiles(list) {
+    const xlsx = list.filter((f) => /\.xlsx$/i.test(f.name))
+    if (xlsx.length < list.length) toast.error('Only Excel files (.xlsx) can be read. The others were left out.')
+    for (const file of xlsx) {
       const id = `${Date.now()}-${file.name}`
       const rowsAtStart = statusRowsRef.current
       const priorStamp = stampForFile(rowsAtStart, file.name)
-      setUploads((rows) => [
-        ...rows,
-        {
-          id, filename: file.name, upload: 0, status: 'uploading',
-          topicCount: null, error: null, priorStamp,
-        },
-      ])
+      const patch = (change) => setUploads((rows) => rows.map((r) => (r.id === id ? { ...r, ...change } : r)))
+      setUploads((rows) => [...rows, {
+        id, filename: file.name, upload: 0, status: 'uploading', topicCount: null, error: null, priorStamp,
+      }])
       uploadSyllabusFile({
         version: versionId,
         file,
-        onProgress: ({ bytesTransferred, totalBytes }) => {
-          const pct = totalBytes ?
-            Math.round((bytesTransferred / totalBytes) * 100) : 0
-          setUploads((rows) => rows.map(
-            (r) => (r.id === id ? { ...r, upload: pct } : r),
-          ))
-        },
+        onProgress: ({ bytesTransferred, totalBytes }) => patch({
+          upload: totalBytes ? Math.round((bytesTransferred / totalBytes) * 100) : 0,
+        }),
       }).then(() => {
         // Started before the status documents had loaded: read the old stamp now.
         const stamp = rowsAtStart ? priorStamp : stampForFile(statusRowsRef.current, file.name)
-        setUploads((rows) => rows.map(
-          (r) => (r.id === id ? { ...r, upload: 100, status: 'parsing', priorStamp: stamp } : r),
-        ))
+        patch({ upload: 100, status: 'parsing', priorStamp: stamp })
       }).catch((err) => {
-        setUploads((rows) => rows.map(
-          (r) => (r.id === id ? {
-            ...r, status: 'error', error: err?.message || 'Upload failed.',
-          } : r),
-        ))
+        console.error('syllabus file did not send', err)
+        patch({ status: 'error', error: 'The file was not sent. Check your internet and send it again.' })
       })
     }
   }
 
-  // Merge parse status from Firestore into the per-file UI rows.
-  const uploadsView = useMemo(() => {
-    const byFilename = new Map(uploadStatusRows.map((r) => [r.filename, r]))
-    return uploads.map((u) => mergeUploadStatus(u, byFilename.get(u.filename)))
-  }, [uploads, uploadStatusRows])
+  function ask(next) { setTyped(''); setAsking(next) }
 
-  const parsedFileCount = uploadsView.filter((u) => u.status === 'parsed').length
-  const errorFileCount = uploadsView.filter((u) => u.status === 'error').length
-  const inFlightCount = uploadsView.filter(
-    (u) => u.status === 'uploading' || u.status === 'parsing',
-  ).length
-
-  function onLockVersion() {
-    if (!isPlausibleVersionId(versionId)) {
-      flashToast('Version must be 3–80 chars (letters/digits/dashes).')
-      return
-    }
-    if (activeMeta && activeMeta.version === versionId) {
-      flashToast(
-        `"${versionId}" is already the active syllabus. Choose a new version id.`,
-      )
-      return
-    }
-    setVersionLocked(true)
-  }
-
-  function onResetVersion() {
-    setVersionLocked(false)
-    setUploads([])
-    setUploadStatusRows([])
-    setDraftSummary({
-      topicCount: 0, subtopicCount: 0, bySubject: {}, byGrade: {}, topics: [],
-    })
-  }
-
-  async function onActivate() {
-    setBusy(true)
+  /** Run one button's work: one at a time, and say how it ended. */
+  async function run(kind, work) {
+    setBusy(kind)
     try {
-      const result = await activateVersion({
-        version: versionId,
-        expectedPreviousVersion: activeMeta?.version || null,
-      })
-      if (result.ok) {
-        flashToast(
-          `✓ Activated "${result.version}". ` +
-          `Promoted ${result.promoted} topics. ` +
-          `Old "${result.previousVersion}" archived for rollback.`,
-          10_000,
-        )
-        await loadActiveMeta()
-        setConfirmOpen(false)
-      } else {
-        flashToast(`Activate failed: ${result.error}`, 10_000)
-      }
+      await work()
+    } catch (err) {
+      console.error(`syllabus ${kind} failed`, err)
+      toast.error('That did not work. Check your internet and try again.')
     } finally {
-      setBusy(false)
+      setBusy('')
+      setAsking(null)
     }
   }
 
-  async function onRefreshCaches() {
-    setBusy(true)
-    try {
-      const result = await invalidateKbCache()
-      flashToast(result.ok ?
-        `✓ Cache bust counter is now ${result.cacheBust}. ` +
-        'Studios will refresh within ~10 seconds.' :
-        `Refresh failed: ${result.error}`)
-    } finally {
-      setBusy(false)
+  const switchOn = () => run('switch', async () => {
+    const result = await activateVersion({ version: versionId, expectedPreviousVersion: active.version })
+    const meta = await loadActive()
+    loadStored()
+    // A lost answer is not a "no": the page looks at which one is in use.
+    if (result.ok || meta?.version === versionId) {
+      toast.success(`Teachers now use ${syllabusName(versionId)}. You can go back to the old one from this page.`)
+    } else {
+      toast.error(`The syllabus was not changed. ${reasonFor(result)}`)
     }
-  }
+  })
 
-  async function onAudit() {
-    setBusy(true)
-    try {
-      const result = await auditArchivedData()
-      if (result.ok) {
-        setAudit(result)
-      } else {
-        flashToast(`Audit failed: ${result.error}`)
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
+  const goBack = () => run('back', async () => {
+    const target = active.previousVersion
+    const result = await rollbackVersion({ expectedCurrentVersion: active.version })
+    const meta = await loadActive()
+    loadStored()
+    if (result.ok || meta?.version === target) toast.success(`Teachers use ${syllabusName(target)} again.`)
+    else toast.error(`The syllabus was not changed. ${reasonFor(result)}`)
+  })
 
-  function onDeleteRag() {
-    setPendingDanger('rag')
-  }
+  const removeVersion = (version) => run('version', async () => {
+    const result = await deleteOldVersion({ version, confirmVersion: version })
+    if (result.ok) toast.success(`${syllabusName(version)} is deleted.`)
+    else toast.error(`${syllabusName(version)} was not deleted. ${reasonFor(result)}`)
+    await loadStored()
+  })
 
-  async function performDeleteRag() {
-    setBusy(true)
-    try {
-      const result = await deleteArchivedRag()
-      if (result.ok) {
-        flashToast(
-          `✓ Deleted curriculum/* (${result.deleted.curriculum}) and ` +
-          `rag_chunks/* (${result.deleted.rag_chunks}). ` +
-          'Re-audit to confirm.',
-          10_000,
-        )
-        setAudit(null)
-      } else {
-        flashToast(`Delete failed: ${result.error}`, 10_000)
-      }
-    } finally {
-      setBusy(false)
-      setPendingDanger(null)
-    }
-  }
+  const removeBooks = () => run('books', async () => {
+    const result = await deleteArchivedRag()
+    if (result.ok) toast.success(`${count(result.deleted?.curriculum ?? 0, 'teaching book')} deleted.`)
+    else toast.error(`The teaching books were not deleted. ${reasonFor(result)}`)
+    await loadStored()
+  })
 
-  function onDeleteVersion() {
-    if (!deleteVersionInput.trim()) return
-    if (deleteVersionInput !== deleteVersionConfirm) {
-      flashToast('Type the same version id in both fields to confirm.')
-      return
-    }
-    setPendingDanger('version')
-  }
+  const refreshTools = () => run('refresh', async () => {
+    const result = await invalidateKbCache()
+    if (result.ok) toast.success('Done. The teachers’ tools read the syllabus again within a minute.')
+    else toast.error(`That did not work. ${reasonFor(result)}`)
+  })
 
-  async function performDeleteVersion() {
-    setBusy(true)
-    try {
-      const result = await deleteOldVersion({
-        version: deleteVersionInput.trim(),
-        confirmVersion: deleteVersionConfirm.trim(),
-      })
-      if (result.ok) {
-        flashToast(
-          `✓ Deleted ${result.deleted.topics} docs under ` +
-          `"${result.version}".`,
-          10_000,
-        )
-        setDeleteVersionInput('')
-        setDeleteVersionConfirm('')
-        setAudit(null)
-      } else {
-        flashToast(`Delete failed: ${result.error}`, 10_000)
-      }
-    } finally {
-      setBusy(false)
-      setPendingDanger(null)
-    }
-  }
+  const rebuildLessons = () => run('lessons', async () => {
+    const result = await expandKbLessons({ version: active.version })
+    if (result.ok) toast.success(`Done. ${count(result.topicsScanned ?? 0, 'topic')} checked.`)
+    else toast.error(`That did not work. ${reasonFor(result)}`)
+  })
 
-  async function onRollback() {
-    setBusy(true)
-    try {
-      const result = await rollbackVersion({
-        expectedCurrentVersion: activeMeta?.version || null,
-      })
-      if (result.ok) {
-        flashToast(
-          `↩ Rolled back to "${result.version}". ` +
-          `"${result.previousVersion}" is now the ping-pong target. ` +
-          'RAG fallback restored. Studios will refresh within ~10s.',
-          10_000,
-        )
-        await loadActiveMeta()
-        setRollbackConfirmOpen(false)
-      } else {
-        flashToast(`Rollback failed: ${result.error}`, 10_000)
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function onExpandLessons() {
-    setExpandingLessons(true)
-    setExpandResult(null)
-    setExpandError(null)
-    try {
-      const result = await expandKbLessons({ version: activeMeta?.version || null })
-      if (result.ok) {
-        setExpandResult(result)
-        flashToast(
-          `✓ Expanded lessons on "${result.version}": ` +
-          `${result.lessonsWritten} lesson docs written across ${result.topicsScanned} topics.`,
-          10_000,
-        )
-      } else {
-        setExpandError(result.error || 'Expand failed.')
-        flashToast(`Expand lessons failed: ${result.error}`, 10_000)
-      }
-    } finally {
-      setExpandingLessons(false)
-    }
-  }
-
-  const activeVersionIsThis = Boolean(
-    activeMeta && activeMeta.version === versionId,
-  )
+  const waiting = (stored.waiting || []).filter((v) => v.version !== versionId && v.version !== active.version)
+  const kept = (stored.stored || []).filter((v) => v.version !== active.version && v.version !== active.previousVersion)
+  const since = timestampToDate(active.activatedAt)
+  // The books setting comes back with the old syllabus (rollbackSyllabusVersion).
+  const booksNow = active.usePrivateCurriculum !== false
+  const booksBack = active.previousUsePrivateCurriculum !== false
+  const canSwitch = versionId && !isLive && draft.topicCount > 0 && active.status === 'ready' && present !== undefined && !draftFailed
 
   return (
-    <div className="p-4 sm:p-6 w-full space-y-5 theme-text">
-      <SeoHelmet title="Curriculum Replace · Admin" path="/admin/curriculum/replace" noIndex />
+    <div className="mx-auto w-full max-w-3xl p-4 sm:p-6 space-y-4 theme-text">
+      <SeoHelmet title="New national syllabus · Admin" path="/admin/curriculum/replace" noIndex />
+      <LeaveGuard
+        when={sending}
+        title="Leave while a file is being sent?"
+        message="A file is still on its way. If you leave now it is not sent."
+      />
 
-      {/* Header */}
       <header className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-black">
-          📚 Curriculum Replace Studio
-        </h1>
+        <h1 className="text-2xl font-black">New national syllabus</h1>
         <p className="text-sm theme-text-muted">
-          Upload a new national syllabus, watch the parser fill drafts,
-          review the summary, then activate it. Old version stays in place
-          as a rollback target.
+          Use this only when the whole syllabus changes. To correct one topic, open{' '}
+          <Link to="/admin/cbc-kb" className="underline font-bold">Syllabus topics</Link>.
         </p>
       </header>
 
-      {/* Status dashboard — surfaces active syllabus, upload progress, drafts, rollback target at a glance */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatusCard
-          label="Active syllabus"
-          icon="🏷️"
-          value={activeMetaStatus === 'loading' ? 'Loading…' :
-            (activeMeta?.version || '—')}
-          badge={activeMeta ? (activeMeta.usePrivateCurriculum ?
-            'RAG fallback ON' : 'Sole source') : null}
-          badgeTone={activeMeta?.usePrivateCurriculum ? 'amber' : 'emerald'}
-          meta={activeMeta ?
-            `Cache bust ${activeMeta.cacheBust}` :
-            'No active version yet'}
-          tone={activeMeta ?
-            (activeMeta.usePrivateCurriculum ? 'amber' : 'emerald') :
-            'slate'}
-        />
-        <StatusCard
-          label="Upload progress"
-          icon="📤"
-          value={!versionLocked ? 'Awaiting version' :
-            uploadsView.length === 0 ? 'No files yet' :
-              `${parsedFileCount}/${uploadsView.length} parsed`}
-          badge={!versionLocked ? null :
-            errorFileCount > 0 ? `${errorFileCount} failed` :
-              inFlightCount > 0 ? `${inFlightCount} in flight` :
-                uploadsView.length > 0 ? 'All parsed' : null}
-          badgeTone={errorFileCount > 0 ? 'rose' :
-            inFlightCount > 0 ? 'sky' : 'emerald'}
-          meta={!versionLocked ? 'Lock a version id first (Step 1)' :
-            uploadsView.length === 0 ? 'Drop .xlsx files in Step 2' :
-              `${uploadsView.reduce((s, u) => s + (u.topicCount || 0), 0)} topics extracted`}
-          tone={errorFileCount > 0 ? 'rose' :
-            inFlightCount > 0 ? 'sky' :
-              uploadsView.length > 0 && parsedFileCount === uploadsView.length ? 'emerald' :
-                'slate'}
-        />
-        <StatusCard
-          label="Draft summary"
-          icon="📋"
-          value={draftSummary.topicCount === 0 ? '—' :
-            `${draftSummary.topicCount} topics`}
-          badge={draftSummary.topicCount === 0 ? null :
-            versionLocked ? 'Ready to activate' : null}
-          badgeTone="emerald"
-          meta={draftSummary.topicCount === 0 ? 'No drafts yet' :
-            `${draftSummary.subtopicCount} subtopics · ${Object.keys(draftSummary.bySubject).length} subject${Object.keys(draftSummary.bySubject).length !== 1 ? 's' : ''}`}
-          tone={draftSummary.topicCount === 0 ? 'slate' : 'emerald'}
-        />
-        <StatusCard
-          label="Rollback target"
-          icon="↩️"
-          value={activeMeta?.previousVersion || 'None'}
-          badge={activeMeta?.previousVersion ? 'Available' : 'First activation'}
-          badgeTone={activeMeta?.previousVersion ? 'amber' : 'slate'}
-          meta={activeMeta?.previousVersion ?
-            'One-click rollback from the toolbar' :
-            'No previous version to restore'}
-          tone={activeMeta?.previousVersion ? 'amber' : 'slate'}
-        />
-      </section>
-
-      {/* Quick-action toolbar — same buttons that used to live inside the active-syllabus card */}
-      <section className="rounded-2xl border-2 theme-border bg-white p-3 flex items-center gap-2 flex-wrap">
-        <span className="text-[10px] uppercase tracking-wide theme-text-muted font-bold pl-1 pr-2">
-          Quick actions
-        </span>
-        <button
-          type="button"
-          onClick={onRefreshCaches}
-          disabled={busy}
-          className="px-3 py-2 rounded-lg border-2 theme-border font-bold text-sm hover:theme-card-hover disabled:opacity-40"
-        >
-          🔄 Refresh studio caches
-        </button>
-        {activeMeta?.previousVersion && (
-          <button
-            type="button"
-            onClick={() => setRollbackConfirmOpen(true)}
-            disabled={busy}
-            className="px-3 py-2 rounded-lg border-2 border-amber-300 bg-amber-50 text-amber-900 font-bold text-sm hover:bg-amber-100 disabled:opacity-40"
-            title={`Roll back to ${activeMeta.previousVersion}`}
-          >
-            ↩ Rollback to <span className="font-mono">{activeMeta.previousVersion}</span>
-          </button>
-        )}
-        <div className="flex-1 min-w-0" />
-        <span className="text-xs theme-text-muted hidden sm:inline">
-          Activate appears in Workflow → Step 4 once drafts are parsed
-        </span>
-      </section>
-
-      {/* Tab bar — separates Workflow (Steps 1-4) from Versions & audit and Danger zone */}
-      <TabBar
-        active={activeTab}
-        onChange={setActiveTab}
-        tabs={[
-          { id: 'workflow', label: 'Workflow', icon: '📝' },
-          { id: 'versions', label: 'Versions & audit', icon: '🏷️' },
-          { id: 'danger',   label: 'Danger zone', icon: '🗑️' },
-        ]}
-      />
-
-      {activeTab === 'workflow' && (
-      <div
-        role="tabpanel"
-        id="panel-workflow"
-        aria-labelledby="tab-workflow"
-        className="space-y-5"
-      >
-
-      {/* Step 1 — version id */}
-      <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-        <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-          Step 1 — Name this upload
-        </p>
-        <div className="flex items-center gap-2 flex-wrap">
-          <input
-            type="text"
-            value={versionId}
-            onChange={(e) => setVersionId(e.target.value)}
-            disabled={versionLocked}
-            placeholder="cbc-kb-2026-05-national"
-            className="flex-1 min-w-[16rem] px-3 py-2 rounded-lg border-2 theme-border focus:outline-none focus:border-emerald-400 disabled:opacity-60 font-mono text-sm"
-          />
-          {!versionLocked ? (
-            <button
-              type="button"
-              onClick={onLockVersion}
-              className="px-4 py-2 rounded-lg font-black text-white bg-gradient-to-r from-emerald-500 to-sky-500"
-            >
-              Use this version →
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onResetVersion}
-              className="px-4 py-2 rounded-lg border-2 theme-border font-bold text-sm hover:theme-card-hover"
-            >
-              ← Change version
-            </button>
+      {active.status === 'error' ? (
+        <ContentLoadError title="We could not see which syllabus is in use" message="Check your internet and try again." onRetry={loadActive} />
+      ) : (
+        <section className={CARD} aria-label="The syllabus in use">
+          <p className="text-sm theme-text-muted">Teachers use this syllabus now</p>
+          <p className="text-lg font-black">{active.status === 'loading' ? 'Loading…' : syllabusName(active.version)}</p>
+          {present?.topicCount > 0 && <p className="text-sm">{sizeOf(present)}</p>}
+          {active.previousVersion && (
+            <Button variant="secondary" size="md" disabled={busy !== ''} onClick={() => ask({ kind: 'back' })}>
+              Go back to {syllabusName(active.previousVersion)}
+            </Button>
           )}
-        </div>
-        {!versionLocked && (
-          <p className="text-xs theme-text-muted">
-            Defaults to <code>cbc-kb-{'{'}YYYY-MM{'}'}-national</code>. Drafts
-            and parsed topics are stored under this id; the existing active
-            syllabus stays untouched until you click Activate at the bottom.
-          </p>
-        )}
-        {activeVersionIsThis && versionLocked && (
-          <p className="text-xs text-rose-700 font-bold">
-            ⚠ This is already the active syllabus. Choose a different version
-            id to upload a replacement.
-          </p>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Step 2 — upload */}
-      {versionLocked && !activeVersionIsThis && (
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-          <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-            Step 2 — Upload .xlsx files
-          </p>
-          <div
-            onDragEnter={allowDrop}
-            onDragOver={allowDrop}
-            onDrop={onDropFiles}
-            onClick={() => fileInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                fileInputRef.current?.click()
-              }
-            }}
-            role="button"
-            tabIndex={0}
-            className="rounded-2xl border-2 border-dashed theme-border bg-slate-50/60 hover:bg-emerald-50/40 cursor-pointer p-6 text-center transition focus:outline-none focus:border-emerald-400"
-          >
-            <p className="font-black text-base">
-              Drop .xlsx files here, or click to browse
-            </p>
-            <p className="text-xs theme-text-muted mt-1">
-              Workbook formats: single-subject syllabi (Mathematics Grade 4),
-              ECE multi-subject (ECE Level 4-5), and Scheme-of-Work
-              templates. Up to 25 MB per file.
-            </p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPT_XLSX}
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const files = Array.from(e.target.files || [])
-                if (files.length) handleFiles(files)
-                e.target.value = ''
-              }}
-            />
-          </div>
-          {uploadsView.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center gap-3 text-xs theme-text-muted">
-                <span>{uploadsView.length} file{uploadsView.length !== 1 ? 's' : ''}</span>
-                <span>· {parsedFileCount} parsed</span>
-                {inFlightCount > 0 && <span>· {inFlightCount} in flight</span>}
-                {errorFileCount > 0 && (
-                  <span className="text-rose-700 font-bold">
-                    · {errorFileCount} failed
+      {waiting.length > 0 && (
+        <section className={CARD} aria-label="Not finished">
+          <h2 className="font-black">Not finished</h2>
+          <ul className="space-y-3">
+            {waiting.map((v) => {
+              const failed = v.files.filter((f) => f.status === 'error').length
+              return (
+                <li key={v.version} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0">
+                    <strong className="block break-words">{syllabusName(v.version)}</strong>
+                    <span className="text-sm theme-text-muted">
+                      {sizeOf(v)}{failed ? `, ${count(failed, 'file')} did not work` : ''}
+                    </span>
                   </span>
-                )}
-              </div>
-              <ul className="divide-y theme-border border-2 theme-border rounded-xl bg-white">
-                {uploadsView.map((u) => (
-                  <li key={u.id} className="p-3 flex items-start gap-3">
-                    <StatusDot status={u.status} />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-mono text-sm truncate">{u.filename}</p>
-                      <div className="text-xs theme-text-muted">
-                        {u.status === 'uploading' && `Uploading… ${u.upload}%`}
-                        {u.status === 'parsing' && 'Parsing on the server…'}
-                        {u.status === 'parsed' && (
-                          <span>
-                            ✓ {u.topicCount ?? 0} topics extracted
-                            {u.warnings && u.warnings.length > 0 &&
-                              ` · ${u.warnings.length} warning(s)`}
-                          </span>
-                        )}
-                        {u.status === 'error' && (
-                          <span className="text-rose-700">{u.error}</span>
-                        )}
-                      </div>
-                      {u.status === 'parsed' && Array.isArray(u.warnings) && u.warnings.length > 0 && (
-                        <details className="mt-1.5 text-xs">
-                          <summary className="cursor-pointer font-bold text-amber-800 select-none hover:text-amber-900">
-                            ⚠ Show {u.warnings.length} parser warning{u.warnings.length !== 1 ? 's' : ''}
-                          </summary>
-                          <ul className="mt-1.5 ml-3 space-y-0.5 list-disc list-inside text-amber-900 bg-amber-50/60 rounded-lg p-2 border border-amber-200">
-                            {u.warnings.map((w, i) => (
-                              <li key={i} className="break-words">{w}</li>
-                            ))}
-                          </ul>
-                        </details>
-                      )}
-                    </div>
+                  <span className="flex flex-wrap gap-2">
+                    <Button variant="secondary" size="md" onClick={() => openVersion(v.version)}>Continue</Button>
+                    <Button variant="ghost" size="md" disabled={busy !== ''} aria-label={`Delete ${syllabusName(v.version)}`} onClick={() => ask({ kind: 'version', version: v.version, unfinished: true })}>Delete</Button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+      {stored.status === 'error' && !versionId && (
+        <ContentLoadError title="We could not look for unfinished uploads" message="Check your internet and try again." onRetry={loadStored} />
+      )}
+
+      {!versionId ? (
+        <form className={CARD} onSubmit={start}>
+          <h2 className="font-black">1. Give the new syllabus a name</h2>
+          <label className="block text-sm space-y-1">
+            <span className="theme-text-muted">Name</span>
+            <input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+          </label>
+          <p className="text-sm theme-text-muted">Nothing changes for teachers until the last step.</p>
+          {/* Until the stored names are known, a name already in use could be taken. */}
+          <Button type="submit" disabled={active.status !== 'ready' || stored.status !== 'ready'}>Next: send the files</Button>
+        </form>
+      ) : isLive ? (
+        <section className={CARD}>
+          <h2 className="font-black">This syllabus is live</h2>
+          <p className="text-sm">
+            Teachers use {syllabusName(versionId)}
+            {since ? ` since ${since.toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : ''}.
+            {active.previousVersion ? ' If something is wrong, go back to the old one with the button above.' : ''}
+          </p>
+          <Button variant="secondary" onClick={() => openVersion('')}>Close</Button>
+        </section>
+      ) : (
+        <>
+          <section className={CARD}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-black min-w-0 break-words">{syllabusName(versionId)}</h2>
+              <Button variant="secondary" size="md" disabled={sending} onClick={() => { openVersion(''); loadStored() }}>Close</Button>
+            </div>
+            <h3 className="font-bold">2. Send the Excel files</h3>
+            <div
+              onDragEnter={(e) => e.preventDefault()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => { e.preventDefault(); sendFiles(Array.from(e.dataTransfer?.files || [])) }}
+              className="rounded-2xl border-2 border-dashed theme-border p-4 text-center space-y-2"
+            >
+              <Button onClick={() => fileInputRef.current?.click()}>Choose files</Button>
+              <p className="text-sm theme-text-muted">
+                One Excel file (.xlsx) for each subject, up to 25 MB. On a computer you can also drop them here.
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPT_XLSX}
+                multiple
+                className="hidden"
+                aria-label="Excel files"
+                onChange={(e) => { sendFiles(Array.from(e.target.files || [])); e.target.value = '' }}
+              />
+            </div>
+            {draftFailed && (
+              <p role="alert" className="text-sm font-bold text-rose-700">
+                We could not see how the files are doing. Check your internet, then open this page again.
+              </p>
+            )}
+            {files.length > 0 && (
+              <ul aria-label="Files">
+                {files.map((f) => <FileRow key={f.id} file={f} />)}
+              </ul>
+            )}
+            {verdict.failed.length > 0 && (
+              <p className="text-sm theme-text-muted">
+                Correct a file that did not work and send it again with the same name.
+              </p>
+            )}
+          </section>
+
+          {draft.topicCount > 0 && (
+            <section className={CARD}>
+              <h3 className="font-bold">3. Check what was read</h3>
+              <p className="text-sm">{sizeOf(draft)}, {count(draft.subtopicCount, 'sub-topic')}</p>
+              <ul className="space-y-2">
+                {Object.entries(draft.bySubject).sort(([a], [b]) => a.localeCompare(b)).map(([subject, n]) => (
+                  <li key={subject} className="rounded-xl border theme-border">
+                    <button
+                      type="button"
+                      aria-expanded={openSubject === subject}
+                      onClick={() => setOpenSubject(openSubject === subject ? null : subject)}
+                      className="w-full min-h-[44px] px-3 flex items-center justify-between gap-3 text-sm font-bold text-left"
+                    >
+                      <span>{openSubject === subject ? '▾' : '▸'} {formatSubject(subject)}</span>
+                      <span className="theme-text-muted">{count(n, 'topic')}</span>
+                    </button>
+                    {openSubject === subject && (
+                      <ul className="px-3 pb-3 text-sm space-y-1 max-h-72 overflow-y-auto">
+                        {draft.topics.filter((t) => (t.subject || 'unknown') === subject)
+                          .sort((a, b) => String(a.grade).localeCompare(String(b.grade)))
+                          .map((t) => (
+                            <li key={t.id} className="flex gap-3">
+                              <span className="w-10 shrink-0 font-bold">{t.grade}</span>
+                              <span className="break-words min-w-0">{t.topic}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
-        </section>
-      )}
 
-      {/* Step 3 — review summary */}
-      {versionLocked && draftSummary.topicCount > 0 && (
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-          <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-            Step 3 — Review the parsed drafts
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Stat label="Topics" value={String(draftSummary.topicCount)} />
-            <Stat label="Sub-topics" value={String(draftSummary.subtopicCount)} />
-            <Stat
-              label="Subjects"
-              value={String(Object.keys(draftSummary.bySubject).length)}
-            />
-          </div>
-          <div className="space-y-2">
-            <p className="text-xs theme-text-muted font-bold uppercase tracking-wide">
-              By subject
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {Object.entries(draftSummary.bySubject)
-                .sort(([a], [b]) => a.localeCompare(b))
-                .map(([sj, n]) => {
-                  const isOpen = expandedSubject === sj
-                  return (
-                    <div key={sj} className="rounded-xl border-2 theme-border">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedSubject(isOpen ? null : sj)}
-                        className="w-full px-3 py-2 flex items-center justify-between text-sm font-bold hover:theme-card-hover"
-                      >
-                        <span>{isOpen ? '▾' : '▸'} {formatSubject(sj)}</span>
-                        <span className="theme-text-muted">{n}</span>
-                      </button>
-                      {isOpen && (
-                        <ul className="px-3 pb-2 text-xs space-y-1 max-h-64 overflow-y-auto">
-                          {draftSummary.topics
-                            .filter((t) => (t.subject || '') === sj)
-                            .sort((a, b) => String(a.grade).localeCompare(b.grade))
-                            .map((t) => (
-                              <li key={t.id} className="flex items-baseline gap-2">
-                                <span className="font-black text-slate-700 w-12 shrink-0">{t.grade}</span>
-                                <span className="truncate">{t.topic}</span>
-                                <span className="theme-text-muted">
-                                  ({Array.isArray(t.subtopics) ? t.subtopics.length : 0})
-                                </span>
-                              </li>
-                            ))}
-                        </ul>
-                      )}
-                    </div>
-                  )
-                })}
-            </div>
-          </div>
-          <p className="text-xs theme-text-muted">
-            Need to correct an individual topic before activating? You can do
-            it after activation through the <a href="/admin/cbc-kb" className="underline">CBC KB</a>
-            {' '}page — the new topics will appear there once you click
-            Activate below.
-          </p>
-        </section>
-      )}
-
-      {/* Step 4 — activate */}
-      {versionLocked && draftSummary.topicCount > 0 && (
-        <section className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/60 p-4 space-y-3">
-          <p className="text-xs uppercase tracking-wide text-emerald-900 font-bold">
-            Step 4 — Activate
-          </p>
-          <p className="text-sm">
-            Promote these {draftSummary.topicCount} drafts into the live
-            <code className="mx-1 px-1.5 py-0.5 rounded bg-white/70 font-mono">topics/*</code>
-            collection and flip every studio to <span className="font-black">{versionId}</span>.
-            The current active version (<span className="font-mono">{activeMeta?.version}</span>)
-            becomes the one-click rollback target.
-          </p>
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            disabled={busy || inFlightCount > 0}
-            className="px-5 py-3 rounded-xl font-black text-white bg-gradient-to-r from-emerald-500 to-sky-500 disabled:opacity-50"
-          >
-            {inFlightCount > 0 ?
-              `Wait — ${inFlightCount} file(s) still in flight` :
-              `Activate "${versionId}"`}
-          </button>
-        </section>
-      )}
-
-      </div>)}
-
-      {/* Versions & audit tab — surfaces what audit used to hide inside Danger zone */}
-      {activeTab === 'versions' && (
-      <div
-        role="tabpanel"
-        id="panel-versions"
-        aria-labelledby="tab-versions"
-        className="space-y-5"
-      >
-
-        {/* Expand lessons — one-click maintenance to write lessons/ subcollection docs
-            from the subtopics[] array on every live topic. Safe to run on an already-active
-            version: uses merge:true so richer existing lesson data is never overwritten. */}
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="min-w-0">
-              <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-                Expand lessons on active version
-              </p>
-              <p className="text-sm theme-text-muted mt-1">
-                Writes individual lesson docs (one per subtopic per term) so AI agents
-                can resolve subtopics exactly. Run this once after activating any
-                version uploaded before this feature existed. Safe to re-run — never
-                overwrites richer existing lesson data.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onExpandLessons}
-              disabled={expandingLessons || !activeMeta?.version}
-              className="shrink-0 px-3 py-2 rounded-lg border-2 theme-border font-bold text-sm hover:theme-card-hover disabled:opacity-40"
-            >
-              {expandingLessons ? 'Expanding…' : '📖 Expand lessons'}
-            </button>
-          </div>
-          {expandResult && (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs font-mono text-emerald-900">
-              ✓ Version: <strong>{expandResult.version}</strong> ·{' '}
-              {expandResult.topicsScanned} topics scanned ·{' '}
-              <strong>{expandResult.lessonsWritten}</strong> lesson docs written
-              {expandResult.skipped > 0 && ` · ${expandResult.skipped} topics skipped (grade/subject filter)`}
-            </div>
-          )}
-          {expandError && (
-            <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">
-              {expandError}
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-                Versions & audit
-              </p>
-              <p className="text-sm theme-text-muted mt-1">
-                Inventory of KB versions in Firestore plus any legacy RAG data still archived.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onAudit}
-              disabled={busy}
-              className="px-3 py-2 rounded-lg border-2 theme-border font-bold text-sm hover:theme-card-hover disabled:opacity-40"
-            >
-              {busy ? 'Auditing…' : '🔍 Run audit'}
-            </button>
-          </div>
-          {!audit && (
-            <div className="rounded-xl border-2 border-dashed theme-border p-6 text-center theme-text-muted">
-              <p className="text-sm">
-                Click <span className="font-bold">Run audit</span> above to fetch the current Firestore inventory.
-              </p>
-            </div>
-          )}
-          {audit && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Stat label="Legacy curriculum/* docs" value={String(audit.counts.curriculum)} />
-                <Stat label="Legacy rag_chunks/* docs" value={String(audit.counts.rag_chunks)} />
+          {draft.topicCount > 0 && (
+            <section className={CARD}>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold">4. Start using it</h3>
+                {present !== undefined && !verdict.complete && (
+                  <span className="rounded-full bg-amber-100 text-amber-900 px-2.5 py-1 text-xs font-bold">Not complete</span>
+                )}
               </div>
-              {Array.isArray(audit.versions) && audit.versions.length > 0 && (
-                <div className="rounded-xl border-2 theme-border bg-white p-3 space-y-1.5">
-                  <p className="font-bold text-sm mb-1">KB versions in Firestore</p>
-                  <ul className="space-y-1.5">
-                    {audit.versions.map((v) => (
-                      <li
-                        key={v.version}
-                        className="flex items-center justify-between gap-3 text-sm border-b theme-border last:border-b-0 pb-1.5 last:pb-0"
-                      >
-                        <div className="flex items-baseline gap-2 min-w-0">
-                          <code className="font-mono truncate">{v.version}</code>
-                          <span className="theme-text-muted text-xs whitespace-nowrap">
-                            {v.topicCount} topics
-                          </span>
-                        </div>
-                        <div className="flex gap-1.5 shrink-0">
-                          {v.version === activeMeta?.version && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              active
-                            </span>
-                          )}
-                          {v.version === activeMeta?.previousVersion && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                              rollback target
-                            </span>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+              <Comparison active={active} present={present} draft={draft} verdict={verdict} />
+              <Button disabled={!canSwitch || waitingFor > 0 || busy !== ''} onClick={() => ask({ kind: 'switch' })}>
+                {waitingFor > 0 ? `Wait, ${count(waitingFor, 'file')} still being read` : 'Start using this syllabus'}
+              </Button>
+            </section>
           )}
-        </section>
+        </>
+      )}
 
-        {/* Diff card — compares draft topic count to active version's (uses audit data when available) */}
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-          <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-            Diff vs active version
-          </p>
-          {!versionLocked || draftSummary.topicCount === 0 ? (
-            <p className="text-sm theme-text-muted">
-              Lock a version and parse uploads in the Workflow tab to compare topic counts.
-            </p>
-          ) : !activeMeta ? (
-            <p className="text-sm theme-text-muted">
-              No active version to compare against.
-            </p>
-          ) : !audit ? (
-            <p className="text-sm theme-text-muted">
-              Run <span className="font-bold">🔍 Run audit</span> above to fetch the active version's topic count for a direct comparison.
-            </p>
-          ) : (
-            <DiffStats
-              activeVersion={activeMeta.version}
-              activeCount={(audit.versions || []).find((v) => v.version === activeMeta.version)?.topicCount}
-              draftVersion={versionId}
-              draftCount={draftSummary.topicCount}
-            />
-          )}
-        </section>
+      <details className="theme-text group">
+        <summary className="min-h-[44px] flex items-center cursor-pointer font-bold"><span aria-hidden="true" className="mr-2 transition-transform group-open:rotate-90">▸</span>Advanced</summary>
+        <div className="space-y-4 pt-2">
+          <section className={CARD}>
+            <h2 className="font-black">If the teachers’ tools show old topics</h2>
+            <Button variant="secondary" loading={busy === 'refresh'} disabled={busy !== ''} onClick={refreshTools}>
+              Make the tools read the syllabus again
+            </Button>
+            <Button variant="secondary" loading={busy === 'lessons'} disabled={busy !== '' || active.status !== 'ready'} onClick={rebuildLessons}>
+              Prepare every sub-topic for the AI tools
+            </Button>
+            <p className="text-sm theme-text-muted">Both are safe to press again. Nothing is deleted.</p>
+          </section>
 
-        {/* Activity feed — session-only log fed by flashToast */}
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <p className="text-xs uppercase tracking-wide theme-text-muted font-bold">
-                Activity (this session)
-              </p>
-              <p className="text-sm theme-text-muted mt-1">
-                Recent toasts captured locally. Resets on page reload.
-              </p>
-            </div>
-            {activity.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setActivity([])}
-                className="px-3 py-1.5 rounded-lg border-2 theme-border font-bold text-xs hover:theme-card-hover"
-              >
-                Clear
-              </button>
+          <section className={CARD}>
+            <h2 className="font-black">Old syllabuses kept</h2>
+            {stored.status === 'loading' && <p className="text-sm theme-text-muted">Loading…</p>}
+            {stored.status === 'error' && <p className="text-sm theme-text-muted">The list did not load. Open this page again.</p>}
+            {stored.status === 'ready' && kept.length === 0 && (
+              <p className="text-sm theme-text-muted">None, apart from the one in use{active.previousVersion ? ' and the one you can go back to' : ''}.</p>
             )}
-          </div>
-          {activity.length === 0 ? (
-            <div className="rounded-xl border-2 border-dashed theme-border p-6 text-center theme-text-muted">
-              <p className="text-sm">No activity yet this session.</p>
-            </div>
-          ) : (
-            <ul className="space-y-1.5 max-h-64 overflow-y-auto">
-              {activity.map((a, i) => (
-                <li
-                  key={i}
-                  className={`flex items-baseline gap-3 text-sm border-l-[3px] pl-2.5 py-0.5 ${
-                    a.level === 'ok' ? 'border-emerald-400' :
-                      a.level === 'warn' ? 'border-amber-400' :
-                        a.level === 'error' ? 'border-rose-400' :
-                          'border-slate-300'
-                  }`}
-                >
-                  <span className="text-[10px] theme-text-muted font-mono shrink-0 whitespace-nowrap">
-                    {new Date(a.ts).toLocaleTimeString()}
-                  </span>
-                  <span className="break-words">{a.msg}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>)}
+            {kept.map((v) => (
+              <div key={v.version} className="flex flex-wrap items-center justify-between gap-2">
+                <span><strong>{syllabusName(v.version)}</strong> · {count(v.topicCount, 'topic')}</span>
+                <Button variant="secondary" disabled={busy !== ''} onClick={() => ask({ kind: 'version', version: v.version })}>Delete</Button>
+              </div>
+            ))}
+          </section>
 
-      {/* Danger zone tab — destructive cleanup, formerly inline-collapsible at page bottom */}
-      {activeTab === 'danger' && (
-      <div
-        role="tabpanel"
-        id="panel-danger"
-        aria-labelledby="tab-danger"
-        className="space-y-5"
-      >
-        <section className="rounded-2xl border-2 border-rose-200 bg-rose-50/40 p-4">
-          <p className="text-xs text-rose-900/90 leading-snug">
-            These actions permanently delete data the migration archived.
-            Run only after the new syllabus has been live and trusted for
-            the verification window (recommend ≥ 2 weeks). The server
-            enforces preconditions: RAG-data deletion refuses while RAG is
-            still on; version deletion refuses on the active + rollback
-            targets.
-          </p>
-        </section>
-
-        {/* Delete RAG */}
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-2">
-          <p className="font-black text-sm text-rose-900">
-            Delete legacy RAG (<code className="font-mono">curriculum/*</code>{' '}+{' '}
-            <code className="font-mono">rag_chunks/*</code>)
-          </p>
-          <p className="text-xs theme-text-muted">
-            Pre-Phase-A retrieval-grounding data. The server refuses if
-            <code className="mx-1 px-1 rounded bg-rose-100 text-rose-900 font-mono">
-              usePrivateCurriculum: true
-            </code>
-            — activate a Phase-C syllabus first (which sets the flag to
-            false), then this deletion becomes available.
-          </p>
-          <button
-            type="button"
-            onClick={onDeleteRag}
-            disabled={busy || activeMeta?.usePrivateCurriculum !== false}
-            className="px-4 py-2 rounded-lg font-black text-white bg-gradient-to-r from-rose-500 to-rose-700 disabled:opacity-40"
-          >
-            {activeMeta?.usePrivateCurriculum !== false ?
-              'RAG path still on — can\'t delete yet' :
-              'Delete legacy RAG data'}
-          </button>
-        </section>
-
-        {/* Delete old version */}
-        <section className="rounded-2xl border-2 theme-border bg-white p-4 space-y-2">
-          <p className="font-black text-sm text-rose-900">
-            Delete an old KB version
-          </p>
-          <p className="text-xs theme-text-muted">
-            Permanently removes{' '}
-            <code className="font-mono">cbcKnowledgeBase/{'{version}'}/topics/*</code>
-            {' '}and every <code>lessons</code> subcollection underneath. The
-            server refuses if you target the active version or the rollback
-            target — there's no recovery short of a Firestore backup
-            restore.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              type="text"
-              value={deleteVersionInput}
-              onChange={(e) => setDeleteVersionInput(e.target.value)}
-              placeholder="Version id"
-              className="px-3 py-2 rounded-lg border-2 theme-border font-mono text-sm focus:outline-none focus:border-rose-400"
-            />
-            <input
-              type="text"
-              value={deleteVersionConfirm}
-              onChange={(e) => setDeleteVersionConfirm(e.target.value)}
-              placeholder="Type version id again to confirm"
-              className="px-3 py-2 rounded-lg border-2 theme-border font-mono text-sm focus:outline-none focus:border-rose-400"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={onDeleteVersion}
-            disabled={
-              busy ||
-              !deleteVersionInput ||
-              deleteVersionInput !== deleteVersionConfirm
-            }
-            className="px-4 py-2 rounded-lg font-black text-white bg-gradient-to-r from-rose-500 to-rose-700 disabled:opacity-40"
-          >
-            Delete version
-          </button>
-        </section>
-      </div>)}
-
-      {/* Toast — ARIA live region so screen readers announce action results */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          className="fixed bottom-4 right-4 max-w-md bg-slate-900 text-white text-sm rounded-2xl px-4 py-3 shadow-2xl whitespace-pre-line"
-        >
-          {toast}
+          <section className={CARD}>
+            <h2 className="font-black">Delete all teaching books</h2>
+            <p className="text-sm theme-text-muted">
+              Removes every book on the{' '}
+              <Link to="/admin/curriculum-upload" className="underline font-bold">Teaching books</Link> page.
+              {active.usePrivateCurriculum !== false && ' The AI tools read them now, so they cannot be deleted. That changes when a new syllabus is in use.'}
+            </p>
+            <Button variant="danger" disabled={busy !== '' || active.usePrivateCurriculum !== false} onClick={() => ask({ kind: 'books' })}>
+              Delete all teaching books
+            </Button>
+          </section>
         </div>
-      )}
+      </details>
 
-      {/* Confirm modal */}
-      {confirmOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
-            <h2 className="text-lg font-black">Activate this syllabus?</h2>
-            <p className="text-sm">
-              This switches every studio (Lesson Plan, Weekly Forecast,
-              Schemes, Assessment, Quiz, Notes, plus all future tools) to
-              <span className="font-mono mx-1">{versionId}</span>.
-            </p>
-            <p className="text-sm">
-              The current version (<span className="font-mono">{activeMeta?.version}</span>)
-              stays in Firestore and can be restored in one click from this
-              page later. RAG fallback turns OFF — the new syllabus is the
-              sole source for any topic without a stored sub-topic module.
-            </p>
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(false)}
-                disabled={busy}
-                className="flex-1 px-3 py-2 rounded-lg border-2 theme-border font-bold disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onActivate}
-                disabled={busy}
-                className="flex-1 px-3 py-2 rounded-lg font-black text-white bg-gradient-to-r from-emerald-500 to-sky-500 disabled:opacity-50"
-              >
-                {busy ? 'Activating…' : 'Confirm activate'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Rollback modal */}
-      {rollbackConfirmOpen && activeMeta?.previousVersion && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
-            <h2 className="text-lg font-black">↩ Roll back this syllabus?</h2>
-            <p className="text-sm">
-              Switch every studio back to
-              <span className="font-mono mx-1">{activeMeta.previousVersion}</span>.
-              Current version
-              <span className="font-mono mx-1">{activeMeta.version}</span>
-              becomes the new rollback target — you can ping-pong by clicking
-              Rollback again.
-            </p>
-            <p className="text-sm">
-              RAG fallback turns back <span className="font-bold">ON</span>.
-              No data is moved — both versions' <code>topics/*</code> stay in
-              Firestore. Studios will refresh within ~10 seconds.
-            </p>
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setRollbackConfirmOpen(false)}
-                disabled={busy}
-                className="flex-1 px-3 py-2 rounded-lg border-2 theme-border font-bold disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onRollback}
-                disabled={busy}
-                className="flex-1 px-3 py-2 rounded-lg font-black text-white bg-gradient-to-r from-amber-500 to-rose-500 disabled:opacity-50"
-              >
-                {busy ? 'Rolling back…' : 'Confirm rollback'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Permanent-delete confirms (legacy RAG data / old KB version) */}
       <ConfirmDialog
-        open={Boolean(pendingDanger)}
-        title={pendingDanger === 'rag' ? 'Permanently delete legacy RAG data?' : `Permanently delete "${deleteVersionInput}"?`}
-        message={pendingDanger === 'rag' ? (
-          <>
-            <p>This deletes <code>curriculum/*</code> and <code>rag_chunks/*</code>. It is irreversible.</p>
-            <p className="mt-2">The server will refuse if RAG fallback is still on (<code>usePrivateCurriculum=true</code> on <code>_meta</code>).</p>
-          </>
-        ) : (
-          <>
-            <p>This deletes <code>cbcKnowledgeBase/{deleteVersionInput}/topics/*</code> and every lessons subcollection beneath it. It is irreversible.</p>
-            <p className="mt-2">The server refuses if this version is the current active or current rollback target.</p>
-          </>
+        open={asking?.kind === 'switch'}
+        title={`Start using ${syllabusName(versionId)}?`}
+        confirmLabel="Start using it"
+        variant={verdict.complete ? 'primary' : 'danger'}
+        loading={busy === 'switch'}
+        confirmDisabled={!verdict.complete && !sameWord(typed, SWITCH_WORD)}
+        onConfirm={switchOn}
+        onCancel={() => setAsking(null)}
+        message={(
+          <div className="space-y-3">
+            {/* Scrolls by itself, so the box to type in stays on a small phone. */}
+            <div className="max-h-[26vh] overflow-y-auto" tabIndex={0} role="group" aria-label="What changes">
+              <Comparison active={active} present={present} draft={draft} verdict={verdict} />
+            </div>
+            <p>The new topics are added to what teachers’ tools read, and the AI tools stop reading the Teaching books. Your corrections on Syllabus topics are kept. The old syllabus is kept, so you can go back.</p>
+            {!verdict.complete && <TypeWord word={SWITCH_WORD} value={typed} onChange={setTyped} />}
+          </div>
         )}
-        confirmLabel="Delete permanently"
-        variant="danger"
-        loading={busy}
-        onConfirm={() => {
-          if (pendingDanger === 'rag') performDeleteRag()
-          else if (pendingDanger === 'version') performDeleteVersion()
-        }}
-        onCancel={() => setPendingDanger(null)}
+      />
+      <ConfirmDialog
+        open={asking?.kind === 'back'}
+        title={`Go back to ${syllabusName(active.previousVersion)}?`}
+        message={`Teachers’ tools read the topics of ${syllabusName(active.previousVersion)} again. ${syllabusName(active.version)} is kept, so you can change back.${booksBack === booksNow ? '' : ` The AI tools ${booksBack ? 'read' : 'stop reading'} the Teaching books again.`}`}
+        confirmLabel="Go back to it"
+        variant="primary"
+        loading={busy === 'back'}
+        onConfirm={goBack}
+        onCancel={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        open={asking?.kind === 'version' || asking?.kind === 'books'}
+        title={asking?.kind === 'books' ? 'Delete all teaching books?' : `Delete ${syllabusName(asking?.version)}?`}
+        confirmLabel="Delete for ever"
+        loading={busy === 'version' || busy === 'books'}
+        confirmDisabled={!sameWord(typed, DELETE_WORD)}
+        onConfirm={() => (asking.kind === 'books' ? removeBooks() : removeVersion(asking.version))}
+        onCancel={() => setAsking(null)}
+        message={(
+          <div className="space-y-3">
+            <p>
+              {asking?.kind === 'books'
+                ? `${stored.books == null ? 'Every teaching book' : count(stored.books, 'teaching book')} will be deleted.`
+                : asking?.unfinished ? 'What was read from its files is deleted. Teachers never used it, so nothing changes for them.'
+                  : 'All its topics are deleted.'} This cannot be undone.
+            </p>
+            <TypeWord word={DELETE_WORD} value={typed} onChange={setTyped} />
+          </div>
+        )}
       />
     </div>
   )
 }
 
-function Stat({ label, value, tone }) {
-  const toneClass = tone === 'amber' ?
-    'border-amber-300 bg-amber-50/70 text-amber-900' :
-    tone === 'emerald' ?
-      'border-emerald-300 bg-emerald-50/70 text-emerald-900' :
-      'theme-border bg-white'
+/** Now against new, and what would be lost. Said the same on the page and in the question. */
+function Comparison({ active, present, draft, verdict }) {
   return (
-    <div className={`rounded-xl border-2 px-3 py-2 ${toneClass}`}>
-      <p className="text-[10px] uppercase tracking-wide font-bold opacity-70">
-        {label}
-      </p>
-      <p className="text-sm font-black break-all">{value}</p>
-    </div>
-  )
-}
-
-function StatusCard({ label, icon, value, badge, badgeTone, meta, tone }) {
-  const toneClass = tone === 'emerald' ?
-    'border-emerald-300 bg-emerald-50/40' :
-    tone === 'amber' ?
-      'border-amber-300 bg-amber-50/40' :
-      tone === 'rose' ?
-        'border-rose-300 bg-rose-50/40' :
-        tone === 'sky' ?
-          'border-sky-300 bg-sky-50/40' :
-          'theme-border bg-white'
-  const badgeClass = badgeTone === 'emerald' ?
-    'bg-emerald-100 text-emerald-900' :
-    badgeTone === 'amber' ?
-      'bg-amber-100 text-amber-900' :
-      badgeTone === 'rose' ?
-        'bg-rose-100 text-rose-900' :
-        badgeTone === 'sky' ?
-          'bg-sky-100 text-sky-900' :
-          'bg-slate-100 text-slate-700'
-  return (
-    <div className={`rounded-2xl border-2 p-4 space-y-2 ${toneClass}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] uppercase tracking-wide font-bold theme-text-muted">
-          {label}
+    <div className="text-sm space-y-1 theme-text">
+      <p><strong>Now:</strong> {present?.topicCount ? sizeOf(present) : present === undefined ? 'counting…' : `we could not count ${syllabusName(active.version)}`}</p>
+      <p><strong>New:</strong> {sizeOf(draft)}</p>
+      {verdict.missing.length > 0 && (
+        <p className="font-bold text-rose-700">
+          The new syllabus has no topics for: {verdict.missing.map(formatSubject).join(', ')}. Teachers’ tools keep the
+          topics built into the app for these.
         </p>
-        {icon && <span className="text-lg leading-none">{icon}</span>}
-      </div>
-      <p className="text-base font-black break-all leading-tight">{value}</p>
-      {badge && (
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}`}>
-          {badge}
-        </span>
       )}
-      {meta && <p className="text-xs theme-text-muted leading-snug">{meta}</p>}
+      {verdict.smaller && (
+        <p className="font-bold text-rose-700">
+          The new syllabus has {count(present.topicCount - draft.topicCount, 'topic')} fewer.
+        </p>
+      )}
+      {verdict.failed.length > 0 && (
+        <p className="font-bold text-rose-700 break-words">Not read: {verdict.failed.join(', ')}.</p>
+      )}
     </div>
   )
 }
 
-function DiffStats({ activeVersion, activeCount, draftVersion, draftCount }) {
-  const delta = activeCount != null ? draftCount - activeCount : null
-  const deltaLabel = delta == null ? '—' :
-    delta > 0 ? `+${delta} topics` :
-      delta < 0 ? `${delta} topics` :
-        'No change'
+function TypeWord({ word, value, onChange }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <Stat
-        label={`Active · ${activeVersion}`}
-        value={activeCount != null ? `${activeCount} topics` : 'Unknown'}
-      />
-      <Stat
-        label={`Draft · ${draftVersion}`}
-        value={`${draftCount} topics`}
-        tone="emerald"
-      />
-      <Stat
-        label="Delta"
-        value={deltaLabel}
-        tone={delta == null ? undefined : delta > 0 ? 'emerald' : delta < 0 ? 'amber' : undefined}
-      />
-    </div>
+    <label className="block space-y-1">
+      <span>Type <strong className="theme-text">{word}</strong> if you are sure.</span>
+      <input className={INPUT} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" autoCapitalize="characters" />
+    </label>
   )
 }
 
-function TabBar({ active, onChange, tabs }) {
-  const navRef = useRef(null)
-
-  // WAI-ARIA tablist keyboard pattern: arrow keys move + activate,
-  // Home/End jump to first/last. Click + Enter/Space also activate
-  // (standard button behaviour).
-  function onKeyDown(e) {
-    const idx = tabs.findIndex((t) => t.id === active)
-    let next = null
-    if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length
-    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length
-    else if (e.key === 'Home') next = 0
-    else if (e.key === 'End') next = tabs.length - 1
-    if (next != null) {
-      e.preventDefault()
-      onChange(tabs[next].id)
-      const btns = navRef.current?.querySelectorAll('[role="tab"]')
-      btns?.[next]?.focus()
-    }
-  }
-
+function FileRow({ file: f }) {
+  const failed = f.status === 'error'
+  const said = {
+    uploading: `Sending, ${f.upload || 0}%`,
+    parsing: 'Being read. This can take a few minutes.',
+    parsed: f.topicCount ? `${count(f.topicCount, 'topic')} read` : 'Read. It holds the term plan, not topics.',
+    error: `Did not work. ${f.error || ''}`,
+  }[f.status]
   return (
-    <nav
-      ref={navRef}
-      className="flex gap-1 border-b-2 theme-border overflow-x-auto -mx-1 px-1"
-      role="tablist"
-      onKeyDown={onKeyDown}
-    >
-      {tabs.map((t) => {
-        const isActive = active === t.id
-        return (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`tab-${t.id}`}
-            aria-controls={`panel-${t.id}`}
-            aria-selected={isActive}
-            tabIndex={isActive ? 0 : -1}
-            onClick={() => onChange(t.id)}
-            className={`px-4 py-2.5 text-sm font-bold whitespace-nowrap border-b-[3px] -mb-0.5 transition focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-1 rounded-t ${
-              isActive ?
-                'border-emerald-500 text-emerald-700' :
-                'border-transparent theme-text-muted hover:text-slate-700'
-            }`}
-          >
-            <span className="mr-1.5">{t.icon}</span>{t.label}
-          </button>
-        )
-      })}
-    </nav>
-  )
-}
-
-function StatusDot({ status }) {
-  const map = {
-    uploading: { c: 'bg-sky-400 animate-live-dot [--live-ring:#38bdf8]', l: 'Up' },
-    parsing: { c: 'bg-amber-400 animate-live-dot [--live-ring:#fbbf24]', l: 'Pa' },
-    parsed: { c: 'bg-emerald-500', l: '✓' },
-    error: { c: 'bg-rose-500', l: '!' },
-  }
-  const s = map[status] || { c: 'bg-slate-300', l: '?' }
-  return (
-    <span
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-[10px] font-black text-white shrink-0 ${s.c}`}
-      aria-label={status}
-    >
-      {s.l}
-    </span>
+    <li className="py-3 border-t first:border-t-0 theme-border">
+      <p className="font-bold text-sm break-words">{f.filename}</p>
+      <p className={`text-sm break-words ${failed ? 'text-rose-700 font-bold' : 'theme-text-muted'}`}>{said}</p>
+      {!failed && f.warnings?.length > 0 && (
+        <details className="mt-1 text-sm group">
+          <summary className="cursor-pointer min-h-[36px] flex items-center font-bold"><span aria-hidden="true" className="mr-2 transition-transform group-open:rotate-90">▸</span>{count(f.warnings.length, 'row or sheet', 'rows or sheets')} to check</summary>
+          <ul className="ml-4 list-disc space-y-0.5">
+            {f.warnings.map((w, i) => <li key={i} className="break-words">{w}</li>)}
+          </ul>
+        </details>
+      )}
+    </li>
   )
 }

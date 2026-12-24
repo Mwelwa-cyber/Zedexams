@@ -13,6 +13,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
+import { plainError } from '../lib/plainError'
 
 let functionsRef = null
 function fns() {
@@ -25,18 +26,19 @@ function fns() {
 // showed a failure while the run was still going (and still being paid for).
 const DRAFT_TIMEOUT_MS = 550_000
 
-async function call(name, payload, options) {
+/** `failed` is what the admin reads when the server gave no reason of its own. */
+async function call(name, payload, failed, options) {
   try {
     const res = await httpsCallable(fns(), name, options)(payload)
     return { ok: true, data: res?.data || {} }
   } catch (err) {
-    return { ok: false, code: String(err?.code || '').replace('functions/', ''), message: err?.message || 'That did not work. Please try again.', data: {} }
+    return { ok: false, code: String(err?.code || '').replace('functions/', ''), message: plainError(err, failed), data: {} }
   }
 }
 
 /** The review queue: one row per question, plus paper-level coverage. */
 export function loadExplanationQueue(paperId) {
-  return call('paperExplanationQueue', { paperId })
+  return call('paperExplanationQueue', { paperId }, 'Check your connection and try again.')
 }
 
 /**
@@ -49,12 +51,12 @@ export function loadExplanationQueue(paperId) {
  * "questions with nothing" and "those plus existing drafts".
  */
 export function draftExplanations({ paperId, questionIds, redraft = false }) {
-  return call('draftPaperExplanations', { paperId, questionIds, redraft }, { timeout: DRAFT_TIMEOUT_MS })
+  return call('draftPaperExplanations', { paperId, questionIds, redraft }, 'The drafts could not be written. Please try again.', { timeout: DRAFT_TIMEOUT_MS })
 }
 
 /** Approve, edit or reject ONE question. */
 export function reviewExplanation({ quizId, questionId, action, edited }) {
-  return call('reviewPaperExplanation', { quizId, questionId, action, edited })
+  return call('reviewPaperExplanation', { quizId, questionId, action, edited }, 'Please try again.')
 }
 
 /**
@@ -67,5 +69,5 @@ export function reviewExplanation({ quizId, questionId, action, edited }) {
  * not reading things one at a time.
  */
 export function bulkApprove({ quizId, questionIds }) {
-  return call('bulkApproveExplanations', { quizId, questionIds })
+  return call('bulkApproveExplanations', { quizId, questionIds }, 'They were not approved. Please try again.')
 }

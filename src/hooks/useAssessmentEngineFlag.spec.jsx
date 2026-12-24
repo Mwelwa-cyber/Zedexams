@@ -32,39 +32,39 @@ beforeEach(() => {
 
 describe('useAssessmentEngineFlag', () => {
   it('is off by default — an empty settings document serves the old runner', () => {
-    const { result } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(false)
     expect(result.current.source).toBe('runner-off')
-    expect(result.current.runner).toBe('pastPaperQuiz')
+    expect(result.current.runner).toBe('game')
   })
 
   it('turns on for a runner that is switched on and fully rolled out', () => {
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    const { result } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutPercent: 100 })
+    const { result } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(true)
     expect(result.current.source).toBe('rollout-all')
   })
 
   it('leaves the other runners alone', () => {
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     expect(renderHook(() => useAssessmentEngineFlag('quiz')).result.current.engine).toBe(false)
-    expect(renderHook(() => useAssessmentEngineFlag('game')).result.current.engine).toBe(false)
+    expect(renderHook(() => useAssessmentEngineFlag('quiz')).result.current.engine).toBe(false)
   })
 
   it('buckets on the SAME id the free-preview counter keys on', () => {
     // The whole reason the id moved into its own module. If the hook minted
     // its own, a visitor would be one person to the paywall and a different
     // person to the rollout — and nothing would ever say so.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
-    renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutPercent: 50 })
+    renderHook(() => useAssessmentEngineFlag('game'))
     expect(window.localStorage.getItem('zedexams:anonId')).toMatch(/^anon-/)
   })
 
   it('gives an anonymous visitor the same answer across renders', () => {
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
-    const first = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz')).result.current.engine
+    setFlags({ game: true, rolloutPercent: 50 })
+    const first = renderHook(() => useAssessmentEngineFlag('game')).result.current.engine
     for (let i = 0; i < 5; i += 1) {
-      expect(renderHook(() => useAssessmentEngineFlag('pastPaperQuiz')).result.current.engine).toBe(first)
+      expect(renderHook(() => useAssessmentEngineFlag('game')).result.current.engine).toBe(first)
     }
   })
 
@@ -75,34 +75,34 @@ describe('useAssessmentEngineFlag', () => {
     // twice — and the account would get one runner on their phone and the
     // other on the family laptop, which is the version of this bug nobody
     // reports because it does not look like a bug.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
+    setFlags({ game: true, rolloutPercent: 50 })
 
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2') // bucket 87 — out
     auth.currentUser = { uid: 'learner-3' } // bucket 10 — in
-    expect(renderHook(() => useAssessmentEngineFlag('pastPaperQuiz')).result.current.engine).toBe(true)
+    expect(renderHook(() => useAssessmentEngineFlag('game')).result.current.engine).toBe(true)
 
     window.localStorage.setItem('zedexams:anonId', 'anon-device-1') // bucket 6 — in
     auth.currentUser = { uid: 'learner-1' } // bucket 72 — out
-    expect(renderHook(() => useAssessmentEngineFlag('pastPaperQuiz')).result.current.engine).toBe(false)
+    expect(renderHook(() => useAssessmentEngineFlag('game')).result.current.engine).toBe(false)
   })
 
   it('prefers the uid over the device id once signed in', () => {
     // Asserted through the allow-list, which only ever matches a uid: if the
     // hook passed the anon id as `uid`, this would not fire.
     auth.currentUser = { uid: 'staff-1' }
-    setFlags({ pastPaperQuiz: true, rolloutUids: ['staff-1'] })
-    const { result } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutUids: ['staff-1'] })
+    const { result } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(true)
     expect(result.current.source).toBe('rollout-uid')
   })
 
   it('follows the live settings document — this IS the rollback', () => {
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutPercent: 100 })
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(true)
     // What an admin flipping the toggle looks like from in here: a new
     // featureFlags object arrives on the snapshot.
-    setFlags({ pastPaperQuiz: false, rolloutPercent: 100 })
+    setFlags({ game: false, rolloutPercent: 100 })
     rerender()
     expect(result.current.engine).toBe(false)
     expect(result.current.source).toBe('runner-off')
@@ -116,11 +116,11 @@ describe('useAssessmentEngineFlag', () => {
     // render unmounts the runner they are answering in, and the answers held in
     // its state do not survive into the replacement.
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2') // bucket 87
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutPercent: 50 })
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(false)
 
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 90 }) // 87 < 90 — now included
+    setFlags({ game: true, rolloutPercent: 90 }) // 87 < 90 — now included
     rerender()
     expect(result.current.engine).toBe(false)
     // The flags DO say yes; the hook is holding the runner it started on, and
@@ -133,11 +133,11 @@ describe('useAssessmentEngineFlag', () => {
     // §7.3: flip the flag off without discussion. A latch that spared the
     // learners already mid-attempt would leave the failure running for exactly
     // the population the rollback exists for.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutPercent: 100 })
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(true)
 
-    setFlags({ pastPaperQuiz: false, rolloutPercent: 100 })
+    setFlags({ game: false, rolloutPercent: 100 })
     rerender()
     expect(result.current.engine).toBe(false)
   })
@@ -146,34 +146,34 @@ describe('useAssessmentEngineFlag', () => {
     // Re-enabling after an incident must not drag every learner mid-attempt
     // back onto the engine. They finish where they are; the next mount decides
     // afresh.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
-    setFlags({ pastPaperQuiz: false, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
+    setFlags({ game: false, rolloutPercent: 100 })
     rerender()
     expect(result.current.engine).toBe(false)
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     rerender()
     expect(result.current.engine).toBe(false)
     expect(result.current.latched).toBe(true)
   })
 
   it('a fresh mount decides afresh — the latch is per attempt, not per device', () => {
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    const first = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
-    setFlags({ pastPaperQuiz: false, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
+    const first = renderHook(() => useAssessmentEngineFlag('game'))
+    setFlags({ game: false, rolloutPercent: 100 })
     first.rerender()
     expect(first.result.current.engine).toBe(false)
 
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    expect(renderHook(() => useAssessmentEngineFlag('pastPaperQuiz')).result.current.engine).toBe(true)
+    setFlags({ game: true, rolloutPercent: 100 })
+    expect(renderHook(() => useAssessmentEngineFlag('game')).result.current.engine).toBe(true)
   })
 
   it('nothing is latched before the decision is final', () => {
     // Latching the pre-resolution answer would freeze every learner onto the
     // old runner permanently — the flag would appear to do nothing at all.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     platform.loaded = false
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.resolved).toBe(false)
     platform.loaded = true
     rerender()
@@ -182,9 +182,9 @@ describe('useAssessmentEngineFlag', () => {
   })
 
   it('switching runner re-decides rather than carrying the other one over', () => {
-    setFlags({ pastPaperQuiz: false, quiz: true, rolloutPercent: 100 })
+    setFlags({ game: false, quiz: true, rolloutPercent: 100 })
     const { result, rerender } = renderHook(({ r }) => useAssessmentEngineFlag(r), {
-      initialProps: { r: 'pastPaperQuiz' },
+      initialProps: { r: 'game' },
     })
     expect(result.current.engine).toBe(false)
     rerender({ r: 'quiz' })
@@ -198,9 +198,9 @@ describe('useAssessmentEngineFlag', () => {
     // is still restoring the auth session, so `currentUser` is null for a
     // returning learner. Marking that final would tell the consumer to mount on
     // an ANONYMOUS-id decision, and the uid then lands in a different bucket.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
+    setFlags({ game: true, rolloutPercent: 50 })
     auth.loading = true
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.resolved).toBe(false)
 
     auth.loading = false
@@ -227,12 +227,12 @@ describe('useAssessmentEngineFlag', () => {
     // one inside the ramp — finishes the visit where it started. `latched`
     // reports the hold, so telemetry can count how often the window bites.
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2') // bucket 87 — out
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
+    setFlags({ game: true, rolloutPercent: 50 })
     auth.loading = false        // the watchdog gave up…
     auth.authSettled = false    // …but Firebase has still said nothing
     auth.currentUser = null
 
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     // The page may mount — a public, crawled route that never resolves is worse
     // than one showing the old runner.
     expect(result.current.resolved).toBe(true)
@@ -253,11 +253,11 @@ describe('useAssessmentEngineFlag', () => {
     // identity-free — no late uid can overturn it, so there is no swap the
     // hold could be protecting against. Excluding every slow restoration from
     // a full rollout would bifurcate the fleet for no protection.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     auth.loading = false
     auth.authSettled = false   // the watchdog window
     auth.currentUser = null
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.resolved).toBe(true)
     expect(result.current.engine).toBe(true)
     expect(result.current.latched).toBe(false)
@@ -278,14 +278,14 @@ describe('useAssessmentEngineFlag', () => {
     // swaps. The hold must commit false OVER the stale true, making the
     // ramp-down the only swap.
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2') // bucket 87 — out
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     auth.loading = false
     auth.authSettled = false
     auth.currentUser = null
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(true)          // stable, serves through the window
 
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 }) // ramp down mid-window
+    setFlags({ game: true, rolloutPercent: 50 }) // ramp down mid-window
     rerender()
     expect(result.current.engine).toBe(false)         // the one mandated swap
 
@@ -300,12 +300,12 @@ describe('useAssessmentEngineFlag', () => {
     // Codex P2 on #2153 (r3733460759): a once-only event captured in the
     // watchdog window under a partial rollout records a provisional `latched`
     // that settlement can invert either way.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
+    setFlags({ game: true, rolloutPercent: 50 })
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2')
     auth.loading = false
     auth.authSettled = false
     auth.currentUser = null
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.resolved).toBe(true)
     expect(result.current.final).toBe(false)          // identity-dependent + unsettled
 
@@ -313,7 +313,7 @@ describe('useAssessmentEngineFlag', () => {
     rerender()
     expect(result.current.final).toBe(true)           // settled
 
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     auth.authSettled = false
     rerender()
     expect(result.current.final).toBe(true)           // identity-free, settlement irrelevant
@@ -327,11 +327,11 @@ describe('useAssessmentEngineFlag', () => {
     // excluded every slow restoration from a nominal 100% merely because the
     // pilot list was still configured. The SOURCE label is still one auth
     // event from becoming rollout-uid, so the once-only event waits.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100, rolloutUids: ['staff-1'] })
+    setFlags({ game: true, rolloutPercent: 100, rolloutUids: ['staff-1'] })
     auth.loading = false
     auth.authSettled = false   // the watchdog window
     auth.currentUser = null
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.resolved).toBe(true)
     expect(result.current.engine).toBe(true)    // outcome is identity-free — serve it
     expect(result.current.final).toBe(false)    // the source label is not — record nothing yet
@@ -349,11 +349,11 @@ describe('useAssessmentEngineFlag', () => {
     // The other extreme keeps the hold: at 0% a late allow-listed uid changes
     // the OUTCOME, not just the label, so the provisional answer must not
     // serve — and the visit that mounted the old card finishes on it.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 0, rolloutUids: ['staff-1'] })
+    setFlags({ game: true, rolloutPercent: 0, rolloutUids: ['staff-1'] })
     auth.loading = false
     auth.authSettled = false
     auth.currentUser = null
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(false)
     expect(result.current.final).toBe(false)
 
@@ -369,13 +369,13 @@ describe('useAssessmentEngineFlag', () => {
   it('once auth has genuinely settled, the latch is back in force', () => {
     // The other half: the fix must not disable the latch, only delay it until
     // the inputs are real.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
+    setFlags({ game: true, rolloutPercent: 50 })
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2') // bucket 87 — out
     auth.authSettled = true
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(false)
 
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 90 }) // a ramp now includes them
+    setFlags({ game: true, rolloutPercent: 90 }) // a ramp now includes them
     rerender()
     expect(result.current.engine).toBe(false)
     expect(result.current.latched).toBe(true)
@@ -386,9 +386,9 @@ describe('useAssessmentEngineFlag', () => {
     // A hook that resolved before auth would commit the anonymous answer and
     // latch the learner onto the old runner for the whole attempt.
     window.localStorage.setItem('zedexams:anonId', 'anon-device-2') // bucket 87 — out
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 50 })
+    setFlags({ game: true, rolloutPercent: 50 })
     auth.loading = true
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(false)
     expect(result.current.resolved).toBe(false)
 
@@ -402,9 +402,9 @@ describe('useAssessmentEngineFlag', () => {
     // A cold load answers "old runner" before the snapshot arrives. That answer
     // is correct and must not be mounted on: `resolved` is how a consumer
     // avoids swapping the runner out from under a learner mid-question.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
+    setFlags({ game: true, rolloutPercent: 100 })
     platform.loaded = false
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.resolved).toBe(false)
     platform.loaded = true
     rerender()
@@ -417,8 +417,8 @@ describe('useAssessmentEngineFlag', () => {
     // `onError`, so a client that kept its last snapshot would hold an enabled
     // rollout until it reloaded — unreachable by the toggle, silently, on
     // exactly the client already having a bad time.
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('pastPaperQuiz'))
+    setFlags({ game: true, rolloutPercent: 100 })
+    const { result, rerender } = renderHook(() => useAssessmentEngineFlag('game'))
     expect(result.current.engine).toBe(true)
 
     platform.live = false
@@ -431,8 +431,8 @@ describe('useAssessmentEngineFlag', () => {
   })
 
   it('reports a live read as live', () => {
-    setFlags({ pastPaperQuiz: true, rolloutPercent: 100 })
-    expect(renderHook(() => useAssessmentEngineFlag('pastPaperQuiz')).result.current.live).toBe(true)
+    setFlags({ game: true, rolloutPercent: 100 })
+    expect(renderHook(() => useAssessmentEngineFlag('game')).result.current.live).toBe(true)
   })
 
   it('a runner name that does not exist is off, not a crash', () => {

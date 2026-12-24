@@ -66,15 +66,16 @@ import {
  *   to        route path (plain literal — the link guard parses it). For an
  *             entry with tabs, this is the tab the entry opens on.
  *   end       exact match only, for the index route
- *   badgeKey  key into the pending-counts map AdminLayout computes
+ *   badgeKey  key into the pending counts (lib/adminBadges.js). On a grouped
+ *             entry it goes on the tabs: the entry shows their sum.
  *   keywords  extra search terms for ⌘K. These are the words an admin
  *             actually types — "billing", "money", "refund" for Payments —
  *             none of which appear in the label, so before this the palette
  *             simply returned nothing for them.
  *   tabs      the pages this entry groups, in the order the tab row shows
  *             them. Each tab is `{ to, label, keywords, badgeKey?, match? }`.
- *             A tab keeps the label its page had as a sidebar row, so ⌘K
- *             still finds "Spelling content" by the name admins learned.
+ *             A tab carries its page's own title. A name it had before stays
+ *             in the keywords, so ⌘K still finds it.
  *   match     extra routes that count as being on a tab, for pages with no
  *             tab of their own (editing a quiz is "Manage content"). Written
  *             exactly as App.jsx declares them — `:param` matches any one
@@ -101,10 +102,10 @@ export const ADMIN_NAV_SECTIONS = [
         icon: Users,
         label: 'Users',
         tabs: [
-          { to: '/admin/users', label: 'All users', keywords: 'accounts people directory search' },
+          { to: '/admin/users', label: 'All users', keywords: 'accounts people directory search sign ups signups registered suspend block ban user delete restore' },
           { to: '/admin/learners', label: 'Learners', keywords: 'students pupils children' },
           { to: '/admin/teachers', label: 'Teachers', keywords: 'staff educators tutors' },
-          { to: '/admin/admins', label: 'Admins', keywords: 'administrators superadmin roles' },
+          { to: '/admin/admins', label: 'Admins', keywords: 'administrators superadmin super admin roles mfa two step sign in reset helpers' },
         ],
       },
     ],
@@ -148,9 +149,9 @@ export const ADMIN_NAV_SECTIONS = [
         icon: BookOpen,
         label: 'Curriculum',
         tabs: [
-          { to: '/admin/cbc-kb', label: 'CBC KB', keywords: 'knowledge base curriculum topics outcomes' },
-          { to: '/admin/curriculum-upload', label: 'Curriculum uploads', keywords: 'syllabus parse ingest' },
-          { to: '/admin/curriculum/replace', label: 'Replace syllabus', keywords: 'curriculum version rollback' },
+          { to: '/admin/cbc-kb', label: 'Syllabus topics', keywords: 'cbc kb knowledge base curriculum topics outcomes' },
+          { to: '/admin/curriculum-upload', label: 'Teaching books', keywords: 'curriculum uploads syllabus parse ingest' },
+          { to: '/admin/curriculum/replace', label: 'New national syllabus', keywords: 'replace syllabus curriculum version rollback' },
         ],
       },
       {
@@ -159,8 +160,8 @@ export const ADMIN_NAV_SECTIONS = [
         label: 'Learner practice',
         tabs: [
           { to: '/admin/daily-quiz', label: 'Daily quiz', keywords: 'generator cron runway bank health leaderboard five questions' },
-          { to: '/admin/games-seed', label: 'Games seed', keywords: 'games data seed' },
-          { to: '/admin/spelling', label: 'Spelling content', keywords: 'spelling words chunks coach approve bank ladder stages tricky' },
+          { to: '/admin/games-seed', label: 'Games', keywords: 'games seed data' },
+          { to: '/admin/spelling', label: 'Spelling words', keywords: 'spelling content words chunks coach approve bank ladder stages tricky' },
           { to: '/admin/zedphonics', label: 'Zedphonics', keywords: 'phonics letter sounds alphabet reading lessons preview' },
         ],
       },
@@ -173,10 +174,9 @@ export const ADMIN_NAV_SECTIONS = [
         to: '/admin/approvals',
         icon: BellRing,
         label: 'Review queue',
-        badgeKey: 'content',
         tabs: [
           { to: '/admin/approvals', label: 'Content queue', badgeKey: 'content', keywords: 'pending review approve reject' },
-          { to: '/admin/question-review', label: 'Question review', keywords: 'qix bank moderation pending' },
+          { to: '/admin/question-review', label: 'Question review', badgeKey: 'questions', keywords: 'qix bank moderation pending' },
           { to: '/admin/import-questions', label: 'Import questions', keywords: 'bank bulk upload' },
         ],
       },
@@ -184,23 +184,21 @@ export const ADMIN_NAV_SECTIONS = [
         to: '/admin/agents',
         icon: Bot,
         label: 'AI agents',
-        badgeKey: 'agents',
         tabs: [
           { to: '/admin/agents', label: 'AI agents', badgeKey: 'agents', keywords: 'aria cala reva pubo jobs pipeline' },
           { to: '/admin/company', label: 'AI Company', keywords: 'hq agents health marshal org' },
           { to: '/admin/generations', label: 'AI generations', keywords: 'output drafts ai library' },
-          { to: '/admin/email-drafts', label: 'Email drafts', keywords: 'posta email welcome reminder approve unsubscribe auto manual' },
+          { to: '/admin/email-drafts', label: 'Email drafts', badgeKey: 'emailDrafts', keywords: 'posta email welcome reminder approve unsubscribe auto manual' },
         ],
       },
       {
         to: '/admin/feedback',
         icon: Lightbulb,
         label: 'Inbox',
-        badgeKey: 'feedback',
         tabs: [
           { to: '/admin/feedback', label: 'Suggestions', badgeKey: 'feedback', keywords: 'feedback ideas suggestions echo' },
-          { to: '/admin/reports', label: 'Problem reports', keywords: 'problem reports contact messages support child safety guardian echo' },
-          { to: '/admin/question-reports', label: 'Question reports', keywords: 'report a mistake wrong answer typo spelling quiz question error flagged learners' },
+          { to: '/admin/reports', label: 'Problem reports', badgeKey: 'reports', keywords: 'problem reports contact messages support child safety guardian echo' },
+          { to: '/admin/question-reports', label: 'Question reports', badgeKey: 'questionReports', keywords: 'report a mistake wrong answer typo spelling quiz question error flagged learners' },
           { to: '/admin/surveys', label: 'Surveys', keywords: 'survey questionnaire poll ask learners teachers opinion how are you finding improve answers' },
         ],
       },
@@ -213,12 +211,11 @@ export const ADMIN_NAV_SECTIONS = [
         to: '/admin/payments',
         icon: CreditCard,
         label: 'Payments',
-        badgeKey: 'payments',
         tabs: [
-          { to: '/admin/payments', label: 'Payments', badgeKey: 'payments', keywords: 'billing money lenco refund subscription invoice mtn airtel' },
+          { to: '/admin/payments', label: 'Payments', badgeKey: 'payments', keywords: 'billing money lenco refund subscription invoice mtn airtel zamtel give access premium' },
           { to: '/admin/demo-trials', label: 'Demo trials', keywords: 'trial grant free access billing' },
           { to: '/admin/plan-reminders', label: 'Plan reminders', keywords: 'subscription ending expiry expiring renew reminder emails sent failed teachers learners' },
-          { to: '/admin/payment-problems', label: 'Payment problems', keywords: 'failed payments outage incident broken lenco error sorry emails fixed alert' },
+          { to: '/admin/payment-problems', label: 'Payment problems', badgeKey: 'incidents', keywords: 'failed payments outage incident broken lenco error sorry emails fixed alert' },
         ],
       },
       {
@@ -226,13 +223,13 @@ export const ADMIN_NAV_SECTIONS = [
         icon: Settings,
         label: 'Settings',
         tabs: [
-          { to: '/admin/settings', label: 'Settings', keywords: 'config flags feature toggles' },
-          { to: '/admin/account', label: 'My account', keywords: 'my password security two factor notifications appearance accessibility own profile' },
+          { to: '/admin/settings', label: 'Settings', keywords: 'config flags feature toggles maintenance close site switch off' },
+          { to: '/admin/account', label: 'My account', keywords: 'my password security two factor two step sign in mfa authenticator notifications appearance theme colour night dark accessibility own profile' },
           { to: '/admin/voice', label: 'Voice & speech', keywords: 'tts text to speech elevenlabs google credits audio read aloud pronunciation cache' },
           { to: '/admin/app-check', label: 'App Check', keywords: 'recaptcha play integrity security' },
         ],
       },
-      { to: '/admin/announcements', icon: Bell, label: 'Announcements', keywords: 'broadcast notice banner message' },
+      { to: '/admin/announcements', icon: Bell, label: 'Announcements', keywords: 'broadcast notice banner message tell everyone' },
       { to: '/admin/activity', icon: ShieldCheck, label: 'Activity log', keywords: 'audit history events security' },
     ],
   },
@@ -258,12 +255,23 @@ export const ADMIN_ACTION_ITEMS = [
 ]
 
 /**
+ * Pages people ask for by name that are not a tab of their own. ⌘K offers
+ * them; the menu does not list them.
+ */
+export const ADMIN_SHORTCUT_ITEMS = [
+  { to: '/admin/lessons/import', icon: Presentation, label: 'Import notes', keywords: 'upload note word pdf document lesson' },
+  { to: '/admin/papers/new', icon: FileText, label: 'New past paper', keywords: 'add upload exam pdf ecz create' },
+  { to: '/admin/agents/jobs', icon: Bot, label: 'All agent jobs', keywords: 'ai agents runs failed queue history' },
+]
+
+/**
  * Everything ⌘K offers. The palette used to be handed ADMIN_NAV_SECTIONS
  * alone, so the destinations below — which are right there in the sidebar —
  * were the one part of the admin the shortcut could not reach.
  */
 export const ADMIN_PALETTE_SECTIONS = [
   ...ADMIN_NAV_SECTIONS,
+  { label: 'Go to', items: ADMIN_SHORTCUT_ITEMS },
   { label: 'Quick switch', items: ADMIN_SWITCH_ITEMS },
   { label: 'Account', items: ADMIN_ACTION_ITEMS },
 ]

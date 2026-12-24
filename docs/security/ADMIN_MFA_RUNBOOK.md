@@ -137,10 +137,11 @@ MFA (second-factor) is now required by these privileged callables:
 
 | Function | File | Sensitive action |
 |---|---|---|
-| `adminSetUserStatus` | `adminUsers.js` | suspend / delete users |
-| `adminSetUserRole` | `adminUsers.js` | change roles (also syncs claims + revokes tokens) |
+| `adminSetUserStatus` | `adminUsers.js` | suspend / delete users; an admin's account is super-admin only |
+| `adminSetUserRole` | `adminUsers.js` | change roles (also syncs claims + revokes tokens); in or out of admin is super-admin only |
 | `resetAdminMfa` | `security/resetAdminMfa.js` | reset another admin's MFA (super-admin only) |
 | `adminConfirmPayment` / `adminRejectPayment` | `adminPayments.js` | payment confirmation |
+| `adminRefundPayment` | `adminPayments.js` | records a refund, can end the plan |
 | `adminGrantPremium` / `adminRevokePremium` | `adminPayments.js` | subscription grants/revokes |
 | `getAiBudgetEnforcement` | `aiBudgetEnforcement.js` | AI financial report |
 | `bulkGrantDemoTrials` | `index.js` | bulk account creation |

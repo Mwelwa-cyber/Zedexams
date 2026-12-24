@@ -6,7 +6,9 @@ const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {syncUserRoleClaims} = require("./security/adminClaims");
 const {isSelfTargeted, SELF_TARGET_MESSAGES} = require("./security/selfTargetGuardCore");
 const {isGuardianDenied, liftedSuspension} = require("./guardianConsent/consentRecord");
-const {refusesSuperAdminChange, SUPER_ADMIN_MESSAGE} = require("./security/superAdminGuardCore");
+const {
+  refusesSuperAdminChange, superAdminMessage, minorAdminRefusal,
+} = require("./security/superAdminGuardCore");
 const {
   writeSecurityAudit,
   SECURITY_EVENTS,
@@ -57,7 +59,7 @@ async function assertNotSelfTargeted(actor, targetUid, field, request) {
 }
 
 /**
- * Refuse a non-superAdmin touching the superAdmin tier (see
+ * Refuse a non-superAdmin giving or taking away admin access (see
  * security/superAdminGuardCore.js). Recorded before it is thrown, like the
  * self-target refusal: neither admin screen offers this, so reaching it means
  * a direct callable invocation.
@@ -74,7 +76,7 @@ async function assertMayTouchSuperAdmin(actor, targetUid, targetRole, newRole, r
     metadata: {targetRole: targetRole || null, newRole: newRole || null},
     ...requestMetaFrom(request),
   });
-  throw new HttpsError("permission-denied", SUPER_ADMIN_MESSAGE);
+  throw new HttpsError("permission-denied", superAdminMessage(newRole));
 }
 
 /**
@@ -154,8 +156,8 @@ exports.adminSetUserStatus = onCall(
 /**
  * adminSetUserRole — change a user's role with audit log.
  *
- * Mirrors the existing client-side updateUserRole but enforces admin
- * caller via the Cloud Function and records the change.
+ * The only way a role is changed from the app. Giving or taking away the
+ * admin role needs a super admin.
  */
 exports.adminSetUserRole = onCall(
   {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
@@ -177,6 +179,8 @@ exports.adminSetUserRole = onCall(
     }
     const before = beforeSnap.data();
     await assertMayTouchSuperAdmin(actor, uid, before.role, role, request);
+    const childRefusal = minorAdminRefusal({isMinor: before.isMinor, role: before.role, newRole: role});
+    if (childRefusal) throw new HttpsError("failed-precondition", childRefusal);
     await userRef.update({role});
 
     // Keep the Auth custom claims in step with the role (fixes the long-standing

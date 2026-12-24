@@ -8,18 +8,15 @@ import { AGENTS_BY_ID } from '../../../config/agents'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import Button from '../../../shared/components/Button'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import { useToast } from '../../../shared/components/Toast'
+import { settleBlind } from '../../../shared/utils/liveList'
+import {
+  checkNote, extraAgentName, failureWords, isReportJob, isStuck, jobClass, jobTitle,
+} from '../../../shared/utils/agentJobWords'
+import { JobStatusPill } from '../components/AgentJobsQueue'
 import { isAuditSummary } from '../components/CbcAlignmentCard'
 import AgentOutput, { ReadablePanel } from '../components/AgentOutputCards'
-
-const STATUS_STYLES = {
-  queued:             { cls: 'bg-gray-100 text-gray-600',     label: 'Queued'             },
-  running:            { cls: 'bg-blue-100 text-blue-700',     label: 'Running'            },
-  awaiting_approval:  { cls: 'bg-yellow-100 text-yellow-700', label: 'Awaiting approval'  },
-  approved:           { cls: 'bg-emerald-100 text-emerald-700', label: 'Approved'         },
-  rejected:           { cls: 'bg-red-100 text-red-600',       label: 'Rejected'           },
-  done:               { cls: 'bg-green-100 text-green-700',   label: 'Done'               },
-  failed:             { cls: 'bg-red-100 text-red-700',       label: 'Failed'             },
-}
 
 const MIN_OVERRIDE_REASON = 10
 
@@ -35,7 +32,7 @@ function JsonBlock({ label, value, defaultOpen = true }) {
     return (
       <section>
         <h3 className="text-xs font-black uppercase tracking-wide text-gray-500 mb-1">{label}</h3>
-        <p className="text-sm theme-text-muted italic">— empty —</p>
+        <p className="text-sm theme-text-muted italic">Nothing here</p>
       </section>
     )
   }
@@ -68,6 +65,7 @@ function ApprovalPanel({ job }) {
   const [mode, setMode]         = useState('idle')  // 'idle' | 'rejecting' | 'overriding'
   const [reason, setReason]     = useState('')
   const [errMsg, setErrMsg]     = useState(null)
+  const toast = useToast()
 
   const alignment   = job.output?.cala
   const calaUnclean = alignment && (
@@ -76,7 +74,15 @@ function ApprovalPanel({ job }) {
     || (Array.isArray(alignment.drift) && alignment.drift.length > 0)
   )
 
-  async function update(fields) {
+  // What the checks found, said again beside the button that ignores it.
+  const problems = [
+    ...(alignment?.gaps || []),
+    ...(alignment?.drift || []),
+  ].map((x) => [x.text || x.outcome, checkNote(x.note)].filter(Boolean).join(': ')).filter(Boolean)
+  const review = job.output?.reva
+  const publishWord = calaUnclean ? 'Publish anyway' : 'Approve and publish'
+
+  async function update(fields, done) {
     setBusy(true)
     setErrMsg(null)
     try {
@@ -85,8 +91,10 @@ function ApprovalPanel({ job }) {
         reviewedBy: currentUser?.uid || null,
         reviewedAt: serverTimestamp(),
       })
+      toast.success(done)
     } catch (e) {
-      setErrMsg(e.message || 'Update failed.')
+      console.error('agent job decision failed', e)
+      setErrMsg('Not saved. Check your connection and try again.')
     } finally {
       setBusy(false)
     }
@@ -96,44 +104,56 @@ function ApprovalPanel({ job }) {
     if (calaUnclean) {
       setMode('overriding')
     } else {
-      update({ status: 'approved', overrideReason: null })
+      update({ status: 'approved', overrideReason: null }, 'Approved. It is being published.')
     }
   }
 
   return (
     <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 space-y-3">
       <div>
-        <p className="text-sm font-black text-yellow-800">Awaiting your approval</p>
-        <p className="text-xs text-yellow-700 mt-0.5">
+        <p className="text-base font-black text-yellow-800">Publish this?</p>
+        <p className="text-sm text-yellow-700 mt-0.5">
           {calaUnclean
-            ? 'Cala flagged alignment issues. Approving will publish anyway — supply a reason for the audit trail.'
-            : 'Approve to let Pubo publish the artifact, or reject with a reason.'}
+            ? 'The syllabus check found something. Read it before you decide.'
+            : 'If you approve, everyone can see it in the library. Read the draft first.'}
         </p>
+        {problems.length > 0 && (
+          <ul className="mt-2 list-inside list-disc text-sm font-bold text-yellow-900">
+            {problems.slice(0, 5).map((line, i) => <li key={i} className="break-words">{line}</li>)}
+            {problems.length > 5 && <li>and {problems.length - 5} more, listed above</li>}
+          </ul>
+        )}
+        {review?.verdict && review.verdict !== 'approve' && (
+          <p className="mt-2 text-sm font-bold text-yellow-900">
+            The reviewer {review.verdict === 'reject' ? 'would not publish this' : 'asks for changes'}{review.summary ? `: ${review.summary}` : '.'}
+          </p>
+        )}
       </div>
 
       {mode === 'rejecting' && (
         <div className="space-y-2">
-          <label className="block text-xs font-black text-yellow-900">Rejection reason</label>
+          <label className="block text-xs font-black text-yellow-900">Why is it rejected?</label>
           <textarea
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder="Explain what needs to be fixed…"
+            aria-label="Why is it rejected?"
+            placeholder="What needs to be fixed?"
             rows={2}
-            className="w-full border border-yellow-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-yellow-500 resize-none bg-white"
+            className="w-full border border-yellow-300 rounded-lg px-3 py-2 text-base focus:outline-none focus:border-yellow-500 resize-none bg-white"
           />
           <div className="flex gap-2">
             <Button
               variant="danger"
-              size="sm"
+              size="md"
               disabled={busy}
               className="flex-1"
-              onClick={() => update({ status: 'rejected', reviewNotes: reason || null })}
+              onClick={() => update({ status: 'rejected', reviewNotes: reason || null }, 'Rejected. Nothing was published.')}
             >
-              Confirm reject
+              Reject it
             </Button>
             <Button
               variant="secondary"
-              size="sm"
+              size="md"
               className="flex-1"
               disabled={busy}
               onClick={() => { setMode('idle'); setReason('') }}
@@ -147,28 +167,29 @@ function ApprovalPanel({ job }) {
       {mode === 'overriding' && (
         <div className="space-y-2">
           <label className="block text-xs font-black text-yellow-900">
-            Override reason (required — recorded on the published artifact)
+            Why is it fine to publish anyway? This is kept with the document.
           </label>
           <textarea
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder="Why is it OK to publish despite the alignment issues above?"
+            aria-label="Why is it fine to publish anyway?"
+            placeholder="For example: the topic is in the new syllabus."
             rows={3}
-            className="w-full border border-yellow-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-yellow-500 resize-none bg-white"
+            className="w-full border border-yellow-300 rounded-lg px-3 py-2 text-base focus:outline-none focus:border-yellow-500 resize-none bg-white"
           />
           <div className="flex gap-2">
             <Button
               variant="primary"
-              size="sm"
+              size="md"
               disabled={busy || reason.trim().length < MIN_OVERRIDE_REASON}
               className="flex-1"
-              onClick={() => update({ status: 'approved', overrideReason: reason.trim() })}
+              onClick={() => update({ status: 'approved', overrideReason: reason.trim() }, 'Approved. It is being published.')}
             >
-              Approve despite drift
+              Publish anyway
             </Button>
             <Button
               variant="secondary"
-              size="sm"
+              size="md"
               className="flex-1"
               disabled={busy}
               onClick={() => { setMode('idle'); setReason('') }}
@@ -178,7 +199,7 @@ function ApprovalPanel({ job }) {
           </div>
           {reason.trim().length > 0 && reason.trim().length < MIN_OVERRIDE_REASON && (
             <p className="text-xs text-yellow-800">
-              Give at least {MIN_OVERRIDE_REASON} characters of context.
+              Write a little more, at least {MIN_OVERRIDE_REASON} letters.
             </p>
           )}
         </div>
@@ -193,7 +214,7 @@ function ApprovalPanel({ job }) {
             className="flex-1"
             onClick={startApprove}
           >
-            {calaUnclean ? 'Approve despite drift…' : 'Approve & publish'}
+            {publishWord}
           </Button>
           <Button
             variant="secondary"
@@ -226,6 +247,7 @@ function AcknowledgePanel({ job }) {
   const { currentUser } = useAuth()
   const [busy, setBusy]   = useState(false)
   const [errMsg, setErrMsg] = useState(null)
+  const toast = useToast()
 
   async function acknowledge() {
     setBusy(true)
@@ -236,8 +258,10 @@ function AcknowledgePanel({ job }) {
         reviewedBy: currentUser?.uid || null,
         reviewedAt: serverTimestamp(),
       })
+      toast.success('Marked as read.')
     } catch (e) {
-      setErrMsg(e.message || 'Update failed.')
+      console.error('agent report not marked read', e)
+      setErrMsg('Not saved. Check your connection and try again.')
     } finally {
       setBusy(false)
     }
@@ -246,68 +270,88 @@ function AcknowledgePanel({ job }) {
   return (
     <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3">
       <div>
-        <p className="text-sm font-black text-sky-800">Review this audit</p>
-        <p className="text-xs text-sky-700 mt-0.5">
-          This is a read-only report — nothing is published. Acknowledge it to clear
-          it from the approval queue once you&apos;ve looked over the findings below.
-        </p>
+        <p className="text-base font-black text-sky-800">Have you read this report?</p>
+        <p className="text-sm text-sky-700 mt-0.5">This is only a report. Nothing is published.</p>
       </div>
       <Button variant="primary" size="md" disabled={busy} onClick={acknowledge}>
-        {busy ? 'Saving…' : 'Acknowledge'}
+        {busy ? 'Saving…' : 'Mark as read'}
       </Button>
       {errMsg && <p className="text-xs text-red-700">{errMsg}</p>}
     </div>
   )
 }
 
-// "Retry Cala" affordance for jobs that failed inside Cala or Reva. The
-// callable re-runs the deterministic Cala step on the existing Aria
-// draft, then continues to Reva. Aria's tokens are not re-spent.
-function RetryPanel({ job }) {
+// Why it failed and what to do next. "Try again" runs only the checks again
+// (the retryAgentJob callable keeps the draft), so it is offered only when the
+// draft was written and a check failed.
+function FailedPanel({ job }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr]   = useState(null)
-
-  const errStr = String(job.error || '')
-  const retryableStage = /^cala:/i.test(errStr)
-    ? 'Cala'
-    : /^reva:/i.test(errStr)
-      ? 'Reva (re-runs from Cala)'
-      : null
-  const hasAriaDraft = Boolean(job.output?.aria?.draft)
-  const canRetry = job.status === 'failed' && hasAriaDraft && retryableStage !== null
-
-  if (!canRetry) return null
+  const canRetry = job.status === 'failed'
+    && Boolean(job.output?.aria?.draft)
+    && /^(cala|reva):/i.test(String(job.error || ''))
 
   async function onRetry() {
     setBusy(true)
     setErr(null)
     try {
-      const fns = getFunctions(app, 'us-central1')
-      const call = httpsCallable(fns, 'retryAgentJob')
-      await call({ jobId: job.id })
+      await httpsCallable(getFunctions(app, 'us-central1'), 'retryAgentJob')({ jobId: job.id })
     } catch (e) {
-      setErr(e.message || 'Retry failed.')
+      console.error('agent job retry failed', e)
+      setErr('Could not start it again. Check your connection and try once more.')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 space-y-2">
-      <p className="text-sm font-black text-blue-900">Retry {retryableStage}</p>
-      <p className="text-xs text-blue-800">
-        Aria&apos;s draft is preserved. This re-runs Cala (free, deterministic)
-        and Reva on the existing draft — Aria&apos;s tokens are not re-spent.
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2">
+      <p className="text-base font-black text-red-700">{job.status === 'failed' ? 'This job failed' : 'Something went wrong'}</p>
+      <p className="text-sm text-red-700">{failureWords(job.error).text}</p>
+      <p className="text-sm text-red-700">
+        {canRetry
+          ? 'The draft was written, so only the checks run again.'
+          : isReportJob(job) ? 'It runs again by itself at its next time.' : 'Start the document again from where you asked for it.'}
       </p>
-      <Button
-        variant="primary"
-        size="sm"
-        disabled={busy}
-        onClick={onRetry}
-      >
-        {busy ? 'Retrying…' : `Retry ${retryableStage}`}
-      </Button>
-      {err && <p className="text-xs text-red-700">{err}</p>}
+      {canRetry && (
+        <Button variant="primary" size="md" disabled={busy} onClick={onRetry}>
+          {busy ? 'Starting…' : 'Try again'}
+        </Button>
+      )}
+      {err && <p className="text-sm font-bold text-red-700">{err}</p>}
+    </div>
+  )
+}
+
+// A job that never moved. The server cannot be asked to stop it, but nothing is
+// running: closing it takes it off the list of stuck jobs.
+function StuckPanel({ job }) {
+  const { currentUser } = useAuth()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  async function close() {
+    setBusy(true)
+    try {
+      await updateDoc(doc(db, `agentJobs/${job.id}`), {
+        status: 'rejected',
+        reviewNotes: 'Stuck, closed by an admin',
+        reviewedBy: currentUser?.uid || null,
+        reviewedAt: serverTimestamp(),
+      })
+      toast.success('Job closed. Nothing was published.')
+    } catch (e) {
+      console.error('stuck job not closed', e)
+      toast.error('Not closed. Check your connection and try again.')
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2">
+      <p className="text-base font-black text-red-700">This job is stuck</p>
+      <p className="text-sm text-red-700">
+        It has not moved for more than 30 minutes and will not finish. Close it, then ask for the document again.
+      </p>
+      <Button variant="secondary" size="md" disabled={busy} onClick={close}>{busy ? 'Closing…' : 'Close this job'}</Button>
     </div>
   )
 }
@@ -316,31 +360,34 @@ export default function AgentJobDetail() {
   const { jobId } = useParams()
   const [job, setJob]         = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError]     = useState(null)
+  const [failed, setFailed]   = useState(false)
+  const [reload, setReload]   = useState(0)
 
   useEffect(() => {
     if (!jobId) return
-    const ref = doc(db, `agentJobs/${jobId}`)
-    const unsub = onSnapshot(
-      ref,
+    setLoading(true)
+    setFailed(false)
+    const one = settleBlind(
       (snap) => {
         setJob(snap.exists() ? { id: snap.id, ...snap.data() } : null)
         setLoading(false)
+        setFailed(false)
       },
-      (err) => { setError(err); setLoading(false) },
+      () => { setFailed(true); setLoading(false) },
     )
-    return () => unsub()
-  }, [jobId])
+    const unsub = onSnapshot(doc(db, `agentJobs/${jobId}`), { includeMetadataChanges: true }, one.next, (err) => {
+      console.error('agent job load failed', err)
+      one.stop()
+      setFailed(true)
+      setLoading(false)
+    })
+    return () => { one.stop(); unsub() }
+  }, [jobId, reload])
 
   if (loading) return <Skeleton height={400} className="!rounded-2xl" />
 
-  if (error) {
-    return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        <p className="font-black">Couldn&apos;t load this job.</p>
-        <p className="mt-1 text-xs">{error.message}</p>
-      </div>
-    )
+  if (failed) {
+    return <ContentLoadError title="Could not load this job" onRetry={() => setReload((n) => n + 1)} />
   }
 
   if (!job) {
@@ -348,109 +395,69 @@ export default function AgentJobDetail() {
       <div className="theme-card theme-border rounded-2xl border py-12 text-center">
         <p className="theme-text font-black">Job not found</p>
         <p className="theme-text-muted mt-1 text-sm">
-          It may have been deleted, or you may not have access.
+          It may have been deleted.
         </p>
         <Link to="/admin/agents" className="theme-accent-text mt-4 inline-block text-sm font-bold underline">
-          Back to dashboard
+          Back to AI agents
         </Link>
       </div>
     )
   }
 
-  const agent  = AGENTS_BY_ID[job.agentId]
-  const status = STATUS_STYLES[job.status] || { cls: 'bg-gray-100 text-gray-500', label: job.status || '—' }
+  const agentName = AGENTS_BY_ID[job.agentId]?.name || extraAgentName(job.agentId)
+  // Older weekly checks carry no runType; their output shape says what they are.
+  const report = isReportJob(job) || isAuditSummary(job.output?.cala)
+  const draftId = job.output?.aria?.generationId
 
   return (
     <div className="space-y-5">
-      <SeoHelmet title="Agent job" noIndex />
+      <SeoHelmet title="AI agent job" noIndex />
 
-      <nav className="text-xs theme-text-muted">
-        <Link to="/admin/agents" className="hover:underline">Agents</Link>
+      <nav className="text-sm theme-text-muted">
+        <Link to="/admin/agents" className="hover:underline">AI agents</Link>
         <span className="mx-1">/</span>
-        <span>job {job.id.slice(0, 8)}</span>
+        <Link to="/admin/agents/jobs" className="hover:underline">Jobs</Link>
       </nav>
 
       <header className="theme-card theme-border rounded-2xl border p-4">
-        <div className="flex items-start gap-3">
-          <div className="theme-accent-fill theme-on-accent flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl text-base font-black shadow-elev-inner-hl">
-            {(agent?.name || job.agentId || '?')[0].toUpperCase()}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="theme-text text-base font-black">
-              {agent ? `${agent.name} — ${agent.role}` : (job.agentId || 'Unknown agent')}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="theme-text break-words text-xl font-black">{jobTitle(job)}</h1>
+            <p className="theme-text-muted text-sm">
+              {[jobClass(job), agentName, `started ${fmt(job.createdAt)}`].filter(Boolean).join(' · ')}
             </p>
-            <p className="theme-text-muted text-xs">
-              Created {fmt(job.createdAt)}
-              {job.reviewedAt && <> · Reviewed {fmt(job.reviewedAt)}</>}
-              {job.retryRequestedAt && <> · Last retry {fmt(job.retryRequestedAt)}</>}
-            </p>
+            {job.reviewedAt && <p className="theme-text-muted text-sm">Decided {fmt(job.reviewedAt)}</p>}
           </div>
-          <span className={`inline-flex items-center text-xs font-black px-2.5 py-1 rounded-full whitespace-nowrap ${status.cls}`}>
-            {status.label}
-          </span>
+          <JobStatusPill job={job} />
         </div>
-        {agent?.mission && (
-          <p className="theme-text-muted mt-3 text-sm leading-relaxed">{agent.mission}</p>
-        )}
       </header>
 
-      {job.status === 'awaiting_approval' && (
-        // Scheduled rollups always carry input.runType; the audit-summary
-        // shape check keeps older weekly-audit docs on the same path.
-        (job.input?.runType || isAuditSummary(job.output?.cala))
-          ? <AcknowledgePanel job={job} />
-          : <ApprovalPanel job={job} />
-      )}
-      {job.status === 'failed' && <RetryPanel job={job} />}
-
-      {job.error && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <p className="font-black">Error</p>
-          <p className="mt-1 text-xs whitespace-pre-wrap">{job.error}</p>
-          <div className="mt-3 border-t border-red-200 pt-3">
-            <p className="text-[11px] font-black uppercase tracking-wider text-red-800">
-              Common causes
-            </p>
-            <ul className="mt-1 list-disc list-inside text-[11px] text-red-700 space-y-0.5">
-              <li>ANTHROPIC_API_KEY secret not set on Firebase Functions</li>
-              <li>Agent paused in <code>agentControl/&#123;agent&#125;</code> (Cala / Reva)</li>
-              <li>Topic not in the verified CBC KB for that grade+subject</li>
-              <li>Daily AI quota exhausted for the job owner</li>
-            </ul>
-            <Link
-              to="/admin/agents"
-              className="mt-2 inline-block text-[11px] font-black text-red-800 underline hover:text-red-900"
-            >
-              Open Platform Health to diagnose →
-            </Link>
-          </div>
-        </div>
-      )}
+      {isStuck(job) && <StuckPanel job={job} />}
+      {(job.error || job.status === 'failed') && <FailedPanel job={job} />}
 
       {job.overrideReason && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-xs font-black uppercase tracking-wide text-amber-800 mb-1">
-            Approved with override
-          </p>
-          <p className="text-sm theme-text whitespace-pre-wrap">{job.overrideReason}</p>
+          <p className="text-xs font-black text-amber-800 mb-1">Published anyway, because</p>
+          <p className="text-sm theme-text whitespace-pre-wrap break-words">{job.overrideReason}</p>
         </div>
       )}
 
-      {job.input && <ReadablePanel label="Input / brief" value={job.input} />}
+      {/* The checks and the draft come first, the decision after them. */}
+      <AgentOutput output={job.output} openDraft={draftId ? `/admin/generations/${draftId}` : ''} />
 
-      <AgentOutput output={job.output} />
-
-      {job.publishedRefs?.length > 0 && (
-        <ReadablePanel label="Published refs" value={job.publishedRefs} />
+      {job.status === 'awaiting_approval' && (
+        report ? <AcknowledgePanel job={job} /> : <ApprovalPanel job={job} />
       )}
 
-      {/* Raw document stays available for debugging, but collapsed and out
-          of the way — the readable cards above are the default view. */}
-      <JsonBlock
-        label="Raw job data (advanced)"
-        value={{ input: job.input, output: job.output }}
-        defaultOpen={false}
-      />
+      <details className="theme-card theme-border rounded-2xl border p-4">
+        <summary className="cursor-pointer text-sm font-black theme-text">Technical details</summary>
+        <div className="mt-3 space-y-3">
+          {job.input && <ReadablePanel label="What was asked for" value={job.input} />}
+          {job.error && <p className="whitespace-pre-wrap break-words text-xs theme-text">{job.error}</p>}
+          <p className="break-all text-xs theme-text-muted">Job {job.id}</p>
+          <JsonBlock label="All of it" value={{ input: job.input, output: job.output, publishedRefs: job.publishedRefs }} defaultOpen={false} />
+        </div>
+      </details>
     </div>
   )
 }

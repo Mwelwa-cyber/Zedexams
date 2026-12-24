@@ -7,16 +7,18 @@
  * /admin/users and a NavLink would call it inactive. These tests pin the
  * answer the shell gives instead, on the pages an admin actually opens.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
+import { setActiveShellNavGuard } from '../../../shared/utils/shellNavGuardCore'
 
+const profile = vi.hoisted(() => ({ role: 'admin', logout: vi.fn() }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
-    logout: vi.fn(),
-    userProfile: { displayName: 'Ada Admin', email: 'ada@example.com' },
+    logout: profile.logout,
+    userProfile: { displayName: 'Ada Admin', email: 'ada@example.com', role: profile.role },
   }),
 }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
@@ -48,15 +50,22 @@ vi.mock('../../../contexts/NotificationContext', async () => {
   }
 })
 
-// Five aggregate count queries feed the badges. Each returns `count`, so the
-// "content" badge — pending quizzes PLUS pending notes — reads 2 × count.
+// The aggregate counts behind the numbers. Each returns `count` unless `counts`
+// names its query, written "collection field=value field=value".
 let count = 0
+let counts = {}
 vi.mock('firebase/firestore', () => ({
-  collection: (_db, name) => ({ name }),
-  where: () => ({}),
-  query: (ref) => ref,
-  getCountFromServer: () => Promise.resolve({ data: () => ({ count }) }),
+  collection: (_db, name) => name,
+  where: (field, _op, value) => `${field}=${value}`,
+  query: (...parts) => parts.join(' '),
+  getCountFromServer: (q) => {
+    const n = counts[q] ?? count
+    return n === 'fail' ? Promise.reject(new Error('offline')) : Promise.resolve({ data: () => ({ count: n }) })
+  },
 }))
+const DRAFTS = 'agentJobs department=content status=awaiting_approval'
+const REPORTS = 'contactMessages status=new'
+const SAFETY = `${REPORTS} category=child_safety`
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>
@@ -85,6 +94,8 @@ const highlighted = () => [...sidebar().querySelectorAll(`a.${HIGHLIGHT}`)].map(
 
 beforeEach(() => {
   count = 0
+  counts = {}
+  profile.role = 'admin'
   notif.set({ open: false, unreadCount: 0 })
 })
 
@@ -142,6 +153,21 @@ describe('AdminLayout navigation', () => {
     expect(document.querySelector('.studio-shell').style.getPropertyValue('--admin-section-tabs-space')).toBe('')
   })
 
+  it('the account menu asks a page with unsaved work before it leaves or signs out', async () => {
+    const user = userEvent.setup()
+    const guard = vi.fn(() => false)
+    const clear = setActiveShellNavGuard(guard)
+    renderAt('/admin/settings')
+    for (const name of ['My account', 'Sign out']) {
+      if (!screen.queryByRole('menu', { name: 'Account' })) await user.click(screen.getByRole('button', { name: /Ada Admin/ }))
+      await user.click(screen.getByRole('menuitem', { name }))
+    }
+    expect(guard).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/settings')
+    expect(profile.logout).not.toHaveBeenCalled()
+    clear()
+  })
+
   it('does not mark the Dashboard current on the pages beneath it', () => {
     renderAt('/admin/settings')
     expect(sidebarLink('Dashboard')).not.toHaveAttribute('aria-current')
@@ -152,21 +178,86 @@ describe('AdminLayout navigation', () => {
   it('moves to a sibling page from the tab row, keeping the entry current', async () => {
     const user = userEvent.setup()
     renderAt('/admin/daily-quiz')
-    await user.click(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling content' }))
+    await user.click(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling words' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/admin/spelling')
     expect(sidebarLink('Learner practice')).toHaveAttribute('aria-current', 'page')
     expect(highlighted()).toEqual(['Learner practice'])
-    expect(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling content' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling words' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('still puts the pending counts on the sidebar entries and their tabs', async () => {
+  it('puts the pending counts on the tabs, and their sum on the entry', async () => {
     count = 3
+    // 5 content jobs wait, 1 of them a report nobody has to approve.
+    counts = { [DRAFTS]: 5, [`${DRAFTS} input.runType=content-auto-publish,weekly-product-signal`]: 1, [SAFETY]: 0 }
     renderAt('/admin/approvals')
-    await waitFor(() => expect(sidebarLink(/Review queue/)).toHaveTextContent('6'))
-    expect(sidebarLink(/AI agents/)).toHaveTextContent('3')
-    expect(sidebarLink(/Payments/)).toHaveTextContent('3')
-    expect(sidebarLink(/Inbox/)).toHaveTextContent('3')
+    // Pending quizzes and pending notes (3 + 3), and questions to review (3).
+    await waitFor(() => expect(sidebarLink(/Review queue/)).toHaveTextContent('9'))
     expect(within(tabRow('Review queue')).getByRole('link', { name: /Content queue/ })).toHaveTextContent('6')
+    expect(within(tabRow('Review queue')).getByRole('link', { name: /Question review/ })).toHaveTextContent('3')
+    expect(sidebarLink(/AI agents/)).toHaveTextContent('7') // 4 drafts + 3 emails
+    expect(sidebarLink(/Payments/)).toHaveTextContent('6') // to check + open problems
+    expect(sidebarLink(/Inbox/)).toHaveTextContent('9')
+    expect(sidebar().querySelector('.is-urgent')).toBeNull()
+  })
+
+  it('shows a new problem report on the Inbox, in red when it is about a child’s safety', async () => {
+    counts = { [REPORTS]: 1, [SAFETY]: 1 }
+    renderAt('/admin/feedback')
+    await waitFor(() => expect(sidebarLink(/Inbox/)).toHaveTextContent('1'))
+    expect(sidebarLink(/Inbox/).querySelector('.adm-badge')).toHaveClass('is-urgent')
+    expect(within(tabRow('Inbox')).getByRole('link', { name: /Problem reports/ }).querySelector('.adm-badge')).toHaveClass('is-urgent')
+  })
+
+  it('keeps the last number when a later count fails', async () => {
+    counts = { [REPORTS]: 2 }
+    renderAt('/admin')
+    await waitFor(() => expect(sidebarLink(/Inbox/)).toHaveTextContent('2'))
+    counts = { [REPORTS]: 'fail' }
+    document.dispatchEvent(new Event('visibilitychange'))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(sidebarLink(/Inbox/)).toHaveTextContent('2')
+  })
+
+  it('names the two settings pages apart, and a super admin as one', async () => {
+    profile.role = 'superAdmin'
+    const user = userEvent.setup()
+    renderAt('/admin')
+    const me = screen.getByRole('button', { name: /Ada Admin/ })
+    expect(me).toHaveTextContent('Super admin')
+    await user.click(me)
+    expect(screen.getByRole('menuitem', { name: 'Site settings' })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'My account' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/account')
+  })
+})
+
+describe('AdminLayout on a phone', () => {
+  const realMatchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = (q) => ({ matches: q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {} })
+  })
+  afterEach(() => { window.matchMedia = realMatchMedia })
+
+  it('makes room for its header on the whole page, so a notice above it is not covered', () => {
+    const { unmount } = renderAt('/admin')
+    expect(document.documentElement.dataset.teacherMobileHeader).toBe('shown')
+    expect(document.querySelector('main').className).not.toMatch(/\bpt-/)
+    unmount()
+    expect(document.documentElement.dataset.teacherMobileHeader).toBeUndefined()
+  })
+
+  it('takes the keyboard into the menu and back, and keeps it out while the menu is closed', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin')
+    const drawer = document.querySelector('.tdv2m-drawer-root')
+    expect(drawer).toHaveAttribute('inert')
+    const open = screen.getByRole('button', { name: 'Open admin navigation' })
+    await user.click(open)
+    expect(drawer).not.toHaveAttribute('inert')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close admin navigation' }))
+    expect(within(drawer).getByRole('link', { name: /My account/ })).toHaveAttribute('href', '/admin/account')
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(open)
   })
 })
 
@@ -190,7 +281,7 @@ describe('AdminLayout notification bell', () => {
     const dialog = screen.getByRole('dialog', { name: 'Notifications' })
     const waiting = within(dialog).getByRole('region', { name: 'Waiting on you' })
     expect(within(waiting).getByRole('button', { name: /2 email drafts to approve/ })).toBeInTheDocument()
-    expect(within(waiting).getByRole('button', { name: /2 AI agent results to review/ })).toBeInTheDocument()
+    expect(within(waiting).getByRole('button', { name: /2 payments to check/ })).toBeInTheDocument()
     // The learner/teacher preferences page has nothing to set for admin alerts.
     expect(within(dialog).queryByRole('button', { name: 'Notification settings' })).toBeNull()
     await user.click(within(waiting).getByRole('button', { name: /email drafts to approve/ }))

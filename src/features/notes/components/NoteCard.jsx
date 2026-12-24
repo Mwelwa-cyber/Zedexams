@@ -1,10 +1,12 @@
 // src/features/notes/components/NoteCard.jsx
 //
-// Single admin card in the notes list. Click handler is passed in —
-// typically navigates to the editor.
+// Single admin card in the notes list: a link to the editor. `from` is the
+// list's own address, so the editor's "All notes" comes back to it.
 
-import { FileText, FileType, Check, Clock, Layout } from '../../../shared/components/icons'
-import { NOTE_FORMAT, NOTE_STATUS } from '../../../config/curriculum'
+import { Link } from 'react-router-dom'
+import { FileText, FileType, Layout } from '../../../shared/components/icons'
+import { NOTE_FORMAT } from '../../../config/curriculum'
+import { StatusPill } from './NoteEditorNotices'
 import { formatDate } from '../lib/format'
 
 const SUBJECT_STYLES = {
@@ -20,70 +22,55 @@ const SUBJECT_STYLES = {
 const subjectStyle = (subject) =>
   SUBJECT_STYLES[subject] || { bg: '#F5F5F5', fg: '#404040', border: '#E5E5E5' }
 
-export function NoteCard({ note, onClick }) {
+const KIND = {
+  [NOTE_FORMAT.FILE]:   { icon: FileType, label: 'File' },
+  [NOTE_FORMAT.STUDY]:  { icon: FileText, label: 'Study note' },
+  [NOTE_FORMAT.VISUAL]: { icon: Layout,   label: 'Picture slides' },
+}
+
+export function NoteCard({ note, maker, waiting, from }) {
   const s = subjectStyle(note.subject)
   const isLegacySlides = note.noteFormat === NOTE_FORMAT.SLIDES
     || (!note.noteFormat && Array.isArray(note.slides) && note.slides.length > 0)
+  const { icon: KindIcon, label } = isLegacySlides
+    ? { icon: Layout, label: `Old slide lesson · ${note.slides?.length || 0} slides` }
+    : KIND[note.noteFormat] || { icon: FileText, label: 'Rich text' }
 
   return (
-    <button
-      onClick={() => onClick?.(note)}
-      className="group text-left bg-white rounded-xl border border-neutral-200 p-5 hover:border-neutral-400 transition-all hover:shadow-sm"
+    <Link
+      to={`/admin/lessons/${note.id}/edit`}
+      state={{ from }}
+      className="flex flex-col min-w-0 bg-white rounded-xl border border-neutral-200 p-4 hover:border-neutral-400 transition hover:shadow-sm"
     >
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex flex-wrap gap-1.5 items-center">
-          <span
-            className="inline-flex items-center text-[11px] font-medium rounded-full border px-2 py-0.5"
-            style={{ backgroundColor: s.bg, color: s.fg, borderColor: s.border }}
-          >
-            {note.subject}
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded-full">
-            Grade {note.grade}
-          </span>
-        </div>
-        {note.status === NOTE_STATUS.PUBLISHED ? (
-          <span
-            className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full"
-            style={{ backgroundColor: '#D1FAE5', color: '#047857' }}
-          >
-            <Check size={11} strokeWidth={2.5} /> Published
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
-            <Clock size={11} strokeWidth={2.5} /> Draft
+      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+        <span
+          className="inline-flex items-center text-xs font-medium rounded-full border px-2 py-0.5"
+          style={{ backgroundColor: s.bg, color: s.fg, borderColor: s.border }}
+        >
+          {note.subject || 'No subject'}
+        </span>
+        <span className="inline-flex items-center text-xs font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded-full">
+          Grade {note.grade || '?'}
+        </span>
+        <StatusPill status={note.status} />
+        {waiting && (
+          <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+            Your changes are waiting
           </span>
         )}
       </div>
 
-      <h3 className="font-display text-2xl leading-tight mb-2 tracking-tight text-neutral-900">
+      <h2 className="font-display text-xl leading-tight tracking-tight text-neutral-900 break-words">
         {note.title || 'Untitled'}
-      </h3>
+      </h2>
+      {note.excerpt && <p className="text-sm text-neutral-600 line-clamp-2 mt-1">{note.excerpt}</p>}
 
-      <p className="text-sm text-neutral-600 line-clamp-2 mb-4 min-h-[2.5em]">
-        {note.excerpt || (
-          isLegacySlides
-            ? `Slide-built lesson · ${note.slides?.length || 0} slides.`
-            : note.noteFormat === NOTE_FORMAT.FILE
-              ? 'PDF / Word note.'
-              : 'No preview yet — open to edit.'
-        )}
-      </p>
-
-      <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-3 border-t border-neutral-100">
-        <div className="flex items-center gap-1.5">
-          {isLegacySlides ? (
-            <><Layout size={12} /> Slides · legacy</>
-          ) : note.noteFormat === NOTE_FORMAT.FILE ? (
-            <><FileType size={12} /> File · {note.fileName || 'attached'}</>
-          ) : note.noteFormat === NOTE_FORMAT.STUDY ? (
-            <><FileText size={12} /> Study note</>
-          ) : (
-            <><FileText size={12} /> Rich text</>
-          )}
-        </div>
-        <span>Updated {formatDate(note.updatedAt)}</span>
+      <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-neutral-600">
+        <span className="inline-flex items-center gap-1.5 min-w-0">
+          <KindIcon size={12} className="shrink-0" /> {label}{maker ? <span className="truncate"> · by {maker}</span> : null}
+        </span>
+        <span>Changed {formatDate(note.updatedAt)}</span>
       </div>
-    </button>
+    </Link>
   )
 }

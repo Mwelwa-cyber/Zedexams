@@ -8,12 +8,13 @@
 //      a PRIVATE draft to aiGenerations and returns the finished deck (text +
 //      Recraft line-art illustrations). This can take ~30-60s.
 //   3. The deck previews inline using the same SlideNotesReader the learner sees.
+//      Its id goes in the address (?gen=), so a refresh or Back finds it again.
 //   4. "Save as draft note" writes it into the lessons collection
-//      (noteFormat='visual_slides') and hands off to the note editor, where the
-//      existing Publish toggle makes it learner-visible.
+//      (noteFormat='visual_slides') and hands off to the note editor. It cannot
+//      be published there: learners have no page that opens slides.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
 
@@ -23,8 +24,12 @@ import {
 import { useAuth } from '../../../contexts/AuthContext'
 import { GRADES, SUBJECTS, NOTE_FORMAT } from '../../../config/curriculum'
 import { createNote } from '../lib/firestore'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
 import TopicSubtopicPicker from '../../../shared/components/TopicSubtopicPicker'
 import { SlideNotesReader } from '../components/SlideNotesReader'
+import { friendlyMessage } from '../../../utils/friendlyErrors'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import AiGenerationProgress from '../../../shared/components/AiGenerationProgress'
 import '../styles/notes.css'
@@ -52,6 +57,8 @@ const SUBJECT_LABEL_TO_KEY = {
   'Home Economics': 'home_economics',
 }
 
+const KEY_TO_SUBJECT_LABEL = Object.fromEntries(Object.entries(SUBJECT_LABEL_TO_KEY).map(([label, key]) => [key, label]))
+
 const LANGUAGES = [
   ['english', 'English'],
   ['bemba', 'Bemba'],
@@ -77,13 +84,33 @@ export function AdminVisualNotesGenerator() {
   const [warning, setWarning] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
 
+  const [askNew, setAskNew] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  const { restoring, openFailed, rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'slide_notes',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      const asked = gen.inputs || {}
+      const madeFor = Number(String(asked.grade || '').replace(/\D/g, ''))
+      if (madeFor) setGrade(madeFor)
+      setSubjectLabel(KEY_TO_SUBJECT_LABEL[asked.subject] || '')
+      setTopic(asked.topic || '')
+      setSubtopic(asked.subtopic || '')
+      if (asked.language) setLanguage(asked.language)
+      setInstructions(asked.instructions || '')
+      setDeck(output)
+      setGenerationId(gen.id)
+      setPhase('done')
+    },
+  })
 
   const subjectKey = SUBJECT_LABEL_TO_KEY[subjectLabel] || ''
   const canGenerate = Boolean(subjectKey) && topic.trim() && phase !== 'generating'
 
   const handleGenerate = async () => {
+    setAskNew(false)
     if (!canGenerate) return
     setPhase('generating')
     setErrorMsg('')
@@ -91,6 +118,7 @@ export function AdminVisualNotesGenerator() {
     setDeck(null)
     setGenerationId(null)
     setSaveError('')
+    forgetGeneration()
     try {
       const res = await generateVisualNotesCallable({
         grade: `G${grade}`,
@@ -102,17 +130,18 @@ export function AdminVisualNotesGenerator() {
       })
       const data = res?.data || {}
       if (!data.deck || !Array.isArray(data.deck.slides) || data.deck.slides.length === 0) {
-        setErrorMsg(data.warning || 'The generator did not return a usable deck. Please try again.')
+        setErrorMsg('No slides came back. Please try again.')
         setPhase('error')
         return
       }
       setDeck(data.deck)
       setGenerationId(data.generationId || null)
+      rememberGeneration(data.generationId)
       setWarning(data.warning || '')
       setPhase('done')
     } catch (err) {
       console.error('generateVisualNotes failed', err)
-      setErrorMsg(err?.message || 'Generation failed. Please try again.')
+      setErrorMsg(friendlyMessage(err, 'The slides could not be made. Please try again.'))
       setPhase('error')
     }
   }
@@ -133,30 +162,31 @@ export function AdminVisualNotesGenerator() {
         excerpt: hero?.subtitle || '',
         createdBy: currentUser.uid,
       })
-      navigate(`/admin/lessons/${newId}/edit`)
+      // Replaced, so Back does not offer to save the same slides twice.
+      navigate(`/admin/lessons/${newId}/edit`, { replace: true })
     } catch (err) {
       console.error('save visual note failed', err)
-      setSaveError(err?.message || 'Could not save the note. Try again.')
+      setSaveError('Could not save the note. The slides are still here. Try again.')
       setSaving(false)
     }
   }
 
   return (
     <div className="notes-studio notes-studio--soft min-h-full">
-      <SeoHelmet title="Generate visual notes" noIndex />
+      <SeoHelmet title="Make picture slides" noIndex />
       <main className="w-full px-5 py-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-          <button
-            onClick={() => navigate('/admin/lessons')}
-            className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition"
+          <Link
+            to="/admin/lessons"
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition"
           >
             <ArrowLeft size={15} /> All notes
-          </button>
+          </Link>
           {phase === 'done' && deck && (
             <button
               onClick={handleSaveDraft}
               disabled={saving}
-              className="text-sm px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white hover:opacity-90 transition inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="admin-game-btn-primary min-h-[44px] text-sm"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               Save as draft note
@@ -165,11 +195,11 @@ export function AdminVisualNotesGenerator() {
         </div>
 
         <h1 className="font-display text-3xl mb-1 text-neutral-900 inline-flex items-center gap-2">
-          <Sparkles size={22} className="text-[var(--accent)]" /> Visual notes generator
+          <Sparkles size={22} className="text-[var(--accent)]" /> Make picture slides
         </h1>
         <p className="text-sm text-neutral-500 mb-6">
-          Generate an illustrated, learner-facing slide deck for a CBC topic. Review the preview, then save it as a
-          draft note and publish when you're happy.
+          Slides with pictures for one topic. Check them below, then save them as a draft note. Learners cannot open
+          picture slides yet, so they cannot be published.
         </p>
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 mb-6 grid gap-4 sm:grid-cols-2">
@@ -177,7 +207,7 @@ export function AdminVisualNotesGenerator() {
             <select
               value={grade}
               onChange={(e) => setGrade(Number(e.target.value))}
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900"
             >
               {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
             </select>
@@ -187,7 +217,7 @@ export function AdminVisualNotesGenerator() {
             <select
               value={subjectLabel}
               onChange={(e) => setSubjectLabel(e.target.value)}
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900"
             >
               <option value="" disabled>Choose a subject…</option>
               {SUBJECTS
@@ -206,7 +236,7 @@ export function AdminVisualNotesGenerator() {
             topicLabel="Topic *"
             topicPlaceholder="e.g. The Circulatory System"
             subtopicPlaceholder="e.g. How blood moves around the body"
-            inputClassName="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+            inputClassName="w-full min-h-[44px] rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900"
             labelClassName="text-xs font-medium text-neutral-600"
           />
 
@@ -214,7 +244,7 @@ export function AdminVisualNotesGenerator() {
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900"
             >
               {LANGUAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
@@ -225,22 +255,31 @@ export function AdminVisualNotesGenerator() {
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="e.g. focus on real Zambian examples"
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900"
             />
           </Field>
 
           <div className="sm:col-span-2 flex items-center gap-3">
             <button
-              onClick={handleGenerate}
+              onClick={() => (deck ? setAskNew(true) : handleGenerate())}
               disabled={!canGenerate}
-              className="text-sm px-4 py-2 rounded-lg bg-neutral-900 text-white hover:opacity-90 transition inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="admin-game-btn-primary min-h-[44px] text-sm"
             >
               {phase === 'generating'
-                ? <><Loader2 size={14} className="animate-spin" /> Generating… (this can take up to a minute)</>
-                : <><Sparkles size={14} /> Generate visual notes</>}
+                ? <><Loader2 size={14} className="animate-spin" /> Making them…</>
+                : <><Sparkles size={14} /> {deck ? 'Make new slides' : 'Make the slides'}</>}
             </button>
           </div>
         </div>
+
+        {restoring && (
+          <p className="text-sm text-neutral-600 mb-6 inline-flex items-center gap-2" role="status">
+            <Loader2 size={14} className="animate-spin" /> Opening your last slides…
+          </p>
+        )}
+        {openFailed && phase === 'idle' && (
+          <p className="text-sm text-neutral-600 mb-6" role="status">Your last slides could not be opened. You can make new ones.</p>
+        )}
 
         {phase === 'error' && errorMsg && (
           <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex gap-2 items-start text-sm text-red-800">
@@ -267,7 +306,7 @@ export function AdminVisualNotesGenerator() {
             <AiGenerationProgress
               variant="card"
               running
-              title="Building your visual notes…"
+              title="Making your slides. It can take a few minutes."
               preset={['reading', 'curriculum', 'content', 'diagrams', 'preview']}
             />
           </div>
@@ -280,6 +319,24 @@ export function AdminVisualNotesGenerator() {
           </div>
         )}
       </main>
+      <ConfirmDialog
+        open={askNew}
+        title="Make new slides?"
+        message="The slides below are not a note yet, and new ones take their place. Save them as a draft note first if you want to keep them."
+        confirmLabel="Make new ones"
+        cancelLabel="Keep these"
+        variant="primary"
+        onConfirm={handleGenerate}
+        onCancel={() => setAskNew(false)}
+      />
+      <LeaveGuard
+        when={phase === 'generating' || (phase === 'done' && !saving)}
+        up="/admin/lessons"
+        title={phase === 'generating' ? 'Leave while the slides are being made?' : 'Leave without saving the slides?'}
+        message={phase === 'generating'
+          ? 'You would have to make them again.'
+          : 'They are not a note yet. Press “Save as draft note” first to keep them.'}
+      />
     </div>
   )
 }

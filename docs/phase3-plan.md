@@ -2,6 +2,11 @@
 
 > Snapshot as of 2026-08-14 — verify before acting.
 >
+> **2026-12-24: the past-paper switch is gone.** `/papers/:paperId/quiz` has one
+> runner of its own and reads no flag, so `assessmentEngine.pastPaperQuiz` was
+> removed. The engine switches are `quiz` and `game`. What follows about the
+> past-paper switch is history.
+>
 > **All eight decisions in §10 are settled** (2026-08-05). The scope and order
 > below reflect them, and the binding changes they implied are in
 > [`architecture.md`](architecture.md) §4, §4.1, §10, §13 and §14.5. §10 of this

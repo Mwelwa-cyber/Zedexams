@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import { buildQuizDisplaySections } from '../../../utils/quizSections.js'
 import { optionLabel } from '../../../utils/mcqChoices'
 // Format-aware renderer: handles both legacy HTML and Tiptap JSON quizzes.
@@ -6,6 +6,7 @@ import RichContent from '../../../editor/RichContent'
 import ZoomableImage from '../../../shared/components/ZoomableImage'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
+import { isAnswerMissing } from '../../../utils/quizValidation.js'
 import { imagePositionClasses, resolveQuestionFigure, usesFigurePositionWrapper } from '../../../utils/questionFigure'
 
 function joinClasses(...parts) {
@@ -149,11 +150,14 @@ function PreviewQuestion({ question }) {
               </div>
             )
           })}
+          {isAnswerMissing(question) && (
+            <p className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-black text-amber-900 sm:col-span-2">No answer chosen yet.</p>
+          )}
         </div>
       ) : (
         <div className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3">
           <p className="text-xs font-black uppercase tracking-wide text-green-700">Expected answer</p>
-          <p className="mt-1 text-sm font-semibold text-green-800">{question.correctAnswer || 'No expected answer yet.'}</p>
+          <p className="mt-1 text-sm font-semibold text-green-800">{isAnswerMissing(question) || question.correctAnswer === '' || question.correctAnswer == null ? 'No answer chosen yet.' : question.correctAnswer}</p>
         </div>
       )}
 
@@ -168,124 +172,75 @@ function PreviewQuestion({ question }) {
 }
 
 export default function QuizEditorPreviewPanel({ form, serializedSections }) {
-  const [tab, setTab] = useState('preview')
   const deferredSections = useDeferredValue(serializedSections)
   const displayData = useMemo(
     () => buildQuizDisplaySections(deferredSections.questions || [], deferredSections.passages || []),
     [deferredSections],
   )
-  const payloadPreview = useMemo(() => ({
-    quiz: {
-      title: form.title,
-      subject: form.subject,
-      grade: form.grade,
-      duration: form.duration,
-      topic: form.topic,
-      type: form.type,
-      mode: form.mode,
-      importStatus: form.importStatus,
-      questionCount: deferredSections.questionCount,
-      totalMarks: deferredSections.totalMarks,
-      passages: deferredSections.passages,
-    },
-    questions: deferredSections.questions,
-  }), [deferredSections, form])
 
   return (
     <div className="theme-card theme-border rounded-3xl border p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="theme-text text-lg font-black">Preview & JSON</p>
-          <p className="theme-text-muted mt-1 text-sm">See the learner-facing rendering and the exact stored structure before you save.</p>
-        </div>
-        <div className="theme-bg-subtle inline-flex rounded-full p-1">
-          {[
-            { id: 'preview', label: 'Preview' },
-            { id: 'json', label: 'JSON' },
-          ].map(item => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={joinClasses(
-                'min-h-0 rounded-full px-4 py-2 text-sm font-black transition-colors',
-                tab === item.id
-                  ? 'theme-accent-fill theme-on-accent'
-                  : 'theme-text-muted bg-transparent',
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
+          <p className="theme-text text-lg font-black">Preview</p>
+          <p className="theme-text-muted mt-1 text-sm">This is what learners will see. The right answers are marked for you only.</p>
         </div>
       </div>
 
-      {tab === 'preview' ? (
-        <div className="mt-5 space-y-4">
-          <div className="theme-bg-subtle theme-border rounded-3xl border p-5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-wide">
-              <span className="theme-accent-bg theme-accent-text rounded-full px-2.5 py-1">{form.subject || 'Subject'}</span>
-              <span className="theme-card theme-border rounded-full border px-2.5 py-1">Grade {form.grade || '—'}</span>
-              <span className="theme-card theme-border rounded-full border px-2.5 py-1">{form.duration || 30} min</span>
-              <span className="theme-card theme-border rounded-full border px-2.5 py-1">{deferredSections.questionCount || 0} Questions</span>
-            </div>
-            <h3 className="theme-text mt-3 text-2xl font-black">{form.title || 'Untitled quiz'}</h3>
-            {form.topic && <p className="theme-text-muted mt-1 text-sm font-bold">{form.topic}</p>}
+      <div className="mt-5 space-y-4">
+        <div className="theme-bg-subtle theme-border rounded-3xl border p-5">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-wide">
+            <span className="theme-accent-bg theme-accent-text rounded-full px-2.5 py-1">{form.subject || 'Subject'}</span>
+            <span className="theme-card theme-border rounded-full border px-2.5 py-1">Grade {form.grade || '—'}</span>
+            <span className="theme-card theme-border rounded-full border px-2.5 py-1">{form.duration || 30} min</span>
+            <span className="theme-card theme-border rounded-full border px-2.5 py-1">{deferredSections.questionCount || 0} Questions</span>
           </div>
+          <h3 className="theme-text mt-3 text-2xl font-black">{form.title || 'Untitled quiz'}</h3>
+          {form.topic && <p className="theme-text-muted mt-1 text-sm font-bold">{form.topic}</p>}
+        </div>
 
-          {displayData.sections.length === 0 ? (
-            <div className="theme-bg-subtle theme-border rounded-3xl border border-dashed px-5 py-10 text-center">
-              <p className="theme-text font-black">Nothing to preview yet.</p>
-              <p className="theme-text-muted mt-1 text-sm">Add a question or passage and the learner view will appear here.</p>
-            </div>
-          ) : (
-            displayData.sections.map(section => (
-              section.kind === 'passage' ? (
-                <div key={section.id} className="theme-accent-bg theme-border space-y-4 rounded-3xl border p-5">
-                  <div className="theme-card theme-border rounded-3xl border p-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="theme-accent-bg theme-accent-text rounded-full px-3 py-1 text-xs font-black">
-                        {section.passage.passageKind === 'map' ? 'Map Questions' : 'Comprehension Passage'}
-                      </span>
-                      <span className="theme-bg-subtle theme-text-muted rounded-full px-2.5 py-1 text-xs font-bold">
-                        {section.questions.length} question{section.questions.length === 1 ? '' : 's'}
-                      </span>
-                    </div>
-                    {section.passage.title && <p className="theme-text mt-3 text-lg font-black">{section.passage.title}</p>}
-                    {section.passage.instructions && (
-                      <RichContent value={section.passage.instructions} className="theme-accent-text mt-2 text-sm" />
-                    )}
-                    {section.passage.imageUrl && (
-                      <div className="theme-border theme-bg-subtle mt-4 overflow-hidden rounded-2xl border p-3">
-                        <ZoomableImage
-                          src={section.passage.imageUrl}
-                          alt="Passage illustration"
-                          fallbackText={section.passage.title || ''}
-                          className="mx-auto max-h-[80vh] w-full rounded-xl object-contain"
-                        />
-                      </div>
-                    )}
-                    <RichContent value={section.passage.passageText} className="passage-text mt-4" />
-                  </div>
-                  {section.questions.map(question => <PreviewQuestion key={question.id || question.localId} question={question} />)}
-                </div>
-              ) : (
-                <PreviewQuestion key={section.id} question={section.question} />
-              )
-            ))
-          )}
-        </div>
-      ) : (
-        <div className="theme-bg-subtle theme-border mt-5 overflow-hidden rounded-3xl border">
-          <div className="theme-card theme-border border-b px-4 py-3">
-            <p className="theme-text text-sm font-black">Stored payload</p>
-            <p className="theme-text-muted mt-1 text-xs font-bold">Rich fields are saved as HTML strings.</p>
+        {displayData.sections.length === 0 ? (
+          <div className="theme-bg-subtle theme-border rounded-3xl border border-dashed px-5 py-10 text-center">
+            <p className="theme-text font-black">Nothing to preview yet.</p>
+            <p className="theme-text-muted mt-1 text-sm">Add a question or passage and the learner view will appear here.</p>
           </div>
-          <pre className="max-h-[36rem] overflow-auto px-4 py-4 text-xs leading-6 text-slate-800">
-            {JSON.stringify(payloadPreview, null, 2)}
-          </pre>
-        </div>
-      )}
+        ) : (
+          displayData.sections.map(section => (
+            section.kind === 'passage' ? (
+              <div key={section.id} className="theme-accent-bg theme-border space-y-4 rounded-3xl border p-5">
+                <div className="theme-card theme-border rounded-3xl border p-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="theme-accent-bg theme-accent-text rounded-full px-3 py-1 text-xs font-black">
+                      {section.passage.passageKind === 'map' ? 'Map Questions' : 'Comprehension Passage'}
+                    </span>
+                    <span className="theme-bg-subtle theme-text-muted rounded-full px-2.5 py-1 text-xs font-bold">
+                      {section.questions.length} question{section.questions.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  {section.passage.title && <p className="theme-text mt-3 text-lg font-black">{section.passage.title}</p>}
+                  {section.passage.instructions && (
+                    <RichContent value={section.passage.instructions} className="theme-accent-text mt-2 text-sm" />
+                  )}
+                  {section.passage.imageUrl && (
+                    <div className="theme-border theme-bg-subtle mt-4 overflow-hidden rounded-2xl border p-3">
+                      <ZoomableImage
+                        src={section.passage.imageUrl}
+                        alt="Passage illustration"
+                        fallbackText={section.passage.title || ''}
+                        className="mx-auto max-h-[80vh] w-full rounded-xl object-contain"
+                      />
+                    </div>
+                  )}
+                  <RichContent value={section.passage.passageText} className="passage-text mt-4" />
+                </div>
+                {section.questions.map(question => <PreviewQuestion key={question.id || question.localId} question={question} />)}
+              </div>
+            ) : (
+              <PreviewQuestion key={section.id} question={section.question} />
+            )
+          ))
+        )}
+      </div>
     </div>
   )
 }

@@ -1275,6 +1275,49 @@ async function main() {
     }))
   })
 
+  await test('only a super admin may give or take away the admin role', async () => {
+    const PLAIN = 'admin_rule_teacher'
+    const OTHER_ADMIN = 'admin_rule_admin'
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', PLAIN), { role: 'teacher', displayName: 'T' })
+      await setDoc(doc(ctx.firestore(), 'users', OTHER_ADMIN), { role: 'admin', displayName: 'A', status: 'active' })
+    })
+    const ref = (who, uid) => doc(who, 'users', uid)
+    // An ordinary admin still runs teachers' and learners' accounts.
+    await assertSucceeds(updateDoc(ref(admin, PLAIN), { role: 'learner' }))
+    await assertSucceeds(updateDoc(ref(admin, PLAIN), { status: 'suspended' }))
+    await assertSucceeds(updateDoc(ref(admin, PLAIN), { status: 'active', role: 'teacher' }))
+    // Not the admin role, in or out.
+    await assertFails(updateDoc(ref(admin, PLAIN), { role: 'admin' }))
+    await assertFails(updateDoc(ref(admin, PLAIN), { role: 'superAdmin' }))
+    await assertFails(updateDoc(ref(admin, OTHER_ADMIN), { role: 'teacher' }))
+    await assertFails(updateDoc(ref(admin, OTHER_ADMIN), { role: 'superAdmin' }))
+    await assertFails(updateDoc(ref(admin, ADMIN), { role: 'superAdmin' }))
+    // Nor by removing their access another way.
+    await assertFails(updateDoc(ref(admin, OTHER_ADMIN), { status: 'suspended' }))
+    await assertFails(updateDoc(ref(admin, OTHER_ADMIN), { suspended: true }))
+    await assertFails(updateDoc(ref(admin, OTHER_ADMIN), { scheduledDeletionAt: new Date() }))
+    await assertFails(deleteDoc(ref(admin, OTHER_ADMIN)))
+    await assertFails(deleteDoc(ref(admin, SUPER_ADMIN)))
+    // Everything else on an admin's profile stays open to an admin.
+    await assertSucceeds(updateDoc(ref(admin, OTHER_ADMIN), { subscriptionLifetime: true }))
+    // A super admin may do all of it.
+    await assertSucceeds(updateDoc(ref(superAdmin, PLAIN), { role: 'admin' }))
+    await assertSucceeds(updateDoc(ref(superAdmin, OTHER_ADMIN), { status: 'suspended' }))
+    await assertSucceeds(updateDoc(ref(superAdmin, OTHER_ADMIN), { role: 'teacher', status: 'active' }))
+    await assertSucceeds(deleteDoc(ref(superAdmin, PLAIN)))
+    await assertSucceeds(deleteDoc(ref(admin, OTHER_ADMIN)))
+  })
+
+  await test('no browser may write a refund on a payment, an admin included', async () => {
+    const pay = (who, id = 'pay_adult') => doc(who, 'payments', id)
+    await assertSucceeds(updateDoc(pay(admin), { note: 'seen' }))
+    await assertFails(updateDoc(pay(admin), { refund: { amountZMW: 1 } }))
+    await assertFails(updateDoc(pay(superAdmin), { refund: { amountZMW: 1 } }))
+    await assertFails(setDoc(pay(admin, 'pay_new_refund'), { userId: ADULT_LEARNER, refund: { amountZMW: 1 } }))
+    await assertSucceeds(setDoc(pay(admin, 'pay_new_plain'), { userId: ADULT_LEARNER, amountZMW: 15 }))
+  })
+
   // ── quizzes ──────────────────────────────────────────────────
   section('quizzes — draft visibility + publish gate')
 
@@ -2655,6 +2698,39 @@ async function main() {
     // fxRate's only reader is /admin/company (CompanyHQ.jsx, behind AdminRoute)
     // plus the server-side budget governor, which uses the admin SDK.
     await assertSucceeds(getDoc(doc(admin, 'settings', 'fxRate')))
+  })
+
+  await test('only a super admin may change the Developer switches in settings/global', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings', 'global'), {
+        supportEmail: 'help@example.com', featureFlags: { universalDrafts: true },
+      })
+    })
+    const settings = (who) => doc(who, 'settings', 'global')
+    const signed = (uid) => ({ updatedBy: uid, updatedByEmail: verifiedToken(uid).email })
+    // An ordinary admin keeps every other setting.
+    await assertSucceeds(setDoc(settings(admin), { supportEmail: 'new@example.com', ...signed(ADMIN) }, { merge: true }))
+    await assertFails(setDoc(settings(admin), { featureFlags: { universalDrafts: false }, ...signed(ADMIN) }, { merge: true }))
+    await assertFails(setDoc(settings(admin), { supportEmail: 'new@example.com', ...signed(ADMIN) }))
+    await assertFails(deleteDoc(settings(admin)))
+    await assertSucceeds(setDoc(settings(superAdmin), { featureFlags: { universalDrafts: false }, ...signed(SUPER_ADMIN) }, { merge: true }))
+    await assertFails(setDoc(settings(learnerA), { supportEmail: 'x@example.com', ...signed(LEARNER_A) }, { merge: true }))
+  })
+
+  await test('a settings change carries the name of the admin who made it', async () => {
+    const settings = doc(admin, 'settings', 'global')
+    const mine = { updatedBy: ADMIN, updatedByEmail: verifiedToken(ADMIN).email }
+    const put = (stamp) => setDoc(settings, { supportEmail: 'other@example.com', ...stamp }, { merge: true })
+    // The super admin's name is on it from the test above; leaving it there fails.
+    await assertFails(put({}))
+    await assertFails(put({ updatedBy: SUPER_ADMIN, updatedByEmail: verifiedToken(SUPER_ADMIN).email }))
+    await assertFails(put({ ...mine, updatedByEmail: 'someone@example.com' }))
+    await assertSucceeds(put(mine))
+    await testEnv.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'settings', 'global')))
+    await assertFails(setDoc(settings, { supportEmail: 'new@example.com' }))
+    await assertSucceeds(setDoc(settings, { supportEmail: 'new@example.com', ...mine }))
+    // Other settings documents are not signed.
+    await assertSucceeds(setDoc(doc(admin, 'settings', 'speech'), { voice: 'a' }))
   })
 
   // ── default-deny fallback ────────────────────────────────────

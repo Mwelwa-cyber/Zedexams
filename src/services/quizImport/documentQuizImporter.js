@@ -874,26 +874,27 @@ export async function extractPdf(file, preloaded = null) {
 }
 
 // Convert AI correctAnswer (number | "A"/"B" letter | option text) to a 0-based
-// index against the option list. Defaults to 0 when nothing matches so the
-// editor still renders an answer choice teachers can adjust.
+// index against the option list. null when there is no answer or it matches no
+// option: the caller stores a placeholder and marks the question.
 function correctAnswerToIndex(value, options) {
   if (Number.isInteger(value)) return value
   const s = String(value || '').trim()
-  if (!s) return 0
+  if (!s) return null
   if (/^[A-Da-d]$/.test(s)) return s.toUpperCase().charCodeAt(0) - 65
   const idx = options.findIndex(o => String(o).trim().toLowerCase() === s.toLowerCase())
-  return idx >= 0 ? idx : 0
+  return idx >= 0 ? idx : null
 }
 
 // Map a True/False answer (word, single letter, boolean, or 0/1 index) onto
 // the fixed 0=True / 1=False option order the tf editor + runner expect.
-// Defaults to True so a missing/odd answer still renders a selectable choice.
+// null when the answer is missing or says neither.
 function trueFalseToIndex(value) {
   if (typeof value === 'boolean') return value ? 0 : 1
-  if (Number.isInteger(value)) return value === 1 ? 1 : 0
+  if (Number.isInteger(value)) return value === 0 || value === 1 ? value : null
   const s = String(value ?? '').trim().toLowerCase()
   if (s === 'false' || s === 'f' || s === 'b' || s === '1') return 1
-  return 0
+  if (s === 'true' || s === 't' || s === 'a' || s === '0') return 0
+  return null
 }
 
 /* ── DOCX formatting-token conversion (deterministic path) ────────────────
@@ -968,14 +969,16 @@ function aiQuestionToLocalOverrides(q) {
   // stores a fixed two-option list with an index answer (0=True/1=False) — the
   // same shape the editor expects — so a smart-imported tf question lands with
   // its answer pre-selected instead of an unmatched "True"/"False" string.
+  const picks = type === 'mcq' || isTrueFalse
+  const index = !picks ? null
+    : isTrueFalse ? trueFalseToIndex(q.correctAnswer) : correctAnswerToIndex(q.correctAnswer, rawOptions)
+  const noAnswerFound = picks && (index === null || index < 0 || index >= (isTrueFalse ? 2 : rawOptions.length))
   return {
     text: importMarkupToRichHtml(q.text || ''),
     options: isTrueFalse ? ['True', 'False'] : rawOptions.map(opt => importMarkupToOptionHtml(opt)),
-    correctAnswer: type === 'mcq'
-      ? correctAnswerToIndex(q.correctAnswer, rawOptions)
-      : isTrueFalse
-        ? trueFalseToIndex(q.correctAnswer)
-        : (q.correctAnswer ?? ''),
+    // As in the parser: 0 is a placeholder when no answer was found.
+    correctAnswer: picks ? (index ?? 0) : (q.correctAnswer ?? ''),
+    ...(noAnswerFound ? { noAnswerFound: true } : {}),
     explanation: importMarkupToRichHtml(q.explanation || ''),
     type,
     detectedType: type,

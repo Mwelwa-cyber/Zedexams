@@ -112,7 +112,7 @@ check("each names the way forward, not just the refusal", () => {
   // The reader may be the only admin on the project; "denied" alone leaves
   // them unable to tell a rule from an outage.
   for (const message of Object.values(SELF_TARGET_MESSAGES)) {
-    assert.match(message, /another admin/i);
+    assert.match(message, /a super admin/i);
   }
 });
 

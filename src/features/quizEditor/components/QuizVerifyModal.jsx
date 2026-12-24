@@ -3,6 +3,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
 import { serializeQuizSections } from '../../../utils/quizSections.js'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const functions = getFunctions(app, 'us-central1')
 const verifyQuizCallable = httpsCallable(functions, 'verifyQuiz', {
@@ -190,7 +191,7 @@ export default function QuizVerifyModal({
         },
       }
     } catch (err) {
-      setError(err?.message || 'Failed to prepare quiz for verification.')
+      setError(serverMessage(err) || 'Failed to prepare quiz for verification.')
       return null
     }
     // Read once per opening. The parent hands over new form/sections objects on
@@ -216,9 +217,7 @@ export default function QuizVerifyModal({
       .then(res => { if (!cancelled) setResult(res?.data || null) })
       .catch(err => {
         if (cancelled) return
-        const code = err?.code || ''
-        const msg = err?.message || 'Verification failed.'
-        setError(code ? `${msg} (${code})` : msg)
+        setError(serverMessage(err) || 'The quality check did not finish. Check your connection and try again.')
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -240,7 +239,7 @@ export default function QuizVerifyModal({
   const canPublish = !loading
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center bg-black/50 p-2 sm:p-4">
       <div className="theme-card theme-border w-full max-w-2xl overflow-hidden rounded-3xl border-2 shadow-elev-md">
         <div className="theme-accent-fill theme-on-accent flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">

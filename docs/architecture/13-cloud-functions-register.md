@@ -122,6 +122,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 | `verifyGooglePlayPurchase` | onCall | GOOGLE_PLAY_SA_JSON, EMAIL_SMTP_* | verified; AC | index.js:3600 |
 | `resendInvoiceEmail` | onCall | EMAIL_SMTP_* | verified (owner/admin) | index.js:1085 |
 | `adminConfirmPayment` / `adminRejectPayment` | onCall | — | admin | adminPayments.js:76/141 |
+| `adminRefundPayment` (writes down a refund, sends no money, leaves `payments.status` alone) | onCall | — | admin + MFA | adminPayments.js |
 
 ## Subscriptions
 
@@ -153,7 +154,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## Account / auth / security
 
-`setUserRole` (v1 onCreate — initial role claim), `bootstrapUserProfile`, `deleteMyAccount`, `sendPasswordResetEmail` (public, rate-limited), `adminSetUserStatus`, `adminSetUserRole`, `adminGetUserSignIns` (read-only: Auth last sign-in times for the admin Users page), `onUserDeleted` (v1 onDelete — Storage wipe). Security: `appCheckPing`, `assessRecaptcha` (public, fail-open).
+`auditSettingsOnWrite` (onDocumentWritten `settings/global`, africa-south1 → a `settings.update` row in `adminAuditLogs`; auditLog.js), `setUserRole` (v1 onCreate — initial role claim), `bootstrapUserProfile`, `deleteMyAccount`, `sendPasswordResetEmail` (public, rate-limited), `adminSetUserStatus`, `adminSetUserRole`, `adminGetUserSignIns` (read-only: Auth last sign-in times for the admin Users page), `onUserDeleted` (v1 onDelete — Storage wipe). Security: `appCheckPing`, `assessRecaptcha` (public, fail-open).
 
 ## Storage-cleanup + mirror triggers (all africa-south1)
 

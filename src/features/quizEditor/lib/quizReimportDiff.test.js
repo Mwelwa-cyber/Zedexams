@@ -5,6 +5,8 @@ import {
   isQuestionChanged,
   remapPreservedAnswer,
 } from './quizReimportDiff.js'
+import { processImportedQuestionBlocks } from '../../../services/quizImport/documentQuizParserCore.js'
+import { withoutGuessedAnswers } from '../../../services/quizImport/importedAnswers.js'
 
 function standalone({
   id,
@@ -554,3 +556,24 @@ function runNewFigureAndMarksTest() {
   console.log('runNewFigureAndMarksTest passed')
 }
 runNewFigureAndMarksTest()
+
+// What the Word / PDF reader really returns for a file with no answers.
+function runRealImportKeepsAnswersTest() {
+  const read = (lines) => withoutGuessedAnswers(processImportedQuestionBlocks(
+    lines.map(text => ({ text, assets: [], source: 'docx' })),
+  )).sections
+  const lines = [
+    '1. Which animal lays eggs?', 'A. Dog', 'B. Hen', 'C. Cow', 'D. Goat',
+    '2. Which one is a liquid?', 'A. Stone', 'B. Wood', 'C. Water', 'D. Iron',
+  ]
+  const incoming = read(lines)
+  const chosen = incoming.map((section, i) => ({ ...section, question: { ...section.question, _id: `fb-${i}`, correctAnswer: i + 1 } }))
+  const answers = sections => sections.map(section => section.question.correctAnswer)
+  assert.equal(diffImportedSections(chosen, incoming).changed.length, 0, 'no answer in the file is not a change')
+  assert.deepEqual(answers(mergeImportedSections(chosen, incoming)), [1, 2])
+
+  const reworded = read(lines.map(line => line.replace('lays', 'can lay')))
+  assert.deepEqual(answers(mergeImportedSections(chosen, reworded)), [1, 2], 'new wording keeps the chosen answer')
+  console.log('runRealImportKeepsAnswersTest passed')
+}
+runRealImportKeepsAnswersTest()

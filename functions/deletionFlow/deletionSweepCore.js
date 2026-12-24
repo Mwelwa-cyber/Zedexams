@@ -35,6 +35,7 @@
  */
 
 const core = require("./deletionRequestCore");
+const {isAdminAccount} = require("../security/superAdminGuardCore");
 
 const REQUESTS = "accountDeletionRequests";
 
@@ -114,15 +115,20 @@ async function runDeletionRequestSweep(deps = {}) {
  * sweep retries it — where writing `completed` first would mark an account
  * deleted that still exists, and nothing would ever look at it again.
  *
+ * An account that has become an admin's since it asked is never purged. Its
+ * request is CANCELLED rather than stepped over: left `scheduled`, it would
+ * delete the account the day after the admin role was taken away.
+ *
  * @param {object} deps
+ * @param {(learnerId: string) => Promise<object|null>} deps.readUser
  * @param {(learnerId: string) => Promise<object>} deps.purge  the REAL deletion
  *   path, injected so this module never carries a second idea of what deletion
  *   means (`runAccountDeletion` owns the tombstone and the token revocation).
  * @return {Promise<{deleted: number, skipped: number, errors: object[]}>}
  */
 async function runDeletionExecutionSweep(deps = {}) {
-  const {db, now, commitTransition, purge, serverTimestamp} = requireDeps(deps, [
-    "db", "now", "commitTransition", "purge", "serverTimestamp",
+  const {db, now, commitTransition, readUser, purge, serverTimestamp} = requireDeps(deps, [
+    "db", "now", "commitTransition", "readUser", "purge", "serverTimestamp",
   ]);
   const summary = {deleted: 0, skipped: 0, errors: []};
 
@@ -135,6 +141,19 @@ async function runDeletionExecutionSweep(deps = {}) {
     const due = core.dueForDeletion({request: stored, now});
     if (!due) { summary.skipped += 1; continue; }
     try {
+      const user = await readUser(due.learnerId);
+      if (isAdminAccount(user?.role)) {
+        await commitTransition({
+          requestId: doc.id, request: stored,
+          patch: {
+            state: core.STATE.CANCELLED, cancelledAt: now,
+            cancelledBy: "system", cancelReason: "admin_account",
+          },
+          actor: "system", actorUid: null, reason: "admin_account",
+        });
+        summary.skipped += 1;
+        continue;
+      }
       await purge(due.learnerId);
       // The purge removes this request document too — it carries the child's
       // display name, and `accountDeletion.js` lists the collection for that

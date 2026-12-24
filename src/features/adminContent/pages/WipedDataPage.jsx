@@ -9,9 +9,11 @@
  * replaces the proof of what was lost.
  */
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { downloadCSV } from '../../../utils/csvExport'
-import { checkWipedData, fixWipedTotals } from '../services/wipedDataService'
+import { checkWipedData, fixWipedTotals, wipedDataOwners } from '../services/wipedDataService'
 import '../topicTagging.css'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const KINDS = [
   { id: 'quizzes', title: 'Quizzes', one: 'quiz' },
@@ -23,7 +25,12 @@ const FIX_AT_ONCE = 20
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
-function KindResult({ kind, state, fixing, onFix }) {
+const dateWords = (day) => {
+  const d = new Date(`${day}T12:00:00`)
+  return Number.isNaN(d.getTime()) ? 'unknown' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function KindResult({ kind, state, owners, fixing, onFix }) {
   const { title, one } = kind
   if (!state) return null
   const heading = <h2 className="ttg-h2">{title}</h2>
@@ -69,8 +76,13 @@ function KindResult({ kind, state, fixing, onFix }) {
                 <li key={r.id} className="ttg-row ttg-row-plain">
                   <span className="ttg-row-text">
                     <strong>{r.name || 'No name'}</strong>{r.grade ? ` · Grade ${r.grade}` : ''}
-                    <span className="ttg-row-where">Last changed {r.lastWritten || 'unknown'} · {r.id}</span>
+                    <span className="ttg-row-where">Last changed {dateWords(r.lastWritten)}</span>
                     {r.whatWasLost}
+                    {r.owner && (
+                      <Link to={`/admin/users/${r.owner}`} className="flex min-h-[44px] items-center font-bold underline underline-offset-2">
+                        {kind.id === 'classes' ? 'Teacher' : 'Made by'}: {owners[r.owner] || 'open their page'}
+                      </Link>
+                    )}
                   </span>
                 </li>
               ))}
@@ -86,6 +98,7 @@ function KindResult({ kind, state, fixing, onFix }) {
 export default function WipedDataPage() {
   const [results, setResults] = useState({})
   const [fixing, setFixing] = useState(false)
+  const [owners, setOwners] = useState({})
   const running = Object.values(results).some((r) => r.running)
   const incomplete = KINDS.some((k) => results[k.id]?.error || results[k.id]?.data?.unread)
   const rows = KINDS.flatMap((k) => results[k.id]?.data?.rows || [])
@@ -95,9 +108,11 @@ export default function WipedDataPage() {
     await Promise.all(KINDS.map(async (k) => {
       let state
       try {
-        state = { data: await checkWipedData(k.id) }
+        const data = await checkWipedData(k.id)
+        state = { data }
+        wipedDataOwners(data.rows).then((found) => setOwners((prev) => ({ ...prev, ...found }))).catch(() => {})
       } catch (err) {
-        state = { error: err?.message || 'Try again.' }
+        state = { error: serverMessage(err) || 'Try again.' }
       }
       setResults((prev) => ({ ...prev, [k.id]: state }))
     }))
@@ -159,7 +174,7 @@ export default function WipedDataPage() {
           </button>
         )}
       </div>
-      {KINDS.map((k) => <KindResult key={k.id} kind={k} state={results[k.id]} fixing={fixing} onFix={fixTotals} />)}
+      {KINDS.map((k) => <KindResult key={k.id} kind={k} state={results[k.id]} owners={owners} fixing={fixing} onFix={fixTotals} />)}
     </div>
   )
 }

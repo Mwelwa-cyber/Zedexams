@@ -82,4 +82,16 @@ describe('useAdminUsersPaged', () => {
     await act(async () => { resolveOld(page(['teacher1'], true)) })
     expect(result.current.users.map((u) => u.id)).toEqual(['admin1'])
   })
+
+  it('says so when only this device answered, and loads again from the start', async () => {
+    getUsersPage.mockResolvedValueOnce({ ...page(['a', 'z'], false), fromDevice: true })
+    const { result } = renderHook(() => useAdminUsersPaged('all'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.error).toMatch(/Only the people saved on this device/)
+    getUsersPage.mockResolvedValueOnce(page(['a', 'm', 'z'], true))
+    await act(() => result.current.loadAll())
+    await waitFor(() => expect(result.current.users.map((u) => u.id)).toEqual(['a', 'm', 'z']))
+    expect(getUsersPage).toHaveBeenLastCalledWith({ roleSet: 'all' })
+    expect(result.current.error).toBeNull()
+  })
 })

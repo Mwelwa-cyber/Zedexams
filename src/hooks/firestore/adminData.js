@@ -20,11 +20,14 @@ import {
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { deleteLessonDoc } from '../../utils/deleteLessonDoc'
+import { classifyOnPublish } from '../../utils/quizClassification.js'
 import { coerceQuiz } from '../../shared/schemas/quiz.js'
 import { coerceResult } from '../../shared/schemas/result.js'
 import { normalizeSubject } from '../../config/curriculum.js'
 import { PLANS } from '../../engines/payment-engine/subscriptionConfig.js'
 import { resolveTermEnd } from '../../engines/payment-engine/subscriptionUpgrade.js'
+import { seenOrThrow } from '../../shared/utils/liveRead.js'
+import { keptZMW } from '../../shared/utils/paymentMoney.js'
 import {
   ADMIN_QUERY_LIMIT, ADMIN_RECENT_WINDOW_DAYS, TEACHER_QUERY_LIMIT, reportRead,
 } from './internal.js'
@@ -61,11 +64,11 @@ function readFailed(label, e, fallback, { throwOnError = false } = {}) {
   return fallback
 }
 
-export async function getAllQuizzes(limitCount = ADMIN_QUERY_LIMIT) {
+export async function getAllQuizzes(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
-    const snap = await getDocs(query(collection(db, 'quizzes'), orderBy('createdAt', 'desc'), limit(limitCount)))
+    const snap = liveOnly(await getDocs(query(collection(db, 'quizzes'), orderBy('createdAt', 'desc'), limit(limitCount))), options)
     return snap.docs.map(d => coerceQuiz({ id: d.id, ...d.data() })).filter(Boolean)
-  } catch (e) { reportRead('getAllQuizzes', e); return [] }
+  } catch (e) { return readFailed('getAllQuizzes', e, [], options) }
 }
 
 export async function getQuizzesByTeacher(teacherId, limitCount = TEACHER_QUERY_LIMIT) {
@@ -75,11 +78,11 @@ export async function getQuizzesByTeacher(teacherId, limitCount = TEACHER_QUERY_
   } catch (e) { reportRead('getQuizzesByTeacher', e); return [] }
 }
 
-export async function getAllLessons(limitCount = ADMIN_QUERY_LIMIT) {
+export async function getAllLessons(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
-    const snap = await getDocs(query(collection(db, 'lessons'), orderBy('createdAt', 'desc'), limit(limitCount)))
+    const snap = liveOnly(await getDocs(query(collection(db, 'lessons'), orderBy('createdAt', 'desc'), limit(limitCount))), options)
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-  } catch (e) { reportRead('getAllLessons', e); return [] }
+  } catch (e) { return readFailed('getAllLessons', e, [], options) }
 }
 
 // Repair a stray curriculum slug ("mathematics") to its display label on
@@ -127,11 +130,35 @@ export async function getLearnerResultsForAdmin(userId, limitCount = ADMIN_QUERY
   return snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
 }
 
-export async function getAllResults(limitCount = ADMIN_QUERY_LIMIT) {
+// { uid: profile } for these accounts, reading each person once. A profile that
+// cannot be read is left out, never an error: a name is a detail on the row.
+async function profilesFor(uids) {
+  const profiles = {}
+  await Promise.all([...new Set(uids.filter(Boolean))].map(async uid => {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid))
+      if (snap.exists()) profiles[uid] = snap.data()
+    } catch (err) {
+      console.warn('profilesFor: profile read failed for', uid, err)
+    }
+  }))
+  return profiles
+}
+
+// Put the learner's name on results saved without one (older rows, and every
+// Take a quiz run).
+async function withLearnerNames(results) {
+  const profiles = await profilesFor(results.filter(r => !r.userName).map(r => r.userId))
+  return results.map(r => (r.userName || !profiles[r.userId])
+    ? r
+    : { ...r, userName: profiles[r.userId].displayName || profiles[r.userId].email || 'Learner' })
+}
+
+export async function getAllResults(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
-    const snap = await getDocs(query(collection(db, 'results'), orderBy('completedAt', 'desc'), limit(limitCount)))
-    return snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
-  } catch (e) { reportRead('getAllResults', e); return [] }
+    const snap = liveOnly(await getDocs(query(collection(db, 'results'), orderBy('completedAt', 'desc'), limit(limitCount))), options)
+    return await withLearnerNames(snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean))
+  } catch (e) { return readFailed('getAllResults', e, [], options) }
 }
 
 // Admin-page variant of getAllResults that filters server-side to the last
@@ -154,85 +181,76 @@ export async function getResultsInWindow(limitCount = ADMIN_QUERY_LIMIT, windowD
   } catch (e) { reportRead('getResultsInWindow', e); throw e }
 }
 
+// The one learner count: every admin page that says how many learners there
+// are calls this. Suspended and deleted accounts are not in it, so it matches
+// the rows on /admin/learners. THROWS on failure.
+export async function countLearners() {
+  const users = collection(db, 'users')
+  const roles = USER_ROLE_SETS.learner
+  const [learners, students, suspended, deleted] = (await Promise.all([
+    getCountFromServer(query(users, where('role', '==', 'learner'))),
+    getCountFromServer(query(users, where('role', '==', 'student'))),
+    getCountFromServer(query(users, where('role', 'in', roles), where('status', '==', 'suspended'))),
+    getCountFromServer(query(users, where('role', 'in', roles), where('status', '==', 'deleted'))),
+  ])).map((agg) => agg.data().count)
+  return Math.max(0, learners + students - suspended - deleted)
+}
+
+// The last 7 days against the 7 before: new accounts and payments of real
+// money (free access an admin gave, or money given back, is not a payment). Null = could not load.
+export async function getWeekOnWeek(now = Date.now()) {
+  const week = 7 * 24 * 60 * 60 * 1000
+  const at = (ms) => Timestamp.fromMillis(ms)
+  const newAccounts = (from, to) => getCountFromServer(query(
+    collection(db, 'users'), where('createdAt', '>=', at(from)), where('createdAt', '<', at(to)),
+  )).then((agg) => agg.data().count)
+  const failed = (e) => { reportRead('getWeekOnWeek', e); return [null, null] }
+  const [accounts, payments] = await Promise.all([
+    Promise.all([newAccounts(now - week, now), newAccounts(now - 2 * week, now - week)]).catch(failed),
+    getDocs(query(
+      collection(db, 'payments'),
+      where('status', 'in', ['confirmed', 'successful']),
+      where('confirmedAt', '>=', at(now - 2 * week)),
+    )).then((snap) => {
+      const paid = liveOnly(snap, { throwOnError: true }).docs.map((d) => d.data())
+        .filter((p) => keptZMW(p) > 0)
+      const recent = paid.filter((p) => (p.confirmedAt?.toMillis?.() ?? 0) >= now - week).length
+      return [recent, paid.length - recent]
+    }).catch(failed),
+  ])
+  return { accounts, payments }
+}
+
 // Cheap dashboard counts via Firestore aggregation. Each call costs
 // ~1 read regardless of collection size — use this instead of
-// getAll*().length when you only need totals. The learner total
-// subtracts suspended + soft-deleted accounts so it matches the row
-// count shown on /admin/learners.
+// getAll*().length when you only need totals.
 export async function getDashboardCounts() {
   try {
-    const learnerRoles = ['learner', 'student']
-    const [
-      lessonsAgg,
-      quizzesAgg,
-      learnersAgg,
-      studentsAgg,
-      suspendedLearnersAgg,
-      deletedLearnersAgg,
-      resultsAgg,
-      pendingQuizAgg,
-      pendingLessonAgg,
-    ] = await Promise.all([
+    const [lessonsAgg, quizzesAgg, learners, resultsAgg] = await Promise.all([
       getCountFromServer(collection(db, 'lessons')),
       getCountFromServer(collection(db, 'quizzes')),
-      getCountFromServer(query(collection(db, 'users'), where('role', '==', 'learner'))),
-      getCountFromServer(query(collection(db, 'users'), where('role', '==', 'student'))),
-      getCountFromServer(query(
-        collection(db, 'users'),
-        where('role', 'in', learnerRoles),
-        where('status', '==', 'suspended'),
-      )),
-      getCountFromServer(query(
-        collection(db, 'users'),
-        where('role', 'in', learnerRoles),
-        where('status', '==', 'deleted'),
-      )),
+      countLearners(),
       getCountFromServer(collection(db, 'results')),
-      getCountFromServer(query(collection(db, 'quizzes'), where('status', '==', 'pending'))),
-      getCountFromServer(query(collection(db, 'lessons'), where('status', '==', 'pending'))),
     ])
-    const totalLearners    = learnersAgg.data().count + studentsAgg.data().count
-    const inactiveLearners = suspendedLearnersAgg.data().count + deletedLearnersAgg.data().count
     return {
-      lessons:  lessonsAgg.data().count,
-      quizzes:  quizzesAgg.data().count,
-      learners: Math.max(0, totalLearners - inactiveLearners),
-      results:  resultsAgg.data().count,
-      pending:  pendingQuizAgg.data().count + pendingLessonAgg.data().count,
+      lessons: lessonsAgg.data().count,
+      quizzes: quizzesAgg.data().count,
+      learners,
+      results: resultsAgg.data().count,
     }
   } catch (e) {
     reportRead('getDashboardCounts', e)
     // null, not 0: a failed read must not be shown as "no learners".
-    return { lessons: null, quizzes: null, learners: null, results: null, pending: null, failed: true }
+    return { lessons: null, quizzes: null, learners: null, results: null, failed: true }
   }
 }
 
+// It THROWS on failure, so the dashboard can say so instead of "No results yet".
 export async function getRecentResults(limitCount = 8) {
   try {
-    const snap = await getDocs(query(collection(db, 'results'), orderBy('completedAt', 'desc'), limit(limitCount)))
-    const results = snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
-
-    // Hydrate learner displayName for any result whose write predated the
-    // userName-on-result patch (admin dashboard previously rendered the
-    // string "Learner" for every row because the field was missing).
-    const missingNameUids = Array.from(new Set(
-      results.filter(r => !r.userName && r.userId).map(r => r.userId),
-    ))
-    if (missingNameUids.length === 0) return results
-
-    const profiles = {}
-    await Promise.all(missingNameUids.map(async uid => {
-      try {
-        const snap = await getDoc(doc(db, 'users', uid))
-        if (snap.exists()) profiles[uid] = snap.data()
-      } catch (err) {
-        console.warn('getRecentResults: profile hydrate failed for', uid, err)
-      }
-    }))
-    return results.map(r => (r.userName || !profiles[r.userId])
-      ? r
-      : { ...r, userName: profiles[r.userId].displayName || profiles[r.userId].email || 'Learner' })
-  } catch (e) { reportRead('getRecentResults', e); return [] }
+    const snap = liveOnly(await getDocs(query(collection(db, 'results'), orderBy('completedAt', 'desc'), limit(limitCount))), { throwOnError: true })
+    return await withLearnerNames(snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean))
+  } catch (e) { reportRead('getRecentResults', e); throw e }
 }
 
 export async function getAllUsers(limitCount = ADMIN_QUERY_LIMIT, options) {
@@ -285,11 +303,14 @@ export async function getUsersPage({ roleSet = 'all', after = null, pageSize = A
   const constraints = userRoleConstraints(roleSet)
   if (after) constraints.push(startAfter(after))
   constraints.push(limit(pageSize))
-  const snap = await getDocs(query(collection(db, 'users'), ...constraints))
+  const snap = seenOrThrow(await getDocs(query(collection(db, 'users'), ...constraints)))
   return {
     rows: snap.docs.map(d => ({ id: d.id, ...d.data() })),
     cursor: snap.docs.length ? snap.docs[snap.docs.length - 1] : after,
-    done: snap.docs.length < pageSize,
+    // A short page read from this device is not the end of the list.
+    done: snap.docs.length < pageSize && !snap.metadata?.fromCache,
+    // Only what this device happens to hold: people in between are missing.
+    fromDevice: Boolean(snap.metadata?.fromCache),
   }
 }
 
@@ -334,10 +355,6 @@ export async function getLearnerGameScoresForAdmin(uid, limitCount = 60) {
   return rows.map(r => ({ ...r, gameTitle: titles[r.gameId] || '' }))
 }
 
-export async function updateUserRole(userId, role) {
-  await updateDoc(doc(db, 'users', userId), { role })
-}
-
 export async function submitPaymentRequest(userId, displayName, email, plan, amountZMW, method, phoneNumber, transactionRef = '') {
   const ref = await addDoc(collection(db, 'payments'), {
     userId, displayName, email, plan, amountZMW, method, phoneNumber, transactionRef,
@@ -362,6 +379,23 @@ export async function getAllPayments(limitCount = ADMIN_QUERY_LIMIT, options) {
     const snap = liveOnly(await getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(limitCount))), options)
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
   } catch (e) { return readFailed('getAllPayments', e, [], options) }
+}
+
+/** The next page of the same list. `after` is the row it stopped at. Throws. */
+export async function getOlderPayments(after, limitCount = ADMIN_QUERY_LIMIT) {
+  const from = await getDoc(doc(db, 'payments', after.id))
+  const snap = liveOnly(await getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), startAfter(from), limit(limitCount))), { throwOnError: true })
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+/**
+ * Every payment of one person, by the email on it: the list above holds only the
+ * newest, and somebody's payment may be older than that. One equality filter,
+ * so it needs no composite index. Throws.
+ */
+export async function getPaymentsByEmail(email, limitCount = 100) {
+  const snap = liveOnly(await getDocs(query(collection(db, 'payments'), where('email', '==', String(email).trim().toLowerCase()), limit(limitCount))), { throwOnError: true })
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
 }
 
 function toDateValue(value) {
@@ -390,7 +424,7 @@ function preserveLifetime(user, fields) {
 // The client twin of adminConfirmPayment (functions/adminPayments.js), used
 // only when that function is not deployed. Same rules, and one transaction for
 // the same reason: two confirms at once must not both add a paid period.
-export async function confirmPayment(paymentId, userId, plan, durationDays, adminId) {
+export async function confirmPayment(paymentId, userId, plan, durationDays, adminId, amountReceivedZMW = null) {
   const payRef = doc(db, 'payments', paymentId)
   await runTransaction(db, async (tx) => {
     const paySnap = await tx.get(payRef)
@@ -437,15 +471,16 @@ export async function confirmPayment(paymentId, userId, plan, durationDays, admi
       reason: '',
       confirmedBy: adminId,
       confirmedAt: serverTimestamp(),
+      ...(amountReceivedZMW == null ? {} : { amountReceivedZMW }),
     })
   })
 }
 
-export async function rejectPayment(paymentId, adminId) {
+export async function rejectPayment(paymentId, adminId, reason = '') {
   await updateDoc(doc(db, 'payments', paymentId), {
     status: 'rejected',
     mtnStatus: 'MANUAL_REJECTED',
-    reason: 'Rejected by admin.',
+    reason: String(reason || '').trim() || 'Rejected by admin.',
     confirmedBy: adminId,
     confirmedAt: serverTimestamp(),
   })
@@ -483,7 +518,8 @@ export async function grantPremium(userId, plan, durationDays, adminId) {
 // dashboard's today's-revenue / activations / CSV-export queries have a
 // row to aggregate. Returns { ok, userId, displayName } or throws.
 // Quick admin-side email → user lookup. Returns the matched user
-// doc (with id) or null. Used by the Grant Access form to preview
+// doc (with id), or null when the server says there is none. A failed read
+// THROWS: "no account" and "could not check" are different answers. Used by the Grant Access form to preview
 // the customer's current subscription / phone-on-file before the
 // admin commits to a grant, so they catch "wrong email" / "user
 // hasn't signed up yet" before filling out the rest of the form.
@@ -491,21 +527,29 @@ export async function findUserByEmail(email) {
   const cleanEmail = String(email || '').trim().toLowerCase()
   if (!cleanEmail) return null
   try {
-    const snap = await getDocs(query(
+    const snap = seenOrThrow(await getDocs(query(
       collection(db, 'users'),
       where('email', '==', cleanEmail),
       limit(1),
-    ))
+    )))
     if (snap.empty) return null
     const userDoc = snap.docs[0]
     return { id: userDoc.id, ...userDoc.data() }
   } catch (e) {
     reportRead('findUserByEmail', e)
-    return null
+    throw e
   }
 }
 
-export async function grantAccessByEmail({ email, planId, durationDays, paymentReference = '', phoneNumber = '', adminId }) {
+/** The same preview for a link that already names the person. Throws on a failed read. */
+export async function findUserById(uid) {
+  const snap = await getDoc(doc(db, 'users', uid))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+// The client twin of adminGrantPremium with `payment` (functions/adminPayments.js),
+// used only when that function is not deployed. `free` files the record at K0.
+export async function grantAccessByEmail({ email, planId, durationDays, paymentReference = '', phoneNumber = '', adminId, free = false, amountZMW = null }) {
   const cleanEmail = String(email || '').trim().toLowerCase()
   if (!cleanEmail) throw new Error('Email is required.')
   const plan = PLANS[planId]
@@ -547,10 +591,13 @@ export async function grantAccessByEmail({ email, planId, durationDays, paymentR
     userRole: userData.role || 'learner',
     planId,
     planName: plan.name,
-    amountZMW: plan.priceZMW || 0,
+    amountZMW: free ? 0 : amountZMW ?? plan.priceZMW ?? 0,
+    planPriceZMW: plan.priceZMW || 0,
+    durationDays: days,
     currency: 'ZMW',
     provider: 'manual_grant',
-    method: 'mobile_money',
+    source: free ? 'admin_grant' : 'paid_outside',
+    method: free ? 'free' : 'outside_the_site',
     paymentReference: String(paymentReference || '').trim(),
     status: 'confirmed',
     confirmedBy: adminId,
@@ -590,7 +637,8 @@ export async function grantAccessByEmail({ email, planId, durationDays, paymentR
   }
 }
 
-// Today's revenue + activation count. Counts manual grants and any
+// Today's revenue + activation count. Money given back comes off the day the
+// payment was made (keptZMW), here, in the chart and in the sales file. Counts manual grants and any
 // legacy MoMo successes confirmed since 00:00 local time. Two reads
 // (count + small doc fetch) keeps the dashboard cheap.
 function todayPaymentsQuery() {
@@ -608,8 +656,7 @@ export async function getTodayPaymentStats(options) {
     const snap = liveOnly(await getDocs(todayPaymentsQuery()), options)
     let revenue = 0
     snap.docs.forEach((d) => {
-      const data = d.data() || {}
-      revenue += Number(data.amountZMW || 0)
+      revenue += keptZMW(d.data())
     })
     return { activations: snap.size, revenue }
   } catch (e) {
@@ -629,19 +676,51 @@ export async function getTodayConfirmedPayments() {
   }
 }
 
-// Cheap server-side count of users currently flagged as premium. This
-// overcounts the few users whose expiry passed without a cleanup write
-// — acceptable for a top-of-page stat; the per-user dashboards use the
-// accurate hasPremiumAccess() helper.
+/** Every payment confirmed from `from` up to (not including) `to`, for the sales export. Strict, as above. */
+export async function getConfirmedPaymentsBetween(from, to) {
+  const snap = liveOnly(await getDocs(query(
+    collection(db, 'payments'),
+    where('status', 'in', ['confirmed', 'successful']),
+    where('confirmedAt', '>=', Timestamp.fromDate(from)),
+    where('confirmedAt', '<', Timestamp.fromDate(to)),
+  )), { throwOnError: true })
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+}
+
+// How many people have a plan right now: an end date still to come, or a
+// lifetime account (which has none). The `premium` flag alone is not that: it
+// stays on after a plan has ended. Admins are left out; they are not customers.
 export async function getActivePremiumCount(options) {
   try {
-    const countSnap = await getCountFromServer(
-      query(collection(db, 'users'), where('premium', '==', true)),
-    )
-    return countSnap.data().count
+    const now = new Date()
+    const users = collection(db, 'users')
+    const [dated, lifetime, admins] = await Promise.all([
+      getCountFromServer(query(users, where('subscriptionExpiry', '>', Timestamp.fromDate(now)))),
+      getCountFromServer(query(users, where('subscriptionLifetime', '==', true), where('subscriptionExpiry', '==', null))),
+      getDocs(query(users, where('role', 'in', USER_ROLE_SETS.admin), limit(ADMIN_QUERY_LIMIT))),
+    ])
+    const adminsWithPlan = liveOnly(admins, options).docs.filter((d) => {
+      const u = d.data() || {}
+      const expiry = toDateValue(u.subscriptionExpiry)
+      return expiry ? expiry > now : u.subscriptionLifetime === true && u.subscriptionExpiry === null
+    }).length
+    return Math.max(0, dated.data().count + lifetime.data().count - adminsWithPlan)
   } catch (e) {
     return readFailed('getActivePremiumCount', e, 0, options)
   }
+}
+
+/** People whose plan ends within `days`, soonest first. Admins left out. Throws. */
+export async function getPlansEndingWithin(days = 7) {
+  const now = new Date()
+  const snap = liveOnly(await getDocs(query(
+    collection(db, 'users'),
+    where('subscriptionExpiry', '>', Timestamp.fromDate(now)),
+    where('subscriptionExpiry', '<=', Timestamp.fromDate(new Date(now.getTime() + days * 86400000))),
+    orderBy('subscriptionExpiry', 'asc'),
+    limit(ADMIN_QUERY_LIMIT),
+  )), { throwOnError: true })
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((u) => !USER_ROLE_SETS.admin.includes(u.role))
 }
 
 // Per-day revenue + activation count for the admin dashboard. Reads
@@ -676,7 +755,7 @@ export async function getRevenueByDay(days = 7, options) {
       const dayKey = new Date(ts); dayKey.setHours(0, 0, 0, 0)
       const bucket = buckets.find((b) => b.date.getTime() === dayKey.getTime())
       if (!bucket) return
-      bucket.revenue += Number(data.amountZMW || 0)
+      bucket.revenue += keptZMW(data)
       bucket.activations += 1
     })
     return buckets
@@ -723,17 +802,23 @@ export async function revokePremium(userId) {
   })
 }
 
-export async function getPendingApprovals(limitCount = ADMIN_QUERY_LIMIT) {
+export async function getPendingApprovals(limitCount = ADMIN_QUERY_LIMIT, options) {
   try {
     const [qSnap, lSnap] = await Promise.all([
       getDocs(query(collection(db, 'quizzes'), where('status', '==', 'pending'), orderBy('submittedAt', 'desc'), limit(limitCount))),
       getDocs(query(collection(db, 'lessons'), where('status', '==', 'pending'), orderBy('submittedAt', 'desc'), limit(limitCount))),
     ])
-    return [
+    liveOnly(qSnap, options); liveOnly(lSnap, options)
+    const items = [
       ...qSnap.docs.map(d => ({ id: d.id, contentType: 'quiz',   ...d.data() })),
       ...lSnap.docs.map(d => ({ id: d.id, contentType: 'lesson', ...d.data() })),
     ].sort((a, b) => (b.submittedAt?.toMillis?.() ?? 0) - (a.submittedAt?.toMillis?.() ?? 0))
-  } catch (e) { reportRead('getPendingApprovals', e); return [] }
+    const profiles = await profilesFor(items.map(item => item.createdBy))
+    return items.map(item => ({
+      ...item,
+      authorName: profiles[item.createdBy]?.displayName || profiles[item.createdBy]?.email || '',
+    }))
+  } catch (e) { return readFailed('getPendingApprovals', e, [], options) }
 }
 
 function _approvalCol(contentType) {
@@ -750,9 +835,14 @@ export async function withdrawFromApproval(contentType, id) {
   await updateDoc(doc(db, _approvalCol(contentType), id), { status: 'draft', submittedAt: null })
 }
 
-export async function approveContent(contentType, id, adminId) {
+// `item` is the row being approved. A quiz must be given its type as it goes
+// live, by the one shared rule, or it is published where no learner can find it.
+export async function approveContent(contentType, id, adminId, item = {}) {
   await updateDoc(doc(db, _approvalCol(contentType), id), {
     status: 'published', isPublished: true,
+    ...(contentType === 'quiz' ? classifyOnPublish({
+      currentQuizType: item.quizType, examOnly: item.examOnly, questionCount: item.questionCount,
+    }) : {}),
     approvedBy: adminId, approvedAt: serverTimestamp(),
   })
 }

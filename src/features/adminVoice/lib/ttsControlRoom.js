@@ -9,13 +9,14 @@
  *
  * Spend deliberately does NOT come through the callable. /admin/ai-costs
  * already reads the aiUsage rollups straight from Firestore under admin rules,
- * so this page reuses those same helpers — one path to those numbers, one way
- * for them to be wrong.
+ * so this page adds them up with the same helper.
  */
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import app from '../../../firebase/config'
-import { listToolsForDate } from '../../../utils/aiCosts'
+import app, { db } from '../../../firebase/config'
+import { collection, getDocs, query, where } from 'firebase/firestore'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
+import { groupToolDocs } from '../../../utils/aiCosts'
 
 const functions = getFunctions(app, 'us-central1')
 const controlRoomCallable = httpsCallable(functions, 'getTtsControlRoom')
@@ -61,8 +62,8 @@ export function messageFromError(error) {
   const code = error?.code || ''
   if (code.includes('permission-denied')) return 'Admins only.'
   if (code.includes('unauthenticated')) return 'Please sign in again.'
-  if (code.includes('resource-exhausted')) return 'Too many refreshes — wait a minute.'
-  return error?.message || 'Could not reach the voice service.'
+  if (code.includes('resource-exhausted')) return 'Too many tries. Wait a minute.'
+  return 'Could not reach the voice service. Check your connection and try again.'
 }
 
 /**
@@ -106,8 +107,12 @@ export function summariseTtsDay(toolRows = [], { usdPerMchar = null } = {}) {
 }
 
 export async function fetchTtsDay(date) {
-  const rows = await listToolsForDate(date, { limit: 50 })
-  return rows.filter((r) => r.tool === TTS_TOOL || r.tool === TTS_CACHE_TOOL)
+  // Only the speech counters: the day's other tools are about 190 more records.
+  const snap = seenOrThrow(await getDocs(query(
+    collection(db, 'aiUsage', date, 'toolShards'),
+    where('tool', 'in', [TTS_TOOL, TTS_CACHE_TOOL]),
+  )))
+  return groupToolDocs(snap.docs.map((d) => d.data()))
 }
 
 /**
@@ -148,6 +153,7 @@ export function catalogueRows(room) {
       label: v.label || v.id,
       lang: v.lang || '',
       sub: `${v.provider === 'elevenlabs' ? 'ElevenLabs' : 'Google'} · not listed right now`,
+      unlisted: true,
       usdPerMchar: v.provider === 'elevenlabs' ? elRate : null,
       previewUrl: null,
     }))

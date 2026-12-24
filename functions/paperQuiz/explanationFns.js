@@ -67,6 +67,15 @@ async function sharedModules() {
   return {answerKey, toPlainText: text.toPlainText};
 }
 
+/**
+ * The question's right answer, or null when nobody has chosen one yet. An
+ * import with no marking key stores A as a placeholder beside
+ * `answerKnown: false`; explaining that A would teach a wrong answer.
+ */
+function knownAnswerIndex(answerKey, question) {
+  return question.answerKnown === false ? null : answerKey.correctIndexOf(question);
+}
+
 function db() {
   return getFirestore();
 }
@@ -102,7 +111,8 @@ async function loadPaperQuiz(paperId) {
 
 // ── draftPaperExplanations ───────────────────────────────────────────────
 
-exports.draftPaperExplanationsHandler = async (request) => {
+// `anthropicApiKey` is the bound secret, handed in by index.js.
+exports.draftPaperExplanationsHandler = async (request, anthropicApiKey) => {
   const uid = await assertStaff(request);
   // Rate-limited like every other provider-backed endpoint, staff-only or not.
   // One press of "Draft the missing ones" is up to sixty Anthropic calls, so
@@ -125,13 +135,13 @@ exports.draftPaperExplanationsHandler = async (request) => {
         "Explanations are already being written for this paper. Wait for that to finish, then refresh the page.");
   }
   try {
-    return await draftForPaper({request, uid, paperId});
+    return await draftForPaper({request, uid, paperId, anthropicApiKey});
   } finally {
     await releaseImportLease({paperId: leaseKey, leaseId: lease.leaseId, db: db()});
   }
 };
 
-async function draftForPaper({request, uid, paperId}) {
+async function draftForPaper({request, uid, paperId, anthropicApiKey}) {
   const only = Array.isArray(request.data?.questionIds)
     ? new Set(request.data.questionIds.map(String))
     : null;
@@ -155,7 +165,7 @@ async function draftForPaper({request, uid, paperId}) {
   }
 
   const {answerKey, toPlainText} = await sharedModules();
-  const apiKey = getAnthropicApiKey();
+  const apiKey = getAnthropicApiKey(anthropicApiKey);
   const cbc = await resolveCbcContext({
     grade: paper.grade ? `G${paper.grade}` : "",
     subject: paper.subject || "",
@@ -173,7 +183,7 @@ async function draftForPaper({request, uid, paperId}) {
   // Cloud Function is a rate-limit wall and a bill spike, and the reviewer is
   // going to read them one at a time anyway.
   for (const question of targets) {
-    const correctIndex = answerKey.correctIndexOf(question);
+    const correctIndex = knownAnswerIndex(answerKey, question);
     if (correctIndex == null) {
       failed += 1;
       results.push({questionId: question.id, outcome: "no_key", problems: ["this question has no answer key"]});
@@ -341,7 +351,7 @@ exports.paperExplanationQueueHandler = async (request) => {
     quizId,
     coverage: coverageOf(questions),
     questions: questions.map((q) => {
-      const correctIndex = answerKey.correctIndexOf(q);
+      const correctIndex = knownAnswerIndex(answerKey, q);
       const projected = projectQuestion(q, toPlainText);
       return {
         id: q.id,

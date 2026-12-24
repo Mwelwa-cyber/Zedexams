@@ -21,6 +21,7 @@ import { uploadBytes } from '../firebase/attestedStorage'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db, storage } from '../firebase/config'
 import { generateDiagram } from './generateDiagram'
+import { seenOrThrow } from '../shared/utils/liveRead'
 import { assertFileSignature } from './fileSignature'
 
 export const PICTURE_BANK_SUBJECTS_GENERIC = '_generic'
@@ -146,30 +147,27 @@ export async function searchActivePictures({ term = '', subject = '' } = {}) {
   }
 }
 
-/** Admin: list pictures by status ('staged' | 'active' | all). */
+/** Admin: list pictures by status ('staged' | 'active' | all). Throws when it
+ *  could not look: read as an empty bank, the page offered to make (and pay
+ *  for) pictures that were already in it. */
 export async function listBankPictures({ status = '' } = {}) {
-  try {
-    const clauses = [limit(FETCH_LIMIT)]
-    if (status) clauses.unshift(where('status', '==', status))
-    const snap = await getDocs(query(collection(db, 'pictureBank'), ...clauses))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-  } catch (err) {
-    console.error('listBankPictures failed', err)
-    return []
-  }
+  const clauses = [limit(FETCH_LIMIT)]
+  if (status) clauses.unshift(where('status', '==', status))
+  const snap = seenOrThrow(await getDocs(query(collection(db, 'pictureBank'), ...clauses)))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 
 /**
- * Admin: activate a picture (typically a staged extraction) with its real
- * name, keywords and subject. Also pins a stable download URL on the doc
+ * Admin: activate a staged picture with its real name, keywords and subject,
+ * or save new ones on a picture that is already active. Also pins a stable download URL on the doc
  * so teacher pickers don't need a storage round-trip per tile.
  */
 export async function activateBankPicture(pic, { name, keywords, subject, gradeBand }) {
   const cleanName = String(name || '').trim().slice(0, 120)
   if (!pic?.id) throw new Error('Missing picture id.')
-  if (!cleanName) throw new Error('Give the picture a name (e.g. "Human ear, labelled").')
+  if (!cleanName) throw new Error('Give the picture a name.')
   const kw = normaliseKeywords(keywords)
-  if (kw.length === 0) throw new Error('Add at least one search keyword.')
+  if (kw.length === 0) throw new Error('Add at least one search word.')
 
   // Pin a stable download URL while activating so teacher pickers don't
   // need a storage round-trip per tile.
@@ -366,7 +364,9 @@ export async function nameStagedPictures(pictureIds) {
 
 /**
  * Admin: generate a picture with AI (existing generateDiagram callable —
- * Recraft line art by default) and save it into the bank as active.
+ * line art by default) and save it into the bank as STAGED with its name and
+ * keywords filled in: nobody has looked at it yet, so teachers must not find it
+ * until an admin adds it.
  */
 export async function generateBankPicture({ prompt, name, keywords, subject, gradeBand, uid, provider }) {
   const cleanPrompt = String(prompt || '').trim()
@@ -387,7 +387,7 @@ export async function generateBankPicture({ prompt, name, keywords, subject, gra
     url,
     contentType: 'image/png',
     source: 'ai',
-    status: 'active',
+    status: 'staged',
     sourceNote: `AI-generated: ${cleanPrompt.slice(0, 200)}`,
     createdBy: uid || null,
     createdAt: serverTimestamp(),

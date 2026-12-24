@@ -25,13 +25,18 @@
  * that already exists rather than overwriting an admin's edit, and it reports
  * every row it refused rather than dropping them quietly.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { useToast } from '../../../shared/components/Toast'
+import { DARK_TEACHER_THEME_IDS } from '../../../contexts/teacherThemeCore'
+import { useTeacherThemeValue } from '../../../contexts/teacherThemeStore'
 import {
   DIFFICULTIES,
-  STATUSES,
   STRATEGIES,
   normaliseWord,
   servableToLearner,
@@ -50,12 +55,15 @@ import {
 import { coachFor } from '../lib/spellingCoachCore'
 import { speakWord } from '../lib/spellingSpeech'
 import BreakItUpCoach from '../components/BreakItUpCoach'
+// spelling.css draws with the learner colours, which live in this sheet. Without
+// it the page has no colours at all unless a learner page was opened first.
+import '../../../shared/styles/learnerTheme.css'
 import '../components/spelling.css'
 
 const EMPTY = {
   word: '', grade: 7, band: '', difficulty: 'medium', contextSentence: '',
   chunks: [], trap: null, strategy: null, hook: '', hookNote: '', why: '',
-  relatedWords: [], status: 'draft', approved: false, active: true,
+  relatedWords: [], status: 'pending', approved: false, active: true,
 }
 
 const FILTERS = [
@@ -67,14 +75,40 @@ const FILTERS = [
   { id: 'problems', label: 'Has problems' },
 ]
 
+const STATUS_LABEL = {
+  pending: 'Needs review', approved: 'Approved', draft: 'Draft', rejected: 'Rejected',
+}
+
+/** 'approved' without the approval itself: learners never get it, so it is still waiting. */
+const statusOf = (row) => (row.status === 'approved' && !row.approved ? 'pending' : row.status)
+
+const NO_CONNECTION = 'Check your internet and try again.'
+
+/** What went wrong, in words: our own messages as they are, anything else as a connection problem. */
+function reasonFor(err) {
+  if (err?.problems?.length || String(err?.code || '').startsWith('spelling/')) return err.message
+  if (err?.code === 'permission-denied') return 'Your account is not allowed to do this.'
+  return NO_CONNECTION
+}
+
 export default function SpellingAdmin() {
-  const [grade, setGrade] = useState(7)
+  const toast = useToast()
+  const night = DARK_TEACHER_THEME_IDS.includes(useTeacherThemeValue())
+  // Grade, list and search live in the address, so coming back finds the same place.
+  const [params, setParams] = useSearchParams()
+  const grade = Number(params.get('grade')) || 7
+  const search = params.get('q') || ''
+  const setParam = useCallback((key, value) => setParams((current) => {
+    const next = new URLSearchParams(current)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    return next
+  }, { replace: true }), [setParams])
+
   const [rows, setRows] = useState([])
   const [bandTable, setBandTable] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [filter, setFilter] = useState('all')
-  const [search, setSearch] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   const [editing, setEditing] = useState(null)
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState('')
@@ -84,28 +118,46 @@ export default function SpellingAdmin() {
 
   const bands = useMemo(() => new Set(bandTable.map((band) => band.id)), [bandTable])
 
+  const loadToken = useRef(0)
   const load = useCallback(async () => {
+    const token = ++loadToken.current
     setLoading(true)
-    setError('')
+    setLoadFailed(false)
     try {
       const [list, bank] = await Promise.all([
         listWordsForAdmin({ grade }),
         import('../../../data/spellingBank.js'),
       ])
+      if (token !== loadToken.current) return
       setBandTable(bank.SPELLING_BANDS)
       setRows(list)
-    } catch (err) {
+    } catch {
+      if (token !== loadToken.current) return
       // A failed READ is reported as a failed read. Rendering an empty list
-      // here would put "Import the whole bank" one click away from a screen
+      // here would put "Add the built-in words" one click away from a screen
       // that already has 879 words behind it.
-      setError(err?.message || 'Could not load the spelling words.')
+      setLoadFailed(true)
       setRows([])
     } finally {
-      setLoading(false)
+      if (token === loadToken.current) setLoading(false)
     }
   }, [grade])
 
   useEffect(() => { load() }, [load])
+
+  const counts = useMemo(() => {
+    const out = { all: rows.length, pending: 0, approved: 0, draft: 0, rejected: 0, problems: 0 }
+    for (const row of rows) {
+      const status = statusOf(row)
+      if (status in out) out[status] += 1
+      if (validateWord(row, { bands }).length > 0) out.problems += 1
+    }
+    return out
+  }, [rows, bands])
+
+  // Opens on the words that are waiting for somebody, when there are any.
+  const chosen = params.get('show')
+  const filter = FILTERS.some((tab) => tab.id === chosen) ? chosen : (counts.pending ? 'pending' : 'all')
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -113,29 +165,31 @@ export default function SpellingAdmin() {
       if (term && !row.word.includes(term)) return false
       if (filter === 'problems') return validateWord(row, { bands }).length > 0
       if (filter === 'all') return true
-      return row.status === filter
+      return statusOf(row) === filter
     })
   }, [rows, filter, search, bands])
-
-  const counts = useMemo(() => ({
-    all: rows.length,
-    approved: rows.filter((r) => r.status === 'approved').length,
-    pending: rows.filter((r) => r.status === 'pending').length,
-    problems: rows.filter((r) => validateWord(r, { bands }).length > 0).length,
-  }), [rows, bands])
+  const { shown, more } = useShowMore(visible, 50, `${grade}|${filter}|${search}`)
 
   /* ── actions ─────────────────────────────────────────────────────── */
-  const run = async (label, fn) => {
+  /** Resolves to '' when it worked, or to the reason it did not. */
+  const attempt = async (label, fn) => {
     setBusy(label)
-    setError('')
     try {
       await fn()
-      await load()
     } catch (err) {
-      setError(err?.message || 'That did not work.')
-    } finally {
       setBusy('')
+      return reasonFor(err)
     }
+    await load()
+    setBusy('')
+    return ''
+  }
+
+  const run = async (label, fn, done = '') => {
+    const reason = await attempt(label, fn)
+    if (reason) toast.error(`That did not work. ${reason}`)
+    else if (done) toast.success(done)
+    return !reason
   }
 
   const importBank = () => run('import', async () => {
@@ -200,27 +254,27 @@ export default function SpellingAdmin() {
     setVoiceReport({ voiced, skipped, failed, done: true })
   })
 
+  const unvoiced = rows.filter((row) => !row.audio).length
   const openNew = () => setEditing({ ...EMPTY, grade, band: bandTable[0]?.id || '' })
 
   return (
-    <div className="lhx">
-      <SeoHelmet title="Spelling content · Admin" noIndex />
+    <div className={`lhx lhx-bare${night ? '' : ' lhx-day'}`}>
+      <SeoHelmet title="Spelling words · Admin" noIndex />
       <div className="lhx-page lhx-sp-admin">
-        <header className="lhx-sp-map-head">
+        <header className="lhx-back-row">
           <Link to="/admin" className="lhx-sp-back" aria-label="Back to admin">‹</Link>
-          <h1 className="lhx-sp-map-title">Spelling content</h1>
+          <h1 className="lhx-back-title">Spelling words</h1>
         </header>
 
         <p className="lhx-sp-admin-lede">
-          Words a learner is served must be <b>approved</b> and <b>active</b>. Generated content
-          always lands as <b>needs review</b> — approving is a person&apos;s decision, and editing an
-          approved word sends it back for review because the old approval was of different words.
+          Learners only get words you have <b>approved</b>. A new word, or an approved word you
+          change, waits under <b>Needs review</b> until you approve it.
         </p>
 
         <div className="lhx-sp-admin-bar">
           <label>
             Grade
-            <select value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
+            <select value={grade} onChange={(e) => setParam('grade', e.target.value === '7' ? '' : e.target.value)}>
               {[1, 2, 3, 4, 5, 6, 7].map((g) => <option key={g} value={g}>Grade {g}</option>)}
             </select>
           </label>
@@ -228,15 +282,15 @@ export default function SpellingAdmin() {
             type="search"
             value={search}
             placeholder="Search words"
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => setParam('q', e.target.value)}
             aria-label="Search spelling words"
           />
           <button type="button" className="lhx-sp-admin-btn" onClick={openNew}>+ New word</button>
-          <button type="button" className="lhx-sp-admin-btn" onClick={importBank} disabled={busy === 'import'}>
-            {busy === 'import' ? 'Importing…' : 'Import the bundled bank'}
+          <button type="button" className="lhx-sp-admin-btn" onClick={importBank} disabled={busy !== '' || loading || loadFailed}>
+            {busy === 'import' ? 'Adding…' : 'Add the built-in words'}
           </button>
-          <button type="button" className="lhx-sp-admin-btn" onClick={voiceAll} disabled={busy !== ''}>
-            {busy === 'voice' ? 'Voicing…' : `Voice ${rows.filter((r) => !r.audio).length} unvoiced`}
+          <button type="button" className="lhx-sp-admin-btn" onClick={voiceAll} disabled={busy !== '' || !unvoiced}>
+            {busy === 'voice' ? 'Making the sound…' : `Make the sound for ${unvoiced} word${unvoiced === 1 ? '' : 's'}`}
           </button>
         </div>
 
@@ -248,20 +302,27 @@ export default function SpellingAdmin() {
               role="tab"
               aria-selected={filter === tab.id}
               className={`lhx-sp-admin-tab ${filter === tab.id ? 'is-on' : ''}`}
-              onClick={() => setFilter(tab.id)}
+              onClick={() => setParam('show', tab.id)}
             >
               {tab.label}
-              {counts[tab.id] != null && <span> {counts[tab.id]}</span>}
+              {!loading && !loadFailed && ` ${counts[tab.id]}`}
             </button>
           ))}
         </div>
 
-        {error && <p className="lhx-sp-admin-error" role="alert">{error}</p>}
+        {loadFailed && !loading && (
+          <ContentLoadError
+            className="mx-4 mb-3"
+            title="The words did not load"
+            message="Check your internet. No words were changed or lost."
+            onRetry={load}
+          />
+        )}
 
         {importReport && (
           <div className="lhx-sp-admin-report" role="status">
             <p>
-              <b>{importReport.imported} imported</b> · {importReport.skipped} already there
+              <b>{importReport.imported} added</b> · {importReport.skipped} already there
               {importReport.rejected.length > 0 && <> · <b>{importReport.rejected.length} refused</b></>}
             </p>
             {/* Refused rows are NAMED. A report reading "412 imported" while
@@ -271,15 +332,15 @@ export default function SpellingAdmin() {
               <p key={row.word} className="lhx-sp-admin-reject">{row.word}: {row.problems[0]}</p>
             ))}
             {importReport.rejected.length > 8 && <p>…and {importReport.rejected.length - 8} more refused</p>}
-            <button type="button" className="lhx-sp-admin-btn" onClick={() => setImportReport(null)}>Dismiss</button>
+            <button type="button" className="lhx-sp-admin-btn" onClick={() => setImportReport(null)}>Close</button>
           </div>
         )}
 
         {voiceReport && (
           <div className="lhx-sp-admin-report" role="status">
             <p>
-              <b>{voiceReport.voiced} voiced</b>
-              {voiceReport.skipped > 0 && <> · {voiceReport.skipped} already had audio</>}
+              <b>Sound made for {voiceReport.voiced} word{voiceReport.voiced === 1 ? '' : 's'}</b>
+              {voiceReport.skipped > 0 && <> · {voiceReport.skipped} already had sound</>}
               {voiceReport.failed?.length > 0 && <> · <b>{voiceReport.failed.length} failed</b></>}
               {voiceReport.running && <> — still going…</>}
             </p>
@@ -289,41 +350,42 @@ export default function SpellingAdmin() {
               <p key={row.word} className="lhx-sp-admin-reject">{row.word}: {row.error}</p>
             ))}
             {voiceReport.done && (
-              <button type="button" className="lhx-sp-admin-btn" onClick={() => setVoiceReport(null)}>Dismiss</button>
+              <button type="button" className="lhx-sp-admin-btn" onClick={() => setVoiceReport(null)}>Close</button>
             )}
           </div>
         )}
 
-        {loading && <p className="lhx-sp-loading">Loading spelling words…</p>}
+        {loading && !rows.length && <p className="lhx-sp-loading">Loading spelling words…</p>}
 
         {/* Only when the read SUCCEEDED. "No words stored" beside a read error
             is the screen answering a question it does not know the answer to,
             and it puts a whole-bank import one click away from a bank that may
             already hold 879 words. */}
-        {!loading && !error && !visible.length && (
+        {!loading && !loadFailed && !visible.length && (
           <p className="lhx-sp-empty">
             {rows.length
-              ? 'No words match that filter.'
-              : `No spelling words stored for Grade ${grade} yet. Learners are playing the bundled bank — import it here to be able to edit it.`}
+              ? (search.trim() ? 'No words match your search.' : 'No words here.')
+              : `No Grade ${grade} words here yet.${grade === 7 ? ' Learners are using the built-in words. Add them here to be able to change them.' : ''}`}
           </p>
         )}
 
         <ul className="lhx-sp-admin-list">
-          {visible.map((row) => {
+          {shown.map((row) => {
             const problems = validateWord(row, { bands })
+            const status = statusOf(row)
             const live = servableToLearner(row, { bands })
             return (
               <li key={row.id} className="lhx-sp-admin-row">
                 <div className="lhx-sp-admin-main">
                   <b>{row.word}</b>
-                  <span className={`lhx-sp-admin-pill is-${row.status}`}>{row.status}</span>
-                  {!row.active && <span className="lhx-sp-admin-pill is-off">inactive</span>}
-                  {live && <span className="lhx-sp-admin-pill is-live">live</span>}
+                  <span className={`lhx-sp-admin-pill is-${status}`}>{STATUS_LABEL[status] || status}</span>
+                  {!row.active && <span className="lhx-sp-admin-pill is-off">Switched off</span>}
+                  {live && <span className="lhx-sp-admin-pill is-live">Learners get it</span>}
                   {problems.length > 0 && (
                     <span className="lhx-sp-admin-pill is-bad">{problems.length} problem{problems.length > 1 ? 's' : ''}</span>
                   )}
                   <span className="lhx-sp-admin-meta">
-                    {row.band}{row.chunks.length ? ` · ${row.chunks.join('·')}` : ' · no cut'}
+                    {bandTable.find((band) => band.id === row.band)?.title || row.band}{row.chunks.length ? ` · ${row.chunks.join('·')}` : ''}
                   </span>
                   <span className="lhx-sp-admin-sentence">{row.contextSentence}</span>
                   {problems.length > 0 && (
@@ -333,32 +395,32 @@ export default function SpellingAdmin() {
                 <div className="lhx-sp-admin-actions">
                   <button
                     type="button"
-                    title={row.audio ? 'Play the stored pronunciation' : 'No stored audio yet — this previews the live voice'}
+                    aria-label={`Hear ${row.word}`}
                     onClick={() => speakWord(row.word, { audioUrl: row.audio })}
                   >
                     {row.audio ? '🔊' : '🔈'}
                   </button>
                   <button type="button" onClick={() => setPreview(row)}>Preview</button>
                   <button type="button" onClick={() => setEditing(row)}>Edit</button>
-                  {row.status !== 'approved' && (
+                  {status !== 'approved' && (
                     <button
                       type="button"
                       disabled={problems.length > 0 || busy !== ''}
                       title={problems.length ? 'Fix the problems first' : 'Approve for learners'}
-                      onClick={() => run('approve', () => setApproval(row.id, { approved: true, bands }))}
+                      onClick={() => run('approve', () => setApproval(row.id, { approved: true, bands }), `“${row.word}” approved.${row.active ? ' Learners can get it now.' : ' It is still switched off.'}`)}
                     >
                       Approve
                     </button>
                   )}
-                  {row.status === 'approved' && (
+                  {(status === 'approved' || status === 'pending') && (
                     <button type="button" disabled={busy !== ''}
-                      onClick={() => run('reject', () => setApproval(row.id, { approved: false, bands }))}>
-                      Un-approve
+                      onClick={() => run('reject', () => setApproval(row.id, { approved: false, bands }), `“${row.word}” moved to Rejected. Learners do not get it.`)}>
+                      {status === 'approved' ? 'Un-approve' : 'Reject'}
                     </button>
                   )}
                   <button type="button" disabled={busy !== ''}
-                    onClick={() => run('active', () => setWordActive(row.id, !row.active))}>
-                    {row.active ? 'Deactivate' : 'Reactivate'}
+                    onClick={() => run('active', () => setWordActive(row.id, !row.active), row.active ? `“${row.word}” switched off.` : `“${row.word}” switched on.`)}>
+                    {row.active ? 'Switch off' : 'Switch on'}
                   </button>
                   <button type="button" className="is-danger"
                     onClick={() => setConfirm(row)}>Delete</button>
@@ -367,6 +429,7 @@ export default function SpellingAdmin() {
             )
           })}
         </ul>
+        <div className="px-4"><ShowMore {...more} /></div>
       </div>
 
       {editing && (
@@ -376,8 +439,11 @@ export default function SpellingAdmin() {
           bands={bands}
           onClose={() => setEditing(null)}
           onSave={async (record) => {
-            await run('save', () => saveWord(record, { bands }))
+            const reason = await attempt('save', () => saveWord({ ...record, ...(editing.id ? { id: editing.id } : {}) }, { bands }))
+            if (reason) return reason
             setEditing(null)
+            toast.success(`“${record.word}” saved.`)
+            return ''
           }}
         />
       )}
@@ -390,24 +456,51 @@ export default function SpellingAdmin() {
           title={`Delete "${confirm.word}"?`}
           // Deactivating is almost always what is wanted, and saying so on the
           // destructive dialog is cheaper than undoing a deletion.
-          message="This removes the record for good. To take it off the learners' ladder while keeping its history, use Deactivate instead."
+          message="This removes the word for good. To hide it from learners and keep it, use Switch off instead."
           confirmLabel="Delete for good"
           onCancel={() => setConfirm(null)}
-          onConfirm={() => { const id = confirm.id; setConfirm(null); run('delete', () => deleteWord(id)) }}
+          onConfirm={() => { const { id, word } = confirm; setConfirm(null); run('delete', () => deleteWord(id), `“${word}” deleted.`) }}
         />
       )}
     </div>
   )
 }
 
+/** Escape, which is also what the phone's Back button sends to an open sheet. */
+function useEscape(onEscape, active = true) {
+  const latest = useRef(onEscape)
+  latest.current = onEscape
+  useEffect(() => {
+    if (!active) return undefined
+    const onKey = (event) => { if (event.key === 'Escape') latest.current() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [active])
+}
+
 /* ── the editor ────────────────────────────────────────────────────── */
 
 function WordEditor({ value, bandTable, bands, onClose, onSave }) {
-  const [draft, setDraft] = useState(() => ({
+  const [opened] = useState(() => ({
     ...value,
     chunkText: (value.chunks || []).join(' | '),
     relatedText: (value.relatedWords || []).join(', '),
   }))
+  const [draft, setDraft] = useState(opened)
+  const [saving, setSaving] = useState(false)
+  const [failure, setFailure] = useState('')
+  const [asking, setAsking] = useState(false)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(opened)
+  const close = () => { if (!saving) { if (dirty) setAsking(true); else onClose() } }
+  useEscape(close, !asking)
+
+  const save = async () => {
+    setSaving(true)
+    setFailure('')
+    const reason = await onSave(record)
+    // The sheet closes only when the word was saved; otherwise everything typed stays.
+    if (reason) { setFailure(reason); setSaving(false) }
+  }
 
   const record = useMemo(() => normaliseWord({
     ...draft,
@@ -425,7 +518,8 @@ function WordEditor({ value, bandTable, bands, onClose, onSave }) {
 
   return (
     <div className="lhx-sp-sheet-wrap" role="dialog" aria-modal="true" aria-label="Edit spelling word">
-      <button type="button" className="lhx-sp-scrim" onClick={onClose} aria-label="Close" />
+      <LeaveGuard when={dirty && !saving} up="/admin" message="This word has changes that are not saved. If you leave now they are lost." />
+      <button type="button" className="lhx-sp-scrim" onClick={close} aria-label="Close" />
       <div className="lhx-sp-sheet lhx-sp-editor">
         <span className="lhx-sp-grab" aria-hidden="true" />
         <h2 className="lhx-sp-sheet-title">{value.id ? `Edit "${value.word}"` : 'New spelling word'}</h2>
@@ -535,12 +629,6 @@ function WordEditor({ value, bandTable, bands, onClose, onSave }) {
             </label>
           </fieldset>
 
-          <label>
-            Status
-            <select value={draft.status} onChange={(e) => set({ status: e.target.value })}>
-              {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </label>
         </div>
 
         {problems.length > 0 && (
@@ -561,12 +649,28 @@ function WordEditor({ value, bandTable, bands, onClose, onSave }) {
           </div>
         )}
 
-        <button type="button" className="lhx-sp-cta" disabled={problems.length > 0}
-          onClick={() => onSave(record)}>
-          {problems.length ? `${problems.length} problem${problems.length > 1 ? 's' : ''} to fix` : 'Save'}
+        {failure && (
+          <div className="lhx-sp-form-problems" role="alert">
+            <p><b>Not saved.</b> {failure} What you typed is still here.</p>
+          </div>
+        )}
+
+        <button type="button" className="lhx-sp-cta" disabled={problems.length > 0 || saving}
+          onClick={save}>
+          {saving ? 'Saving…' : problems.length ? `${problems.length} problem${problems.length > 1 ? 's' : ''} to fix` : 'Save'}
         </button>
-        <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onClose}>Cancel</button>
+        <button type="button" className="lhx-sp-ghost lhx-sp-wide" disabled={saving} onClick={close}>Cancel</button>
       </div>
+      <ConfirmDialog
+        open={asking}
+        title="Leave without saving?"
+        message={`Your changes to ${value.word ? `“${value.word}”` : 'this word'} are not saved.`}
+        confirmLabel="Leave"
+        cancelLabel="Keep editing"
+        emphasis="cancel"
+        onConfirm={() => { setAsking(false); onClose() }}
+        onCancel={() => setAsking(false)}
+      />
     </div>
   )
 }
@@ -578,6 +682,7 @@ function WordEditor({ value, bandTable, bands, onClose, onSave }) {
  * it. An admin previewing an approximation has not previewed anything.
  */
 function LearnerPreview({ row, onClose }) {
+  useEscape(onClose)
   const coach = coachFor({
     answer: row.word, chunks: row.chunks, trap: row.trap, strategy: row.strategy,
     why: row.why, hook: row.hook, hookNote: row.hookNote, related: row.relatedWords,

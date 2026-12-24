@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 import { useToast } from '../../../shared/components/Toast'
 import SurveySheet from '../../../components/ui/SurveySheet'
 import {
@@ -18,6 +22,7 @@ import {
   SURVEY_QUESTION_TYPES,
   SURVEY_QUESTION_TYPE_LABELS,
   SURVEY_RATING_LABELS,
+  groupTextAnswers,
   hasAnyAnswer,
   starterQuestions,
   summariseResponses,
@@ -37,8 +42,21 @@ import {
 // for a sent survey or for the draft before it is sent. A preview saves
 // nothing, sends nothing and records no analytics event.
 
-const LABEL = 'block text-xs font-black uppercase tracking-wider theme-text-muted mb-1'
-const INPUT = 'theme-input w-full rounded-xl border theme-border px-3 py-2 text-sm'
+const LABEL = 'mb-1 block text-sm font-bold theme-text'
+const INPUT = 'theme-input w-full rounded-xl border theme-border px-3 py-2.5 text-base min-h-[44px]'
+
+// One unsent survey is kept on this device until it is sent or thrown away.
+const DRAFT_KEY = 'zedexams:admin-survey-draft'
+function readDraft() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(DRAFT_KEY))
+    return Array.isArray(kept?.questions) ? kept : null
+  } catch { return null }
+}
+const dropDraft = () => { try { localStorage.removeItem(DRAFT_KEY) } catch { /* nothing to drop */ } }
+
+// Who gets it, for the question before it is sent.
+const EVERYBODY = { learners: 'all learners', teachers: 'all teachers', both: 'all learners and teachers' }
 
 function fmt(ts) {
   const ms = toMs(ts)
@@ -92,19 +110,43 @@ function Bar({ value, max }) {
   )
 }
 
+/** Written answers, the same words joined with a count. */
+function TextAnswers({ answers }) {
+  const { shown, more } = useShowMore(useMemo(() => groupTextAnswers(answers), [answers]), 20)
+  return (
+    <>
+      <ul className="space-y-2">
+        {shown.map((a) => (
+          <li key={a.text} className="rounded-lg bg-gray-50 px-3 py-2 text-sm theme-text">
+            <p className="whitespace-pre-wrap break-words">
+              {a.text}{a.count > 1 && <strong className="ml-2 whitespace-nowrap">x {a.count}</strong>}
+            </p>
+            <p className="mt-1 text-xs theme-text-muted">
+              {[a.learners && `${a.learners} ${a.learners === 1 ? 'learner' : 'learners'}`, a.teachers && `${a.teachers} ${a.teachers === 1 ? 'teacher' : 'teachers'}`, fmt(a.at)].filter(Boolean).join(' · ')}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <ShowMore {...more} />
+    </>
+  )
+}
+
 function Results({ survey }) {
-  const [state, setState] = useState({ loading: true, error: '', summary: null })
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState({ loading: true, failed: false, summary: null })
 
   useEffect(() => {
     let cancelled = false
+    setState({ loading: true, failed: false, summary: null })
     listSurveyResponses(survey.id)
-      .then((rows) => { if (!cancelled) setState({ loading: false, error: '', summary: summariseResponses(survey, rows) }) })
-      .catch((e) => { if (!cancelled) setState({ loading: false, error: e?.message || 'Could not load answers.', summary: null }) })
+      .then((rows) => { if (!cancelled) setState({ loading: false, failed: false, summary: summariseResponses(survey, rows) }) })
+      .catch(() => { if (!cancelled) setState({ loading: false, failed: true, summary: null }) })
     return () => { cancelled = true }
-  }, [survey])
+  }, [survey, attempt])
 
   if (state.loading) return <p className="text-sm theme-text-muted py-3">Loading answers…</p>
-  if (state.error) return <p className="text-sm font-bold text-red-600 py-3">Could not load answers: {state.error}</p>
+  if (state.failed) return <ContentLoadError className="mt-3" title="Could not load the answers" message="Check your connection and try again." onRetry={() => setAttempt((n) => n + 1)} />
   const { summary } = state
   if (!summary.total) return <p className="text-sm theme-text-muted py-3">No answers yet.</p>
 
@@ -136,7 +178,7 @@ function Results({ survey }) {
               <p className="text-xs theme-text-muted">{q.answered} answered</p>
               {q.options.map((opt) => (
                 <div key={opt} className="flex items-center gap-2 text-xs">
-                  <span className="w-28 truncate theme-text-muted" title={opt}>{opt}</span>
+                  <span className="w-28 break-words theme-text-muted">{opt}</span>
                   <Bar value={q.counts[opt]} max={q.answered} />
                   <span className="w-8 text-right font-bold theme-text">{q.counts[opt]}</span>
                 </div>
@@ -147,16 +189,7 @@ function Results({ survey }) {
             q.answers.length === 0 ? (
               <p className="text-xs theme-text-muted">No written answers yet.</p>
             ) : (
-              <ul className="space-y-2 max-h-80 overflow-y-auto">
-                {q.answers.map((a, idx) => (
-                  <li key={idx} className="text-sm theme-text bg-gray-50 rounded-lg px-3 py-2">
-                    <p className="whitespace-pre-wrap break-words">{a.text}</p>
-                    <p className="text-[11px] theme-text-muted mt-1">
-                      {a.role === 'teacher' ? 'Teacher' : a.role === 'learner' ? 'Learner' : '—'} · {fmt(a.at)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
+              <TextAnswers answers={q.answers} />
             )
           )}
         </div>
@@ -170,8 +203,13 @@ export default function SurveysAdmin() {
   const toast = useToast()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
-  const [draft, setDraft] = useState(emptyDraft)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [kept] = useState(readDraft)
+  const [draft, setDraft] = useState(() => kept || emptyDraft())
+  const [touched, setTouched] = useState(Boolean(kept))
+  const [formOpen, setFormOpen] = useState(false)
+  const [asking, setAsking] = useState(null) // 'send' | the survey to open again
+  const formRef = useRef(null)
   const [errors, setErrors] = useState([])
   const [saving, setSaving] = useState(false)
   const [openId, setOpenId] = useState(null)
@@ -183,30 +221,55 @@ export default function SurveysAdmin() {
     setLoading(true)
     try {
       setItems(await listAllSurveys())
-      setLoadError('')
-    } catch (e) {
-      setLoadError(e?.message || 'Could not load surveys.')
+      setLoadFailed(false)
+    } catch {
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
   }, [])
   useEffect(() => { reload() }, [reload])
 
-  const set = (key, value) => setDraft((d) => ({ ...d, [key]: value }))
-  const setQuestion = (idx, patch) => setDraft((d) => ({
+  const { cancel } = useDebouncedDraftWrite({
+    payload: touched ? draft : null,
+    write: (value) => localStorage.setItem(DRAFT_KEY, JSON.stringify(value)),
+  })
+  const change = (fn) => { setTouched(true); setDraft(fn) }
+  function startOver() {
+    cancel()
+    dropDraft()
+    setTouched(false)
+    setErrors([])
+    setDraft(emptyDraft())
+  }
+  function openForm() {
+    setFormOpen(true)
+    setTimeout(() => {
+      document.getElementById('survey-title')?.focus({ preventScroll: true })
+      formRef.current?.scrollIntoView?.({ block: 'start' })
+    }, 0)
+  }
+
+  const set = (key, value) => change((d) => ({ ...d, [key]: value }))
+  const setQuestion = (idx, patch) => change((d) => ({
     ...d,
     questions: d.questions.map((q, i) => (i === idx ? { ...q, ...patch } : q)),
   }))
-  const addQuestion = () => setDraft((d) => ({
+  const addQuestion = () => change((d) => ({
     ...d,
     questions: [...d.questions, { type: 'rating', text: '', optionsText: '' }],
   }))
-  const removeQuestion = (idx) => setDraft((d) => ({ ...d, questions: d.questions.filter((_, i) => i !== idx) }))
+  const removeQuestion = (idx) => change((d) => ({ ...d, questions: d.questions.filter((_, i) => i !== idx) }))
 
-  async function handleSend(e) {
+  function askToSend(e) {
     e.preventDefault()
+    const { ok, errors: found } = validateSurveyDraft(toPayload(draft))
+    setErrors(ok ? [] : found)
+    if (ok) setAsking('send')
+  }
+
+  async function handleSend() {
     setSaving(true)
-    setErrors([])
     try {
       const res = await createSurvey(toPayload(draft), { createdBy: currentUser?.uid })
       if (!res.ok) {
@@ -214,12 +277,14 @@ export default function SurveysAdmin() {
         return
       }
       toast.success('Survey sent. People will see it after three minutes in the app.')
-      setDraft(emptyDraft())
+      startOver()
+      setFormOpen(false)
       reload()
-    } catch (err) {
-      setErrors([err?.message || 'Could not send the survey.'])
+    } catch {
+      setErrors(['Could not send the survey. It is still here. Try again.'])
     } finally {
       setSaving(false)
+      setAsking(null)
     }
   }
 
@@ -236,12 +301,15 @@ export default function SurveysAdmin() {
   async function toggleStatus(item) {
     setBusyId(item.id)
     try {
-      await setSurveyStatus(item.id, item.status === 'active' ? 'closed' : 'active')
-      reload()
-    } catch (err) {
-      toast.error(err?.message || 'Could not change the survey.')
+      const closing = item.status === 'active'
+      await setSurveyStatus(item.id, closing ? 'closed' : 'active')
+      toast.success(closing ? 'Closed. Nobody is asked any more, and the answers are kept.' : 'Open again.')
+      setItems((rows) => rows.map((r) => (r.id === item.id ? { ...r, status: closing ? 'closed' : 'active' } : r)))
+    } catch {
+      toast.error('That did not save. Try again.')
     } finally {
       setBusyId(null)
+      setAsking(null)
     }
   }
 
@@ -251,11 +319,59 @@ export default function SurveysAdmin() {
         eyebrow="Inbox"
         title="Surveys"
         description="Ask learners and teachers how they find ZedExams. A survey pops up after someone has used the app for more than three minutes, at most twice, and never during a quiz or exam. Answers come back here without names."
+        actions={!formOpen && <Button onClick={openForm}>{touched ? 'Finish your new survey' : 'New survey'}</Button>}
       />
 
+      <Card variant="flat" size="md" className="!p-0 overflow-hidden">
+        <div className="px-5 py-3 border-b theme-border text-xs font-black uppercase tracking-wider theme-text-muted">
+          Surveys sent
+        </div>
+        {loading ? (
+          <p className="px-5 py-8 text-sm theme-text-muted text-center">Loading…</p>
+        ) : loadFailed ? (
+          <ContentLoadError className="m-4" title="Could not load the surveys" message="Check your connection and try again." onRetry={reload} />
+        ) : items.length === 0 ? (
+          <p className="px-5 py-8 text-sm theme-text-muted text-center">No surveys yet.</p>
+        ) : (
+          items.map((item) => (
+            <div key={item.id} className="border-b theme-border last:border-b-0 px-5 py-3" data-testid="survey-row">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-black theme-text">{item.title}</p>
+                  <p className="text-sm mt-1 theme-text-muted">
+                    {SURVEY_AUDIENCE_LABELS[item.audience] || '—'} · {(item.questions || []).length} {(item.questions || []).length === 1 ? 'question' : 'questions'} · sent {fmt(item.createdAt)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`text-xs font-black px-2 py-0.5 rounded-full ${item.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                    {item.status === 'active' ? 'Open' : 'Closed'}
+                  </span>
+                  <Button size="sm" className="!min-h-[44px]" variant="ghost" onClick={() => setPreviewSurvey(item)}>Preview</Button>
+                  <Button size="sm" className="!min-h-[44px]" variant="secondary" onClick={() => setOpenId(openId === item.id ? null : item.id)}>
+                    {openId === item.id ? 'Hide answers' : 'See answers'}
+                  </Button>
+                  <Button size="sm" className="!min-h-[44px]" variant="ghost" disabled={busyId === item.id} onClick={() => (item.status === 'active' ? toggleStatus(item) : setAsking(item))}>
+                    {item.status === 'active' ? 'Close survey' : 'Open again'}
+                  </Button>
+                </div>
+              </div>
+              {openId === item.id && <Results survey={item} />}
+            </div>
+          ))
+        )}
+      </Card>
+
+      {formOpen && (
+      <div ref={formRef} className="scroll-mt-24">
       <Card variant="elevated" size="md">
-        <form onSubmit={handleSend} className="space-y-4" data-testid="survey-form">
-          <p className="text-sm font-black theme-text">New survey</p>
+        <form onSubmit={askToSend} className="space-y-4" data-testid="survey-form">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-black theme-text">New survey</h2>
+            <span className="flex gap-2">
+              {touched && <Button type="button" variant="ghost" size="sm" className="!min-h-[44px]" onClick={startOver}>Clear it</Button>}
+              <Button type="button" variant="ghost" size="sm" className="!min-h-[44px]" onClick={() => setFormOpen(false)}>Hide</Button>
+            </span>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="md:col-span-2">
               <label className={LABEL} htmlFor="survey-title">Title</label>
@@ -276,19 +392,19 @@ export default function SurveysAdmin() {
           <div className="space-y-3">
             {draft.questions.map((q, idx) => (
               <div key={idx} className="rounded-xl border theme-border p-3 space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black theme-text-muted">Question {idx + 1}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold theme-text">Question {idx + 1}</span>
                   <select
                     aria-label={`Question ${idx + 1} type`}
                     value={q.type}
                     onChange={(e) => setQuestion(idx, { type: e.target.value })}
-                    className="theme-input rounded-lg border theme-border px-2 py-1 text-xs font-bold"
+                    className="theme-input min-h-[44px] rounded-lg border theme-border px-2 text-base"
                   >
                     {SURVEY_QUESTION_TYPES.map((t) => <option key={t} value={t}>{SURVEY_QUESTION_TYPE_LABELS[t]}</option>)}
                   </select>
                   <button
                     type="button"
-                    className="ml-auto text-xs font-bold text-red-600 hover:underline"
+                    className="ml-auto min-h-[44px] text-sm font-bold text-red-700 underline"
                     onClick={() => removeQuestion(idx)}
                   >
                     Remove
@@ -312,8 +428,8 @@ export default function SurveysAdmin() {
                     placeholder={'One choice per line, e.g.\nQuizzes\nNotes\nPast papers'}
                   />
                 )}
-                {q.type === 'rating' && <p className="text-[11px] theme-text-muted">They pick a face from Very bad to Very good.</p>}
-                {q.type === 'text' && <p className="text-[11px] theme-text-muted">They type a short answer. The box reminds them not to write their name or phone number.</p>}
+                {q.type === 'rating' && <p className="text-sm theme-text-muted">They pick a face from Very bad to Very good.</p>}
+                {q.type === 'text' && <p className="text-sm theme-text-muted">They type a short answer. The box reminds them not to write their name or phone number.</p>}
               </div>
             ))}
             {draft.questions.length < SURVEY_MAX_QUESTIONS && (
@@ -322,57 +438,41 @@ export default function SurveysAdmin() {
           </div>
 
           {errors.length > 0 && (
-            <ul className="text-sm font-bold text-red-600 list-disc pl-5" role="alert">
+            <ul className="text-sm font-bold text-red-700 list-disc pl-5" role="alert">
               {errors.map((er) => <li key={er}>{er}</li>)}
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? 'Sending…' : 'Send survey'}
-            </Button>
+            <Button type="submit" variant="primary" disabled={saving}>Send survey</Button>
             <Button type="button" variant="secondary" onClick={previewDraft}>Preview</Button>
           </div>
         </form>
       </Card>
+      </div>
+      )}
 
-      <Card variant="flat" size="md" className="!p-0 overflow-hidden">
-        <div className="px-5 py-3 border-b theme-border text-xs font-black uppercase tracking-wider theme-text-muted">
-          Surveys sent
-        </div>
-        {loading ? (
-          <p className="px-5 py-8 text-sm theme-text-muted text-center">Loading…</p>
-        ) : loadError ? (
-          <p className="px-5 py-8 text-sm font-bold text-red-600 text-center">Could not load surveys: {loadError}</p>
-        ) : items.length === 0 ? (
-          <p className="px-5 py-8 text-sm theme-text-muted text-center">No surveys yet.</p>
-        ) : (
-          items.map((item) => (
-            <div key={item.id} className="border-b theme-border last:border-b-0 px-5 py-3" data-testid="survey-row">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-black theme-text">{item.title}</p>
-                  <p className="text-[11px] mt-1 theme-text-muted">
-                    {SURVEY_AUDIENCE_LABELS[item.audience] || '—'} · {(item.questions || []).length} questions · sent {fmt(item.createdAt)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-xs font-black px-2 py-0.5 rounded-full ${item.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-                    {item.status === 'active' ? 'Open' : 'Closed'}
-                  </span>
-                  <Button size="sm" variant="ghost" onClick={() => setPreviewSurvey(item)}>Preview</Button>
-                  <Button size="sm" variant="secondary" onClick={() => setOpenId(openId === item.id ? null : item.id)}>
-                    {openId === item.id ? 'Hide answers' : 'See answers'}
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={busyId === item.id} onClick={() => toggleStatus(item)}>
-                    {item.status === 'active' ? 'Close survey' : 'Reopen'}
-                  </Button>
-                </div>
-              </div>
-              {openId === item.id && <Results survey={item} />}
-            </div>
-          ))
-        )}
-      </Card>
+      <ConfirmDialog
+        open={asking === 'send'}
+        title={`Send this survey to ${EVERYBODY[draft.audience]}?`}
+        message={`${draft.questions.length} ${draft.questions.length === 1 ? 'question' : 'questions'}. It cannot be changed after it is sent. You can close it at any time.`}
+        confirmLabel="Send survey"
+        cancelLabel="Go back"
+        variant="primary"
+        loading={saving}
+        onConfirm={handleSend}
+        onCancel={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(asking) && asking !== 'send'}
+        title="Open this survey again?"
+        message={asking && asking !== 'send' ? `"${asking.title}" will pop up again for ${EVERYBODY[asking.audience] || 'people'} who have not answered it.` : ''}
+        confirmLabel="Open it again"
+        cancelLabel="Go back"
+        variant="primary"
+        loading={Boolean(busyId)}
+        onConfirm={() => toggleStatus(asking)}
+        onCancel={() => setAsking(null)}
+      />
 
       {previewSurvey && <SurveyPreview survey={previewSurvey} onClose={closePreview} />}
     </div>

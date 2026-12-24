@@ -1,14 +1,15 @@
 import { hasReadablePaperSource } from '../../../shared/utils/publishedPaperAssets'
 import { isEmptyQuiz, gradeMismatch, classificationTitle } from '../lib/quizHealth'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Search, Plus, Download, X, ChevronRight, ChevronDown, Sparkles,
   FileText, BookOpen, ListChecks, Check, FolderOpen,
-  Eye, PencilLine, Clock, AlertTriangle, Bot,
-  EyeOff, Layers, Calendar, Trash2,
+  Eye, PencilLine, Clock, AlertTriangle,
+  EyeOff, Layers, Trash2, SlidersHorizontal,
   CheckCircleIcon as CheckCircle, TrophyIcon as Trophy,
 } from '../../../shared/components/icons'
+import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -16,28 +17,31 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
-import { EXAM_ONLY_QUESTION_THRESHOLD, isExamOnly } from '../../../utils/quizClassification.js'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { useToast } from '../../../shared/components/Toast'
+import { isExamOnly } from '../../../utils/quizClassification.js'
 import { summarizeImportReview } from '../../../utils/importReviewSummary.js'
-import { describeQuizPaperLink, unassignWarning } from '../lib/quizPaperLink.js'
+import {
+  bulkDeletePaperWarning, deletePaperWarning, describeQuizPaperLink, unassignWarning,
+} from '../lib/quizPaperLink.js'
+import { checkQuizzes } from '../lib/quizPublishCheck.js'
 import {
   classifyPatch, classifyToast, contentPublishPatch, contentUnpublishPatch,
   isListedExamOnly, isPastPaperQuiz, legacyClassificationPatch, matchesQuizTypeFilter,
-  needsClassification, publishToast, splitForClassify,
+  needsClassification, publishToast, quizListStatus, splitForClassify,
 } from '../lib/contentQuizClassification.js'
-import { SUBJECTS as CURRICULUM_SUBJECTS } from '../../../config/curriculum'
+import { SUBJECTS as CURRICULUM_SUBJECTS, PAPER_SUBJECTS, normalizeSubject } from '../../../config/curriculum'
 import {
   PAPER_STATUSES, listAllPapersForAdmin, updatePaper, deletePaper, splitAssetsByRole,
 } from '../../../utils/pastPapers'
-import { convertPaperToQuizDraft } from '../../../utils/paperToQuizConverter'
 import ImportReviewBadge from '../components/ImportReviewBadge'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { PAPER_SUBJECTS } from '../../../config/curriculum'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 
 // Three first-class content types share one admin home. Past papers are folded
-// in as their own tab (their admin "home") but stay out of the Daily-Exam
-// auto-picker and the Practice/Exam-only classification — those rules are for
-// our own practice content, not the official ECZ archive.
+// in as their own tab but stay out of the practice / exam-only choice: that is
+// for our own quizzes, not the past-paper archive.
 const TABS = [
   { id: 'quizzes',    label: 'Quizzes',     icon: ListChecks },
   { id: 'lessons',    label: 'Lessons',     icon: BookOpen },
@@ -60,10 +64,10 @@ const SUBJECT_COLORS = {
 
 const STATUS_CFG = {
   published: { label: 'Published', dot: 'bg-green-500',  pill: 'bg-green-100 text-green-700'   },
-  pending:   { label: 'Pending',   dot: 'bg-yellow-400', pill: 'bg-yellow-100 text-yellow-700' },
+  pending:   { label: 'Waiting',   dot: 'bg-yellow-400', pill: 'bg-yellow-100 text-yellow-700' },
   draft:     { label: 'Draft',     dot: 'bg-gray-400',   pill: 'bg-gray-100 text-gray-600'     },
   archived:  { label: 'Archived',  dot: 'bg-slate-400',  pill: 'bg-slate-200 text-slate-700'   },
-  rejected:  { label: 'Rejected',  dot: 'bg-red-500',    pill: 'bg-red-100 text-red-600'       },
+  rejected:  { label: 'Sent back', dot: 'bg-red-500',    pill: 'bg-red-100 text-red-600'       },
 }
 
 // Leading '' is the "all subjects" filter option; the rest is the
@@ -76,11 +80,23 @@ const SORTS = [
   { id: 'title',  label: 'Title A–Z' },
 ]
 
+// How many rows are drawn before "Show more". Search and Select all still cover every row.
+const ROWS_AT_ONCE = 50
+
+const QUIZ_TYPES = [
+  ['practice', 'Practice'],
+  ['exam_only', 'Exam only'],
+  ['from_past_paper', 'From past paper'],
+  ['draft', 'Drafts'],
+  ['pending', 'Waiting for approval'],
+  ['unpublished', 'Not published'],
+  ['unclassified', 'No type'],
+]
+
 const LS = {
   tab:     'zed:cl:tab',
   sort:    'zed:cl:sort',
   collapsed: 'zed:cl:collapsed',
-  banners: 'zed:cl:banners',
 }
 
 // Shared surface + control styling. Softer than the old "sticker" look: white
@@ -237,11 +253,9 @@ function StatusBanner({ tone = 'info', icon, title, desc, action }) {
   )
 }
 
-// Long quizzes (≥ EXAM_ONLY_QUESTION_THRESHOLD questions) are exam-only — they
-// never appear in the /quizzes practice library and the daily auto-picker
-// skips them. Admins pin them as Daily Exam manually. isExamOnly / the
-// threshold live in utils/quizClassification.js so the in-editor publish path
-// stays in sync.
+// Long quizzes (EXAM_ONLY_QUESTION_THRESHOLD questions or more) are exam-only:
+// they stay out of the learners' quiz list. The rule lives in
+// utils/quizClassification.js, which the editor's Publish uses too.
 
 // ── compact item card ─────────────────────────────────────────────────────
 function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy }) {
@@ -257,15 +271,14 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
   if (tab === 'quizzes') {
     const quizType = item.quizType
     const examOnly = isExamOnly(item)
-    const qCount = item.questionCount ?? '?'
-    const duration = item.durationMinutes || item.duration || '?'
+    const qCount = item.questionCount
+    const duration = item.durationMinutes || item.duration
     // The card reads the denormalised questionCount off the quiz doc, which can
     // drift to 0 while the questions subcollection (and passages) still hold
     // real content — a paper then looks empty and deletable when it isn't. When
     // the count is 0 but other signals say there IS content (a nonzero review
     // count, or embedded passages), flag it as "out of sync" instead of showing
-    // a bare "0 Q", and point the admin at the repair script. See
-    // scripts/repair-quiz-passages-and-counts.mjs.
+    // a bare "0 Q". scripts/repair-quiz-passages-and-counts.mjs repairs these.
     const reviewSignal = Number(item.reviewCount) || 0
     const passageSignal = Number(item.passageCount) || 0
     const countOutOfSync =
@@ -273,14 +286,16 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
     const mismatch = gradeMismatch(item)
     editTo = id ? `/admin/quizzes/${id}/edit` : '/admin/content'
     preview = id ? { href: `/quiz/${id}`, label: item.isPublished ? 'Preview' : 'Test draft' } : null
-    meta = countOutOfSync
-      ? `⚠ Count out of sync · ${duration}m`
-      : `${qCount} Q · ${duration}m`
+    meta = [
+      countOutOfSync ? 'Question count is wrong' : qCount == null ? '' : `${qCount} question${qCount === 1 ? '' : 's'}`,
+      duration ? `${duration} min` : '',
+    ].filter(Boolean).join(' · ')
     badges = (
       <>
+        <StatusPill status={quizListStatus(item)} />
         {countOutOfSync && (
-          <Pill color="bg-red-100 text-red-700" title="questionCount is 0 but this paper still has questions/passages saved. Run scripts/repair-quiz-passages-and-counts.mjs to fix the counts and restore passages — it never deletes anything.">
-            Needs repair
+          <Pill color="bg-red-100 text-red-700" title="This quiz says it has 0 questions, but questions are still saved in it. Do not delete it. Open it with Edit to see them.">
+            Not empty: open it first
           </Pill>
         )}
         {isEmptyQuiz(item) && (
@@ -293,12 +308,10 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
             Grade mismatch
           </Pill>
         )}
-        {quizType === 'daily_exam' && <Pill color="bg-amber-100 text-amber-700">🏆 Daily · {item.dailyExamDate}</Pill>}
-        {isPastPaperQuiz(item) && <Pill color="bg-violet-100 text-violet-700" title="The Past Paper Studio made this quiz for a paper. Publishing or unassigning it here keeps it the paper's quiz.">Past paper</Pill>}
+        {isPastPaperQuiz(item) && <Pill color="bg-violet-100 text-violet-700" title="The Past Paper Studio made this quiz for a paper. Publishing it or taking it down here keeps it the paper's quiz.">Past paper</Pill>}
         {isListedExamOnly(item) && <Pill color="bg-amber-100 text-amber-700">Exam-only</Pill>}
         {quizType === 'practice' && !examOnly && <Pill color="bg-green-100 text-green-700">Practice</Pill>}
-        {!quizType && !examOnly && <Pill color="bg-gray-100 text-gray-500">Unclassified</Pill>}
-        {!quizType && examOnly && !item.isPublished && <Pill color="bg-gray-100 text-gray-500">Unpublished</Pill>}
+        {needsClassification(item) && <Pill color="bg-amber-100 text-amber-800" title="No learner list shows this quiz until it is marked Practice or Exam-only.">No type</Pill>}
         {item.isDemo && <Pill color="bg-sky-100 text-sky-700">Demo</Pill>}
         {item.sourcePastPaperId && !isPastPaperQuiz(item) && <Pill color="bg-violet-100 text-violet-700">From paper</Pill>}
         <ImportReviewBadge record={item} />
@@ -416,12 +429,12 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
                   {!item.isPublished && (
                     <MenuItem icon={CheckCircle} onClick={() => { onMenu(null); actions.publish(item) }}>Publish</MenuItem>
                   )}
-                  {(item.isPublished || (item.quizType && !isPastPaperQuiz(item))) && (
-                    <MenuItem icon={EyeOff} onClick={() => { onMenu(null); actions.unassign(item) }}>Unassign</MenuItem>
+                  {item.isPublished && (
+                    <MenuItem icon={EyeOff} onClick={() => { onMenu(null); actions.unassign(item) }}>Take down</MenuItem>
                   )}
                   {/* A past paper's quiz is the paper's quiz, not Practice or Exam-only. */}
                   {!isPastPaperQuiz(item) && (
-                    <MenuItem icon={Layers} onClick={() => { onMenu(null); actions.classify(item) }}>Classify</MenuItem>
+                    <MenuItem icon={Layers} onClick={() => { onMenu(null); actions.classify(item) }}>Practice or exam-only</MenuItem>
                   )}
                   <div className="my-1 h-px bg-gray-100" />
                   <MenuItem icon={Trash2} danger onClick={() => { onMenu(null); actions.remove(item) }}>Delete</MenuItem>
@@ -463,30 +476,46 @@ export default function ManageContent() {
   const {
     getAllLessons, updateLesson, deleteLesson,
     getAllQuizzes, updateQuiz, deleteQuiz,
-    createQuiz, saveQuestions,
+    createQuiz, saveQuestions, getQuestions,
   } = useFirestore()
+  const toast = useToast()
   const { currentUser } = useAuth()
   const navigate = useNavigate()
 
-  const [tab, setTab] = useState(() => {
-    try { return localStorage.getItem(LS.tab) || 'quizzes' } catch { return 'quizzes' }
-  })
+  // The tab, search, filters and sort live in the address, so coming back from
+  // the editor finds the list as it was left.
+  const [params, setParams] = useSearchParams()
+  const setParam = useCallback((changes) => {
+    setParams(prev => {
+      const next = new URLSearchParams(prev)
+      for (const [key, value] of Object.entries(changes)) value ? next.set(key, value) : next.delete(key)
+      return next
+    }, { replace: true })
+  }, [setParams])
+  const [lastTab] = useState(() => { try { return localStorage.getItem(LS.tab) } catch { return null } })
+  const [lastSort] = useState(() => { try { return localStorage.getItem(LS.sort) } catch { return null } })
+  const tab = [params.get('tab'), lastTab].find(id => TABS.some(t => t.id === id)) || 'quizzes'
+  const sortBy = [params.get('sort'), lastSort].find(id => SORTS.some(x => x.id === id)) || 'code'
+  const gradeF = params.get('grade') || ''
+  const subjectF = params.get('subject') || ''
+  const quizTypeF = QUIZ_TYPES.some(([id]) => id === params.get('type')) ? params.get('type') : ''
+  const paperStatusF = params.get('status') || ''
+  const needsReviewOnly = params.get('review') === '1'
+  const setTab = id => setParam({ tab: id, type: '', status: '', review: '' })
+  const [search, setSearch] = useState(() => params.get('q') || '')
+  const debouncedSearch = useDebouncedValue(search, 200)
+  const savedSearch = params.get('q') || ''
+  useEffect(() => {
+    const typed = debouncedSearch.trim()
+    if (typed !== savedSearch) setParam({ q: typed })
+  }, [debouncedSearch, savedSearch, setParam])
+
   const [lessons, setLessons] = useState([])
   const [quizzes, setQuizzes] = useState([])
   const [papers,  setPapers]  = useState([])
+  const [failed, setFailed]   = useState({})      // which lists could not be read
   const [loading, setLoading] = useState(true)
-  const [toast,   setToast]   = useState(null)
-
-  // Filters
-  const [search,    setSearch]    = useState('')
-  const [gradeF,    setGradeF]    = useState('')
-  const [subjectF,  setSubjectF]  = useState('')
-  const [quizTypeF, setQuizTypeF] = useState('')
-  const [paperStatusF, setPaperStatusF] = useState('')
-  const [needsReviewOnly, setNeedsReviewOnly] = useState(false)
-  const [sortBy, setSortBy] = useState(() => {
-    try { return localStorage.getItem(LS.sort) || 'code' } catch { return 'code' }
-  })
+  const [filtersOpen, setFiltersOpen] = useState(false) // phones only
 
   // UI state
   const [collapsed, setCollapsed] = useState(() => {
@@ -495,9 +524,6 @@ export default function ManageContent() {
   const [selected, setSelected] = useState(() => new Set())
   const [openMenu, setOpenMenu] = useState(null)
   const [classifyMode, setClassifyMode] = useState(false)
-  const [bannersOff, setBannersOff] = useState(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(LS.banners) || '[]')) } catch { return new Set() }
-  })
   const lastIndexRef = useRef(null)
 
   // Action state
@@ -505,39 +531,48 @@ export default function ManageContent() {
   const [migrating, setMigrating] = useState(false)
   const [converting, setConverting] = useState(null)
   const [bulkBusy, setBulkBusy]   = useState(false)
+  const online = useNetworkStatus()
   const [pendingDelete, setPendingDelete] = useState(null)   // { kind, item }
   const [pendingBulkDelete, setPendingBulkDelete] = useState(false)
   // { quiz, link } — set when Unassign would break a past paper's quiz.
   const [pendingUnassign, setPendingUnassign] = useState(null)
+  // Quizzes the last Publish left as they were, with the reason for each.
+  const [notPublished, setNotPublished] = useState([])
 
-  function show(msg, isErr = false) {
-    setToast({ msg, isErr }); setTimeout(() => setToast(null), 3000)
-  }
+  const tryAgain = 'Check your connection and try again.'
 
   // persistence
   useEffect(() => { try { localStorage.setItem(LS.tab, tab) } catch {} }, [tab])
   useEffect(() => { try { localStorage.setItem(LS.sort, sortBy) } catch {} }, [sortBy])
   useEffect(() => { try { localStorage.setItem(LS.collapsed, JSON.stringify([...collapsed])) } catch {} }, [collapsed])
-  useEffect(() => { try { localStorage.setItem(LS.banners, JSON.stringify([...bannersOff])) } catch {} }, [bannersOff])
 
   // reset transient state on tab change
-  useEffect(() => { setSelected(new Set()); setClassifyMode(false); lastIndexRef.current = null }, [tab])
+  useEffect(() => { setSelected(new Set()); setClassifyMode(false); setNotPublished([]); lastIndexRef.current = null }, [tab])
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      const [l, q, p] = await Promise.all([
-        getAllLessons(),
-        getAllQuizzes(),
-        listAllPapersForAdmin({ limit: 500 }).catch(err => { console.warn('[ManageContent] papers list failed', err); return [] }),
-      ])
-      if (cancelled) return
-      setLessons(l); setQuizzes(q); setPapers(p); setLoading(false)
-    }
-    load()
-    return () => { cancelled = true }
+  const load = useCallback(async () => {
+    setLoading(true)
+    const strict = { throwOnError: true }
+    const reads = await Promise.allSettled([
+      getAllLessons(undefined, strict),
+      getAllQuizzes(undefined, strict),
+      listAllPapersForAdmin({ limit: 500 }),
+    ])
+    const [l, q, p] = reads
+    // A paper's quiz can carry the subject's code ("english"); it belongs under "English".
+    const named = rows => rows.map(row => ({ ...row, subject: normalizeSubject(row.subject) }))
+    if (l.status === 'fulfilled') setLessons(named(l.value))
+    if (q.status === 'fulfilled') setQuizzes(named(q.value))
+    if (p.status === 'fulfilled') setPapers(p.value)
+    else console.warn('[ManageContent] papers list failed', p.reason)
+    setFailed({
+      lessons: l.status === 'rejected',
+      quizzes: q.status === 'rejected',
+      // An empty answer beside two failed reads is a missing connection, not an empty archive.
+      pastpapers: p.status === 'rejected' || (p.value.length === 0 && q.status === 'rejected'),
+    })
+    setLoading(false)
   }, [getAllLessons, getAllQuizzes])
+  useEffect(() => { load() }, [load])
 
   // ── Legacy migration (the "needs classification" banner) ────────────────
   // A past paper's quiz is already classified (as the paper's quiz) and is left out.
@@ -551,9 +586,9 @@ export default function ManageContent() {
         legacyQuizzes.map(q => updateQuiz(q.id, legacyClassificationPatch(q)))
       )
       setQuizzes(qs => qs.map(q => (needsClassification(q) ? { ...q, ...legacyClassificationPatch(q) } : q)))
-      show(`✅ Classified ${legacyQuizzes.length} quiz${legacyQuizzes.length === 1 ? '' : 'zes'}`)
-    } catch (e) {
-      show('❌ Classification failed: ' + e.message, true)
+      toast.success(`${legacyQuizzes.length} quiz${legacyQuizzes.length === 1 ? '' : 'zes'} given a type.`)
+    } catch {
+      toast.error(`Some quizzes were not changed. ${tryAgain}`)
     } finally {
       setMigrating(false)
     }
@@ -565,15 +600,26 @@ export default function ManageContent() {
   // library, long ones (≥ 50 Q) become exam-only, and a past paper's quiz
   // stays the paper's quiz.
 
+  // Nothing goes live from here unchecked: the questions are read and put
+  // through the editor's own checks first (lib/quizPublishCheck.js).
+  async function checkThenPublish(targets) {
+    const { ready, blocked } = await checkQuizzes(targets, id => getQuestions(id, { strict: true }))
+    const writes = await Promise.allSettled(ready.map(q => updateQuiz(q.id, contentPublishPatch(q))))
+    const done = new Set(ready.filter((_, i) => writes[i].status === 'fulfilled').map(q => q.id))
+    ready.filter(q => !done.has(q.id)).forEach(quiz => blocked.push({ quiz, reason: `It could not be saved. ${tryAgain}` }))
+    setQuizzes(qs => qs.map(q => done.has(q.id) ? { ...q, ...contentPublishPatch(q) } : q))
+    setNotPublished(blocked)
+    return { published: done.size, blocked }
+  }
+
   async function publishQuiz(quiz) {
-    const patch = contentPublishPatch(quiz)
+    if (bulkBusy) return
+    setBulkBusy(true)
     try {
-      await updateQuiz(quiz.id, patch)
-      setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
-      show(publishToast(patch))
-    } catch (err) {
-      show('❌ ' + (err?.message || 'Publish failed'), true)
-    }
+      const { blocked } = await checkThenPublish([quiz])
+      if (blocked.length) toast.error(`“${quiz.title || 'Untitled'}” was not published. ${blocked[0].reason}`)
+      else toast.success(publishToast(contentPublishPatch(quiz)))
+    } finally { setBulkBusy(false) }
   }
 
   // Unassigning writes `isPublished: false`, and BOTH read clauses on
@@ -596,9 +642,9 @@ export default function ManageContent() {
       // unpublishedAt: the notes import must not replace a quiz taken off by hand.
       await updateQuiz(quiz.id, { ...patch, unpublishedAt: new Date() })
       setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
-      show('⚠ Quiz unassigned — students can no longer access it.')
-    } catch (err) {
-      show('❌ ' + (err?.message || 'Unassign failed'), true)
+      toast.success('The quiz is taken down. Learners can no longer open it.')
+    } catch {
+      toast.error(`The quiz could not be taken down. ${tryAgain}`)
     }
   }
 
@@ -609,9 +655,9 @@ export default function ManageContent() {
       // unpublishedAt: the notes import must not publish a note taken off by hand.
       await updateLesson(lesson.id, { isPublished: next, status: next ? 'published' : 'draft', ...(next ? {} : { unpublishedAt: new Date() }) })
       setLessons(ls => ls.map(l => l.id === lesson.id ? { ...l, isPublished: next, status: next ? 'published' : 'draft' } : l))
-      show(next ? '✅ Lesson published!' : '📦 Lesson unpublished.')
-    } catch (err) {
-      show('❌ ' + (err?.message || (next ? 'Publish failed' : 'Unpublish failed')), true)
+      toast.success(next ? 'The lesson is published.' : 'The lesson is taken down.')
+    } catch {
+      toast.error(`The lesson could not be ${next ? 'published' : 'taken down'}. ${tryAgain}`)
     }
   }
 
@@ -629,30 +675,33 @@ export default function ManageContent() {
   async function togglePaperPublish(paper) {
     const next = paper.status === 'published' ? PAPER_STATUSES.DRAFT : PAPER_STATUSES.PUBLISHED
     if (next === PAPER_STATUSES.PUBLISHED && !hasReadablePaperSource(paper)) {
-      show('❌ This paper has no file to open. Upload one before publishing.', true)
+      toast.error('This paper has no file to open. Upload one before publishing.')
       return
     }
     try {
       await updatePaper(paper.id, { status: next })
       setPapers(ps => ps.map(p => p.id === paper.id ? { ...p, status: next } : p))
-      show(next === PAPER_STATUSES.PUBLISHED ? '✅ Paper published.' : '📦 Paper unpublished.')
-    } catch (err) {
-      show('❌ ' + (err?.message || (next === PAPER_STATUSES.PUBLISHED ? 'Publish failed' : 'Unpublish failed')), true)
+      toast.success(next === PAPER_STATUSES.PUBLISHED ? 'The paper is published.' : 'The paper is taken down.')
+    } catch {
+      toast.error(`The paper could not be ${next === PAPER_STATUSES.PUBLISHED ? 'published' : 'taken down'}. ${tryAgain}`)
     }
   }
 
   async function convertPaper(paper) {
     if (converting) return
-    setConverting(paper.id)
+    setConverting({ id: paper.id, title: paper.title, step: 'Reading the paper…' })
     try {
+      // Fetched only when used: it brings the whole document importer with it.
+      const { convertPaperToQuizDraft } = await import('../../../utils/paperToQuizConverter')
       const result = await convertPaperToQuizDraft({
         paper, uid: currentUser?.uid, createQuiz, saveQuestions,
-        onProgress: ({ step }) => show(step),
+        onProgress: ({ step }) => setConverting({ id: paper.id, title: paper.title, step }),
       })
-      show(`✓ Converted to a ${result.questionCount}-question draft. Opening editor…`)
+      toast.success(`Made a draft quiz with ${result.questionCount} question${result.questionCount === 1 ? '' : 's'}. Opening it…`)
       setTimeout(() => navigate(`/admin/quizzes/${result.quizId}/edit`), 800)
     } catch (err) {
-      show('❌ ' + (err?.message || 'Conversion failed.'), true)
+      console.warn('[ManageContent] convert failed', err)
+      toast.error(`No quiz was made from this paper. ${tryAgain}`)
     } finally {
       setConverting(null)
     }
@@ -672,9 +721,9 @@ export default function ManageContent() {
       if (kind === 'quiz')   { await deleteQuiz(item.id);   setQuizzes(qs => qs.filter(q => q.id !== item.id)) }
       if (kind === 'lesson') { await deleteLesson(item.id); setLessons(ls => ls.filter(l => l.id !== item.id)) }
       if (kind === 'paper')  { await deletePaper(item.id, paperStoragePaths(item)); setPapers(ps => ps.filter(p => p.id !== item.id)) }
-      show('🗑 Deleted.')
-    } catch (err) {
-      show('❌ ' + (err?.message || 'Failed to delete.'), true)
+      toast.success(`“${item.title || 'Untitled'}” is deleted.`)
+    } catch {
+      toast.error(`“${item.title || 'Untitled'}” could not be deleted. ${tryAgain}`)
     } finally {
       setDeleting(null)
       setPendingDelete(null)
@@ -694,68 +743,78 @@ export default function ManageContent() {
   // A past paper's quiz in the selection is skipped, never turned into
   // Practice or Exam-only, and the toast says how many were kept.
   async function bulkClassify(type) {
-    if (!selected.size) return
-    const { targets, skipped } = splitForClassify(quizzes, selected)
+    if (!active.length) return
+    const { targets, skipped } = splitForClassify(quizzes, new Set(activeIds))
     const patch = classifyPatch(type)
     const done = new Set(targets.map(q => q.id))
     setBulkBusy(true)
     try {
       await Promise.all(targets.map(q => updateQuiz(q.id, patch)))
       setQuizzes(qs => qs.map(q => done.has(q.id) ? { ...q, ...patch } : q))
-      show(classifyToast({ classified: targets.length, skipped: skipped.length, type }), targets.length === 0)
+      toast[targets.length ? 'success' : 'info'](classifyToast({ classified: targets.length, skipped: skipped.length, type }))
       clearSelection()
-    } catch (e) {
-      show('❌ ' + (e?.message || 'Classify failed'), true)
+    } catch {
+      toast.error(`Some quizzes were not changed. ${tryAgain}`)
     } finally { setBulkBusy(false) }
   }
 
+  // Bulk actions touch only the ticked rows the list is showing. Rows ticked
+  // before a search hid them are left alone.
   async function bulkPublish() {
-    let skipped = 0
     setBulkBusy(true)
     try {
+      let published = 0
+      let left = 0
       if (tab === 'quizzes') {
-        const targets = quizzes.filter(q => selected.has(q.id) && !q.isPublished)
-        await Promise.all(targets.map(q => updateQuiz(q.id, contentPublishPatch(q))))
-        setQuizzes(qs => qs.map(q => selected.has(q.id) && !q.isPublished ? { ...q, ...contentPublishPatch(q) } : q))
-      } else if (tab === 'lessons') {
-        const targets = lessons.filter(l => selected.has(l.id) && !l.isPublished)
-        await Promise.all(targets.map(l => updateLesson(l.id, { isPublished: true, status: 'published' })))
-        setLessons(ls => ls.map(l => selected.has(l.id) ? { ...l, isPublished: true, status: 'published' } : l))
+        const result = await checkThenPublish(active.filter(q => !q.isPublished))
+        published = result.published
+        left = result.blocked.length
       } else {
+        const waiting = active.filter(x => (tab === 'lessons' ? !x.isPublished : x.status !== 'published'))
         // Same rule as the Studio's publish(): a paper with nothing to open must
         // not go live (it would list in the archive and be blank to learners).
-        const pending = papers.filter(p => selected.has(p.id) && p.status !== 'published')
-        const targets = pending.filter(hasReadablePaperSource)
-        skipped = pending.length - targets.length
-        await Promise.all(targets.map(p => updatePaper(p.id, { status: PAPER_STATUSES.PUBLISHED })))
-        const done = new Set(targets.map(p => p.id))
-        setPapers(ps => ps.map(p => done.has(p.id) ? { ...p, status: PAPER_STATUSES.PUBLISHED } : p))
+        const targets = tab === 'lessons' ? waiting : waiting.filter(hasReadablePaperSource)
+        const writes = await Promise.allSettled(targets.map(x => (tab === 'lessons'
+          ? updateLesson(x.id, { isPublished: true, status: 'published' })
+          : updatePaper(x.id, { status: PAPER_STATUSES.PUBLISHED }))))
+        const done = new Set(targets.filter((_, i) => writes[i].status === 'fulfilled').map(x => x.id))
+        const mark = patch => list => list.map(x => done.has(x.id) ? { ...x, ...patch } : x)
+        if (tab === 'lessons') setLessons(mark({ isPublished: true, status: 'published' }))
+        else setPapers(mark({ status: PAPER_STATUSES.PUBLISHED }))
+        published = done.size
+        left = waiting.length - done.size
+        setNotPublished(waiting.filter(x => !done.has(x.id)).map(quiz => ({
+          quiz, reason: targets.includes(quiz) ? `It could not be saved. ${tryAgain}` : 'It has no file to open.',
+        })))
       }
-      show(skipped
-        ? `⚠ Published ${selected.size - skipped}; skipped ${skipped} paper${skipped === 1 ? '' : 's'} with no file`
-        : `✅ Published ${selected.size} item${selected.size === 1 ? '' : 's'}`, skipped > 0)
+      if (published) toast.success(`${published} published.${left ? ` ${left} not published, see the list.` : ''}`)
+      else if (left) toast.error(`Nothing was published. See why in the list.`)
+      else toast.info('They were all published already.')
       clearSelection()
-    } catch (e) {
-      show('❌ ' + (e?.message || 'Publish failed'), true)
     } finally { setBulkBusy(false) }
   }
 
   async function confirmBulkDelete() {
-    const ids = [...selected]
+    const targets = active
     setBulkBusy(true)
     try {
-      if (tab === 'quizzes') { await Promise.all(ids.map(id => deleteQuiz(id))); setQuizzes(qs => qs.filter(q => !selected.has(q.id))) }
-      else if (tab === 'lessons') { await Promise.all(ids.map(id => deleteLesson(id))); setLessons(ls => ls.filter(l => !selected.has(l.id))) }
-      else { await Promise.all(papers.filter(p => selected.has(p.id)).map(p => deletePaper(p.id, paperStoragePaths(p)))); setPapers(ps => ps.filter(p => !selected.has(p.id))) }
-      show(`🗑 Deleted ${ids.length} item${ids.length === 1 ? '' : 's'}`)
+      const writes = await Promise.allSettled(targets.map(x => (
+        tab === 'quizzes' ? deleteQuiz(x.id)
+          : tab === 'lessons' ? deleteLesson(x.id)
+            : deletePaper(x.id, paperStoragePaths(x)))))
+      const gone = new Set(targets.filter((_, i) => writes[i].status === 'fulfilled').map(x => x.id))
+      const drop = list => list.filter(x => !gone.has(x.id))
+      if (tab === 'quizzes') setQuizzes(drop)
+      else if (tab === 'lessons') setLessons(drop)
+      else setPapers(drop)
+      const left = targets.length - gone.size
+      if (left) toast.error(`${gone.size} deleted. ${left} could not be deleted. ${tryAgain}`)
+      else toast.success(`${gone.size} deleted.`)
       clearSelection()
-    } catch (e) {
-      show('❌ ' + (e?.message || 'Delete failed'), true)
     } finally { setBulkBusy(false); setPendingBulkDelete(false) }
   }
 
   // ── Filtering ───────────────────────────────────────────────────────────
-  const debouncedSearch = useDebouncedValue(search, 200)
   const needle = debouncedSearch.toLowerCase().trim()
 
   const filteredQuizzes = useMemo(() => quizzes.filter(q => {
@@ -804,6 +863,19 @@ export default function ManageContent() {
   // flat display order for shift-range selection + select-all
   const orderedIds = useMemo(() => groups.flatMap(([, arr]) => arr.map(i => i.id)), [groups])
   const idIndex = useMemo(() => new Map(orderedIds.map((id, i) => [id, i])), [orderedIds])
+
+  // The ticked rows a bulk action will touch, in the order they are listed.
+  const active = useMemo(() => groups.flatMap(([, arr]) => arr).filter(i => selected.has(i.id)), [groups, selected])
+  const activeIds = active.map(i => i.id)
+  const hiddenTicked = selected.size - active.length
+
+  // Rows drawn so far, counted across the open subjects.
+  const openRows = useMemo(
+    () => groups.flatMap(([subject, arr]) => (collapsed.has(subject) ? [] : arr)),
+    [groups, collapsed],
+  )
+  const { shown, more } = useShowMore(openRows, ROWS_AT_ONCE, [tab, needle, gradeF, subjectF, quizTypeF, paperStatusF, needsReviewOnly, sortBy].join('|'))
+  const shownIds = useMemo(() => new Set(shown.map(i => i.id)), [shown])
 
   // ── Selection ───────────────────────────────────────────────────────────
   const onSelect = useCallback((id, shiftKey) => {
@@ -855,13 +927,12 @@ export default function ManageContent() {
       { label: 'Total',       value: quizzes.length, icon: Layers,        tone: 'slate' },
       { label: 'Practice',    value: quizzes.filter(q => q.quizType === 'practice' && !isExamOnly(q)).length, icon: PencilLine, tone: 'green' },
       { label: 'Exam-only',   value: quizzes.filter(isListedExamOnly).length, icon: Trophy, tone: 'amber' },
-      { label: 'Daily',       value: quizzes.filter(q => q.quizType === 'daily_exam').length, icon: Calendar, tone: 'blue' },
-      { label: 'Needs Review', value: totalNeedsReview, icon: AlertTriangle, tone: 'warning' },
+      { label: 'Needs review', value: totalNeedsReview, icon: AlertTriangle, tone: 'warning' },
     ]
     if (tab === 'lessons') return [
       { label: 'Total',       value: lessons.length, icon: Layers, tone: 'slate' },
       { label: 'Published',   value: lessons.filter(l => l.isPublished).length, icon: CheckCircle, tone: 'green' },
-      { label: 'Unpublished', value: lessons.filter(l => !l.isPublished).length, icon: EyeOff, tone: 'pink' },
+      { label: 'Not published', value: lessons.filter(l => !l.isPublished).length, icon: EyeOff, tone: 'pink' },
     ]
     return [
       { label: 'Total',     value: papers.length, icon: Layers, tone: 'slate' },
@@ -884,12 +955,15 @@ export default function ManageContent() {
     ? gradesForFeature('past-papers')
     : gradesForFeature('learner-catalogue')
   ).map((g) => gradeNumberOf(g.code))
-  const hasFilters = search || gradeF || subjectF || quizTypeF || paperStatusF || needsReviewOnly
+  const filterCount = [gradeF, subjectF, quizTypeF, paperStatusF, needsReviewOnly].filter(Boolean).length
+  const hasFilters = search || filterCount > 0
   const counts = { quizzes: quizzes.length, lessons: lessons.length, pastpapers: papers.length }
 
   // Resolved even when the dialog is closed — `unassignWarning` is total, and
   // reading the copy from one place keeps the three props in step.
   const unassignCopy = unassignWarning(pendingUnassign?.link)
+
+  const itemWord = n => (tab === 'pastpapers' ? 'past paper' : tab === 'lessons' ? 'lesson' : 'quiz') + (n === 1 ? '' : tab === 'quizzes' ? 'zes' : 's')
 
   const rowActions = {
     publish: publishQuiz,
@@ -904,15 +978,6 @@ export default function ManageContent() {
     <div className="space-y-5">
       <SeoHelmet title="Content Library" noIndex />
 
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-4 right-4 z-[70] font-bold px-5 py-3 rounded-2xl shadow-lg text-sm max-w-xs ${
-          toast.isErr ? 'bg-red-600 text-white' : 'bg-green-700 text-white'
-        }`}>
-          {toast.msg}
-        </div>
-      )}
-
       {/* Single-delete confirm */}
       <ConfirmDialog
         open={Boolean(pendingDelete)}
@@ -923,7 +988,7 @@ export default function ManageContent() {
         }
         message={
           pendingDelete?.kind === 'quiz'
-            ? <>You're about to delete <strong className="theme-text">"{pendingDelete?.item?.title}"</strong>. All questions linked to it will be removed too. This cannot be undone.</>
+            ? <>You're about to delete <strong className="theme-text">"{pendingDelete?.item?.title}"</strong> and all its questions. {deletePaperWarning(pendingDelete?.item, papers)} This cannot be undone.</>
             : <>You're about to delete <strong className="theme-text">"{pendingDelete?.item?.title}"</strong>. This cannot be undone.</>
         }
         confirmLabel="Delete"
@@ -949,16 +1014,21 @@ export default function ManageContent() {
       {/* Bulk-delete confirm */}
       <ConfirmDialog
         open={pendingBulkDelete}
-        title={`Delete ${selected.size} item${selected.size === 1 ? '' : 's'}?`}
-        message={<>This permanently removes the selected {tab === 'pastpapers' ? 'past papers' : tab}. This cannot be undone.</>}
-        confirmLabel={`Delete ${selected.size}`}
+        title={`Delete ${active.length} ${itemWord(active.length)}?`}
+        message={(
+          <>
+            {active.slice(0, 3).map(i => `“${i.title || 'Untitled'}”`).join(', ')}
+            {active.length > 3 ? ` and ${active.length - 3} more` : ''}.{' '}
+            {tab === 'quizzes' && bulkDeletePaperWarning(active, papers)} This cannot be undone.
+          </>
+        )}
+        confirmLabel={`Delete ${active.length}`}
         variant="danger"
         loading={bulkBusy}
         onConfirm={confirmBulkDelete}
         onCancel={() => setPendingBulkDelete(false)}
       />
 
-      {/* Daily exam modal */}
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -998,7 +1068,7 @@ export default function ManageContent() {
             >
               <Icon as={t.icon} size="sm" className={active ? 'text-[#D97757]' : ''} /> {t.label}
               <span className={`ml-0.5 rounded-full px-1.5 text-[11px] font-black ${active ? 'bg-[#F8EADF] text-[#A3422E]' : 'bg-[#0F1B2D]/8 text-[#4A5A6E]'}`}>
-                {counts[t.id]}
+                {failed[t.id] ? '?' : loading ? '…' : counts[t.id]}
               </span>
             </button>
           )
@@ -1006,43 +1076,27 @@ export default function ManageContent() {
       </div>
 
       {/* Status banners (quizzes only) */}
-      {tab === 'quizzes' && !loading && !bannersOff.has('picker') && (
-        <StatusBanner
-          tone="info"
-          icon={Bot}
-          title="Daily Exam rotation · retired"
-          desc={`The daily quiz is now five questions built from the approved question bank — see /admin/daily-quiz. Nothing here is promoted to a Daily Exam any more; quizzes with ${EXAM_ONLY_QUESTION_THRESHOLD}+ questions stay exam-only and are practised from the library.`}
-          action={
-            <button
-              onClick={() => setBannersOff(s => new Set(s).add('picker'))}
-              className="rounded-lg px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition-colors"
-            >
-              Dismiss
-            </button>
-          }
-        />
-      )}
       {tab === 'quizzes' && !loading && legacyQuizzes.length > 0 && (
         <StatusBanner
           tone="warning"
           icon={AlertTriangle}
           title={classificationTitle(legacyQuizzes.length)}
-          desc="Tag each as Practice or Exam-only — or select them below and use the bulk bar."
+          desc="Learners cannot find them until each is marked Practice or Exam-only. Long quizzes become Exam-only."
           action={
             <button
               onClick={migrateLegacyQuizzes}
               disabled={migrating}
               className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-black text-white hover:bg-amber-600 disabled:opacity-50 transition-colors whitespace-nowrap"
             >
-              {migrating ? 'Classifying…' : 'Classify all'}
+              {migrating ? 'Marking…' : 'Mark them all'}
             </button>
           }
         />
       )}
 
       {/* Stats — compact dashboard cards */}
-      {!loading && (
-        <div className={`grid grid-cols-2 gap-3 ${stats.length === 5 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-3'}`}>
+      {!loading && !failed[tab] && (
+        <div className={`${filtersOpen ? 'grid' : 'hidden sm:grid'} grid-cols-2 gap-3 ${stats.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
           {stats.map(s => {
             const tone = STAT_TONES[s.tone] ?? STAT_TONES.slate
             return (
@@ -1073,26 +1127,31 @@ export default function ManageContent() {
               className="w-full rounded-xl border border-[#0F1B2D]/15 bg-white pl-9 pr-3 py-2 text-sm focus:border-[#D97757] focus:outline-none focus:ring-2 focus:ring-[#D97757]/20 transition"
             />
           </div>
-          <select value={gradeF} onChange={e => setGradeF(e.target.value)} className={SELECT_CLS} aria-label="Filter by grade">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(v => !v)}
+            aria-expanded={filtersOpen}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#0F1B2D]/15 bg-white px-3 text-sm font-bold text-[#0F1B2D] sm:hidden"
+          >
+            <Icon as={SlidersHorizontal} size="sm" />
+            {filtersOpen ? 'Hide filters' : `Filters${filterCount ? ` (${filterCount} on)` : ''}`}
+          </button>
+          <div className={`${filtersOpen ? 'flex' : 'hidden'} flex-col gap-2 sm:contents`}>
+          <select value={gradeF} onChange={e => setParam({ grade: e.target.value })} className={SELECT_CLS} aria-label="Filter by grade">
             <option value="">All Grades</option>
             {gradeOptions.map(g => <option key={g} value={g}>Grade {g}</option>)}
           </select>
-          <select value={subjectF} onChange={e => setSubjectF(e.target.value)} className={SELECT_CLS} aria-label="Filter by subject">
+          <select value={subjectF} onChange={e => setParam({ subject: e.target.value })} className={SELECT_CLS} aria-label="Filter by subject">
             {SUBJECTS.map(s => <option key={s} value={s}>{s || 'All Subjects'}</option>)}
           </select>
           {tab === 'quizzes' && (
-            <select value={quizTypeF} onChange={e => setQuizTypeF(e.target.value)} className={SELECT_CLS} aria-label="Filter by type">
-              <option value="">All Types</option>
-              <option value="practice">Practice</option>
-              <option value="exam_only">Exam only</option>
-              <option value="daily_exam">Daily Exam</option>
-              <option value="unclassified">Unclassified</option>
-              <option value="unpublished">Unpublished</option>
-              <option value="from_past_paper">From past paper</option>
+            <select value={quizTypeF} onChange={e => setParam({ type: e.target.value })} className={SELECT_CLS} aria-label="Filter by type">
+              <option value="">All types</option>
+              {QUIZ_TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           )}
           {tab === 'pastpapers' && (
-            <select value={paperStatusF} onChange={e => setPaperStatusF(e.target.value)} className={SELECT_CLS} aria-label="Filter by status">
+            <select value={paperStatusF} onChange={e => setParam({ status: e.target.value })} className={SELECT_CLS} aria-label="Filter by status">
               <option value="">All Statuses</option>
               <option value="published">Published</option>
               <option value="draft">Draft</option>
@@ -1102,7 +1161,7 @@ export default function ManageContent() {
           {tab === 'quizzes' && (
             <button
               type="button"
-              onClick={() => setNeedsReviewOnly(v => !v)}
+              onClick={() => setParam({ review: needsReviewOnly ? '' : '1' })}
               aria-pressed={needsReviewOnly}
               disabled={!needsReviewOnly && needsReviewCount === 0}
               className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${
@@ -1116,22 +1175,58 @@ export default function ManageContent() {
               )}
             </button>
           )}
-          <select value={sortBy} onChange={e => setSortBy(e.target.value)} className={SELECT_CLS} title="Sort within each subject" aria-label="Sort">
+          <select value={sortBy} onChange={e => setParam({ sort: e.target.value })} className={SELECT_CLS} title="Sort within each subject" aria-label="Sort">
             {SORTS.map(s => <option key={s.id} value={s.id}>Sort: {s.label}</option>)}
           </select>
           {hasFilters && (
             <Button variant="ghost" size="sm" className="w-full sm:w-auto" leadingIcon={<Icon as={X} size="sm" />}
-              onClick={() => { setSearch(''); setGradeF(''); setSubjectF(''); setQuizTypeF(''); setPaperStatusF(''); setNeedsReviewOnly(false) }}>
+              onClick={() => { setSearch(''); setParam({ q: '', grade: '', subject: '', type: '', status: '', review: '' }) }}>
               Clear
             </Button>
           )}
+          </div>
         </div>
       </div>
 
       {/* Bulk bar */}
-      {selected.size > 0 && (
+      {notPublished.length > 0 && (
+        <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-black">Not published: {notPublished.length}</p>
+          <ul className="mt-2 space-y-2">
+            {notPublished.map(({ quiz, reason }) => (
+              <li key={quiz.id}>
+                <strong>{quiz.title || 'Untitled'}</strong>. {reason}{' '}
+                <Link
+                  to={tab === 'quizzes' ? `/admin/quizzes/${quiz.id}/edit` : tab === 'lessons' ? `/admin/lessons/${quiz.id}/edit` : `/admin/papers/${quiz.id}/edit`}
+                  className="font-black underline"
+                >
+                  Open it to fix
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setNotPublished([])} className="mt-2 min-h-[44px] font-black underline">Close this list</button>
+        </div>
+      )}
+
+      {bulkBusy && (
+        <p role="status" className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900">
+          Saving…{!online && ' There is no internet now. This finishes when it is back; keep this page open.'}
+        </p>
+      )}
+
+      {converting && (
+        <p role="status" className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900">
+          Making a quiz from “{converting.title}”. {converting.step}
+        </p>
+      )}
+
+      {active.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E6C5B7] bg-[#F7EBE7] px-4 py-2.5">
-          <span className="font-black text-[#A3422E] text-sm">{selected.size} selected</span>
+          <span className="font-black text-[#A3422E] text-sm">
+            {active.length} selected
+            {hiddenTicked > 0 && <span className="block text-xs font-bold">{hiddenTicked} more ticked {hiddenTicked === 1 ? 'is' : 'are'} hidden by your search and will not be touched.</span>}
+          </span>
           <div className="flex-1" />
           {classifyMode && tab === 'quizzes' ? (
             <>
@@ -1143,9 +1238,9 @@ export default function ManageContent() {
           ) : (
             <>
               {tab === 'quizzes' && (
-                <button onClick={() => setClassifyMode(true)} disabled={bulkBusy} className="rounded-lg border border-[#E6C5B7] bg-white px-3 py-1.5 text-xs font-black text-[#A3422E] disabled:opacity-50">Classify</button>
+                <button onClick={() => setClassifyMode(true)} disabled={bulkBusy} className="rounded-lg border border-[#E6C5B7] bg-white px-3 py-1.5 text-xs font-black text-[#A3422E] disabled:opacity-50">Practice or exam-only</button>
               )}
-              <button onClick={bulkPublish} disabled={bulkBusy} className="rounded-lg border border-[#E6C5B7] bg-white px-3 py-1.5 text-xs font-black text-green-700 disabled:opacity-50">Publish</button>
+              <button onClick={bulkPublish} disabled={bulkBusy} className="rounded-lg border border-[#E6C5B7] bg-white px-3 py-1.5 text-xs font-black text-green-700 disabled:opacity-50">{bulkBusy ? 'Working…' : 'Publish'}</button>
               <button onClick={() => setPendingBulkDelete(true)} disabled={bulkBusy} className="rounded-lg border border-[#E6C5B7] bg-white px-3 py-1.5 text-xs font-black text-red-600 disabled:opacity-50">Delete</button>
               <button onClick={clearSelection} className="rounded-lg px-3 py-1.5 text-xs font-bold text-gray-500">Clear</button>
             </>
@@ -1158,6 +1253,12 @@ export default function ManageContent() {
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={56} className="rounded-xl" />)}
         </div>
+      ) : failed[tab] ? (
+        <ContentLoadError
+          title={`Your ${tab === 'pastpapers' ? 'past papers' : tab} could not be loaded`}
+          message="They are safe. Check your connection and try again."
+          onRetry={load}
+        />
       ) : groups.length === 0 ? (
         <div className={`text-center py-14 ${SOFT_CARD}`}>
           <div className="text-4xl mb-2" aria-hidden="true">📭</div>
@@ -1196,6 +1297,8 @@ export default function ManageContent() {
           <div className="space-y-4">
             {groups.map(([subject, items]) => {
               const isCol = collapsed.has(subject)
+              // Its rows come with "Show more"; a bare heading would read as an empty subject.
+              if (!isCol && !items.some(i => shownIds.has(i.id))) return null
               const grpSel = items.length > 0 && items.every(i => selected.has(i.id))
               return (
                 <div key={subject}>
@@ -1213,7 +1316,7 @@ export default function ManageContent() {
                   </div>
                   {!isCol && (
                     <div className="space-y-2">
-                      {items.map(item => (
+                      {items.filter(item => shownIds.has(item.id)).map(item => (
                         <Row
                           key={item.id}
                           tab={tab}
@@ -1223,7 +1326,7 @@ export default function ManageContent() {
                           menuOpen={openMenu === item.id}
                           onMenu={setOpenMenu}
                           actions={rowActions}
-                          busy={converting}
+                          busy={converting?.id}
                         />
                       ))}
                     </div>
@@ -1232,6 +1335,7 @@ export default function ManageContent() {
               )
             })}
           </div>
+          <ShowMore {...more} />
         </>
       )}
 

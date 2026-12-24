@@ -30,6 +30,7 @@ import {
 } from './adminNav'
 import { normalizePath, resolveAdminNav } from './adminNavActive'
 import { searchAdminCommands } from './adminNavSearch'
+import { navCount, navUrgent } from './navBadge'
 
 const read = (relative) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
 const APP_JSX = read('../../../app/App.jsx')
@@ -76,6 +77,16 @@ const OLD_MENU = [
   ['/admin/app-check', 'App Check'],
 ]
 
+// Renamed on purpose (2026-12) to the title the page itself shows. The old name
+// must still find the page in ⌘K, which the search test below checks.
+const RENAMED = {
+  '/admin/cbc-kb': 'Syllabus topics',
+  '/admin/curriculum/replace': 'New national syllabus',
+  '/admin/curriculum-upload': 'Teaching books',
+  '/admin/games-seed': 'Games',
+  '/admin/spelling': 'Spelling words',
+}
+
 // Real admin pages the old menu never listed — reachable only from a
 // dashboard tile and a link on the CBC KB page. The regrouping added them.
 const ADDED_TO_MENU = [
@@ -115,10 +126,11 @@ function declaredAdminRoutes() {
 }
 
 describe('admin menu registry', () => {
-  it('still has every page the old menu listed, under the same label', () => {
+  it('still has every page the old menu listed, under its label or the one it was given since', () => {
     const pages = menuPages()
     const missing = []
-    for (const [to, label] of OLD_MENU) {
+    for (const [to, oldLabel] of OLD_MENU) {
+      const label = RENAMED[to] || oldLabel
       const page = pages.find((p) => p.to === to)
       if (!page) missing.push(`${label} (${to}) is not in the menu`)
       else if (page.label !== label) missing.push(`${to} is labelled "${page.label}", was "${label}"`)
@@ -163,14 +175,26 @@ describe('admin menu registry', () => {
     expect(dupes).toEqual([])
   })
 
-  it('keeps every pending count on a sidebar entry, and on the tab it belongs to', () => {
-    const entryKeys = entries().map((e) => e.badgeKey).filter(Boolean).sort()
-    expect(entryKeys).toEqual(['agents', 'content', 'feedback', 'payments'])
-    for (const entry of entries()) {
-      for (const tab of entry.tabs || []) {
-        if (tab.badgeKey) expect(entry.badgeKey, `${entry.label} › ${tab.label}`).toBe(tab.badgeKey)
-      }
-    }
+  it('puts every pending count on the tab it belongs to, once, and the entry shows the sum of its tabs', () => {
+    const keyed = menuPages().filter((p) => (p.tab || p.entry).badgeKey).map((p) => [p.to, (p.tab || p.entry).badgeKey])
+    expect(keyed).toEqual([
+      ['/admin/approvals', 'content'],
+      ['/admin/question-review', 'questions'],
+      ['/admin/agents', 'agents'],
+      ['/admin/email-drafts', 'emailDrafts'],
+      ['/admin/feedback', 'feedback'],
+      ['/admin/reports', 'reports'],
+      ['/admin/question-reports', 'questionReports'],
+      ['/admin/payments', 'payments'],
+      ['/admin/payment-problems', 'incidents'],
+    ])
+    const inbox = entries().find((e) => e.label === 'Inbox')
+    expect(navCount(inbox, { feedback: 1, reports: 2, questionReports: 4 })).toBe(7)
+    // One that could not be loaded adds nothing, and hides none of the others.
+    expect(navCount(inbox, { feedback: 1, reports: null })).toBe(1)
+    expect(navUrgent(inbox, { reports: 2, childSafety: 1 })).toBe(true)
+    expect(navUrgent(inbox, { reports: 2, childSafety: 0 })).toBe(false)
+    expect(navUrgent(entries().find((e) => e.label === 'Payments'), { childSafety: 1 })).toBe(false)
   })
 })
 
@@ -237,11 +261,22 @@ describe('⌘K over the shipped registry', () => {
 
   it('still puts each old page first when its old name is typed', () => {
     const wrong = []
-    for (const [to, label] of [...OLD_MENU, ...ADDED_TO_MENU]) {
+    for (const [to, label] of [...OLD_MENU, ...ADDED_TO_MENU, ...Object.entries(RENAMED)]) {
       const top = searchAdminCommands(commands, label)[0]
       if (top?.to !== to) wrong.push(`"${label}" → ${top ? `${top.label} (${top.to})` : 'nothing'}, expected ${to}`)
     }
     expect(wrong).toEqual([])
+  })
+
+  it('finds a page by the word for the job, not only by its name', () => {
+    const first = (words) => searchAdminCommands(commands, words)[0]?.to
+    for (const [words, to] of [
+      ['suspend', '/admin/users'], ['block', '/admin/users'], ['sign ups', '/admin/users'],
+      ['maintenance', '/admin/settings'], ['mfa', '/admin/admins'], ['refund', '/admin/payments'],
+      ['night', '/admin/account'], ['theme', '/admin/account'],
+      ['import notes', '/admin/lessons/import'], ['new past paper', '/admin/papers/new'],
+      ['all agent jobs', '/admin/agents/jobs'],
+    ]) expect(first(words), words).toBe(to)
   })
 
   it('finds a grouped entry\'s pages by the entry\'s name', () => {

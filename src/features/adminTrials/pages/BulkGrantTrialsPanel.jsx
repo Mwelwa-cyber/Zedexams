@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import PageHeader from '../../../shared/components/PageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useToast } from '../../../shared/components/Toast'
+import { GRADES, isLearnerGrade } from '../../../config/curriculum'
 import { grantDemoTrials } from '../services/demoTrialsService'
 import { downloadCredentialsCsv } from '../export/downloadCredentialsCsv'
 import {
@@ -12,18 +16,28 @@ import {
   PLAN_OPTIONS,
   buildGrantPayload,
   buildPreviewRows,
+  linesLeft,
+  resultWords,
+  signInText,
   summariseResults,
   validateBatch,
 } from '../lib/demoTrialsCore'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
-const STATUS_BADGE = {
-  created: 'bg-green-100 text-green-800',
-  reused:  'bg-blue-100 text-blue-800',
-  error:   'bg-red-100 text-red-800',
+const LABEL = 'mb-1 block text-sm font-bold theme-text'
+const INPUT = 'theme-input w-full rounded-xl border theme-border px-3 py-2.5 text-base min-h-[44px]'
+const CARD = 'theme-card theme-border rounded-2xl border p-4 shadow-sm sm:p-5'
+const accounts = (n) => `${n} ${n === 1 ? 'account' : 'accounts'}`
+const longDay = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** Add rows to the ones already on the page; a retried person replaces their old row. */
+const addRows = (old, fresh) => {
+  const redone = new Set(fresh.map((r) => r.email))
+  return [...(old || []).filter((r) => r.status !== 'error' && !redone.has(r.email)), ...fresh]
 }
-const STATUS_ICON = { created: '✅', reused: '↻', error: '❌' }
 
 export default function BulkGrantTrialsPanel() {
+  const toast = useToast()
   const [namesBlob, setNamesBlob] = useState('')
   const [password, setPassword] = useState('')
   const [plan, setPlan] = useState('monthly')
@@ -32,224 +46,204 @@ export default function BulkGrantTrialsPanel() {
   const [school, setSchool] = useState(DEFAULT_SCHOOL)
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState(null)
-  const [summary, setSummary] = useState(null)
-  const [toast, setToast] = useState(null)
-  // Validated batch awaiting ConfirmDialog approval — { entries, daysNum }.
-  const [pendingGrant, setPendingGrant] = useState(null)
+  const [expiresAt, setExpiresAt] = useState(null)
+  // The passwords are on this page and nowhere else. The file downloads by
+  // itself, but a phone may refuse it, so leaving asks until the admin has
+  // pressed Download or Copy.
+  const [saved, setSaved] = useState(false)
+  const [pending, setPending] = useState(null) // { entries, daysNum }
+  const resultsRef = useRef(null)
 
-  function show(msg) { setToast(msg); setTimeout(() => setToast(null), 4500) }
+  const rows = buildPreviewRows(namesBlob)
+  const bad = rows.filter((r) => r.problem).length
+  const good = rows.length - bad
+  const counts = summariseResults(results)
+  const planLabel = PLAN_OPTIONS.find((p) => p.id === plan).label
 
-  const previewRows = buildPreviewRows(namesBlob)
+  function choosePlan(id) {
+    setPlan(id)
+    setDays(PLAN_OPTIONS.find((p) => p.id === id).days)
+  }
 
-  function handleGrant(e) {
+  function submit(e) {
     e.preventDefault()
     const { error, entries, daysNum } = validateBatch({ namesBlob, password, days })
-    if (error) {
-      show(error)
-      return
-    }
-    setPendingGrant({ entries, daysNum })
+    if (error) toast.error(error)
+    else setPending({ entries, daysNum })
   }
 
-  async function runGrant({ entries, daysNum }) {
+  async function run({ entries, daysNum }) {
     setRunning(true)
-    setResults(null)
-    setSummary(null)
     try {
-      const out = await grantDemoTrials(
-        buildGrantPayload({ entries, daysNum, grade, plan, school, password }),
-      )
-      const rows = Array.isArray(out.results) ? out.results : []
-      setResults(rows)
-      const counts = summariseResults(rows)
-      setSummary({ ...counts, expiresAt: out.expiresAt })
-      show(`${counts.ok}/${counts.total} accounts ready${counts.err ? ` — ${counts.err} failed` : ''}.`)
+      const out = await grantDemoTrials(buildGrantPayload({ entries, daysNum, grade, plan, school, password }))
+      const fresh = Array.isArray(out.results) ? out.results : []
+      const next = addRows(results, fresh)
+      const done = summariseResults(fresh)
+      setResults(next)
+      setExpiresAt(out.expiresAt || null)
+      setNamesBlob(linesLeft(namesBlob, fresh))
+      if (done.ok) {
+        setSaved(false)
+        try { downloadCredentialsCsv(next) } catch { /* the buttons below still work */ }
+        toast.success(`${accounts(done.ok)} ready. The passwords were downloaded to this device.`)
+      }
+      if (done.err) toast.error(`${done.err} could not be made. They are still in the box.`)
+      setTimeout(() => resultsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0)
     } catch (err) {
-      show('❌ ' + (err?.message || 'Bulk grant failed.'))
+      toast.error(serverMessage(err) || 'The accounts were not made. Try again.')
     }
     setRunning(false)
+    setPending(null)
   }
 
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(signInText(results))
+      setSaved(true)
+      toast.success('Copied. Paste it into WhatsApp.')
+    } catch {
+      toast.error('Could not copy. Use Download instead.')
+    }
+  }
+
+  const unsavedPasswords = Boolean(results) && counts.ok > 0 && !saved
+
   return (
-    <div className="space-y-4">
-      <SeoHelmet title="Bulk Demo Trials" noIndex />
-      {toast && (
-        <div className="fixed top-4 right-4 z-50 bg-green-700 text-white font-bold px-5 py-3 rounded-2xl shadow-lg animate-slide-up text-sm">
-          {toast}
-        </div>
-      )}
+    <div className="space-y-5">
+      <SeoHelmet title="Demo accounts" noIndex />
+      <LeaveGuard
+        when={running || unsavedPasswords || Boolean(namesBlob.trim())}
+        up="/admin/payments"
+        title={unsavedPasswords ? 'Have you saved the passwords?' : 'Leave this page?'}
+        message={unsavedPasswords
+          ? 'The passwords are shown only once. Check that the file is in your downloads, or press Copy all, before you leave.'
+          : 'The names you typed are lost if you leave now.'}
+      />
 
-      <div>
-        <p className="text-eyebrow">Admin overview</p>
-        <h1 className="text-display-xl text-gray-800 mt-1">🎁 Bulk Demo Trials</h1>
-        <p className="text-body-sm text-gray-500 mt-1">
-          Create up to 50 demo learner accounts at a time, each with a Premium trial.
-          Useful for workshops, partner schools, or pilot cohorts.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Payments"
+        title="Demo accounts"
+        description="Make up to 50 learner accounts at once, each with a free plan for a number of days. For workshops and schools that want to try ZedExams."
+      />
 
-      <form onSubmit={handleGrant} className="bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-4 space-y-4">
+      <form onSubmit={submit} className={`${CARD} space-y-4`}>
         <div>
-          <label className="block font-black text-gray-800 mb-1 text-sm">
-            Learners <span className="text-gray-500 font-normal">(one per line — optionally <code>Name, email</code>)</span>
-          </label>
+          <label htmlFor="trial-names" className={LABEL}>Names, one on each line</label>
           <textarea
+            id="trial-names"
             value={namesBlob}
-            onChange={e => setNamesBlob(e.target.value)}
-            rows={8}
-            placeholder={'Allan\nGrace Mwale\nTendai, tendai@example.com'}
-            className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-mono focus:border-green-500 focus:outline-none"
+            onChange={(e) => setNamesBlob(e.target.value)}
+            rows={6}
+            placeholder={'Grace Mwale\nTendai Banda, tendai@example.com'}
+            className={INPUT}
           />
-          <p className="text-xs text-gray-500 mt-1">
-            {previewRows.length === 0
-              ? 'No learners parsed yet.'
-              : `${previewRows.length} learner${previewRows.length === 1 ? '' : 's'} parsed.`}
+          <p className="mt-1 text-sm theme-text-muted">
+            If they have an email, put it after a comma. If not, we make one from the name. They only use it to sign in.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <label className="block">
-            <span className="block text-xs font-black text-gray-700 mb-1">Shared password</span>
-            <input
-              type="text"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="(leave blank to randomise)"
-              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-            />
-          </label>
-          <label className="block">
-            <span className="block text-xs font-black text-gray-700 mb-1">Plan</span>
-            <select
-              value={plan}
-              onChange={e => setPlan(e.target.value)}
-              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-            >
-              {PLAN_OPTIONS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="block text-xs font-black text-gray-700 mb-1">Trial days</span>
-            <input
-              type="number"
-              min={MIN_DAYS}
-              max={MAX_DAYS}
-              value={days}
-              onChange={e => setDays(e.target.value)}
-              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-            />
-          </label>
-          <label className="block">
-            <span className="block text-xs font-black text-gray-700 mb-1">Grade</span>
-            <select
-              value={grade}
-              onChange={e => setGrade(Number(e.target.value))}
-              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-            >
-              {Array.from({ length: 12 }, (_, i) => i + 1).map(g => (
-                <option key={g} value={g}>Grade {g}</option>
+        {rows.length > 0 && (
+          <div>
+            <p className="text-sm font-bold theme-text" role="status">
+              {accounts(good)} will be made{bad > 0 && <span className="text-red-700">, {bad} {bad === 1 ? 'line needs' : 'lines need'} fixing</span>}
+            </p>
+            <ol className="mt-2 max-h-80 theme-border overflow-y-auto rounded-xl border px-3">
+              {rows.map((r, i) => (
+                <li key={i} className="border-b theme-border py-2 text-sm last:border-b-0">
+                  <span className="font-bold theme-text">{i + 1}. {r.name || '(no name)'}</span>
+                  {r.email !== '(invalid name)' && <span className="block break-all theme-text-muted">{r.email}</span>}
+                  {r.problem && <span className="block font-bold text-red-700">{r.problem}</span>}
+                </li>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="block text-xs font-black text-gray-700 mb-1">School</span>
-            <input
-              type="text"
-              value={school}
-              onChange={e => setSchool(e.target.value)}
-              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-            />
-          </label>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button type="submit" variant="primary" size="md" loading={running}>
-            {running ? 'Creating accounts…' : `🎁 Grant ${previewRows.length || ''} Trial${previewRows.length === 1 ? '' : 's'}`}
-          </Button>
-          <p className="text-xs text-gray-500">
-            Real Firebase Auth users. Make sure the names list is correct before submitting.
-          </p>
-        </div>
-
-        {previewRows.length > 0 && !results && (
-          <details className="text-xs text-gray-600">
-            <summary className="cursor-pointer font-bold">Preview ({previewRows.length})</summary>
-            <ul className="mt-2 space-y-0.5 font-mono">
-              {previewRows.map((p, i) => (
-                <li key={i}>{String(i + 1).padStart(2, '0')}. {p.name} → {p.email}</li>
-              ))}
-            </ul>
-          </details>
+            </ol>
+          </div>
         )}
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className={LABEL}>Plan</span>
+            <select value={plan} onChange={(e) => choosePlan(e.target.value)} className={INPUT}>
+              {PLAN_OPTIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className={LABEL}>For how many days</span>
+            <input type="number" inputMode="numeric" min={MIN_DAYS} max={MAX_DAYS} value={days} onChange={(e) => setDays(e.target.value)} className={INPUT} />
+          </label>
+          <label className="block">
+            <span className={LABEL}>Grade</span>
+            <select value={grade} onChange={(e) => setGrade(Number(e.target.value))} className={INPUT}>
+              {[...GRADES].reverse().map((g) => <option key={g} value={g}>Grade {g}{isLearnerGrade(g) ? '' : ' (not open yet)'}</option>)}
+            </select>
+            {!isLearnerGrade(grade) && (
+              <span className="mt-1 block text-sm font-bold text-amber-700">Grade {grade} is not open to learners yet. They would only see a waiting page.</span>
+            )}
+          </label>
+          <label className="block">
+            <span className={LABEL}>School</span>
+            <input value={school} onChange={(e) => setSchool(e.target.value)} className={INPUT} />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className={LABEL}>One password for everybody <span className="font-normal theme-text-muted">(leave empty to give each person their own)</span></span>
+            <input value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" className={INPUT} />
+          </label>
+        </div>
+
+        <Button type="submit" size="lg" fullWidth disabled={!good || running}>
+          {good ? `Make ${accounts(good)}` : 'Make the accounts'}
+        </Button>
       </form>
 
       {results && (
-        <div className="bg-white rounded-2xl border-2 theme-border p-4 space-y-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div>
-              <h3 className="font-black text-gray-800">Results</h3>
-              <p className="text-xs text-gray-500">
-                {summary?.ok ?? 0} ok · {summary?.err ?? 0} failed · {summary?.total ?? 0} total
-                {summary?.expiresAt && ` · expires ${new Date(summary.expiresAt).toLocaleDateString('en-ZM', { day: '2-digit', month: 'short', year: 'numeric' })}`}
+        <section ref={resultsRef} className={`${CARD} space-y-3`} aria-label="Accounts made">
+          <div>
+            <h2 className="text-base font-black theme-text">
+              {accounts(counts.ok)} ready{counts.err ? `, ${counts.err} not done` : ''}
+            </h2>
+            {expiresAt && <p className="text-sm theme-text-muted">Their plan ends on {longDay(expiresAt)}.</p>}
+          </div>
+          {counts.ok > 0 && (
+            <>
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-900">
+                The passwords are shown only once. Save them before you leave this page.
               </p>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => downloadCredentialsCsv(results)}>
-              ⬇️ Download CSV
-            </Button>
-          </div>
-
-          <div className="overflow-x-auto rounded-xl border border-gray-200">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  {['#', 'Name', 'Email', 'Password', 'Status', 'UID / Error'].map(h => (
-                    <th key={h} className="text-left px-3 py-2 font-black text-gray-600 text-xs">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((r, i) => (
-                  <tr key={i} className="border-b theme-border">
-                    <td className="px-3 py-2 text-gray-400 text-xs">{i + 1}</td>
-                    <td className="px-3 py-2 font-bold text-gray-800">{r.name}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{r.email}</td>
-                    <td className="px-3 py-2 font-mono text-xs">
-                      {r.password || (r.status === 'reused'
-                        ? <span className="font-sans text-gray-500">unchanged (existing account)</span>
-                        : '—')}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${STATUS_BADGE[r.status] || 'bg-gray-100 text-gray-700'}`}>
-                        {STATUS_ICON[r.status] || '•'} {r.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 font-mono text-xs text-gray-500">
-                      {r.status === 'error' ? <span className="text-red-600">{r.error}</span> : (r.uid?.slice(0, 14) || '—') + '…'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <p className="text-xs text-gray-500">
-            ⚠️ Passwords are only shown once. Download the CSV before leaving this page.
-          </p>
-        </div>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={copyAll}>Copy all for WhatsApp</Button>
+                <Button variant="secondary" onClick={() => { downloadCredentialsCsv(results); setSaved(true) }}>Download</Button>
+              </div>
+            </>
+          )}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {results.map((r) => (
+              <li key={r.email} className="rounded-xl border theme-border p-3 text-sm">
+                <p className="break-words font-black theme-text">{r.name}</p>
+                <p className="break-all theme-text">{r.email}</p>
+                {r.password && r.status !== 'error' && <p className="theme-text">Password: <strong className="break-all font-mono">{r.password}</strong></p>}
+                <p className={r.status === 'error' ? 'font-bold text-red-700' : 'theme-text-muted'}>{resultWords(r)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ConfirmDialog
-        open={Boolean(pendingGrant)}
-        title={`Create ${pendingGrant?.entries?.length ?? 0} demo trial account${pendingGrant?.entries?.length === 1 ? '' : 's'}?`}
-        message={`Each gets a ${pendingGrant?.daysNum}-day Premium trial (plan: ${plan}, grade ${grade}). This creates real Firebase Auth users.`}
-        confirmLabel="Create accounts"
+        open={Boolean(pending)}
+        title={`Make ${accounts(pending?.entries.length ?? 0)}?`}
+        message={(
+          <>
+            <p>
+              Real accounts that can sign in straight away: Grade {grade}, the {planLabel} plan, free for{' '}
+              {pending?.daysNum} {pending?.daysNum === 1 ? 'day' : 'days'}.
+            </p>
+            {bad > 0 && <p className="mt-2">{bad} {bad === 1 ? 'line is' : 'lines are'} left out. {bad === 1 ? 'It stays' : 'They stay'} in the box for you to fix.</p>}
+          </>
+        )}
+        confirmLabel="Yes, make them"
+        cancelLabel="Go back"
         variant="primary"
-        onConfirm={() => {
-          const batch = pendingGrant
-          setPendingGrant(null)
-          if (batch) runGrant(batch)
-        }}
-        onCancel={() => setPendingGrant(null)}
+        loading={running}
+        onConfirm={() => run(pending)}
+        onCancel={() => setPending(null)}
       />
     </div>
   )

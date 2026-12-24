@@ -16,7 +16,7 @@
  *       _meta = {
  *         version: previousVersion,            // swap
  *         previousVersion: current,            // so we can ping-pong
- *         usePrivateCurriculum: true,          // restore legacy fallback
+ *         usePrivateCurriculum: previousUsePrivateCurriculum, // swapped too
  *         cacheBust: increment(1),             // propagate to warm
  *         rolledBackBy, rolledBackAt, updatedAt
  *       }
@@ -25,12 +25,9 @@
  *
  * Returns { ok, version, previousVersion, cacheBust }.
  *
- * Why restore usePrivateCurriculum=true on rollback:
- * the only time we ever turn the RAG path off is during
- * activateSyllabusVersion (Phase C). The seed version + any pre-Phase-C
- * deploys ran with the RAG path on. Restoring it on rollback matches
- * "undo what activate did" without needing to remember per-activation
- * whether RAG was on or off before.
+ * The books setting is swapped with the version, so going back and then forward
+ * again leaves each syllabus as it was (syllabusSwitch.js). A pointer that never
+ * recorded one predates it, when the RAG path was on: that reads as true.
  */
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
@@ -45,6 +42,7 @@ const {
   invalidateKbCache,
   getActiveKbState,
 } = require("./cbcKnowledge");
+const {carryOverrides, booksAfterRollback} = require("./syllabusSwitch");
 
 exports.rollbackSyllabusVersion = onCall(
   {maxInstances: 2, region: "us-central1", timeoutSeconds: 60, memory: "256MiB"},
@@ -100,11 +98,12 @@ exports.rollbackSyllabusVersion = onCall(
       );
     }
 
+    await carryOverrides(db, activeBefore.version, previousVersion);
     const now = FieldValue.serverTimestamp();
     await metaRef.set({
       version: previousVersion,
       previousVersion: activeBefore.version,
-      usePrivateCurriculum: true,
+      ...booksAfterRollback(metaData),
       cacheBust: FieldValue.increment(1),
       rolledBackBy: uid,
       rolledBackAt: now,

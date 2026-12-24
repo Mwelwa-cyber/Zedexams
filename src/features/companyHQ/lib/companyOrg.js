@@ -1,5 +1,5 @@
 /**
- * src/utils/companyOrg.js
+ * companyOrg.js
  *
  * Presentational metadata for the ZedExams "AI Company" — the org chart
  * the /admin/company HQ dashboard renders. This is a faithful snapshot of
@@ -62,6 +62,9 @@ export const AGENTS = [
   { id: 'reva', name: 'Reva', title: 'Content Reviewer', dept: 'content',
     model: 'Sonnet 4.6', runsVia: 'queue', cadence: 'On aligned draft', spend: 'med',
     mission: 'Reviews pedagogy, tone and age-fit; suggests edits but never auto-applies them.' },
+  { id: 'qix', name: 'Qix', title: 'Question Bank Reviewer', dept: 'content',
+    model: 'Haiku 4.5', runsVia: 'queue', cadence: 'On every new question', spend: 'low',
+    mission: 'Checks each new question before it can reach the shared question bank.' },
   { id: 'pubo', name: 'Pubo', title: 'Publisher', dept: 'content',
     model: 'Deterministic', runsVia: 'queue', cadence: 'On approval', spend: 'none',
     mission: 'The only agent that can publish — writes approved artifacts into aiGenerations.' },
@@ -106,6 +109,10 @@ export const AGENTS = [
     model: 'Haiku 4.5', runsVia: 'cron', cadence: 'Every 2 hrs', spend: 'low',
     mission: 'Classifies and prioritises feedback + contact messages and drafts a reply (never sends).' },
 
+  { id: 'bonga', name: 'Bonga', title: 'WhatsApp Reply Agent', dept: 'support',
+    model: 'Haiku 4.5', runsVia: 'sync', cadence: 'On every WhatsApp message', spend: 'low',
+    mission: 'Answers people who write to ZedExams on WhatsApp.' },
+
   // ── Growth ───────────────────────────────────────────────────────────
   { id: 'anchor', name: 'Anchor', title: 'Retention Agent', dept: 'growth',
     model: 'Deterministic', runsVia: 'cron', cadence: 'Weekly · Mon 07:00', spend: 'none',
@@ -142,8 +149,8 @@ export function getAgent(id) {
 }
 
 // ── Preview seed: a believable recent-activity feed ───────────────────────
-// Used only when the dashboard is in Preview mode (no live agentJobs yet),
-// so the HQ looks alive on first open. Never persisted.
+// Used only when an admin has switched the page to Preview, under a strip that
+// says the figures are examples. Never shown in Live. Never persisted.
 export function seedAgentActivity(now = new Date()) {
   const mins = (m) => new Date(now.getTime() - m * 60_000)
   return [

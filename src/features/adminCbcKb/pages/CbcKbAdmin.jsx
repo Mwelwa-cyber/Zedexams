@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import { useToast } from '../../../shared/components/Toast'
 import SyllabusPdfUploadPanel from '../components/SyllabusPdfUploadPanel'
 import BulkGenerateButton from '../components/BulkGenerateButton'
 import BulkPublishQuizzesButton from '../components/BulkPublishQuizzesButton'
 import ExamPaperLibraryPanel from '../components/ExamPaperLibraryPanel'
+import ModalFrame from '../components/ModalFrame'
+import { listDeletedRows } from '../services/deletedRows'
 import {
-  getActiveKbVersion, KB_VERSION,
   listCbcTopics, saveCbcTopic, deleteCbcTopic,
   subtopicName,
   ASSESSMENT_FORMAT_TYPES, ASSESSMENT_FORMAT_BANDS,
@@ -25,7 +29,6 @@ import {
   invalidateSyllabiCache,
 } from '../../../utils/syllabusKbService'
 import {
-  STUDIO_SUBJECT_TO_KB, sheetNameToGrade,
   syllabiToKbTopics,
 } from '../../../utils/syllabusMapping'
 import {
@@ -173,39 +176,57 @@ export default function CbcKbAdmin() {
   const [reviewingDraft, setReviewingDraft] = useState(null) // draft doc under review
   const [examPaperSamples, setExamPaperSamples] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [activeVersion, setActiveVersion] = useState(null)
+  const [error, setError] = useState(false)
+  const [deletedRows, setDeletedRows] = useState([]) // null = could not be read
+  const [justDeleted, setJustDeleted] = useState(null) // the row Undo brings back
+  const toast = useToast()
 
-  const [query, setQuery] = useState('')
+  // Subject, level, row filter and search are in the address: Back from a
+  // subject returns to the list, and a refresh stays where the admin was.
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') || ''
   const debouncedRawQuery = useDebouncedValue(query, 250)
   const debouncedQuery = debouncedRawQuery.trim()
-  const [currentSubject, setCurrentSubject] = useState(null)
-  const [currentSheet, setCurrentSheet] = useState(null)
-  const [rowFilter, setRowFilter] = useState('')
+  const wantedSubject = params.get('subject')
+  const currentSubject = wantedSubject && rawData?.[wantedSubject] ? wantedSubject : null
+  const currentSheet = params.get('level')
+  const rowFilter = params.get('find') || ''
+  const setParam = useCallback((key, value) => setParams((cur) => {
+    const next = new URLSearchParams(cur)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    return next
+  }, { replace: true }), [setParams])
   const [editing, setEditing] = useState(null) // { studioSubject, sheet, mode, original?, cells }
   const [editingCustom, setEditingCustom] = useState(null) // KB-shape topic, or 'new'
-  const [toast, setToast] = useState('')
+  // A long job's progress ("3 of 7 papers read"). How it ENDED is a toast.
+  const [progress, setProgress] = useState('')
   // Delete awaiting ConfirmDialog approval —
   // { kind: 'row', payload } | { kind: 'custom', topic }.
   const [pendingDelete, setPendingDelete] = useState(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
 
-  const flashToast = useCallback((msg, ms = 5000) => {
-    setToast(msg)
-    if (ms > 0) setTimeout(() => setToast(''), ms)
-  }, [])
+  const done = useCallback((msg) => { setProgress(''); toast.success(msg) }, [toast])
+  const failed = useCallback((msg, err) => {
+    setProgress('')
+    if (err) console.error(msg, err)
+    toast.error(msg)
+  }, [toast])
 
   const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
+    // After a save the page stays as it is while the new copy arrives: taking
+    // the table away put the admin back at the top after every row.
+    setError(false)
     try {
-      const [merged, firestoreTopics, formats, drafts, samples] = await Promise.all([
+      const [merged, firestoreTopics, formats, drafts, samples, deleted] = await Promise.all([
         getMergedSyllabi({ forceOverrides: true }),
         listCbcTopics().catch(() => []),
         listAssessmentFormats().catch(() => []),
         listAssessmentFormatDrafts().catch(() => []),
         listExamPaperSamples().catch(() => []),
+        listDeletedRows().catch((err) => { console.error('deleted rows did not load', err); return null }),
       ])
+      setDeletedRows(deleted)
       setFormatProfiles(formats)
       setFormatDrafts(drafts)
       setExamPaperSamples(samples)
@@ -226,21 +247,14 @@ export default function CbcKbAdmin() {
       })
       setCustomTopics(custom)
     } catch (err) {
-      setError(err?.message || 'Could not load curriculum data.')
+      console.error('syllabus did not load', err)
+      setError(true)
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => { load() }, [load])
-
-  useEffect(() => {
-    let cancelled = false
-    getActiveKbVersion()
-      .then((v) => { if (!cancelled) setActiveVersion(v) })
-      .catch(() => { /* fallback handled inside */ })
-    return () => { cancelled = true }
-  }, [])
 
   // Inject Playfair Display once — matches the SyllabiLibrary headings.
   useEffect(() => {
@@ -255,19 +269,15 @@ export default function CbcKbAdmin() {
 
   const view = debouncedQuery ? 'search' : (currentSubject ? 'subject' : 'home')
 
-  function showHome() {
-    setCurrentSubject(null)
-    setCurrentSheet(null)
-    setQuery('')
-    setRowFilter('')
-  }
-
-  function showSubject(subj) {
-    const sheetNames = Object.keys(rawData[subj].sheets)
-    setCurrentSubject(subj)
-    setCurrentSheet(sheetNames[0] || null)
-    setRowFilter('')
-    setQuery('')
+  // Each a new step, so the phone's Back returns to what was open before.
+  const showHome = () => { setJustDeleted(null); setParams({}) }
+  const showSubject = (subject, level, find) => {
+    setJustDeleted(null)
+    setParams({ subject, ...(level ? { level } : {}), ...(find ? { find } : {}) })
+    // Same address, so nothing else takes the page back to the top. On a
+    // computer the middle column scrolls by itself.
+    window.scrollTo(0, 0)
+    document.querySelector('.ss-main')?.scrollTo?.(0, 0)
   }
 
   // `target` names the row to the server (see `target` in SubjectDetail);
@@ -308,10 +318,8 @@ export default function CbcKbAdmin() {
 
   async function onSaveRow(payload) {
     const res = await saveSyllabusRow(payload)
-    if (!res.ok) { flashToast(`Save failed: ${res.error}`); return false }
-    flashToast(payload.mode === 'insert' ?
-      'Row added. AIs will see the new entry within ~60 seconds.' :
-      'Row updated. AIs will see the change within ~60 seconds.')
+    if (!res.ok) { failed('The row was not saved. What you typed is still here. Check your internet and try again.'); return false }
+    done(payload.mode === 'insert' ? 'The row is added.' : 'The row is saved.')
     setEditing(null)
     await load()
     return true
@@ -325,8 +333,9 @@ export default function CbcKbAdmin() {
     setDeleteBusy(true)
     try {
       const res = await removeSyllabusRow(payload)
-      if (!res.ok) { flashToast(`Delete failed: ${res.error}`); return }
-      flashToast('Row deleted. Use "View overrides" to restore.')
+      if (!res.ok) { failed('The row was not deleted. Check your internet and try again.'); return }
+      if (payload.addedByAdmin) done('The row is deleted.')
+      else setJustDeleted({ ...payload, overrideId: res.id || payload.overrideId })
       await load()
     } finally {
       setDeleteBusy(false)
@@ -334,24 +343,30 @@ export default function CbcKbAdmin() {
     }
   }
 
-  async function onRestoreRow(payload) {
-    const res = await restoreSyllabusRow(payload)
-    if (!res.ok) { flashToast(`Restore failed: ${res.error}`); return }
-    flashToast('Override removed — base syllabus value restored.')
-    await load()
+  // A deleted row comes back; an edited one goes back to the first version.
+  async function onRestoreRow(payload, message = 'The row is back.') {
+    setDeleteBusy(true)
+    try {
+      const res = await restoreSyllabusRow(payload)
+      if (!res.ok) { failed('That did not work. Check your internet and try again.'); return }
+      setJustDeleted(null)
+      done(message)
+      await load()
+    } finally {
+      setDeleteBusy(false)
+      setPendingDelete(null)
+    }
   }
 
   async function onSaveCustomTopic(payload) {
     try {
       await saveCbcTopic(payload)
-      flashToast(payload._editing ?
-        'Topic updated. AIs will pick up the change within ~60 seconds.' :
-        'Custom topic added.')
+      done(payload._editing ? 'The topic is saved.' : 'The topic is added.')
       setEditingCustom(null)
       await load()
       return true
     } catch (err) {
-      flashToast(`Save failed: ${err?.message || err}`)
+      failed('It was not saved. What you typed is still here. Check your internet and try again.', err)
       return false
     }
   }
@@ -363,14 +378,12 @@ export default function CbcKbAdmin() {
   async function onSaveFormatProfile(payload) {
     try {
       await saveAssessmentFormat(payload)
-      flashToast(payload._editing ?
-        'Format profile updated. The assessment generator picks it up within ~60 seconds.' :
-        'Format profile added.')
+      done(payload._editing ? 'The paper layout is saved.' : 'The paper layout is added.')
       setEditingFormat(null)
       await load()
       return true
     } catch (err) {
-      flashToast(`Save failed: ${err?.message || err}`)
+      failed('It was not saved. What you typed is still here. Check your internet and try again.', err)
       return false
     }
   }
@@ -384,10 +397,10 @@ export default function CbcKbAdmin() {
     try {
       const ok = await deleteAssessmentFormat(profile.id)
       if (ok) {
-        flashToast('Format profile deleted. The built-in seed for this combination (if any) applies again.')
+        done('The paper layout is deleted. The built-in one is used again.')
         await load()
       } else {
-        flashToast('Delete failed — check console.')
+        failed('It was not deleted. Check your internet and try again.')
       }
     } finally {
       setDeleteBusy(false)
@@ -397,8 +410,8 @@ export default function CbcKbAdmin() {
 
   async function onImportBuiltInFormats() {
     const res = await importBuiltInAssessmentFormats()
-    if (!res.ok) { flashToast(`Import failed: ${res.error}`); return }
-    flashToast(`Imported ${res.written} built-in format profiles into ${res.kbVersion}.`)
+    if (!res.ok) { failed('The built-in layouts were not copied. Check your internet and try again.'); return }
+    done(`${res.written} built-in layouts copied. You can now change them.`)
     await load()
   }
 
@@ -408,10 +421,10 @@ export default function CbcKbAdmin() {
     try {
       let storagePath = null
       if (intake.file) {
-        flashToast('Uploading sample paper…', 0)
+        setProgress('Sending the paper…')
         storagePath = await uploadAssessmentFormatSample(intake.file, currentUser?.uid)
       }
-      flashToast('Reading the paper and distilling its format — this can take a minute…', 0)
+      setProgress('Reading the paper. This can take a minute…')
       const res = await extractAssessmentFormat({
         storagePath,
         paperId: intake.paperId || null,
@@ -419,14 +432,12 @@ export default function CbcKbAdmin() {
         gradeBand: intake.gradeBand,
         subject: intake.subject,
       })
-      if (!res.ok) { flashToast(`Extraction failed: ${res.error}`); return false }
-      flashToast(res.warning ?
-        `Draft created — ${res.warning}` :
-        'Draft created. Review it under "Pending review" below.', 10000)
+      if (!res.ok) { failed('The paper could not be read. Try again, or try a clearer copy.'); return false }
+      done('The paper is read. Check the result under “Waiting for you to check”.')
       await load()
       return true
     } catch (err) {
-      flashToast(`Extraction failed: ${err?.message || err}`)
+      failed('The paper could not be read. Check your internet and try again.', err)
       return false
     }
   }
@@ -438,12 +449,12 @@ export default function CbcKbAdmin() {
         origin: reviewingDraft?.origin,
         draftId: reviewingDraft?.draftId,
       })
-      flashToast('Format profile approved and live. The generator picks it up within ~60 seconds.')
+      done('The paper layout is approved and in use.')
       setReviewingDraft(null)
       await load()
       return true
     } catch (err) {
-      flashToast(`Approve failed: ${err?.message || err}`)
+      failed('It was not approved. Check your internet and try again.', err)
       return false
     }
   }
@@ -456,8 +467,7 @@ export default function CbcKbAdmin() {
     setDeleteBusy(true)
     try {
       const ok = await deleteAssessmentFormatDraft(draft.draftId)
-      flashToast(ok ? 'Draft rejected.' : 'Reject failed — check console.')
-      if (ok) await load()
+      if (ok) { done('Thrown away.'); await load() } else failed('It was not removed. Check your internet and try again.')
     } finally {
       setDeleteBusy(false)
       setPendingDelete(null)
@@ -477,7 +487,7 @@ export default function CbcKbAdmin() {
     // without hammering the API. One paper failing never stops the others.
     const PAPER_CONCURRENCY = 3
     let analyzed = 0
-    let done = 0
+    let finished = 0
     const errors = []
 
     async function analyzeOne(file) {
@@ -493,16 +503,17 @@ export default function CbcKbAdmin() {
           region: batch.region || '',
         })
         if (res.ok) analyzed += 1
-        else errors.push(`${file.name}: ${res.error}`)
+        else errors.push(file.name)
       } catch (err) {
-        errors.push(`${file.name}: ${err?.message || err}`)
+        console.error('paper could not be read', file.name, err)
+        errors.push(file.name)
       } finally {
-        done += 1
-        flashToast(`Analysing papers… ${done} of ${files.length} done`, 0)
+        finished += 1
+        setProgress(`Reading the papers: ${finished} of ${files.length} done. Keep this page open.`)
       }
     }
 
-    flashToast(`Analysing ${files.length} paper${files.length === 1 ? '' : 's'}…`, 0)
+    setProgress('Reading the papers. Keep this page open.')
     let cursor = 0
     async function worker() {
       while (cursor < files.length) {
@@ -515,26 +526,29 @@ export default function CbcKbAdmin() {
     )
     await load()
     if (errors.length === 0) {
-      flashToast(`Analysed ${analyzed} paper${analyzed === 1 ? '' : 's'} into the library.`, 8000)
+      done(`${analyzed} paper${analyzed === 1 ? '' : 's'} added.`)
       return true
     }
-    flashToast(`Analysed ${analyzed} of ${files.length}. ${errors.length} failed: ${errors[0]}`, 12000)
+    failed(`${analyzed} of ${files.length} papers added. Not read: ${errors.join(', ')}.`)
     return analyzed > 0
   }
 
-  async function onDeleteExamPaperSample(sample) {
-    const ok = await deleteExamPaperSample(sample.id)
-    flashToast(ok ? 'Paper removed from the library.' : 'Delete failed — check console.')
-    if (ok) await load()
+  async function performDeletePaper(sample) {
+    setDeleteBusy(true)
+    try {
+      const ok = await deleteExamPaperSample(sample.id)
+      if (ok) { done('The paper is deleted.'); await load() } else failed('It was not deleted. Check your internet and try again.')
+    } finally {
+      setDeleteBusy(false)
+      setPendingDelete(null)
+    }
   }
 
   async function onSynthesizeFormat({ assessmentType, gradeBand, subject }) {
-    flashToast('Merging the analysed papers into one format profile…', 0)
+    setProgress('Making one layout from these papers…')
     const res = await synthesizeAssessmentFormat({ assessmentType, gradeBand, subject })
-    if (!res.ok) { flashToast(`Synthesis failed: ${res.error}`); return false }
-    flashToast(res.warning ?
-      `Draft created from ${res.sampleCount} paper(s) — ${res.warning}` :
-      `Draft created from ${res.sampleCount} paper(s). Review it under "Pending review" in Assessment Formats.`, 12000)
+    if (!res.ok) { failed('The layout was not made. Try again in a minute.'); return false }
+    done('The layout is made. Check it under “Waiting for you to check”.')
     await load()
     return true
   }
@@ -544,10 +558,10 @@ export default function CbcKbAdmin() {
     try {
       const ok = await deleteCbcTopic(topic.id)
       if (ok) {
-        flashToast('Topic deleted.')
+        done('The topic is deleted.')
         await load()
       } else {
-        flashToast('Delete failed — check console.')
+        failed('It was not deleted. Check your internet and try again.')
       }
     } finally {
       setDeleteBusy(false)
@@ -592,44 +606,32 @@ export default function CbcKbAdmin() {
     return results
   }, [rawData, debouncedQuery])
 
-  const isCustomVersion = activeVersion && activeVersion !== KB_VERSION
-
   return (
     <section className="ss-root" data-view={view}>
-      <SeoHelmet title="CBC Knowledge Base" noIndex />
+      <SeoHelmet title="Syllabus topics · Admin" noIndex />
       <SyllabiStudioStyles />
 
       <div className="ss-header">
         <div className="ss-logo-mark" aria-hidden>📘</div>
         <div className="ss-logo-text-wrap">
-          <div className="ss-logo-text">CBC Knowledge Base</div>
-          <div className="ss-logo-sub">
-            Admin editor · grounds every AI generator
-            {activeVersion && (
-              <>
-                {' '}· <code className={`ss-version-pill ${isCustomVersion ? 'is-custom' : ''}`}>{activeVersion}</code>
-                {isCustomVersion ? ' active' : ' seed'}
-              </>
-            )}
-          </div>
+          <h1 className="ss-logo-text">Syllabus topics</h1>
+          <div className="ss-logo-sub">Correct, add or remove topics. The AI tools follow what is here.</div>
         </div>
         <div className="ss-spacer" />
         <label className="ss-search-wrap">
-          <span className="sr-only">Search topics or competences</span>
+          <span className="sr-only">Search every subject</span>
           <input
-            type="text"
+            type="search"
             className="ss-search-box"
-            placeholder="Search topics, competences…"
+            placeholder="Search every subject"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => setParam('q', e.target.value)}
             disabled={!rawData}
           />
         </label>
       </div>
 
-      {toast && (
-        <div className="ss-toast">{toast}</div>
-      )}
+      {progress && <div className="ss-toast" role="status">{progress}</div>}
 
       <div className="ss-layout">
         <Sidebar
@@ -644,15 +646,12 @@ export default function CbcKbAdmin() {
           {loading && (
             <div className="ss-loading">
               <div className="ss-loading-dot" />
-              <p>Loading curriculum data…</p>
+              <p>Loading the syllabus…</p>
             </div>
           )}
 
           {!loading && error && (
-            <div className="ss-error">
-              <p className="ss-error-title">Could not load curriculum data</p>
-              <p className="ss-error-detail">{error}</p>
-            </div>
+            <ContentLoadError title="The syllabus did not load" message="Check your internet and try again." onRetry={() => { setLoading(true); load() }} />
           )}
 
           {!loading && !error && view === 'home' && rawData && (
@@ -660,10 +659,11 @@ export default function CbcKbAdmin() {
               stats={stats}
               grouped={grouped}
               overrideCounts={overrideCounts}
+              deletedRows={deletedRows}
               customTopics={customTopics}
               onSelectSubject={showSubject}
               onLoaded={load}
-              flashToast={flashToast}
+              onPdfRead={() => done('The topics are read. Find them under “Topics you added”.')}
               onEditCustomTopic={(t) => setEditingCustom(t)}
               onAddCustomTopic={() => setEditingCustom('new')}
               onDeleteCustomTopic={onDeleteCustomTopic}
@@ -678,7 +678,7 @@ export default function CbcKbAdmin() {
               onRejectDraft={onRejectDraft}
               examPaperSamples={examPaperSamples}
               onAnalyzeExamPapers={onAnalyzeExamPapers}
-              onDeleteExamPaperSample={onDeleteExamPaperSample}
+              onDeleteExamPaperSample={(paper) => setPendingDelete({ kind: 'paper', paper })}
               onSynthesizeFormat={onSynthesizeFormat}
             />
           )}
@@ -688,13 +688,16 @@ export default function CbcKbAdmin() {
               studioSubject={currentSubject}
               meta={rawData[currentSubject]}
               currentSheet={currentSheet}
-              onSelectSheet={setCurrentSheet}
+              onSelectSheet={(level) => { setJustDeleted(null); setParam('level', level) }}
               rowFilter={rowFilter}
-              onRowFilter={setRowFilter}
+              onRowFilter={(value) => setParam('find', value)}
+              deletedRows={deletedRows}
+              busy={deleteBusy}
               onBack={showHome}
               onEditRow={openEditRow}
               onAddRow={openAddRow}
               onDeleteRow={onDeleteRow}
+              onUndoEdit={(payload) => setPendingDelete({ kind: 'edit', payload })}
               onRestoreRow={onRestoreRow}
             />
           )}
@@ -703,12 +706,7 @@ export default function CbcKbAdmin() {
             <SearchResults
               query={debouncedQuery}
               results={searchResults}
-              onOpenResult={(subj, sheetName) => {
-                setQuery('')
-                setCurrentSubject(subj)
-                setCurrentSheet(sheetName)
-                setRowFilter(debouncedQuery)
-              }}
+              onOpenResult={(subj, sheetName) => showSubject(subj, sheetName, debouncedQuery)}
             />
           )}
         </main>
@@ -747,33 +745,26 @@ export default function CbcKbAdmin() {
         />
       )}
 
+      {justDeleted && (
+        <div className="ss-undo" role="status">
+          <span>The row is deleted.</span>
+          <button type="button" disabled={deleteBusy} onClick={() => onRestoreRow(justDeleted)}>Undo</button>
+          <button type="button" onClick={() => setJustDeleted(null)}>Close</button>
+        </div>
+      )}
+
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title={pendingDelete?.kind === 'row' ? 'Delete this row?' :
-          pendingDelete?.kind === 'format' ? 'Delete this format profile?' :
-            pendingDelete?.kind === 'draft' ? 'Reject this draft?' :
-              'Delete this custom topic?'}
-        message={pendingDelete?.kind === 'row' ? (
-          <>
-            <p>Topic: <strong className="theme-text">{pendingDelete?.payload?.topic || '—'}</strong></p>
-            <p>Sub-topic: <strong className="theme-text">{pendingDelete?.payload?.subtopic || '—'}</strong></p>
-            <p className="mt-2">It will be hidden from teachers and the AI generators.</p>
-          </>
-        ) : pendingDelete?.kind === 'format' ? (
-          <>You're about to delete <strong className="theme-text">"{pendingDelete?.profile?.label}"</strong>. The built-in seed for this combination (if any) applies again.</>
-        ) : pendingDelete?.kind === 'draft' ? (
-          <>You're about to reject the extracted draft <strong className="theme-text">"{pendingDelete?.draft?.label}"</strong>. Nothing was published; this just discards it.</>
-        ) : (
-          <>You're about to delete <strong className="theme-text">"{pendingDelete?.topic?.topic}"</strong> ({pendingDelete?.topic?.grade} {pendingDelete?.topic?.subject}).</>
-        )}
-        confirmLabel="Delete"
+        {...askAbout(pendingDelete)}
         variant="danger"
         loading={deleteBusy}
         onConfirm={() => {
           if (!pendingDelete) return
           if (pendingDelete.kind === 'row') performDeleteRow(pendingDelete.payload)
+          else if (pendingDelete.kind === 'edit') onRestoreRow(pendingDelete.payload, 'The row is as it was at first.')
           else if (pendingDelete.kind === 'format') performDeleteFormatProfile(pendingDelete.profile)
           else if (pendingDelete.kind === 'draft') performRejectDraft(pendingDelete.draft)
+          else if (pendingDelete.kind === 'paper') performDeletePaper(pendingDelete.paper)
           else performDeleteCustomTopic(pendingDelete.topic)
         }}
         onCancel={() => setPendingDelete(null)}
@@ -781,6 +772,69 @@ export default function CbcKbAdmin() {
     </section>
   )
 }
+
+/** The question asked before anything on this page is thrown away. */
+function askAbout(pending) {
+  const name = (value) => <strong className="theme-text">{value || 'No name'}</strong>
+  switch (pending?.kind) {
+    case 'row': {
+      const { topic, subtopic, addedByAdmin, edited } = pending.payload
+      return {
+        title: 'Delete this row?',
+        confirmLabel: 'Delete',
+        message: (
+          <>
+            <p>Topic: {name(topic)}</p>
+            <p>Sub-topic: {name(subtopic)}</p>
+            <p className="mt-2">Teachers and the AI tools stop seeing it.</p>
+            <p className="mt-2">
+              {addedByAdmin
+                ? 'This row was added here, so it cannot be brought back.'
+                : `You can bring it back from “Deleted rows”.${edited ? ' It comes back as it was at first, without the changes made here.' : ''}`}
+            </p>
+          </>
+        ),
+      }
+    }
+    case 'edit':
+      return {
+        title: 'Put this row back as it was?',
+        confirmLabel: 'Put it back',
+        message: <>The changes made here to {name(pending.payload.subtopic || pending.payload.topic)} are lost.</>,
+      }
+    case 'format':
+      return {
+        title: 'Delete this paper layout?',
+        confirmLabel: 'Delete',
+        message: <>{name(pending.profile?.label)} is deleted. The built-in one is used again. This cannot be undone.</>,
+      }
+    case 'draft':
+      return {
+        title: 'Throw this away?',
+        confirmLabel: 'Throw it away',
+        message: <>{name(pending.draft?.label)} is thrown away. It is not in use yet.</>,
+      }
+    case 'paper':
+      return {
+        title: 'Delete this paper?',
+        confirmLabel: 'Delete',
+        message: <>{name(pending.paper?.title || pending.paper?.sourceNote)} is deleted. A layout already made from it stays. This cannot be undone.</>,
+      }
+    default:
+      return {
+        title: 'Delete this topic?',
+        confirmLabel: 'Delete',
+        message: (
+          <>
+            {name(pending?.topic?.topic)} ({gradeLabel(pending?.topic?.grade)} {formatSubject(pending?.topic?.subject)}) is
+            deleted. This cannot be undone.
+          </>
+        ),
+      }
+  }
+}
+
+const gradeLabel = (grade) => TEACHER_GRADES.find((g) => g.value === String(grade || '').toUpperCase())?.label || grade || ''
 
 // ── Sidebar ──────────────────────────────────────────────────────────────
 
@@ -829,8 +883,8 @@ function Sidebar({ data, grouped, currentSubject, onSelectSubject, onHome }) {
 // ── Home view ────────────────────────────────────────────────────────────
 
 function HomeView({
-  stats, grouped, overrideCounts, customTopics,
-  onSelectSubject, onLoaded, flashToast,
+  stats, grouped, overrideCounts, deletedRows, customTopics,
+  onSelectSubject, onLoaded, onPdfRead,
   onEditCustomTopic, onAddCustomTopic, onDeleteCustomTopic,
   formatProfiles, onAddFormat, onEditFormat, onDeleteFormat, onImportFormats,
   formatDrafts, onExtractFormat, onReviewDraft, onRejectDraft,
@@ -839,66 +893,19 @@ function HomeView({
 }) {
   return (
     <div className="ss-home">
-      <section className="ss-hero" aria-label="Editor overview">
-        <div className="ss-hero-text">
-          <div className="ss-hero-label">✦ CBC KNOWLEDGE BASE</div>
-          <h1 className="ss-hero-title">Zambian National<br />Curriculum</h1>
-          <p className="ss-hero-blurb">
-            Edit any row of the syllabus.<br />
-            Every AI generator (lesson plans, quizzes, worksheets, notes,
-            schemes of work) reads from this source within ~60 seconds.
-          </p>
-        </div>
-        <div className="ss-hero-emoji" aria-hidden>📘</div>
-      </section>
+      <p className="ss-intro">
+        Choose a subject to correct one topic or row. Changes reach the teachers’ tools in about a minute.
+      </p>
 
       <div className="ss-stats-row">
         <StatCard value={stats.subjects} label="Subjects" />
-        <StatCard value={stats.levels}   label="Grade/Form Levels" />
+        <StatCard value={stats.levels}   label="Topic lists" />
         <StatCard value={stats.topics}   label="Topics" />
         <StatCard
-          value={overrideCounts.inserted + overrideCounts.edited}
-          label={`Admin edits (${overrideCounts.edited} edited · ${overrideCounts.inserted} added)`}
+          value={overrideCounts.inserted + overrideCounts.edited + (deletedRows?.length || 0)}
+          label={`Changes made here: ${overrideCounts.edited} edited, ${overrideCounts.inserted} added, ${deletedRows ? deletedRows.length : 'not known how many'} deleted`}
         />
       </div>
-
-      {/* Syllabus PDF upload — extracts topics with Claude and stages
-          them in the topic-shape KB (separate from row-level overrides). */}
-      <div className="ss-pdf-upload-wrap">
-        <SyllabusPdfUploadPanel onComplete={() => {
-          invalidateSyllabiCache()
-          onLoaded()
-          flashToast('PDF processed — find new entries under "Admin-added topics" below.', 8000)
-        }} />
-      </div>
-
-      <CustomTopicsPanel
-        topics={customTopics}
-        onAdd={onAddCustomTopic}
-        onEdit={onEditCustomTopic}
-        onDelete={onDeleteCustomTopic}
-      />
-
-      <AssessmentFormatsPanel
-        profiles={formatProfiles}
-        onAdd={onAddFormat}
-        onEdit={onEditFormat}
-        onDelete={onDeleteFormat}
-        onImport={onImportFormats}
-        drafts={formatDrafts}
-        onExtract={onExtractFormat}
-        onReviewDraft={onReviewDraft}
-        onRejectDraft={onRejectDraft}
-      />
-
-      <ExamPaperLibraryPanel
-        samples={examPaperSamples}
-        profiles={formatProfiles}
-        drafts={formatDrafts}
-        onAnalyzeBatch={onAnalyzeExamPapers}
-        onDelete={onDeleteExamPaperSample}
-        onSynthesize={onSynthesizeFormat}
-      />
 
       {CAT_ORDER.map(cat => {
         const list = grouped[cat]
@@ -922,7 +929,7 @@ function HomeView({
                     onClick={() => onSelectSubject(subj)}
                   >
                     <span className="ss-card-badge">
-                      {sheetCount} level{sheetCount > 1 ? 's' : ''}
+                      {sheetCount} list{sheetCount > 1 ? 's' : ''}
                     </span>
                     <div className="ss-card-icon-wrap" aria-hidden>{meta.icon}</div>
                     <div className="ss-card-name">{meta.short}</div>
@@ -934,6 +941,50 @@ function HomeView({
           </section>
         )
       })}
+
+      <CustomTopicsPanel
+        topics={customTopics}
+        onAdd={onAddCustomTopic}
+        onEdit={onEditCustomTopic}
+        onDelete={onDeleteCustomTopic}
+      />
+
+      <details className="ss-advanced">
+        <summary>
+          Advanced: read topics from a PDF, and how the AI’s test papers look
+          {formatDrafts?.length > 0 && ` (${formatDrafts.length} to check)`}
+        </summary>
+      {/* Syllabus PDF upload — extracts topics with Claude and stages
+          them in the topic-shape KB (separate from row-level overrides). */}
+      <div className="ss-pdf-upload-wrap">
+        <SyllabusPdfUploadPanel onComplete={() => {
+          invalidateSyllabiCache()
+          onLoaded()
+          onPdfRead()
+        }} />
+      </div>
+
+      <AssessmentFormatsPanel
+        profiles={formatProfiles}
+        onAdd={onAddFormat}
+        onEdit={onEditFormat}
+        onDelete={onDeleteFormat}
+        onImport={onImportFormats}
+        drafts={formatDrafts}
+        onExtract={onExtractFormat}
+        onReviewDraft={onReviewDraft}
+        onRejectDraft={onRejectDraft}
+      />
+
+      <ExamPaperLibraryPanel
+        samples={examPaperSamples}
+        profiles={formatProfiles}
+        drafts={formatDrafts}
+        onAnalyzeBatch={onAnalyzeExamPapers}
+        onDelete={onDeleteExamPaperSample}
+        onSynthesize={onSynthesizeFormat}
+      />
+      </details>
     </div>
   )
 }
@@ -941,7 +992,7 @@ function HomeView({
 function StatCard({ value, label }) {
   return (
     <div className="ss-stat-card">
-      <div className="ss-stat-num">{value === 0 ? '—' : value}</div>
+      <div className="ss-stat-num">{value}</div>
       <div className="ss-stat-lbl">{label}</div>
     </div>
   )
@@ -968,26 +1019,22 @@ function CustomTopicsPanel({ topics, onAdd, onEdit, onDelete }) {
   }, [topics])
 
   const total = (topics || []).length
-  const open = expanded || total > 0
 
   return (
-    <section className="ss-custom-panel" aria-label="Admin-added topics">
+    <section className="ss-custom-panel" aria-label="Topics you added">
       <div className="ss-custom-head">
         <div>
-          <div className="ss-sh-dash">ADMIN-ADDED TOPICS</div>
           <h2 className="ss-sh-title">
-            Custom topics
+            Topics you added
             {total > 0 && <span className="ss-custom-count">{total}</span>}
           </h2>
           <p className="ss-custom-blurb">
-            Topics added through PDF upload, manual entry, or imports that
-            don't shadow the official syllabi. They ground the AI alongside
-            the syllabi above.
+            Extra topics that are not in the national syllabus above. The AI tools use them too.
           </p>
         </div>
         <div className="ss-custom-actions">
           <button type="button" className="ss-add-row-btn" onClick={onAdd}>
-            + Add custom topic
+            + Add a topic
           </button>
           {total > 0 && (
             <button
@@ -995,7 +1042,7 @@ function CustomTopicsPanel({ topics, onAdd, onEdit, onDelete }) {
               className="ss-tab-btn"
               onClick={() => setExpanded((v) => !v)}
             >
-              {open && expanded ? 'Collapse' : 'Show all'}
+              {expanded ? 'Hide them' : 'Show them'}
             </button>
           )}
         </div>
@@ -1003,8 +1050,7 @@ function CustomTopicsPanel({ topics, onAdd, onEdit, onDelete }) {
 
       {total === 0 && (
         <p className="ss-custom-empty">
-          No custom topics yet. Use the PDF upload above, or click
-          <strong> + Add custom topic</strong> to add one manually.
+          None yet.
         </p>
       )}
 
@@ -1012,7 +1058,7 @@ function CustomTopicsPanel({ topics, onAdd, onEdit, onDelete }) {
         <div className="ss-custom-grid">
           {grouped.map(([grade, list]) => (
             <div key={grade} className="ss-custom-grade-block">
-              <div className="ss-custom-grade-label">{grade}</div>
+              <div className="ss-custom-grade-label">{gradeLabel(grade)}</div>
               {list.map((t) => (
                 <div key={t.id} className="ss-custom-card">
                   <div className="ss-custom-card-meta">
@@ -1075,11 +1121,11 @@ const FORMAT_BAND_LABELS = Object.fromEntries(
 // Exam Paper Library. `origin` is set server-side (assessmentFormats.js) and
 // survives draft approval (saveAssessmentFormat).
 const FORMAT_ORIGIN_BADGES = {
-  builtin_seed: { label: 'Built-in seed', bg: '#eef2f7', fg: '#475569' },
-  manual: { label: 'Manual', bg: '#eef2f7', fg: '#475569' },
-  pdf_extract: { label: 'From sample paper', bg: '#fef6e7', fg: '#92600a' },
-  docx_extract: { label: 'From sample paper', bg: '#fef6e7', fg: '#92600a' },
-  library_synthesis: { label: '✦ From paper library', bg: '#e7f6ee', fg: '#13683b' },
+  builtin_seed: { label: 'Built-in', bg: '#eef2f7', fg: '#475569' },
+  manual: { label: 'Made by hand', bg: '#eef2f7', fg: '#475569' },
+  pdf_extract: { label: 'From a paper', bg: '#fef6e7', fg: '#92600a' },
+  docx_extract: { label: 'From a paper', bg: '#fef6e7', fg: '#92600a' },
+  library_synthesis: { label: 'From several papers', bg: '#e7f6ee', fg: '#13683b' },
 }
 
 function FormatOriginBadge({ origin, sourceNote }) {
@@ -1130,29 +1176,26 @@ function AssessmentFormatsPanel({
     <section className="ss-custom-panel" aria-label="Assessment format profiles">
       <div className="ss-custom-head">
         <div>
-          <div className="ss-sh-dash">ZAMBIAN ASSESSMENT FORMATS</div>
           <h2 className="ss-sh-title">
-            Assessment format profiles
+            How test papers look
             {total > 0 && <span className="ss-custom-count">{total}</span>}
           </h2>
           <p className="ss-custom-blurb">
-            How Zambian papers look: sections, instruction wording, numbering,
-            marks patterns and paraphrased exemplar questions. The My Assessment
-            generator follows the matching profile (assessment type + grade band
-            + subject). Built-in profiles ship with the code; rows here override
-            them — never paste questions from a real ECZ paper.
+            The sections, instructions, numbering and marks the AI follows when it writes a
+            test. Built-in layouts are used until you add your own. Never paste questions
+            from a real exam paper.
           </p>
         </div>
         <div className="ss-custom-actions">
           <button type="button" className="ss-add-row-btn" onClick={onAdd}>
-            + Add format profile
+            + Add a layout
           </button>
           <button
             type="button"
             className="ss-tab-btn"
             onClick={() => setShowIntake((v) => !v)}
           >
-            {showIntake ? 'Hide extraction' : 'Extract from a sample paper'}
+            {showIntake ? 'Close' : 'Make one from a paper'}
           </button>
           <button
             type="button"
@@ -1160,18 +1203,15 @@ function AssessmentFormatsPanel({
             onClick={runImport}
             disabled={importing}
           >
-            {importing ? 'Importing…' : 'Import built-in formats'}
+            {importing ? 'Copying…' : 'Copy the built-in ones here'}
           </button>
-          <a href="/admin/picture-bank" className="ss-tab-btn">
-            🖼 Picture bank
-          </a>
           {total > 0 && (
             <button
               type="button"
               className="ss-tab-btn"
               onClick={() => setExpanded((v) => !v)}
             >
-              {expanded ? 'Collapse' : 'Show all'}
+              {expanded ? 'Hide them' : 'Show them'}
             </button>
           )}
         </div>
@@ -1182,7 +1222,7 @@ function AssessmentFormatsPanel({
       {(drafts || []).length > 0 && (
         <div style={{ marginTop: 12 }}>
           <div className="ss-custom-grade-label">
-            PENDING REVIEW ({drafts.length})
+            Waiting for you to check ({drafts.length})
           </div>
           <div className="ss-custom-grid">
             {drafts.map((d) => (
@@ -1194,14 +1234,14 @@ function AssessmentFormatsPanel({
                   {' · '}
                   {d.subject === '_generic' ? 'All subjects' : formatSubject(d.subject)}
                 </div>
-                <div className="ss-custom-card-title">{d.label || '(untitled draft)'}</div>
+                <div className="ss-custom-card-title">{d.label || 'No name'}</div>
                 <div className="ss-custom-card-subs">
                   {d.origin === 'library_synthesis' ?
-                    `Synthesised from ${d.synthesizedFromCount || (d.synthesizedFromIds || []).length || 'several'} real papers.` :
-                    `Extracted from ${d.sourceNote || d.sourceKind || 'a sample paper'}.`}
+                    `Made from ${d.synthesizedFromCount || (d.synthesizedFromIds || []).length || 'several'} papers.` :
+                    `Made from ${d.sourceNote || 'a sample paper'}.`}
                   {Array.isArray(d.validationErrors) && d.validationErrors.length > 0 && (
-                    <span style={{ color: '#b91c1c' }}>
-                      {' '}Needs fixes: {d.validationErrors.join('; ')}
+                    <span className="ss-modal-bad">
+                      {' '}To correct: {d.validationErrors.join('; ')}
                     </span>
                   )}
                 </div>
@@ -1214,14 +1254,14 @@ function AssessmentFormatsPanel({
                     className="ss-row-btn ss-row-edit"
                     onClick={() => onReviewDraft(d)}
                   >
-                    review
+                    check
                   </button>
                   <button
                     type="button"
                     className="ss-row-btn ss-row-delete"
                     onClick={() => onRejectDraft(d)}
                   >
-                    reject
+                    throw away
                   </button>
                 </div>
               </div>
@@ -1232,9 +1272,7 @@ function AssessmentFormatsPanel({
 
       {total === 0 && (
         <p className="ss-custom-empty">
-          No Firestore overrides yet — the generator is using the built-in
-          seed profiles. Click <strong>Import built-in formats</strong> to copy
-          them here and make them editable, or add a profile manually.
+          The AI uses the built-in layouts. Copy them here if you want to change them.
         </p>
       )}
 
@@ -1336,14 +1374,12 @@ function FormatExtractIntake({ onExtract }) {
   return (
     <div style={{ border: '1px solid #d9cfb8', borderRadius: 10, padding: 14, marginTop: 12 }}>
       <p className="ss-custom-blurb" style={{ marginTop: 0 }}>
-        Claude reads the paper and distils its <em>format</em> — structure,
-        wording, numbering, marks habits — into a draft profile for your
-        review. It writes fresh paraphrased exemplars and never copies the
-        paper's questions.
+        The AI reads the paper and writes down how it is laid out. It does not copy the
+        questions. You check the result before it is used.
       </p>
       <div className="ss-ct-grade-row">
         <div className="ss-field">
-          <label>Assessment type</label>
+          <label>Type of test</label>
           <select value={meta.assessmentType}
             onChange={(e) => update('assessmentType', e.target.value)}>
             {ASSESSMENT_FORMAT_TYPES.map((t) => (
@@ -1352,7 +1388,7 @@ function FormatExtractIntake({ onExtract }) {
           </select>
         </div>
         <div className="ss-field">
-          <label>Grade band</label>
+          <label>Grades</label>
           <select value={meta.gradeBand}
             onChange={(e) => update('gradeBand', e.target.value)}>
             {ASSESSMENT_FORMAT_BANDS.map((b) => (
@@ -1364,7 +1400,7 @@ function FormatExtractIntake({ onExtract }) {
           <label>Subject</label>
           <select value={meta.subject}
             onChange={(e) => update('subject', e.target.value)}>
-            <option value="_generic">All subjects (generic)</option>
+            <option value="_generic">All subjects</option>
             {TEACHER_SUBJECTS.filter((s) => s.value).map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
@@ -1373,15 +1409,15 @@ function FormatExtractIntake({ onExtract }) {
       </div>
       <div className="ss-ct-grade-row">
         <div className="ss-field">
-          <label>Source</label>
+          <label>Which paper</label>
           <select value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="upload">Upload a sample paper (.pdf / .docx / photo)</option>
-            <option value="past-paper">Use an uploaded past paper</option>
+            <option value="upload">A paper on this device (PDF, Word or photo)</option>
+            <option value="past-paper">A past paper on ZedExams</option>
           </select>
         </div>
         {mode === 'upload' ? (
           <div className="ss-field">
-            <label>Sample paper file</label>
+            <label>Paper file</label>
             <input
               type="file"
               accept=".pdf,.docx,.jpg,.jpeg,.png,.webp"
@@ -1408,7 +1444,7 @@ function FormatExtractIntake({ onExtract }) {
         onClick={run}
         disabled={busy || !ready}
       >
-        {busy ? 'Extracting… (about a minute)' : 'Extract format profile'}
+        {busy ? 'Reading… (about a minute)' : 'Read the paper'}
       </button>
     </div>
   )
@@ -1446,6 +1482,9 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
       profile.exemplarQuestions : [{ ...EMPTY_FORMAT_EXEMPLAR }, { ...EMPTY_FORMAT_EXEMPLAR }],
     sourceNote: profile?.sourceNote || '',
   }))
+  const [opened] = useState(form)
+  const dirty = JSON.stringify(form) !== JSON.stringify(opened)
+  const frameLabel = reviewing ? 'Check this layout' : editing ? 'Change the paper layout' : 'Add a paper layout'
   const [saving, setSaving] = useState(false)
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean)
@@ -1480,36 +1519,25 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
   }
 
   return (
-    <div className="ss-modal-backdrop">
-      <div className="ss-modal">
+    <ModalFrame label={frameLabel} dirty={dirty} busy={saving} onClose={onCancel}>
+      {(close) => (<>
         <div className="ss-modal-head">
-          <h2>
-            {reviewing ? 'Review extracted draft' :
-              editing ? 'Edit format profile' : 'Add a format profile'}
-          </h2>
+          <h2>{frameLabel}</h2>
           <p>
-            Goes into <code>cbcKnowledgeBase/&#123;version&#125;/assessmentFormats</code>.
-            The My Assessment generator follows it for this assessment type +
-            grade band + subject. Write exemplars in the Zambian style but
-            <strong> never copy questions from a real paper</strong>.
-            {reviewing && (
-              <>
-                {' '}Approving publishes this draft; check the exemplars are
-                paraphrases, not transcriptions.
-              </>
-            )}
+            The AI follows this for tests of this type, grade and subject. Write your own example
+            questions. <strong>Never copy them from a real paper.</strong>
           </p>
           {reviewing && Array.isArray(profile?.validationErrors) &&
             profile.validationErrors.length > 0 && (
-            <p style={{ color: '#b91c1c' }}>
-              Fix before approving: {profile.validationErrors.join('; ')}
+            <p className="ss-modal-bad">
+              Correct these first: {profile.validationErrors.join('; ')}
             </p>
           )}
         </div>
         <div className="ss-modal-body">
           <div className="ss-ct-grade-row">
             <div className="ss-field">
-              <label>Assessment type</label>
+              <label>Type of test</label>
               <select
                 value={form.assessmentType}
                 onChange={(e) => update('assessmentType', e.target.value)}
@@ -1521,7 +1549,7 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
               </select>
             </div>
             <div className="ss-field">
-              <label>Grade band</label>
+              <label>Grades</label>
               <select
                 value={form.gradeBand}
                 onChange={(e) => update('gradeBand', e.target.value)}
@@ -1539,7 +1567,7 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
                 onChange={(e) => update('subject', e.target.value)}
                 disabled={editing}
               >
-                <option value="_generic">All subjects (generic)</option>
+                <option value="_generic">All subjects</option>
                 {TEACHER_SUBJECTS.filter((s) => s.value).map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
@@ -1548,7 +1576,7 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
           </div>
 
           <div className="ss-field">
-            <label>Label</label>
+            <label>Name</label>
             <input
               type="text"
               value={form.label}
@@ -1561,8 +1589,8 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
           <div className="ss-field">
             <label>
               Paper sections
-              <span style={{ fontWeight: 400, marginLeft: 8, color: shareSum === 100 ? undefined : '#b91c1c' }}>
-                (marks shares sum to {shareSum}% — must be 100%)
+              <span className={shareSum === 100 ? '' : 'ss-modal-bad'}>{' '}
+                (marks add up to {shareSum}%, they must make 100%)
               </span>
             </label>
             {form.paperStructure.map((s, i) => (
@@ -1641,26 +1669,26 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
               onChange={(e) => update('numberingStyle', e.target.value)} />
           </div>
           <div className="ss-field">
-            <label>Phrasing &amp; register notes (one per line)</label>
+            <label>How questions are worded (one per line)</label>
             <textarea rows={3} value={form.phrasingNotes}
               placeholder="Use ECZ command words: State, Name, List, Calculate…"
               onChange={(e) => update('phrasingNotes', e.target.value)} />
           </div>
           <div className="ss-field">
-            <label>Marks conventions (one per line)</label>
+            <label>How marks are given (one per line)</label>
             <textarea rows={3} value={form.marksConventions}
               placeholder="Calculations: 1 mark for method + 1 mark for the answer."
               onChange={(e) => update('marksConventions', e.target.value)} />
           </div>
           <div className="ss-field">
-            <label>Diagram conventions (one per line)</label>
+            <label>Pictures and diagrams (one per line)</label>
             <textarea rows={2} value={form.diagramConventions}
               placeholder="Geometry items need labelled figures; describe them in the diagram field."
               onChange={(e) => update('diagramConventions', e.target.value)} />
           </div>
 
           <div className="ss-field">
-            <label>Exemplar questions (2-4, paraphrased — never from a real paper)</label>
+            <label>Example questions (2 to 4, in your own words)</label>
             {form.exemplarQuestions.map((q, i) => (
               <div key={i} style={{ border: '1px solid #d9cfb8', borderRadius: 8, padding: 10, marginBottom: 8 }}>
                 <div className="ss-ct-grade-row">
@@ -1687,13 +1715,13 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
                 <div className="ss-field">
                   <label>Style note (optional)</label>
                   <input type="text" value={q.note} maxLength={200}
-                    placeholder="e.g. trailing-ellipsis MCQ stem, ECZ house style"
+                    placeholder="e.g. the question ends with three dots"
                     onChange={(e) => updateExemplar(i, 'note', e.target.value)} />
                 </div>
                 {form.exemplarQuestions.length > 2 && (
                   <button type="button" className="ss-row-btn ss-row-delete"
                     onClick={() => update('exemplarQuestions', form.exemplarQuestions.filter((_, idx) => idx !== i))}>
-                    remove exemplar
+                    remove question
                   </button>
                 )}
               </div>
@@ -1701,25 +1729,24 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
             {form.exemplarQuestions.length < 4 && (
               <button type="button" className="ss-tab-btn"
                 onClick={() => update('exemplarQuestions', [...form.exemplarQuestions, { ...EMPTY_FORMAT_EXEMPLAR }])}>
-                + Add exemplar
+                + Add a question
               </button>
             )}
           </div>
 
           <div className="ss-field">
-            <label>Source note (optional — provenance only, e.g. "format of 2024 school mock")</label>
+            <label>Where it is from (optional, e.g. “2024 school mock”)</label>
             <input type="text" value={form.sourceNote} maxLength={300}
               onChange={(e) => update('sourceNote', e.target.value)} />
           </div>
 
           <p className="ss-modal-note">
-            Saves land in Firestore and reach the assessment generator within
-            ~60 seconds. The profile id is derived from type + band + subject,
-            so saving over an existing combination replaces it.
+            There is one layout for each type, grade and subject. Saving replaces the one
+            already there.
           </p>
         </div>
         <div className="ss-modal-foot">
-          <button type="button" className="ss-btn-ghost" onClick={onCancel} disabled={saving}>
+          <button type="button" className="ss-btn-ghost" onClick={close} disabled={saving}>
             Cancel
           </button>
           <button
@@ -1729,12 +1756,12 @@ function FormatProfileModal({ profile, onCancel, onSave, reviewing = false }) {
             disabled={saving || !form.label.trim() || shareSum !== 100}
           >
             {saving ? 'Saving…' :
-              reviewing ? 'Approve & publish' :
-                editing ? 'Save changes' : 'Add profile'}
+              reviewing ? 'Approve and use it' :
+                editing ? 'Save changes' : 'Add the layout'}
           </button>
         </div>
-      </div>
-    </div>
+      </>)}
+    </ModalFrame>
   )
 }
 
@@ -1756,6 +1783,9 @@ function CustomTopicModal({ topic, onCancel, onSave }) {
     values: arrFromTopic(topic, 'values'),
     suggestedMaterials: arrFromTopic(topic, 'suggestedMaterials'),
   }))
+  const [opened] = useState(form)
+  const dirty = JSON.stringify(form) !== JSON.stringify(opened)
+  const frameLabel = editing ? 'Change the topic' : 'Add a topic'
   const [saving, setSaving] = useState(false)
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -1774,15 +1804,11 @@ function CustomTopicModal({ topic, onCancel, onSave }) {
   }
 
   return (
-    <div className="ss-modal-backdrop">
-      <div className="ss-modal">
+    <ModalFrame label={frameLabel} dirty={dirty} busy={saving} onClose={onCancel}>
+      {(close) => (<>
         <div className="ss-modal-head">
-          <h2>{editing ? 'Edit custom topic' : 'Add a custom topic'}</h2>
-          <p>
-            Goes into <code>cbcKnowledgeBase/&#123;version&#125;/topics</code>.
-            Grounds the AI on top of any syllabi-data row with the same
-            grade + subject + topic name.
-          </p>
+          <h2>{frameLabel}</h2>
+          <p>For a topic that is not in the national syllabus.</p>
         </div>
         <div className="ss-modal-body">
           <div className="ss-ct-grade-row">
@@ -1856,14 +1882,11 @@ function CustomTopicModal({ topic, onCancel, onSave }) {
           />
 
           <p className="ss-modal-note">
-            Edits land in Firestore and reach every AI generator within
-            ~60 seconds. Use the row-level editor above for tweaks that
-            belong on the official syllabi rows; this form is for
-            entries that don't map to any syllabus.
+            The AI tools use it in about a minute.
           </p>
         </div>
         <div className="ss-modal-foot">
-          <button type="button" className="ss-btn-ghost" onClick={onCancel} disabled={saving}>
+          <button type="button" className="ss-btn-ghost" onClick={close} disabled={saving}>
             Cancel
           </button>
           <button
@@ -1875,8 +1898,8 @@ function CustomTopicModal({ topic, onCancel, onSave }) {
             {saving ? 'Saving…' : (editing ? 'Save changes' : 'Add topic')}
           </button>
         </div>
-      </div>
-    </div>
+      </>)}
+    </ModalFrame>
   )
 }
 
@@ -1929,7 +1952,7 @@ function arrFromTopic(topic, key, mapper) {
 
 function SubjectDetail({
   studioSubject, meta, currentSheet, onSelectSheet, rowFilter, onRowFilter,
-  onBack, onEditRow, onAddRow, onDeleteRow, onRestoreRow,
+  onBack, onEditRow, onAddRow, onDeleteRow, onUndoEdit, onRestoreRow, deletedRows, busy,
 }) {
   const sheetNames = useMemo(() => Object.keys(meta.sheets), [meta])
   const activeSheetName = sheetNames.includes(currentSheet) ? currentSheet : sheetNames[0]
@@ -2002,13 +2025,12 @@ function SubjectDetail({
   const showTopicCell = Boolean(rowFilter.trim())
   const dataColumns = sheet.columns || EDITABLE_COLUMNS
   const columnCount = dataColumns.length + 1 // +1 for the actions column
-  const grade = sheetNameToGrade(activeSheetName)
-  const kbSubject = STUDIO_SUBJECT_TO_KB[studioSubject]
+  const gone = deletedRows?.filter((r) => r.studioSubject === studioSubject && r.sheet === activeSheetName)
 
   return (
     <div className="ss-detail">
       <button type="button" className="ss-back-btn" onClick={onBack}>
-        ← All Subjects
+        ← All subjects
       </button>
 
       <section className="ss-detail-hero">
@@ -2016,17 +2038,9 @@ function SubjectDetail({
         <div className="ss-dh-text">
           <h1>{meta.short}</h1>
           <p>
-            {sheetNames.length} level{sheetNames.length > 1 ? 's' : ''}
+            {sheetNames.length} list{sheetNames.length > 1 ? 's' : ''}
             {sheetNames.length > 0 ? '  ·  ' : ''}
             {sheetNames.join('  ·  ')}
-            {grade && kbSubject && (
-              <>
-                {'  ·  '}
-                <span className="ss-dh-mapping">
-                  current sheet → <code>{grade}</code> / <code>{kbSubject}</code>
-                </span>
-              </>
-            )}
           </p>
         </div>
         <div className="ss-dh-actions">
@@ -2035,7 +2049,7 @@ function SubjectDetail({
         </div>
       </section>
 
-      <div className="ss-tabs-bar" role="tablist" aria-label="Levels">
+      <div className="ss-tabs-bar" role="tablist" aria-label="Topic lists">
         {sheetNames.map(name => (
           <button
             key={name}
@@ -2055,7 +2069,7 @@ function SubjectDetail({
           <input
             type="text"
             className="ss-tbl-search"
-            placeholder="Filter rows in this level…"
+            placeholder="Find a row here"
             value={rowFilter}
             onChange={e => onRowFilter(e.target.value)}
           />
@@ -2079,7 +2093,7 @@ function SubjectDetail({
                     {col}
                   </th>
                 ))}
-                <th className="ss-actions-th">Actions</th>
+                <th className="ss-actions-th">Change</th>
               </tr>
             </thead>
             <tbody>
@@ -2124,7 +2138,7 @@ function SubjectDetail({
                               ? 'ss-activities-cell'
                               : 'ss-standard-cell'
                       return (
-                        <td key={ci} className={className}>
+                        <td key={ci} className={className} data-label={plainColumn(dataColumns[ci])}>
                           {renderCell(val, rowFilter.trim())}
                           {ci === 1 && row.override && (
                             <span className={`ss-ov-badge ss-ov-badge-${row.override.kind}`}>
@@ -2142,18 +2156,18 @@ function SubjectDetail({
                       >
                         edit
                       </button>
-                      {row.override && (
+                      {/* A row added here has no first version: undoing it is deleting it. */}
+                      {row.override?.kind === 'edited' && (
                         <button
                           type="button"
                           className="ss-row-btn ss-row-restore"
-                          onClick={() => onRestoreRow({
+                          onClick={() => onUndoEdit({
                             studioSubject,
                             sheet: activeSheetName,
                             ...row.target,
                           })}
-                          title="Discard override and restore base value"
                         >
-                          restore
+                          undo change
                         </button>
                       )}
                       <button
@@ -2163,6 +2177,8 @@ function SubjectDetail({
                           studioSubject,
                           sheet: activeSheetName,
                           ...row.target,
+                          addedByAdmin: row.override?.kind === 'inserted',
+                          edited: row.override?.kind === 'edited',
                         })}
                       >
                         delete
@@ -2175,9 +2191,28 @@ function SubjectDetail({
           </table>
         </div>
       </div>
+
+      {!deletedRows && <p className="ss-empty">We could not load the deleted rows. Open this page again to see them.</p>}
+      {gone?.length > 0 && (
+        <section className="ss-deleted" aria-label="Deleted rows">
+          <h2>Deleted rows ({gone.length})</h2>
+          <p>Teachers and the AI tools do not see these.</p>
+          <ul>
+            {gone.map((r) => (
+              <li key={r.overrideId}>
+                <span><strong>{r.subtopic || r.topic || 'No name'}</strong>{r.subtopic && r.topic ? ` in ${r.topic}` : ''}</span>
+                <button type="button" className="ss-tab-btn" disabled={busy} onClick={() => onRestoreRow(r)}>Bring it back</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }
+
+/** A stored column heading as a label: "SPECIFIC COMPETENCES" → "Specific competences". */
+const plainColumn = (name) => `${name || ''}`.charAt(0) + `${name || ''}`.slice(1).toLowerCase()
 
 // ── Search ───────────────────────────────────────────────────────────────
 
@@ -2187,12 +2222,12 @@ function SearchResults({ query, results, onOpenResult }) {
       <div className="ss-sr-header">
         <h2>Search results</h2>
         <p>
-          {results.length}{results.length >= 60 ? '+' : ''} levels match
+          {results.length}{results.length >= 60 ? ' or more' : ''} list{results.length === 1 ? ' has' : 's have'}
           {' '}&ldquo;<strong>{query}</strong>&rdquo;
         </p>
       </div>
       {results.length === 0 && (
-        <p className="ss-sr-empty">No results found.</p>
+        <p className="ss-sr-empty">Nothing found. Try a shorter word.</p>
       )}
       <div className="ss-sr-list">
         {results.map(r => (
@@ -2221,6 +2256,8 @@ function EditRowModal({ editing, onCancel, onSave }) {
   const [cells, setCells] = useState(editing.cells)
   const [saving, setSaving] = useState(false)
   const isInsert = editing.mode === 'insert'
+  const dirty = JSON.stringify(cells) !== JSON.stringify(editing.cells)
+  const frameLabel = isInsert ? 'Add a row' : 'Change this row'
 
   function update(col, value) {
     setCells((c) => ({ ...c, [col]: value }))
@@ -2239,10 +2276,10 @@ function EditRowModal({ editing, onCancel, onSave }) {
   }
 
   return (
-    <div className="ss-modal-backdrop">
-      <div className="ss-modal">
+    <ModalFrame label={frameLabel} dirty={dirty} busy={saving} onClose={onCancel}>
+      {(close) => (<>
         <div className="ss-modal-head">
-          <h2>{isInsert ? 'Add syllabus row' : 'Edit syllabus row'}</h2>
+          <h2>{frameLabel}</h2>
           <p>{editing.studioSubject} · {editing.sheet}</p>
         </div>
         <div className="ss-modal-body">
@@ -2256,7 +2293,7 @@ function EditRowModal({ editing, onCancel, onSave }) {
                 rows={col === 'TOPIC' || col === 'SUB-TOPIC' ? 2 : 5}
                 placeholder={
                   col === 'LEARNING ACTIVITIES' ?
-                    'Use a new line per bullet. Lines starting with • are rendered as a list.' :
+                    'Put each activity on its own line.' :
                     (col === 'TOPIC' && editing.topicAbove ?
                       `Leave blank to keep this row under “${editing.topicAbove}”.` :
                       '')
@@ -2265,22 +2302,20 @@ function EditRowModal({ editing, onCancel, onSave }) {
             </div>
           ))}
           <p className="ss-modal-note">
-            Edits are saved as overrides on top of the base curriculum-data.
-            Every AI generator picks them up within ~60 seconds (the KB
-            cache TTL). Use the row's <strong>restore</strong> action to
-            discard an override and fall back to the original.
+            Teachers and the AI tools see it in about a minute.
+            {!isInsert && ' You can always put the row back as it was at first.'}
           </p>
         </div>
         <div className="ss-modal-foot">
-          <button type="button" className="ss-btn-ghost" onClick={onCancel} disabled={saving}>
+          <button type="button" className="ss-btn-ghost" onClick={close} disabled={saving}>
             Cancel
           </button>
           <button type="button" className="ss-btn-primary" onClick={submit} disabled={saving}>
             {saving ? 'Saving…' : (isInsert ? 'Add row' : 'Save changes')}
           </button>
         </div>
-      </div>
-    </div>
+      </>)}
+    </ModalFrame>
   )
 }
 
@@ -2349,16 +2384,11 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-logo-text-wrap { display: flex; flex-direction: column; line-height: 1.15; }
 .ss-root .ss-logo-text {
+  margin: 0;
   font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
   font-size: 20px; font-weight: 700;
 }
 .ss-root .ss-logo-sub { font-size: 12px; opacity: 0.7; }
-.ss-root .ss-version-pill {
-  display: inline-block; padding: 1px 6px; border-radius: 6px;
-  background: rgba(255,255,255,0.18); color: white; font-family: monospace;
-  font-size: 11px; margin: 0 2px;
-}
-.ss-root .ss-version-pill.is-custom { background: var(--ss-orange); }
 .ss-root .ss-spacer { flex: 1; }
 .ss-root .ss-search-wrap { position: relative; display: inline-flex; }
 .ss-root .ss-search-box {
@@ -2440,7 +2470,7 @@ function SyllabiStudioStyles() {
   max-height: calc(100vh - 160px - var(--admin-section-tabs-space, 0px));
 }
 
-.ss-root .ss-loading, .ss-root .ss-error {
+.ss-root .ss-loading {
   background: var(--ss-white);
   border: 1.5px solid var(--ss-cream2);
   border-radius: var(--ss-radius);
@@ -2456,31 +2486,9 @@ function SyllabiStudioStyles() {
   0%,100% { transform: scale(0.7); opacity: 0.5; }
   50%     { transform: scale(1.1); opacity: 1; }
 }
-.ss-root .ss-error-title { font-weight: 700; color: #B7331C; margin-bottom: 4px; }
-.ss-root .ss-error-detail { font-size: 13px; }
 .ss-root .ss-empty { color: var(--ss-muted); font-size: 14px; padding: 24px; }
 
-.ss-root .ss-hero {
-  background: var(--ss-teal);
-  border-radius: var(--ss-radius);
-  padding: 28px 32px;
-  color: white;
-  margin-bottom: 28px;
-  display: flex; align-items: center; gap: 20px;
-}
-.ss-root .ss-hero-label {
-  font-size: 11px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 1.2px;
-  color: var(--ss-accent-ink);
-  margin-bottom: 8px;
-}
-.ss-root .ss-hero-title {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
-  font-size: 30px; font-weight: 900; line-height: 1.1;
-  margin: 0 0 6px;
-}
-.ss-root .ss-hero-blurb { font-size: 14px; opacity: 0.8; margin: 0; }
-.ss-root .ss-hero-emoji { font-size: 56px; margin-left: auto; }
+.ss-root .ss-intro { font-size: 14px; color: var(--ss-muted); margin: 0 0 18px; }
 
 .ss-root .ss-stats-row {
   display: grid; grid-template-columns: repeat(4, 1fr);
@@ -2596,10 +2604,6 @@ function SyllabiStudioStyles() {
   margin: 0 0 4px;
 }
 .ss-root .ss-dh-text p { font-size: 13px; opacity: 0.75; margin: 0; }
-.ss-root .ss-dh-mapping code {
-  background: rgba(255,255,255,0.12);
-  padding: 1px 6px; border-radius: 4px; font-size: 12px;
-}
 .ss-root .ss-dh-actions {
   margin-left: auto; display: flex; gap: 8px; flex-shrink: 0;
 }
@@ -2792,6 +2796,35 @@ function SyllabiStudioStyles() {
   background: var(--ss-orange-solid); color: white;
 }
 
+.ss-root .ss-panel-form { margin-top: 12px; }
+.ss-root .ss-panel-bad { color: #B7331C; font-size: 14px; font-weight: 700; margin: 10px 0 0; }
+.ss-root .ss-deleted {
+  margin-top: 20px; padding: 16px 18px;
+  background: var(--ss-white); border: 1.5px solid var(--ss-teal); border-radius: var(--ss-radius);
+}
+.ss-root .ss-deleted h2 { font-size: 16px; font-weight: 800; color: var(--ss-ink-strong); margin: 0; }
+.ss-root .ss-deleted p { font-size: 13px; color: var(--ss-muted); margin: 2px 0 8px; }
+.ss-root .ss-deleted ul { list-style: none; margin: 0; padding: 0; }
+.ss-root .ss-deleted li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+  padding: 10px 0; border-top: 1px solid var(--ss-cream2); font-size: 14px;
+}
+.ss-root .ss-advanced > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 14px; }
+.ss-root .ss-advanced > summary::before { content: '▸'; margin-right: 8px; }
+.ss-root .ss-advanced[open] > summary::before { content: '▾'; }
+.ss-root .ss-advanced[open] > summary { margin-bottom: 14px; }
+/* Fixed, not in the flow: Undo must be on screen wherever the row was. */
+.ss-root .ss-undo {
+  position: fixed; z-index: 90; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content;
+  display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 24px);
+  padding: 6px 8px 6px 16px; border-radius: 14px; background: #1B3A4B; color: #FFFFFF;
+  font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+.ss-root .ss-undo button {
+  min-height: 44px; padding: 0 12px; background: transparent; border: none; color: #FFD9A8;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+
 /* ── Custom (Firestore-only) topics panel ───────────────────────────── */
 .ss-root .ss-custom-panel {
   background: var(--ss-white);
@@ -2877,7 +2910,7 @@ function SyllabiStudioStyles() {
 
 /* Custom topic modal helpers */
 .ss-ct-grade-row {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px;
 }
 .ss-ct-hint { font-size: 12px; color: #6B6B6B; margin: -2px 0 6px; }
 .ss-ct-list { display: flex; flex-direction: column; gap: 6px; }
@@ -2898,7 +2931,8 @@ function SyllabiStudioStyles() {
   cursor: pointer; font-family: inherit; padding: 0;
 }
 .ss-ct-add:hover { text-decoration: underline; }
-.ss-field select {
+.ss-field input { width: 100%; font-size: 14px; }
+.ss-field input:not([type='file']), .ss-field select {
   width: 100%;
   border: 1.5px solid #E2D7C2; border-radius: 8px;
   padding: 9px 10px;
@@ -2913,11 +2947,17 @@ function SyllabiStudioStyles() {
   padding: 24px; overflow-y: auto;
 }
 .ss-modal {
-  background: var(--ss-white, #FFFFFF);
+  /* Its own ink: the draft boxes open inside the dark subject banner. */
+  background: var(--ss-white, #FFFFFF); color: #2C2C2C;
   border-radius: 16px; max-width: 760px; width: 100%;
   margin: 32px 0; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
   font-family: 'Inter', system-ui, sans-serif;
 }
+.ss-modal.is-small { max-width: 460px; }
+.ss-modal-body > p, .ss-modal-body > div > p { font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
+.ss-modal-body a { font-weight: 700; text-decoration: underline; }
+.ss-modal .ss-modal-bad, .ss-root .ss-modal-bad { color: #B7331C; font-weight: 700; }
+.ss-progress { width: 100%; }
 .ss-modal-head {
   padding: 18px 24px; border-bottom: 1.5px solid #EBE4D8;
 }
@@ -2972,17 +3012,40 @@ function SyllabiStudioStyles() {
   .ss-root .ss-sidebar { display: none; }
   .ss-root .ss-main { padding: 20px 18px; max-height: none; }
   .ss-root .ss-stats-row { grid-template-columns: repeat(2, 1fr); }
-  .ss-root .ss-hero { padding: 20px 22px; }
-  .ss-root .ss-hero-title { font-size: 24px; }
-  .ss-root .ss-hero-emoji { font-size: 40px; }
-  .ss-root .ss-search-box { width: 160px; }
   .ss-root .ss-dh-actions { display: none; }
+  /* Everything that sat in one row beside something else goes under it. */
+  .ss-root .ss-header, .ss-root .ss-custom-head, .ss-root .ss-custom-actions,
+  .ss-root .ss-table-toolbar { flex-wrap: wrap; }
+  .ss-root .ss-custom-actions { margin-left: 0; flex-shrink: 1; }
+  .ss-root .ss-spacer, .ss-root .ss-section-heading .ss-sh-dash { display: none; }
+  .ss-root .ss-logo-text-wrap { flex: 1 1 0; min-width: 0; }
+  .ss-root .ss-search-wrap, .ss-root .ss-search-box, .ss-root .ss-tbl-search { width: 100%; }
+  .ss-root .ss-search-box, .ss-root .ss-tbl-search { font-size: 16px; min-height: 44px; }
+  .ss-root .ss-tab-btn, .ss-root .ss-add-row-btn, .ss-root .ss-back-btn { min-height: 44px; }
+  .ss-root .ss-row-count { margin-left: 0; margin-right: auto; }
+  .ss-root .ss-custom-panel { padding: 16px; }
+  .ss-root .ss-tbl-container { max-height: none; }
+  /* A row is read top to bottom: five columns side by side put Edit and
+     Delete three screens to the right. */
+  .ss-root .ss-table, .ss-root .ss-table tbody, .ss-root .ss-table tr, .ss-root .ss-table td { display: block; }
+  .ss-root .ss-table thead { display: none; }
+  .ss-root .ss-table td { min-width: 0; max-width: none; border-right: none; padding: 6px 14px; overflow-wrap: anywhere; }
+  .ss-root .ss-data-row { padding: 8px 0; }
+  .ss-root .ss-table td[data-label]:empty { display: none; }
+  .ss-root .ss-table td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 12px; font-weight: 700; font-style: normal; color: var(--ss-muted);
+  }
+  .ss-root .ss-table td.ss-actions-cell { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px 20px; }
+  .ss-root .ss-row-btn { min-height: 44px; min-width: 44px; font-size: 14px; text-align: left; }
+  .ss-root .ss-add-row-inline { float: none; display: block; min-height: 40px; margin-top: 6px; }
 }
 @media (max-width: 560px) {
   .ss-root .ss-stats-row { grid-template-columns: 1fr 1fr; }
   .ss-root .ss-header { padding: 10px 14px; }
-  .ss-root .ss-search-box { width: 140px; padding-left: 32px; }
-  .ss-root .ss-logo-sub { display: none; }
+  .ss-root .ss-main { padding: 16px 12px; }
+  .ss-ct-grade-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ss-modal-backdrop { padding: 12px; }
+  .ss-modal-head, .ss-modal-body, .ss-modal-foot { padding-left: 16px; padding-right: 16px; }
 }
 
 /* ── NIGHT THEME ─────────────────────────────────────────────────────── */
@@ -3007,7 +3070,6 @@ function SyllabiStudioStyles() {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
 }
 [data-theme='night'] .ss-root mark { background: #7A5F00; color: #FFE9A8; }
-[data-theme='night'] .ss-root .ss-error-title { color: #F1A08C; }
 [data-theme='night'] .ss-root .ss-add-row-btn:hover { background: #E8865C; }
 [data-theme='night'] .ss-root .ss-toast {
   background: #16332A;
@@ -3048,6 +3110,8 @@ function SyllabiStudioStyles() {
 [data-theme='night'] .ss-field label { color: #CFE3EE; }
 [data-theme='night'] .ss-field textarea,
 [data-theme='night'] .ss-field select,
+[data-theme='night'] .ss-field input:not([type='file']),
+[data-theme='night'] .ss-root .ss-tbl-search,
 [data-theme='night'] .ss-ct-row input {
   background: #222222;
   border-color: #464646;
@@ -3058,6 +3122,8 @@ function SyllabiStudioStyles() {
   color: #9F9F9F;
 }
 [data-theme='night'] .ss-modal-foot { border-top-color: #464646; }
+[data-theme='night'] .ss-root .ss-panel-bad,
+[data-theme='night'] .ss-modal .ss-modal-bad, [data-theme='night'] .ss-root .ss-modal-bad { color: #F1A08C; }
 [data-theme='night'] .ss-btn-ghost {
   border-color: #464646;
   color: #CFE3EE;

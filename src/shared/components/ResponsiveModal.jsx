@@ -104,7 +104,7 @@ export default function ResponsiveModal({
   }, [onClose])
 
   return (
-    <div className={`fixed inset-0 ${aboveDock ? 'z-[70]' : 'z-[96]'}`}>
+    <div className={`fixed inset-0 !m-0 ${aboveDock ? 'z-[70]' : 'z-[96]'}`}>
       <div
         className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-fade-in"
         onClick={() => onClose?.('backdrop')}

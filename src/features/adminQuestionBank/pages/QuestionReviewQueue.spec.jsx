@@ -4,8 +4,10 @@
  * are marked and can be picked out.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 vi.mock('firebase/firestore', () => ({
@@ -20,15 +22,21 @@ const mockLoad = vi.fn()
 const mockCount = vi.fn()
 const mockEdit = vi.fn(async () => {})
 const mockApprove = vi.fn(async () => {})
+const mockMerge = vi.fn(async () => {})
+const mockOriginal = vi.fn(async () => null)
 vi.mock('../lib/adminQuestionBankService', () => ({
   QUEUE_LIMIT: 2,
   loadReviewQueue: (...a) => mockLoad(...a),
   countReviewQueue: (...a) => mockCount(...a),
   approveQuestion: (...a) => mockApprove(...a), editAndApproveQuestion: (...a) => mockEdit(...a), rejectQuestion: vi.fn(),
-  archiveQuestion: vi.fn(), keepPrivateQuestion: vi.fn(), mergeWithExisting: vi.fn(),
+  archiveQuestion: vi.fn(), keepPrivateQuestion: vi.fn(), mergeWithExisting: (...a) => mockMerge(...a),
+  loadBankQuestion: (...a) => mockOriginal(...a),
 }))
 
 import QuestionReviewQueue from './QuestionReviewQueue'
+
+const renderPage = () => render(<MemoryRouter><ToastProvider><QuestionReviewQueue /></ToastProvider></MemoryRouter>)
+const page = rows => { mockLoad.mockReset(); mockLoad.mockResolvedValueOnce({ rows, error: null, cursor: 'z', done: true }) }
 
 const q1 = { id: 'a', preview: 'Pattern question', grade: '7', subject: 'special-paper-1', reviewStatus: 'needs_admin', aiReview: { recommendation: 'approve' } }
 const q2 = { id: 'b', preview: 'Crop question', grade: '7', subject: 'special-paper-1', topic: 'Farming', reviewStatus: 'needs_admin' }
@@ -44,7 +52,7 @@ beforeEach(() => {
 
 describe('QuestionReviewQueue', () => {
   it('counts the whole queue, not the page', async () => {
-    render(<QuestionReviewQueue />)
+    renderPage()
     expect(await screen.findByText('3 to review')).toBeInTheDocument()
     expect(screen.getByText(/Loaded 2 of 3 questions/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Load 2 more/ }))
@@ -53,12 +61,12 @@ describe('QuestionReviewQueue', () => {
   })
 
   it('marks and filters questions with no topic', async () => {
-    render(<QuestionReviewQueue />)
+    renderPage()
     const card = (await screen.findByText('Pattern question')).closest('.rounded-2xl')
     expect(within(card).getByText('No topic')).toBeInTheDocument()
     expect(within(card).getByText('Special Paper 1')).toBeInTheDocument()
     expect(within(card).getByText('Grade 7')).toBeInTheDocument()
-    expect(within(card).getByText('Qix suggests approving')).toBeInTheDocument()
+    expect(within(card).getByText('The checker suggests approving')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /^No topic \(1\)/ }))
     expect(screen.getByText('Pattern question')).toBeInTheDocument()
@@ -70,8 +78,8 @@ describe('QuestionReviewQueue', () => {
     mockLoad
       .mockResolvedValueOnce({ rows: [q1], error: null, cursor: 'a', done: false })
       .mockResolvedValueOnce({ rows: [q3], error: null, cursor: 'c', done: true })
-    render(<QuestionReviewQueue />)
-    await userEvent.click(await screen.findByRole('button', { name: '✅ Approve' }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }))
     expect(await screen.findByText('Uniform question')).toBeInTheDocument()
     expect(screen.queryByText('All caught up!')).not.toBeInTheDocument()
   })
@@ -81,7 +89,7 @@ describe('QuestionReviewQueue', () => {
     mockLoad
       .mockResolvedValueOnce({ rows: [], error: 'offline', cursor: null, done: true })
       .mockResolvedValueOnce({ rows: [q1], error: null, cursor: 'a', done: true })
-    render(<QuestionReviewQueue />)
+    renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent('offline')
     expect(screen.queryByText('All caught up!')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -94,13 +102,53 @@ describe('QuestionReviewQueue', () => {
     ] }] })
     mockLoad.mockReset()
     mockLoad.mockResolvedValueOnce({
-      rows: [{ ...q1, question: { text: stem, explanation: 'Half.' } }], error: null, cursor: 'a', done: true,
+      rows: [{ ...q1, question: { type: 'short_answer', text: stem, explanation: 'Half.' } }], error: null, cursor: 'a', done: true,
     })
-    render(<QuestionReviewQueue />)
-    await userEvent.click(await screen.findByRole('button', { name: /Edit & approve/ }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'More' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit and approve' }))
     expect(screen.getByLabelText('Question')).toHaveAttribute('readonly')
     await userEvent.type(screen.getByLabelText(/Marking guide/), ' Yes.')
     await userEvent.click(screen.getByRole('button', { name: /Save & approve/ }))
     expect(mockEdit).toHaveBeenCalledWith('a', { marks: 1, explanation: 'Half. Yes.' }, 'admin1')
+  })
+
+  const mcq = { type: 'mcq', text: 'Which is a noun?', options: ['run', 'table', 'quickly', 'blue'], correctAnswer: 1 }
+
+  it('shows every choice, with the right one marked', async () => {
+    page([{ ...q1, question: mcq }])
+    renderPage()
+    await waitFor(() => expect(screen.getAllByRole('listitem').map(li => li.textContent))
+      .toEqual(['A.run', 'B.table✓ Right answer', 'C.quickly', 'D.blue']))
+  })
+
+  it('never shows an answer nobody chose, and cannot approve it', async () => {
+    page([{ ...q1, question: { ...mcq, correctAnswer: 0, answerKnown: false } }])
+    renderPage()
+    expect(await screen.findByText('No answer chosen')).toBeInTheDocument()
+    expect(screen.queryByText(/Right answer/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  })
+
+  it('shows the question a duplicate repeats and merges with one tap', async () => {
+    mockOriginal.mockResolvedValueOnce({ id: 'x', preview: 'Uniform question (first)' })
+    page([q3])
+    renderPage()
+    expect(await screen.findByText('Uniform question (first)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Same question, merge' }))
+    expect(mockMerge).toHaveBeenCalledWith('c', 'x', 'admin1')
+  })
+
+  it('approves all the checker suggests, after asking, and leaves out one with no answer', async () => {
+    mockApprove.mockClear()
+    const row = (id, question) => ({ ...q1, id, preview: `Q ${id}`, question })
+    page([row('1', mcq), row('2', mcq), row('3', { ...mcq, answerKnown: false }), q2])
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /^Checker says approve \(3\)/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Approve all 2' }))
+    expect(mockApprove).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Approve 2' }))
+    expect(await screen.findByText('2 questions approved.')).toBeInTheDocument()
+    expect(mockApprove.mock.calls.map(c => c[0])).toEqual(['1', '2'])
   })
 })

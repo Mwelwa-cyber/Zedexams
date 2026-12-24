@@ -2797,7 +2797,7 @@ exports.savePracticeProgress = onCall(
 // Staff only. See functions/paperQuiz/explanation*.js.
 exports.draftPaperExplanations = onCall(
     {region: "us-central1", timeoutSeconds: 540, secrets: [anthropicApiKey]},
-    (request) => require("./paperQuiz/explanationFns").draftPaperExplanationsHandler(request),
+    (request) => require("./paperQuiz/explanationFns").draftPaperExplanationsHandler(request, anthropicApiKey),
 );
 exports.reviewPaperExplanation = onCall(
     {region: "us-central1", timeoutSeconds: 30},
@@ -2944,6 +2944,17 @@ exports.setLinkPermission = guardianLink.setLinkPermission;
 // rule can reach it. It is a CACHE: nothing that can read the live links
 // reads it instead. Pinned to africa-south1 like every Firestore trigger.
 exports.onParentLinkWritten = require('./guardianLink/onLinkWritten').onParentLinkWritten;
+
+// Every change to the site settings goes in the Activity log: what changed,
+// from what to what, and who did it. The settings page writes straight from
+// the browser, so a trigger is the one place that sees every change.
+exports.auditSettingsOnWrite = onDocumentWritten({
+  document: "settings/global",
+  region: "africa-south1",
+  timeoutSeconds: 60,
+  memory: "256MiB",
+  secrets: opsAlertSecrets([]),
+}, (event) => require("./auditLog").onSettingsWritten(event));
 
 // ── The guardian pay link — all that is left of the parent app ─────────
 //
@@ -3107,6 +3118,10 @@ exports.adminConfirmPayment = adminPayments.adminConfirmPayment;
 exports.adminRejectPayment = adminPayments.adminRejectPayment;
 exports.adminGrantPremium = adminPayments.adminGrantPremium;
 exports.adminRevokePremium = adminPayments.adminRevokePremium;
+exports.adminRefundPayment = onCall(
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
+    (request) => adminPayments.adminRefundPaymentHandler(request),
+);
 
 // Admin-only callable that bulk-creates demo learner accounts with a
 // trial Premium subscription. Mirrors the layout the admin UI's

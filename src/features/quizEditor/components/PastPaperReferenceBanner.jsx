@@ -5,7 +5,7 @@
  * Shows two quick-access download links: the original paper PDF and
  * the mark scheme PDF (when one exists). The admin reviewing an
  * auto-converted quiz almost always needs to consult the mark scheme
- * to fill in correctAnswer fields — without this they'd have to leave
+ * to set the answers — without this they'd have to leave
  * the editor, navigate to /admin/papers, find the paper, click Edit,
  * download the mark scheme, then come back.
  *
@@ -60,10 +60,10 @@ export default function PastPaperReferenceBanner({ quiz }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-wider text-violet-700">
-            Auto-converted from past paper
+            Made from a past paper
           </p>
           <p className="mt-1 text-sm text-violet-900">
-            Use the original PDF and (where present) the mark scheme to fill in <code>correctAnswer</code> fields below before publishing.
+            Open the paper or its marking key and check the right answer to each question before you publish.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
@@ -84,23 +84,23 @@ export default function PastPaperReferenceBanner({ quiz }) {
               rel="noopener noreferrer"
               className="rounded-lg bg-emerald-600 px-3 py-1.5 font-black text-white no-underline hover:bg-emerald-700"
             >
-              ✓ View mark scheme
+              ✓ View marking key
             </a>
           )}
           {!markSchemeUrl && !markSchemePath && (
             <Link
               to={`/admin/papers/${pastPaperId}/edit`}
               className="rounded-lg border-2 border-amber-300 bg-amber-50 px-3 py-1.5 font-black text-amber-800 no-underline hover:bg-amber-100"
-              title="No mark scheme attached on the source paper — upload one for faster review"
+              title="This paper has no marking key yet"
             >
-              + Add mark scheme to paper
+              + Add a marking key to the paper
             </Link>
           )}
           <Link
             to={`/admin/papers/${pastPaperId}/edit`}
             className="rounded-lg border-2 border-violet-300 bg-white px-3 py-1.5 font-black text-violet-700 no-underline hover:bg-violet-50"
           >
-            Source paper →
+            Open the paper →
           </Link>
         </div>
       </div>

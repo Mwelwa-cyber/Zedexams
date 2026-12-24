@@ -16,6 +16,12 @@
    same exception the glass brief grants the teacher chrome.
    ──────────────────────────────────────────────────────────────────────── */
 
+/* On a phone #root is padded by the fixed header's height (AdminLayout, and
+   the rule in dashboardV2.css), so the shell is that much shorter. */
+@media (max-width: 767px) {
+  [data-admin-shell] { min-height: calc(100vh - var(--teacher-mobile-header-h, 64px)); }
+}
+
 /* ── Desktop top bar ─────────────────────────────────────────────────── */
 /* Tint and bottom rule come from `.tdv2-topbar` (dashboardV2.css). */
 .adm-topbar {
@@ -136,6 +142,22 @@
 
 .adm-theme-swatch[aria-checked='true'] { border-color: var(--adm-swatch-ring, currentColor); }
 
+.adm-theme-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--zt-line);
+  border-radius: 12px;
+  background: none;
+  color: var(--zt-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.adm-theme-choice[aria-checked='true'] { border-color: var(--zt-accent); box-shadow: inset 0 0 0 1px var(--zt-accent); }
+
 .adm-themes { color: var(--zt-text); }
 
 /* On the dark drawer the row sits on the sidebar colour, not on glass. */
@@ -199,6 +221,26 @@
   opacity: 0.6;
 }
 
+.tdv2-sidebar .adm-badge.is-urgent,
+.tdv2m-drawer .adm-badge.is-urgent,
+.adm-tab .adm-badge.is-urgent,
+.adm-badge.is-urgent {
+  background: #c81e1e;
+  color: #ffffff;
+}
+
+/* The person's own row at the foot of the drawer: opens My account. */
+.adm-drawer-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
 /* On the 76px rail the badge has no row to sit in — it pins to the icon. */
 .tdv2-sidebar.is-collapsed .tdv2-nav-item .adm-badge {
   position: absolute;
@@ -231,6 +273,12 @@
 }
 
 .adm-tabs::-webkit-scrollbar { display: none; }
+
+/* A row cut off at an edge fades there, so it reads as "there is more".
+   AdminSectionTabs sets the two attributes as the row scrolls. */
+.adm-tabs[data-more-right] { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+.adm-tabs[data-more-left] { mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+.adm-tabs[data-more-left][data-more-right] { mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
 
 .adm-tab {
   display: inline-flex;
@@ -283,6 +331,17 @@
 
    Unlayered on purpose: Tailwind's utilities live in a cascade layer, and
    an unlayered rule outranks every layer. */
+/* A list's `divide-y theme-border` colours the list's own edge, not the lines
+   between its rows, which came out bright white in Night. */
+.admin-game-theme .divide-y.theme-border > * { border-color: inherit; }
+
+/* Loading boxes follow the workspace theme like everything else here, not the
+   account's reading theme (a Midnight reader got black boxes on a light page). */
+.admin-game-theme {
+  --skeleton-base: color-mix(in srgb, var(--zt-text) 8%, var(--zt-card));
+  --skeleton-hi: color-mix(in srgb, var(--zt-card) 70%, transparent);
+}
+
 [data-theme='night'] .admin-game-theme {
   color-scheme: dark;
 }

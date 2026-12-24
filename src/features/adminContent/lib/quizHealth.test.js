@@ -17,6 +17,6 @@ assert.equal(gradeMismatch({ title: 'Grade 7 English', grade: '7' }), null)
 assert.equal(gradeMismatch({ title: 'English 2023', grade: 5 }), null)
 assert.equal(gradeMismatch({ title: 'Grade 7 English' }), null)
 
-assert.equal(classificationTitle(1), '1 quiz needs classification')
-assert.equal(classificationTitle(4), '4 quizzes need classification')
+assert.equal(classificationTitle(1), '1 quiz has no type yet')
+assert.equal(classificationTitle(4), '4 quizzes have no type yet')
 console.log('quizHealth: ok')

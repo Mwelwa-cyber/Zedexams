@@ -5,6 +5,8 @@ import {
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../../shared/components/Button'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
+import { isReportJob } from '../../../shared/utils/agentJobWords'
 
 // Firestore caps a WriteBatch at 500 ops; stay under it.
 const BATCH_SIZE = 400
@@ -16,9 +18,7 @@ const SWEEP_LIMIT = 500
 // anything. The agentJobsOnApproved trigger only runs Pubo for content-line
 // drafts; scheduled ops rollups always carry input.runType and are skipped.
 // Everything outside the content department is a read-only report too.
-export function isBulkAcknowledgeable(job) {
-  return Boolean(job?.input?.runType) || job?.department !== 'content'
-}
+export const isBulkAcknowledgeable = isReportJob
 
 /**
  * One-click "Acknowledge all" for the approval queue. Ops agents (Vigil,
@@ -40,19 +40,16 @@ export default function BulkAcknowledgeBar() {
 
   const load = useCallback(async () => {
     try {
-      const snap = await getDocs(query(
+      const snap = seenOrThrow(await getDocs(query(
         collection(db, 'agentJobs'),
         where('status', '==', 'awaiting_approval'),
         fsLimit(SWEEP_LIMIT),
-      ))
+      )))
       const jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      setPending({
-        reports: jobs.filter(isBulkAcknowledgeable),
-        contentDrafts: jobs.filter(j => !isBulkAcknowledgeable(j)).length,
-      })
+      setPending({ reports: jobs.filter(isBulkAcknowledgeable) })
     } catch (e) {
-      setErrMsg(e.message || 'Could not load the approval queue.')
-      setPending({ reports: [], contentDrafts: 0 })
+      console.error('waiting reports load failed', e)
+      setPending((was) => was || { reports: [] })
     }
   }, [])
 
@@ -80,7 +77,8 @@ export default function BulkAcknowledgeBar() {
       setConfirming(false)
       await load()
     } catch (e) {
-      setErrMsg(e.message || 'Bulk acknowledge failed.')
+      console.error('mark reports read failed', e)
+      setErrMsg('Could not mark them as read. Check your connection and try again.')
     } finally {
       setBusy(false)
     }
@@ -96,13 +94,7 @@ export default function BulkAcknowledgeBar() {
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
         {clearedCount > 0 && (
           <p className="text-sm font-black text-emerald-800">
-            ✓ Cleared {clearedCount} report{clearedCount === 1 ? '' : 's'} from the approval queue.
-          </p>
-        )}
-        {pending.contentDrafts > 0 && (
-          <p className="text-xs text-emerald-700 mt-1">
-            {pending.contentDrafts} content draft{pending.contentDrafts === 1 ? '' : 's'} still
-            need{pending.contentDrafts === 1 ? 's' : ''} individual review — approving those publishes to the library.
+            {clearedCount} report{clearedCount === 1 ? '' : 's'} marked as read.
           </p>
         )}
         {errMsg && <p className="text-xs text-red-700 mt-1">{errMsg}</p>}
@@ -114,15 +106,10 @@ export default function BulkAcknowledgeBar() {
     <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 space-y-3">
       <div>
         <p className="text-sm font-black text-yellow-800">
-          {count} report{count === 1 ? '' : 's'} awaiting review
+          {count} report{count === 1 ? '' : 's'} to read
         </p>
-        <p className="text-xs text-yellow-700 mt-0.5">
-          These are read-only agent reports (site monitor, supervisor, reconciliation, …) —
-          acknowledging clears them from the queue and publishes nothing.
-          {pending.contentDrafts > 0 && (
-            <> {pending.contentDrafts} content draft{pending.contentDrafts === 1 ? ' is' : 's are'} excluded
-            and still need{pending.contentDrafts === 1 ? 's' : ''} individual review.</>
-          )}
+        <p className="text-sm text-yellow-700 mt-0.5">
+          Automatic reports, like the site check. Marking them as read publishes nothing.
         </p>
       </div>
 
@@ -134,7 +121,7 @@ export default function BulkAcknowledgeBar() {
             disabled={busy}
             onClick={acknowledgeAll}
           >
-            {busy ? 'Acknowledging…' : `Yes, acknowledge ${count}`}
+            {busy ? 'Saving…' : `Yes, mark ${count} as read`}
           </Button>
           <Button
             variant="secondary"
@@ -147,7 +134,7 @@ export default function BulkAcknowledgeBar() {
         </div>
       ) : (
         <Button variant="primary" size="sm" onClick={() => setConfirming(true)}>
-          Acknowledge all {count}
+          Mark all {count} as read
         </Button>
       )}
 
